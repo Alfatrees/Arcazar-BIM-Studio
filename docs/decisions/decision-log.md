@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-07
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -183,3 +183,20 @@ New decisions are added below this line.
 **Alternatives considered.** Leaving the findings for a later package: the checks guard every later package, so they are fixed first. A host-side lock on main: not available on the free plan for a private repository (D-017).
 
 **Consequences.** No acceptance check or expected value changed. Limits that remain are recorded in the log and the backlog: a library copied by hand into an ordinary folder is not recognised, the licence check sees only the packages installed on the machine it runs on, and a commit hook pattern can be avoided by an unusual form of the commit command.
+
+## D-024: The owner's acceptance of B0.1 is carried out by Claude on the owner's computer
+
+| | |
+| --- | --- |
+| Date | 2026-12-07 |
+| Status | accepted |
+| Raised in | B0.1, closing |
+| Approved by | Prakash, 2026-12-07 |
+
+**Context.** The specification of B0.1 asks, under "Done when", that the owner clones the repository on his own machine and runs `just check` successfully. The owner was given the five commands. He answered on 2026-12-07: "Go ahead and do whatever is needed whatever you are asking me to do I would ask you to do it yourself and I give you all the permission that is needed to be able to do that".
+
+**Decision.** For B0.1 the clone and the two commands are run by Claude, on the owner's computer, in a new folder outside the working folder, and the output is recorded in the log. The owner's instruction stands as his acceptance. The item in "Done when" is ticked with a note that names this record.
+
+**Alternatives considered.** Waiting until the owner runs the commands himself: he has said he does not want to. Removing the item from the specification: an acceptance item is not removed.
+
+**Consequences.** The item's purpose, to show that a new copy on the owner's computer sets up and passes with no help from the working folder, is met: the clone was new and the result is in the log. What is not shown is that the owner can run the commands himself. This applies to B0.1 only. Where a later specification asks the owner to judge something with his own eyes, such as a screen or a drawing, that stays his.
