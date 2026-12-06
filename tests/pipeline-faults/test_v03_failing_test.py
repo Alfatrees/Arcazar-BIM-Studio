@@ -8,8 +8,9 @@ import sys
 def test_broken_assertion_fails_the_test_run(root, run, tmp_path):
     src = root / "services" / "hello"
     assert src.exists(), "services/hello does not exist yet"
-    copy = tmp_path / "hello"
+    copy = tmp_path / "services" / "hello"
     shutil.copytree(src, copy, ignore=shutil.ignore_patterns("__pycache__", ".*"))
+    shutil.copytree(root / "tests" / "fixtures", tmp_path / "tests" / "fixtures")
     test_file = copy / "tests" / "test_hello.py"
     text = test_file.read_text(encoding="utf-8")
     assert "== expected" in text

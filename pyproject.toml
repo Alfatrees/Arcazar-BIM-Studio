@@ -3,7 +3,7 @@ name = "arcazar-workspace"
 version = "0.0.0"
 description = "Workspace root for the Python side of Arcazar BIM Studio. Not a package."
 requires-python = "==3.14.*"
-dependencies = []
+dependencies = ["hello"]
 
 [dependency-groups]
 dev = [
@@ -16,6 +16,12 @@ dev = [
 
 [tool.uv]
 package = false
+
+[tool.uv.workspace]
+members = ["services/hello", "crates/core-hello"]
+
+[tool.uv.sources]
+hello = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "services"]
@@ -35,3 +41,4 @@ select = ["E", "F", "I", "B", "UP"]
 python_version = "3.14"
 strict = true
 files = ["services", "tools"]
+mypy_path = "tools"
