@@ -72,3 +72,37 @@ New decisions are added below this line.
 **Alternatives considered.** A paid GitHub plan: enforces the lock on the host, but costs money the owner does not want to spend now. A public repository: free protection, but the source is proprietary (D-001). Another host: more change than the problem deserves.
 
 **Consequences.** The guard stops mistakes, not a determined person: someone who skips the hook can still push to main, and the main guard reports it only afterwards. With one owner and Claude as the only contributors this is accepted. B0.1 reads GitHub's own page on the day it is built, and if the host does enforce protection on this plan, the host's lock is switched on as well. To be revisited when a second person gains write access, in B4 at the latest: moving to a paid plan then needs no change to the code.
+
+## D-018: The `packs/` folder is added to the paths of work package B0.1
+
+| | |
+| --- | --- |
+| Date | 2026-12-06 |
+| Status | accepted |
+| Raised in | B0.1, step 1, question Q5 |
+| Approved by | Prakash |
+
+**Context.** Deliverable D2 of B0.1 creates a `packs/` folder with a one-paragraph `README.md`, as the folder structure in the plan requires. The `paths` list in the front matter of the specification did not name `packs/`. A session may work only inside the paths its specification lists.
+
+**Decision.** `packs/` is added to the `paths` list of the B0.1 specification. Nothing else in the specification changes: no requirement, no check and no deliverable.
+
+**Alternatives considered.** Reading the root entry `/` as covering every folder: it works, but leaves the list unclear for the review. Leaving `packs/` out of B0.1: deliverable D2 could then not be met.
+
+**Consequences.** The list of paths now matches the deliverables. No effect on later packages.
+
+## D-019: On Windows the core is built with Microsoft's C++ tools from Visual Studio Community, under its licence for an individual
+
+| | |
+| --- | --- |
+| Date | 2026-12-06 |
+| Status | accepted |
+| Raised in | B0.1, plan, risk 1 |
+| Approved by | Prakash |
+
+**Context.** On Windows, Rust's standard build needs Microsoft's C++ linker. Microsoft's terms for Visual Studio 2026 Community, read on 2026-12-06, say: "If you are an individual working on your own applications, either to sell or for any other purpose, you may use the software to develop and test those applications." For an organisation they allow up to 5 users when it is not an enterprise, meaning no more than 250 computers or users and under US$1 million a year in revenue. The owner works alone, on one computer, under these limits. Arcazar Studio is a trading name and is not a registered firm.
+
+**Decision.** Visual Studio Community with the "Desktop development with C++" workload is installed on the owner's computer, and the Windows build uses Rust's standard `x86_64-pc-windows-msvc` target. The owner uses it as an individual working on his own application. The Windows Subsystem for Linux is not installed: every command runs directly on Windows, and the pipeline proves Linux.
+
+**Alternatives considered.** Rust's `x86_64-pc-windows-gnu` target: needs no Microsoft tool, but Rust's own page says it has no maintainers, and neither PyO3 nor maturin states support for it with the standard Python for Windows. The Windows Subsystem for Linux: a second environment the owner would have to learn in order to test, with a second copy of every tool.
+
+**Consequences.** The tool is used only to build and is never shipped, and the pipeline on Linux does not use it. To be revisited when Arcazar Studio is registered, when a second person builds the code, when revenue nears US$1 million a year, or if the product is ever built under contract for an enterprise: Microsoft's terms may then require a paid licence. This goes into the lawyer's review before release (O-12).
