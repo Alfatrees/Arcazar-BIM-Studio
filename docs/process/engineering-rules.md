@@ -46,7 +46,7 @@ Rules marked **[checked]** are enforced by the pipeline once work package B0.1 i
 
 | Group | Licences | Condition |
 | --- | --- | --- |
-| Allowed | MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, BSL-1.0, Zlib, Unicode, CC0-1.0, 0BSD, PSF-2.0, BlueOak-1.0.0 (D-021) | None |
+| Allowed | MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, BSL-1.0, Zlib, Unicode, CC0-1.0, 0BSD, PSF-2.0 | None |
 | Allowed, isolated | MPL-2.0 | Used unmodified, kept as a separate file or package |
 | Allowed, fonts only | OFL-1.1 | Fonts embedded in the application and in documents |
 | Server only | LGPL | Used unmodified as a library on the server. Never sent to the browser or a phone. |

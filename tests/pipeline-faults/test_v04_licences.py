@@ -20,7 +20,6 @@ ALLOWED = [
     "CC0-1.0",
     "PSF-2.0",
     "Unicode-3.0",
-    "BlueOak-1.0.0",
     "MIT License",
     "BSD License",
     "Apache Software License",
@@ -41,6 +40,7 @@ REFUSED = [
     "LGPL-3.0-only",
     "OFL-1.1",
     "CC-BY-NC-4.0",
+    "BlueOak-1.0.0",
     "MIT WITH Some-exception",
     "Some Licence Nobody Has Heard Of",
 ]

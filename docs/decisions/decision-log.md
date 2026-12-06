@@ -140,3 +140,20 @@ New decisions are added below this line.
 **Alternatives considered.** Replacing ESLint with another lint tool: more work, and the same packages are used across most web tooling. Listing the two packages as exceptions: possible, but the licence is plainly permissive, so the group is the right place for it.
 
 **Consequences.** Any package under BlueOak-1.0.0 now passes the licence check in all three ecosystems. The licence is recognised by the SPDX list but is not on the Open Source Initiative's approved list, which goes into the lawyer's review before release (O-12).
+
+## D-022: BlueOak-1.0.0 leaves the Allowed group. Two named build-tool packages are let through instead. Supersedes D-021.
+
+| | |
+| --- | --- |
+| Date | 2026-12-06 |
+| Status | accepted |
+| Raised in | B0.1, after D-021 |
+| Approved by | Prakash |
+
+**Context.** D-021 put the Blue Oak Model License 1.0.0 into the Allowed group, so that any package under it would pass. The owner then asked that the groups hold only licences that are widely used and well tested. BlueOak is permissive, but it is recent, it is not on the Open Source Initiative's approved list, and it has little history in courts and legal reviews. Our own product is not under it and never was: only two third-party packages are, `minimatch` (from its version 11) and `@isaacs/nonrecursive-glob-match`. Both come inside ESLint, the lint tool for TypeScript, which requires that version. They run only where the code is built and are never shipped.
+
+**Decision.** BlueOak-1.0.0 is removed from the Allowed group in `docs/process/engineering-rules.md` § 3, from `tools/licence/policy.json` and from `deny.toml`. The two packages are listed by name under `exceptions` in `tools/licence/policy.json`, each tied to this licence and with the reason. Any other package under BlueOak-1.0.0 fails the licence check and comes to the owner. If either package changes its licence again, its exception no longer matches and the check fails.
+
+**Alternatives considered.** Keeping D-021: simpler, but a future package under BlueOak that would be shipped to customers would pass with no question asked. Replacing ESLint with another lint tool: not yet investigated, and ESLint is the standard tool. Forcing the older ISC version of `minimatch`: unsupported by ESLint and likely to break on an update.
+
+**Consequences.** The licence groups again hold only long-established licences. The exposure to BlueOak is limited to two build tools that no customer receives, where its only duty, passing on the licence text when the software is distributed, does not arise because we do not distribute them. An update of ESLint may bring in another package under this licence: the build then stops until the owner decides. The two exceptions are listed for the lawyer's review before release (O-12).
