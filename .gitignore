@@ -1,0 +1,27 @@
+# Build output
+/target/
+/dist/
+node_modules/
+apps/web/src/wasm/
+apps/web/test-results/
+apps/web/playwright-report/
+
+# Python
+.venv/
+__pycache__/
+*.pyd
+*.so
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Local settings and secrets
+.env
+.env.*
+.claude/settings.local.json
+
+# Editors and the operating system
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,50 @@
+"""Shared helpers for the tests of the repository's own checks."""
+
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+Run = Callable[..., subprocess.CompletedProcess[str]]
+
+
+def _run(*cmd: str | Path, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+    exe = shutil.which(str(cmd[0])) or str(cmd[0])
+    return subprocess.run(
+        [exe, *map(str, cmd[1:])],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+
+
+@pytest.fixture(scope="session")
+def root() -> Path:
+    """The repository root."""
+    return ROOT
+
+
+@pytest.fixture(scope="session")
+def run() -> Run:
+    """Run a command and capture its output."""
+    return _run
+
+
+@pytest.fixture(scope="session")
+def tool() -> Run:
+    """Run one of our scripts under tools/, for example tool("pack-check", path)."""
+
+    def call(name: str, *args: str | Path, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+        script = ROOT / "tools" / name / (name.replace("-", "_") + ".py")
+        assert script.exists(), f"{script} does not exist yet"
+        return _run(sys.executable, script, *args, cwd=cwd)
+
+    return call
