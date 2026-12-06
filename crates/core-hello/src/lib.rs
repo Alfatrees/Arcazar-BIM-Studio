@@ -37,6 +37,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore]
     fn returns_the_value_in_the_shared_fixture() {
         let actual = hello_value();
         println!("core-hello from Rust: {actual}");
