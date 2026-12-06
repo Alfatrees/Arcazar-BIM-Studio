@@ -19,6 +19,7 @@ name = "core-hello"
 version = "0.0.0"
 dependencies = [
  "pyo3",
+ "srcinfo",
  "wasm-bindgen",
 ]
 
@@ -126,6 +127,12 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "srcinfo"
+version = "2.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f2f8e6fa7b2376b02839a9fa290dfb4944c441ff9bac51fb4618647232b54d17"
 
 [[package]]
 name = "syn"

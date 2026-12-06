@@ -17,6 +17,7 @@ wasm = ["dep:wasm-bindgen"]
 python = ["dep:pyo3"]
 
 [dependencies]
+srcinfo = "=2.1.0"
 pyo3 = { workspace = true, optional = true, features = ["extension-module", "abi3-py314"] }
 wasm-bindgen = { workspace = true, optional = true }
 
