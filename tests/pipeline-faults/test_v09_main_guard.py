@@ -4,8 +4,17 @@ import json
 
 
 def _git(run, cwd, *args):
-    result = run("git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
-                 "-c", "commit.gpgsign=false", *args, cwd=cwd)
+    result = run(
+        "git",
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.org",
+        "-c",
+        "commit.gpgsign=false",
+        *args,
+        cwd=cwd,
+    )
     assert result.returncode == 0, result.stderr
     return result.stdout.strip()
 
@@ -30,13 +39,21 @@ def _history(run, tmp_path):
 def _guard(tool, tmp_path, repo, base, head, pulls):
     pulls_file = tmp_path / "pulls.json"
     pulls_file.write_text(json.dumps(pulls))
-    return tool("main-guard", "--repo", repo, "--range", f"{base}..{head}", "--pulls-file", pulls_file)
+    return tool(
+        "main-guard", "--repo", repo, "--range", f"{base}..{head}", "--pulls-file", pulls_file
+    )
 
 
 def test_main_guard_names_a_direct_commit(run, tool, tmp_path):
     repo, base, merged, direct = _history(run, tmp_path)
-    result = _guard(tool, tmp_path, repo, base, direct,
-                    {merged: {"number": 7, "merged": True, "checks": "green"}})
+    result = _guard(
+        tool,
+        tmp_path,
+        repo,
+        base,
+        direct,
+        {merged: {"number": 7, "merged": True, "checks": "green"}},
+    )
     assert result.returncode == 1
     assert direct in result.stdout
     assert merged not in result.stdout
@@ -44,18 +61,34 @@ def test_main_guard_names_a_direct_commit(run, tool, tmp_path):
 
 def test_main_guard_names_a_commit_merged_with_red_checks(run, tool, tmp_path):
     repo, base, merged, direct = _history(run, tmp_path)
-    result = _guard(tool, tmp_path, repo, base, direct,
-                    {merged: {"number": 7, "merged": True, "checks": "green"},
-                     direct: {"number": 8, "merged": True, "checks": "red"}})
+    result = _guard(
+        tool,
+        tmp_path,
+        repo,
+        base,
+        direct,
+        {
+            merged: {"number": 7, "merged": True, "checks": "green"},
+            direct: {"number": 8, "merged": True, "checks": "red"},
+        },
+    )
     assert result.returncode == 1
     assert direct in result.stdout
 
 
 def test_main_guard_passes_when_every_commit_came_from_a_green_pull_request(run, tool, tmp_path):
     repo, base, merged, direct = _history(run, tmp_path)
-    result = _guard(tool, tmp_path, repo, base, direct,
-                    {merged: {"number": 7, "merged": True, "checks": "green"},
-                     direct: {"number": 8, "merged": True, "checks": "green"}})
+    result = _guard(
+        tool,
+        tmp_path,
+        repo,
+        base,
+        direct,
+        {
+            merged: {"number": 7, "merged": True, "checks": "green"},
+            direct: {"number": 8, "merged": True, "checks": "green"},
+        },
+    )
     assert result.returncode == 0, result.stdout
 
 

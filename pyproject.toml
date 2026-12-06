@@ -9,6 +9,7 @@ dependencies = ["hello"]
 dev = [
     "pytest==9.2.0",
     "pyyaml==6.0.4",
+    "types-pyyaml==6.0.12.20261206",
     "ruff==0.17.6",
     "mypy==2.4.1",
     "pip-licenses==6.0.1",
@@ -36,6 +37,8 @@ extend-exclude = ["target", "node_modules", "dist"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+# The formatter keeps lines short. A long string it cannot split is not an error.
+ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.14"

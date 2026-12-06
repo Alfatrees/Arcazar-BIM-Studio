@@ -1,0 +1,151 @@
+# The pipeline. One job per check, so a failure names its check.
+# It runs on every push to any branch. A pull request shows the run of its newest commit,
+# so the same checks cover every pull request without running twice.
+name: checks
+
+on:
+  push:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          node: true
+      - run: just fmt-check
+
+  lint:
+    name: Lint and types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130
+          node: true
+          python-workspace: true
+      - run: just lint
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130,cargo-deny@0.22.3
+          node: true
+          python-workspace: true
+          gitleaks: true
+      - run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      - run: just test-all
+
+  build:
+    name: Build, size and notices
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130
+          node: true
+          python-workspace: true
+      - run: just build
+      - run: just size
+      - uses: actions/upload-artifact@v7
+        with:
+          name: third-party-notices
+          path: dist/THIRD-PARTY-NOTICES.txt
+          if-no-files-found: error
+
+  licences:
+    name: Licence check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: cargo-deny@0.22.3
+          node: true
+          python-workspace: true
+      - run: just licences
+
+  forbidden:
+    name: Forbidden source scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: just forbidden
+
+  secrets:
+    name: Secrets scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          gitleaks: true
+      - run: just secrets
+
+  register:
+    name: Register check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: just register
+
+  skipped:
+    name: Skipped-test check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: just skipped
+
+  pack-check:
+    name: Pack check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: just pack-check
+
+  main-guard:
+    name: Main guard
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run python tools/main-guard/main_guard.py --range "${{ github.event.before }}..${{ github.sha }}"

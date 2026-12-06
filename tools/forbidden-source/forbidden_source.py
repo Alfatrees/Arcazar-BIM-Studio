@@ -31,8 +31,9 @@ COPYLEFT = r"(?<![A-Za-z])(?:A?GPL|SSPL)"
 LICENCE_TEXT = [
     re.compile(r"SPDX-License-Identifier:\s*\(?\s*" + COPYLEFT),
     re.compile(r"GNU\s+(?:AFFERO\s+)?GENERAL\s+PUBLIC\s+LICENSE\s+Version\s+\d"),
-    re.compile(r"under\s+the\s+terms\s+of\s+the\s+GNU\s+(?:Affero\s+)?General\s+Public\s+License",
-               re.I),
+    re.compile(
+        r"under\s+the\s+terms\s+of\s+the\s+GNU\s+(?:Affero\s+)?General\s+Public\s+License", re.I
+    ),
     re.compile(r"Server\s+Side\s+Public\s+License,?\s+(?:v|version)\s*\d", re.I),
     re.compile(r"""^\s*["']?licen[sc]e["']?\s*[=:]\s*["'][^"']*""" + COPYLEFT, re.I | re.M),
 ]
@@ -78,8 +79,9 @@ def scan_remotes(root: Path) -> list[str]:
     """The findings for the git remote addresses of the folder."""
     if not (root / ".git").exists():
         return []
-    remotes = subprocess.run(["git", "-C", str(root), "remote", "-v"], capture_output=True,
-                             text=True, check=False).stdout.lower()
+    remotes = subprocess.run(
+        ["git", "-C", str(root), "remote", "-v"], capture_output=True, text=True, check=False
+    ).stdout.lower()
     if OWNER in remotes or NAME.search(remotes):
         return ["git remote: an address names the forbidden repository"]
     return []

@@ -17,9 +17,12 @@ def startable(root: Path) -> list[str]:
     """The ids of the packages that can start now."""
     packages = work_packages(root)
     return [
-        ident for ident, meta in packages.items()
+        ident
+        for ident, meta in packages.items()
         if meta.get("status") == "ready"
-        and all(packages.get(dep, {}).get("status") == "done" for dep in meta.get("depends_on") or [])
+        and all(
+            packages.get(dep, {}).get("status") == "done" for dep in meta.get("depends_on") or []
+        )
     ]
 
 

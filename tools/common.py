@@ -6,8 +6,17 @@ from typing import Any
 
 import yaml
 
-SKIP_DIRS = {".git", "node_modules", "target", ".venv", "dist", "__pycache__",
-             ".mypy_cache", ".ruff_cache", ".pytest_cache"}
+SKIP_DIRS = {
+    ".git",
+    "node_modules",
+    "target",
+    ".venv",
+    "dist",
+    "__pycache__",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".pytest_cache",
+}
 
 
 def list_files(root: Path, skip: set[str] = SKIP_DIRS) -> list[str]:
@@ -19,7 +28,10 @@ def list_files(root: Path, skip: set[str] = SKIP_DIRS) -> list[str]:
     if (root / ".git").exists():
         out = subprocess.run(
             ["git", "-C", str(root), "ls-files", "-co", "--exclude-standard"],
-            capture_output=True, text=True, encoding="utf-8", check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
         ).stdout
         return sorted(p for p in out.splitlines() if (root / p).is_file())
     found = []

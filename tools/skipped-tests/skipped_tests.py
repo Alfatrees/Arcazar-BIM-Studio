@@ -16,8 +16,10 @@ from common import list_files, read_text, report  # noqa: E402
 
 RUST = [re.compile(r"#\[\s*ignore\b"), re.compile(r"#\[\s*cfg_attr\([^\]]*\bignore\b")]
 WEB = [
-    re.compile(r"\b(?:it|test|describe|suite|bench)(?:\.\w+)*\."
-               r"(?:skip|only|todo|fixme|fails|fail|skipIf|runIf)\b"),
+    re.compile(
+        r"\b(?:it|test|describe|suite|bench)(?:\.\w+)*\."
+        r"(?:skip|only|todo|fixme|fails|fail|skipIf|runIf)\b"
+    ),
     re.compile(r"\b(?:xit|xtest|xdescribe|fit|fdescribe)\s*\("),
 ]
 PYTHON = [

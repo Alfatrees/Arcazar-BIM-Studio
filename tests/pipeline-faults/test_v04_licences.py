@@ -6,12 +6,42 @@ import sys
 
 import pytest
 
-ALLOWED = ["MIT", "Apache-2.0", "MIT OR Apache-2.0", "(MIT OR GPL-3.0-only)", "BSD-3-Clause AND MIT",
-           "Apache-2.0 WITH LLVM-exception", "ISC", "BSL-1.0", "Zlib", "0BSD", "CC0-1.0", "PSF-2.0",
-           "Unicode-3.0", "MIT License", "BSD License", "Apache Software License"]
-REFUSED = ["GPL-3.0-or-later", "GPL-2.0-only", "AGPL-3.0-only", "SSPL-1.0", "MIT AND GPL-2.0-or-later",
-           "GNU General Public License v3 (GPLv3)", "GPL", "UNKNOWN", "Unknown", "", "SEE LICENSE IN x",
-           "MPL-2.0", "LGPL-3.0-only", "OFL-1.1", "CC-BY-NC-4.0", "Some Licence Nobody Has Heard Of"]
+ALLOWED = [
+    "MIT",
+    "Apache-2.0",
+    "MIT OR Apache-2.0",
+    "(MIT OR GPL-3.0-only)",
+    "BSD-3-Clause AND MIT",
+    "Apache-2.0 WITH LLVM-exception",
+    "ISC",
+    "BSL-1.0",
+    "Zlib",
+    "0BSD",
+    "CC0-1.0",
+    "PSF-2.0",
+    "Unicode-3.0",
+    "MIT License",
+    "BSD License",
+    "Apache Software License",
+]
+REFUSED = [
+    "GPL-3.0-or-later",
+    "GPL-2.0-only",
+    "AGPL-3.0-only",
+    "SSPL-1.0",
+    "MIT AND GPL-2.0-or-later",
+    "GNU General Public License v3 (GPLv3)",
+    "GPL",
+    "UNKNOWN",
+    "Unknown",
+    "",
+    "SEE LICENSE IN x",
+    "MPL-2.0",
+    "LGPL-3.0-only",
+    "OFL-1.1",
+    "CC-BY-NC-4.0",
+    "Some Licence Nobody Has Heard Of",
+]
 
 
 @pytest.mark.parametrize("expression", ALLOWED)
@@ -43,9 +73,16 @@ def test_gpl_crate_is_blocked(root, run, tmp_path):
 
 @pytest.mark.slow
 def test_gpl_npm_package_is_blocked(run, tool, tmp_path):
-    (tmp_path / "package.json").write_text(json.dumps(
-        {"name": "fault", "version": "0.0.0", "private": True,
-         "dependencies": {"@wordpress/warning": "4.3.0"}}))
+    (tmp_path / "package.json").write_text(
+        json.dumps(
+            {
+                "name": "fault",
+                "version": "0.0.0",
+                "private": True,
+                "dependencies": {"@wordpress/warning": "4.3.0"},
+            }
+        )
+    )
     installed = run("pnpm", "install", "--ignore-workspace", cwd=tmp_path)
     assert installed.returncode == 0, installed.stdout + installed.stderr
     result = tool("licence", "web", "--dir", tmp_path)

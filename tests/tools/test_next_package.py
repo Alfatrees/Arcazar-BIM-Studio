@@ -12,8 +12,16 @@ def _copy_pack(root, tmp_path):
 
 def _set_status(copy, ident, status):
     spec = next((copy / "docs" / "specs" / "B0").glob(f"{ident}-*.md"))
-    spec.write_text(re.sub(r"^status: .*$", f"status: {status}", spec.read_text(encoding="utf-8"),
-                           count=1, flags=re.M), encoding="utf-8")
+    spec.write_text(
+        re.sub(
+            r"^status: .*$",
+            f"status: {status}",
+            spec.read_text(encoding="utf-8"),
+            count=1,
+            flags=re.M,
+        ),
+        encoding="utf-8",
+    )
 
 
 def test_nothing_can_start_while_b01_is_in_progress(root, tool, tmp_path):

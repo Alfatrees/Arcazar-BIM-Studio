@@ -20,12 +20,16 @@ def _tree(tmp_path, extra_cargo=""):
     (tmp_path / "crates" / "b").mkdir(parents=True)
     (tmp_path / "Cargo.toml").write_text('[workspace]\nmembers = ["crates/*"]\n')
     (tmp_path / "crates" / "a" / "Cargo.toml").write_text(
-        '[package]\nname = "a"\n\n[dependencies]\nserde = "1.0"\nb = { path = "../b" }\n' + extra_cargo)
+        '[package]\nname = "a"\n\n[dependencies]\nserde = "1.0"\nb = { path = "../b" }\n'
+        + extra_cargo
+    )
     (tmp_path / "crates" / "b" / "Cargo.toml").write_text('[package]\nname = "b"\n')
     (tmp_path / "package.json").write_text(
-        '{"name": "web", "devDependencies": {"@playwright/test": "1.0.0"}}')
+        '{"name": "web", "devDependencies": {"@playwright/test": "1.0.0"}}'
+    )
     (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname = "srv"\ndependencies = []\n\n[dependency-groups]\ndev = ["pytest==9.2.0"]\n')
+        '[project]\nname = "srv"\ndependencies = []\n\n[dependency-groups]\ndev = ["pytest==9.2.0"]\n'
+    )
     return tmp_path
 
 
@@ -40,7 +44,9 @@ def test_unregistered_dependency_is_blocked_then_passes_with_an_entry(tool, tmp_
     assert result.returncode == 1
     assert "itoa" in result.stdout and "crates/a/Cargo.toml" in result.stdout
     register = tree / "docs" / "libraries.md"
-    register.write_text(register.read_text() + "| itoa | Numbers to text | MIT or Apache-2.0 | in use | 1.0.19 |\n")
+    register.write_text(
+        register.read_text() + "| itoa | Numbers to text | MIT or Apache-2.0 | in use | 1.0.19 |\n"
+    )
     assert tool("register-check", tree).returncode == 0
 
 

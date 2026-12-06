@@ -42,7 +42,9 @@ def run() -> Run:
 def tool() -> Run:
     """Run one of our scripts under tools/, for example tool("pack-check", path)."""
 
-    def call(name: str, *args: str | Path, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+    def call(
+        name: str, *args: str | Path, cwd: Path | None = None
+    ) -> subprocess.CompletedProcess[str]:
         script = ROOT / "tools" / name / (name.replace("-", "_") + ".py")
         assert script.exists(), f"{script} does not exist yet"
         return _run(sys.executable, script, *args, cwd=cwd)

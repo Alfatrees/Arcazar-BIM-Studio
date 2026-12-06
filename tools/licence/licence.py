@@ -99,8 +99,15 @@ def judge(ecosystem: str, packages: list[tuple[str, str]]) -> list[str]:
 
 def _command(*cmd: str, cwd: Path | None = None) -> str:
     exe = shutil.which(cmd[0]) or cmd[0]
-    done = subprocess.run([exe, *cmd[1:]], cwd=cwd, capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", check=False)
+    done = subprocess.run(
+        [exe, *cmd[1:]],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
     if done.returncode != 0:
         sys.exit(f"{' '.join(cmd)} failed:\n{done.stdout}{done.stderr}")
     return done.stdout
@@ -114,14 +121,26 @@ def web_packages(folder: Path) -> list[tuple[str, str]]:
     else:
         cmd.append("--ignore-workspace")
     listing = json.loads(_command(*cmd, cwd=folder) or "{}")
-    return [(str(package["name"]), str(licence))
-            for licence, group in listing.items() for package in group]
+    return [
+        (str(package["name"]), str(licence))
+        for licence, group in listing.items()
+        for package in group
+    ]
 
 
 def python_packages(interpreter: str) -> list[tuple[str, str]]:
     """Every package in the environment of `interpreter`, with its licence."""
-    listing = json.loads(_command(sys.executable, "-m", "piplicenses", "--python", interpreter,
-                                  "--from=mixed", "--format=json"))
+    listing = json.loads(
+        _command(
+            sys.executable,
+            "-m",
+            "piplicenses",
+            "--python",
+            interpreter,
+            "--from=mixed",
+            "--format=json",
+        )
+    )
     return [(str(package["Name"]), str(package["License"])) for package in listing]
 
 

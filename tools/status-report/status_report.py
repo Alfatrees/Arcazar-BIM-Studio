@@ -32,13 +32,23 @@ def main() -> int:
     print(f"Arcazar BIM Studio: {done} of {len(packages)} work packages done\n")
     print(f"{'Id':<6} {'Status':<12} {'Checks passed':<14} {'Waits for':<22} Package")
     for ident, meta in packages.items():
-        waits = [dep for dep in meta.get("depends_on") or []
-                 if packages.get(dep, {}).get("status") != "done"]
-        print(f"{ident:<6} {meta.get('status', '?'):<12} {checks(meta['_path'], ident):<14} "
-              f"{', '.join(waits) or '-':<22} {meta.get('title', '')}")
-    ready = [ident for ident, meta in packages.items() if meta.get("status") == "ready"
-             and all(packages.get(dep, {}).get("status") == "done"
-                     for dep in meta.get("depends_on") or [])]
+        waits = [
+            dep
+            for dep in meta.get("depends_on") or []
+            if packages.get(dep, {}).get("status") != "done"
+        ]
+        print(
+            f"{ident:<6} {meta.get('status', '?'):<12} {checks(meta['_path'], ident):<14} "
+            f"{', '.join(waits) or '-':<22} {meta.get('title', '')}"
+        )
+    ready = [
+        ident
+        for ident, meta in packages.items()
+        if meta.get("status") == "ready"
+        and all(
+            packages.get(dep, {}).get("status") == "done" for dep in meta.get("depends_on") or []
+        )
+    ]
     print("\nCan start now:", ", ".join(ready) or "none")
     for path in sorted((root / "docs" / "status").glob("*.md")):
         if front_matter(path).get("type") == "status":

@@ -24,13 +24,18 @@ def refusals(checks: list[dict[str, Any]]) -> list[str]:
     """The reasons a pull request with these checks may not be merged."""
     if not checks:
         return ["no check has run on this pull request"]
-    return [f"{check['name']} is {check['bucket']}" for check in checks
-            if check["bucket"] not in PASSING]
+    return [
+        f"{check['name']} is {check['bucket']}"
+        for check in checks
+        if check["bucket"] not in PASSING
+    ]
 
 
 def _gh(*args: str, check: bool = True) -> str:
     exe = shutil.which("gh") or "gh"
-    done = subprocess.run([exe, *args], capture_output=True, text=True, encoding="utf-8", check=False)
+    done = subprocess.run(
+        [exe, *args], capture_output=True, text=True, encoding="utf-8", check=False
+    )
     if check and done.returncode != 0:
         sys.exit(f"gh {' '.join(args)} failed:\n{done.stdout}{done.stderr}")
     return done.stdout
@@ -47,8 +52,9 @@ def main() -> int:
         head = ""
     elif args.number:
         head = json.loads(_gh("pr", "view", args.number, "--json", "headRefOid"))["headRefOid"]
-        checks = json.loads(_gh("pr", "checks", args.number, "--json", "name,bucket", check=False)
-                            or "[]")
+        checks = json.loads(
+            _gh("pr", "checks", args.number, "--json", "name,bucket", check=False) or "[]"
+        )
     else:
         parser.error("give a pull request number")
     reasons = refusals(checks)
@@ -60,7 +66,9 @@ def main() -> int:
     print(f"all {len(checks)} checks are green")
     if args.dry_run or not args.number:
         return 0
-    print(_gh("pr", "merge", args.number, "--squash", "--delete-branch", "--match-head-commit", head))
+    print(
+        _gh("pr", "merge", args.number, "--squash", "--delete-branch", "--match-head-commit", head)
+    )
     return 0
 
 

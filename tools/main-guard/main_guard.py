@@ -29,20 +29,31 @@ GREEN = {"success", "skipped", "neutral"}
 
 def _out(*cmd: str) -> str:
     exe = shutil.which(cmd[0]) or cmd[0]
-    return subprocess.run([exe, *cmd[1:]], capture_output=True, text=True, encoding="utf-8",
-                          check=True).stdout
+    return subprocess.run(
+        [exe, *cmd[1:]], capture_output=True, text=True, encoding="utf-8", check=True
+    ).stdout
 
 
 def from_github(commit: str) -> dict[str, Any] | None:
     """What GitHub knows about the pull request that brought `commit` to main."""
     repo = os.environ["GITHUB_REPOSITORY"]
     pulls = json.loads(_out("gh", "api", f"repos/{repo}/commits/{commit}/pulls"))
-    merged = [pull for pull in pulls if pull.get("merged_at") and pull.get("merge_commit_sha") == commit]
+    merged = [
+        pull for pull in pulls if pull.get("merged_at") and pull.get("merge_commit_sha") == commit
+    ]
     if not merged:
         return None
     pull = merged[0]
-    runs = json.loads(_out("gh", "api", f"repos/{repo}/commits/{pull['head']['sha']}/check-runs",
-                           "--paginate", "--jq", "[.check_runs[] | .conclusion]"))
+    runs = json.loads(
+        _out(
+            "gh",
+            "api",
+            f"repos/{repo}/commits/{pull['head']['sha']}/check-runs",
+            "--paginate",
+            "--jq",
+            "[.check_runs[] | .conclusion]",
+        )
+    )
     green = bool(runs) and all(conclusion in GREEN for conclusion in runs)
     return {"number": pull["number"], "merged": True, "checks": "green" if green else "red"}
 
@@ -61,8 +72,10 @@ def main() -> int:
         if pull is None or not pull.get("merged"):
             findings.append(f"commit {commit} did not come from a merged pull request")
         elif pull.get("checks") != "green":
-            findings.append(f"commit {commit} came from pull request {pull['number']}, "
-                            "whose checks were not all green")
+            findings.append(
+                f"commit {commit} came from pull request {pull['number']}, "
+                "whose checks were not all green"
+            )
     print(f"main guard: {len(commits)} commits read")
     return report("main guard", findings)
 

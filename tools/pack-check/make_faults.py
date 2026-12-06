@@ -22,7 +22,7 @@ SPEC = "docs/specs/B0/B0.2-geometry-layer.md"
 def no_front_matter(copy: Path) -> None:
     path = copy / GLOSSARY
     text = path.read_text(encoding="utf-8")
-    path.write_text(text[text.index("\n---\n", 4) + 5:], encoding="utf-8", newline="\n")
+    path.write_text(text[text.index("\n---\n", 4) + 5 :], encoding="utf-8", newline="\n")
 
 
 def broken_path(copy: Path) -> None:
@@ -34,8 +34,11 @@ def dangling_depends_on(copy: Path) -> None:
     path = copy / SPEC
     text = path.read_text(encoding="utf-8")
     assert "depends_on: [B0.1]" in text
-    path.write_text(text.replace("depends_on: [B0.1]", "depends_on: [B0.1, B9.9]", 1),
-                    encoding="utf-8", newline="\n")
+    path.write_text(
+        text.replace("depends_on: [B0.1]", "depends_on: [B0.1, B9.9]", 1),
+        encoding="utf-8",
+        newline="\n",
+    )
 
 
 FAULTS = [

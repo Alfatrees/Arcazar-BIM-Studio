@@ -55,7 +55,22 @@ A web application for architects that takes a building project from a first sket
 
 ## Commands
 
-Filled in by work package B0.1 once the toolchain exists: build, test, lint, format, licence check, size check, run the web app, run the server.
+Run from the repository root. `just` alone lists them all.
+
+| Command | Does |
+| --- | --- |
+| `just setup` | Installs the pinned toolchains and dependencies, and the hook that guards main |
+| `just build` | Builds the core (native and WebAssembly), the web application, the server and the notices file |
+| `just fmt`, `just fmt-check` | Formats all three languages, or fails if formatting would change anything |
+| `just lint` | Lints and type-checks all three languages |
+| `just test` | Quick tests, tiers 1 and 2. Run after every task. |
+| `just test-all` | Everything, with browser tests and the slow fault tests |
+| `just licences`, `just forbidden`, `just secrets`, `just register`, `just skipped` | The licence check, forbidden source scan, secrets scan, register check and skipped-test check |
+| `just size` | Compressed size of the core's WebAssembly file |
+| `just pack-check`, `just next-package`, `just status-report` | The pack scripts |
+| `just check` | Everything the pipeline runs. Must pass before `/wp-verify`. |
+| `just merge <number>` | The only way to merge a pull request. Refuses one that is not green. Never push to main. |
+| `just web`, `just server` | Run the web application and the server locally |
 
 ## Writing for the owner
 
