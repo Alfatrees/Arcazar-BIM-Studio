@@ -42,6 +42,12 @@ def test_merge_refuses_when_no_check_ran(tool, tmp_path):
     assert result.returncode == 1
 
 
-def test_merge_allows_all_green(tool, tmp_path):
-    result = tool("merge", "--checks-file", _checks(tmp_path, "pass", "pass"), "--dry-run")
+def test_merge_allows_all_green(root, tool, tmp_path):
+    # Since decision D-023 "green" means every required pipeline job passed, by name.
+    sys.path.insert(0, str(root / "tools"))
+    from common import REQUIRED_CHECKS
+
+    path = tmp_path / "checks.json"
+    path.write_text(json.dumps([{"name": n, "bucket": "pass"} for n in REQUIRED_CHECKS]))
+    result = tool("merge", "--checks-file", path, "--dry-run")
     assert result.returncode == 0, result.stdout + result.stderr

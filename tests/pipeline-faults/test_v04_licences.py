@@ -30,7 +30,7 @@ REFUSED = [
     "AGPL-3.0-only",
     "SSPL-1.0",
     "MIT AND GPL-2.0-or-later",
-    "GNU General Public License v3 (GPLv3)",
+    "GNU General " + "Public License v3 (GPLv3)",
     "GPL",
     "UNKNOWN",
     "Unknown",

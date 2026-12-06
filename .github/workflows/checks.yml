@@ -11,7 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}
+  # Runs on main each get their own group, so none is cancelled or dropped while it waits.
+  group: checks-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
@@ -22,7 +23,7 @@ jobs:
     name: Format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
         with:
           rust: true
@@ -33,7 +34,7 @@ jobs:
     name: Lint and types
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
         with:
           rust: true
@@ -42,11 +43,30 @@ jobs:
           python-workspace: true
       - run: just lint
 
+  build:
+    name: Build, size and notices
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130
+          node: true
+          python-workspace: true
+      - run: just build
+      - run: just size
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: third-party-notices
+          path: dist/THIRD-PARTY-NOTICES.txt
+          if-no-files-found: error
+
   test:
     name: Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
         with:
           rust: true
@@ -57,30 +77,19 @@ jobs:
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
       - run: just test-all
 
-  build:
-    name: Build, size and notices
+  skipped:
+    name: Skipped-test check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
-        with:
-          rust: true
-          cargo-tools: wasm-bindgen@0.2.130
-          node: true
-          python-workspace: true
-      - run: just build
-      - run: just size
-      - uses: actions/upload-artifact@v7
-        with:
-          name: third-party-notices
-          path: dist/THIRD-PARTY-NOTICES.txt
-          if-no-files-found: error
+      - run: just skipped
 
   licences:
     name: Licence check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
         with:
           rust: true
@@ -93,7 +102,7 @@ jobs:
     name: Forbidden source scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
       - run: just forbidden
 
@@ -101,7 +110,7 @@ jobs:
     name: Secrets scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -113,39 +122,33 @@ jobs:
     name: Register check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
       - run: just register
-
-  skipped:
-    name: Skipped-test check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: just skipped
 
   pack-check:
     name: Pack check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
       - run: just pack-check
 
   main-guard:
     name: Main guard
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # On every push to main, and in the nightly run, which reads all of main again from the
+    # baseline. So a commit whose push started no run, for example with [skip ci], is still found.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
       checks: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: uv run python tools/main-guard/main_guard.py --range "${{ github.event.before }}..${{ github.sha }}"
+        run: uv run python tools/main-guard/main_guard.py --range "${{ github.event.before }}..${{ github.sha }}" --baseline 8e034c1908a0a966bbe90b4f950613d6009ddf3b

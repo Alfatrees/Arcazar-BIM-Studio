@@ -36,14 +36,21 @@ LICENCE_TEXT = [
     ),
     re.compile(r"Server\s+Side\s+Public\s+License,?\s+(?:v|version)\s*\d", re.I),
     re.compile(r"""^\s*["']?licen[sc]e["']?\s*[=:]\s*["'][^"']*""" + COPYLEFT, re.I | re.M),
+    re.compile(
+        r"(?:@licen[sc]e|\bLicen[sc]e\s*:|\bLicen[sc]ed\s+under)[^\n]{0,40}?" + COPYLEFT, re.I
+    ),
+    re.compile(r"""\blicen[sc]e\s*=\s*\{[^}\n]*""" + COPYLEFT, re.I),
+    re.compile(r"(?<!Lesser )(?<!Library )GNU\s+(?:Affero\s+)?General\s+Public\s+License", re.I),
 ]
+# The name alone, or with a suffix such as -sdk or _core.
+MODULE = REPO + r"(?:[-_][A-Za-z0-9_-]+)?"
 NAME = re.compile(r"(?<![A-Za-z0-9_])" + REPO + r"(?![A-Za-z0-9_])", re.I)
 RUST_IMPORT = re.compile(
-    r"^\s*(?:pub\s+)?(?:use|extern\s+crate)\s+" + REPO + r"\b|\b" + REPO + "::", re.M
+    r"^\s*(?:pub\s+)?(?:use|extern\s+crate)\s+" + MODULE + r"\b|\b" + MODULE + "::", re.M
 )
-PYTHON_IMPORT = re.compile(r"^\s*(?:import|from)\s+" + REPO + r"\b", re.M)
+PYTHON_IMPORT = re.compile(r"^\s*(?:import|from)\s+" + MODULE + r"\b", re.M)
 WEB_IMPORT = re.compile(
-    r"""(?:from|import|require\s*\()\s*["'](?:@[\w.-]+/)?""" + REPO + r"""["'/]"""
+    r"""(?:from|import|import\s*\(|require\s*\()\s*["'](?:@[\w.-]+/)?""" + MODULE + r"""["'/]"""
 )
 IMPORTS = {".rs": RUST_IMPORT, ".py": PYTHON_IMPORT} | dict.fromkeys(
     (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"), WEB_IMPORT

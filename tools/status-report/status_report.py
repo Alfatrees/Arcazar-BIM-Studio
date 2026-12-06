@@ -21,7 +21,9 @@ def checks(spec: Path, ident: str) -> str:
     log = spec.parent / "logs" / f"{ident}.log.md"
     if not log.exists():
         return f"0 of {len(wanted)}"
-    passed = set(re.findall(r"^\| (V\d+) \|.*\bpass\b", log.read_text(encoding="utf-8"), re.M))
+    passed = set(
+        re.findall(r"^\| (V\d+) \|[^|\n]*\|\s*pass\b", log.read_text(encoding="utf-8"), re.M)
+    )
     return f"{len(wanted & passed)} of {len(wanted)}"
 
 

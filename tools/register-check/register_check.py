@@ -51,7 +51,9 @@ def npm(data: dict[str, Any]) -> tuple[set[str], set[str]]:
     deps = set()
     for key in NPM_TABLES:
         for name, spec in data.get(key, {}).items():
-            if not str(spec).startswith(("workspace:", "file:", "link:")):
+            if str(spec).startswith("npm:"):
+                deps.add(str(spec)[4:].rsplit("@", 1)[0])
+            elif not str(spec).startswith(("workspace:", "file:", "link:")):
                 deps.add(name)
     return own, deps
 
@@ -70,6 +72,19 @@ def python(data: dict[str, Any]) -> tuple[set[str], set[str]]:
     return own, deps
 
 
+def cell_names(cell: str) -> set[str]:
+    """The package names a name cell registers.
+
+    These are each name in backticks, and each part between commas of the rest, taken whole
+    and without what is in brackets. A single word inside a longer name registers nothing.
+    """
+    cell = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cell)
+    names = {normal(name) for name in re.findall(r"`([^`]+)`", cell)}
+    rest = re.sub(r"\([^)]*\)|`[^`]*`", "", cell)
+    names |= {normal(part.strip()) for part in rest.split(",") if part.strip()}
+    return names
+
+
 def register(text: str) -> tuple[set[str], set[str]]:
     """(names with a licence, names without one) from the tables of the register."""
     with_licence: set[str] = set()
@@ -78,7 +93,7 @@ def register(text: str) -> tuple[set[str], set[str]]:
     ruled_out = False
     for line in text.splitlines():
         if line.startswith("#"):
-            ruled_out = "ruled out" in line.lower()
+            ruled_out = any(word in line.lower() for word in ("ruled out", "data sources"))
             licence_column = None
             continue
         if not line.startswith("|"):
@@ -89,8 +104,7 @@ def register(text: str) -> tuple[set[str], set[str]]:
             continue
         if licence_column is None or ruled_out or set(cells[0]) <= {"-", " ", ":"}:
             continue
-        name_cell = re.sub(r"\]\([^)]*\)", "]", cells[0])
-        names = {normal(word) for word in WORD.findall(name_cell)}
+        names = cell_names(cells[0])
         has_licence = licence_column < len(cells) and bool(cells[licence_column])
         (with_licence if has_licence else without).update(names)
     return with_licence, without - with_licence

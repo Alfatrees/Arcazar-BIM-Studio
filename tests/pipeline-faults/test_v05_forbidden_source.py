@@ -36,7 +36,8 @@ def test_gpl_header_is_blocked(tool, tmp_path):
 def test_gpl_licence_text_is_blocked(tool, tmp_path):
     tree = _clean_tree(tmp_path)
     (tree / "COPYING").write_text(
-        "                    GNU GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007\n"
+        "                    GNU GENERAL "
+        + "PUBLIC LICENSE\n                       Version 3, 29 June 2007\n"
     )
     result = tool("forbidden-source", tree)
     assert result.returncode == 1

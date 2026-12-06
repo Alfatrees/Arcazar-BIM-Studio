@@ -18,7 +18,7 @@ setup:
     uv sync --locked
     pnpm install --frozen-lockfile
     pnpm --dir apps/web exec playwright install chromium
-    git config core.hooksPath .githooks
+    uv run python tools/hooks/install_git_hooks.py
 
 # Build the core for the browser and put it where the web application reads it
 build-wasm:

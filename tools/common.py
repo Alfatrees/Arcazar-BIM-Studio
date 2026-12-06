@@ -18,6 +18,21 @@ SKIP_DIRS = {
     ".pytest_cache",
 }
 
+# The pipeline jobs that must each have passed before a pull request counts as green.
+# The names are the `name:` of the jobs in .github/workflows/checks.yml.
+REQUIRED_CHECKS = (
+    "Format",
+    "Lint and types",
+    "Tests",
+    "Build, size and notices",
+    "Licence check",
+    "Forbidden source scan",
+    "Secrets scan",
+    "Register check",
+    "Skipped-test check",
+    "Pack check",
+)
+
 
 def list_files(root: Path, skip: set[str] = SKIP_DIRS) -> list[str]:
     """Paths of the files under `root`, relative to it, with forward slashes.

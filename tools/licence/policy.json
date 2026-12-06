@@ -19,7 +19,10 @@
     "Mozilla Public License 2.0 (MPL 2.0)": "MPL-2.0",
     "The Unlicense (Unlicense)": "NOT-ALLOWED"
   },
-  "own_packages": ["arcazar-workspace", "hello", "core-hello", "web"],
+  "own_packages": {
+    "web": ["arcazar-workspace", "web"],
+    "python": ["arcazar-workspace", "hello", "core-hello"]
+  },
   "exceptions": [
     {
       "ecosystem": "web",
@@ -36,6 +39,7 @@
     {
       "ecosystem": "web",
       "name": "lightningcss",
+      "platform_builds": true,
       "licence": "MPL-2.0",
       "reason": "Allowed, isolated (engineering rules, section 3): used unmodified as its own package. It is part of the Vite build tool and is not shipped. The entry also covers its per-platform builds, named lightningcss-<platform>."
     },

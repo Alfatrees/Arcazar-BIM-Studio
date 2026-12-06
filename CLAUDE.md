@@ -57,6 +57,8 @@ A web application for architects that takes a building project from a first sket
 
 Run from the repository root. `just` alone lists them all.
 
+Needed on the computer before `just setup`: git, just, rustup, uv, Node 24.21.0, pnpm, gitleaks and the GitHub command-line tool (`gh`, signed in). On Windows also the C++ workload of Visual Studio. Versions are in `docs/libraries.md`.
+
 | Command | Does |
 | --- | --- |
 | `just setup` | Installs the pinned toolchains and dependencies, and the hook that guards main |

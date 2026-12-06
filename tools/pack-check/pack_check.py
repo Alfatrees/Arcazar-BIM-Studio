@@ -74,6 +74,18 @@ SECTIONS = (
     "## 11. Done when",
 )
 
+# Types that need only the common keys.
+OTHER_TYPES = (
+    "decision-log",
+    "glossary",
+    "index",
+    "instructions",
+    "plan",
+    "process",
+    "register",
+    "template",
+)
+
 errors: list[str] = []
 warnings: list[str] = []
 
@@ -114,7 +126,10 @@ def check_keys(pack: Pack) -> None:
             if meta.get("name") != rel.split("/")[2]:
                 errors.append(f"{rel}: name differs from its folder")
             continue
-        for k in COMMON + BY_TYPE.get(str(meta.get("type")), ()):
+        kind = str(meta.get("type"))
+        if "type" in meta and kind not in BY_TYPE and kind not in OTHER_TYPES:
+            errors.append(f"{rel}: unknown type '{kind}'")
+        for k in COMMON + BY_TYPE.get(kind, ()):
             if k not in meta:
                 errors.append(f"{rel}: missing {k}")
         ident = meta.get("id")
@@ -125,6 +140,11 @@ def check_keys(pack: Pack) -> None:
 
 def is_template(meta: dict[str, Any]) -> bool:
     return str(meta.get("id", "")).startswith("TPL") or meta.get("type") == "template"
+
+
+def has_pass(log_body: str, check: str) -> bool:
+    """True when the evidence row of `check` has a result cell that begins with "pass"."""
+    return bool(re.search(rf"^\| {check} \|[^|\n]*\|\s*pass\b", log_body, re.M))
 
 
 def check_packages(pack: Pack) -> None:
@@ -186,7 +206,7 @@ def check_packages(pack: Pack) -> None:
             else:
                 lbody = pack[log][1]
                 for v in sorted(checks):
-                    if not re.search(rf"^\| {v} \|.*\bpass\b", lbody, re.M):
+                    if not has_pass(lbody, v):
                         errors.append(f"{log}: no pass recorded for {v}")
     # cycles
     state: dict[str, int] = {}

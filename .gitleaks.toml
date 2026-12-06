@@ -6,4 +6,4 @@ useDefault = true
 
 [[allowlists]]
 description = "Lock files hold package checksums, not secrets."
-paths = ['''(^|/)(Cargo\.lock|pnpm-lock\.yaml|uv\.lock)$''']
+paths = ['''^(Cargo\.lock|pnpm-lock\.yaml|uv\.lock)$''']

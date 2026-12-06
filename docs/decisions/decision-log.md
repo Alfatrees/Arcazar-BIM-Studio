@@ -157,3 +157,29 @@ New decisions are added below this line.
 **Alternatives considered.** Keeping D-021: simpler, but a future package under BlueOak that would be shipped to customers would pass with no question asked. Replacing ESLint with another lint tool: not yet investigated, and ESLint is the standard tool. Forcing the older ISC version of `minimatch`: unsupported by ESLint and likely to break on an update.
 
 **Consequences.** The licence groups again hold only long-established licences. The exposure to BlueOak is limited to two build tools that no customer receives, where its only duty, passing on the licence text when the software is distributed, does not arise because we do not distribute them. An update of ESLint may bring in another package under this licence: the build then stops until the owner decides. The two exceptions are listed for the lawyer's review before release (O-12).
+
+## D-023: The guards of B0.1 are tightened after the independent review
+
+| | |
+| --- | --- |
+| Date | 2026-12-06 |
+| Status | accepted |
+| Raised in | B0.1, verification and review |
+| Approved by | Decided within the package's scope. Reported to Prakash, who may overrule. |
+
+**Context.** The first verification of B0.1 found that a direct push to main was not refused from a checkout that did not hold the hook. The independent review found that several checks could be passed by ordinary inputs. Each is recorded in the log of B0.1, section 8.
+
+**Decision.**
+1. The pre-push hook is copied into the clone's own hooks folder by `just setup` (`tools/hooks/install_git_hooks.py`). Its source stays in the top-level folder `.githooks/`, which this record names. It no longer depends on the commit that is checked out.
+2. "Green" names its checks. `just merge` and the main guard require each of the ten pipeline jobs listed in `tools/common.py` to have passed. A missing or skipped job is a refusal. The test `test_merge_allows_all_green` now uses these names.
+3. Runs on main are never grouped, so none is cancelled. The main guard also runs every night and reads all of main again from the commit before this package, `8e034c1`, so a commit whose push started no run is still found.
+4. `just secrets` scans the history of the commit that is checked out, not every branch of the clone. Only the three lock files at the root are exempt.
+5. The register check matches whole names: a name in backticks, or a whole name between commas. A package that the register does not name exactly is not registered.
+6. In the licence check our own packages are named per ecosystem, and an exception covers exactly its own name. Only an entry marked `platform_builds` also covers builds named `<name>-<platform>`.
+7. The forbidden source scan and the skipped-test check read more forms: see their tests in `tests/pipeline-faults/test_review_findings.py`.
+8. The pipeline's actions are pinned to a commit, with the version beside it.
+9. The pack check reads the result cell of an evidence row, and rejects an unknown document type.
+
+**Alternatives considered.** Leaving the findings for a later package: the checks guard every later package, so they are fixed first. A host-side lock on main: not available on the free plan for a private repository (D-017).
+
+**Consequences.** No acceptance check or expected value changed. Limits that remain are recorded in the log and the backlog: a library copied by hand into an ordinary folder is not recognised, the licence check sees only the packages installed on the machine it runs on, and a commit hook pattern can be avoided by an unusual form of the commit command.

@@ -89,20 +89,24 @@ def _single(tokens: list[str]) -> tuple[bool, list[str]]:
 def excepted(ecosystem: str, name: str, licence: str) -> bool:
     """True when the package is listed as an exception under exactly this licence.
 
-    An entry also covers the per-platform builds of its package, named `<name>-<platform>`.
+    An entry marked `platform_builds` also covers the per-platform builds of its package,
+    named `<name>-<platform>`. Any other entry covers exactly its own name.
     """
     licence = POLICY["names"].get(licence, licence)
     return any(
         entry["ecosystem"] == ecosystem
         and entry["licence"] == licence
-        and (name == entry["name"] or name.startswith(entry["name"] + "-"))
+        and (
+            name == entry["name"]
+            or (entry.get("platform_builds") is True and name.startswith(entry["name"] + "-"))
+        )
         for entry in POLICY["exceptions"]
     )
 
 
 def judge(ecosystem: str, packages: list[tuple[str, str]]) -> list[str]:
     """The findings for a list of (package name, licence expression)."""
-    own = set(POLICY["own_packages"])
+    own = set(POLICY["own_packages"].get(ecosystem, []))
     findings = []
     for name, licence in sorted(set(packages)):
         if name in own or allowed(licence) or excepted(ecosystem, name, licence):

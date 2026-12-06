@@ -5,7 +5,8 @@
     merge.py --checks-file <file> --dry-run
 
 This is the only way a pull request is merged (decision D-017). It refuses when any check
-failed, is still running or was cancelled, and when no check ran at all. Otherwise it
+failed, is still running or was cancelled, when no check ran at all, and when one of the
+required pipeline jobs is missing or was skipped. Otherwise it
 squash-merges exactly the commit whose checks it read, and deletes the branch.
 """
 
@@ -17,6 +18,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from common import REQUIRED_CHECKS  # noqa: E402
+
 PASSING = {"pass", "skipping"}
 
 
@@ -24,11 +28,14 @@ def refusals(checks: list[dict[str, Any]]) -> list[str]:
     """The reasons a pull request with these checks may not be merged."""
     if not checks:
         return ["no check has run on this pull request"]
-    return [
-        f"{check['name']} is {check['bucket']}"
-        for check in checks
-        if check["bucket"] not in PASSING
-    ]
+    buckets = {check["name"]: check["bucket"] for check in checks}
+    reasons = [f"{name} is {bucket}" for name, bucket in buckets.items() if bucket not in PASSING]
+    for name in REQUIRED_CHECKS:
+        if name not in buckets:
+            reasons.append(f"{name} did not run")
+        elif buckets[name] == "skipping":
+            reasons.append(f"{name} was skipped")
+    return reasons
 
 
 def _gh(*args: str, check: bool = True) -> str:
