@@ -123,3 +123,20 @@ New decisions are added below this line.
 **Alternatives considered.** Refusing it: PyO3 could then not be used, and PyO3 is the route from Python into the core that the plan chose. Passing every "WITH" pair of an allowed licence: too loose, since an exception could in principle add a condition.
 
 **Consequences.** One more line in the allow list. The Allowed group of the engineering rules is unchanged.
+
+## D-021: The Blue Oak Model License 1.0.0 joins the Allowed group
+
+| | |
+| --- | --- |
+| Date | 2026-12-06 |
+| Status | accepted |
+| Raised in | B0.1, task T9 |
+| Approved by | Prakash |
+
+**Context.** The licence check stopped on two small web packages, `minimatch` and `@isaacs/nonrecursive-glob-match`. Both come in with ESLint, the lint tool for TypeScript, which is a build tool and is never shipped. Their licence, BlueOak-1.0.0, was in no group of the engineering rules, and a licence in no group is treated as "Never" until the owner approves it.
+
+**Decision.** BlueOak-1.0.0 is added to the Allowed group in `docs/process/engineering-rules.md` § 3, in `tools/licence/policy.json` and in `deny.toml`. It is a permissive licence written by the Blue Oak Council, a group of lawyers, in plain language. It allows use, change and sale, in open or closed products. Its duties are the same kind as MIT's: pass on the licence text or a link to it. It also gives an express patent permission and has no copyleft condition.
+
+**Alternatives considered.** Replacing ESLint with another lint tool: more work, and the same packages are used across most web tooling. Listing the two packages as exceptions: possible, but the licence is plainly permissive, so the group is the right place for it.
+
+**Consequences.** Any package under BlueOak-1.0.0 now passes the licence check in all three ecosystems. The licence is recognised by the SPDX list but is not on the Open Source Initiative's approved list, which goes into the lawyer's review before release (O-12).

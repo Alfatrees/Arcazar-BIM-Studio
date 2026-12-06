@@ -20,6 +20,7 @@ ALLOWED = [
     "CC0-1.0",
     "PSF-2.0",
     "Unicode-3.0",
+    "BlueOak-1.0.0",
     "MIT License",
     "BSD License",
     "Apache Software License",
