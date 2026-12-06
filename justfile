@@ -14,7 +14,7 @@ default:
 # Install the toolchains and dependencies at their pinned versions
 setup:
     rustup toolchain install
-    cargo install --locked wasm-bindgen-cli@0.2.130 cargo-deny@0.22.3 cargo-about@0.9.3
+    cargo install --locked wasm-bindgen-cli@0.2.130 cargo-deny@0.22.3
     uv sync --locked
     pnpm install --frozen-lockfile
     pnpm --dir apps/web exec playwright install chromium
@@ -79,7 +79,7 @@ forbidden:
 
 # Secrets scan of everything committed
 secrets:
-    gitleaks git --no-banner --config .gitleaks.toml .
+    gitleaks git --no-banner --config .gitleaks.toml --log-opts=HEAD .
 
 # Register check
 register:
