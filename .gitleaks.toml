@@ -1,0 +1,9 @@
+# Secrets scan. Uses every rule that ships with gitleaks.
+title = "Arcazar BIM Studio"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Lock files hold package checksums, not secrets."
+paths = ['''^(Cargo\.lock|pnpm-lock\.yaml|uv\.lock)$''']

@@ -1,0 +1,53 @@
+{
+  "source": "docs/process/engineering-rules.md, section 3, group 'Allowed'. A licence not listed here fails.",
+  "allowed": [
+    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "BSL-1.0", "Zlib",
+    "Unicode-3.0", "Unicode-DFS-2016", "CC0-1.0", "0BSD", "PSF-2.0"
+  ],
+  "allowed_with_exception": ["Apache-2.0 WITH LLVM-exception"],
+  "names": {
+    "MIT License": "MIT",
+    "Apache Software License": "Apache-2.0",
+    "Apache License 2.0": "Apache-2.0",
+    "Apache 2.0": "Apache-2.0",
+    "BSD License": "BSD-3-Clause",
+    "BSD": "BSD-3-Clause",
+    "ISC License (ISCL)": "ISC",
+    "Python Software Foundation License": "PSF-2.0",
+    "Boost Software License 1.0 (BSL-1.0)": "BSL-1.0",
+    "zlib/libpng License": "Zlib",
+    "Mozilla Public License 2.0 (MPL 2.0)": "MPL-2.0",
+    "The Unlicense (Unlicense)": "NOT-ALLOWED"
+  },
+  "own_packages": {
+    "web": ["arcazar-workspace", "web"],
+    "python": ["arcazar-workspace", "hello", "core-hello"]
+  },
+  "exceptions": [
+    {
+      "ecosystem": "web",
+      "name": "minimatch",
+      "licence": "BlueOak-1.0.0",
+      "reason": "Decision D-022. Permissive licence that is in no group. Required by ESLint, a build tool that is not shipped."
+    },
+    {
+      "ecosystem": "web",
+      "name": "@isaacs/nonrecursive-glob-match",
+      "licence": "BlueOak-1.0.0",
+      "reason": "Decision D-022. Permissive licence that is in no group. Required by minimatch inside ESLint, a build tool that is not shipped."
+    },
+    {
+      "ecosystem": "web",
+      "name": "lightningcss",
+      "platform_builds": true,
+      "licence": "MPL-2.0",
+      "reason": "Allowed, isolated (engineering rules, section 3): used unmodified as its own package. It is part of the Vite build tool and is not shipped. The entry also covers its per-platform builds, named lightningcss-<platform>."
+    },
+    {
+      "ecosystem": "python",
+      "name": "pathspec",
+      "licence": "MPL-2.0",
+      "reason": "Allowed, isolated (engineering rules, section 3): used unmodified as its own package. It is part of the mypy type checker and is not shipped."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+Arcazar BIM Studio
+
+Copyright (c) 2026 Arcazar Studio. All rights reserved.
+
+This source code is proprietary and confidential. No part of it may be used,
+copied, modified, merged, published, distributed, sublicensed or sold, in any
+form or by any means, without the prior written permission of Arcazar Studio.
+
+No licence or right is granted by implication or otherwise.
+
+Third-party libraries used by this software remain under their own licences.
+They are listed in docs/libraries.md, and their notices are collected by the
+build into dist/THIRD-PARTY-NOTICES.txt.

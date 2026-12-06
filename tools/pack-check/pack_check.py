@@ -9,42 +9,89 @@ Run from the repository root:
 
     python tools/pack-check/pack_check.py
 
-Needs Python 3.10 or later and PyYAML (MIT licence): pip install pyyaml
+Run it through `just pack-check`, which uses the pinned Python and PyYAML.
 
 Exit code 0 means no errors. Warnings do not fail the check.
-This is the first version. Work package B0.1 puts it under test and extends it.
+Its tests are in tests/pipeline-faults/, on copies of the pack with one planted fault each.
 """
+
 import os
 import re
 import sys
+from typing import Any
 
 import yaml
+
+Pack = dict[str, tuple[dict[str, Any], str]]
 
 ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.getcwd()
 SKIP_DIRS = {".git", "node_modules", "target", ".venv", "dist"}
 # Folders created by later work packages: paths under them are not required to exist yet.
-CREATED_LATER = ("crates/", "apps/", "services/", "tests/", "infra/", "packs/",
-                 "docs/design/", ".github/", "accounts/", "tools/")
+CREATED_LATER = (
+    "crates/",
+    "apps/",
+    "services/",
+    "tests/",
+    "infra/",
+    "packs/",
+    "docs/design/",
+    "accounts/",
+    "tools/project-import/",
+)
 
 COMMON = ("id", "title", "type", "status", "owner", "updated")
-BY_TYPE = {
-    "work-package": ("phase", "summary", "depends_on", "blocks", "parallel_with", "languages",
-                     "paths", "plan_refs", "human_inputs", "plan_approval",
-                     "human_acceptance", "estimate"),
+BY_TYPE: dict[str, tuple[str, ...]] = {
+    "work-package": (
+        "phase",
+        "summary",
+        "depends_on",
+        "blocks",
+        "parallel_with",
+        "languages",
+        "paths",
+        "plan_refs",
+        "human_inputs",
+        "plan_approval",
+        "human_acceptance",
+        "estimate",
+    ),
     "phase": ("phase", "summary", "estimate", "depends_on", "plan_refs"),
     "rule": ("paths",),
     "status": ("phase",),
     "work-log": ("phase", "package"),
 }
-SECTIONS = ("## 1. Goal", "## 2. Context", "## 3. Scope", "## 4. Deliverables", "## 5. Interfaces",
-            "## 6. Requirements", "## 7. Acceptance checks", "## 8. Test data", "## 9. Steps",
-            "## 10. Risks", "## 11. Done when")
+SECTIONS = (
+    "## 1. Goal",
+    "## 2. Context",
+    "## 3. Scope",
+    "## 4. Deliverables",
+    "## 5. Interfaces",
+    "## 6. Requirements",
+    "## 7. Acceptance checks",
+    "## 8. Test data",
+    "## 9. Steps",
+    "## 10. Risks",
+    "## 11. Done when",
+)
 
-errors, warnings = [], []
+# Types that need only the common keys.
+OTHER_TYPES = (
+    "decision-log",
+    "glossary",
+    "index",
+    "instructions",
+    "plan",
+    "process",
+    "register",
+    "template",
+)
+
+errors: list[str] = []
+warnings: list[str] = []
 
 
-def load():
-    out = {}
+def load() -> Pack:
+    out: Pack = {}
     for d, dirs, fs in os.walk(ROOT):
         dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
         rel_d = os.path.relpath(d, ROOT).replace(os.sep, "/")
@@ -54,7 +101,7 @@ def load():
         for f in fs:
             if not f.endswith(".md"):
                 continue
-            rel = (f if rel_d == "." else f"{rel_d}/{f}")
+            rel = f if rel_d == "." else f"{rel_d}/{f}"
             text = open(os.path.join(d, f), encoding="utf-8").read()
             if not text.startswith("---\n"):
                 errors.append(f"{rel}: no front matter")
@@ -65,12 +112,12 @@ def load():
             except Exception as exc:  # noqa: BLE001
                 errors.append(f"{rel}: front matter does not parse: {exc}")
                 continue
-            out[rel] = (meta or {}, text[end + 5:])
+            out[rel] = (meta or {}, text[end + 5 :])
     return out
 
 
-def check_keys(pack):
-    seen = {}
+def check_keys(pack: Pack) -> None:
+    seen: dict[Any, str] = {}
     for rel, (meta, _) in pack.items():
         if rel.startswith(".claude/skills/"):
             for k in ("name", "description"):
@@ -79,7 +126,10 @@ def check_keys(pack):
             if meta.get("name") != rel.split("/")[2]:
                 errors.append(f"{rel}: name differs from its folder")
             continue
-        for k in COMMON + BY_TYPE.get(meta.get("type"), ()):
+        kind = str(meta.get("type"))
+        if "type" in meta and kind not in BY_TYPE and kind not in OTHER_TYPES:
+            errors.append(f"{rel}: unknown type '{kind}'")
+        for k in COMMON + BY_TYPE.get(kind, ()):
             if k not in meta:
                 errors.append(f"{rel}: missing {k}")
         ident = meta.get("id")
@@ -88,13 +138,21 @@ def check_keys(pack):
         seen[ident] = rel
 
 
-def is_template(meta):
+def is_template(meta: dict[str, Any]) -> bool:
     return str(meta.get("id", "")).startswith("TPL") or meta.get("type") == "template"
 
 
-def check_packages(pack):
-    wp = {m["id"]: (rel, m, body) for rel, (m, body) in pack.items()
-          if m.get("type") == "work-package" and not is_template(m)}
+def has_pass(log_body: str, check: str) -> bool:
+    """True when the evidence row of `check` has a result cell that begins with "pass"."""
+    return bool(re.search(rf"^\| {check} \|[^|\n]*\|\s*pass\b", log_body, re.M))
+
+
+def check_packages(pack: Pack) -> None:
+    wp = {
+        m["id"]: (rel, m, body)
+        for rel, (m, body) in pack.items()
+        if m.get("type") == "work-package" and not is_template(m)
+    }
     for ident, (rel, m, body) in wp.items():
         for key in ("depends_on", "blocks", "parallel_with"):
             for other in m.get(key) or []:
@@ -130,11 +188,11 @@ def check_packages(pack):
                 if v not in checks:
                     errors.append(f"{rel}: {r} names {v}, which does not exist")
         for v in sorted(checks - used, key=lambda x: int(x[1:])):
-            label = re.search(r"^\| %s \|([^|]*)\|" % v, body, re.M).group(1)
-            if "Owner acceptance" not in label:
+            found = re.search(rf"^\| {v} \|([^|]*)\|", body, re.M)
+            if found is None or "Owner acceptance" not in found.group(1):
                 warnings.append(f"{rel}: {v} is not named by any requirement")
         if "## 9. Steps" in body and "## 10." in body:
-            steps = body[body.index("## 9. Steps"):body.index("## 10.")]
+            steps = body[body.index("## 9. Steps") : body.index("## 10.")]
             in_steps = set()
             for grp in re.finditer(r"\(([^)]*)\)", steps):
                 in_steps |= set(re.findall(r"R\d+", grp.group(1)))
@@ -148,12 +206,12 @@ def check_packages(pack):
             else:
                 lbody = pack[log][1]
                 for v in sorted(checks):
-                    if not re.search(r"^\| %s \|.*\bpass\b" % v, lbody, re.M):
+                    if not has_pass(lbody, v):
                         errors.append(f"{log}: no pass recorded for {v}")
     # cycles
-    state = {}
+    state: dict[str, int] = {}
 
-    def visit(n, trail):
+    def visit(n: str, trail: list[str]) -> None:
         if state.get(n) == 2:
             return
         if state.get(n) == 1:
@@ -174,14 +232,16 @@ def check_packages(pack):
         for ident, (wrel, wm, _) in wp.items():
             if wm.get("phase") != m.get("phase"):
                 continue
-            row = re.search(r"^\| %s \|[^|]*\| ([\w-]+) \|" % re.escape(ident), body, re.M)
+            row = re.search(rf"^\| {re.escape(ident)} \|[^|]*\| ([\w-]+) \|", body, re.M)
             if not row:
                 errors.append(f"{rel}: no row for {ident}")
             elif row.group(1) != wm.get("status"):
-                errors.append(f"{rel}: {ident} is '{row.group(1)}' here but '{wm.get('status')}' in {wrel}")
+                errors.append(
+                    f"{rel}: {ident} is '{row.group(1)}' here but '{wm.get('status')}' in {wrel}"
+                )
 
 
-def check_refs(pack):
+def check_refs(pack: Pack) -> None:
     for rel, (m, body) in pack.items():
         if is_template(m):
             continue
@@ -195,25 +255,25 @@ def check_refs(pack):
                 continue
             plan_body = pack[hit.group(1)][1]
             for sec in set(re.findall(r"§ ?(\d+\.\d+)", str(ref))):
-                if not re.search(r"^## %s " % re.escape(sec), plan_body, re.M):
+                if not re.search(rf"^## {re.escape(sec)} ", plan_body, re.M):
                     errors.append(f"{rel}: section {sec} is not in {hit.group(1)}")
         if rel.startswith("docs/plan/"):
             continue
         for hit in re.finditer(r"`([^`\n]+)`", body):
             p = hit.group(1)
-            if not re.match(r"^(docs/|\.claude/|CLAUDE\.md|README\.md|tools/pack-check/)", p):
+            if not re.match(r"^(docs/|\.claude/|CLAUDE\.md|README\.md|tools/|\.github/)", p):
                 continue
             if any(c in p for c in "<>*…$") or " " in p:
                 continue
-            if p.startswith(CREATED_LATER) and not p.startswith("tools/pack-check/"):
+            if p.startswith(CREATED_LATER):
                 continue
-            if re.search(r"logs/[\w.]+\.log\.md$", p) or p == ".claude/settings.json":
+            if re.search(r"logs/[\w.]+\.log\.md$", p):
                 continue
             if not os.path.exists(os.path.join(ROOT, p.rstrip("/"))):
                 errors.append(f"{rel}: path does not exist: {p}")
 
 
-def main():
+def main() -> int:
     pack = load()
     check_keys(pack)
     check_packages(pack)

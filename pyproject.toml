@@ -1,0 +1,47 @@
+[project]
+name = "arcazar-workspace"
+version = "0.0.0"
+description = "Workspace root for the Python side of Arcazar BIM Studio. Not a package."
+requires-python = "==3.14.*"
+dependencies = ["hello"]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pyyaml==6.0.4",
+    "types-pyyaml==6.0.12.20261206",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "pip-licenses==6.0.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["services/hello", "crates/core-hello"]
+
+[tool.uv.sources]
+hello = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "services"]
+addopts = "--import-mode=importlib --strict-markers -ra"
+markers = [
+    "slow: downloads packages or builds a project. Runs in `just test-all`, not in `just test`.",
+]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["target", "node_modules", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# The formatter keeps lines short. A long string it cannot split is not an error.
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["services", "tools"]
+mypy_path = "tools"

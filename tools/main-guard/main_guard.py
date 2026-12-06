@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Main guard: every commit on main came from a merged pull request with green checks.
+
+    main_guard.py --range <before>..<after> [--baseline <commit>] [--repo <folder>]
+                  [--pulls-file <file>]
+
+GitHub's free plan does not lock the main branch of a private repository, so this job
+checks afterwards (decision D-017). For each new commit on main it asks GitHub which
+merged pull request brought it, and whether every check on that pull request passed.
+It fails and names each commit that did not arrive that way. "Passed" means that no
+check failed and that each required pipeline job succeeded. When `<before>` is empty, all
+zeros or unknown (the nightly run, a forced push), it reads from `--baseline` instead.
+
+With `--pulls-file` the answers are read from a JSON file instead of GitHub, in the form
+`{"<commit>": {"number": 7, "merged": true, "checks": "green"}}`. The self-test uses this.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from common import REQUIRED_CHECKS, report  # noqa: E402
+
+GREEN = {"success", "skipped", "neutral"}
+
+
+def _out(*cmd: str) -> str:
+    exe = shutil.which(cmd[0]) or cmd[0]
+    return subprocess.run(
+        [exe, *cmd[1:]], capture_output=True, text=True, encoding="utf-8", check=True
+    ).stdout
+
+
+def all_green(runs: dict[str, str]) -> bool:
+    """True when no check failed and every required pipeline job succeeded."""
+    return all(conclusion in GREEN for conclusion in runs.values()) and all(
+        runs.get(name) == "success" for name in REQUIRED_CHECKS
+    )
+
+
+def from_github(commit: str) -> dict[str, Any] | None:
+    """What GitHub knows about the pull request that brought `commit` to main."""
+    repo = os.environ["GITHUB_REPOSITORY"]
+    pulls = json.loads(_out("gh", "api", f"repos/{repo}/commits/{commit}/pulls"))
+    merged = [
+        pull for pull in pulls if pull.get("merged_at") and pull.get("merge_commit_sha") == commit
+    ]
+    if not merged:
+        return None
+    pull = merged[0]
+    lines = _out(
+        "gh",
+        "api",
+        f"repos/{repo}/commits/{pull['head']['sha']}/check-runs",
+        "--paginate",
+        "--jq",
+        ".check_runs[] | [.name, .conclusion] | @json",
+    ).splitlines()
+    runs = {name: conclusion for name, conclusion in map(json.loads, lines)}
+    green = all_green(runs)
+    return {"number": pull["number"], "merged": True, "checks": "green" if green else "red"}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--range", required=True, dest="commits")
+    parser.add_argument("--baseline", help="read from this commit when the range is unusable")
+    parser.add_argument("--repo", type=Path, default=Path.cwd())
+    parser.add_argument("--pulls-file", type=Path)
+    args = parser.parse_args()
+    before, _, after = args.commits.partition("..")
+    usable = (
+        bool(before.strip("0"))
+        and subprocess.run(
+            [shutil.which("git") or "git", "-C", str(args.repo), "cat-file", "-e", before],
+            capture_output=True,
+            check=False,
+        ).returncode
+        == 0
+    )
+    if not usable:
+        if not args.baseline:
+            return report("main guard", [f"the range {args.commits} cannot be read"])
+        before = args.baseline
+    commits = _out(
+        "git", "-C", str(args.repo), "rev-list", "--first-parent", f"{before}..{after}"
+    ).split()
+    known = json.loads(args.pulls_file.read_text(encoding="utf-8")) if args.pulls_file else None
+    findings = []
+    for commit in commits:
+        pull = known.get(commit) if known is not None else from_github(commit)
+        if pull is None or not pull.get("merged"):
+            findings.append(f"commit {commit} did not come from a merged pull request")
+        elif pull.get("checks") != "green":
+            findings.append(
+                f"commit {commit} came from pull request {pull['number']}, "
+                "whose checks were not all green"
+            )
+    print(f"main guard: {len(commits)} commits read")
+    return report("main guard", findings)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

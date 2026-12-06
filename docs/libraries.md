@@ -31,7 +31,8 @@ read_when: "Before adding, upgrading or replacing any library."
 | [rstar](https://github.com/georust/rstar) | Spatial index for snapping and selection | MIT or Apache-2.0 | Core | B0.2 | planned | | A grid index of our own |
 | [Clipper2](https://github.com/AngusJohnson/Clipper2) | Independent cross-check of polygon results, and the fallback engine | BSL-1.0 | Tests in B0. Core only if it becomes the fallback. | B0.2 | planned, test only | | Not needed: it is the route out for others |
 | [dxf-rs](https://github.com/ixmilia/dxf-rs) | Reads and writes DXF | MIT | Core | B0.5 import, B2 export | planned | | Another DXF library, or a narrow reader of our own |
-| [PyO3](https://github.com/PyO3/pyo3) | Lets Python call the Rust core | MIT or Apache-2.0 | Server | B0.4 | planned | | Call the command-line build of the core |
+| [PyO3](https://github.com/PyO3/pyo3) | Lets Python call the Rust core | MIT or Apache-2.0 | Server | B0.1 | in use | 0.30.1 | Call the command-line build of the core |
+| [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen) | Lets the browser call the Rust core | MIT or Apache-2.0 | Browser | B0.1 | in use | 0.2.130 | Hand-written WebAssembly imports and exports |
 | [Three.js](https://github.com/mrdoob/three.js) | Draws 3D and 2D views | MIT | Browser | B0.5 | planned | | None planned: it is the base of the display layer |
 | [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) | Map display | BSD-3-Clause | Browser | B0.5 | planned | | Another renderer of open vector tiles |
 | React | Screens | MIT | Browser | B0.5 | planned | | None planned |
@@ -52,28 +53,51 @@ read_when: "Before adding, upgrading or replacing any library."
 
 ## Development and build tools
 
-These build and test the product. They are not shipped to users, but their licences are recorded for completeness. Work package B0.1 confirms each choice and fills in the versions.
+These build and test the product. They are not shipped to users, but their licences are recorded for completeness. Each version and licence was read on the tool's own page or in its own package record on 2026-12-06, in work package B0.1.
 
 | Tool | Purpose | Licence | Status | Version |
 | --- | --- | --- | --- | --- |
-| just | One command runner for people, Claude and the pipeline | CC0-1.0 | planned | |
-| Rust toolchain, Cargo, rustfmt, Clippy | Build, format and lint the core | MIT or Apache-2.0 | planned | |
-| wasm-bindgen and wasm-pack | Build the core for the browser | MIT or Apache-2.0 | planned | |
-| maturin | Build the Python module of the core | MIT or Apache-2.0 | planned | |
-| cargo-deny | Licence and advisory check for Rust dependencies | MIT or Apache-2.0 | planned | |
+| just | One command runner for people, Claude and the pipeline | CC0-1.0 | in use | 1.59.0 |
+| Rust toolchain, Cargo, rustfmt, Clippy | Build, format and lint the core | MIT or Apache-2.0 | in use | 1.100.1 |
+| rustup | Installs the pinned Rust toolchain | MIT or Apache-2.0 | in use | 1.29.3 |
+| Visual Studio Community, C++ workload | The linker Rust needs on Windows. Never shipped. See D-019. | Microsoft Visual Studio Community licence, used as an individual | in use | 2026 (18.12.1) |
+| wasm-bindgen command-line tool | Turns the WebAssembly build of the core into a module the browser loads | MIT or Apache-2.0 | in use | 0.2.130 |
+| wasm-pack | Wrapper around the WebAssembly build. Not needed: the two steps are called directly. | MIT or Apache-2.0 | ruled out for now | |
+| maturin | Build the Python module of the core | MIT or Apache-2.0 | in use | 1.16.0 |
+| cargo-deny | Licence check for Rust dependencies | MIT or Apache-2.0 | in use | 0.22.3 |
 | proptest | Randomised tests in Rust | MIT or Apache-2.0 | planned | |
-| Node.js and pnpm | Run and manage the web build | MIT | planned | |
-| TypeScript | Type checking | Apache-2.0 | planned | |
-| Vite | Web build | MIT | planned | |
-| Vitest | Unit tests for the web application | MIT | planned | |
-| Playwright | Browser tests | Apache-2.0 | planned | |
-| ESLint and Prettier | Lint and format TypeScript | MIT | planned | |
-| Python and uv | Run and manage the server | PSF licence; MIT or Apache-2.0 | planned | |
-| Ruff | Lint and format Python | MIT | planned | |
-| mypy or Pyright | Type checking for Python | MIT | planned | |
-| pytest | Tests for the server | MIT | planned | |
-| A secrets scanner, such as gitleaks | Stops keys reaching the repository | MIT | planned | |
-| PyYAML | Reads front matter in the pack check | MIT | in use | |
+| Node.js | Runs the web build | MIT | in use | 24.21.0 |
+| pnpm | Manages the web packages, and lists their licences | MIT | in use | 12.26.0 |
+| TypeScript (`typescript`) | Type checking | Apache-2.0 | in use | 6.0.3 |
+| `@types/node` | Types of Node's own modules, for the tests | MIT | in use | 24.19.4 |
+| Vite | Web build | MIT | in use | 8.4.1 |
+| Vitest | Unit tests for the web application | MIT | in use | 5.1.2 |
+| Playwright (`@playwright/test`) | Browser tests | Apache-2.0 | in use | 1.65.2 |
+| ESLint (`eslint`, `@eslint/js`) | Lint TypeScript | MIT | in use | 10.16.0, 10.0.1 |
+| typescript-eslint | TypeScript rules for ESLint | MIT | in use | 8.74.0 |
+| Prettier | Format TypeScript | MIT | in use | 3.10.2 |
+| Python | Runs the server and our own scripts. Installed by uv. | PSF-2.0 | in use | 3.14.10 |
+| uv (`uv_build`) | Manages Python and its packages, and builds our Python packages | MIT or Apache-2.0 | in use | 0.13.13 |
+| Ruff | Lint and format Python | MIT | in use | 0.17.6 |
+| mypy | Type checking for Python. Chosen over Pyright: it is a plain Python package that uv pins. | MIT | in use | 2.4.1 |
+| pytest | Tests for the server and for our own scripts | MIT | in use | 9.2.0 |
+| PyYAML | Reads front matter in the pack scripts | MIT | in use | 6.0.4 |
+| types-PyYAML | Type information for PyYAML, for mypy | Apache-2.0 | in use | 6.0.12.20261206 |
+| pip-licenses | Lists the licences of Python packages for the licence check | MIT | in use | 6.0.1 |
+| gitleaks | Stops keys reaching the repository. It now receives security fixes only: see the backlog. | MIT | in use | 8.30.1 |
+| GitHub command-line tool | Pull requests, `just merge` and the main guard | MIT | in use | 2.106.1 |
+
+Actions used by the pipeline on GitHub. They run only on GitHub's machines.
+
+| Action | Purpose | Licence | Status | Version |
+| --- | --- | --- | --- | --- |
+| actions/checkout | Fetches the code | MIT | in use | v7 |
+| actions/setup-node | Installs Node | MIT | in use | v7 |
+| actions/cache | Keeps build output between runs | MIT | in use | v6 |
+| actions/upload-artifact | Keeps the notices file of each build | MIT | in use | v7 |
+| astral-sh/setup-uv | Installs uv | MIT | in use | v10.4.2 |
+| pnpm/action-setup | Installs pnpm | MIT | in use | v6 |
+| taiki-e/install-action | Installs just and the cargo tools as ready-built programs | MIT or Apache-2.0 | in use | v2.90.16 |
 
 The server framework, the database driver, the migration tool, the job queue, the design component base and the agent libraries are chosen in the plans of work packages B0.4, B0.5 and B0.7, checked against the licence rules, and added here in the same change.
 

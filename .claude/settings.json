@@ -1,0 +1,43 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": ["run", "--no-sync", "python", "${CLAUDE_PROJECT_DIR}/tools/hooks/format_file.py"],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git commit *)",
+            "command": "uv",
+            "args": ["run", "--no-sync", "python", "${CLAUDE_PROJECT_DIR}/tools/hooks/before_commit.py"],
+            "timeout": 300
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": ["run", "--no-sync", "python", "${CLAUDE_PROJECT_DIR}/tools/hooks/handoff_check.py"],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
