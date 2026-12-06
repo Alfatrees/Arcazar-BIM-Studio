@@ -134,3 +134,4 @@ Map and terrain data carry licences too. Each layer imported into a project reco
 | OpenStreetMap | Roads, buildings, land use | ODbL | Credit shown on the map and in reports. Data we improve and publish as a database stays open. |
 | Overture Maps | Buildings and places | Per theme: CDLA-Permissive-2.0 or ODbL | Credit as each theme requires. Read the terms of the theme used. |
 | Terrain data | Ground levels | Chosen in B1 | Recorded when chosen |
+| itoa | Numbers to text. Planted for check V7. | MIT or Apache-2.0 | test only | 1.0.19 |
