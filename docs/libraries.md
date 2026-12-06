@@ -65,6 +65,7 @@ These build and test the product. They are not shipped to users, but their licen
 | wasm-pack | Wrapper around the WebAssembly build. Not needed: the two steps are called directly. | MIT or Apache-2.0 | ruled out for now | |
 | maturin | Build the Python module of the core | MIT or Apache-2.0 | in use | 1.16.0 |
 | cargo-deny | Licence check for Rust dependencies | MIT or Apache-2.0 | in use | 0.22.3 |
+| itoa | Numbers to text. Planted for check V7. | MIT or Apache-2.0 | in use | 1.0.19 |
 | proptest | Randomised tests in Rust | MIT or Apache-2.0 | planned | |
 | Node.js | Runs the web build | MIT | in use | 24.21.0 |
 | pnpm | Manages the web packages, and lists their licences | MIT | in use | 12.26.0 |
