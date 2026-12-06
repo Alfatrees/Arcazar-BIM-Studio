@@ -186,6 +186,10 @@ importers:
   .: {}
 
   apps/web:
+    dependencies:
+      '@wordpress/warning':
+        specifier: 4.3.0
+        version: 4.3.0
     devDependencies:
       '@eslint/js':
         specifier: 10.0.1
@@ -510,6 +514,10 @@ packages:
 
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
+
+  '@wordpress/warning@4.3.0':
+    resolution: {integrity: sha512-yWvlYyq7npJ+rRFCBYpKDVgBsWE9h1he0ZrhLCZDW3GEIw9kYrKNPuGqRdDlcQ0WAaFyeAdj0w2cTJcwBricMw==}
+    engines: {node: '>=22.13.0'}
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -1299,6 +1307,8 @@ snapshots:
       vite: 8.4.1(@types/node@24.19.4)
 
   '@vitest/spy@5.1.2': {}
+
+  '@wordpress/warning@4.3.0': {}
 
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:
