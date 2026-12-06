@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuses a direct push to main. Changes reach main only through a pull request with
+# every check green, merged with `just merge` (decision D-017).
+while read -r local_ref local_sha remote_ref remote_sha; do
+    if [ "$remote_ref" = "refs/heads/main" ]; then
+        echo "Push to main refused. Open a pull request and merge it with 'just merge <number>'." >&2
+        exit 1
+    fi
+done
+exit 0

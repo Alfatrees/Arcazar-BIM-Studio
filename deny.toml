@@ -1,0 +1,28 @@
+# Licence check for Rust dependencies, direct and indirect.
+# The allow list is the "Allowed" group of docs/process/engineering-rules.md, section 3,
+# and must stay the same as tools/licence/policy.json. A test compares the two.
+# A crate under MPL-2.0, LGPL or OFL-1.1 needs an entry under [[licenses.exceptions]]
+# with the reason, after the owner approves it.
+
+[graph]
+all-features = true
+
+[licenses]
+version = 2
+allow = [
+    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "BSL-1.0", "Zlib",
+    "Unicode-3.0", "Unicode-DFS-2016", "CC0-1.0", "0BSD", "PSF-2.0",
+]
+confidence-threshold = 0.9
+unused-allowed-license = "allow"
+
+[licenses.private]
+# Our own crates are proprietary and never published.
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

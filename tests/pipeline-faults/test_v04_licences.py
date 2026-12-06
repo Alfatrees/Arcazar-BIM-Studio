@@ -78,3 +78,11 @@ def test_gpl_one_level_down_is_blocked(run, tool, tmp_path):
     assert result.returncode == 1, result.stdout + result.stderr
     assert "Unidecode" in result.stdout
     assert "unicode-slugify" not in result.stdout.replace("Unidecode", "")
+
+
+def test_rust_allow_list_is_the_same_as_the_policy(root):
+    import tomllib
+
+    policy = json.loads((root / "tools" / "licence" / "policy.json").read_text(encoding="utf-8"))
+    deny = tomllib.loads((root / "deny.toml").read_text(encoding="utf-8"))
+    assert sorted(deny["licenses"]["allow"]) == sorted(policy["allowed"])
