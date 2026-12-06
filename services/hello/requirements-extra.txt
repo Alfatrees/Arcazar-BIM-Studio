@@ -1,0 +1,2 @@
+# A dependency entry that must never be in this repository.
+kernel @ git+https://github.com/wrong-nebula/forma
