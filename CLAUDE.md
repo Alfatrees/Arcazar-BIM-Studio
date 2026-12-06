@@ -1,0 +1,62 @@
+---
+id: CLAUDE
+title: "Arcazar BIM Studio: working rules for Claude Code"
+type: instructions
+status: living
+owner: Prakash
+updated: 2026-12-06
+summary: "Loaded at the start of every session. Short on purpose: detail lives in docs/."
+---
+# Arcazar BIM Studio
+
+A web application for architects that takes a building project from a first sketch and a pin on a map to coordinated 3D BIM, drawings, quantities and renders, with AI agents working beside the designer. Rust core, TypeScript screens, Python server. The owner, Prakash, is an architect and does not write code: explain results in plain language and show evidence.
+
+## How work is done here
+
+1. Work happens in **work packages**. One work package per session, one branch per work package.
+2. The order of work, and what is done, is in `docs/status/`. Read the status file of the current phase first, every session.
+3. Each work package has one specification in `docs/specs/<phase>/`. It is the contract. Follow `docs/process/development-workflow.md` step by step. No step is skipped, shortened or reordered.
+4. A work package is done only when every acceptance check in its specification passes and the evidence is recorded in its log. "It should work" is not evidence. Command output is.
+5. Use the skills: `/wp-start <id>`, `/wp-verify <id>`, `/wp-close <id>`, `/project-status`, `/phase-plan <phase>`.
+
+## Rules that never bend
+
+- **Never weaken, skip or delete a test or an acceptance check to make it pass.** If a check seems wrong, stop and ask Prakash. A change to a check needs a decision record and his approval.
+- **Never mark anything done without running its checks in this session** and pasting the result into the log.
+- **Stop and ask** when a specification is ambiguous, when two documents disagree, when a check fails three times in a row, or when the work would go outside the package's scope. Do not guess and continue.
+- **No Forma source code**, from any version, may be read, copied or adapted. Do not open that repository.
+- **Licences.** Allowed freely: MIT, Apache-2.0, BSD, ISC, BSL-1.0, Zlib. Allowed unmodified and isolated: MPL-2.0. Server-side only, unmodified: LGPL. Never: GPL, AGPL. Every new library is added to `docs/libraries.md` in the same change.
+- **All calculation lives in the Rust core.** TypeScript draws screens. Python runs the server, agents, audit and documents, and calls the core. A language model never produces geometry, areas, quantities or rule results directly: it chooses parameters, and the core computes.
+- **Every record carries its account and its project.** No query, tool, cache or agent run may cross a project boundary.
+- **Every library sits behind our own interface.** Application code never calls a third-party geometry, IFC, map or document library directly.
+- **Scope.** Do only what the work package says. Put good ideas that are out of scope in the backlog section of the phase status file.
+- **Secrets** never go into the repository, logs or prompts.
+
+## Where things are
+
+| Need | File |
+| --- | --- |
+| Map of all documents | `docs/00-START-HERE.md` |
+| What to do next | `docs/status/<phase>.md` |
+| The contract for a work package | `docs/specs/<phase>/<id>-<name>.md` |
+| The step-by-step method | `docs/process/development-workflow.md` |
+| Checks every change must pass | `docs/process/quality-gates.md` |
+| Engineering rules in full | `docs/process/engineering-rules.md` |
+| How a session starts and ends | `docs/process/session-protocol.md` |
+| Decisions already taken | `docs/decisions/decision-log.md` |
+| Libraries in use and their licences | `docs/libraries.md` |
+| Product and design reference | `docs/plan/` (read only the part a work package points to) |
+
+## Context discipline
+
+- Do not read all of `docs/plan/`. Read the sections listed under `plan_refs` in the work package.
+- Use a subagent for wide searches and for the independent review, so the main session stays small.
+- Start a fresh session for each work package. Everything a new session needs is in the status file and the work-package log.
+
+## Commands
+
+Filled in by work package B0.1 once the toolchain exists: build, test, lint, format, licence check, size check, run the web app, run the server.
+
+## Writing for the owner
+
+Reports to Prakash use plain words, short sentences, and state: what was done, what was checked and the result, what is not done, and what he needs to decide or test.

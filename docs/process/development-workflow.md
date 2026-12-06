@@ -1,0 +1,124 @@
+---
+id: PROC-WORKFLOW
+title: "Development workflow: the seven steps of a work package"
+type: process
+status: approved
+owner: Prakash
+updated: 2026-12-06
+summary: "The fixed sequence every work package follows, with the stop conditions. No step is skipped, shortened or reordered."
+read_when: "Starting, verifying or closing any work package."
+---
+# Development workflow
+
+A work package is selected, and then goes through the same seven steps, in this order. Each step has an output that is written down. A step is finished only when its output exists. The quality gates in `quality-gates.md` sit between the steps.
+
+```text
+0 Select ──G0──▶ 1 Understand ──▶ 2 Plan ──G1──▶ 3 Tests first ──G2──▶ 4 Build ──G3──▶ 5 Verify ──G4──▶ 6 Review ──G5──▶ 7 Reconcile and close
+```
+
+## The two files of a work package
+
+| File | Holds | Who writes it |
+| --- | --- | --- |
+| `docs/specs/<phase>/<id>-<name>.md` | The specification: goal, scope, deliverables, requirements, acceptance checks. The contract. | Written before the phase. Changed only through step 7 or a decision record. |
+| `docs/specs/<phase>/logs/<id>.log.md` | The working record: questions and answers, the plan, the task list, decisions, and the evidence for every check. | Claude, starting from `templates/work-log.md`. |
+
+There are no other planning files. Anything that would otherwise become a new document goes into the log.
+
+## Step 0. Select
+
+- Read `docs/status/<phase>.md`. Take the first package whose status is `ready` and whose `depends_on` packages are all `done`. The owner may name a different one.
+- Never start a second package in the same session.
+- **Output:** the package id, stated to the owner.
+- **Gate G0:** specification status is `ready`, dependencies are `done`, the owner's inputs listed under `human_inputs` are available or the package says they are needed only later.
+
+## Step 1. Understand
+
+- Read the specification in full. Read only the plan sections listed in its `plan_refs`. Read the decision log entries it cites.
+- Read the code and tests the package touches, if any exist. Use a subagent for wide searches.
+- Write in the log: a restatement of the goal in two or three sentences, the list of open questions, and anything in the specification that looks wrong, contradictory or impossible.
+- **Ask the owner every open question now, in one message.** Record the answers in the log. Do not start planning with a question open.
+- **Output:** log sections "Understanding" and "Questions and answers".
+
+## Step 2. Plan
+
+- Write the implementation plan in the log: the design in a few paragraphs, the public interfaces, the files to be created or changed, the libraries to be used with their licences, the order of tasks, and how each acceptance check will be run.
+- Break the work into tasks small enough to finish and test one at a time. Each task names the requirement (`R…`) and the check (`V…`) it serves. Every requirement and every check is covered by at least one task.
+- List risks and the choice made for each. A choice between real alternatives becomes a decision record.
+- **Output:** log sections "Plan", "Tasks" and "Risks".
+- **Gate G1:** the owner approves the plan. For packages marked `plan_approval: required` nothing is built before this.
+
+## Step 3. Tests first
+
+- Create the branch `wp/<id>-<short-name>`.
+- Write the automated tests for the acceptance checks before the code they test. Use the fixtures named in the specification. Where a check needs data from the owner, such as a hand calculation, use exactly that data.
+- Run the tests and confirm they fail for the right reason: the feature is missing, not the test is broken.
+- **Output:** tests committed, and the failing run pasted into the log.
+- **Gate G2:** every acceptance check that can be automated has a failing test.
+
+## Step 4. Build
+
+- Work through the tasks in order. After each task: run the relevant tests, format, lint, and commit with a message that names the task.
+- Keep to the scope. An idea outside it goes to the backlog section of the phase status file.
+- Follow `engineering-rules.md` and the path rules in `.claude/rules/`.
+- If a task turns out to need a change to the specification, stop and go to "When the specification is wrong" below.
+- Tick each task in the log as it is finished.
+- **Output:** code and tests committed, tasks ticked.
+- **Gate G3:** all local checks pass (see `quality-gates.md`).
+
+## Step 5. Verify
+
+- Run every acceptance check in the specification, in order, in this session. Run the complete local suite as well.
+- For each check, record in the log: the command or procedure, the output or a screenshot path, and pass or fail.
+- A check that cannot be run is a failed check. Say so.
+- Push the branch and confirm the pipeline passes.
+- Set the specification status to `in-review`.
+- **Output:** log section "Evidence", complete.
+- **Gate G4:** every check passes, the pipeline is green, evidence is recorded.
+
+## Step 6. Review
+
+- Start a fresh-context reviewer (a subagent, or a new session) with only: the specification, the diff, and `engineering-rules.md`. It does not see the log.
+- The reviewer answers three questions: does the change meet every requirement and check, does it break any engineering rule, and is anything in the change not asked for by the specification. It reports gaps in correctness, not style.
+- Fix every finding or record why it is not a defect. Re-run step 5 for anything touched.
+- Where the specification says `human_acceptance: required`, give the owner the exact steps to try the result, and wait for his answer.
+- **Output:** log section "Review", with findings and their resolution.
+- **Gate G5:** no open finding, and owner acceptance where required.
+
+## Step 7. Reconcile and close
+
+- Compare what was built with the specification. Where they differ for a good reason, update the specification and add a decision record. The specification must describe what exists.
+- Update `docs/libraries.md` for every library added or upgraded.
+- Update `CLAUDE.md` only if a command or a rule that every session needs has changed.
+- Update the phase status file: set the package to `done`, write the hand-off note, list what the next package should know.
+- Merge the branch through a pull request with the pipeline green.
+- **Output:** specification and status file updated, branch merged.
+
+## Stop conditions
+
+Stop work, write the reason in the log and the status file, and tell the owner, when any of these happens:
+
+1. A question about intent cannot be answered from the specification, its `plan_refs` or the decision log.
+2. Two documents disagree.
+3. The same check has failed three times after three different fixes.
+4. The work needs something outside the package's scope or `paths`.
+5. A library with a licence outside the allowed groups would be needed.
+6. A test or check appears to be wrong.
+7. An owner input listed under `human_inputs` is missing.
+8. A secret, a payment or a paid service account is needed.
+
+## When the specification is wrong
+
+1. Stop building.
+2. Write in the log what is wrong and what you propose instead, with the effect on requirements and checks.
+3. Ask the owner.
+4. If approved, change the specification first, add a decision record, then continue.
+
+## What is never done
+
+- Marking a task or a package done without running its check.
+- Editing a test so that it passes without the behaviour being right.
+- Leaving a failing or skipped test in the suite.
+- Building two packages in one branch.
+- Loading the whole plan into context.
+- Continuing after a stop condition.

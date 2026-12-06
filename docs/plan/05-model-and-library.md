@@ -1,0 +1,457 @@
+---
+id: PLAN-05
+title: "Model and element library"
+type: plan
+section: 5
+status: approved
+owner: Prakash
+updated: 2026-12-06
+summary: "The project model hierarchy, compositions and the shared component library"
+read_when: "Building the project model (B0.3), compositions and quantities (B2) or the shared library (B3)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 05"
+editable_by_agent: false
+---
+# 05 Model and element library
+
+One nested model holds the whole project, from the map location down to a single reinforcing bar. Its elements come from a library of compositions covering Indian and Western construction, which every user can add to.
+
+## 5.1 Project model
+
+Every level of the model has properties, and every property can be read back out.
+
+> **Diagram.** A site spreads into zones and blocks; each block stacks levels around cores.
+
+### What each level contains
+
+| Level | What it is | Key properties | Repeats as |
+| --- | --- | --- | --- |
+| **Project** | The charter and its rules | Project type, client, units, rule sheet, targets, gate modes | Template |
+| **Location** | Where it is | Coordinates, address, authority, climate data, the rule sheet, context layers and their sources | None |
+| **Site** | The land | Boundary, data per edge, levels and pads, north, existing features, buildable envelope | None |
+| **Zone** | A part of the site with one use or phase | Boundary, use, phase, target areas | None |
+| **Block** | One building | Footprint, typology, levels, grid, cores, structural system | Block type, placed many times |
+| **Level** | One storey | Elevation, floor-to-floor height, use | Floor type over a range of levels |
+| **Space** | A room or area | Boundary, use, required and actual area, occupancy, finish set, environmental needs | Unit type, such as a typical flat |
+| **Element** | Wall, slab, column, door, duct and so on | Type, host, position rules, dimensions, discipline layer, status | Element type |
+| **Component** | A layer or part inside an element | Role, material, size rule, quantity formula, unit, rate link | Defined in the type |
+| **Material** | What it is made of | Grade, density, appearance for rendering, unit rate, embodied carbon | Library item |
+
+Repetition works at three scales: unit, floor and block. Edit a typical flat and every instance on every floor of every tower updates.
+
+### Objects that cut across the hierarchy
+
+- **Grid**: The structural and planning grid of a block.
+- **Core**: Lifts, stairs, shafts and risers, defined once with a range of levels. Every slab gets its opening automatically.
+- **Vertical run**: Columns, shear walls and service risers that continue through levels, with a size schedule by level.
+- **System**: A mechanical, electrical or plumbing network spanning levels and blocks.
+- **Option**: An alternative at any level, from a whole site layout to one wall type.
+- **Layer**: The discipline and sublayer an object belongs to.
+- **View and sheet**: A plan, section, elevation, 3D view, schedule or render, and the sheet it sits on.
+- **Issue**: A comment, mark-up, clash or change request pinned to elements.
+- **Sketch object**: A bubble, box, free shape, stroke or note that is not yet a building element. It carries a name, a use and an area, and can be promoted to a zone, a block or a room.
+
+### Getting information out: six routes
+
+| Route | What you get |
+| --- | --- |
+| **Ask** | A question in chat or by voice: "total area of 230 brick wall on level 3", "which rooms have no window". The answer highlights the elements it counted. |
+| **Schedules** | Live tables of any element kind and any properties: doors, windows, finishes, rooms, reinforcement. |
+| **Quantities and cost** | Bill of quantities by trade, level, block or phase, linked back to elements. |
+| **Files** | IFC for other BIM tools, DXF and PDF for drawings, spreadsheets for tables, glTF and USD for rendering. |
+| **Tool interface** | The same commands the agents use, available to outside assistants and scripts in Python. |
+| **History** | Every change with its author, person or agent, the time and the reason. |
+
+## 5.2 Element library
+
+Twelve categories of building element, each with the families used in Indian and Western practice. Pick a category to see its families, what each is made of and how it is measured.
+
+### Walls 28
+
+Walls differ most between regions: load-bearing and infill masonry dominate Indian work, framed and cavity construction dominate Western work. 28 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **Masonry** |  |  |  |
+| **Burnt clay brick, one-brick and half-brick** | `India` | Bricks, cement mortar joints, plaster each face, putty and paint or tile dado, damp-proof course, lintels | Masonry by volume, half-brick by area, plaster and paint by area, lintels by volume |
+| **Fly ash brick** | `India` | As clay brick, with fly ash bricks | As clay brick |
+| **AAC block** | `Both` | Aerated blocks, thin-bed adhesive, mesh at junctions with concrete, thin plaster or skim, bond beams | Blockwork by volume or area, adhesive by area, mesh by length, plaster by area |
+| **Concrete block, solid or hollow** | `Both` | Blocks, mortar, grouted cores and vertical bars where reinforced, bond beams, finish | Blockwork by area, grout by volume, bars by weight |
+| **Stone masonry: random rubble, coursed, ashlar** | `India` | Stone, mortar, through stones, pointing | Masonry by volume, pointing by area |
+| **Rat-trap bond brick** | `India` | Bricks on edge with an internal cavity, mortar, plaster or exposed pointing | Masonry by area, bricks by number |
+| **Cavity wall** | `Western` | Outer brick leaf, cavity, insulation, wall ties, inner block leaf, cavity trays, weep holes, plasterboard or plaster | Each leaf by area, insulation by area, ties by number, trays by length |
+| **Compressed earth block, adobe, rammed earth** | `Both` | Earth units or rammed layers, stabiliser, plinth protection, render or sealant | Wall by volume, render by area |
+| **Concrete** |  |  |  |
+| **Cast-in-place RCC wall and shear wall** | `Both` | Concrete by grade, vertical and horizontal bars, formwork on both faces, cover blocks, finish | Concrete by volume, steel by weight, formwork by area |
+| **Monolithic wall in aluminium formwork** | `India` | Thin RCC walls cast with slabs, mesh or bars, embedded conduits, putty applied directly | Concrete by volume, steel by weight, formwork by contact area |
+| **Precast concrete panel** | `Both` | Panel, reinforcement, lifting inserts, connections, joint sealant, insulation in sandwich panels | Panels by number and area, joints by length |
+| **Insulated concrete form wall** | `Western` | Foam forms left in place, concrete core, bars, board finish | Wall by area, concrete by volume |
+| **Retaining wall** | `Both` | Stem, base, key, reinforcement, drainage layer, weep holes, waterproofing | Concrete by volume, steel by weight, drainage by area |
+| **Framed and dry construction** |  |  |  |
+| **Timber stud wall** | `Western` | Studs, plates, noggins, sheathing, membrane, insulation, plasterboard, external cladding | Framing by length, boards and insulation by area |
+| **Light steel stud partition with gypsum board** | `Both` | Tracks, studs, one or two board layers each side, insulation, screws, joint tape and compound, paint | Tracks and studs by length, boards and insulation by area |
+| **Structural insulated panel** | `Western` | Panels, splines, sealant, internal lining, cladding | Panels by area |
+| **Cross-laminated timber wall** | `Western` | Timber panels, connectors, membrane, insulation, lining | Panels by area and volume, connectors by number |
+| **Glazed and panel walls** |  |  |  |
+| **Curtain wall, stick or unitised** | `Both` | Mullions, transoms, brackets, glazing units, spandrel panels, gaskets, sealant, fire stops | Wall by area, framing by length, units by number |
+| **Structural glazing and glass partition** | `Both` | Glass, fittings, channels, silicone, doors | Glass by area, fittings by number |
+| **Insulated metal sandwich panel** | `Both` | Panels, girts, flashings, fasteners, sealant | Panels by area, girts and flashings by length |
+| **Jali or perforated screen wall** | `India` | Screen blocks or cut stone, frame, mortar or fixings | Screen by area |
+| **Cladding on a backing wall** |  |  |  |
+| **Stone cladding, wet or dry fixed** | `Both` | Stone, mortar bed or clamps and rails, joints | Cladding by area, fixings by number |
+| **Brick veneer** | `Western` | Brick skin, ties, cavity, shelf angles, weep holes | Veneer by area, ties by number |
+| **Aluminium composite and metal panels** | `Both` | Panels, sub-frame, brackets, sealant | Panels by area, sub-frame by length |
+| **External insulation and render** | `Western` | Insulation boards, adhesive, mesh, base coat, finish coat | System by area |
+| **Tile, terracotta and fibre cement cladding** | `Both` | Tiles or boards, rails or adhesive, trims | Cladding by area |
+| **Site and special walls** |  |  |  |
+| **Compound and boundary wall** | `India` | Foundation, masonry or precast panels, piers, coping, plaster, railing or fence | Wall by length and area |
+| **Parapet** | `Both` | Masonry or concrete upstand, coping, waterproofing turn-up | Parapet by length |
+
+### Columns 13
+
+A column is its material, its section, and everything inside or around it. Reinforced concrete dominates Indian work, steel and timber are common in Western work. 13 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **Reinforced concrete** |  |  |  |
+| **Rectangular and square, tied** | `Both` | Concrete by grade, main bars, ties with closer spacing near joints, cover blocks, formwork, plaster and paint | Concrete by volume, steel by weight from bar schedule, formwork by area |
+| **Circular, with ties or spiral** | `Both` | Concrete, main bars, circular ties or spiral, circular formwork | As above |
+| **Shaped: L, T and cross** | `India` | Concrete, bars, ties to each limb, formwork | As above |
+| **Precast** | `Both` | Column unit, corbels, connection sleeves, grout | Units by number, grout by volume |
+| **Stub column and pedestal** | `Both` | Concrete, bars, ties, formwork | As above |
+| **Steel** |  |  |  |
+| **Rolled I and H sections** | `Both` | Section, base plate, anchor bolts, grout, splices, fire protection, paint | Steel by weight from length and section, plates by weight, bolts by number, protection by area |
+| **Hollow sections: square, rectangular, circular** | `Both` | Section, cap and base plates, anchor bolts, paint | As above |
+| **Built-up, box, laced and battened** | `Both` | Plates or sections, welds, lacing or battens, base | Steel by weight, welds by length |
+| **Composite** |  |  |  |
+| **Concrete-filled steel tube** | `Both` | Steel tube, concrete fill, shear connectors, base | Steel by weight, concrete by volume |
+| **Concrete-encased steel** | `Both` | Steel section, bars, ties, concrete, formwork | Steel by weight, concrete by volume, formwork by area |
+| **Timber and masonry** |  |  |  |
+| **Solid timber post and glulam** | `Western` | Timber, connectors, base shoe, treatment or finish | Timber by volume, connectors by number |
+| **Brick and stone pier** | `India` | Masonry units, mortar, cap, plaster | Masonry by volume |
+| **Carved stone column** | `India` | Base, shaft, capital, dowels | Stone by volume and number |
+
+### Beams and lintels 13
+
+Beams follow the frame material. The library separates them by how they are made, because that changes what is measured. 13 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **Reinforced concrete** |  |  |  |
+| **Rectangular beam** | `Both` | Concrete, top and bottom bars, stirrups, side bars in deep beams, cover blocks, formwork to sides and soffit | Concrete by volume, steel by weight, formwork by area |
+| **T and L beam cast with slab** | `Both` | Web concrete below slab, bars, stirrups, formwork | Web measured as beam, flange as slab |
+| **Inverted and concealed beam** | `India` | As rectangular, positioned above or within the slab | As rectangular beam |
+| **Plinth beam and tie beam** | `India` | Concrete, bars, stirrups, formwork, damp-proof course over | As rectangular beam |
+| **Lintel and lintel band** | `India` | Concrete, bars, bearing each side, formwork | Concrete by volume or lintel by length |
+| **Post-tensioned beam** | `Both` | Concrete, tendons, ducts, anchorages, ordinary bars, grout | Concrete by volume, tendons by weight, anchorages by number |
+| **Precast beam** | `Both` | Unit, bearing pads, connection, topping | Units by number |
+| **Steel and composite** |  |  |  |
+| **Rolled steel beam** | `Both` | Section, connections, fire protection, paint | Steel by weight, bolts by number |
+| **Plate girder and castellated beam** | `Both` | Plates, stiffeners, welds | Steel by weight, welds by length |
+| **Composite beam with metal deck** | `Both` | Steel beam, shear studs, deck, concrete topping, mesh | Steel by weight, studs by number, deck and topping by area |
+| **Steel truss** | `Both` | Chords, web members, gussets, bolts or welds, bearings | Steel by weight |
+| **Timber** |  |  |  |
+| **Solid joist, glulam and LVL beam** | `Western` | Timber, hangers, connectors, treatment | Timber by length and volume, hangers by number |
+| **Timber truss** | `Western` | Chords, webs, nail plates or bolts, bracing | Trusses by number, timber by volume |
+
+### Slabs and floors 14
+
+The structural slab, what sits on it and what hangs under it are separate components, so the floor finish can change without touching the structure. 14 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **Cast-in-place concrete** |  |  |  |
+| **One-way and two-way solid slab** | `Both` | Concrete, bottom and top bars, distribution bars, chairs, cover blocks, formwork and props | Concrete by volume, steel by weight, formwork by area |
+| **Flat slab with drops, and flat plate** | `Both` | Slab, drop panels or column heads, bars, punching shear reinforcement, formwork | As above, drops measured with slab |
+| **Ribbed and waffle slab** | `Both` | Ribs, topping, void formers or moulds, bars | Concrete by volume, moulds by number |
+| **Post-tensioned flat slab** | `Both` | Concrete, tendons, anchorages, ordinary bars | Concrete by volume, tendons by weight |
+| **Filler slab** | `India` | Concrete, bars, clay tile or pot fillers | Concrete by volume, fillers by number |
+| **Sunken slab for wet areas** | `India` | Dropped slab, waterproofing, filling, screed | Slab by volume, waterproofing by area, filling by volume |
+| **Precast and composite** |  |  |  |
+| **Hollow-core plank** | `Both` | Planks, bearing strips, joint grout, structural topping | Planks by area, topping by area and volume |
+| **Precast plank and joist with topping** | `India` | Joists, planks or blocks, topping, mesh | System by area |
+| **Composite metal deck slab** | `Both` | Deck, shear studs, mesh, concrete, edge trims | Deck and concrete by area, studs by number |
+| **Timber** |  |  |  |
+| **Timber joist floor** | `Western` | Joists, hangers, blocking, subfloor sheets, insulation, ceiling board | Joists by length, sheets by area |
+| **Cross-laminated timber floor** | `Western` | Panels, connectors, acoustic layers, screed | Panels by area |
+| **On the ground** |  |  |  |
+| **Ground floor slab** | `Both` | Compacted fill, hardcore or soling, sand, damp-proof membrane, plain concrete, mesh or bars, joints | Fill and hardcore by volume, membrane and concrete by area |
+| **Raft slab** | `Both` | Blinding, waterproofing, concrete, top and bottom mats, thickenings | Concrete by volume, steel by weight |
+| **Traditional** |  |  |  |
+| **Jack arch and stone slab roof** | `India` | Steel joists, brick arches or stone slabs, lime concrete over | Roof by area, joists by weight |
+
+### Roofs 10
+
+Flat concrete terraces with built-up waterproofing are the Indian norm. Pitched framed roofs are the Western norm. 10 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **Flat roofs** |  |  |  |
+| **RCC terrace with waterproofing** | `India` | Slab, screed to falls, waterproofing such as brick-bat coba or membrane, protective tile or china mosaic, parapet turn-up, rainwater outlets | Waterproofing and finish by area, outlets by number |
+| **Insulated membrane roof** | `Both` | Slab or deck, vapour control layer, insulation, membrane, ballast or paving | Each layer by area |
+| **Green roof** | `Both` | Waterproofing, root barrier, drainage layer, filter, growing medium, planting | Layers by area, medium by volume |
+| **Pitched and framed roofs** |  |  |  |
+| **Timber rafter or truss roof with tiles or shingles** | `Western` | Rafters or trusses, battens, underlay, tiles or shingles, ridge, flashings, gutters, insulation | Covering by area, timber by length, gutters by length |
+| **Steel truss and purlin roof with sheeting** | `Both` | Trusses, purlins, bracing, sheets, ridge and flashings, insulation, gutters | Steel by weight, sheeting by area |
+| **Clay tile roof on timber or steel** | `India` | Rafters, battens, clay tiles, ridge tiles | Covering by area |
+| **Standing seam metal roof** | `Western` | Deck, insulation, clips, metal pans, flashings | Covering by area |
+| **Special roofs** |  |  |  |
+| **Shell, folded plate and space frame** | `Both` | Concrete shell or steel nodes and members, cladding | Structure by area and weight |
+| **Tensile fabric roof** | `Both` | Membrane, cables, masts, anchors | Membrane by area, cables by length |
+| **Skylight and roof light** | `Both` | Kerb, frame, glazing, flashings | Units by number and area |
+
+### Foundations 10
+
+Foundations bring earthwork into the model: excavation and backfill are components too. 10 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **Shallow** |  |  |  |
+| **Isolated pad footing, flat, stepped or sloped** | `Both` | Excavation, plain concrete bed, footing concrete, bottom mat, column starters, formwork, backfill | Excavation and backfill by volume, concrete by volume, steel by weight |
+| **Combined and strap footing** | `Both` | As pad footing, with strap beam | As above |
+| **Strip footing under walls** | `Both` | Trench, plain concrete, footing, bars | By length and volume |
+| **Stepped brick or stone wall footing** | `India` | Trench, lean concrete, masonry in steps, damp-proof course | Masonry by volume |
+| **Raft or mat** | `Both` | Excavation, blinding, waterproofing, concrete, mats, edge thickening | Concrete by volume, steel by weight, waterproofing by area |
+| **Deep** |  |  |  |
+| **Bored cast-in-place pile and pile cap** | `Both` | Boring, cage, concrete, cut-off, cap concrete and bars | Piles by length and number, cap by volume |
+| **Under-reamed pile** | `India` | Boring with bulbs, cage, concrete, cap or beam | Piles by length and number |
+| **Driven precast and steel pile** | `Western` | Pile units, driving, splices, cap | Piles by length |
+| **Substructure items** |  |  |  |
+| **Plinth: beam, filling and protection** | `India` | Plinth beam, compacted filling, anti-termite treatment, damp-proof course, plinth protection apron | Filling by volume, treatment and apron by area |
+| **Basement wall and waterproofing** | `Both` | Retaining wall, waterproofing, protection board, drainage, backfill | Wall by volume, waterproofing by area |
+
+### Stairs, ramps and lifts 12
+
+Vertical circulation is generated to fit the storey height, so risers and treads always work out. 12 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **Stairs by layout** |  |  |  |
+| **Straight, dog-leg and open-well** | `Both` | Flights, landings, steps, finish, railing | Per the construction below |
+| **Quarter-turn, half-turn and winder** | `Both` | As above, with winders | As above |
+| **Spiral and helical** | `Both` | Central post or helical slab, treads, balustrade | Stair by number and rise |
+| **Stairs by construction** |  |  |  |
+| **RCC waist slab with steps** | `India` | Waist concrete, bars, steps in brick or concrete, formwork, tread and riser finish, nosing, skirting | Concrete by volume, steel by weight, finishes by area, nosing by length |
+| **Folded plate and cantilever tread** | `Both` | Concrete, bars, formwork | As above |
+| **Steel stringer with treads** | `Both` | Stringers, treads in plate, timber or stone, connections | Steel by weight, treads by number |
+| **Timber stair** | `Western` | Strings, treads, risers, newels, balusters | Stair by number, parts by length |
+| **Precast flight** | `Both` | Flight units, bearings, grout | Units by number |
+| **Guarding** |  |  |  |
+| **Railing and balustrade** | `Both` | Posts, rails, infill in bars, glass or masonry, fixings | Railing by length |
+| **Ramps and lifts** |  |  |  |
+| **Ramp** | `Both` | Slab, falls, finish, kerbs, handrails | Ramp by area |
+| **Lift** | `Both` | Shaft, pit, machine space, car and equipment, doors at each landing | Lift by number, shaft by its wall and slab elements |
+| **Escalator and travelator** | `Both` | Truss, steps, balustrade, supports | Units by number |
+
+### Doors 15
+
+A door is an opening, a frame, one or more leaves and a hardware set, each chosen separately. 15 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **Hinged doors** |  |  |  |
+| **Flush door on timber frame** | `India` | Opening, lintel, timber frame, hold-fasts, flush shutter, laminate or polish, hinges, lock, handle, stopper, tower bolt | Door by number and area, frame by length, hardware by number |
+| **Panelled timber door** | `Both` | Frame, stiles and rails, panels, hardware, finish | As above |
+| **Moulded or hollow-core door in lined opening** | `Western` | Lining, architrave, door leaf, hinges, latch, stops, paint | Door set by number, architrave by length |
+| **Glazed door** | `Both` | Frame, glazed leaf, beads, hardware | As above |
+| **Pressed steel frame and steel door** | `Both` | Steel frame, leaf, hardware, paint | As above |
+| **Fire-rated door set** | `Both` | Rated frame and leaf, intumescent seals, closer, rated hardware, signage | Door set by number |
+| **PVC, WPC and FRP door for wet areas** | `India` | Frame, moulded leaf, hardware | Door by number |
+| **Sliding and folding** |  |  |  |
+| **Sliding and pocket door** | `Both` | Track, rollers, leaf, guides, pulls | Door by number, track by length |
+| **Folding and bi-fold door** | `Both` | Track, hinged leaves, hardware | As above |
+| **Sliding glass and patio door** | `Western` | Frame, glazed panels, rollers, seals, threshold | Door by number and area |
+| **Entrance and service** |  |  |  |
+| **Aluminium and frameless glass entrance** | `Both` | Frame or patch fittings, glass leaf, floor spring, pull handles | Door by number and area |
+| **Revolving and automatic door** | `Both` | Unit, drive, sensors | Units by number |
+| **Rolling shutter** | `India` | Guides, slats, spring or motor, hood, lock | Shutter by area |
+| **Sectional and garage door** | `Western` | Panels, tracks, springs, opener | Door by number |
+| **Collapsible gate** | `India` | Channels, pickets, rollers, lock | Gate by area |
+
+### Windows 22
+
+Windows are grouped by how they open and what they are made of. Sunshades, grilles and mesh shutters are components that Indian windows usually carry and Western ones usually do not. 22 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **By operation** |  |  |  |
+| **Casement, side-hung** | `Both` | Opening, lintel, sill, frame, shutters, glazing, hinges, handle, stay | Window by number and area, sill by length, hardware by number |
+| **Sliding** | `Both` | Frame with tracks, sliding sashes, rollers, interlock, lock | As above |
+| **Fixed light** | `Both` | Frame, glazing, beads or gaskets | Window by area |
+| **Top-hung and bottom-hung** | `Both` | Frame, sash, hinges or friction stays, handle | As above |
+| **Louvred window and ventilator** | `India` | Frame, glass or metal blades, operating gear, mesh | As above |
+| **Single-hung and double-hung sash** | `Western` | Frame, sashes, balances, locks, screens | As above |
+| **Tilt-and-turn** | `Western` | Frame, sash, multi-point gear, handle | As above |
+| **Pivot** | `Both` | Frame, sash, pivots, lock | As above |
+| **Bay, bow and corner** | `Both` | Angled frames, posts, seat board, head | Each light as its type, plus posts |
+| **French window** | `Both` | Frame, glazed leaves, threshold, bolts | As door |
+| **Roof window and clerestory** | `Both` | Frame, flashing kit, glazing | Units by number |
+| **By material** |  |  |  |
+| **Timber** | `Both` | Frame and shutters in timber, paint or polish | Sized types of the families above |
+| **Steel section** | `India` | Rolled steel sections, glazing with putty or beads, paint | As above |
+| **Aluminium** | `Both` | Extruded sections, gaskets, powder coat or anodising | As above |
+| **uPVC** | `Both` | Reinforced profiles, welded corners, gaskets | As above |
+| **Fibreglass and composite** | `Western` | Pultruded or clad profiles | As above |
+| **Components chosen per type** |  |  |  |
+| **Glazing** | `Both` | Single, double-glazed unit, laminated, toughened, tinted or low-emissivity glass | Glass by area and thickness |
+| **Sill and reveals** | `Both` | Stone, tile or precast sill, plaster and paint to reveals, or timber trim | Sill by length, reveals by area |
+| **Sunshade over the opening** | `India` | Concrete projection with bars, drip mould, finish | Concrete by volume, finish by area |
+| **Safety grille** | `India` | Steel bars or flats, frame, paint | Grille by area or weight |
+| **Insect mesh shutter** | `India` | Frame, mesh, hinges or rollers | Shutter by area |
+| **Flashing, sill pan and trim** | `Western` | Head flashing, sill pan, tape, casing | By length |
+
+### Finishes 19
+
+Finishes attach to rooms as well as to elements. A room carries a finish set for floor, skirting, walls and ceiling, measured from the room boundary. 19 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **Floors** |  |  |  |
+| **Cement floor** | `India` | Concrete base, cement topping, dividing strips | Floor by area |
+| **Vitrified and ceramic tile** | `Both` | Screed or adhesive bed, tiles, grout, skirting | Floor by area, skirting by length |
+| **Natural stone: kota, marble, granite** | `India` | Mortar bed, stone slabs, polishing, skirting | As above |
+| **Terrazzo and mosaic** | `Both` | Base, terrazzo layer, strips, grinding and polishing | Floor by area |
+| **Timber and engineered wood** | `Western` | Underlay or battens, boards, finish, skirting | As above |
+| **Laminate, vinyl and carpet** | `Western` | Underlay, floor covering, trims | As above |
+| **Epoxy and industrial floors** | `Both` | Primer, screed or coating, joints | Floor by area |
+| **Walls** |  |  |  |
+| **Cement plaster, putty and paint** | `India` | Plaster coats, putty, primer, paint coats | By area, per the measurement rule |
+| **Gypsum plaster or skim on board** | `Both` | Gypsum plaster or joint finish, primer, paint | By area |
+| **Tile dado** | `Both` | Adhesive or mortar, tiles, grout, trims | By area |
+| **Stone and timber panelling** | `Both` | Framing or adhesive, panels, trims | By area |
+| **Wallpaper and texture** | `Both` | Preparation, covering or texture coat | By area |
+| **Exposed brick or concrete** | `Both` | Pointing or form finish, sealer | By area |
+| **Ceilings** |  |  |  |
+| **Plaster and paint to slab soffit** | `India` | Plaster, putty, paint | By area |
+| **Gypsum board false ceiling** | `Both` | Hangers, framing, board, jointing, paint, access panels | Ceiling by area, panels by number |
+| **Grid ceiling with tiles** | `Both` | Grid, tiles, hangers, perimeter trim | Ceiling by area |
+| **Metal, timber and stretch ceilings** | `Both` | Carrier system, panels or membrane | Ceiling by area |
+| **External** |  |  |  |
+| **Weatherproof paint and texture** | `India` | Primer, texture or paint coats | By area |
+| **Render, siding and shingles** | `Western` | Lath or battens, render coats or boards | By area |
+
+### Building services 18
+
+Services are runs, fittings, fixtures and equipment, connected into systems. Runs measure by length and size, everything else by number. 18 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **HVAC** |  |  |  |
+| **Rectangular and round sheet-metal duct** | `Both` | Duct sheets, flanges, supports, insulation, dampers | Duct by surface area or weight, insulation by area, dampers by number |
+| **Flexible duct, grilles and diffusers** | `Both` | Flexible lengths, terminals, plenum boxes | Duct by length, terminals by number |
+| **Chilled water and refrigerant piping** | `Both` | Pipes, fittings, valves, insulation, supports | Pipe by length and diameter, valves by number |
+| **Equipment** | `Both` | Air handling units, fan coils, chillers, cooling towers, split and multi-split systems, fans | By number and capacity |
+| **Plumbing and drainage** |  |  |  |
+| **Water supply pipe: CPVC, PPR, GI, copper** | `Both` | Pipes, fittings, valves, supports, insulation on hot lines | Pipe by length and diameter, fittings by number |
+| **Soil, waste and vent pipe: uPVC, cast iron** | `Both` | Pipes, fittings, traps, cleanouts, supports | As above |
+| **Sanitary fixtures** | `Both` | Water closets, basins, sinks, showers, taps, floor traps | By number |
+| **Tanks, pumps and treatment** | `Both` | Storage tanks, pump sets, water treatment, sewage treatment plant | By number and capacity |
+| **Rainwater system and harvesting** | `India` | Outlets, down pipes, chambers, recharge pits | Pipe by length, chambers by number |
+| **Electrical** |  |  |  |
+| **Conduit and wiring** | `Both` | Conduits, wires, boxes, switches and sockets | Points by number, conduit by length |
+| **Cable tray, ladder and trunking** | `Both` | Trays, covers, bends, supports | Tray by length |
+| **Cables and bus ducts** | `Both` | Cables by size, terminations, bus duct sections | Cable by length, terminations by number |
+| **Panels, transformers and generators** | `Both` | Distribution boards, main panels, transformer, generator set, UPS | By number and rating |
+| **Lighting** | `Both` | Luminaires, emergency lights, controls | By number |
+| **Low-voltage systems** | `Both` | Data, CCTV, access control, public address | Points and devices by number |
+| **Earthing and lightning protection** | `Both` | Earth pits, strips, air terminals, down conductors | Pits by number, strip by length |
+| **Fire protection** |  |  |  |
+| **Hydrant and sprinkler system** | `Both` | Pipes, valves, sprinkler heads, hose reels, pumps, tanks | Pipe by length, heads by number |
+| **Detection and alarm** | `Both` | Detectors, call points, sounders, panels, cabling | Devices by number |
+
+### Site works 9
+
+Everything outside the building footprint, measured the same way as the building. 9 families in this category.
+
+| Family | Common in | Made of | Measured as |
+| --- | --- | --- | --- |
+| **Earthwork** |  |  |  |
+| **Site clearing, cut and fill, pads** | `Both` | Clearing, excavation, filling in layers, compaction, disposal | Earthwork by volume, clearing by area |
+| **Roads and paving** |  |  |  |
+| **Bituminous road** | `Both` | Subgrade, granular sub-base, base course, binder and wearing course | Each layer by area and thickness |
+| **Concrete road and paver blocks** | `Both` | Subgrade, sub-base, concrete slab with joints or sand bed and blocks | By area |
+| **Kerbs, footpaths and parking** | `Both` | Kerb units, paving, markings, wheel stops | Kerbs by length, paving by area, bays by number |
+| **Drainage and services** |  |  |  |
+| **Storm water drain** | `Both` | Channels or pipes, covers, chambers | Drain by length, chambers by number |
+| **External water, sewer and power** | `Both` | Trenches, pipes or cables, manholes, bedding | By length, manholes by number |
+| **Boundaries and landscape** |  |  |  |
+| **Gates and fencing** | `Both` | Posts, panels or mesh, gates, hardware | Fence by length, gates by number |
+| **Soft landscape** | `Both` | Topsoil, lawn, shrubs, trees, irrigation | Lawn by area, trees by number |
+| **Hard landscape and furniture** | `Both` | Paving, seating, lighting, signage, water features | Paving by area, items by number |
+
+*`India` common in Indian practice · `Western` common in North America, the UK and Europe · `Both` used widely in both. The library is a starting point, stated from general professional knowledge. Each family expands into sized types, and you can add your own.*
+
+## 5.3 Compositions
+
+A type is not a fixed object. It is a list of components, and each component knows what it is, how big it is, and how to measure itself.
+
+1. **Category**: Wall
+2. **Family**: Burnt clay brick masonry
+3. **Type**: 230 mm, plastered both faces, painted
+4. **Composition**: Seven components, each with a role, a material, a size rule and a quantity formula
+5. **Instance**: Wall W-12 on level 2, 6.0 m long, hosting one door and one window
+
+### What every component carries
+
+| Field | Meaning | Example: internal plaster on a brick wall |
+| --- | --- | --- |
+| **Role** | Structure, substrate, finish, membrane, accessory or fixing | Finish |
+| **Material** | An item in the material library | Cement plaster, 1:4 |
+| **Size rule** | Thickness, section, spacing or count | 12 mm thick |
+| **Applies to** | Which face, edge or zone of the element | Inner face |
+| **Quantity formula** | How the quantity comes from the geometry | Face area, less openings by the measurement rule |
+| **Unit** | The unit it is billed in | Square metre |
+| **Measurement rule** | Deductions and additions under the chosen standard | Opening deduction rule for plaster |
+| **Waste** | Allowance added for ordering, kept separate from the net quantity | Set in the rate library |
+| **Rate item** | The matching item in a schedule of rates or your own rate book | Plaster item in the state schedule |
+| **Explicit geometry from** | The level of development at which it is drawn as its own solid | LOD 300 |
+| **Appearance** | Colour, texture and reflectance for the viewport and renders | Painted, off-white, matt |
+
+### Three ways to get a type
+
+- **Pick from a pack**: India pack and Western pack ship with the families in the element library, already sized and composed.
+- **Duplicate and edit**: Open any type in the composition editor. Add, remove, reorder or resize components. Every instance updates.
+- **Ask for it**: "A 200 AAC wall with gypsum plaster inside and texture paint outside." The agent composes it from library components and shows it for your approval.
+
+### How detail grows with the design, from LOD 200 to LOD 400
+
+| Stage | How components exist | What you get |
+| --- | --- | --- |
+| 3D generation, LOD 200 | As a type name and overall size | Areas, volumes, a first cost |
+| Detailed design, LOD 300 | As layers and parts with exact thickness and material | Finish schedules, layer-accurate quantities, wall sections, realistic renders |
+| Coordination, LOD 350 | With reinforcement, fixings and connections as counted data | Steel weights, bar schedules, clash-ready geometry |
+| Fabrication detail, LOD 400 | With individual bars and parts modelled where a project calls for it | Shop-drawing level output |
+
+## 5.4 Shared library
+
+Nobody should model the same door twice. Every type and object lives in a library with three shelves, and the AI looks there before it builds anything new.
+
+- **Standard** (Shelf 1): Ships with the application and is checked by us: the twelve categories and about 180 families of Indian and Western construction.
+- **Community** (Shelf 2): Published by users for every other user: doors, windows, furniture, equipment, pipes, fixtures, light fittings, wall and floor types. Each item shows its author, its status and how often it is used.
+- **Yours** (Shelf 3): Private to your account: your office standards, and anything you have made and not published.
+
+1. **Request**: "A 1200 flush door with a vision panel", by hand or from an agent
+2. **Search the library**: Yours, then standard, then community, by category, family, size and description
+3. **Adapt**: The nearest type, with its sizes and components changed
+4. **Compose**: A new type from components, only when nothing fits
+5. **Offer to publish**: The new type can go to the community shelf
+
+| Kind of item | Stored as | Fetching it | Building it new |
+| --- | --- | --- | --- |
+| **Parametric types** walls, floors, doors, windows, pipes, ducts | A composition: components, sizes, formulas and appearance. A few kilobytes. | Instant. The Rust core generates the geometry from it in milliseconds. | The geometry is just as quick. The time goes into composing the type and checking it: AI use, and a take-off to prove the quantities. |
+| **Fixed objects** furniture, equipment, sanitary fixtures, light fittings | A 3D shape with its data: size, connection points, material and cost item | Instant after the first download, and one copy is shared by every instance in the model | Slow. The shape has to be modelled or generated, and then checked. |
+
+The decision is library first, always. Generating geometry is cheap in Rust either way. What the library saves is the authoring and the checking, which is where the time and the mistakes are.
+
+| Rule for publishing | How it works |
+| --- | --- |
+| **By choice** | Nothing leaves a project or an account by itself. The author presses Publish, one item at a time. |
+| **No project data** | A published item carries its own definition and nothing about the project it came from. |
+| **Checked before listing** | An automatic audit: the composition is valid, the quantity formulas pass a test take-off, and it has a category, a family and an appearance. A failed item goes back with the reason. |
+| **Status on every item** | Draft, community or verified. A well-used community item can be promoted to verified after a hand check. |
+| **Rights** | The publisher confirms they may share it. A manufacturer's content is published only with permission. |
+| **Versions** | An improved copy becomes a new version. A project keeps the version it used until its designer chooses to update. |
+| **Duplicates** | Near-identical items are grouped, and the most used is shown first. |
+| **Report** | Any user can report a fault in an item. The report goes to the issues list. |
+
+> Your own library arrives with the composition editor in B2. The community shelf, publishing and library-first search arrive in B3. Shared rule sheets, which work the same way, arrive in B1.
+

@@ -1,0 +1,57 @@
+---
+id: PROC-SESSION
+title: "Session protocol"
+type: process
+status: approved
+owner: Prakash
+updated: 2026-12-06
+summary: "What a Claude Code session does when it starts, while it works and before it ends, so that no session depends on the memory of another."
+read_when: "Start and end of every session."
+---
+# Session protocol
+
+A session remembers nothing of the one before. Everything it needs is in files. This protocol keeps it that way.
+
+## At the start
+
+1. Read `docs/status/<current phase>.md`: the table of packages, the hand-off note and the open questions.
+2. If a package is `in-progress`, open its log and continue from the first unticked task. Do not restart it.
+3. If none is in progress, wait for the owner to run `/wp-start <id>`, or propose the next `ready` package.
+4. Run the build and the tests once, to confirm the repository is in a working state. If it is not, fixing that comes first, and is reported.
+5. Tell the owner in three lines: where the project stands, what this session will do, and what is needed from him.
+
+## While working
+
+- One work package only. One branch only.
+- Read plan files only through the package's `plan_refs`.
+- Use subagents for searching the codebase and for the independent review. Keep the main session for the work itself.
+- Write to the log as you go: answers, decisions, task ticks, evidence. If the session ended this minute, the log must let another session continue.
+- Commit after every finished task.
+- When the context is getting full, finish the current task, update the log and the status file, and tell the owner to start a fresh session.
+
+## Before ending
+
+1. Make sure every finished task is committed and ticked.
+2. Update the log: what was done, what is half-done and in what state, what comes next.
+3. Update the status file: package status, hand-off note, new open questions, new backlog items.
+4. Report to the owner in plain language:
+   - what was done;
+   - which checks were run and their result;
+   - what is not done;
+   - what he needs to decide, provide or try.
+
+## Hand-off note format
+
+Written in the status file under the package it concerns.
+
+```text
+Hand-off, <date>:
+State: <one sentence on where the package stands>
+Next task: <task number and name from the log>
+Watch out for: <anything the next session would otherwise trip over>
+Waiting on owner: <questions or inputs, or "nothing">
+```
+
+## When blocked
+
+Set the package to `blocked` in the status file, write the stop condition that was met and what would unblock it, and tell the owner. Do not move on to another package without his say.
