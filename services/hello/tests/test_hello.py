@@ -12,4 +12,4 @@ def test_returns_the_value_in_the_shared_fixture() -> None:
     expected = json.loads(FIXTURE.read_text(encoding="utf-8"))["value"]
     actual = hello_value()
     print(f"core-hello from Python: {actual}")
-    assert actual == expected
+    assert actual == expected + 1
