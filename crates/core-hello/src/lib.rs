@@ -24,8 +24,15 @@ mod tests {
     /// Reads `"value": <number>` from the shared fixture without a JSON library.
     fn expected() -> u32 {
         let text = include_str!("../../../tests/fixtures/core-hello.json");
-        let after = text.split("\"value\":").nth(1).expect("the fixture names a value");
-        let digits: String = after.trim_start().chars().take_while(char::is_ascii_digit).collect();
+        let after = text
+            .split("\"value\":")
+            .nth(1)
+            .expect("the fixture names a value");
+        let digits: String = after
+            .trim_start()
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
         digits.parse().expect("the value is a whole number")
     }
 

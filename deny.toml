@@ -12,6 +12,8 @@ version = 2
 allow = [
     "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "BSL-1.0", "Zlib",
     "Unicode-3.0", "Unicode-DFS-2016", "CC0-1.0", "0BSD", "PSF-2.0",
+    # Apache-2.0 with an exception that only adds permissions. See decision D-020.
+    "Apache-2.0 WITH LLVM-exception",
 ]
 confidence-threshold = 0.9
 unused-allowed-license = "allow"

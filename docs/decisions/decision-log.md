@@ -106,3 +106,20 @@ New decisions are added below this line.
 **Alternatives considered.** Rust's `x86_64-pc-windows-gnu` target: needs no Microsoft tool, but Rust's own page says it has no maintainers, and neither PyO3 nor maturin states support for it with the standard Python for Windows. The Windows Subsystem for Linux: a second environment the owner would have to learn in order to test, with a second copy of every tool.
 
 **Consequences.** The tool is used only to build and is never shipped, and the pipeline on Linux does not use it. To be revisited when Arcazar Studio is registered, when a second person builds the code, when revenue nears US$1 million a year, or if the product is ever built under contract for an enterprise: Microsoft's terms may then require a paid licence. This goes into the lawyer's review before release (O-12).
+
+## D-020: "Apache-2.0 WITH LLVM-exception" passes the licence check
+
+| | |
+| --- | --- |
+| Date | 2026-12-06 |
+| Status | accepted |
+| Raised in | B0.1, task T9 |
+| Approved by | Within the package's own scope. Reported to the owner, who may overrule it. |
+
+**Context.** The licence check stopped on `target-lexicon`, a crate that PyO3 uses while it builds. Its licence is "Apache-2.0 WITH LLVM-exception". Apache-2.0 is in the Allowed group. The LLVM exception is a short addition that only gives the user more freedom: it removes two duties of Apache-2.0 when compiled code is combined with other code. It takes nothing away and adds no duty.
+
+**Decision.** That exact pair is listed in `tools/licence/policy.json` and in `deny.toml`, and passes. No other "WITH" pair passes: each must be listed by name.
+
+**Alternatives considered.** Refusing it: PyO3 could then not be used, and PyO3 is the route from Python into the core that the plan chose. Passing every "WITH" pair of an allowed licence: too loose, since an exception could in principle add a condition.
+
+**Consequences.** One more line in the allow list. The Allowed group of the engineering rules is unchanged.

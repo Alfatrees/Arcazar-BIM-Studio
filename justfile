@@ -1,8 +1,9 @@
 # Commands for people, for Claude and for the pipeline. Run `just` to list them.
 # Each line is one call to a tool or to one of our own scripts, so the same recipe
-# runs in Windows PowerShell and in a Linux shell.
+# runs on Windows and on Linux. On Windows the recipes run in cmd, because PowerShell's
+# default settings refuse the script that starts pnpm.
 
-set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+set windows-shell := ["cmd.exe", "/c"]
 
 wasm_file := "target/wasm32-unknown-unknown/release/core_hello.wasm"
 

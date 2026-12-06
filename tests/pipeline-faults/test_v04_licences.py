@@ -40,6 +40,7 @@ REFUSED = [
     "LGPL-3.0-only",
     "OFL-1.1",
     "CC-BY-NC-4.0",
+    "MIT WITH Some-exception",
     "Some Licence Nobody Has Heard Of",
 ]
 
@@ -122,4 +123,5 @@ def test_rust_allow_list_is_the_same_as_the_policy(root):
 
     policy = json.loads((root / "tools" / "licence" / "policy.json").read_text(encoding="utf-8"))
     deny = tomllib.loads((root / "deny.toml").read_text(encoding="utf-8"))
-    assert sorted(deny["licenses"]["allow"]) == sorted(policy["allowed"])
+    expected = policy["allowed"] + policy["allowed_with_exception"]
+    assert sorted(deny["licenses"]["allow"]) == sorted(expected)

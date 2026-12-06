@@ -29,6 +29,7 @@ POLICY: dict[str, Any] = json.loads(
     (Path(__file__).parent / "policy.json").read_text(encoding="utf-8")
 )
 ALLOWED = set(POLICY["allowed"])
+ALLOWED_WITH = set(POLICY["allowed_with_exception"])
 TOKEN = re.compile(r"\(|\)|[A-Za-z0-9][A-Za-z0-9.+-]*")
 
 
@@ -36,7 +37,7 @@ def allowed(expression: str) -> bool:
     """True when the licence expression can be met using allowed licences only.
 
     `A OR B` passes when either side passes. `A AND B` passes when both do. `A WITH x`
-    is judged as `A`. Several licences separated by `;` must all pass. Text that is not
+    passes only when that pair is listed in the policy. Several licences separated by `;` must all pass. Text that is not
     a licence expression fails.
     """
     parts = [part.strip() for part in expression.split(";")]
@@ -81,17 +82,30 @@ def _single(tokens: list[str]) -> tuple[bool, list[str]]:
     if head == ")" or head.upper() in ("AND", "OR", "WITH"):
         raise ValueError(head)
     if tokens and tokens[0].upper() == "WITH":
-        tokens = tokens[2:]
+        return f"{head} WITH {tokens[1]}" in ALLOWED_WITH, tokens[2:]
     return head in ALLOWED, tokens
+
+
+def excepted(ecosystem: str, name: str, licence: str) -> bool:
+    """True when the package is listed as an exception under exactly this licence.
+
+    An entry also covers the per-platform builds of its package, named `<name>-<platform>`.
+    """
+    licence = POLICY["names"].get(licence, licence)
+    return any(
+        entry["ecosystem"] == ecosystem
+        and entry["licence"] == licence
+        and (name == entry["name"] or name.startswith(entry["name"] + "-"))
+        for entry in POLICY["exceptions"]
+    )
 
 
 def judge(ecosystem: str, packages: list[tuple[str, str]]) -> list[str]:
     """The findings for a list of (package name, licence expression)."""
-    excepted = {e["name"] for e in POLICY["exceptions"] if e["ecosystem"] == ecosystem}
     own = set(POLICY["own_packages"])
     findings = []
     for name, licence in sorted(set(packages)):
-        if name in own or name in excepted or allowed(licence):
+        if name in own or allowed(licence) or excepted(ecosystem, name, licence):
             continue
         findings.append(f"{ecosystem} package {name}: licence '{licence}' is not allowed")
     return findings
