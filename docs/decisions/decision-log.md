@@ -55,3 +55,20 @@ These are listed in `docs/plan/12-build-plan.md` § 12.7. The work package that 
 ## Entries
 
 New decisions are added below this line.
+
+## D-017: The main branch is guarded by our own checks, because the host's free plan does not lock a private repository
+
+| | |
+| --- | --- |
+| Date | 2026-12-06 |
+| Status | accepted |
+| Raised in | Conversation before B0.1 |
+| Approved by | Prakash |
+
+**Context.** B0.1 required the repository host to refuse any change to the main branch that did not arrive through a pull request with every check green. The repository is private and on GitHub's free plan. To our knowledge that plan does not enforce branch protection on a private repository. The owner chose to stay on the free plan.
+
+**Decision.** The rule itself is unchanged: a change reaches main only through a pull request with every check green. It is enforced by three parts of our own instead of the host's lock. First, a pre-push hook, installed by `just setup`, refuses a direct push to main. Second, one command, `just merge`, is the only way a pull request is merged, and it refuses a pull request whose checks are not all green. Third, a pipeline job on main, the main guard, fails and names the commit when a commit on main did not come from a merged pull request with green checks. B0.1 requirement R9, checks V3 and V9, deliverable D1 and step 13 are changed to match, and so is `docs/process/automation.md`.
+
+**Alternatives considered.** A paid GitHub plan: enforces the lock on the host, but costs money the owner does not want to spend now. A public repository: free protection, but the source is proprietary (D-001). Another host: more change than the problem deserves.
+
+**Consequences.** The guard stops mistakes, not a determined person: someone who skips the hook can still push to main, and the main guard reports it only afterwards. With one owner and Claude as the only contributors this is accepted. B0.1 reads GitHub's own page on the day it is built, and if the host does enforce protection on this plan, the host's lock is switched on as well. To be revisited when a second person gains write access, in B4 at the latest: moving to a paid plan then needs no change to the code.

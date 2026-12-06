@@ -29,15 +29,6 @@ This folder holds the development pack for Arcazar BIM Studio. The application i
 | `.claude/skills/` | The commands that run the workflow. |
 | `tools/pack-check/` | A script that checks the pack is complete and consistent. |
 
-## One step before the first session
-
-The folder `.claude`, which holds the rules and the commands for Claude Code, is **not in this folder yet**. The tool that copied this pack here is not allowed to write Claude Code's own settings on your computer, so you add that folder yourself, once:
-
-1. Download `Arcazar-claude-folder.zip` from the planning conversation.
-2. Extract it into this folder. You should then see `.claude\rules` with five files and `.claude\skills` with five folders.
-
-Until this is done, the commands below, such as `/wp-start`, do not exist. Everything in the zip is plain text, and you can read each file before you add it.
-
 ## How to start
 
 1. Open a terminal in this folder and start Claude Code.

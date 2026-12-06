@@ -26,7 +26,7 @@ The pack is written so that scripts can read it. Work package B0.1 builds the au
 ## The repository
 
 - One private repository on a hosting service with automated checks. GitHub is the default, because Claude Code's own automation is documented for it.
-- The main branch is protected: changes arrive only through a pull request with every check green.
+- The main branch is guarded: changes arrive only through a pull request with every check green. The host's free plan does not lock a private repository, so the guard is our own: a pre-push hook, the `just merge` command and a main guard job in the pipeline. See decision D-017.
 - One branch per work package: `wp/<id>-<short-name>`.
 - Tags mark phase exits: `phase-B0-exit`.
 
