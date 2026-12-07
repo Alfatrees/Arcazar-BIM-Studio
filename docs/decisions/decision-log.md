@@ -221,3 +221,28 @@ New decisions are added below this line.
 **Alternatives considered.** Putting the gaps in the backlog: B0.2 relies on the register check to prove its versions are recorded, so it is fixed first. Adding the pull-request trigger: twice the pipeline minutes for no extra coverage. Re-opening B0.1: its deliverables and checks are in place, and the re-check found no failing check.
 
 **Consequences.** The register check is stricter: every library a later package installs needs its version in `docs/libraries.md` in the same change. A rule that bans crates in `deny.toml` is now enforced, which B0.2 uses for the import rule.
+
+## D-026: B0.2 geometry layer: specification changes approved with the plan
+
+| | |
+| --- | --- |
+| Date | 2026-12-07 |
+| Status | accepted |
+| Raised in | B0.2, steps 1 and 2 |
+| Approved by | Prakash, 2026-12-07: answers to Q1 to Q4 ("go ahead with all your recommendations") and the plan ("okay continue as per plan") |
+
+**Context.** Reading the B0.2 specification against the libraries and the repository found points where it could not be met as written. They are listed in `docs/specs/B0/logs/B0.2.log.md`, section 1. The import rule that V13 names was never built in B0.1. The package must change files outside its `paths`. V7's identities cannot hold within 1e-6 m² when arcs are flattened differently in each operation. Per-edge offset on an arc edge was not defined. No library makes a mitre offset that keeps arcs. Some measures in R1 and R10 had no test data.
+
+**Decision.**
+1. `paths` gains `Cargo.toml`, `Cargo.lock`, `justfile`, `.github/workflows/`, `tools/common.py`, `deny.toml`, `tests/pipeline-faults/`, `crates/README.md` and the decision log.
+2. The import rule is cargo-deny's `[bans]` list in `deny.toml`. Only `geom2d` may depend on i_overlay, cavalier_contours, earcut and the Clipper2 binding. Only `spatial` may depend on rstar. No crate may depend on geo. `just licences` runs it. A planted-fault test proves it. V13 names this rule.
+3. geo is not used. Point-in-shape and distance are our own closed forms. They are exact for arcs, and they give the same bits in the native and browser builds, which geo's distance does not. geo's register row goes back to "watched".
+4. V7: when `a` or `b` has arcs, both are flattened at the boolean tolerance first, and every area in the identities is taken from the flattened shapes. The tolerance is unchanged.
+5. `offset_per_edge` flattens arc edges at the boolean tolerance first. A non-finite distance gives `NotFinite` and a negative one gives `Unsupported`. Exact arcs in setbacks are in the backlog.
+6. `offset` returns `Offset { shape, fallback }`. `fallback` is true when a mitre offset with arcs had to be flattened at 1e-5 m, which is the fallback the specification's risks already name.
+7. Section 8.6 adds fixtures for centroid, bounds, containment, distance and the spatial index. Each has its formula beside it. No expected value is changed. Checks are added and none is removed.
+8. R14's budgets are checked by plain timing programs, run by `just bench` and by a new required pipeline job "Speed". criterion and proptest are not added. A small seeded generator of our own makes the random input, so the same cases run in both builds.
+
+**Alternatives considered.** Using geo for point-in-polygon: straight edges only, a distance that differs between builds, and about ten more crates. Refusing setbacks on curved plots until later: the flattened result is within 1e-4 m, and the same method serves both. Measuring V7 on the unflattened shapes: the identities would fail by up to 1e-2 m² from flattening alone, not from any defect.
+
+**Consequences.** The core has one geometry dependency fewer. The pipeline has eleven required jobs. Every later package that adds a geometry library must add it to the `[bans]` list.

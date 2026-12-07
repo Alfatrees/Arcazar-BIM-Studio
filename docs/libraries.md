@@ -4,7 +4,7 @@ title: "Register of third-party libraries"
 type: register
 status: living
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-07
 summary: "Every library the product uses or plans to use: purpose, licence, where it runs, the phase it enters and the route out. Updated in the same change that adds or upgrades a library."
 read_when: "Before adding, upgrading or replacing any library."
 ---
@@ -25,7 +25,7 @@ read_when: "Before adding, upgrading or replacing any library."
 | Library | Purpose | Licence | Runs in | Enters | Status | Version | Route out |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [i_overlay](https://github.com/iShape-Rust/iOverlay) | Union, difference, intersection and offset of polygons | MIT or Apache-2.0 | Core | B0.2 | planned | | Clipper2 behind the same interface |
-| [geo](https://github.com/georust/geo) | Containment, distance, repair and other 2D algorithms | MIT or Apache-2.0 | Core | B0.2 | planned | | Our own code for the few functions used |
+| [geo](https://github.com/georust/geo) | Containment, distance, repair and other 2D algorithms | MIT or Apache-2.0 | Core | Not used in B0.2 (D-026) | watched | | Our own code for the few functions used |
 | [cavalier_contours](https://github.com/jbuckmccready/cavalier_contours) | Offsets of outlines with true arcs | MIT or Apache-2.0 | Core | B0.2 | planned | | Flatten arcs to a stated tolerance and use i_overlay |
 | [earcut](https://github.com/georust/earcut) | Triangulation of polygons | MIT or Apache-2.0, from an ISC original | Core | B0.2 | planned | | Another triangulator behind the same interface |
 | [rstar](https://github.com/georust/rstar) | Spatial index for snapping and selection | MIT or Apache-2.0 | Core | B0.2 | planned | | A grid index of our own |
