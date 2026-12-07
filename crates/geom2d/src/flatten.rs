@@ -1,0 +1,100 @@
+//! Flattening: arcs replaced by chords within a stated sagitta.
+
+use crate::arc::Arc;
+use crate::error::{ErrorCode, GeomError};
+use crate::math;
+use crate::normalise;
+use crate::tolerance::MAX_CHORDS_PER_ARC;
+use crate::types::{Outline, Region, Shape, Vertex};
+
+/// Checks a sagitta given by a caller.
+pub(crate) fn check_sagitta(sagitta: f64) -> Result<(), GeomError> {
+    if !sagitta.is_finite() {
+        return Err(GeomError::new(
+            ErrorCode::NotFinite,
+            "the sagitta is not a finite number",
+        ));
+    }
+    if sagitta <= 0.0 {
+        return Err(GeomError::new(
+            ErrorCode::Unsupported,
+            format!("the sagitta must be above 0 m, not {sagitta}"),
+        ));
+    }
+    Ok(())
+}
+
+/// How many equal chords keep an arc within `sagitta` metres: each chord of angle φ lies
+/// `r (1 − cos(φ / 2))` from the arc at most. At least two, so a closed outline of arcs keeps
+/// its area.
+fn chords(a: &Arc, sagitta: f64) -> Result<usize, GeomError> {
+    let max_angle = if sagitta >= a.radius {
+        math::PI
+    } else {
+        2.0 * math::acos(1.0 - sagitta / a.radius)
+    };
+    let n = (a.sweep.abs() / max_angle).ceil();
+    // Also catches n not a number, or infinite, when the angle per chord is 0.
+    if n.is_nan() || n > MAX_CHORDS_PER_ARC as f64 {
+        return Err(GeomError::new(
+            ErrorCode::Unsupported,
+            format!(
+                "an arc of radius {} m would need more than {MAX_CHORDS_PER_ARC} chords at sagitta {sagitta} m",
+                a.radius
+            ),
+        ));
+    }
+    Ok((n as usize).max(2))
+}
+
+/// The outline with each arc replaced by equal chords. Its vertices stay where they are.
+pub(crate) fn outline(o: &Outline, sagitta: f64) -> Result<Outline, GeomError> {
+    let mut out = Vec::with_capacity(o.len());
+    for e in o.edges() {
+        out.push(Vertex::line(e.start.x, e.start.y));
+        if let Some(a) = e.arc() {
+            let n = chords(&a, sagitta)?;
+            for k in 1..n {
+                let p = a.point_at_angle(a.start_angle + a.sweep * (k as f64) / (n as f64));
+                out.push(Vertex::line(p.x, p.y));
+            }
+        }
+    }
+    Ok(Outline::new(out))
+}
+
+/// For each edge of the outline, how many straight edges it becomes in [`outline`].
+pub(crate) fn pieces_per_edge(o: &Outline, sagitta: f64) -> Result<Vec<usize>, GeomError> {
+    o.edges()
+        .map(|e| match e.arc() {
+            Some(a) => chords(&a, sagitta),
+            None => Ok(1),
+        })
+        .collect()
+}
+
+/// The shape with every arc replaced by chords. Points are placed on the arc at equal
+/// angles, so no point of a chord lies further than `sagitta` metres from the true arc.
+/// A straight-edged shape comes back unchanged.
+///
+/// # Errors
+///
+/// `NotFinite` when `sagitta` is not finite. `Unsupported` when it is not above 0, or so
+/// small that an arc would need more than a million chords.
+pub fn flatten(shape: &Shape, sagitta: f64) -> Result<Shape, GeomError> {
+    check_sagitta(sagitta)?;
+    if !shape.has_arcs() {
+        return Ok(shape.clone());
+    }
+    let mut regions = Vec::with_capacity(shape.regions().len());
+    for r in shape.regions() {
+        let outer = outline(r.outer(), sagitta)?;
+        let holes = r
+            .holes()
+            .iter()
+            .map(|h| outline(h, sagitta))
+            .collect::<Result<Vec<_>, _>>()?;
+        regions.push(normalise::normalise(&Region::new(outer, holes)));
+    }
+    Ok(Shape::from_normalised(regions))
+}

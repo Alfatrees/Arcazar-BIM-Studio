@@ -24,12 +24,14 @@ read_when: "Before adding, upgrading or replacing any library."
 
 | Library | Purpose | Licence | Runs in | Enters | Status | Version | Route out |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [i_overlay](https://github.com/iShape-Rust/iOverlay) | Union, difference, intersection and offset of polygons | MIT or Apache-2.0 | Core | B0.2 | planned | | Clipper2 behind the same interface |
+| [i_overlay](https://github.com/iShape-Rust/iOverlay) | Union, difference, intersection and offset of polygons | MIT or Apache-2.0 | Core | B0.2 | in use, in `geom2d` only | 9.2.1 | Clipper2 behind the same interface |
 | [geo](https://github.com/georust/geo) | Containment, distance, repair and other 2D algorithms | MIT or Apache-2.0 | Core | Not used in B0.2 (D-026) | watched | | Our own code for the few functions used |
-| [cavalier_contours](https://github.com/jbuckmccready/cavalier_contours) | Offsets of outlines with true arcs | MIT or Apache-2.0 | Core | B0.2 | planned | | Flatten arcs to a stated tolerance and use i_overlay |
-| [earcut](https://github.com/georust/earcut) | Triangulation of polygons | MIT or Apache-2.0, from an ISC original | Core | B0.2 | planned | | Another triangulator behind the same interface |
-| [rstar](https://github.com/georust/rstar) | Spatial index for snapping and selection | MIT or Apache-2.0 | Core | B0.2 | planned | | A grid index of our own |
-| [Clipper2](https://github.com/AngusJohnson/Clipper2) | Independent cross-check of polygon results, and the fallback engine | BSL-1.0 | Tests in B0. Core only if it becomes the fallback. | B0.2 | planned, test only | | Not needed: it is the route out for others |
+| [cavalier_contours](https://github.com/jbuckmccready/cavalier_contours) | Offsets of outlines with true arcs | MIT or Apache-2.0 | Core | B0.2 | in use, in `geom2d` only | 0.9.0 | Flatten arcs to a stated tolerance and use i_overlay |
+| [earcut](https://github.com/georust/earcut) | Triangulation of polygons | MIT or Apache-2.0, from an ISC original | Core | B0.2 | in use, in `geom2d` only | 0.4.12 | Another triangulator behind the same interface |
+| [rstar](https://github.com/georust/rstar) | Spatial index for snapping and selection | MIT or Apache-2.0 | Core | B0.2 | in use, in `spatial` only | 0.14.0 | A grid index of our own |
+| [Clipper2](https://github.com/AngusJohnson/Clipper2) | Independent cross-check of polygon results, and the fallback engine | BSL-1.0. The Rust binding `clipper2` and its `clipper2c-sys` are MIT or Apache-2.0. | Tests in B0, native only, behind the `crosscheck` feature. Core only if it becomes the fallback. | B0.2 | test only | binding 0.6.1, with clipper2c-sys 0.2.1 bundling Clipper2 2.0.1 | Not needed: it is the route out for others |
+| [libm](https://github.com/rust-lang/compiler-builtins/tree/main/libm) | The one library of mathematical functions, the same in the native and browser builds (B0.2) | MIT | Core | B0.2 | in use | 0.2.16 | A port of another correctly rounded library |
+| [num-traits](https://github.com/rust-num/num-traits) | Number traits, so cavalier_contours can run on our own libm-backed number type | MIT or Apache-2.0 | Core | B0.2 | in use, in `geom2d` only | 0.2.19 | Not needed once cavalier_contours is replaced |
 | [dxf-rs](https://github.com/ixmilia/dxf-rs) | Reads and writes DXF | MIT | Core | B0.5 import, B2 export | planned | | Another DXF library, or a narrow reader of our own |
 | [PyO3](https://github.com/PyO3/pyo3) | Lets Python call the Rust core | MIT or Apache-2.0 | Server | B0.1 | in use | 0.30.1 | Call the command-line build of the core |
 | [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen) | Lets the browser call the Rust core | MIT or Apache-2.0 | Browser | B0.1 | in use | 0.2.130 | Hand-written WebAssembly imports and exports |
@@ -65,7 +67,8 @@ These build and test the product. They are not shipped to users, but their licen
 | wasm-pack | Wrapper around the WebAssembly build. Not needed: the two steps are called directly. | MIT or Apache-2.0 | ruled out for now | |
 | maturin | Build the Python module of the core | MIT or Apache-2.0 | in use | 1.16.0 |
 | cargo-deny | Licence check for Rust dependencies | MIT or Apache-2.0 | in use | 0.22.3 |
-| proptest | Randomised tests in Rust | MIT or Apache-2.0 | planned | |
+| proptest | Randomised tests in Rust. Not added in B0.2: a seeded generator of our own runs the same in both builds (D-026). | MIT or Apache-2.0 | watched | |
+| serde_json | Reads the geometry fixture file in tests and in the test kit (B0.2) | MIT or Apache-2.0 | test only | 1.0.157 |
 | Node.js | Runs the web build | MIT | in use | 24.21.0 |
 | pnpm | Manages the web packages, and lists their licences | MIT | in use | 12.26.0 |
 | TypeScript (`typescript`) | Type checking | Apache-2.0 | in use | 6.0.3 |
