@@ -4,7 +4,7 @@ title: "Automation: repository, pipeline and scripted runs"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-07
 summary: "How the repository, the automated pipeline and the front matter let the build be driven and checked by scripts, and what stays with the owner."
 read_when: "During work package B0.1, and when adding any automation."
 ---
@@ -32,7 +32,7 @@ The pack is written so that scripts can read it. Work package B0.1 builds the au
 
 ## The pipeline
 
-Runs on every push to a work-package branch and on every pull request. The jobs are those listed in `quality-gates.md` under "What every change must pass". The pipeline also runs:
+Runs on every push to any branch. A pull request shows the run of its newest commit, so every pull request is covered without running the checks twice (D-025). The jobs are those listed in `quality-gates.md` under "What every change must pass". The pipeline also runs:
 
 | Job | Purpose |
 | --- | --- |

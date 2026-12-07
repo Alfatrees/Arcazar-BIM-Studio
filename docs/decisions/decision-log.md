@@ -200,3 +200,24 @@ New decisions are added below this line.
 **Alternatives considered.** Waiting until the owner runs the commands himself: he has said he does not want to. Removing the item from the specification: an acceptance item is not removed.
 
 **Consequences.** The item's purpose, to show that a new copy on the owner's computer sets up and passes with no help from the working folder, is met: the clone was new and the result is in the log. What is not shown is that the owner can run the commands himself. This applies to B0.1 only. Where a later specification asks the owner to judge something with his own eyes, such as a screen or a drawing, that stays his.
+
+## D-025: Owner decisions after the re-check of B0.1
+
+| | |
+| --- | --- |
+| Date | 2026-12-07 |
+| Status | accepted |
+| Raised in | B0.2, step 1, re-check of B0.1 asked for by the owner |
+| Approved by | Prakash, 2026-12-07: "go ahead with all your recommendations" |
+
+**Context.** At the owner's request, B0.1 was re-checked against its specification by an independent subagent before B0.2 builds on it. All fifteen deliverables exist and every re-run check passed. It found points needing the owner: a licence allowed without his approval, a closing that was less strict than the workflow, documents that disagree with the pipeline, and small weaknesses in two checks. The findings are listed in `docs/specs/B0/logs/B0.2.log.md`, section 1.
+
+**Decision.**
+1. "Apache-2.0 WITH LLVM-exception" is approved by the owner as an allowed licence. D-020 now carries his approval. The Allowed group of the engineering rules is read as including this one pair, and no other "WITH" pair.
+2. B0.1 stays closed. Its verification ran in the building session, no second review ran after its fifteen fixes, and findings 17 and 20 were fixed in part. The re-check of 2026-12-07 stands as its second review. Its gaps are fixed in the pull request that carries this record, or are in the B0 backlog, or are taken up by B0.2 (the import rule).
+3. The pipeline keeps running on every push only. A pull request shows the run of its newest commit, so adding the pull-request trigger would run every check twice. `docs/process/automation.md` and the B0.1 specification are changed to say so.
+4. The register check now refuses an installed library whose row has no version, and our own package names count only in their own language. `just licences` now runs cargo-deny's bans, licences and sources checks, so the rules already in `deny.toml` are applied. The secrets self-test now also runs the `just secrets` recipe itself.
+
+**Alternatives considered.** Putting the gaps in the backlog: B0.2 relies on the register check to prove its versions are recorded, so it is fixed first. Adding the pull-request trigger: twice the pipeline minutes for no extra coverage. Re-opening B0.1: its deliverables and checks are in place, and the re-check found no failing check.
+
+**Consequences.** The register check is stricter: every library a later package installs needs its version in `docs/libraries.md` in the same change. A rule that bans crates in `deny.toml` is now enforced, which B0.2 uses for the import rule.

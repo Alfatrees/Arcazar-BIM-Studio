@@ -1,5 +1,7 @@
 """V6: a secret is blocked. The made-up keys are put together here, so none is stored in the repository."""
 
+import shutil
+
 import pytest
 
 KEYS = {
@@ -25,4 +27,19 @@ def test_made_up_key_is_blocked(root, run, tmp_path, provider):
     (tmp_path / "settings.py").write_text(f'TOKEN = "{KEYS[provider]}"\n')
     result = _scan(root, run, tmp_path)
     assert result.returncode == 1, result.stdout + result.stderr
+    assert "leaks found: 1" in result.stdout + result.stderr
+
+
+def test_the_secrets_recipe_itself_blocks_a_committed_key(root, run, tmp_path):
+    """Found in the re-check of B0.1: the tests above use `gitleaks dir`, while `just secrets`
+    scans the git history. This runs the recipe from the justfile on a new repository."""
+    shutil.copy(root / ".gitleaks.toml", tmp_path / ".gitleaks.toml")
+    (tmp_path / "settings.py").write_text(f'TOKEN = "{KEYS["github"]}"\n')
+    git = ["git", "-C", tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.org"]
+    assert run(*git, "init", "-q").returncode == 0
+    assert run(*git, "add", ".").returncode == 0
+    assert run(*git, "commit", "-q", "-m", "planted").returncode == 0
+    justfile = root / "justfile"
+    result = run("just", "--justfile", justfile, "--working-directory", tmp_path, "secrets")
+    assert result.returncode != 0, result.stdout + result.stderr
     assert "leaks found: 1" in result.stdout + result.stderr
