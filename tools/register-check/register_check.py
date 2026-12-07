@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Register check: every direct dependency is in `docs/libraries.md`, with a licence.
+"""Register check: every direct dependency is in `docs/libraries.md`, with a licence and a version.
 
     register_check.py [folder]
 
 Reads the direct dependencies from every `Cargo.toml`, `package.json` and `pyproject.toml`
 and looks for each name in the first column of the tables of the register. A name matches
 when it appears there as a whole word, in any letter case. A library under "Ruled out"
-does not count. Exit code 0 means every dependency is registered.
+does not count. A row with an empty `Version` cell does not register an installed library: a
+`planned` row stays planned until its version is written. Our own package names count only in
+their own language, so a Rust dependency cannot pass under the name of one of our web packages.
+Exit code 0 means every dependency is registered.
 """
 
 import json
@@ -85,54 +88,61 @@ def cell_names(cell: str) -> set[str]:
     return names
 
 
-def register(text: str) -> tuple[set[str], set[str]]:
-    """(names with a licence, names without one) from the tables of the register."""
-    with_licence: set[str] = set()
-    without: set[str] = set()
-    licence_column: int | None = None
+def register(text: str) -> dict[str, str]:
+    """Each registered name, with what its row lacks: "" when complete, else "licence" or "version"."""
+    found: dict[str, str] = {}
+    columns: dict[str, int] = {}
     ruled_out = False
     for line in text.splitlines():
         if line.startswith("#"):
             ruled_out = any(word in line.lower() for word in ("ruled out", "data sources"))
-            licence_column = None
+            columns = {}
             continue
         if not line.startswith("|"):
             continue
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
         if "Licence" in cells:
-            licence_column = cells.index("Licence")
+            columns = {key: cells.index(key) for key in ("Licence", "Version") if key in cells}
             continue
-        if licence_column is None or ruled_out or set(cells[0]) <= {"-", " ", ":"}:
+        if not columns or ruled_out or set(cells[0]) <= {"-", " ", ":"}:
             continue
-        names = cell_names(cells[0])
-        has_licence = licence_column < len(cells) and bool(cells[licence_column])
-        (with_licence if has_licence else without).update(names)
-    return with_licence, without - with_licence
+        lacks = ""
+        for key in ("Licence", "Version"):
+            column = columns.get(key)
+            if column is None or column >= len(cells) or not cells[column]:
+                lacks = key.lower()
+                break
+        for name in cell_names(cells[0]):
+            if found.get(name) != "":
+                found[name] = lacks
+    return found
 
 
 def main() -> int:
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     readers = {"Cargo.toml": cargo, "package.json": npm, "pyproject.toml": python}
-    own: set[str] = set()
-    wanted: list[tuple[str, str]] = []
+    own: dict[str, set[str]] = {kind: set() for kind in readers}
+    wanted: list[tuple[str, str, str]] = []
     for rel in list_files(root):
-        reader = readers.get(Path(rel).name)
+        kind = Path(rel).name
+        reader = readers.get(kind)
         if reader is None:
             continue
         raw = (root / rel).read_text(encoding="utf-8")
         data = json.loads(raw) if rel.endswith(".json") else tomllib.loads(raw)
         names, deps = reader(data)
-        own |= {normal(name) for name in names}
-        wanted += [(rel, dep) for dep in sorted(deps)]
-    with_licence, without = register((root / "docs" / "libraries.md").read_text(encoding="utf-8"))
+        own[kind] |= {normal(name) for name in names}
+        wanted += [(kind, rel, dep) for dep in sorted(deps)]
+    registered = register((root / "docs" / "libraries.md").read_text(encoding="utf-8"))
     findings = []
-    for rel, dep in wanted:
-        if normal(dep) in own or normal(dep) in with_licence:
+    for kind, rel, dep in wanted:
+        if normal(dep) in own[kind]:
             continue
-        if normal(dep) in without:
-            findings.append(f"{rel}: {dep} has no licence in docs/libraries.md")
-        else:
+        lacks = registered.get(normal(dep))
+        if lacks is None:
             findings.append(f"{rel}: {dep} is not in docs/libraries.md")
+        elif lacks:
+            findings.append(f"{rel}: {dep} has no {lacks} in docs/libraries.md")
     print(f"register check: {len(wanted)} direct dependencies read")
     return report("register check", findings)
 

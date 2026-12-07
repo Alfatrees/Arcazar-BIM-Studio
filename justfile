@@ -69,7 +69,7 @@ test-all: test
 
 # Licence check for all three ecosystems
 licences:
-    cargo deny --locked check licenses
+    cargo deny --locked check bans licenses sources
     uv run python tools/licence/licence.py web --dir .
     uv run python tools/licence/licence.py python
 

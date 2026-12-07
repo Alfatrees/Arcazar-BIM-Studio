@@ -57,3 +57,23 @@ def test_entry_without_a_licence_is_blocked(tool, tmp_path):
     result = tool("register-check", tree)
     assert result.returncode == 1
     assert "itoa" in result.stdout and "licence" in result.stdout
+
+
+def test_entry_without_a_version_is_blocked(tool, tmp_path):
+    """Found in the re-check of B0.1: a `planned` row with no version let an installed library through."""
+    tree = _tree(tmp_path, extra_cargo='itoa = "1.0.19"\n')
+    register = tree / "docs" / "libraries.md"
+    register.write_text(
+        register.read_text() + "| itoa | Numbers to text | MIT or Apache-2.0 | planned | |\n"
+    )
+    result = tool("register-check", tree)
+    assert result.returncode == 1
+    assert "itoa" in result.stdout and "version" in result.stdout
+
+
+def test_own_name_from_another_language_does_not_register(tool, tmp_path):
+    """Found in the re-check of B0.1: `web` is our own package in package.json, not a Rust crate."""
+    tree = _tree(tmp_path, extra_cargo='web = "0.1"\n')
+    result = tool("register-check", tree)
+    assert result.returncode == 1
+    assert "web is not in docs/libraries.md" in result.stdout
