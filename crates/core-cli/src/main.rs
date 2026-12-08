@@ -19,13 +19,23 @@ fn main() -> ExitCode {
     {
         ["run-script", path] => match std::fs::read_to_string(path) {
             Ok(text) => core_api::run_script(&text),
-            Err(e) => format!(
-                "{{\"error\":{{\"code\":\"InvalidArgument\",\"message\":\"cannot read {path}: {e}\"}}}}"
-            ),
+            Err(e) => serde_json::json!({"error": {
+                "code": "InvalidArgument",
+                "message": format!("cannot read {path}: {e}")
+            }})
+            .to_string(),
         },
         ["schema"] => {
-            print!("{}", core_api::schema::schema());
-            return ExitCode::SUCCESS;
+            return match core_api::schema::schema() {
+                Ok(text) => {
+                    print!("{text}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("schema: {e}");
+                    ExitCode::from(1)
+                }
+            };
         }
         ["empty-hash"] => {
             let request = r#"{"project":"0193d000000070008000000000000001","option":"0193d000000070008000000000000002"}"#;

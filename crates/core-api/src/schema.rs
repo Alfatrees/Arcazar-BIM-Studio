@@ -18,9 +18,12 @@ fn add<T: JsonSchema>(g: &mut SchemaGenerator, shapes: &mut BTreeMap<String, Sch
     shapes.insert(T::schema_name().into_owned(), g.subschema_for::<T>());
 }
 
-/// The schema as canonical JSON text, ending with a new line.
-#[must_use]
-pub fn schema() -> String {
+/// The schema as JSON text, ending with a new line.
+///
+/// # Errors
+///
+/// The serializer's message if the schema cannot be written.
+pub fn schema() -> Result<String, String> {
     let mut g = SchemaGenerator::default();
     let mut shapes = BTreeMap::new();
     add::<OpenRequest>(&mut g, &mut shapes);
@@ -58,7 +61,7 @@ pub fn schema() -> String {
         },
         "$defs": defs,
     });
-    let mut text = serde_json::to_string_pretty(&doc).unwrap_or_default();
+    let mut text = serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?;
     text.push('\n');
-    text
+    Ok(text)
 }

@@ -346,3 +346,25 @@ New decisions are added below this line.
 **Alternatives considered.** Recomputing coverage from all footprints on every edit: 22 ms, over budget. Updating coverage by adding and subtracting differences: fast, but the result would depend on the order of edits, so replay would not give the same hash. json-schema-to-typescript and datamodel-code-generator: they bring dozens of indirect packages for a small schema.
 
 **Consequences.** The three callers use the real entry point and `core-hello` is gone. Figures for blocks partly outside the plot are complete and flagged by rules later. One generator script is ours to maintain.
+
+## D-031: B0.3 independent review: readings of the rules for the model
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted |
+| Raised in | B0.3, step 6, independent review (findings F3, F4, F5, F9) |
+| Approved by | Items 1 to 3: decided in the work package as small points (owner's standing instruction), reported to Prakash 2026-12-09. Item 4: Prakash, 2026-12-09: "agree with entries, go ahead and continue". |
+
+**Context.** The independent review of B0.3 found four points where the specification or the engineering rules can be read two ways.
+
+**Decision.**
+
+1. Serialisation libraries (F3). Engineering rule 3.3 puts every library behind our own module. serde and schemars work by attributes on our own types, which a wrapper module cannot hold, and serde_json's `Value` is the type of a command's arguments in the specification's entry shape. They are therefore used directly on the shape types of `model` and `core-api`, as the approved plan's library table said, and nowhere else. The register states each one's scope. Geometry comparison in `derived.rs`, which used serde_json text, now compares the values themselves.
+2. Identities across options (F5). R7's "never reused" holds within an option and its history. A branch copies the objects of its parent with their identities, so the same identity in two options is by design and means "the same object in two alternatives". Identities are created by the caller (the server, B0.4) as 128-bit values, so two new objects in two options do not share one by accident.
+3. Account on core records (F9). Engineering rule 4.1 is met where records are stored: the server's tables carry the account and the project, with row-level security (B0.4). The core's entries and saved states carry the project and option, are never stored by the core, and never cross a project; the server sets both from the session. The specification's entry table, which lists no account, stands.
+4. Saved-state interval (F4, approved by the owner). Section 5 of the specification says a saved state is written "every 200 commands". The model counts every history entry: commands, undos, redos and upgrade records. Counting entries bounds what an `open` replays (at most 200 entries), which is what R2 and the 200 ms budget of R13 depend on; counting only commands would let undo and redo entries between saved states grow without limit. The specification now reads "every 200 history entries", and test `replay_a_saved_state_is_due_every_200_commands` keeps its expected values (entries 200 and 400 of the script).
+
+**Alternatives considered.** For 1: a wrapper type around `Value` and hand-written readers, which would duplicate the shapes the generated types come from. For 4: counting commands only, as worded.
+
+**Consequences.** The register's scope rows for serde_json and schemars are corrected. Section 5 and the parameter table of the B0.3 specification say "history entries"; no test or result changes.

@@ -87,7 +87,7 @@ fn ell(x: f64, y: f64, s: f64) -> Value {
     ])
 }
 
-fn pick<'a>(rng: &mut Rng, v: &'a [String]) -> Option<&'a String> {
+fn pick<'a, T>(rng: &mut Rng, v: &'a [T]) -> Option<&'a T> {
     if v.is_empty() {
         None
     } else {
@@ -115,7 +115,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 12) {
+        let c = match rng.int(0, 17) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -217,6 +217,74 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
                     }
                     None => continue,
                 }
+            }
+            13 => {
+                let units = *pick(rng, &["m", "mm", "ft"]).unwrap();
+                let grouping = *pick(rng, &["indian", "international"]).unwrap();
+                json!({"name": "project.set_info", "version": 1, "args": {"name": format!("P{}", rng.int(0, 99)), "units": units,
+                    "number_format": {"decimals": rng.int(0, 6), "grouping": grouping}}})
+            }
+            14 => {
+                json!({"name": "site.set_location", "version": 1, "args": {"latitude": r3(rng.range(-89.0, 89.0)),
+                    "longitude": r3(rng.range(-179.0, 179.0)), "north_angle": r3(rng.range(-3.0, 3.0))}})
+            }
+            15 => {
+                let (w, d) = (r3(rng.range(20.0, 45.0)), r3(rng.range(25.0, 50.0)));
+                json!({"name": "site.set_plot", "version": 1, "args": {
+                    "outline": [[0.0, 0.0, 0.0], [w, 0.0, 0.0], [w, d, 0.0], [0.0, d, 0.0]],
+                    "edges": [{"role": "front", "road_width": r3(rng.range(6.0, 20.0))}, {"role": "side", "road_width": null},
+                              {"role": "rear", "road_width": null}, {"role": "side", "road_width": null}]}})
+            }
+            16 => {
+                let Some(o) = pick(rng, &objs) else { continue };
+                // Every parent the object's kind allows, other than its present one.
+                let mut parents: Vec<String> = match o.kind.as_str() {
+                    "zone" => vec!["site".to_string()],
+                    "block" => std::iter::once("site".to_string())
+                        .chain(zones.iter().cloned())
+                        .collect(),
+                    "level" => blocks.clone(),
+                    "space" => levels.clone(),
+                    _ => std::iter::once("site".to_string())
+                        .chain(blocks.iter().cloned())
+                        .chain(levels.iter().cloned())
+                        .collect(),
+                };
+                parents.retain(|p| *p != o.parent);
+                let Some(p) = pick(rng, &parents) else {
+                    continue;
+                };
+                json!({"name": "object.reparent", "version": 1, "args": {"id": o.id, "parent": p}})
+            }
+            17 => {
+                let Some(o) = pick(rng, &objs) else { continue };
+                let (name, value) = match (o.kind.as_str(), rng.int(0, 2)) {
+                    ("zone", 0) => ("name", json!("z2")),
+                    ("zone", _) => ("use", json!("commercial")),
+                    ("block", 0) => ("name", json!("b2")),
+                    ("block", 1) => ("floor_height", json!(r3(rng.range(2.8, 4.0)))),
+                    ("block", _) => ("base_level", json!(r3(rng.range(0.0, 3.0)))),
+                    ("level", 0) => ("name", json!("l2")),
+                    ("level", _) => ("elevation", json!(r3(rng.range(0.0, 30.0)))),
+                    ("space", 0) => ("name", json!("r2")),
+                    ("space", 1) => ("target_area", Value::Null),
+                    ("space", _) => ("target_area", json!(r3(rng.range(5.0, 50.0)))),
+                    (_, 0) => ("label", json!("s2")),
+                    (_, 1) => ("target_area", json!(r3(rng.range(5.0, 80.0)))),
+                    _ if o.shape.as_deref() == Some("bubble") => {
+                        ("area", json!(r3(rng.range(5.0, 100.0))))
+                    }
+                    _ if rng.chance(0.5) => (
+                        "floors",
+                        if rng.chance(0.3) {
+                            Value::Null
+                        } else {
+                            json!(rng.int(1, 8))
+                        },
+                    ),
+                    _ => ("floor_height", json!(r3(rng.range(2.8, 4.0)))),
+                };
+                json!({"name": "object.set_parameter", "version": 1, "args": {"id": o.id, "name": name, "value": value}})
             }
             _ => {
                 json!({"name": "site.set_edge", "version": 1, "args": {"index": rng.int(0, 3), "role": "side", "road_width": r3(rng.range(6.0, 20.0))}})

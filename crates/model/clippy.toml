@@ -1,11 +1,14 @@
 # B0.3 check V9: the model never reads a clock, draws a random number or depends on
-# hash-map order (engineering rules 2.4). Tests and benchmarks that need one say so with an
+# hash-map order (engineering rules 2.4). Random-number crates are also kept out of the
+# dependency tree (check V13). Tests and benchmarks that need one say so with an
 # `allow` beside the call.
 disallowed-types = [
     { path = "std::collections::HashMap", reason = "iteration order differs between runs; use BTreeMap" },
     { path = "std::collections::HashSet", reason = "iteration order differs between runs; use BTreeSet" },
     { path = "std::time::Instant", reason = "the model never reads a clock" },
     { path = "std::time::SystemTime", reason = "the model never reads a clock; time is supplied by the caller" },
+    { path = "std::hash::RandomState", reason = "the standard library's source of random numbers; the model never draws one" },
+    { path = "std::collections::hash_map::RandomState", reason = "the standard library's source of random numbers; the model never draws one" },
 ]
 disallowed-methods = [
     { path = "std::time::Instant::now", reason = "the model never reads a clock" },

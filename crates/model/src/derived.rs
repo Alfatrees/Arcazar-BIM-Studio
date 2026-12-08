@@ -26,7 +26,7 @@ use crate::change::Change;
 use crate::error::{ErrorCode, ModelError};
 use crate::geom;
 use crate::id::Id;
-use crate::object::{Body, Model, Object, Parent, SketchShape};
+use crate::object::{Body, BoxShape, Footprint, Model, Object, Parent, SketchShape, VertexArr};
 
 /// The site's name as a target of values and counters.
 pub const SITE: &str = "site";
@@ -106,24 +106,31 @@ fn floors_of(o: &Object) -> (Option<u32>, Option<f64>) {
 }
 
 /// The part of a record that decides its outline.
-fn geometry_of(o: &Object) -> Option<String> {
-    let g = match &o.body {
-        Body::Block { footprint, .. } => serde_json::to_string(footprint),
+#[derive(PartialEq)]
+enum Geometry<'a> {
+    Footprint(&'a Footprint),
+    Box(&'a BoxShape),
+    Outline(&'a [VertexArr]),
+    Bubble(f64),
+}
+
+fn geometry_of(o: &Object) -> Option<Geometry<'_>> {
+    match &o.body {
+        Body::Block { footprint, .. } => Some(Geometry::Footprint(footprint)),
         Body::Sketch {
             shape: SketchShape::Box { shape, .. },
             ..
-        } => serde_json::to_string(shape),
+        } => Some(Geometry::Box(shape)),
         Body::Sketch {
             shape: SketchShape::Free { outline, .. },
             ..
-        } => serde_json::to_string(outline),
+        } => Some(Geometry::Outline(outline)),
         Body::Sketch {
             shape: SketchShape::Bubble { area, .. },
             ..
-        } => serde_json::to_string(area),
-        _ => return None,
-    };
-    g.ok()
+        } => Some(Geometry::Bubble(*area)),
+        _ => None,
+    }
 }
 
 fn overlap(a: &Bounds, b: &Bounds) -> bool {
@@ -156,6 +163,28 @@ impl Derived {
 
     fn get(&self, target: &str, name: &str) -> Option<f64> {
         self.values.get(target).and_then(|m| m.get(name)).copied()
+    }
+
+    /// A value that must already be computed, such as a block's footprint area, which is
+    /// set whenever the block's geometry is. Missing means a fault in this module.
+    fn need(&self, target: &str, name: &str) -> Result<f64, ModelError> {
+        self.get(target, name).ok_or_else(|| {
+            ModelError::new(
+                ErrorCode::InvalidGeometry,
+                format!("the {name} of {target} was not computed before it was needed"),
+            )
+        })
+    }
+
+    /// The values of an empty model: nothing built, so built-up area and greatest height
+    /// are zero. Equal to `rebuild` of an empty model, which cannot fail.
+    #[must_use]
+    pub fn empty() -> Self {
+        let mut d = Self::default();
+        d.set(SITE, "built_up_area", 0.0);
+        d.set(SITE, "greatest_height", 0.0);
+        d.counters.clear();
+        d
     }
 
     fn drop_clusters_with(&mut self, id: &Id) {
@@ -291,7 +320,7 @@ impl Derived {
                         self.set(key, "footprint_area", a);
                     }
                     if geometry || floors {
-                        let a = self.get(key, "footprint_area").unwrap_or(0.0);
+                        let a = self.need(key, "footprint_area")?;
                         self.set(key, "built_up_area", a * f64::from(*f));
                     }
                     if floors {
@@ -329,12 +358,14 @@ impl Derived {
                 .objects
                 .iter()
                 .filter(|(_, o)| o.parent == parent && matches!(o.body, Body::Block { .. }))
-                .map(|(id, _)| self.get(id.as_str(), "built_up_area").unwrap_or(0.0))
+                .map(|(id, _)| self.need(id.as_str(), "built_up_area"))
+                .collect::<Result<Vec<f64>, ModelError>>()?
+                .into_iter()
                 .fold(0.0, |a, b| a + b);
             self.set(z.as_str(), "area_total", total);
         }
         if site_built {
-            let built = self.built_up(m);
+            let built = self.built_up(m)?;
             self.set(SITE, "built_up_area", built);
             if let Some(pa) = self.get(SITE, "plot_area") {
                 self.set(SITE, "far_achieved", built / pa);
@@ -345,7 +376,8 @@ impl Derived {
                 .objects
                 .values()
                 .filter_map(counted)
-                .map(|(f, h)| f64::from(f) * h.unwrap_or(0.0))
+                // A sketch with floors but no floor height has no height yet: left out.
+                .filter_map(|(f, h)| h.map(|h| f64::from(f) * h))
                 .fold(0.0, f64::max);
             self.set(SITE, "greatest_height", h);
         }
@@ -369,7 +401,7 @@ impl Derived {
 
     /// Built-up area: the sum, in identity order, of footprint area times floors over the
     /// counted objects.
-    fn built_up(&self, m: &Model) -> f64 {
+    fn built_up(&self, m: &Model) -> Result<f64, ModelError> {
         m.objects
             .iter()
             .filter_map(|(id, o)| {
@@ -379,9 +411,10 @@ impl Derived {
                 } else {
                     "area"
                 };
-                Some(self.get(id.as_str(), name).unwrap_or(0.0) * f64::from(f))
+                Some(self.need(id.as_str(), name).map(|a| a * f64::from(f)))
             })
-            .fold(0.0, |a, b| a + b)
+            .collect::<Result<Vec<f64>, ModelError>>()
+            .map(|v| v.into_iter().fold(0.0, |a, b| a + b))
     }
 
     /// The area of the union of the counted footprints, clipped to the plot.

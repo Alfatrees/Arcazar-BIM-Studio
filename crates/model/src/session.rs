@@ -111,6 +111,9 @@ pub struct Session {
     model: Model,
     derived: Derived,
     sequence: u64,
+    /// The sequence before the latest operation, so a saved state is due when that
+    /// operation passed a multiple of `SAVE_EVERY`, even an `open` that added several.
+    before: u64,
     history: Vec<Entry>,
     undo: Vec<Step>,
     redo: Vec<Step>,
@@ -121,7 +124,7 @@ impl Session {
     #[must_use]
     pub fn new(project: Id, option: Id) -> Self {
         let model = Model::default();
-        let derived = Derived::rebuild(&model).unwrap_or_default();
+        let derived = Derived::empty();
         Self {
             project,
             option,
@@ -129,6 +132,7 @@ impl Session {
             model,
             derived,
             sequence: 0,
+            before: 0,
             history: Vec::new(),
             undo: Vec::new(),
             redo: Vec::new(),
@@ -183,6 +187,7 @@ impl Session {
             s.derived = Derived::rebuild(&st.model)?;
             s.model = st.model;
             s.sequence = st.sequence;
+            s.before = st.sequence;
             s.undo = st.undo;
             s.redo = st.redo;
         }
@@ -259,7 +264,15 @@ impl Session {
         change.apply(&mut self.model, forward);
         if let Err(e) = self.derived.regenerate(&self.model, change, forward) {
             change.apply(&mut self.model, !forward);
-            let _ = self.derived.regenerate(&self.model, change, !forward);
+            // The model is back as it was. If regenerating its values fails too, rebuild
+            // them all from it; if even that fails, say so rather than keep stale values.
+            if self
+                .derived
+                .regenerate(&self.model, change, !forward)
+                .is_err()
+            {
+                self.derived = Derived::rebuild(&self.model)?;
+            }
             self.derived.counters = before;
             return Err(e);
         }
@@ -314,6 +327,7 @@ impl Session {
         change: &Change,
         fresh: Counters,
     ) -> Applied {
+        self.before = self.sequence;
         self.sequence += 1;
         let entry = Entry {
             project: self.project.clone(),
@@ -457,9 +471,7 @@ impl Session {
     /// True when the last entry's sequence is a multiple of 200.
     #[must_use]
     pub fn save_state_due(&self) -> bool {
-        self.history
-            .last()
-            .is_some_and(|e| e.sequence % SAVE_EVERY == 0)
+        self.sequence / SAVE_EVERY > self.before / SAVE_EVERY
     }
 
     /// A new option starting from the present state: its record, and its first saved

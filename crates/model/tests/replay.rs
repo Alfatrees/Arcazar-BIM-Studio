@@ -78,3 +78,37 @@ fn replay_undo_continues_after_opening_from_a_saved_state() {
         assert_eq!(opened.state_hash(), live.state_hash(), "undo {k}");
     }
 }
+
+/// Review finding F4 of B0.3: an `open` that replays past a multiple of 200 entries says a
+/// saved state is due, since none was stored for that point; opened from the saved state
+/// at 200, it does not.
+#[test]
+fn replay_a_saved_state_is_due_after_opening_past_200() {
+    let script = fixture("script-500.json");
+    let mut live = empty();
+    let mut at_200 = None;
+    for (i, s) in script["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .take(250)
+        .enumerate()
+    {
+        step(&mut live, s, i as i64).unwrap();
+        if i + 1 == 200 {
+            at_200 = Some(live.save_state());
+        }
+    }
+    let entries = live.history().to_vec();
+    let (from_empty, _) = Session::open(project(), option(), None, entries.clone()).unwrap();
+    assert!(
+        from_empty.save_state_due(),
+        "250 entries replayed, none saved"
+    );
+    let after: Vec<_> = entries.into_iter().filter(|e| e.sequence > 200).collect();
+    let (from_200, _) = Session::open(project(), option(), at_200, after).unwrap();
+    assert!(
+        !from_200.save_state_due(),
+        "saved at 200, 50 entries replayed"
+    );
+}

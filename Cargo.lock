@@ -112,6 +112,7 @@ name = "core-cli"
 version = "0.0.0"
 dependencies = [
  "core-api",
+ "serde_json",
 ]
 
 [[package]]

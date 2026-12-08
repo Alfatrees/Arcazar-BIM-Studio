@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 core-api = { path = "../core-api", features = ["schema"] }
+serde_json = { workspace = true }
 
 [lints]
 workspace = true

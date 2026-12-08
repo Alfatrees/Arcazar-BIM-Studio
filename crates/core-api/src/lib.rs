@@ -171,7 +171,9 @@ impl Project {
                         id: info.id,
                         kind: info.kind,
                         parent: info.parent,
-                        parameters: serde_json::to_value(o).unwrap_or(Value::Null),
+                        parameters: serde_json::to_value(o).map_err(|e| {
+                            ModelError::new(ErrorCode::InvalidArgument, format!("object {id}: {e}"))
+                        })?,
                         values: self.session.values(&id).into_iter().collect(),
                     }))
                 }
