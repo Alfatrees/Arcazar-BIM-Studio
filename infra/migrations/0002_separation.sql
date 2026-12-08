@@ -102,7 +102,7 @@ CREATE FUNCTION app.claim_job(lease_seconds integer)
         RETURNING j.job_id, j.account_id, j.project_id, j.kind, j.arguments, j.attempts
     $$;
 REVOKE ALL ON FUNCTION app.claim_job(integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app.claim_job(integer) TO arcazar_app;
+GRANT EXECUTE ON FUNCTION app.claim_job(integer) TO arcazar_worker;
 
 -- A job whose lease ran out on its last attempt is failed by the same rule, so it does not
 -- stay "running" for ever. Also account-blind; it changes state only, and returns nothing.
@@ -117,4 +117,4 @@ CREATE FUNCTION app.expire_jobs() RETURNS void
           AND attempts >= max_attempts
     $$;
 REVOKE ALL ON FUNCTION app.expire_jobs() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app.expire_jobs() TO arcazar_app;
+GRANT EXECUTE ON FUNCTION app.expire_jobs() TO arcazar_worker;

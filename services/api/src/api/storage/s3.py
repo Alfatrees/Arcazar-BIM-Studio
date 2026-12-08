@@ -29,12 +29,17 @@ class S3Storage:
         return result
 
     async def delete_prefix(self, prefix: str) -> None:
+        # Every version and delete marker, so a deleted project leaves nothing behind on a
+        # versioned bucket (R3). On a bucket without versions each key has one version.
         def delete() -> None:
-            pages = self._s3.get_paginator("list_objects_v2").paginate(
+            pages = self._s3.get_paginator("list_object_versions").paginate(
                 Bucket=self._bucket, Prefix=prefix
             )
             for page in pages:
-                keys = [{"Key": item["Key"]} for item in page.get("Contents", [])]
+                keys = [
+                    {"Key": item["Key"], "VersionId": item["VersionId"]}
+                    for item in page.get("Versions", []) + page.get("DeleteMarkers", [])
+                ]
                 if keys:
                     self._s3.delete_objects(Bucket=self._bucket, Delete={"Objects": keys})
 

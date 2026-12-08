@@ -55,7 +55,7 @@ def test_projects_delete_asks_for_the_name_and_removes_rows_and_files(person, se
         a.ok("POST", f"/projects/{p}/commands", json={"command": set_info("named")})
         a.ok("POST", f"/projects/{p}/uploads?name=f.txt", content=b"data")
         a.ok("POST", f"/projects/{p}/export", json={})
-    asyncio.run(run_pending(server_env.settings()))
+    asyncio.run(run_pending(server_env.worker_settings()))
     wrong = a("DELETE", f"/projects/{gone}", json={"confirm_name": "gone"})
     assert wrong.status_code == 422
     assert wrong.json()["error"]["code"] == "name_does_not_match"

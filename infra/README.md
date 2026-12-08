@@ -31,7 +31,7 @@ Settings of the `server` and `worker` containers (environment):
 
 | Setting | Value |
 | --- | --- |
-| `ARCAZAR_DATABASE_URL` | `postgresql://arcazar_app:<app password>@<database private address>:5432/arcazar` |
+| `ARCAZAR_DATABASE_URL` | `server`: `postgresql://arcazar_app:<app password>@<database private address>:5432/arcazar`; `worker`: the same with `arcazar_worker` and its password. Only the worker's role may claim jobs (D-036). |
 | `ARCAZAR_ISSUER` | `https://cognito-idp.ap-south-1.amazonaws.com/<user pool id>` |
 | `ARCAZAR_AUDIENCE` | the app client id of the user pool |
 | `ARCAZAR_JWKS_URL` | `https://cognito-idp.ap-south-1.amazonaws.com/<user pool id>/.well-known/jwks.json` |
@@ -59,13 +59,13 @@ Lightsail keeps every deployment. In the console, Deployments, choose the previo
 2. Point `ARCAZAR_DATABASE_URL` of both containers at the new database's address and redeploy.
 3. Check the health and open a project. Delete the old database only after a week.
 
-Files in S3 are protected by bucket versioning: a deleted or overwritten file can be restored from its earlier version in the S3 console.
+Files in S3 are protected by bucket versioning: a file overwritten or lost by a fault can be restored from its earlier version in the S3 console. Deleting a project on purpose removes every version of its files, so a deletion request is honoured completely.
 
 ## Rotate a key
 
 | Key | How |
 | --- | --- |
-| Database password (`arcazar_app`) | Connect as the administrator, `ALTER ROLE arcazar_app PASSWORD '<new>'`, update `ARCAZAR_DATABASE_URL` of both containers, redeploy. Requests fail for the minute between the two steps. |
+| Database passwords (`arcazar_app`, `arcazar_worker`) | Connect as the administrator, `ALTER ROLE <role> PASSWORD '<new>'`, update `ARCAZAR_DATABASE_URL` of the container that uses the role, redeploy. Requests fail for the minute between the two steps. |
 | S3 access key | In IAM, make a second key for the bucket user, put it in both containers, redeploy, check the health answer shows storage `ok`, then delete the old key. |
 | Sign-in signing keys | Managed by Cognito. The server reads Cognito's published keys every hour, so nothing is needed. |
 

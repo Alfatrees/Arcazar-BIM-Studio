@@ -3,6 +3,8 @@ coverage check (V7, which fails when a route has no case here).
 
 A case is called with a caller and the identities to use: `project`, and `job`, `upload` and
 `option` inside it. For the leak test these are another account's or another project's.
+A route that works on one option is sent `option` (or `from_option`) when it is given, so the
+leak test can offer A1's option to A2 (review finding 11).
 """
 
 from collections.abc import Callable
@@ -26,6 +28,24 @@ def _set_info(name: str) -> dict[str, Any]:
     }
 
 
+def _opt(i: Ids, first: str = "?") -> str:
+    return f"{first}option={i['option']}" if "option" in i else ""
+
+
+def _body(i: Ids, key: str = "option") -> dict[str, Any]:
+    return {key: i["option"]} if "option" in i else {}
+
+
+# Routes that take an option, from the query or the body.
+OPTION_ROUTES = {
+    "GET /api/v1/projects/{project}/state",
+    "POST /api/v1/projects/{project}/commands",
+    "POST /api/v1/projects/{project}/undo",
+    "POST /api/v1/projects/{project}/redo",
+    "GET /api/v1/projects/{project}/history",
+    "POST /api/v1/projects/{project}/options",
+}
+
 # Routes that do not take a project: answered for the caller's own account only.
 ACCOUNT_ROUTES = {
     "GET /api/v1/health",
@@ -47,25 +67,29 @@ CASES: dict[str, Case] = {
         "DELETE", f"/projects/{i['project']}", json={"confirm_name": i.get("name", "x")}
     ),
     "GET /api/v1/projects/{project}/state": lambda c, i: c(
-        "GET", f"/projects/{i['project']}/state"
+        "GET", f"/projects/{i['project']}/state{_opt(i)}"
     ),
     "POST /api/v1/projects/{project}/commands": lambda c, i: c(
-        "POST", f"/projects/{i['project']}/commands", json={"command": _set_info("Taken over")}
+        "POST",
+        f"/projects/{i['project']}/commands",
+        json={"command": _set_info("Taken over"), **_body(i)},
     ),
     "POST /api/v1/projects/{project}/undo": lambda c, i: c(
-        "POST", f"/projects/{i['project']}/undo", json={}
+        "POST", f"/projects/{i['project']}/undo", json=_body(i)
     ),
     "POST /api/v1/projects/{project}/redo": lambda c, i: c(
-        "POST", f"/projects/{i['project']}/redo", json={}
+        "POST", f"/projects/{i['project']}/redo", json=_body(i)
     ),
     "GET /api/v1/projects/{project}/history": lambda c, i: c(
-        "GET", f"/projects/{i['project']}/history?after=0"
+        "GET", f"/projects/{i['project']}/history?after=0{_opt(i, '&')}"
     ),
     "GET /api/v1/projects/{project}/options": lambda c, i: c(
         "GET", f"/projects/{i['project']}/options"
     ),
     "POST /api/v1/projects/{project}/options": lambda c, i: c(
-        "POST", f"/projects/{i['project']}/options", json={"name": "Taken over"}
+        "POST",
+        f"/projects/{i['project']}/options",
+        json={"name": "Taken over", **_body(i, "from_option")},
     ),
     "POST /api/v1/projects/{project}/uploads": lambda c, i: c(
         "POST", f"/projects/{i['project']}/uploads?name=probe.txt", content=b"probe"

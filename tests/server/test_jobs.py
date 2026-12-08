@@ -46,11 +46,11 @@ def test_jobs_export_runs_once_and_reports_its_state(person, server_env):
     project = create_project(a, "Jobs")
     job = a.ok("POST", f"/projects/{project}/export", json={})["job"]
     assert job["state"] == "queued" and job["attempts"] == 0
-    assert asyncio.run(run_pending(server_env.settings())) == 1
+    assert asyncio.run(run_pending(server_env.worker_settings())) == 1
     done = a.ok("GET", f"/projects/{project}/jobs/{job['id']}")["job"]
     assert done["state"] == "succeeded" and done["attempts"] == 1
     assert done["has_result"] is True
-    assert asyncio.run(run_pending(server_env.settings())) == 0
+    assert asyncio.run(run_pending(server_env.worker_settings())) == 0
 
 
 def test_jobs_a_failure_is_retried_and_then_succeeds(person, server_env):
@@ -64,7 +64,7 @@ def test_jobs_a_failure_is_retried_and_then_succeeds(person, server_env):
         if ctx.attempt == 1:
             raise RuntimeError("first attempt fails")
 
-    assert asyncio.run(run_pending(server_env.settings(), {"test.flaky": flaky})) == 2
+    assert asyncio.run(run_pending(server_env.worker_settings(), {"test.flaky": flaky})) == 2
     row = _job(server_env, job)
     assert (row["state"], row["attempts"]) == ("succeeded", 2)
     shown = a.ok("GET", f"/projects/{project}/jobs/{job}")["job"]
@@ -81,7 +81,7 @@ def test_jobs_stop_at_the_retry_limit(person, server_env):
     async def broken(ctx):
         raise RuntimeError("secret detail that must not be shown")
 
-    assert asyncio.run(run_pending(server_env.settings(), {"test.broken": broken})) == 3
+    assert asyncio.run(run_pending(server_env.worker_settings(), {"test.broken": broken})) == 3
     row = _job(server_env, job)
     assert (row["state"], row["attempts"]) == ("failed", 3)
     shown = a.ok("GET", f"/projects/{project}/jobs/{job}")["job"]
@@ -95,7 +95,7 @@ def test_jobs_survive_a_worker_killed_in_mid_job(person, server_env, tmp_path):
     a = person("subject-a")
     project = create_project(a, "Jobs")
     job = _queue(server_env, project, "test.slow")
-    settings = server_env.settings()
+    settings = server_env.worker_settings()
     flag = tmp_path / "started.flag"
     fields = {f.name: getattr(settings, f.name) for f in dataclasses.fields(settings)}
     fields["secrets"] = list(fields["secrets"])
@@ -146,7 +146,7 @@ def test_jobs_the_worker_works_inside_the_job_project_only(person, server_env):
         rows = await ctx.fetch("SELECT replace(project_id::text, '-', '') AS p FROM app.projects")
         seen["visible"] = [r["p"] for r in rows]
 
-    asyncio.run(run_pending(server_env.settings(), {"test.look": look}))
+    asyncio.run(run_pending(server_env.worker_settings(), {"test.look": look}))
     assert seen == {"project": a1, "visible": [a1]}
     assert a2 not in seen["visible"]
     assert _job(server_env, job)["state"] == "succeeded"

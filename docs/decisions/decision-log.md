@@ -455,3 +455,25 @@ New decisions are added below this line.
 **Alternatives considered.** ECS Fargate now: secrets and roles done properly, but it needs a load balancer (about $16 a month more) and a domain name for HTTPS, which the owner has not got yet. RDS with public access from Lightsail: weaker than a private database.
 
 **Consequences.** The test deployment costs about $7 (containers) + $15 (database) + cents (S3) a month. Moving to production is a planned step of B1, recorded here so it is not forgotten.
+
+## D-036: The database's cross-account functions, as built; the worker gets its own role
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted, open to the owner's review. Supersedes D-033, item 4. |
+| Raised in | B0.4, independent review, findings 5, 6 and 8 |
+| Approved by | Prakash's standing instruction of 2026-12-09 (see D-033) |
+
+**Context.** D-033 item 4 said two functions would look across accounts: `app.sign_in` and `app.claim_job`. The build differs. The review also found that the server's own role could call the job functions, and that `audit_log` rows may have no project, which no record covered.
+
+**Decision.**
+
+1. Sign-in uses no function. The `users` table's rule shows a row to its account, or to the person whose sign-in identity is set for the request, and nothing else. So a person finds only their own row when signing in.
+2. Exactly two functions look across accounts, both owned by the schema owner, and each returns at most one job:
+   - `app.claim_job`, which takes the next job;
+   - `app.expire_jobs`, which marks jobs whose lease ran out and that used up their attempts as failed.
+3. Only a third role, `arcazar_worker`, may call them. It has the server role's rights through membership, and nothing more. The server's role `arcazar_app` is refused them, so no web request can reach another account's job. This is tested in V8.
+4. `audit_log.project_id` may be empty, for events of the account as a whole: a sign-in, or a project that was deleted. Such rows are shown only to their own account, when no project is set. This is the one exception besides `users` to "every row carries its project".
+
+**Consequences.** One more role and password in the deployment, set on the worker container only. The migration `0002_separation.sql` was changed before it was applied to any database outside the tests; it is unchanged from now on.

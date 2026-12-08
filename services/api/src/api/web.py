@@ -107,7 +107,20 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
                 )
                 _log(request, answer.status_code, start)
                 return answer
-        answer = await call_next(request)
+        try:
+            answer = await call_next(request)
+        except Exception as error:
+            # Caught here, not left to an exception handler: Starlette re-raises after its
+            # handler, and the server would then log the whole error, whose text can hold row
+            # content (rule 97). Only the error's type is logged.
+            fault.error("unexpected fault request_id=%s type=%s", request_id, type(error).__name__)
+            answer = error_answer(
+                500,
+                "internal_error",
+                "Something went wrong on the server."
+                " Quote the request identifier when you report it.",
+                request_id,
+            )
         answer.headers["X-Request-Id"] = request_id
         _log(request, answer.status_code, start)
         return answer
@@ -138,16 +151,6 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
                 _rid(request),
             )
         return error_answer(error.status_code, "http_error", "The request failed.", _rid(request))
-
-    @app.exception_handler(Exception)
-    async def unexpected(request: Request, error: Exception) -> Response:
-        fault.error("unexpected fault request_id=%s type=%s", _rid(request), type(error).__name__)
-        return error_answer(
-            500,
-            "internal_error",
-            "Something went wrong on the server. Quote the request identifier when you report it.",
-            _rid(request),
-        )
 
     from api.routes import account, files, history, jobs, projects
 

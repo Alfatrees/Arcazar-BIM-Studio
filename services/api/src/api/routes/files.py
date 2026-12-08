@@ -34,16 +34,20 @@ async def upload(
 ) -> dict[str, Any]:
     """Stores one file in the project."""
     project = identity(project)
+    svc = services(request)
+    seen = "SELECT count(*) FROM app.projects WHERE project_id = $1::uuid"
+    # The project is checked before the body is read (rule 99), and again when the file is
+    # recorded, in case it was deleted meanwhile.
+    async with svc.db.tx(account.account, project) as c:
+        if not await c.fetchval(seen, project):
+            raise NotFound()
     data = await request.body()
     if len(data) > MAX_BYTES:
         raise ApiError(413, "too_large", "A file may be at most 50 MB.")
-    svc = services(request)
     upload_id = uuid.uuid4().hex
     path = project_path(account.account, project, "uploads", upload_id)
     async with svc.db.tx(account.account, project) as c:
-        if not await c.fetchval(
-            "SELECT count(*) FROM app.projects WHERE project_id = $1::uuid", project
-        ):
+        if not await c.fetchval(seen, project):
             raise NotFound()
         await svc.storage.put(path, data)
         row = await c.fetchrow(

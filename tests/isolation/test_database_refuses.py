@@ -8,7 +8,7 @@ no row of A1 is returned from any table; with no settings, no row at all (log se
 import asyncio
 
 import pytest
-from server_kit import create_project, set_info
+from server_kit import create_project, run_sql, set_info
 
 pytestmark = pytest.mark.database
 
@@ -36,7 +36,7 @@ def three(server, server_env, person):
     a.ok("POST", f"/projects/{a1}/export", json={})
     from api.jobs.worker import run_pending
 
-    asyncio.run(run_pending(server_env.settings()))
+    asyncio.run(run_pending(server_env.worker_settings()))
     accounts = {
         r["subject"]: r["account_id"]
         for r in server_env.admin("SELECT subject, account_id::text FROM app.users")
@@ -99,6 +99,28 @@ def test_the_role_cannot_bypass_or_change_the_rules(server_env, three):
         assert rls[0]["relrowsecurity"] is True, table
     with pytest.raises(Exception, match="must be owner"):
         server_env.as_app("ALTER TABLE app.projects DISABLE ROW LEVEL SECURITY")
+
+
+def test_only_the_worker_role_can_call_the_cross_account_job_functions(server_env, three):
+    """Review finding 6 (D-036): the two functions that look across accounts are the worker's
+    alone. The server's role is refused them; the worker's role is no stronger than the
+    server's in every other way."""
+    for call in ("SELECT * FROM app.claim_job(60)", "SELECT app.expire_jobs()"):
+        with pytest.raises(Exception, match="permission denied"):
+            server_env.as_app(call)
+    worker = server_env.admin(
+        "SELECT rolsuper, rolbypassrls, rolcreaterole, rolcreatedb FROM pg_roles"
+        " WHERE rolname = 'arcazar_worker'"
+    )[0]
+    assert not any(worker.values()), worker
+    owned = server_env.admin(
+        "SELECT count(*) AS n FROM pg_tables WHERE tableowner = 'arcazar_worker'"
+    )[0]["n"]
+    assert owned == 0
+    # The worker's own role sees no rows without settings, exactly as the server's.
+    worker_dsn = server_env.cluster.dsn(server_env.database, "arcazar_worker")
+    for table in TABLES:
+        assert run_sql(worker_dsn, f"SELECT count(*) AS n FROM app.{table}")[0]["n"] == 0
 
 
 def test_a_row_cannot_be_written_into_another_account(three, server_env):

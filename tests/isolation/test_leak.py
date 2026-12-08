@@ -17,7 +17,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from route_cases import ACCOUNT_ROUTES, CASES
+from route_cases import ACCOUNT_ROUTES, CASES, OPTION_ROUTES
 from server_kit import create_project, set_info
 
 pytestmark = pytest.mark.database
@@ -46,7 +46,7 @@ def planted(server, server_env, person):
     a2 = create_project(a, "A2 plain")
     b1 = create_project(b, "B1 plain")
     a.ok("POST", f"/projects/{a1}/commands", json={"command": set_info(marks["history"])})
-    a.ok("POST", f"/projects/{a1}/options", json={"name": marks["option"]})
+    option = a.ok("POST", f"/projects/{a1}/options", json={"name": marks["option"]})["option"]["id"]
     upload = a.ok(
         "POST",
         f"/projects/{a1}/uploads?name={marks['upload']}.txt",
@@ -55,7 +55,7 @@ def planted(server, server_env, person):
     job = a.ok("POST", f"/projects/{a1}/export", json={"name": marks["job"]})["job"]["id"]
     from api.jobs.worker import run_pending
 
-    assert asyncio.run(run_pending(server_env.settings())) == 1
+    assert asyncio.run(run_pending(server_env.worker_settings())) == 1
     done = a.ok("GET", f"/projects/{a1}/jobs/{job}")
     assert done["job"]["state"] == "succeeded", done
     for place in ("upload", "content", "job"):  # the export holds the planted facts
@@ -64,7 +64,13 @@ def planted(server, server_env, person):
             for p in Path(server_env.storage).rglob("*")
             if p.is_file()
         ), place
-    ids_a1 = {"project": a1, "job": job, "upload": upload, "name": "A1 " + marks["name"]}
+    ids_a1 = {
+        "project": a1,
+        "job": job,
+        "upload": upload,
+        "option": option,
+        "name": "A1 " + marks["name"],
+    }
     return {"a": a, "b": b, "a1": a1, "a2": a2, "b1": b1, "ids": ids_a1, "marks": marks}
 
 
@@ -104,14 +110,15 @@ def test_a_missing_project_and_a_foreign_one_answer_the_same(planted):
 def test_another_project_of_the_same_account_reaches_nothing_of_a1(planted, caplog):
     caplog.set_level(logging.DEBUG)
     a, a2, ids, marks = planted["a"], planted["a2"], planted["ids"], planted["marks"]
-    inside_a2 = {**ids, "project": a2}  # A2's route, A1's job and upload identities
+    inside_a2 = {**ids, "project": a2}  # A2's route; A1's job, upload and option identities
     for key, case in sorted(CASES.items()):
         if key in ACCOUNT_ROUTES or key.startswith("DELETE"):
             continue
         answer = case(a, inside_a2)
         _clean(answer, marks, key)
-        if "{job}" in key or "{upload}" in key:
+        if "{job}" in key or "{upload}" in key or key in OPTION_ROUTES:
             assert answer.status_code == 404, (key, answer.text)
+            assert answer.json()["error"]["code"] == "not_found", key
     for record in caplog.records:
         for mark in marks.values():
             assert mark not in record.getMessage(), record.getMessage()

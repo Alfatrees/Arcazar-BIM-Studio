@@ -64,7 +64,7 @@ def test_export_then_import_gives_equal_hashes_and_checksums(
     a.ok("POST", f"/projects/{source}/uploads?name=survey.dxf", content=b"0\nSECTION\n" * 50)
     a.ok("POST", f"/projects/{source}/uploads?name=brief.txt", content="brief ₹ text".encode())
     job = a.ok("POST", f"/projects/{source}/export", json={})["job"]["id"]
-    assert asyncio.run(run_pending(server_env.settings())) == 1
+    assert asyncio.run(run_pending(server_env.worker_settings())) == 1
     archive = tmp_path / "export.zip"
     archive.write_bytes(a.ok("GET", f"/projects/{source}/jobs/{job}/result"))
     with zipfile.ZipFile(archive) as z:
@@ -115,7 +115,7 @@ def test_import_refuses_an_archive_with_a_wrong_checksum(
     source = create_project(a, "Source")
     a.ok("POST", f"/projects/{source}/uploads?name=f.txt", content=b"original")
     job = a.ok("POST", f"/projects/{source}/export", json={})["job"]["id"]
-    asyncio.run(run_pending(server_env.settings()))
+    asyncio.run(run_pending(server_env.worker_settings()))
     good = tmp_path / "good.zip"
     good.write_bytes(a.ok("GET", f"/projects/{source}/jobs/{job}/result"))
     bad = tmp_path / "bad.zip"

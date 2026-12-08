@@ -100,12 +100,14 @@ class Cluster:
     port: int
     owner_password: str
     app_password: str
+    worker_password: str
 
     def dsn(self, database: str, role: str = "postgres") -> str:
         password = {
             "postgres": "",
             "arcazar_owner": self.owner_password,
             "arcazar_app": self.app_password,
+            "arcazar_worker": self.worker_password,
         }[role]
         auth = f"{role}:{password}@" if password else f"{role}@"
         return f"postgresql://{auth}127.0.0.1:{self.port}/{database}"
@@ -151,12 +153,13 @@ def pg_cluster() -> Iterator[Cluster]:
         check=True,
         capture_output=True,
     )
-    cluster = Cluster(port, secrets.token_hex(16), secrets.token_hex(16))
+    cluster = Cluster(port, secrets.token_hex(16), secrets.token_hex(16), secrets.token_hex(16))
     try:
         admin = cluster.dsn("postgres")
         run_sql(admin, ROLES.read_text(encoding="utf-8"))
         run_sql(admin, f"ALTER ROLE arcazar_owner PASSWORD '{cluster.owner_password}'")
         run_sql(admin, f"ALTER ROLE arcazar_app PASSWORD '{cluster.app_password}'")
+        run_sql(admin, f"ALTER ROLE arcazar_worker PASSWORD '{cluster.worker_password}'")
         yield cluster
     finally:
         subprocess.run(
@@ -201,18 +204,26 @@ class ServerEnv:
     storage: Path
     issuer: Any
 
-    def settings(self) -> Any:
+    def settings(self, role: str = "arcazar_app") -> Any:
+        """The server's settings; with role `arcazar_worker`, the job worker's."""
         from api.config import Settings
 
         return Settings(
-            database_url=self.cluster.dsn(self.database, "arcazar_app"),
+            database_url=self.cluster.dsn(self.database, role),
             issuer=ISSUER,
             audience=AUDIENCE,
             jwks_url="",
             storage=f"local:{self.storage}",
             lease_seconds=2,
-            secrets=(self.cluster.app_password, self.cluster.owner_password),
+            secrets=(
+                self.cluster.app_password,
+                self.cluster.owner_password,
+                self.cluster.worker_password,
+            ),
         )
+
+    def worker_settings(self) -> Any:
+        return self.settings("arcazar_worker")
 
     def app(self) -> Any:
         from api.web import create_app
