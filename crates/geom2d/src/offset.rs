@@ -7,7 +7,9 @@
 //!   removed by keeping only area of positive winding.
 //! - Mitre join, with arcs: the round offset, with each round corner replaced by its mitre
 //!   point or square cut. If that makes the shape cross itself, the shape is flattened at
-//!   [`tolerance::FALLBACK_SAGITTA`] and offset as straight edges, and the result says so.
+//!   [`tolerance::FALLBACK_SAGITTA`] and offset as straight edges (D-029).
+//!
+//! Every result is checked before it is returned.
 
 use crate::arc::Edge;
 use crate::boolean;
@@ -18,19 +20,20 @@ use crate::lib_cavalier;
 use crate::lib_overlay::Ring;
 use crate::math::{add, cross, dist, dot, norm, right, scale, sub};
 use crate::tolerance::{self, MITRE_LIMIT};
-use crate::types::{Join, Offset, Outline, Point2, Shape, Vertex};
+use crate::types::{Join, Outline, Point2, Shape, Vertex};
 
-/// The shape offset by `d` metres: positive grows, negative shrinks. Arcs stay arcs, and the
-/// offset of an arc is concentric with it. May return several regions, when a shrinking
-/// shape splits, or none, when it vanishes. Neither is an error. Holes are offset too: a
-/// growing shape's holes shrink.
+/// The shape offset by `d` metres: positive grows, negative shrinks. With round corners arcs
+/// stay arcs, the offset of an arc concentric with it. With mitre corners they do too, unless
+/// the mitres make the shape cross itself; the shape is then flattened at
+/// [`tolerance::FALLBACK_SAGITTA`], 1e-5 m, first. May return several regions, when a
+/// shrinking shape splits, or none, when it vanishes. Neither is an error. Holes are offset
+/// too: a growing shape's holes shrink.
 ///
 /// # Errors
 ///
-/// `NotFinite` when `d` is not finite. `Unsupported` when the result does not fit the
-/// integer grid of the clean-up step, or when the offset library returns a shape that is
-/// not valid.
-pub fn offset(shape: &Shape, d: f64, join: Join) -> Result<Offset, GeomError> {
+/// `NotFinite` when `d` is not finite. `Unsupported` when the result reaches beyond the
+/// coordinate limit, or is not a valid shape: every result is checked before it is returned.
+pub fn offset(shape: &Shape, d: f64, join: Join) -> Result<Shape, GeomError> {
     if !d.is_finite() {
         return Err(GeomError::new(
             ErrorCode::NotFinite,
@@ -38,45 +41,57 @@ pub fn offset(shape: &Shape, d: f64, join: Join) -> Result<Offset, GeomError> {
         ));
     }
     if d == 0.0 || shape.is_empty() {
-        return Ok(Offset {
-            shape: shape.clone(),
-            fallback: false,
-        });
+        return Ok(shape.clone());
     }
-    match join {
-        Join::Round => {
-            let out = round(shape, d)?;
-            if !is_valid(&out) {
-                return Err(GeomError::new(
-                    ErrorCode::Unsupported,
-                    "the round offset gave a shape that is not valid",
-                ));
-            }
-            Ok(Offset {
-                shape: out,
-                fallback: false,
-            })
-        }
-        Join::Mitre if !shape.has_arcs() => Ok(Offset {
-            shape: mitre_straight(shape, d)?,
-            fallback: false,
-        }),
-        Join::Mitre => {
-            if let Some(out) = mitre_with_arcs(shape, d) {
-                return Ok(Offset {
-                    shape: out,
-                    fallback: false,
-                });
-            }
-            let flat = flatten::flatten(shape, tolerance::FALLBACK_SAGITTA)?;
-            Ok(Offset {
-                shape: mitre_straight(&flat, d)?,
-                fallback: true,
-            })
-        }
+    let out = match join {
+        Join::Round => round(shape, d)?,
+        Join::Mitre if !shape.has_arcs() => mitre_straight(shape, d)?,
+        Join::Mitre => match mitre_with_arcs(shape, d) {
+            Some(out) => out,
+            None => mitre_straight(&flatten_with_tips(shape)?, d)?,
+        },
+    };
+    // A result beyond the coordinate limit is refused with the limit's own message.
+    if let Some(e) = out
+        .regions()
+        .iter()
+        .find_map(|r| crate::validate::validate(r).err())
+        && e.message.contains("beyond")
+    {
+        return Err(GeomError::new(
+            ErrorCode::Unsupported,
+            format!(
+                "the offset reaches beyond the coordinate limit: {}",
+                e.message
+            ),
+        ));
     }
+    if !is_valid(&out) {
+        return Err(GeomError::new(
+            ErrorCode::Unsupported,
+            format!("the {join:?} offset gave a shape that is not valid"),
+        ));
+    }
+    Ok(out)
 }
 
+/// The shape with each arc as chords within [`tolerance::FALLBACK_SAGITTA`], with a very
+/// short chord at each arc end so a mitre there follows the tangent
+/// ([`flatten::outline_with_tips`]).
+fn flatten_with_tips(shape: &Shape) -> Result<Shape, GeomError> {
+    let mut regions = Vec::new();
+    for r in shape.regions() {
+        let mut outlines = Vec::new();
+        for o in r.outlines() {
+            outlines.push(flatten::outline_with_tips(o, tolerance::FALLBACK_SAGITTA)?.0);
+        }
+        let mut it = outlines.into_iter();
+        if let Some(outer) = it.next() {
+            regions.push(crate::types::Region::new(outer, it.collect()));
+        }
+    }
+    Shape::new(regions)
+}
 fn is_valid(s: &Shape) -> bool {
     let regions = s.regions();
     regions.iter().all(|r| crate::validate::validate(r).is_ok())
@@ -94,7 +109,6 @@ fn round(shape: &Shape, d: f64) -> Result<Shape, GeomError> {
     }
     Ok(boolean::assemble_loops(outers, holes))
 }
-
 /// Unit direction of travel along `e` where it leaves `e.start` (`at_end` false) or reaches
 /// `e.end` (`at_end` true).
 fn tangent(e: &Edge, at_end: bool) -> Option<Point2> {

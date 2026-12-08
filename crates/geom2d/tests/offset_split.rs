@@ -12,8 +12,8 @@ fn offset_split_dumbbell_gives_two_regions_of_49() {
     // F8 shrunk by 1.5 m: the 2 m neck vanishes, each 10 m square becomes a 7 m square.
     let f = fixtures();
     let out = geom2d::offset(&shape(&f, "F8"), -1.5, Join::Mitre).unwrap();
-    assert_eq!(out.shape.regions().len(), 2);
-    for region in out.shape.regions() {
+    assert_eq!(out.regions().len(), 2);
+    for region in out.regions() {
         let one = geom2d::Shape::from_region(region.clone()).unwrap();
         close("piece area, 7 × 7", 49.0, geom2d::area(&one), AREA);
     }
@@ -25,7 +25,7 @@ fn offset_split_square_shrunk_by_6_is_empty() {
     let f = fixtures();
     for join in [Join::Mitre, Join::Round] {
         let out = geom2d::offset(&shape(&f, "F1"), -6.0, join).unwrap();
-        assert!(out.shape.is_empty(), "{join:?}");
-        assert_eq!(geom2d::area(&out.shape), 0.0);
+        assert!(out.is_empty(), "{join:?}");
+        assert_eq!(geom2d::area(&out), 0.0);
     }
 }

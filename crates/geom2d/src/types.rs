@@ -296,13 +296,3 @@ pub enum Containment {
     /// Outside, further than the length tolerance from the boundary.
     Outside,
 }
-
-/// The result of [`crate::offset`].
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Offset {
-    /// The offset shape. It may have several regions, or none.
-    pub shape: Shape,
-    /// True when a mitre offset of a shape with arcs could not keep its arcs, and the shape
-    /// was flattened at [`crate::tolerance::FALLBACK_SAGITTA`] and offset with straight edges.
-    pub fallback: bool,
-}

@@ -37,6 +37,13 @@ lto = true
 [profile.dev.package."*"]
 opt-level = 2
 
+# cavalier_contours: its internal debug assertions off in test builds too, as in the product
+# (release) builds (owner, D-029). One trips on a round offset that shrinks to a sliver (B0.2
+# log, cross-check case 1270) although the optimised result is valid and matches Clipper2;
+# geom2d checks every offset result itself before returning it.
+[profile.dev.package.cavalier_contours]
+debug-assertions = false
+
 [profile.dev.package.geom2d]
 opt-level = 2
 

@@ -21,14 +21,13 @@ fn offset_arcs_keep_their_centres_and_radii() {
             let what = format!("{} {join:?}", id(row));
             let out = geom2d::offset(&s, num(row, "distance"), join)
                 .unwrap_or_else(|e| panic!("{what}: {e}"));
-            assert!(!out.fallback, "{what}: no fallback");
             close(
                 &format!("{what} area"),
                 num(row, "area"),
-                geom2d::area(&out.shape),
+                geom2d::area(&out),
                 AREA,
             );
-            let arcs: Vec<_> = out.shape.edges().filter_map(|e| e.arc()).collect();
+            let arcs: Vec<_> = out.edges().filter_map(|e| e.arc()).collect();
             for want in expected_arcs {
                 let centre = pt(want, "centre");
                 let radius = num(want, "radius");

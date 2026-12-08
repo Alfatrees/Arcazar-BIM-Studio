@@ -252,7 +252,10 @@ pub fn hammer(rng: &mut Rng) {
     } else {
         Join::Round
     };
-    let _ = crate::offset_per_edge(&region, &distances, join);
+    let _ = crate::offset_per_edge(&region, &distances);
+    let open = crate::Polyline::new(region.outer().vertices().to_vec(), false);
+    let segments = open.segment_count();
+    let _ = crate::offset_polyline(&open, &distances[..segments.min(distances.len())]);
     let Ok(shape) = Shape::from_region(region) else {
         return;
     };

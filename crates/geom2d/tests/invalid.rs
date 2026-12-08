@@ -43,6 +43,35 @@ fn invalid_valid_fixtures_pass() {
 }
 
 #[test]
+fn invalid_arc_reaching_beyond_the_coordinate_limit() {
+    use geom2d::{ErrorCode, Outline, Region, Vertex};
+    // Defect found by the long random run (seed 184741922, case 1221): every vertex lies
+    // inside 1e7 m, but an arc of bulge b on a chord c has radius c (1 + b²) / (4 |b|) and
+    // swings out to about twice that. Chord 10 m, bulge 1e7: radius 2.5e7 m, so the arc
+    // reaches about 5e7 m from the chord, beyond the 1e7 m limit. And the case found, bulge
+    // 2e298 on a 58 m chord, reaching about 3e299 m.
+    for (start, end, bulge) in [
+        ((0.0, 0.0), (10.0, 0.0), 1e7),
+        (
+            (20.9378828079535, -14.079618389995943),
+            (-37.52517705280813, -21.940474228486462),
+            2.0000000000000002e298,
+        ),
+    ] {
+        let region = Region::new(
+            Outline::new(vec![
+                Vertex::new(start.0, start.1, bulge),
+                Vertex::line(end.0, end.1),
+                Vertex::line(end.0, end.1 + 30.0),
+            ]),
+            vec![],
+        );
+        let err = geom2d::validate(&region).unwrap_err();
+        assert_eq!(err.code, ErrorCode::Unsupported, "bulge {bulge}: {err}");
+    }
+}
+
+#[test]
 fn invalid_more_cases() {
     use geom2d::{ErrorCode, Outline, Region, Vertex};
     let square = || {

@@ -24,6 +24,7 @@ mod measure;
 mod normalise;
 mod offset;
 mod offset_per_edge;
+mod polyline;
 pub mod tolerance;
 mod triangulate;
 mod types;
@@ -31,6 +32,8 @@ mod validate;
 
 #[cfg(feature = "testkit")]
 pub mod testkit;
+#[cfg(feature = "testkit")]
+pub mod testkit_bytes;
 
 pub use arc::{Arc, Edge};
 pub use boolean::{difference, intersection, union};
@@ -40,7 +43,8 @@ pub use flatten::flatten;
 pub use measure::{area, bounds, centroid, perimeter};
 pub use normalise::normalise;
 pub use offset::offset;
-pub use offset_per_edge::offset_per_edge;
+pub use offset_per_edge::{MAX_PIECES, offset_per_edge};
+pub use polyline::{MAX_ARCS, Polyline, offset_polyline};
 pub use triangulate::triangulate;
-pub use types::{Bounds, Containment, Join, Mesh2, Offset, Outline, Point2, Region, Shape, Vertex};
+pub use types::{Bounds, Containment, Join, Mesh2, Outline, Point2, Region, Shape, Vertex};
 pub use validate::validate;

@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-07
+updated: 2026-12-08
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -246,3 +246,75 @@ New decisions are added below this line.
 **Alternatives considered.** Using geo for point-in-polygon: straight edges only, a distance that differs between builds, and about ten more crates. Refusing setbacks on curved plots until later: the flattened result is within 1e-4 m, and the same method serves both. Measuring V7 on the unflattened shapes: the identities would fail by up to 1e-2 m² from flattening alone, not from any defect.
 
 **Consequences.** The core has one geometry dependency fewer. The pipeline has eleven required jobs. Every later package that adds a geometry library must add it to the `[bans]` list.
+
+## D-027: B0.2 offsets are polyline offsets: each segment moved parallel, neighbours cut or extended to meet
+
+| | |
+| --- | --- |
+| Date | 2026-12-07 |
+| Status | accepted |
+| Raised in | B0.2, step 4, after the long random run (V10) found a setback asking for 16 GB |
+| Approved by | Prakash, 2026-12-07: "approved, go with extend-to-meet corners and update the spec" |
+| Supersedes | D-026 items 5 and 6 |
+
+**Context.** The per-edge setback was built as an area operation: a strip along each edge, joined and cut out of the plot with the boolean library. That library takes straight lines only, so every arc was first chopped into chords within 1e-4 m. The number of chords grows with the size of the arc, and a strip was made for each. An ordinary curved plot needed hundreds of thousands of points, and a test plot with a 1e7 m chord asked for 16 GB. The mitre offset of a shape with arcs had a similar fallback that flattened at 1e-5 m. CAD programs do not offset this way. AutoCAD moves each segment of a polyline parallel, keeps an arc concentric, and closes each corner by extending the moved segments to meet (its default gap type) or by a fillet arc.
+
+**Decision.**
+1. `geom2d` gains a `Polyline` type, open or closed, with straight and arc segments, its length and, when closed, its area.
+2. One offset engine, `offset_polyline(polyline, distances)`: each segment is moved parallel by its own distance, positive to the right of travel (outward for a counter-clockwise outline), negative to the left. A line stays a line and an arc stays a concentric arc. At each vertex the two moved segments are cut back or extended until they meet, so inward they become shorter and outward longer. A segment whose moved copy vanishes is dropped and its neighbours meet. Where moved segments cross, the parts lying nearer an original segment than its distance are removed. Nothing is flattened. Memory grows with the number of segments only.
+3. `offset_per_edge(region, distances)` is a setback: the outer outline as a closed polyline, each edge moved inward by its own distance, corners extended or cut to meet. It has no `join` argument. Arcs stay exact. Holes are not moved, and stay holes where they still lie inside.
+4. `offset(shape, d, Mitre)` uses the same engine for every outline, straight or curved, with the mitre limit of 4 times the distance. `offset(shape, d, Round)` keeps cavalier_contours, which is the same method with round corners. The `fallback` flag is removed: no offset flattens.
+5. Every later offset in the application uses `offset_polyline` and writes none of its own: wall faces from wall lines (B2), and faces of 3D solids by working in the face's own plane (B3).
+
+**Alternatives considered.** Keeping the strip-and-subtract method with cheaper strips: it worked, but it still flattened every arc and its cost still grew with arc size. Round corners for setbacks: CAD has no single rule where two different setbacks meet. Calling cavalier_contours for setbacks: it takes one distance for the whole outline.
+
+**Consequences.** Setback results keep arcs, so the test that required straight edges in a setback of F7 now requires the exact arc and area instead. The tests of the round per-edge join are removed with the join. Checks are added for polylines, open and closed, inward and outward.
+
+## D-028: B0.2 setback checks simplified; hard arc cases refused, never answered wrongly
+
+| | |
+| --- | --- |
+| Date | 2026-12-08 |
+| Status | accepted |
+| Raised in | B0.2, step 4, the random setback test (V10 family) |
+| Approved by | Prakash, 2026-12-08: "Replace check (Recommended)"; and, the same day: "simply not allow that offset that is causing the problem and move ahead with the most frequent and widely used cases" |
+| Changes | The random per-edge setback test written under D-027 |
+
+**Context.** The random setback test checked that raising one edge's setback never adds area. That is not true of a weighted offset: when one edge moves further in, it can vanish sooner, and its neighbours then meet further out, leaving a little more land. An independent step-by-step simulation (Python and shapely, run in the session and recorded in the B0.2 log, case 114) gave the same extra area as the engine, so the engine was right and the check was wrong. Separately, on extreme random plots with many arcs (up to 60 edges, star-shaped, each edge a random arc), about 1 setback in 100 to 1 in 300 still could not be followed to the end.
+
+**Decision.**
+1. The one-edge check is removed. On random jagged straight-edged plots, every setback must succeed, give a valid shape inside the plot, and raising all setbacks together (0.4, 1 and 1.3 times) must never add area.
+2. On random jagged plots with arcs, a setback must be either a valid shape inside the plot or refused with `Unsupported`. Never a wrong shape, never a panic. At most 1 in 20 may be refused, so a change that refuses more is noticed. Today 4 to 16 of 1,500 are refused across six seeds.
+3. `offset_per_edge` checks every result before returning it: each region valid and the whole inside the plot. If not, it refuses with `Unsupported` and a message telling the user to try simpler arcs.
+4. Where an arc and a line, or two arcs, part company during the offset, they are joined by the shortest link between them, which is continuous at the moment they part. Two parallel lines that part are joined by a step along the normal (as in D-027).
+5. The comparison with an independent step-by-step simulation, approved as a second check, stays as evidence in the log rather than a permanent test, on the owner's instruction the same day to simplify the testing and move on. It needs Python and shapely, which are not dependencies of the core.
+
+**Alternatives considered.** Keep fixing each rare arc case: tried for several rounds; each fix moved the failures rather than removing them. Ban arcs in setbacks: too strong; ordinary curved plots work.
+
+**Consequences.** Ordinary plots, straight or with a few arcs, are set back exactly. A very jagged plot with many arcs may be refused with a clear message. Making those work is in the backlog of the B0 status file.
+
+## D-029: B0.2 offsets are moved lines; the time-ordered engine kept for polyline offsets only
+
+| | |
+| --- | --- |
+| Date | 2026-12-08 |
+| Status | accepted |
+| Raised in | B0.2, step 4, re-inspection of the offset work asked for by the owner |
+| Approved by | Prakash, 2026-12-08: "Limit to 3 arcs (Recommended)"; "Restore strip method (Recommended)"; "Loosen for arc plots"; "Same 0.5% for arc shapes (Recommended)"; then his definition of an offset (below) and "do whatever is needed and use your logic to be able to update whatever is needed ... and continue as per plan"; then "Allow 0.05 m² (Recommended)" |
+| Supersedes | D-027 items on setbacks and the uniform mitre offset; D-028 items 2 to 5 |
+| Changes | `offset_per_edge`, the uniform mitre offset with arcs, `offset_polyline` scope, the B0.2 random and cross-check tests |
+
+**Context.** Re-inspection against independent references found the time-ordered engine of D-027 wrong for setbacks with different distances on jagged plots: it differed from an independent step-by-step simulation on 19 of 20 random straight plots. For the uniform mitre offset it gave 77.4 m² in a case where Clipper2 and the simulation both gave 64.8 m². The band method of D-026, briefly restored, also failed on jagged plots: it disagreed with Clipper2 on about 15 % of random straight plots, and kept land closer to the boundary than the setback. Hand-calculated table cases passed with every method. The owner then defined an offset: "an offset is a simple parallel move from the existing line either towards the inner side or towards the outer side". At each join the moved lines are trimmed at their intersection, or extended to meet. The area is what the offset line encloses, and the line is not the surface.
+
+**Decision.**
+1. `offset_per_edge` (setbacks) moves each edge of the outline parallel, inward, by its own distance, and trims or extends each moved edge to meet the next. The result is the area that line encloses, resolved with the positive fill as Clipper2 does. A join whose meeting point lies more than the mitre limit (4) times the larger distance from the corner is cut square there, as in the uniform mitre offset. With one distance on every edge the setback is the uniform mitre offset.
+2. Two guarantees are added for jagged plots, where two nearly parallel edges with very different setbacks would otherwise be extended to meet far away: nothing outside the plot is kept, and nothing within an edge's own strip (the band along the edge, as deep as its setback). Marks narrower than the boolean tolerance (1e-4 m) are tidied away. Land pinched to a single point is opened by a square of side 2e-4 m.
+3. Arcs in setbacks become straight pieces within 1e-4 m (as in D-026), with a very short piece at each arc end, so a corner there follows the arc's true direction. The uniform mitre offset's flattened fallback (1e-5 m) uses the same end pieces. An outline needing more than 100,000 pieces is refused.
+4. The uniform offset is the committed method of T12: exact arcs where possible, otherwise flattened at 1e-5 m. Every result is checked; a result beyond the coordinate limit is refused, naming the limit.
+5. The time-ordered engine stays only for `offset_polyline`, for which it was verified: one distance on every segment, as for wall lines. It accepts at most 3 arc segments (`MAX_ARCS`).
+6. Tests: table E6 (an arc setback with exact arcs) is removed, and the flattened-arc setback test of T12 is restored. The very long arc setback is expected to be refused quickly. The random setback tests (1,500 straight plots, and 1,500 with 1 to 3 arcs) require every setback to succeed, give a valid shape inside the plot, and never gain land as all setbacks grow. The Clipper2 cross-check compares equal setbacks with Clipper2's mitre at limit 4: within 1e-3 m² on straight plots, 0.5 % on plots with arcs. Mitre offsets of shapes with arcs are compared within 0.5 % or 0.05 m², the larger. On small remnants after a deep shrink, Clipper2, shapely and ours differ from each other by about 1 % (seed 0xB02_0008 case 1624: 0.1723, 0.1711, 0.1703 m²).
+7. cavalier_contours is built without its internal debug assertions in test builds too, as in the product builds. One tripped on a round offset shrinking to a sliver (cross-check case 1270), although the optimised result was valid and matched Clipper2. geom2d checks every offset result itself. Approved by Prakash, 2026-12-08: "go with option 1". Reproducing test: `offset_uniform_round_shrink_to_a_sliver_does_not_panic`.
+
+**Alternatives considered.** Keep fixing the time-ordered engine for setbacks: tried for several rounds; each fix moved the failures. The band method: failed on jagged plots. Round inward corners: exact distance, but not the sharp corners the owner asked for in D-027.
+
+**Consequences.** Setbacks and offsets now follow one simple definition. Results on ordinary plots are unchanged. Jagged plots now give valid results that agree with Clipper2. A setback with arcs has straight pieces within 0.1 mm of the true curve. Different distances on a polyline offset (future wall work) need a verified engine: backlog 11. The cause of the 1 % gaps on tiny arc remnants: backlog 12.

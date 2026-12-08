@@ -17,7 +17,7 @@ fn name(ring: usize) -> String {
 }
 
 /// Checks a region and returns the first error found, in this order: a number that is not
-/// finite, a coordinate beyond [`MAX_COORDINATE`], too few vertices, an edge shorter than the
+/// finite, a coordinate or an arc reaching beyond [`MAX_COORDINATE`], too few vertices, an edge shorter than the
 /// length tolerance, an outline crossing or touching itself, a hole crossing, touching or
 /// lying outside the outer outline, and holes overlapping. Orientation is not checked:
 /// [`crate::normalise`] sets it.
@@ -45,6 +45,26 @@ pub fn validate(region: &Region) -> Result<(), GeomError> {
                     ErrorCode::Unsupported,
                     format!(
                         "{}, vertex {i}: a coordinate is beyond {MAX_COORDINATE} m",
+                        name(k)
+                    ),
+                ));
+            }
+        }
+    }
+    // An arc between two vertices inside the limit can still swing far beyond it: its
+    // radius is c (1 + b²) / (4 |b|) for a chord c and bulge b.
+    for (k, o) in rings.iter().enumerate() {
+        for (i, e) in o.edges().enumerate() {
+            let b = e.bounds();
+            let within = |v: f64| v.is_finite() && v.abs() <= MAX_COORDINATE;
+            // A bulge so large that the circle overflows has no computable circle at all.
+            let circle = !e.is_arc() || e.arc().is_some();
+            if !(circle && within(b.min.x) && within(b.min.y) && within(b.max.x) && within(b.max.y))
+            {
+                return Err(GeomError::new(
+                    ErrorCode::Unsupported,
+                    format!(
+                        "{}, edge {i}: the arc reaches beyond {MAX_COORDINATE} m",
                         name(k)
                     ),
                 ));

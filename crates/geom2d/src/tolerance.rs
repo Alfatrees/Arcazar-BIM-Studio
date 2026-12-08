@@ -23,7 +23,7 @@ pub const DISPLAY_SAGITTA: f64 = 1e-3;
 pub const MITRE_LIMIT: f64 = 4.0;
 
 /// Largest distance, in metres, between an arc and its chords when a mitre offset with arcs
-/// falls back to straight edges. The result then says so in [`crate::Offset::fallback`].
+/// cannot keep its arcs and falls back to straight edges (D-029).
 pub const FALLBACK_SAGITTA: f64 = 1e-5;
 
 /// Largest coordinate accepted, in metres from the origin. A shape further out is refused

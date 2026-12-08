@@ -373,6 +373,157 @@ def derive() -> dict[str, Any]:
             },
             {"id": "E5", "shape": "F2", "distances": [6, 3, 3], "error": "EdgeCountMismatch"},
         ],
+        # Section 8.8 (D-027). Positive distances move a segment to the right of travel.
+        # Each result is [x, y, bulge] per vertex; closed results may start at any vertex.
+        "polylines": [
+            {
+                "id": "P1",
+                "polyline": {"vertices": [[0, 0, 0], [10, 0, 0], [10, 10, 0]], "closed": False},
+                "distances": [1, 1],
+                # y = -1 and x = 11 extended to meet at (11, -1).
+                "results": [
+                    {
+                        "closed": False,
+                        "vertices": [[0.0, -1.0, 0.0], [11.0, -1.0, 0.0], [11.0, 10.0, 0.0]],
+                        "length": 11 + 11.0,
+                    }
+                ],
+            },
+            {
+                "id": "P2",
+                "polyline": {"vertices": [[0, 0, 0], [10, 0, 0], [10, 10, 0]], "closed": False},
+                "distances": [-1, -1],
+                # y = 1 and x = 9 cut back to meet at (9, 1).
+                "results": [
+                    {
+                        "closed": False,
+                        "vertices": [[0.0, 1.0, 0.0], [9.0, 1.0, 0.0], [9.0, 10.0, 0.0]],
+                        "length": 9 + 9.0,
+                    }
+                ],
+            },
+            {
+                "id": "P3",
+                "polyline": {"vertices": [[0, 0, 0], [10, 0, 0], [10, 10, 0]], "closed": False},
+                "distances": [1, 3],
+                # y = -1 and x = 13 meet at (13, -1).
+                "results": [
+                    {
+                        "closed": False,
+                        "vertices": [[0.0, -1.0, 0.0], [13.0, -1.0, 0.0], [13.0, 10.0, 0.0]],
+                        "length": 13 + 11.0,
+                    }
+                ],
+            },
+            {
+                "id": "P4",
+                "polyline": {"vertices": [[0, 0, 0], [10, 0, 0], [10, 10, 0]], "closed": False},
+                "distances": [-3, -1],
+                # y = 3 and x = 9 meet at (9, 3).
+                "results": [
+                    {
+                        "closed": False,
+                        "vertices": [[0.0, 3.0, 0.0], [9.0, 3.0, 0.0], [9.0, 10.0, 0.0]],
+                        "length": 9 + 7.0,
+                    }
+                ],
+            },
+            {
+                "id": "P5",
+                "shape": "F1",
+                "distances": [1, 1, 1, 1],
+                # 12 squared, 4 x 12.
+                "results": [
+                    {
+                        "closed": True,
+                        "vertices": [
+                            [-1.0, -1.0, 0.0],
+                            [11.0, -1.0, 0.0],
+                            [11.0, 11.0, 0.0],
+                            [-1.0, 11.0, 0.0],
+                        ],
+                        "length": 4 * 12.0,
+                        "area": 12.0**2,
+                    }
+                ],
+            },
+            {
+                "id": "P6",
+                "shape": "F2",
+                "distances": [-6, -3, -3, -3],
+                # As E1.
+                "results": [
+                    {
+                        "closed": True,
+                        "vertices": [
+                            [3.0, 6.0, 0.0],
+                            [27.0, 6.0, 0.0],
+                            [27.0, 37.0, 0.0],
+                            [3.0, 37.0, 0.0],
+                        ],
+                        "length": 2 * (24 + 31.0),
+                        "area": 24 * 31.0,
+                    }
+                ],
+            },
+            {
+                "id": "P7",
+                "shape": "F7",
+                "distances": [1, 1, 1, 1],
+                # 21 x 12 plus a half circle of radius 6 about (20, 5); perimeter
+                # 21 + 12 + 21 + pi 6.
+                "results": [
+                    {
+                        "closed": True,
+                        "vertices": [
+                            [-1.0, -1.0, 0.0],
+                            [20.0, -1.0, 1.0],
+                            [20.0, 11.0, 0.0],
+                            [-1.0, 11.0, 0.0],
+                        ],
+                        "length": 21 + 12 + 21 + PI * 6,
+                        "area": 21 * 12 + PI * 6**2 / 2,
+                    }
+                ],
+            },
+            {
+                "id": "P8",
+                "shape": "F8",
+                "distances": [-1.5] * 12,
+                # As O11: two 7 m squares, the neck gone.
+                "results": [
+                    {"closed": True, "area": 49.0, "length": 28.0},
+                    {"closed": True, "area": 49.0, "length": 28.0},
+                ],
+            },
+            {
+                "id": "P9",
+                "polyline": {"vertices": [[5, 0, 1], [-5, 0, 0]], "closed": False},
+                "distances": [1],
+                # Right of a counter-clockwise arc is away from its centre: radius 6.
+                "results": [
+                    {
+                        "closed": False,
+                        "vertices": [[6.0, 0.0, 1.0], [-6.0, 0.0, 0.0]],
+                        "length": PI * 6,
+                    }
+                ],
+            },
+            {
+                "id": "P10",
+                "polyline": {"vertices": [[5, 0, 1], [-5, 0, 0]], "closed": False},
+                "distances": [-1],
+                "results": [
+                    {
+                        "closed": False,
+                        "vertices": [[4.0, 0.0, 1.0], [-4.0, 0.0, 0.0]],
+                        "length": PI * 4,
+                    }
+                ],
+            },
+            {"id": "P11", "shape": "F1", "distances": [-6, -6, -6, -6], "results": []},
+            {"id": "P12", "shape": "F2", "distances": [1, 1], "error": "EdgeCountMismatch"},
+        ],
         "booleans": [
             {
                 "id": "B1",
