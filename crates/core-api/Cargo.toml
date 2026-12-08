@@ -1,0 +1,16 @@
+[package]
+name = "core-api"
+description = "The single entry point of the core (B0.3): open, apply, undo, redo, query, hash, save state, branch."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+model = { path = "../model" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

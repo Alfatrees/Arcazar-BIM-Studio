@@ -1,0 +1,15 @@
+# tests/model
+
+The test data of B0.3, section 8 of `docs/specs/B0/B0.3-project-model-commands-history.md`.
+
+| File | From |
+| --- | --- |
+| `make_script.py` | Written in B0.3. The first 40 steps by hand, the other 460 drawn from seed 20261208, with valid arguments chosen from the script's own simple record of the objects. It never calls the model it tests. |
+| `script-500.json` | Written by `make_script.py`. Do not edit by hand: change the script and run `uv run python tests/model/make_script.py`. |
+| `derive_measures.py` | Written in B0.3. The measure cases M1 to M6 of table 8.2, and M7 and M8 for the counting rules and the owner's answers of D-030, each with the formula beside it. |
+| `measures.json` | Written by `derive_measures.py`. Do not edit by hand. |
+| `invalid-commands.json` | Written by hand in B0.3: 45 invalid commands, each with the error code expected (check V8). |
+| `v1-history.json` | Written by hand in B0.3: a stored history using version 1 of the test command `test.label` (check V5). |
+| `test_fixtures.py` | Checks that the two derived files are exactly what their scripts derive today, and that the specification's printed values come out of the formulas. |
+
+The Rust tests in `crates/model/tests/` read these files. Random tests print their seed; set `MODEL_SEED` to replay one.

@@ -1,0 +1,29 @@
+[package]
+name = "model"
+description = "The project model of B0.3: objects, commands, history, options and measures."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+geom2d = { path = "../geom2d" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+
+[dev-dependencies]
+# The crate itself with its test kit, so the tests can register the test command.
+model = { path = ".", features = ["testkit"] }
+geom2d = { path = "../geom2d", features = ["testkit"] }
+serde_json = { workspace = true }
+
+[features]
+# The test-only command `test.label` of check V5. Never part of a product build.
+testkit = []
+# The long fuzz run of check V8: 100,000 malformed inputs.
+slow = []
+
+[lints]
+workspace = true

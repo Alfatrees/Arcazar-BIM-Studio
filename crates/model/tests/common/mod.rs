@@ -1,0 +1,321 @@
+//! Shared helpers for the B0.3 acceptance tests: fixture reading, running script steps,
+//! the seed of random runs, and a generator of random valid commands drawn from the
+//! present state of the model (specification 8.3).
+#![allow(dead_code, clippy::disallowed_methods)]
+
+use std::path::PathBuf;
+
+use geom2d::testkit::Rng;
+use model::{Author, Id, ModelError, RawCommand, Session};
+use serde_json::{Value, json};
+
+/// The project and option every test runs in.
+pub fn project() -> Id {
+    Id::parse("0193d000000070008000000000000001").unwrap()
+}
+pub fn option() -> Id {
+    Id::parse("0193d000000070008000000000000002").unwrap()
+}
+pub fn author() -> Author {
+    Author::person(Id::parse("0193d000000070008000000000000003").unwrap())
+}
+
+/// A fixture file of `tests/model/`.
+pub fn fixture(name: &str) -> Value {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/model")
+        .join(name);
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    serde_json::from_str(&text).unwrap()
+}
+
+/// A raw command from its JSON form `{name, version, args}`.
+pub fn raw(v: &Value) -> RawCommand {
+    serde_json::from_value(v.clone()).unwrap()
+}
+
+/// An empty model in the test project and option.
+pub fn empty() -> Session {
+    Session::new(project(), option())
+}
+
+/// Runs one script step (`{op: apply, command}`, `{op: undo}` or `{op: redo}`) at `time`.
+pub fn step(s: &mut Session, v: &Value, time: i64) -> Result<(), ModelError> {
+    match v["op"].as_str().unwrap() {
+        "apply" => s.apply(raw(&v["command"]), author(), time).map(|_| ()),
+        "undo" => s.undo(author(), time).map(|_| ()),
+        "redo" => s.redo(author(), time).map(|_| ()),
+        other => panic!("unknown op {other}"),
+    }
+}
+
+/// Applies a plain command (`{name, version, args}`), panicking with its error if refused.
+pub fn apply(s: &mut Session, v: &Value, time: i64) {
+    if let Err(e) = s.apply(raw(v), author(), time) {
+        panic!("command refused: {e}\n{v}");
+    }
+}
+
+/// The seed of a random test: `MODEL_SEED` if set, otherwise `default`. Printed.
+pub fn seed(test: &str, default: u64) -> u64 {
+    let seed = std::env::var("MODEL_SEED")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(default);
+    println!("{test}: seed {seed} (replay with MODEL_SEED={seed})");
+    seed
+}
+
+/// A fresh identity for a random test: never one the model has seen, since `n` only grows.
+pub fn fresh(n: &mut u64) -> String {
+    *n += 1;
+    format!("0193e0000000700080{n:014x}")
+}
+
+fn r3(x: f64) -> f64 {
+    (x * 1000.0).round() / 1000.0
+}
+
+fn ell(x: f64, y: f64, s: f64) -> Value {
+    json!([
+        [x, y, 0.0],
+        [x + 2.0 * s, y, 0.0],
+        [x + 2.0 * s, y + s, 0.0],
+        [x + s, y + s, 0.0],
+        [x + s, y + 2.0 * s, 0.0],
+        [x, y + 2.0 * s, 0.0]
+    ])
+}
+
+fn pick<'a>(rng: &mut Rng, v: &'a [String]) -> Option<&'a String> {
+    if v.is_empty() {
+        None
+    } else {
+        Some(&v[rng.int(0, v.len() - 1)])
+    }
+}
+
+/// One random valid command, built from what the model holds now. `n` numbers new
+/// identities. The plot is set first if the model has none.
+pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
+    if !s.has_plot() {
+        return json!({"name": "site.set_plot", "version": 1, "args": {
+            "outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+            "edges": [{"role": "front", "road_width": 12.0}, {"role": "side", "road_width": null},
+                      {"role": "rear", "road_width": null}, {"role": "side", "road_width": null}]}});
+    }
+    let objs = s.objects();
+    let of = |k: &str| -> Vec<String> {
+        objs.iter()
+            .filter(|o| o.kind == k)
+            .map(|o| o.id.clone())
+            .collect()
+    };
+    let (zones, blocks, levels, sketches) = (of("zone"), of("block"), of("level"), of("sketch"));
+    let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
+    loop {
+        let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
+        let c = match rng.int(0, 12) {
+            0 | 1 => {
+                let mut parents = vec!["site".to_string(), "site".to_string()];
+                parents.extend(blocks.iter().cloned());
+                parents.extend(levels.iter().cloned());
+                let parent = pick(rng, &parents).unwrap().clone();
+                let floors = if rng.chance(0.5) {
+                    json!(rng.int(1, 8))
+                } else {
+                    Value::Null
+                };
+                let fh = if floors.is_null() {
+                    Value::Null
+                } else {
+                    json!(r3(rng.range(2.8, 4.0)))
+                };
+                let shape = match rng.int(0, 2) {
+                    0 => {
+                        json!({"box": {"centre": [x, y], "width": r3(rng.range(2.0, 12.0)), "depth": r3(rng.range(2.0, 12.0)), "rotation": r3(rng.range(-3.0, 3.0)), "floors": floors, "floor_height": fh}})
+                    }
+                    1 => json!({"bubble": {"centre": [x, y], "area": r3(rng.range(5.0, 100.0))}}),
+                    _ => {
+                        json!({"free": {"outline": ell(x, y, r3(rng.range(1.0, 5.0))), "floors": floors, "floor_height": fh}})
+                    }
+                };
+                json!({"name": "sketch.add", "version": 1, "args": {"id": fresh(n), "parent": parent, "label": "s", "target_area": null, "shape": shape}})
+            }
+            2 => {
+                let mut parents = vec!["site".to_string()];
+                parents.extend(zones.iter().cloned());
+                let parent = pick(rng, &parents).unwrap().clone();
+                json!({"name": "block.add", "version": 1, "args": {"id": fresh(n), "parent": parent, "name": "b",
+                    "footprint": {"box": {"centre": [x, y], "width": r3(rng.range(3.0, 15.0)), "depth": r3(rng.range(3.0, 15.0)), "rotation": r3(rng.range(-1.0, 1.0))}},
+                    "floors": rng.int(1, 12), "floor_height": r3(rng.range(2.8, 4.0)), "base_level": 0.0}})
+            }
+            3 => {
+                json!({"name": "zone.add", "version": 1, "args": {"id": fresh(n), "parent": "site", "name": "z", "use": "residential"}})
+            }
+            4 => match pick(rng, &blocks) {
+                Some(b) => {
+                    json!({"name": "level.add", "version": 1, "args": {"id": fresh(n), "parent": b, "name": "l", "elevation": r3(rng.range(0.0, 30.0))}})
+                }
+                None => continue,
+            },
+            5 => match pick(rng, &levels) {
+                Some(l) => {
+                    json!({"name": "space.add", "version": 1, "args": {"id": fresh(n), "parent": l, "name": "r", "target_area": r3(rng.range(5.0, 50.0))}})
+                }
+                None => continue,
+            },
+            6 | 7 => match pick(rng, &movable) {
+                Some(i) => {
+                    let o = objs.iter().find(|o| &o.id == i).unwrap();
+                    let mv = json!([r3(rng.range(-2.0, 2.0)), r3(rng.range(-2.0, 2.0))]);
+                    if o.shape.as_deref() == Some("box") && rng.chance(0.3) {
+                        json!({"name": "object.transform", "version": 1, "args": {"id": i, "move": null, "rotate": null, "size": {"width": r3(rng.range(2.0, 12.0)), "depth": r3(rng.range(2.0, 12.0))}}})
+                    } else if o.shape.as_deref() != Some("bubble") && rng.chance(0.3) {
+                        json!({"name": "object.transform", "version": 1, "args": {"id": i, "move": null, "rotate": r3(rng.range(-1.0, 1.0)), "size": null}})
+                    } else {
+                        json!({"name": "object.transform", "version": 1, "args": {"id": i, "move": mv, "rotate": null, "size": null}})
+                    }
+                }
+                None => continue,
+            },
+            8 => match pick(rng, &blocks) {
+                Some(b) => {
+                    json!({"name": "object.set_parameter", "version": 1, "args": {"id": b, "name": "floors", "value": rng.int(1, 15)}})
+                }
+                None => continue,
+            },
+            9 => {
+                let ok: Vec<String> = objs
+                    .iter()
+                    .filter(|o| o.kind == "sketch" && o.parent == "site" && o.promotable)
+                    .map(|o| o.id.clone())
+                    .collect();
+                match pick(rng, &ok) {
+                    Some(i) => {
+                        json!({"name": "sketch.promote", "version": 1, "args": {"id": i, "kind": "block"}})
+                    }
+                    None => continue,
+                }
+            }
+            10 => {
+                if objs.len() < 6 {
+                    continue;
+                }
+                let ids: Vec<String> = objs.iter().map(|o| o.id.clone()).collect();
+                json!({"name": "object.delete", "version": 1, "args": {"id": pick(rng, &ids).unwrap()}})
+            }
+            11 => {
+                let free: Vec<String> = objs
+                    .iter()
+                    .filter(|o| o.shape.as_deref() == Some("free"))
+                    .map(|o| o.id.clone())
+                    .collect();
+                match pick(rng, &free) {
+                    Some(i) => {
+                        json!({"name": "object.set_outline", "version": 1, "args": {"id": i, "outline": ell(x, y, r3(rng.range(1.0, 5.0)))}})
+                    }
+                    None => continue,
+                }
+            }
+            _ => {
+                json!({"name": "site.set_edge", "version": 1, "args": {"index": rng.int(0, 3), "role": "side", "road_width": r3(rng.range(6.0, 20.0))}})
+            }
+        };
+        return c;
+    }
+}
+
+/// A random malformation of a valid command's text: a key dropped or renamed, a value
+/// replaced by another type, a huge or not-finite number, cut text, or random bytes.
+pub fn malform(rng: &mut Rng, valid: &Value) -> String {
+    let mut v = valid.clone();
+    let junk = [
+        Value::Null,
+        serde_json::json!(-1),
+        serde_json::json!(1e308),
+        serde_json::json!("x"),
+        serde_json::json!([]),
+        serde_json::json!({}),
+        serde_json::json!(true),
+        serde_json::json!(4_294_967_296_u64),
+        serde_json::json!("0193d0000000700080000000000000zz"),
+    ];
+    match rng.int(0, 6) {
+        0 => {
+            if let Some(o) = v["args"].as_object_mut() {
+                let keys: Vec<String> = o.keys().cloned().collect();
+                if !keys.is_empty() {
+                    o.remove(&keys[rng.int(0, keys.len() - 1)]);
+                }
+            }
+        }
+        1 => {
+            if let Some(o) = v["args"].as_object_mut() {
+                let keys: Vec<String> = o.keys().cloned().collect();
+                if !keys.is_empty() {
+                    let k = &keys[rng.int(0, keys.len() - 1)];
+                    o.insert(k.clone(), junk[rng.int(0, junk.len() - 1)].clone());
+                }
+            }
+        }
+        2 => v["version"] = junk[rng.int(0, junk.len() - 1)].clone(),
+        3 => v["name"] = junk[rng.int(0, junk.len() - 1)].clone(),
+        4 => {
+            let text = v.to_string();
+            let cut = rng.int(0, text.len());
+            return text[..cut].to_string();
+        }
+        5 => {
+            let text = v
+                .to_string()
+                .replace("0.0", "1e999")
+                .replace("1.0", "-1e999");
+            return text;
+        }
+        _ => {
+            let n = rng.int(0, 40);
+            return (0..n).map(|_| char::from(rng.int(32, 126) as u8)).collect();
+        }
+    }
+    v.to_string()
+}
+
+/// Runs `cases` malformed inputs on a model built from the first 60 script steps.
+pub fn malformed_run(test: &str, default_seed: u64, cases: usize) {
+    let seed = seed(test, default_seed);
+    let mut rng = Rng::new(seed);
+    let script = fixture("script-500.json");
+    let steps = script["steps"].as_array().unwrap();
+    let valid: Vec<&Value> = steps
+        .iter()
+        .filter(|s| s["op"] == "apply")
+        .map(|s| &s["command"])
+        .collect();
+    let mut s = empty();
+    for (i, st) in steps.iter().take(60).enumerate() {
+        step(&mut s, st, i as i64).unwrap();
+    }
+    let mut refused = 0;
+    for case in 0..cases {
+        let pick = rng.int(0, valid.len() - 1);
+        let text = malform(&mut rng, valid[pick]);
+        let hash = s.state_hash();
+        match s.apply_text(&text, author(), case as i64) {
+            Ok(_) => {
+                // The malformation happened to leave a valid command: take it back.
+                s.undo(author(), case as i64).unwrap();
+            }
+            Err(e) => {
+                refused += 1;
+                assert!(!e.message.is_empty(), "case {case}: empty message");
+                assert_eq!(
+                    s.state_hash(),
+                    hash,
+                    "case {case}: refused but the model changed: {text}"
+                );
+            }
+        }
+    }
+    println!("{test}: {cases} malformed inputs, {refused} refused, no panic");
+}

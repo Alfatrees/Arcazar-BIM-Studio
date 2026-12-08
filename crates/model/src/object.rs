@@ -1,0 +1,356 @@
+//! The records of the model: project, site and objects with their parameters. Derived
+//! values are not stored here; see `derived.rs`. Lengths in metres, angles in radians,
+//! latitude and longitude in degrees (the geographic convention).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::de::Error as _;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+use crate::id::Id;
+
+/// A vertex `[x, y, bulge]` of an outline, in the form of B0.2.
+pub type VertexArr = [f64; 3];
+
+/// Display units of the project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Units {
+    /// Metres.
+    #[serde(rename = "m")]
+    Metres,
+    /// Millimetres.
+    #[serde(rename = "mm")]
+    Millimetres,
+    /// Feet.
+    #[serde(rename = "ft")]
+    Feet,
+}
+
+/// How digits are grouped when a number is shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Grouping {
+    /// 1,234,567.
+    International,
+    /// 12,34,567.
+    Indian,
+}
+
+/// How numbers are shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NumberFormat {
+    /// Decimals shown, 0 to 6.
+    pub decimals: u8,
+    /// Grouping of digits.
+    pub grouping: Grouping,
+}
+
+/// The project's own parameters.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectInfo {
+    /// Name.
+    pub name: String,
+    /// Display units.
+    pub units: Units,
+    /// Number format.
+    pub number_format: NumberFormat,
+}
+
+impl Default for ProjectInfo {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            units: Units::Metres,
+            number_format: NumberFormat {
+                decimals: 2,
+                grouping: Grouping::International,
+            },
+        }
+    }
+}
+
+/// The role of a plot edge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    /// Faces the road.
+    Front,
+    /// Opposite the front.
+    Rear,
+    /// Any other edge.
+    Side,
+}
+
+/// One plot edge's data: the edge from vertex `i` to vertex `i + 1`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EdgeData {
+    /// Its role.
+    pub role: Role,
+    /// Width of the road it faces, in metres.
+    pub road_width: Option<f64>,
+}
+
+/// The plot: its outline and the data of each edge.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Plot {
+    /// The outline as given.
+    pub outline: Vec<VertexArr>,
+    /// One entry per edge.
+    pub edges: Vec<EdgeData>,
+}
+
+/// The site's location.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Location {
+    /// Degrees north, −90 to 90.
+    pub latitude: f64,
+    /// Degrees east, −180 to 180.
+    pub longitude: f64,
+    /// Angle of north from the model's y axis, radians, counter-clockwise.
+    pub north_angle: f64,
+}
+
+/// The site's own parameters.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct SiteInfo {
+    /// Where it is.
+    pub location: Option<Location>,
+    /// The plot.
+    pub plot: Option<Plot>,
+}
+
+/// Where an object sits: under the site, or under another object.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Parent {
+    /// The site.
+    Site,
+    /// Another object.
+    Object(Id),
+}
+
+impl Parent {
+    /// `site` or the identity.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Site => "site",
+            Self::Object(id) => id.as_str(),
+        }
+    }
+}
+
+impl Serialize for Parent {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for Parent {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(d)?;
+        if s == "site" {
+            Ok(Self::Site)
+        } else {
+            Id::parse(&s)
+                .map(Self::Object)
+                .map_err(|e| D::Error::custom(e.message))
+        }
+    }
+}
+
+/// A box: centre, width along its own x, depth along its own y, rotation.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BoxShape {
+    /// Centre `[x, y]`, metres.
+    pub centre: [f64; 2],
+    /// Width, metres, above 0.
+    pub width: f64,
+    /// Depth, metres, above 0.
+    pub depth: f64,
+    /// Rotation, radians, counter-clockwise.
+    pub rotation: f64,
+}
+
+/// A block's footprint.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Footprint {
+    /// A box.
+    Box(BoxShape),
+    /// A free outline.
+    Free {
+        /// The outline.
+        outline: Vec<VertexArr>,
+    },
+}
+
+/// A sketch object's shape.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SketchShape {
+    /// A box, with an optional number of floors.
+    Box {
+        /// The box.
+        #[serde(flatten)]
+        shape: BoxShape,
+        /// Floors, when set.
+        floors: Option<u32>,
+        /// Floor-to-floor height, metres, when set.
+        floor_height: Option<f64>,
+    },
+    /// A bubble: a circle of a given area. No scale, never counted in site totals.
+    Bubble {
+        /// Centre `[x, y]`, metres.
+        centre: [f64; 2],
+        /// Area, m², above 0.
+        area: f64,
+    },
+    /// A free outline, with an optional number of floors.
+    Free {
+        /// The outline.
+        outline: Vec<VertexArr>,
+        /// Floors, when set.
+        floors: Option<u32>,
+        /// Floor-to-floor height, metres, when set.
+        floor_height: Option<f64>,
+    },
+}
+
+/// The kind of an object and its parameters.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Body {
+    /// A part of the site with one use.
+    Zone {
+        /// Name.
+        name: String,
+        /// Use.
+        #[serde(rename = "use")]
+        use_: String,
+    },
+    /// One building.
+    Block {
+        /// Name.
+        name: String,
+        /// Footprint.
+        footprint: Footprint,
+        /// Floors, at least 1.
+        floors: u32,
+        /// Floor-to-floor height, metres.
+        floor_height: f64,
+        /// Level of its ground floor above the site datum, metres.
+        base_level: f64,
+    },
+    /// One storey of a block.
+    Level {
+        /// Name.
+        name: String,
+        /// Elevation, metres.
+        elevation: f64,
+    },
+    /// A room or area.
+    Space {
+        /// Name.
+        name: String,
+        /// Target area, m².
+        target_area: Option<f64>,
+    },
+    /// A sketch object, not yet a building element.
+    Sketch {
+        /// Label.
+        label: String,
+        /// Target area, m².
+        target_area: Option<f64>,
+        /// Shape.
+        shape: SketchShape,
+    },
+}
+
+impl Body {
+    /// `zone`, `block`, `level`, `space` or `sketch`.
+    #[must_use]
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Zone { .. } => "zone",
+            Self::Block { .. } => "block",
+            Self::Level { .. } => "level",
+            Self::Space { .. } => "space",
+            Self::Sketch { .. } => "sketch",
+        }
+    }
+
+    /// `box`, `bubble` or `free` for blocks and sketches.
+    #[must_use]
+    pub fn shape_kind(&self) -> Option<&'static str> {
+        match self {
+            Self::Block {
+                footprint: Footprint::Box(_),
+                ..
+            } => Some("box"),
+            Self::Block {
+                footprint: Footprint::Free { .. },
+                ..
+            } => Some("free"),
+            Self::Sketch {
+                shape: SketchShape::Box { .. },
+                ..
+            } => Some("box"),
+            Self::Sketch {
+                shape: SketchShape::Bubble { .. },
+                ..
+            } => Some("bubble"),
+            Self::Sketch {
+                shape: SketchShape::Free { .. },
+                ..
+            } => Some("free"),
+            _ => None,
+        }
+    }
+}
+
+/// One object: its parent and its kind with parameters.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Object {
+    /// Where it sits.
+    pub parent: Parent,
+    /// Kind and parameters.
+    #[serde(flatten)]
+    pub body: Body,
+}
+
+/// The whole model: project, site, objects by identity, and every identity ever used.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct Model {
+    /// The project's parameters.
+    pub project: ProjectInfo,
+    /// The site's parameters.
+    pub site: SiteInfo,
+    /// The objects, in identity order.
+    pub objects: BTreeMap<Id, Object>,
+    /// Every identity ever added, alive or not. Only grows, and is not undone.
+    pub used: BTreeSet<Id>,
+}
+
+impl Model {
+    /// The identities of `id` and everything below it, `id` first, then in identity order
+    /// level by level.
+    #[must_use]
+    pub fn subtree(&self, id: &Id) -> Vec<Id> {
+        let mut out = vec![id.clone()];
+        let mut i = 0;
+        while i < out.len() {
+            let parent = Parent::Object(out[i].clone());
+            out.extend(
+                self.objects
+                    .iter()
+                    .filter(|(_, o)| o.parent == parent)
+                    .map(|(k, _)| k.clone()),
+            );
+            i += 1;
+        }
+        out
+    }
+}

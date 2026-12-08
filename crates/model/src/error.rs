@@ -1,0 +1,76 @@
+//! Errors: a code and a message a person can act on.
+
+use std::fmt;
+
+/// The error codes of the entry point (specification section 5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ErrorCode {
+    /// No command of that name.
+    UnknownCommand,
+    /// No object with that identity.
+    UnknownIdentity,
+    /// The identity is in use, or was used before.
+    DuplicateIdentity,
+    /// An argument is missing, of the wrong type or out of range.
+    InvalidArgument,
+    /// An outline is not valid, or the geometry cannot be computed.
+    InvalidGeometry,
+    /// The parent cannot hold an object of that kind.
+    WrongParent,
+    /// Nothing to undo.
+    NothingToUndo,
+    /// Nothing to redo.
+    NothingToRedo,
+    /// The format version of the command is not known.
+    UnsupportedFormatVersion,
+}
+
+impl ErrorCode {
+    /// The code's name, as it crosses the boundary.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::UnknownCommand => "UnknownCommand",
+            Self::UnknownIdentity => "UnknownIdentity",
+            Self::DuplicateIdentity => "DuplicateIdentity",
+            Self::InvalidArgument => "InvalidArgument",
+            Self::InvalidGeometry => "InvalidGeometry",
+            Self::WrongParent => "WrongParent",
+            Self::NothingToUndo => "NothingToUndo",
+            Self::NothingToRedo => "NothingToRedo",
+            Self::UnsupportedFormatVersion => "UnsupportedFormatVersion",
+        }
+    }
+}
+
+/// An error: a code and a message a person can act on.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ModelError {
+    /// The code.
+    pub code: ErrorCode,
+    /// What is wrong, in plain words.
+    pub message: String,
+}
+
+impl ModelError {
+    /// An error with `code` and `message`.
+    pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+        }
+    }
+}
+
+impl fmt::Display for ModelError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.code.as_str(), self.message)
+    }
+}
+
+impl std::error::Error for ModelError {}
+
+/// Shorthand for an `InvalidArgument` error.
+pub(crate) fn invalid(message: impl Into<String>) -> ModelError {
+    ModelError::new(ErrorCode::InvalidArgument, message)
+}

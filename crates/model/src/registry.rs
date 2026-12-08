@@ -1,0 +1,151 @@
+//! The command registry: names, format versions, readers and upgrade steps (D3, R6).
+
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::command::{Command, TestLabel, args};
+use crate::entry::RawCommand;
+use crate::error::{ErrorCode, ModelError, invalid};
+use crate::id::Id;
+
+/// Every command of B0, each at format version 1.
+pub const COMMANDS: &[&str] = &[
+    "project.set_info",
+    "site.set_location",
+    "site.set_plot",
+    "site.set_edge",
+    "zone.add",
+    "block.add",
+    "level.add",
+    "space.add",
+    "sketch.add",
+    "object.set_parameter",
+    "object.transform",
+    "object.set_outline",
+    "object.reparent",
+    "object.delete",
+    "sketch.promote",
+];
+
+/// The test command of check V5 at version 1: `label` was renamed `text` in version 2.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TestLabelV1 {
+    id: Id,
+    label: String,
+}
+
+/// The commands known, with their current format versions and upgrade steps.
+#[derive(Debug, Clone, Default)]
+pub struct Registry {
+    test_label: Option<u32>,
+}
+
+impl Registry {
+    /// The command set of B0.
+    #[must_use]
+    pub fn standard() -> Self {
+        Self::default()
+    }
+
+    /// Adds the test command `test.label` with `version` (1 or 2) as its current version,
+    /// for check V5. Test kit only.
+    #[cfg(feature = "testkit")]
+    #[must_use]
+    pub fn with_test_label(mut self, version: u32) -> Self {
+        self.test_label = Some(version.clamp(1, 2));
+        self
+    }
+
+    /// The current format version of a command, or `None` if it is not known.
+    #[must_use]
+    pub fn current_version(&self, name: &str) -> Option<u32> {
+        if COMMANDS.contains(&name) {
+            Some(1)
+        } else if name == "test.label" {
+            self.test_label
+        } else {
+            None
+        }
+    }
+
+    /// Reads a stored or given command at its current version. Returns the command, and
+    /// its upgraded form when it was written in an older version.
+    ///
+    /// # Errors
+    ///
+    /// `UnknownCommand`, `UnsupportedFormatVersion`, or `InvalidArgument` for arguments of
+    /// the wrong shape.
+    pub fn read(&self, raw: &RawCommand) -> Result<(Command, Option<RawCommand>), ModelError> {
+        let current = self.current_version(&raw.name).ok_or_else(|| {
+            ModelError::new(
+                ErrorCode::UnknownCommand,
+                format!("no command named {:?}", raw.name),
+            )
+        })?;
+        if raw.version == 0 || raw.version > current {
+            return Err(ModelError::new(
+                ErrorCode::UnsupportedFormatVersion,
+                format!(
+                    "{} has format versions 1 to {current}; version {} is not known",
+                    raw.name, raw.version
+                ),
+            ));
+        }
+        let mut a = raw.args.clone();
+        for from in raw.version..current {
+            a = upgrade(&raw.name, from, a)?;
+        }
+        let upgraded = (raw.version < current).then(|| RawCommand {
+            name: raw.name.clone(),
+            version: current,
+            args: a.clone(),
+        });
+        let n = raw.name.as_str();
+        let cmd = match n {
+            "project.set_info" => Command::SetInfo(args(n, &a)?),
+            "site.set_location" => Command::SetLocation(args(n, &a)?),
+            "site.set_plot" => Command::SetPlot(args(n, &a)?),
+            "site.set_edge" => Command::SetEdge(args(n, &a)?),
+            "zone.add" => Command::ZoneAdd(args(n, &a)?),
+            "block.add" => Command::BlockAdd(args(n, &a)?),
+            "level.add" => Command::LevelAdd(args(n, &a)?),
+            "space.add" => Command::SpaceAdd(args(n, &a)?),
+            "sketch.add" => Command::SketchAdd(args(n, &a)?),
+            "object.set_parameter" => Command::SetParameter(args(n, &a)?),
+            "object.transform" => Command::Transform(args(n, &a)?),
+            "object.set_outline" => Command::SetOutline(args(n, &a)?),
+            "object.reparent" => Command::Reparent(args(n, &a)?),
+            "object.delete" => Command::Delete(args(n, &a)?),
+            "sketch.promote" => Command::Promote(args(n, &a)?),
+            _ if current == 1 => {
+                let v1: TestLabelV1 = args(n, &a)?;
+                Command::TestLabel(TestLabel {
+                    id: v1.id,
+                    text: v1.label,
+                })
+            }
+            _ => Command::TestLabel(args(n, &a)?),
+        };
+        Ok((cmd, upgraded))
+    }
+}
+
+/// The upgrade step of a command's arguments from version `from` to `from + 1`.
+fn upgrade(name: &str, from: u32, mut a: Value) -> Result<Value, ModelError> {
+    match (name, from) {
+        ("test.label", 1) => {
+            let o = a
+                .as_object_mut()
+                .ok_or_else(|| invalid("test.label: arguments must be an object"))?;
+            if let Some(label) = o.remove("label") {
+                o.insert("text".to_string(), label);
+            }
+            Ok(a)
+        }
+        _ => Err(ModelError::new(
+            ErrorCode::UnsupportedFormatVersion,
+            format!("no upgrade step for {name} from version {from}"),
+        )),
+    }
+}
