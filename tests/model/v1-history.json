@@ -1,0 +1,127 @@
+{
+ "source": "Written by hand for B0.3 check V5. A stored history whose entry 2 uses version 1 of the test command 'test.label' (args id, label). Version 2 renames 'label' to 'text'. Opened after version 2 is registered, the model must equal the one built by 'expected_steps', which sets the same label with object.set_parameter, and one 'upgrade' entry must be returned, for sequence 2.",
+ "project": "0193c0000000700080000000000003e8",
+ "option": "0193c0000000700080000000000003e9",
+ "entries": [
+  {
+   "project": "0193c0000000700080000000000003e8",
+   "option": "0193c0000000700080000000000003e9",
+   "sequence": 1,
+   "author": {
+    "person": "0193c0000000700080000000000003ea"
+   },
+   "kind": "command",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000003",
+     "parent": "site",
+     "label": "first",
+     "target_area": null,
+     "shape": {
+      "bubble": {
+       "centre": [
+        5.0,
+        5.0
+       ],
+       "area": 20.0
+      }
+     }
+    }
+   },
+   "time": 1796688000000
+  },
+  {
+   "project": "0193c0000000700080000000000003e8",
+   "option": "0193c0000000700080000000000003e9",
+   "sequence": 2,
+   "author": {
+    "person": "0193c0000000700080000000000003ea"
+   },
+   "kind": "command",
+   "command": {
+    "name": "test.label",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000003",
+     "label": "renamed"
+    }
+   },
+   "time": 1796688001000
+  },
+  {
+   "project": "0193c0000000700080000000000003e8",
+   "option": "0193c0000000700080000000000003e9",
+   "sequence": 3,
+   "author": {
+    "person": "0193c0000000700080000000000003ea"
+   },
+   "kind": "command",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000003",
+     "move": [
+      1.0,
+      2.0
+     ],
+     "rotate": null,
+     "size": null
+    }
+   },
+   "time": 1796688002000
+  }
+ ],
+ "expected_steps": [
+  {
+   "name": "sketch.add",
+   "version": 1,
+   "args": {
+    "id": "0193c000000070008000000000000003",
+    "parent": "site",
+    "label": "first",
+    "target_area": null,
+    "shape": {
+     "bubble": {
+      "centre": [
+       5.0,
+       5.0
+      ],
+      "area": 20.0
+     }
+    }
+   }
+  },
+  {
+   "name": "object.set_parameter",
+   "version": 1,
+   "args": {
+    "id": "0193c000000070008000000000000003",
+    "name": "label",
+    "value": "renamed"
+   }
+  },
+  {
+   "name": "object.transform",
+   "version": 1,
+   "args": {
+    "id": "0193c000000070008000000000000003",
+    "move": [
+     1.0,
+     2.0
+    ],
+    "rotate": null,
+    "size": null
+   }
+  }
+ ],
+ "expected_upgrades": [
+  {
+   "of_sequence": 2,
+   "from_version": 1,
+   "to_version": 2
+  }
+ ]
+}

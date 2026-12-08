@@ -1,12 +1,12 @@
 [project]
 name = "hello"
 version = "0.0.0"
-description = "Calls core-hello through its Python binding, to prove the route from Python into the core."
+description = "Calls the core's entry point through its Python binding, core-py. The server arrives with B0.4."
 requires-python = "==3.14.*"
-dependencies = ["core-hello"]
+dependencies = ["core-py"]
 
 [tool.uv.sources]
-core-hello = { workspace = true }
+core-py = { workspace = true }
 
 [build-system]
 requires = ["uv_build==0.13.13"]

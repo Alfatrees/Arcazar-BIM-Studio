@@ -1,9 +1,9 @@
-"""Calls `core-hello` through its Python binding.
+"""Calls the core's entry point through its Python binding, `core_py`.
 
-This package exists to prove the route from Python into the Rust core. It holds no
-product logic. The server arrives with work package B0.4.
+This package proves the route from Python into the Rust core. It holds no product logic.
+The server arrives with work package B0.4.
 """
 
-from hello.core import hello_value
+from hello.core import empty_state_hash, run_script
 
-__all__ = ["hello_value"]
+__all__ = ["empty_state_hash", "run_script"]

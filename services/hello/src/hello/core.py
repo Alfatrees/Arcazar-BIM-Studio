@@ -1,8 +1,19 @@
-"""The link to the Rust core. The only module that imports the binding."""
+"""The link to the Rust core. The only module that imports the binding, `core_py`."""
 
-import core_hello
+import json
+
+import core_py
+
+EMPTY = json.dumps(
+    {"project": "0193d000000070008000000000000001", "option": "0193d000000070008000000000000002"}
+)
 
 
-def hello_value() -> int:
-    """Return the fixed value of `core-hello`. It has no unit and cannot fail."""
-    return core_hello.hello_value()
+def empty_state_hash() -> str:
+    """The state hash of an empty project: 64 hex digits, from the core."""
+    return core_py.Project.open(EMPTY).state_hash()
+
+
+def run_script(script: str) -> str:
+    """Run a command script on an empty model. Returns the core's JSON answer."""
+    return core_py.run_script(script)

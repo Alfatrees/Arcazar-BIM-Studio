@@ -1,0 +1,898 @@
+{
+ "source": "Written by hand for B0.3 check V8. Each case runs on a fresh model built by 'setup' (an empty model when 'fresh' is true), then the commands in 'before', then the bad step: 'command', 'raw' text, or 'op' undo or redo. The state hash must not change and the error code must be the one given.",
+ "setup": [
+  {
+   "name": "site.set_plot",
+   "version": 1,
+   "args": {
+    "outline": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      30.0,
+      0.0,
+      0.0
+     ],
+     [
+      30.0,
+      40.0,
+      0.0
+     ],
+     [
+      0.0,
+      40.0,
+      0.0
+     ]
+    ],
+    "edges": [
+     {
+      "role": "front",
+      "road_width": null
+     },
+     {
+      "role": "side",
+      "road_width": null
+     },
+     {
+      "role": "rear",
+      "road_width": null
+     },
+     {
+      "role": "side",
+      "road_width": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "zone.add",
+   "version": 1,
+   "args": {
+    "id": "0193c000000070008000000000000001",
+    "parent": "site",
+    "name": "Z",
+    "use": "residential"
+   }
+  },
+  {
+   "name": "block.add",
+   "version": 1,
+   "args": {
+    "id": "0193c000000070008000000000000002",
+    "parent": "0193c000000070008000000000000001",
+    "name": "B",
+    "footprint": {
+     "box": {
+      "centre": [
+       10.0,
+       10.0
+      ],
+      "width": 8.0,
+      "depth": 8.0,
+      "rotation": 0.0
+     }
+    },
+    "floors": 2,
+    "floor_height": 3.0,
+    "base_level": 0.0
+   }
+  },
+  {
+   "name": "level.add",
+   "version": 1,
+   "args": {
+    "id": "0193c000000070008000000000000004",
+    "parent": "0193c000000070008000000000000002",
+    "name": "G",
+    "elevation": 0.0
+   }
+  },
+  {
+   "name": "sketch.add",
+   "version": 1,
+   "args": {
+    "id": "0193c000000070008000000000000003",
+    "parent": "site",
+    "label": "S",
+    "target_area": null,
+    "shape": {
+     "box": {
+      "centre": [
+       20.0,
+       30.0
+      ],
+      "width": 5.0,
+      "depth": 5.0,
+      "rotation": 0.0,
+      "floors": null,
+      "floor_height": null
+     }
+    }
+   }
+  },
+  {
+   "name": "sketch.add",
+   "version": 1,
+   "args": {
+    "id": "0193c000000070008000000000000005",
+    "parent": "site",
+    "label": "Bub",
+    "target_area": null,
+    "shape": {
+     "bubble": {
+      "centre": [
+       5.0,
+       30.0
+      ],
+      "area": 20.0
+     }
+    }
+   }
+  }
+ ],
+ "cases": [
+  {
+   "id": "X1",
+   "name": "unknown command name",
+   "expect": "UnknownCommand",
+   "command": {
+    "name": "wall.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000063"
+    }
+   }
+  },
+  {
+   "id": "X2",
+   "name": "unknown identity",
+   "expect": "UnknownIdentity",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193c00000007000800000000000004d"
+    }
+   }
+  },
+  {
+   "id": "X3",
+   "name": "identity in use",
+   "expect": "DuplicateIdentity",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000001",
+     "parent": "site",
+     "name": "again",
+     "use": "x"
+    }
+   }
+  },
+  {
+   "id": "X4",
+   "name": "identity of a deleted object reused",
+   "expect": "DuplicateIdentity",
+   "before": [
+    {
+     "name": "object.delete",
+     "version": 1,
+     "args": {
+      "id": "0193c000000070008000000000000005"
+     }
+    }
+   ],
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000005",
+     "parent": "site",
+     "label": "x",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        1.0,
+        1.0
+       ],
+       "width": 2.0,
+       "depth": 2.0,
+       "rotation": 0.0,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "X5",
+   "name": "identity not 32 hex digits",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "zone-1",
+     "parent": "site",
+     "name": "x",
+     "use": "x"
+    }
+   }
+  },
+  {
+   "id": "X6",
+   "name": "identity in capitals",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193C000000070008000000000000063",
+     "parent": "site",
+     "name": "x",
+     "use": "x"
+    }
+   }
+  },
+  {
+   "id": "X7",
+   "name": "level under the site",
+   "expect": "WrongParent",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "site",
+     "name": "x",
+     "elevation": 0.0
+    }
+   }
+  },
+  {
+   "id": "X8",
+   "name": "space under a block",
+   "expect": "WrongParent",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "0193c000000070008000000000000002",
+     "name": "x",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "id": "X9",
+   "name": "zone under a zone",
+   "expect": "WrongParent",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "0193c000000070008000000000000001",
+     "name": "x",
+     "use": "x"
+    }
+   }
+  },
+  {
+   "id": "X10",
+   "name": "sketch under a zone",
+   "expect": "WrongParent",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "0193c000000070008000000000000001",
+     "label": "x",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        1.0,
+        1.0
+       ],
+       "width": 2.0,
+       "depth": 2.0,
+       "rotation": 0.0,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "X11",
+   "name": "parent unknown",
+   "expect": "UnknownIdentity",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "0193c00000007000800000000000004e",
+     "name": "x",
+     "elevation": 0.0
+    }
+   }
+  },
+  {
+   "id": "X12",
+   "name": "reparent a level to the site",
+   "expect": "WrongParent",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000004",
+     "parent": "site"
+    }
+   }
+  },
+  {
+   "id": "X13",
+   "name": "zero floors",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000002",
+     "name": "floors",
+     "value": 0
+    }
+   }
+  },
+  {
+   "id": "X14",
+   "name": "floors not whole",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000002",
+     "name": "floors",
+     "value": 2.5
+    }
+   }
+  },
+  {
+   "id": "X15",
+   "name": "negative floor height",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000002",
+     "name": "floor_height",
+     "value": -3.0
+    }
+   }
+  },
+  {
+   "id": "X16",
+   "name": "parameter unknown for the kind",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000001",
+     "name": "floors",
+     "value": 2
+    }
+   }
+  },
+  {
+   "id": "X17",
+   "name": "parameter of the wrong type",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000001",
+     "name": "name",
+     "value": 5
+    }
+   }
+  },
+  {
+   "id": "X18",
+   "name": "bubble of zero area",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000005",
+     "name": "area",
+     "value": 0.0
+    }
+   }
+  },
+  {
+   "id": "X19",
+   "name": "box of zero width",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "site",
+     "name": "x",
+     "footprint": {
+      "box": {
+       "centre": [
+        1.0,
+        1.0
+       ],
+       "width": 0.0,
+       "depth": 2.0,
+       "rotation": 0.0
+      }
+     },
+     "floors": 1,
+     "floor_height": 3.0,
+     "base_level": 0.0
+    }
+   }
+  },
+  {
+   "id": "X20",
+   "name": "free footprint that crosses itself",
+   "expect": "InvalidGeometry",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "site",
+     "name": "x",
+     "footprint": {
+      "free": {
+       "outline": [
+        [
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         4.0,
+         4.0,
+         0.0
+        ],
+        [
+         4.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         4.0,
+         0.0
+        ]
+       ]
+      }
+     },
+     "floors": 1,
+     "floor_height": 3.0,
+     "base_level": 0.0
+    }
+   }
+  },
+  {
+   "id": "X21",
+   "name": "plot of two vertices",
+   "expect": "InvalidGeometry",
+   "command": {
+    "name": "site.set_plot",
+    "version": 1,
+    "args": {
+     "outline": [
+      [
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       1.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "edges": [
+      {
+       "role": "front",
+       "road_width": null
+      },
+      {
+       "role": "side",
+       "road_width": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "X22",
+   "name": "plot edge roles of the wrong count",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "site.set_plot",
+    "version": 1,
+    "args": {
+     "outline": [
+      [
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       30.0,
+       0.0,
+       0.0
+      ],
+      [
+       30.0,
+       40.0,
+       0.0
+      ],
+      [
+       0.0,
+       40.0,
+       0.0
+      ]
+     ],
+     "edges": [
+      {
+       "role": "front",
+       "road_width": null
+      },
+      {
+       "role": "side",
+       "road_width": null
+      },
+      {
+       "role": "rear",
+       "road_width": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "X23",
+   "name": "edge index beyond the plot",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 4,
+     "role": "side",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "id": "X24",
+   "name": "edge role unknown",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "back",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "id": "X25",
+   "name": "negative road width",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "front",
+     "road_width": -6.0
+    }
+   }
+  },
+  {
+   "id": "X26",
+   "name": "latitude beyond 90",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 91.0,
+     "longitude": 80.0,
+     "north_angle": 0.0
+    }
+   }
+  },
+  {
+   "id": "X27",
+   "name": "size on a bubble",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000005",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 2.0,
+      "depth": 2.0
+     }
+    }
+   }
+  },
+  {
+   "id": "X28",
+   "name": "transform with nothing to do",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000002",
+     "move": null,
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "id": "X29",
+   "name": "transform a level",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000004",
+     "move": [
+      1.0,
+      0.0
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "id": "X30",
+   "name": "outline on a box",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000003",
+     "outline": [
+      [
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       30.0,
+       0.0,
+       0.0
+      ],
+      [
+       30.0,
+       40.0,
+       0.0
+      ],
+      [
+       0.0,
+       40.0,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "id": "X31",
+   "name": "promote a bubble (owner, D-030)",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000005",
+     "kind": "block"
+    }
+   }
+  },
+  {
+   "id": "X32",
+   "name": "promote a box without floors",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000003",
+     "kind": "block"
+    }
+   }
+  },
+  {
+   "id": "X33",
+   "name": "promote to a room (B1)",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000003",
+     "kind": "space"
+    }
+   }
+  },
+  {
+   "id": "X34",
+   "name": "promote a block",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000002",
+     "kind": "block"
+    }
+   }
+  },
+  {
+   "id": "X35",
+   "name": "units unknown",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "x",
+     "units": "furlong",
+     "number_format": {
+      "decimals": 2,
+      "grouping": "indian"
+     }
+    }
+   }
+  },
+  {
+   "id": "X36",
+   "name": "decimals beyond 6",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "x",
+     "units": "m",
+     "number_format": {
+      "decimals": 7,
+      "grouping": "indian"
+     }
+    }
+   }
+  },
+  {
+   "id": "X37",
+   "name": "argument missing",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "site",
+     "name": "x"
+    }
+   }
+  },
+  {
+   "id": "X38",
+   "name": "argument not asked for",
+   "expect": "InvalidArgument",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "site",
+     "name": "x",
+     "use": "x",
+     "colour": "red"
+    }
+   }
+  },
+  {
+   "id": "X39",
+   "name": "format version 9 of a command",
+   "expect": "UnsupportedFormatVersion",
+   "command": {
+    "name": "zone.add",
+    "version": 9,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "site",
+     "name": "x",
+     "use": "x"
+    }
+   }
+  },
+  {
+   "id": "X40",
+   "name": "format version 0",
+   "expect": "UnsupportedFormatVersion",
+   "command": {
+    "name": "zone.add",
+    "version": 0,
+    "args": {
+     "id": "0193c000000070008000000000000063",
+     "parent": "site",
+     "name": "x",
+     "use": "x"
+    }
+   }
+  },
+  {
+   "id": "X41",
+   "name": "not JSON",
+   "expect": "InvalidArgument",
+   "raw": "{zone.add"
+  },
+  {
+   "id": "X42",
+   "name": "JSON but not an object",
+   "expect": "InvalidArgument",
+   "raw": "[1,2,3]"
+  },
+  {
+   "id": "X43",
+   "name": "number too large to be finite",
+   "expect": "InvalidArgument",
+   "raw": "{\"name\":\"object.set_parameter\",\"version\":1,\"args\":{\"id\":\"0193c000000070008000000000000002\",\"name\":\"floor_height\",\"value\":1e999}}"
+  },
+  {
+   "id": "X44",
+   "name": "undo with nothing to undo",
+   "expect": "NothingToUndo",
+   "fresh": true,
+   "op": "undo"
+  },
+  {
+   "id": "X45",
+   "name": "redo with nothing to redo",
+   "expect": "NothingToRedo",
+   "op": "redo"
+  }
+ ]
+}

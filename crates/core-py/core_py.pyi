@@ -1,0 +1,34 @@
+class Project:
+    """One open project option. Every method takes and returns JSON text; the shapes are
+    in `services/api/generated/core_api.py`."""
+
+    @staticmethod
+    def open(request: str) -> Project:
+        """Open a project option. Raises ValueError with the error JSON text."""
+
+    def opened(self) -> str:
+        """The answer to `open`."""
+
+    def apply(self, request: str) -> str:
+        """Apply one command."""
+
+    def undo(self, request: str) -> str:
+        """Undo the last command still in effect."""
+
+    def redo(self, request: str) -> str:
+        """Redo the last undone command."""
+
+    def query(self, request: str) -> str:
+        """Answer a named question."""
+
+    def state_hash(self) -> str:
+        """The state hash: 64 hex digits."""
+
+    def save_state(self) -> str:
+        """A saved state."""
+
+    def branch(self, request: str) -> str:
+        """A new option from the present state."""
+
+def run_script(request: str) -> str:
+    """Run a command script on an empty model; answer with the step count and state hash."""

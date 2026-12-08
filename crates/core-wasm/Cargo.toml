@@ -1,0 +1,18 @@
+[package]
+name = "core-wasm"
+description = "The browser binding of the core's entry point (B0.3). The only crate that uses wasm-bindgen for the product."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+core-api = { path = "../core-api" }
+wasm-bindgen = { workspace = true }
+
+[lints]
+workspace = true

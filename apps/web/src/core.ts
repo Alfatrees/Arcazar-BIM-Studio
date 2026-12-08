@@ -1,13 +1,19 @@
 /**
  * The link to the Rust core. This is the only module that imports the WebAssembly build.
- * The rest of the web application calls the core through what is exported here.
+ * The rest of the web application calls the core through what is exported here. Every call
+ * takes and returns JSON text; the shapes are in `state/generated/core-api.ts`.
  */
-import init, { helloValue } from "./wasm/core_hello.js";
+import init, { Project, runScript } from "./wasm/core_wasm.js";
+
+/** One open project option, as the core's entry point offers it. */
+export type CoreProject = Project;
 
 /** The functions of the core that the web application may call. */
 export interface Core {
-  /** The fixed value of `core-hello`. It has no unit and cannot fail. */
-  helloValue(): number;
+  /** Opens a project option. Throws the error JSON text if it cannot be opened. */
+  openProject(request: string): CoreProject;
+  /** Runs a command script on an empty model; answers with the step count and state hash. */
+  runScript(request: string): string;
 }
 
 /**
@@ -16,5 +22,5 @@ export interface Core {
  */
 export async function loadCore(bytes?: BufferSource): Promise<Core> {
   await init(bytes === undefined ? undefined : { module_or_path: bytes });
-  return { helloValue };
+  return { openProject: (request) => Project.open(request), runScript };
 }

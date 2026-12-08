@@ -1,0 +1,24 @@
+[package]
+name = "core-py"
+description = "The Python binding of the core's entry point (B0.3). The only crate that uses PyO3."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "core_py"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# The Python binding. Switched on only by maturin, so `cargo test --workspace` does not
+# need Python.
+python = ["dep:pyo3", "dep:core-api"]
+
+[dependencies]
+core-api = { path = "../core-api", optional = true }
+pyo3 = { workspace = true, optional = true, features = ["extension-module", "abi3-py314"] }
+
+[lints]
+workspace = true

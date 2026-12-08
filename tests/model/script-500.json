@@ -1,0 +1,8405 @@
+{
+ "source": "tests/model/make_script.py: 40 steps by hand, then seed 20261208. Specification B0.3, 8.1.",
+ "author": {
+  "person": "0193a00000007000800000000000ffff"
+ },
+ "time_start": 1796688000000,
+ "time_step": 1000,
+ "steps": [
+  {
+   "op": "apply",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "Riverside Housing",
+     "units": "m",
+     "number_format": {
+      "decimals": 2,
+      "grouping": "indian"
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 26.8467,
+     "longitude": 80.9462,
+     "north_angle": 0.0
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_plot",
+    "version": 1,
+    "args": {
+     "outline": [
+      [
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       30.0,
+       0.0,
+       0.0
+      ],
+      [
+       30.0,
+       40.0,
+       0.0
+      ],
+      [
+       0.0,
+       40.0,
+       0.0
+      ]
+     ],
+     "edges": [
+      {
+       "role": "front",
+       "road_width": 12.0
+      },
+      {
+       "role": "side",
+       "road_width": null
+      },
+      {
+       "role": "rear",
+       "road_width": null
+      },
+      {
+       "role": "side",
+       "road_width": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "front",
+     "road_width": 18.0
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000004",
+     "parent": "site",
+     "name": "Zone A",
+     "use": "residential"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001",
+     "parent": "site",
+     "label": "Tower",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        8.0,
+        10.0
+       ],
+       "width": 10.0,
+       "depth": 12.0,
+       "rotation": 0.0,
+       "floors": 2,
+       "floor_height": 3.0
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000002",
+     "parent": "site",
+     "label": "Garden",
+     "target_area": 50.0,
+     "shape": {
+      "bubble": {
+       "centre": [
+        20.0,
+        30.0
+       ],
+       "area": 50.0
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "parent": "site",
+     "label": "Annexe",
+     "target_area": null,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         2.0,
+         25.0,
+         0.0
+        ],
+        [
+         10.0,
+         25.0,
+         0.0
+        ],
+        [
+         10.0,
+         29.0,
+         0.0
+        ],
+        [
+         6.0,
+         29.0,
+         0.0
+        ],
+        [
+         6.0,
+         33.0,
+         0.0
+        ],
+        [
+         2.0,
+         33.0,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001",
+     "move": [
+      1.0,
+      1.0
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 11.0,
+      "depth": 12.0
+     }
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "redo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "outline": [
+      [
+       2.0,
+       26.0,
+       0.0
+      ],
+      [
+       11.0,
+       26.0,
+       0.0
+      ],
+      [
+       11.0,
+       30.5,
+       0.0
+      ],
+      [
+       6.5,
+       30.5,
+       0.0
+      ],
+      [
+       6.5,
+       35.0,
+       0.0
+      ],
+      [
+       2.0,
+       35.0,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "name": "floors",
+     "value": 3
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "name": "floor_height",
+     "value": 3.2
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001",
+     "kind": "block"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000005",
+     "parent": "0193a000000070008000000000000001",
+     "name": "Ground",
+     "elevation": 0.0
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000006",
+     "parent": "0193a000000070008000000000000001",
+     "name": "First",
+     "elevation": 3.0
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000007",
+     "parent": "0193a000000070008000000000000005",
+     "name": "Lobby",
+     "target_area": 40.0
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000008",
+     "parent": "0193a000000070008000000000000006",
+     "name": "Flat 101",
+     "target_area": 35.0
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001",
+     "name": "floors",
+     "value": 4
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "redo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000009",
+     "parent": "0193a000000070008000000000000004",
+     "name": "Block B",
+     "footprint": {
+      "box": {
+       "centre": [
+        22.0,
+        10.0
+       ],
+       "width": 8.0,
+       "depth": 10.0,
+       "rotation": 0.5236
+      }
+     },
+     "floors": 3,
+     "floor_height": 3.5,
+     "base_level": 0.0
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000009",
+     "parent": "site"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000009",
+     "parent": "0193a000000070008000000000000004"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000a",
+     "parent": "0193a000000070008000000000000005",
+     "label": "Reception",
+     "target_area": 12.0,
+     "shape": {
+      "box": {
+       "centre": [
+        5.0,
+        5.0
+       ],
+       "width": 4.0,
+       "depth": 4.0,
+       "rotation": 0.0,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000a"
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000008"
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "redo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000004",
+     "name": "name",
+     "value": "North zone"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000b",
+     "parent": "site",
+     "label": "Pool",
+     "target_area": 80.0,
+     "shape": {
+      "bubble": {
+       "centre": [
+        15.0,
+        20.0
+       ],
+       "area": 80.0
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000b",
+     "name": "area",
+     "value": 90.0
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000b",
+     "move": [
+      -2.0,
+      3.0
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000c",
+     "parent": "0193a000000070008000000000000009",
+     "label": "Canopy",
+     "target_area": null,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         20.0,
+         5.0,
+         0.0
+        ],
+        [
+         24.0,
+         5.0,
+         0.3
+        ],
+        [
+         24.0,
+         8.0,
+         0.0
+        ],
+        [
+         20.0,
+         8.0,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000009",
+     "name": "floors",
+     "value": 5
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 2,
+     "role": "rear",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000009",
+     "move": [
+      -2.818,
+      -1.469
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000006",
+     "name": "elevation",
+     "value": 9.816
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000d",
+     "parent": "0193a000000070008000000000000005",
+     "name": "Room 14",
+     "target_area": 38.988
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "name": "floors",
+     "value": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000009",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 13.785,
+      "depth": 13.893
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "outline": [
+      [
+       18.516,
+       9.472,
+       0.0
+      ],
+      [
+       26.773999999999997,
+       9.472,
+       0.0
+      ],
+      [
+       26.773999999999997,
+       13.600999999999999,
+       0.0
+      ],
+      [
+       22.644999999999996,
+       13.600999999999999,
+       0.0
+      ],
+      [
+       22.644999999999996,
+       17.729999999999997,
+       0.0
+      ],
+      [
+       18.516,
+       17.729999999999997,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000c",
+     "move": [
+      -1.675,
+      -3.0
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000e",
+     "parent": "0193a000000070008000000000000005",
+     "name": "Room 15",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000f",
+     "parent": "site",
+     "label": "S16",
+     "target_area": 107.746,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         17.009,
+         41.06,
+         0.0
+        ],
+        [
+         22.563000000000002,
+         41.06,
+         0.0
+        ],
+        [
+         22.563000000000002,
+         43.837,
+         0.0
+        ],
+        [
+         19.786,
+         43.837,
+         0.0
+        ],
+        [
+         19.786,
+         46.614000000000004,
+         0.0
+        ],
+        [
+         17.009,
+         46.614000000000004,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000009",
+     "move": [
+      1.31,
+      0.143
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000010",
+     "parent": "0193a000000070008000000000000004",
+     "name": "Block 17",
+     "footprint": {
+      "box": {
+       "centre": [
+        -3.284,
+        34.518
+       ],
+       "width": 7.753,
+       "depth": 6.651,
+       "rotation": -0.773
+      }
+     },
+     "floors": 10,
+     "floor_height": 3.038,
+     "base_level": 0.091
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000011",
+     "parent": "0193a000000070008000000000000004",
+     "name": "Block 18",
+     "footprint": {
+      "free": {
+       "outline": [
+        [
+         -1.555,
+         4.852,
+         0.0
+        ],
+        [
+         3.6690000000000005,
+         4.852,
+         0.0
+        ],
+        [
+         3.6690000000000005,
+         7.464,
+         0.0
+        ],
+        [
+         1.0570000000000002,
+         7.464,
+         0.0
+        ],
+        [
+         1.0570000000000002,
+         10.076,
+         0.0
+        ],
+        [
+         -1.555,
+         10.076,
+         0.0
+        ]
+       ]
+      }
+     },
+     "floors": 3,
+     "floor_height": 4.007,
+     "base_level": 1.118
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000012",
+     "parent": "0193a000000070008000000000000010",
+     "label": "S19",
+     "target_area": 155.144,
+     "shape": {
+      "bubble": {
+       "centre": [
+        1.777,
+        31.124
+       ],
+       "area": 50.48
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000f",
+     "outline": [
+      [
+       -3.768,
+       4.81,
+       0.0
+      ],
+      [
+       9.808,
+       4.81,
+       0.0
+      ],
+      [
+       9.808,
+       11.597999999999999,
+       0.0
+      ],
+      [
+       3.0200000000000005,
+       11.597999999999999,
+       0.0
+      ],
+      [
+       3.0200000000000005,
+       18.386,
+       0.0
+      ],
+      [
+       -3.768,
+       18.386,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000009",
+     "name": "base_level",
+     "value": 0.025
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000013",
+     "parent": "0193a000000070008000000000000005",
+     "name": "Room 20",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000014",
+     "parent": "0193a000000070008000000000000010",
+     "label": "S21",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        2.241,
+        23.328
+       ],
+       "width": 10.161,
+       "depth": 4.24,
+       "rotation": 0.017,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000015",
+     "parent": "0193a000000070008000000000000011",
+     "name": "L22",
+     "elevation": 1.173
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "rear",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 15.516,
+      "depth": 11.311
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 29.651,
+     "longitude": 81.377,
+     "north_angle": -0.449
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000016",
+     "parent": "0193a000000070008000000000000004",
+     "name": "Block 23",
+     "footprint": {
+      "box": {
+       "centre": [
+        2.199,
+        10.983
+       ],
+       "width": 19.216,
+       "depth": 10.266,
+       "rotation": 0.73
+      }
+     },
+     "floors": 4,
+     "floor_height": 2.946,
+     "base_level": 0.788
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000002",
+     "parent": "0193a000000070008000000000000011"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000017",
+     "parent": "0193a000000070008000000000000005",
+     "label": "S24",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        -3.522,
+        13.745
+       ],
+       "width": 9.848,
+       "depth": 13.494,
+       "rotation": 1.139,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000b",
+     "move": [
+      -1.753,
+      -1.75
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000c",
+     "outline": [
+      [
+       34.701,
+       41.062,
+       0.0
+      ],
+      [
+       41.521,
+       41.062,
+       0.0
+      ],
+      [
+       41.521,
+       44.471999999999994,
+       0.0
+      ],
+      [
+       38.111000000000004,
+       44.471999999999994,
+       0.0
+      ],
+      [
+       38.111000000000004,
+       47.882,
+       0.0
+      ],
+      [
+       34.701,
+       47.882,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000c",
+     "move": [
+      -0.438,
+      -2.027
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000018",
+     "parent": "0193a000000070008000000000000016",
+     "label": "S25",
+     "target_area": 18.241,
+     "shape": {
+      "bubble": {
+       "centre": [
+        27.258,
+        25.125
+       ],
+       "area": 6.034
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "name": "target_area",
+     "value": 38.14
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000006",
+     "name": "elevation",
+     "value": 30.535
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "redo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000019",
+     "parent": "0193a000000070008000000000000001",
+     "label": "S26",
+     "target_area": null,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         12.171,
+         38.52,
+         0.0
+        ],
+        [
+         16.891,
+         38.52,
+         0.0
+        ],
+        [
+         16.891,
+         43.879000000000005,
+         0.0
+        ],
+        [
+         12.171,
+         43.879000000000005,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001a",
+     "parent": "site",
+     "name": "Block 27",
+     "footprint": {
+      "box": {
+       "centre": [
+        10.542,
+        35.105
+       ],
+       "width": 16.639,
+       "depth": 19.68,
+       "rotation": -0.052
+      }
+     },
+     "floors": 15,
+     "floor_height": 2.935,
+     "base_level": 0.141
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001b",
+     "parent": "site",
+     "label": "S28",
+     "target_area": null,
+     "shape": {
+      "bubble": {
+       "centre": [
+        -1.818,
+        24.089
+       ],
+       "area": 146.162
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "move": [
+      2.241,
+      0.501
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000018",
+     "move": [
+      -0.962,
+      1.947
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001c",
+     "parent": "0193a000000070008000000000000011",
+     "label": "S29",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        -4.766,
+        0.145
+       ],
+       "width": 14.352,
+       "depth": 2.599,
+       "rotation": 1.83,
+       "floors": 2,
+       "floor_height": 2.988
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001d",
+     "parent": "0193a000000070008000000000000010",
+     "name": "L30",
+     "elevation": 22.074
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000017",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 13.088,
+      "depth": 4.552
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "outline": [
+      [
+       16.73,
+       18.282,
+       0.0
+      ],
+      [
+       30.342,
+       18.282,
+       0.0
+      ],
+      [
+       30.342,
+       25.088,
+       0.0
+      ],
+      [
+       23.536,
+       25.088,
+       0.0
+      ],
+      [
+       23.536,
+       31.894,
+       0.0
+      ],
+      [
+       16.73,
+       31.894,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000002",
+     "name": "label",
+     "value": "Bubble 44"
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001e",
+     "parent": "0193a000000070008000000000000004",
+     "name": "Block 31",
+     "footprint": {
+      "box": {
+       "centre": [
+        22.486,
+        34.206
+       ],
+       "width": 17.731,
+       "depth": 18.615,
+       "rotation": 0.587
+      }
+     },
+     "floors": 10,
+     "floor_height": 3.713,
+     "base_level": 1.177
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001f",
+     "parent": "0193a000000070008000000000000010",
+     "label": "S32",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        -0.686,
+        27.688
+       ],
+       "width": 14.556,
+       "depth": 2.659,
+       "rotation": -2.674,
+       "floors": 7,
+       "floor_height": 2.827
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000020",
+     "parent": "0193a000000070008000000000000004",
+     "name": "Block 33",
+     "footprint": {
+      "box": {
+       "centre": [
+        10.464,
+        17.266
+       ],
+       "width": 16.754,
+       "depth": 5.602,
+       "rotation": 0.332
+      }
+     },
+     "floors": 6,
+     "floor_height": 3.114,
+     "base_level": -0.6
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000b",
+     "name": "label",
+     "value": "Bubble 15"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000021",
+     "parent": "0193a000000070008000000000000004",
+     "name": "Block 34",
+     "footprint": {
+      "box": {
+       "centre": [
+        24.923,
+        30.909
+       ],
+       "width": 14.046,
+       "depth": 7.548,
+       "rotation": 0.766
+      }
+     },
+     "floors": 1,
+     "floor_height": 3.634,
+     "base_level": 1.374
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000022",
+     "parent": "0193a000000070008000000000000015",
+     "label": "S35",
+     "target_area": null,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         17.081,
+         19.53,
+         0.0
+        ],
+        [
+         29.017,
+         19.53,
+         0.0
+        ],
+        [
+         29.017,
+         25.498,
+         0.0
+        ],
+        [
+         23.049,
+         25.498,
+         0.0
+        ],
+        [
+         23.049,
+         31.466,
+         0.0
+        ],
+        [
+         17.081,
+         31.466,
+         0.0
+        ]
+       ],
+       "floors": 9,
+       "floor_height": 2.882
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000023",
+     "parent": "0193a000000070008000000000000001",
+     "label": "S36",
+     "target_area": 16.995,
+     "shape": {
+      "bubble": {
+       "centre": [
+        9.15,
+        38.144
+       ],
+       "area": 29.954
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000024",
+     "parent": "site",
+     "name": "Block 37",
+     "footprint": {
+      "free": {
+       "outline": [
+        [
+         8.896,
+         17.37,
+         0.0
+        ],
+        [
+         13.23,
+         17.37,
+         0.0
+        ],
+        [
+         13.23,
+         19.537,
+         0.0
+        ],
+        [
+         11.063,
+         19.537,
+         0.0
+        ],
+        [
+         11.063,
+         21.704,
+         0.0
+        ],
+        [
+         8.896,
+         21.704,
+         0.0
+        ]
+       ]
+      }
+     },
+     "floors": 4,
+     "floor_height": 3.482,
+     "base_level": -0.162
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000002",
+     "name": "target_area",
+     "value": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000024",
+     "outline": [
+      [
+       28.189,
+       3.312,
+       0.0
+      ],
+      [
+       31.289,
+       3.312,
+       0.0
+      ],
+      [
+       31.289,
+       4.862,
+       0.0
+      ],
+      [
+       29.739,
+       4.862,
+       0.0
+      ],
+      [
+       29.739,
+       6.412,
+       0.0
+      ],
+      [
+       28.189,
+       6.412,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000025",
+     "parent": "0193a00000007000800000000000001e",
+     "label": "S38",
+     "target_area": 105.536,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         -2.775,
+         21.13,
+         0.0
+        ],
+        [
+         8.727,
+         21.13,
+         0.0
+        ],
+        [
+         8.727,
+         26.881,
+         0.0
+        ],
+        [
+         2.9760000000000004,
+         26.881,
+         0.0
+        ],
+        [
+         2.9760000000000004,
+         32.632,
+         0.0
+        ],
+        [
+         -2.775,
+         32.632,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000002",
+     "name": "label",
+     "value": "Bubble 26"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000022",
+     "outline": [
+      [
+       12.821,
+       -3.868,
+       0.0
+      ],
+      [
+       23.259,
+       -3.868,
+       0.0
+      ],
+      [
+       23.259,
+       1.3510000000000004,
+       0.0
+      ],
+      [
+       18.04,
+       1.3510000000000004,
+       0.0
+      ],
+      [
+       18.04,
+       6.57,
+       0.0
+      ],
+      [
+       12.821,
+       6.57,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000004"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000005",
+     "parent": "0193a00000007000800000000000001a"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "move": [
+      -2.736,
+      -1.959
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000026",
+     "parent": "site",
+     "label": "S39",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        28.61,
+        26.972
+       ],
+       "width": 14.408,
+       "depth": 11.207,
+       "rotation": -1.413,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000013",
+     "name": "target_area",
+     "value": 67.858
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000027",
+     "parent": "0193a000000070008000000000000005",
+     "label": "S40",
+     "target_area": 169.543,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         -1.751,
+         34.768,
+         0.0
+        ],
+        [
+         9.807,
+         34.768,
+         0.0
+        ],
+        [
+         9.807,
+         40.547,
+         0.0
+        ],
+        [
+         4.0280000000000005,
+         40.547,
+         0.0
+        ],
+        [
+         4.0280000000000005,
+         46.326,
+         0.0
+        ],
+        [
+         -1.751,
+         46.326,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000008"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000005",
+     "name": "name",
+     "value": "Level 24"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001a",
+     "name": "floor_height",
+     "value": 4.234
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000028",
+     "parent": "site",
+     "label": "S41",
+     "target_area": 149.21,
+     "shape": {
+      "box": {
+       "centre": [
+        13.078,
+        3.904
+       ],
+       "width": 9.673,
+       "depth": 9.184,
+       "rotation": -0.639,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000029",
+     "parent": "site",
+     "name": "Zone 42",
+     "use": "commercial"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001a",
+     "parent": "0193a000000070008000000000000029"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002a",
+     "parent": "0193a000000070008000000000000006",
+     "label": "S43",
+     "target_area": 192.917,
+     "shape": {
+      "box": {
+       "centre": [
+        12.775,
+        -1.949
+       ],
+       "width": 10.754,
+       "depth": 7.056,
+       "rotation": 0.41,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000019",
+     "parent": "0193a000000070008000000000000006"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002b",
+     "parent": "site",
+     "label": "S44",
+     "target_area": 122.658,
+     "shape": {
+      "box": {
+       "centre": [
+        3.8,
+        -1.492
+       ],
+       "width": 9.6,
+       "depth": 11.457,
+       "rotation": 2.946,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 27.338,
+     "longitude": 81.789,
+     "north_angle": 0.236
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000024",
+     "outline": [
+      [
+       16.291,
+       24.15,
+       0.0
+      ],
+      [
+       22.995,
+       24.15,
+       0.0
+      ],
+      [
+       22.995,
+       27.502,
+       0.0
+      ],
+      [
+       19.643,
+       27.502,
+       0.0
+      ],
+      [
+       19.643,
+       30.854,
+       0.0
+      ],
+      [
+       16.291,
+       30.854,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "name": "target_area",
+     "value": 55.631
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002c",
+     "parent": "0193a000000070008000000000000001",
+     "label": "S45",
+     "target_area": 62.295,
+     "shape": {
+      "bubble": {
+       "centre": [
+        12.785,
+        27.846
+       ],
+       "area": 64.555
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002c",
+     "move": [
+      2.406,
+      -1.352
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002d",
+     "parent": "0193a000000070008000000000000005",
+     "name": "Room 46",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002e",
+     "parent": "0193a000000070008000000000000006",
+     "label": "S47",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        29.479,
+        12.905
+       ],
+       "width": 8.91,
+       "depth": 8.214,
+       "rotation": 1.829,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002f",
+     "parent": "0193a000000070008000000000000024",
+     "name": "L48",
+     "elevation": 3.404
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000030",
+     "parent": "0193a00000007000800000000000002f",
+     "name": "Room 49",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000019",
+     "name": "floors",
+     "value": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000023"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000031",
+     "parent": "site",
+     "name": "Zone 50",
+     "use": "open space"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000032",
+     "parent": "0193a000000070008000000000000029",
+     "name": "Block 51",
+     "footprint": {
+      "box": {
+       "centre": [
+        -4.795,
+        10.731
+       ],
+       "width": 19.542,
+       "depth": 18.253,
+       "rotation": -0.604
+      }
+     },
+     "floors": 4,
+     "floor_height": 3.229,
+     "base_level": 0.158
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000033",
+     "parent": "site",
+     "label": "S52",
+     "target_area": null,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         26.475,
+         8.138,
+         0.0
+        ],
+        [
+         35.36,
+         8.138,
+         0.0
+        ],
+        [
+         35.36,
+         11.894,
+         0.0
+        ],
+        [
+         26.475,
+         11.894,
+         0.0
+        ]
+       ],
+       "floors": 7,
+       "floor_height": 3.422
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000f",
+     "outline": [
+      [
+       31.044,
+       6.865,
+       0.0
+      ],
+      [
+       37.102000000000004,
+       6.865,
+       0.0
+      ],
+      [
+       37.102000000000004,
+       9.894,
+       0.0
+      ],
+      [
+       34.073,
+       9.894,
+       0.0
+      ],
+      [
+       34.073,
+       12.923,
+       0.0
+      ],
+      [
+       31.044,
+       12.923,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000006",
+     "name": "name",
+     "value": "Level 18"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000033",
+     "name": "target_area",
+     "value": 82.277
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "Project 8",
+     "units": "m",
+     "number_format": {
+      "decimals": 0,
+      "grouping": "indian"
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000034",
+     "parent": "site",
+     "label": "S53",
+     "target_area": null,
+     "shape": {
+      "bubble": {
+       "centre": [
+        -2.741,
+        33.774
+       ],
+       "area": 128.66
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000019",
+     "name": "floor_height",
+     "value": 3.768
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000033",
+     "outline": [
+      [
+       19.072,
+       7.54,
+       0.0
+      ],
+      [
+       30.688,
+       7.54,
+       0.0
+      ],
+      [
+       30.688,
+       13.347999999999999,
+       0.0
+      ],
+      [
+       24.88,
+       13.347999999999999,
+       0.0
+      ],
+      [
+       24.88,
+       19.156,
+       0.0
+      ],
+      [
+       19.072,
+       19.156,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000035",
+     "parent": "0193a00000007000800000000000001a",
+     "label": "S54",
+     "target_area": 91.383,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         -3.257,
+         14.8,
+         0.0
+        ],
+        [
+         5.459,
+         14.8,
+         0.0
+        ],
+        [
+         5.459,
+         19.158,
+         0.0
+        ],
+        [
+         1.1009999999999995,
+         19.158,
+         0.0
+        ],
+        [
+         1.1009999999999995,
+         23.516,
+         0.0
+        ],
+        [
+         -3.257,
+         23.516,
+         0.0
+        ]
+       ],
+       "floors": 8,
+       "floor_height": 4.231
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000035",
+     "parent": "0193a000000070008000000000000006"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000036",
+     "parent": "0193a000000070008000000000000029",
+     "name": "Block 55",
+     "footprint": {
+      "box": {
+       "centre": [
+        5.671,
+        7.071
+       ],
+       "width": 6.154,
+       "depth": 11.827,
+       "rotation": 0.283
+      }
+     },
+     "floors": 6,
+     "floor_height": 3.525,
+     "base_level": -0.707
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000033",
+     "kind": "block"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001",
+     "move": null,
+     "rotate": 0.224,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002b",
+     "name": "floor_height",
+     "value": 3.839
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001a",
+     "move": [
+      -0.183,
+      1.98
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000034"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 3,
+     "role": "side",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000024",
+     "move": null,
+     "rotate": 1.112,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000037",
+     "parent": "site",
+     "label": "S56",
+     "target_area": 111.971,
+     "shape": {
+      "box": {
+       "centre": [
+        13.475,
+        21.939
+       ],
+       "width": 11.166,
+       "depth": 5.077,
+       "rotation": -0.404,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000038",
+     "parent": "0193a000000070008000000000000006",
+     "name": "Room 57",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000039",
+     "parent": "0193a000000070008000000000000029",
+     "name": "Block 58",
+     "footprint": {
+      "box": {
+       "centre": [
+        5.574,
+        40.481
+       ],
+       "width": 11.956,
+       "depth": 15.848,
+       "rotation": 0.6
+      }
+     },
+     "floors": 3,
+     "floor_height": 3.824,
+     "base_level": 0.973
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 5.989,
+      "depth": 13.731
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001a",
+     "move": null,
+     "rotate": -0.405,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003a",
+     "parent": "site",
+     "label": "S59",
+     "target_area": 89.5,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         20.595,
+         22.234,
+         0.0
+        ],
+        [
+         26.011,
+         22.234,
+         0.0
+        ],
+        [
+         26.011,
+         25.700000000000003,
+         0.0
+        ],
+        [
+         20.595,
+         25.700000000000003,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003b",
+     "parent": "0193a000000070008000000000000006",
+     "name": "Room 60",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000005",
+     "name": "elevation",
+     "value": -2.092
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000007",
+     "name": "target_area",
+     "value": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001",
+     "name": "floor_height",
+     "value": 3.354
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000028",
+     "parent": "0193a000000070008000000000000039"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003c",
+     "parent": "0193a000000070008000000000000001",
+     "name": "L61",
+     "elevation": 10.832
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "rear",
+     "road_width": 29.201
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000a",
+     "parent": "0193a000000070008000000000000039"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003d",
+     "parent": "0193a000000070008000000000000031",
+     "name": "Block 62",
+     "footprint": {
+      "box": {
+       "centre": [
+        32.773,
+        14.89
+       ],
+       "width": 15.576,
+       "depth": 13.987,
+       "rotation": -0.081
+      }
+     },
+     "floors": 2,
+     "floor_height": 4.087,
+     "base_level": -1.232
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003e",
+     "parent": "site",
+     "name": "Zone 63",
+     "use": "residential"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003f",
+     "parent": "0193a000000070008000000000000033",
+     "name": "L64",
+     "elevation": 15.048
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000033",
+     "outline": [
+      [
+       21.363,
+       33.382,
+       0.0
+      ],
+      [
+       24.671,
+       33.382,
+       0.0
+      ],
+      [
+       24.671,
+       35.036,
+       0.0
+      ],
+      [
+       23.017,
+       35.036,
+       0.0
+      ],
+      [
+       23.017,
+       36.69,
+       0.0
+      ],
+      [
+       21.363,
+       36.69,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000040",
+     "parent": "0193a00000007000800000000000001a",
+     "label": "S65",
+     "target_area": null,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         13.043,
+         29.214,
+         0.0
+        ],
+        [
+         14.395,
+         29.214,
+         0.0
+        ],
+        [
+         14.395,
+         33.256,
+         0.0
+        ],
+        [
+         13.043,
+         33.256,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "Project 9",
+     "units": "mm",
+     "number_format": {
+      "decimals": 0,
+      "grouping": "international"
+     }
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 29.677,
+     "longitude": 82.093,
+     "north_angle": -0.12
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000038",
+     "name": "target_area",
+     "value": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000041",
+     "parent": "site",
+     "name": "Zone 66",
+     "use": "commercial"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000042",
+     "parent": "0193a000000070008000000000000033",
+     "name": "L67",
+     "elevation": 11.318
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000a",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 11.509,
+      "depth": 7.222
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003d",
+     "parent": "0193a000000070008000000000000029"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003c",
+     "name": "elevation",
+     "value": 4.985
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002a",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 12.292,
+      "depth": 16.836
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000024",
+     "outline": [
+      [
+       -3.765,
+       0.835,
+       0.0
+      ],
+      [
+       5.0009999999999994,
+       0.835,
+       0.0
+      ],
+      [
+       5.0009999999999994,
+       5.218,
+       0.0
+      ],
+      [
+       0.6179999999999999,
+       5.218,
+       0.0
+      ],
+      [
+       0.6179999999999999,
+       9.600999999999999,
+       0.0
+      ],
+      [
+       -3.765,
+       9.600999999999999,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000043",
+     "parent": "site",
+     "name": "Block 68",
+     "footprint": {
+      "box": {
+       "centre": [
+        33.686,
+        42.185
+       ],
+       "width": 5.956,
+       "depth": 17.87,
+       "rotation": 0.241
+      }
+     },
+     "floors": 10,
+     "floor_height": 3.921,
+     "base_level": -0.221
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003a",
+     "outline": [
+      [
+       13.044,
+       40.065,
+       0.0
+      ],
+      [
+       16.29,
+       40.065,
+       0.0
+      ],
+      [
+       16.29,
+       41.687999999999995,
+       0.0
+      ],
+      [
+       14.667,
+       41.687999999999995,
+       0.0
+      ],
+      [
+       14.667,
+       43.311,
+       0.0
+      ],
+      [
+       13.044,
+       43.311,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003e"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000044",
+     "parent": "site",
+     "name": "Zone 69",
+     "use": "open space"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000045",
+     "parent": "0193a000000070008000000000000044",
+     "name": "Block 70",
+     "footprint": {
+      "box": {
+       "centre": [
+        23.65,
+        9.042
+       ],
+       "width": 19.818,
+       "depth": 16.39,
+       "rotation": -0.437
+      }
+     },
+     "floors": 7,
+     "floor_height": 3.47,
+     "base_level": 1.329
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000027",
+     "move": null,
+     "rotate": -0.261,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002a",
+     "name": "target_area",
+     "value": 52.85
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000024",
+     "move": [
+      2.988,
+      -2.248
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000046",
+     "parent": "0193a000000070008000000000000039",
+     "name": "L71",
+     "elevation": 24.867
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003d",
+     "name": "base_level",
+     "value": -0.418
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "rear",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000047",
+     "parent": "0193a000000070008000000000000039",
+     "label": "S72",
+     "target_area": 150.051,
+     "shape": {
+      "bubble": {
+       "centre": [
+        7.239,
+        15.671
+       ],
+       "area": 84.525
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000027",
+     "name": "target_area",
+     "value": 73.148
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003f",
+     "parent": "0193a000000070008000000000000045"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000035",
+     "outline": [
+      [
+       11.88,
+       20.267,
+       0.0
+      ],
+      [
+       17.694000000000003,
+       20.267,
+       0.0
+      ],
+      [
+       17.694000000000003,
+       23.174,
+       0.0
+      ],
+      [
+       14.787,
+       23.174,
+       0.0
+      ],
+      [
+       14.787,
+       26.081,
+       0.0
+      ],
+      [
+       11.88,
+       26.081,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001a",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 16.602,
+      "depth": 12.351
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "move": null,
+     "rotate": 0.43,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002a",
+     "name": "floors",
+     "value": 3
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003d",
+     "name": "name",
+     "value": "Block 78"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000048",
+     "parent": "0193a000000070008000000000000005",
+     "name": "Room 73",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000049",
+     "parent": "0193a000000070008000000000000033",
+     "name": "L74",
+     "elevation": 29.608
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000033",
+     "move": [
+      2.389,
+      -1.639
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "outline": [
+      [
+       25.175,
+       10.612,
+       0.0
+      ],
+      [
+       34.955,
+       10.612,
+       0.0
+      ],
+      [
+       34.955,
+       15.501999999999999,
+       0.0
+      ],
+      [
+       30.065,
+       15.501999999999999,
+       0.0
+      ],
+      [
+       30.065,
+       20.392,
+       0.0
+      ],
+      [
+       25.175,
+       20.392,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004a",
+     "parent": "0193a00000007000800000000000003c",
+     "name": "Room 75",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "move": null,
+     "rotate": -0.816,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000027",
+     "move": null,
+     "rotate": -0.068,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "Project 2",
+     "units": "m",
+     "number_format": {
+      "decimals": 3,
+      "grouping": "indian"
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 3,
+     "role": "side",
+     "road_width": 28.088
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004b",
+     "parent": "0193a000000070008000000000000024",
+     "name": "L76",
+     "elevation": 2.14
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000028",
+     "move": null,
+     "rotate": 1.277,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004c",
+     "parent": "site",
+     "name": "Zone 77",
+     "use": "open space"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000049",
+     "name": "name",
+     "value": "Level 2"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003d",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 6.555,
+      "depth": 5.304
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000029"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000049",
+     "name": "name",
+     "value": "Level 29"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002b"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004d",
+     "parent": "site",
+     "name": "Zone 78",
+     "use": "open space"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004e",
+     "parent": "0193a000000070008000000000000001",
+     "name": "L79",
+     "elevation": 3.217
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000035",
+     "move": [
+      0.124,
+      -0.2
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000024",
+     "move": null,
+     "rotate": 0.088,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003a",
+     "name": "floors",
+     "value": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003b",
+     "name": "name",
+     "value": "Room 38"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004f",
+     "parent": "0193a000000070008000000000000049",
+     "label": "S80",
+     "target_area": 87.015,
+     "shape": {
+      "bubble": {
+       "centre": [
+        13.478,
+        -4.444
+       ],
+       "area": 19.759
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004f",
+     "name": "area",
+     "value": 115.861
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000050",
+     "parent": "0193a000000070008000000000000041",
+     "name": "Block 81",
+     "footprint": {
+      "box": {
+       "centre": [
+        31.39,
+        21.9
+       ],
+       "width": 15.725,
+       "depth": 8.237,
+       "rotation": 0.998
+      }
+     },
+     "floors": 14,
+     "floor_height": 3.136,
+     "base_level": -1.433
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004d"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000051",
+     "parent": "0193a000000070008000000000000045",
+     "label": "S82",
+     "target_area": 33.425,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         24.05,
+         18.951,
+         0.0
+        ],
+        [
+         26.289,
+         18.951,
+         0.0
+        ],
+        [
+         26.289,
+         19.992,
+         0.0
+        ],
+        [
+         24.05,
+         19.992,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 25.893,
+     "longitude": 83.764,
+     "north_angle": -0.319
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000052",
+     "parent": "0193a000000070008000000000000001",
+     "label": "S83",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        -3.608,
+        41.422
+       ],
+       "width": 9.176,
+       "depth": 3.444,
+       "rotation": 1.111,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000053",
+     "parent": "0193a000000070008000000000000006",
+     "label": "S84",
+     "target_area": 139.059,
+     "shape": {
+      "box": {
+       "centre": [
+        -1.633,
+        27.637
+       ],
+       "width": 10.58,
+       "depth": 4.494,
+       "rotation": -1.196,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 25.994,
+     "longitude": 77.588,
+     "north_angle": 0.402
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "Project 2",
+     "units": "m",
+     "number_format": {
+      "decimals": 0,
+      "grouping": "international"
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004a",
+     "name": "target_area",
+     "value": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000038",
+     "name": "target_area",
+     "value": 24.03
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000054",
+     "parent": "0193a000000070008000000000000049",
+     "label": "S85",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        -0.367,
+        11.132
+       ],
+       "width": 13.196,
+       "depth": 13.352,
+       "rotation": -1.826,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000055",
+     "parent": "0193a00000007000800000000000003c",
+     "label": "S86",
+     "target_area": 111.661,
+     "shape": {
+      "bubble": {
+       "centre": [
+        25.564,
+        43.986
+       ],
+       "area": 128.985
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000043"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "side",
+     "road_width": 18.449
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000056",
+     "parent": "site",
+     "name": "Zone 87",
+     "use": "commercial"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000057",
+     "parent": "0193a000000070008000000000000042",
+     "label": "S88",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        10.528,
+        28.441
+       ],
+       "width": 3.427,
+       "depth": 13.317,
+       "rotation": -1.532,
+       "floors": 1,
+       "floor_height": 3.918
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000049",
+     "name": "elevation",
+     "value": 29.836
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000050",
+     "parent": "0193a000000070008000000000000056"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000058",
+     "parent": "0193a00000007000800000000000003c",
+     "label": "S89",
+     "target_area": 45.474,
+     "shape": {
+      "box": {
+       "centre": [
+        12.599,
+        20.218
+       ],
+       "width": 3.891,
+       "depth": 5.75,
+       "rotation": 0.829,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001",
+     "name": "name",
+     "value": "Block 8"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000059",
+     "parent": "0193a000000070008000000000000001",
+     "name": "L90",
+     "elevation": 11.895
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "Project 5",
+     "units": "m",
+     "number_format": {
+      "decimals": 0,
+      "grouping": "indian"
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005a",
+     "parent": "0193a000000070008000000000000006",
+     "name": "Room 91",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005b",
+     "parent": "0193a000000070008000000000000033",
+     "name": "L92",
+     "elevation": 9.961
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001b",
+     "parent": "0193a00000007000800000000000003f"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005c",
+     "parent": "site",
+     "name": "Zone 93",
+     "use": "open space"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 27.387,
+     "longitude": 78.726,
+     "north_angle": -0.178
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000033",
+     "outline": [
+      [
+       33.08,
+       41.241,
+       0.0
+      ],
+      [
+       38.26,
+       41.241,
+       0.0
+      ],
+      [
+       38.26,
+       43.831,
+       0.0
+      ],
+      [
+       35.67,
+       43.831,
+       0.0
+      ],
+      [
+       35.67,
+       46.421,
+       0.0
+      ],
+      [
+       33.08,
+       46.421,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 1,
+     "role": "side",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002a",
+     "move": null,
+     "rotate": -1.233,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005d",
+     "parent": "0193a000000070008000000000000001",
+     "name": "L94",
+     "elevation": 26.662
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005e",
+     "parent": "0193a000000070008000000000000033",
+     "label": "S95",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        6.443,
+        -4.037
+       ],
+       "width": 9.871,
+       "depth": 10.342,
+       "rotation": 1.223,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "redo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000033",
+     "outline": [
+      [
+       27.301,
+       14.647,
+       0.0
+      ],
+      [
+       37.929,
+       14.647,
+       0.0
+      ],
+      [
+       37.929,
+       19.961,
+       0.0
+      ],
+      [
+       32.614999999999995,
+       19.961,
+       0.0
+      ],
+      [
+       32.614999999999995,
+       25.275,
+       0.0
+      ],
+      [
+       27.301,
+       25.275,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005f",
+     "parent": "0193a000000070008000000000000033",
+     "label": "S96",
+     "target_area": 42.899,
+     "shape": {
+      "bubble": {
+       "centre": [
+        -2.246,
+        5.573
+       ],
+       "area": 41.086
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000060",
+     "parent": "0193a000000070008000000000000024",
+     "name": "L97",
+     "elevation": 4.31
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000061",
+     "parent": "site",
+     "name": "Zone 98",
+     "use": "commercial"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000b",
+     "name": "area",
+     "value": 89.774
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003b"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000062",
+     "parent": "0193a000000070008000000000000001",
+     "label": "S99",
+     "target_area": 172.132,
+     "shape": {
+      "box": {
+       "centre": [
+        33.395,
+        36.908
+       ],
+       "width": 6.818,
+       "depth": 6.88,
+       "rotation": 2.932,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000041",
+     "name": "use",
+     "value": "mixed use"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003a",
+     "move": null,
+     "rotate": 1.074,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000054",
+     "move": null,
+     "rotate": 1.006,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "rear",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000052",
+     "move": [
+      -1.032,
+      1.229
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000b"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004a",
+     "name": "name",
+     "value": "Room 5"
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000052",
+     "move": null,
+     "rotate": -1.351,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000050",
+     "parent": "0193a00000007000800000000000005c"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000038",
+     "name": "name",
+     "value": "Room 66"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000063",
+     "parent": "0193a000000070008000000000000049",
+     "name": "Room 100",
+     "target_area": 12.278
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000052",
+     "move": null,
+     "rotate": 0.644,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000019",
+     "move": [
+      -2.046,
+      -0.062
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000f",
+     "move": null,
+     "rotate": -0.243,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003f",
+     "name": "name",
+     "value": "Level 10"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000063"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004f",
+     "parent": "0193a00000007000800000000000005b"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "Project 6",
+     "units": "mm",
+     "number_format": {
+      "decimals": 0,
+      "grouping": "indian"
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000019",
+     "outline": [
+      [
+       4.401,
+       24.82,
+       0.0
+      ],
+      [
+       17.079,
+       24.82,
+       0.0
+      ],
+      [
+       17.079,
+       31.159,
+       0.0
+      ],
+      [
+       10.74,
+       31.159,
+       0.0
+      ],
+      [
+       10.74,
+       37.498000000000005,
+       0.0
+      ],
+      [
+       4.401,
+       37.498000000000005,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000064",
+     "parent": "0193a000000070008000000000000042",
+     "label": "S101",
+     "target_area": 60.368,
+     "shape": {
+      "bubble": {
+       "centre": [
+        21.46,
+        24.787
+       ],
+       "area": 86.041
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000058",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 6.319,
+      "depth": 16.551
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000045",
+     "move": null,
+     "rotate": 0.638,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000045",
+     "name": "floor_height",
+     "value": 3.563
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000065",
+     "parent": "0193a000000070008000000000000050",
+     "label": "S102",
+     "target_area": 154.114,
+     "shape": {
+      "box": {
+       "centre": [
+        28.481,
+        30.709
+       ],
+       "width": 2.051,
+       "depth": 7.138,
+       "rotation": 1.148,
+       "floors": 1,
+       "floor_height": 3.058
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000050",
+     "move": [
+      -2.413,
+      -1.879
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000066",
+     "parent": "0193a000000070008000000000000024",
+     "name": "L103",
+     "elevation": 8.337
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000067",
+     "parent": "0193a000000070008000000000000050",
+     "label": "S104",
+     "target_area": null,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         -3.9,
+         5.34,
+         0.0
+        ],
+        [
+         -0.8119999999999998,
+         5.34,
+         0.0
+        ],
+        [
+         -0.8119999999999998,
+         13.778,
+         0.0
+        ],
+        [
+         -3.9,
+         13.778,
+         0.0
+        ]
+       ],
+       "floors": 4,
+       "floor_height": 3.625
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000068",
+     "parent": "site",
+     "label": "S105",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        9.573,
+        15.19
+       ],
+       "width": 6.096,
+       "depth": 10.081,
+       "rotation": 0.844,
+       "floors": 6,
+       "floor_height": 4.149
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000069",
+     "parent": "site",
+     "label": "S106",
+     "target_area": 124.245,
+     "shape": {
+      "box": {
+       "centre": [
+        14.978,
+        19.143
+       ],
+       "width": 12.159,
+       "depth": 11.992,
+       "rotation": -1.909,
+       "floors": 5,
+       "floor_height": 3.983
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000024",
+     "move": null,
+     "rotate": -0.793,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 28.403,
+     "longitude": 78.603,
+     "north_angle": 0.282
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000069",
+     "kind": "block"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003a",
+     "move": null,
+     "rotate": -1.294,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000061",
+     "name": "name",
+     "value": "Zone 32"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "Project 8",
+     "units": "mm",
+     "number_format": {
+      "decimals": 2,
+      "grouping": "indian"
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000051"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006a",
+     "parent": "0193a00000007000800000000000005d",
+     "name": "Room 107",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003c",
+     "name": "elevation",
+     "value": 22.187
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000024",
+     "move": [
+      1.847,
+      1.927
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006b",
+     "parent": "0193a00000007000800000000000003f",
+     "label": "S108",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        33.471,
+        18.162
+       ],
+       "width": 2.491,
+       "depth": 5.681,
+       "rotation": -2.188,
+       "floors": 6,
+       "floor_height": 2.862
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005a"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "move": null,
+     "rotate": 0.78,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006c",
+     "parent": "0193a000000070008000000000000060",
+     "name": "Room 109",
+     "target_area": 39.812
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000059",
+     "parent": "0193a000000070008000000000000050"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 2,
+     "role": "rear",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 1,
+     "role": "side",
+     "road_width": 10.407
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "outline": [
+      [
+       10.485,
+       23.747,
+       0.0
+      ],
+      [
+       12.850999999999999,
+       23.747,
+       0.0
+      ],
+      [
+       12.850999999999999,
+       24.93,
+       0.0
+      ],
+      [
+       11.668,
+       24.93,
+       0.0
+      ],
+      [
+       11.668,
+       26.113,
+       0.0
+      ],
+      [
+       10.485,
+       26.113,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006d",
+     "parent": "0193a000000070008000000000000060",
+     "label": "S110",
+     "target_area": 107.868,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         1.218,
+         5.631,
+         0.0
+        ],
+        [
+         11.22,
+         5.631,
+         0.0
+        ],
+        [
+         11.22,
+         10.632000000000001,
+         0.0
+        ],
+        [
+         6.219,
+         10.632000000000001,
+         0.0
+        ],
+        [
+         6.219,
+         15.633000000000001,
+         0.0
+        ],
+        [
+         1.218,
+         15.633000000000001,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001b",
+     "parent": "0193a000000070008000000000000059"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000045",
+     "name": "floor_height",
+     "value": 4.299
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000031",
+     "name": "name",
+     "value": "Zone 21"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000f",
+     "move": [
+      -2.707,
+      -2.901
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000f",
+     "outline": [
+      [
+       -1.358,
+       39.717,
+       0.0
+      ],
+      [
+       5.74,
+       39.717,
+       0.0
+      ],
+      [
+       5.74,
+       43.266,
+       0.0
+      ],
+      [
+       2.191,
+       43.266,
+       0.0
+      ],
+      [
+       2.191,
+       46.815,
+       0.0
+      ],
+      [
+       -1.358,
+       46.815,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006e",
+     "parent": "0193a00000007000800000000000005c",
+     "name": "Block 111",
+     "footprint": {
+      "free": {
+       "outline": [
+        [
+         34.513,
+         23.518,
+         0.0
+        ],
+        [
+         45.614999999999995,
+         23.518,
+         0.0
+        ],
+        [
+         45.614999999999995,
+         29.069000000000003,
+         0.0
+        ],
+        [
+         40.064,
+         29.069000000000003,
+         0.0
+        ],
+        [
+         40.064,
+         34.620000000000005,
+         0.0
+        ],
+        [
+         34.513,
+         34.620000000000005,
+         0.0
+        ]
+       ]
+      }
+     },
+     "floors": 15,
+     "floor_height": 3.234,
+     "base_level": 1.074
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000062",
+     "move": null,
+     "rotate": 0.712,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000059",
+     "name": "elevation",
+     "value": 5.372
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003c",
+     "name": "name",
+     "value": "Level 7"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000049",
+     "name": "name",
+     "value": "Level 10"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000f",
+     "outline": [
+      [
+       -2.696,
+       3.427,
+       0.0
+      ],
+      [
+       4.9239999999999995,
+       3.427,
+       0.0
+      ],
+      [
+       4.9239999999999995,
+       7.237,
+       0.0
+      ],
+      [
+       1.1139999999999999,
+       7.237,
+       0.0
+      ],
+      [
+       1.1139999999999999,
+       11.047,
+       0.0
+      ],
+      [
+       -2.696,
+       11.047,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 3,
+     "role": "front",
+     "road_width": 19.829
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006f",
+     "parent": "0193a000000070008000000000000061",
+     "name": "Block 112",
+     "footprint": {
+      "free": {
+       "outline": [
+        [
+         34.215,
+         33.832,
+         0.0
+        ],
+        [
+         45.583000000000006,
+         33.832,
+         0.0
+        ],
+        [
+         45.583000000000006,
+         39.516,
+         0.0
+        ],
+        [
+         39.899,
+         39.516,
+         0.0
+        ],
+        [
+         39.899,
+         45.2,
+         0.0
+        ],
+        [
+         34.215,
+         45.2,
+         0.0
+        ]
+       ]
+      }
+     },
+     "floors": 10,
+     "floor_height": 3.95,
+     "base_level": 0.016
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000068",
+     "kind": "block"
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000070",
+     "parent": "0193a000000070008000000000000001",
+     "name": "L113",
+     "elevation": 28.626
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000068",
+     "kind": "block"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000071",
+     "parent": "site",
+     "label": "S114",
+     "target_area": 113.484,
+     "shape": {
+      "box": {
+       "centre": [
+        4.633,
+        35.093
+       ],
+       "width": 6.073,
+       "depth": 11.726,
+       "rotation": -0.093,
+       "floors": 12,
+       "floor_height": 4.463
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005d",
+     "name": "elevation",
+     "value": 35.375
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 1,
+     "role": "side",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000033",
+     "move": null,
+     "rotate": -1.463,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000072",
+     "parent": "0193a000000070008000000000000056",
+     "name": "Block 115",
+     "footprint": {
+      "free": {
+       "outline": [
+        [
+         12.75,
+         38.511,
+         0.0
+        ],
+        [
+         20.448,
+         38.511,
+         0.0
+        ],
+        [
+         20.448,
+         42.36,
+         0.0
+        ],
+        [
+         16.599,
+         42.36,
+         0.0
+        ],
+        [
+         16.599,
+         46.209,
+         0.0
+        ],
+        [
+         12.75,
+         46.209,
+         0.0
+        ]
+       ]
+      }
+     },
+     "floors": 6,
+     "floor_height": 2.894,
+     "base_level": 0.349
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000064",
+     "move": [
+      2.32,
+      -1.644
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000073",
+     "parent": "0193a000000070008000000000000060",
+     "label": "S116",
+     "target_area": null,
+     "shape": {
+      "bubble": {
+       "centre": [
+        14.644,
+        1.227
+       ],
+       "area": 127.653
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000054",
+     "parent": "0193a00000007000800000000000004b"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000074",
+     "parent": "0193a000000070008000000000000044",
+     "name": "Block 117",
+     "footprint": {
+      "box": {
+       "centre": [
+        16.655,
+        1.142
+       ],
+       "width": 11.967,
+       "depth": 11.519,
+       "rotation": 0.608
+      }
+     },
+     "floors": 12,
+     "floor_height": 3.504,
+     "base_level": -0.354
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000075",
+     "parent": "0193a00000007000800000000000005b",
+     "label": "S118",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        2.759,
+        29.09
+       ],
+       "width": 3.758,
+       "depth": 7.869,
+       "rotation": -2.796,
+       "floors": 12,
+       "floor_height": 2.892
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000073",
+     "name": "area",
+     "value": 90.93
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005f",
+     "move": [
+      1.483,
+      2.883
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000065",
+     "parent": "0193a000000070008000000000000060"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000055",
+     "move": [
+      2.405,
+      2.138
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000054",
+     "name": "target_area",
+     "value": 49.013
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000031",
+     "name": "name",
+     "value": "Zone 15"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000071",
+     "kind": "block"
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000076",
+     "parent": "0193a000000070008000000000000068",
+     "name": "L119",
+     "elevation": 14.901
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000037",
+     "move": null,
+     "rotate": -1.411,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000037"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "Project 4",
+     "units": "mm",
+     "number_format": {
+      "decimals": 3,
+      "grouping": "indian"
+     }
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 1,
+     "role": "rear",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006e",
+     "move": [
+      -0.564,
+      0.371
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000077",
+     "parent": "0193a00000007000800000000000006e",
+     "label": "S120",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        13.74,
+        20.032
+       ],
+       "width": 4.246,
+       "depth": 13.655,
+       "rotation": 1.236,
+       "floors": 12,
+       "floor_height": 3.862
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000062",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 11.555,
+      "depth": 13.829
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.promote",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000071",
+     "kind": "block"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000078",
+     "parent": "0193a00000007000800000000000005d",
+     "name": "Room 121",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000079",
+     "parent": "0193a000000070008000000000000069",
+     "name": "L122",
+     "elevation": 2.042
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "redo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000049",
+     "name": "name",
+     "value": "Level 18"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000057",
+     "name": "label",
+     "value": "Sketch 7"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003a",
+     "move": null,
+     "rotate": 0.097,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000007a",
+     "parent": "0193a000000070008000000000000060",
+     "label": "S123",
+     "target_area": 169.01,
+     "shape": {
+      "bubble": {
+       "centre": [
+        6.492,
+        16.079
+       ],
+       "area": 108.265
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000007b",
+     "parent": "0193a00000007000800000000000003c",
+     "label": "S124",
+     "target_area": 78.674,
+     "shape": {
+      "bubble": {
+       "centre": [
+        31.762,
+        21.147
+       ],
+       "area": 120.78
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "side",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000041",
+     "name": "name",
+     "value": "Zone 66"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000007c",
+     "parent": "0193a000000070008000000000000068",
+     "name": "L125",
+     "elevation": -2.362
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000067",
+     "name": "floors",
+     "value": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002c",
+     "parent": "0193a000000070008000000000000033"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000007d",
+     "parent": "0193a000000070008000000000000071",
+     "name": "L126",
+     "elevation": 4.354
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000007e",
+     "parent": "0193a000000070008000000000000050",
+     "name": "L127",
+     "elevation": 5.439
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000007f",
+     "parent": "0193a000000070008000000000000041",
+     "name": "Block 128",
+     "footprint": {
+      "box": {
+       "centre": [
+        -2.545,
+        6.13
+       ],
+       "width": 19.876,
+       "depth": 15.161,
+       "rotation": -0.522
+      }
+     },
+     "floors": 12,
+     "floor_height": 3.895,
+     "base_level": -1.318
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000050",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 15.312,
+      "depth": 10.23
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "outline": [
+      [
+       26.126,
+       18.049,
+       0.0
+      ],
+      [
+       39.094,
+       18.049,
+       0.0
+      ],
+      [
+       39.094,
+       24.533,
+       0.0
+      ],
+      [
+       32.61,
+       24.533,
+       0.0
+      ],
+      [
+       32.61,
+       31.017,
+       0.0
+      ],
+      [
+       26.126,
+       31.017,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000080",
+     "parent": "0193a000000070008000000000000049",
+     "label": "S129",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        8.386,
+        41.694
+       ],
+       "width": 2.402,
+       "depth": 3.999,
+       "rotation": 2.153,
+       "floors": 1,
+       "floor_height": 3.162
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000081",
+     "parent": "0193a00000007000800000000000005d",
+     "label": "S130",
+     "target_area": 157.642,
+     "shape": {
+      "box": {
+       "centre": [
+        26.12,
+        34.95
+       ],
+       "width": 11.288,
+       "depth": 14.951,
+       "rotation": 2.747,
+       "floors": 1,
+       "floor_height": 3.716
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006b",
+     "name": "floors",
+     "value": 8
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "zone.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000082",
+     "parent": "site",
+     "name": "Zone 131",
+     "use": "open space"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000083",
+     "parent": "0193a000000070008000000000000074",
+     "name": "L132",
+     "elevation": 25.604
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000084",
+     "parent": "site",
+     "label": "S133",
+     "target_area": 161.696,
+     "shape": {
+      "bubble": {
+       "centre": [
+        14.452,
+        41.379
+       ],
+       "area": 130.688
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "project.set_info",
+    "version": 1,
+    "args": {
+     "name": "Project 7",
+     "units": "mm",
+     "number_format": {
+      "decimals": 0,
+      "grouping": "indian"
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "move": [
+      -2.521,
+      1.219
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000050",
+     "move": [
+      0.461,
+      1.058
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000077",
+     "parent": "0193a000000070008000000000000070"
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000059",
+     "name": "name",
+     "value": "Level 8"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000085",
+     "parent": "0193a00000007000800000000000007d",
+     "label": "S134",
+     "target_area": 110.335,
+     "shape": {
+      "box": {
+       "centre": [
+        18.215,
+        -1.4
+       ],
+       "width": 3.615,
+       "depth": 12.739,
+       "rotation": -2.359,
+       "floors": 9,
+       "floor_height": 3.216
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000062",
+     "move": [
+      -1.416,
+      0.029
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000086",
+     "parent": "0193a000000070008000000000000041",
+     "name": "Block 135",
+     "footprint": {
+      "free": {
+       "outline": [
+        [
+         25.127,
+         -0.147,
+         0.0
+        ],
+        [
+         34.623,
+         -0.147,
+         0.0
+        ],
+        [
+         34.623,
+         4.601,
+         0.0
+        ],
+        [
+         29.875,
+         4.601,
+         0.0
+        ],
+        [
+         29.875,
+         9.349,
+         0.0
+        ],
+        [
+         25.127,
+         9.349,
+         0.0
+        ]
+       ]
+      }
+     },
+     "floors": 10,
+     "floor_height": 3.378,
+     "base_level": -0.817
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000087",
+     "parent": "0193a00000007000800000000000006e",
+     "label": "S136",
+     "target_area": 162.52,
+     "shape": {
+      "box": {
+       "centre": [
+        18.212,
+        24.108
+       ],
+       "width": 11.664,
+       "depth": 2.494,
+       "rotation": -1.269,
+       "floors": 9,
+       "floor_height": 3.293
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000088",
+     "parent": "0193a00000007000800000000000007f",
+     "label": "S137",
+     "target_area": 22.787,
+     "shape": {
+      "box": {
+       "centre": [
+        28.574,
+        15.869
+       ],
+       "width": 6.246,
+       "depth": 2.328,
+       "rotation": -1.764,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000024",
+     "outline": [
+      [
+       16.852,
+       17.317,
+       0.0
+      ],
+      [
+       24.688000000000002,
+       17.317,
+       0.0
+      ],
+      [
+       24.688000000000002,
+       21.235,
+       0.0
+      ],
+      [
+       20.77,
+       21.235,
+       0.0
+      ],
+      [
+       20.77,
+       25.153,
+       0.0
+      ],
+      [
+       16.852,
+       25.153,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000088",
+     "name": "floor_height",
+     "value": 4.399
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000019",
+     "outline": [
+      [
+       22.562,
+       28.891,
+       0.0
+      ],
+      [
+       29.376,
+       28.891,
+       0.0
+      ],
+      [
+       29.376,
+       32.298,
+       0.0
+      ],
+      [
+       25.969,
+       32.298,
+       0.0
+      ],
+      [
+       25.969,
+       35.705,
+       0.0
+      ],
+      [
+       22.562,
+       35.705,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000089",
+     "parent": "0193a000000070008000000000000056",
+     "name": "Block 138",
+     "footprint": {
+      "box": {
+       "centre": [
+        0.891,
+        43.202
+       ],
+       "width": 4.811,
+       "depth": 15.977,
+       "rotation": -0.587
+      }
+     },
+     "floors": 7,
+     "floor_height": 3.18,
+     "base_level": 1.128
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000008a",
+     "parent": "0193a00000007000800000000000005d",
+     "label": "S139",
+     "target_area": null,
+     "shape": {
+      "bubble": {
+       "centre": [
+        3.216,
+        1.943
+       ],
+       "area": 61.162
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001b",
+     "move": [
+      0.531,
+      2.698
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000008b",
+     "parent": "0193a000000070008000000000000045",
+     "label": "S140",
+     "target_area": 16.728,
+     "shape": {
+      "bubble": {
+       "centre": [
+        9.168,
+        44.622
+       ],
+       "area": 35.525
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000041"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000008c",
+     "parent": "0193a00000007000800000000000005c",
+     "name": "Block 141",
+     "footprint": {
+      "box": {
+       "centre": [
+        9.856,
+        4.114
+       ],
+       "width": 13.248,
+       "depth": 6.487,
+       "rotation": -0.87
+      }
+     },
+     "floors": 13,
+     "floor_height": 3.055,
+     "base_level": -0.37
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000000f",
+     "move": [
+      2.15,
+      1.34
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000008d",
+     "parent": "0193a00000007000800000000000006e",
+     "label": "S142",
+     "target_area": null,
+     "shape": {
+      "bubble": {
+       "centre": [
+        22.123,
+        43.106
+       ],
+       "area": 125.972
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000062",
+     "name": "floor_height",
+     "value": 3.03
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000002c",
+     "move": [
+      0.911,
+      -2.681
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000003",
+     "name": "target_area",
+     "value": 57.166
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000008e",
+     "parent": "0193a000000070008000000000000070",
+     "label": "S143",
+     "target_area": 110.705,
+     "shape": {
+      "box": {
+       "centre": [
+        -4.337,
+        1.734
+       ],
+       "width": 9.709,
+       "depth": 12.493,
+       "rotation": 0.467,
+       "floors": 2,
+       "floor_height": 4.334
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 3,
+     "role": "rear",
+     "road_width": 27.742
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006b",
+     "name": "floors",
+     "value": 2
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "space.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000008f",
+     "parent": "0193a00000007000800000000000003c",
+     "name": "Room 144",
+     "target_area": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000090",
+     "parent": "0193a00000007000800000000000005d",
+     "label": "S145",
+     "target_area": 197.452,
+     "shape": {
+      "bubble": {
+       "centre": [
+        29.861,
+        9.985
+       ],
+       "area": 88.509
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000067",
+     "move": null,
+     "rotate": -0.775,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000067",
+     "parent": "0193a000000070008000000000000060"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005f",
+     "parent": "0193a00000007000800000000000003f"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000004a"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000089"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000073",
+     "move": [
+      2.485,
+      0.743
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000062",
+     "name": "target_area",
+     "value": 71.969
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000008a",
+     "move": [
+      2.682,
+      -0.579
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000091",
+     "parent": "0193a00000007000800000000000004b",
+     "label": "S146",
+     "target_area": null,
+     "shape": {
+      "box": {
+       "centre": [
+        22.32,
+        31.394
+       ],
+       "width": 12.074,
+       "depth": 5.448,
+       "rotation": 0.311,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000067",
+     "move": null,
+     "rotate": 0.054,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000092",
+     "parent": "0193a000000070008000000000000074",
+     "label": "S147",
+     "target_area": null,
+     "shape": {
+      "bubble": {
+       "centre": [
+        11.382,
+        43.414
+       ],
+       "area": 57.992
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000035",
+     "move": [
+      -1.734,
+      1.274
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000007b",
+     "name": "label",
+     "value": "Bubble 82"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000093",
+     "parent": "0193a000000070008000000000000024",
+     "label": "S148",
+     "target_area": 145.419,
+     "shape": {
+      "box": {
+       "centre": [
+        0.897,
+        1.981
+       ],
+       "width": 2.055,
+       "depth": 6.758,
+       "rotation": 1.941,
+       "floors": 5,
+       "floor_height": 2.99
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000094",
+     "parent": "0193a00000007000800000000000004c",
+     "name": "Block 149",
+     "footprint": {
+      "box": {
+       "centre": [
+        27.921,
+        44.419
+       ],
+       "width": 15.067,
+       "depth": 8.436,
+       "rotation": 0.567
+      }
+     },
+     "floors": 2,
+     "floor_height": 2.875,
+     "base_level": -0.345
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000068",
+     "move": null,
+     "rotate": null,
+     "size": {
+      "width": 11.163,
+      "depth": 11.714
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000092",
+     "move": [
+      0.821,
+      -2.204
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000095",
+     "parent": "0193a000000070008000000000000049",
+     "label": "S150",
+     "target_area": 156.802,
+     "shape": {
+      "box": {
+       "centre": [
+        -1.706,
+        25.154
+       ],
+       "width": 14.561,
+       "depth": 9.355,
+       "rotation": -2.53,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000096",
+     "parent": "0193a000000070008000000000000033",
+     "label": "S151",
+     "target_area": 150.936,
+     "shape": {
+      "box": {
+       "centre": [
+        2.338,
+        34.914
+       ],
+       "width": 8.001,
+       "depth": 10.867,
+       "rotation": 1.876,
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000097",
+     "parent": "0193a00000007000800000000000008c",
+     "label": "S152",
+     "target_area": null,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         -3.216,
+         21.862,
+         0.0
+        ],
+        [
+         2.885,
+         21.862,
+         0.0
+        ],
+        [
+         2.885,
+         27.979999999999997,
+         0.0
+        ],
+        [
+         -3.216,
+         27.979999999999997,
+         0.0
+        ]
+       ],
+       "floors": 1,
+       "floor_height": 3.717
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000045",
+     "move": null,
+     "rotate": 0.695,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 28.635,
+     "longitude": 80.711,
+     "north_angle": -0.34
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "level.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000098",
+     "parent": "0193a000000070008000000000000001",
+     "name": "L153",
+     "elevation": 7.655
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000064",
+     "move": [
+      -1.519,
+      2.752
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000054",
+     "move": null,
+     "rotate": -1.49,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000019",
+     "move": [
+      -0.597,
+      0.335
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "front",
+     "road_width": 12.028
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006d",
+     "outline": [
+      [
+       28.546,
+       8.829,
+       0.0
+      ],
+      [
+       37.416,
+       8.829,
+       0.0
+      ],
+      [
+       37.416,
+       13.264,
+       0.0
+      ],
+      [
+       32.981,
+       13.264,
+       0.0
+      ],
+      [
+       32.981,
+       17.698999999999998,
+       0.0
+      ],
+      [
+       28.546,
+       17.698999999999998,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006e",
+     "outline": [
+      [
+       13.528,
+       39.118,
+       0.0
+      ],
+      [
+       18.982,
+       39.118,
+       0.0
+      ],
+      [
+       18.982,
+       41.845,
+       0.0
+      ],
+      [
+       16.255,
+       41.845,
+       0.0
+      ],
+      [
+       16.255,
+       44.572,
+       0.0
+      ],
+      [
+       13.528,
+       44.572,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_outline",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000003a",
+     "outline": [
+      [
+       25.999,
+       38.255,
+       0.0
+      ],
+      [
+       38.503,
+       38.255,
+       0.0
+      ],
+      [
+       38.503,
+       44.507000000000005,
+       0.0
+      ],
+      [
+       32.251,
+       44.507000000000005,
+       0.0
+      ],
+      [
+       32.251,
+       50.759,
+       0.0
+      ],
+      [
+       25.999,
+       50.759,
+       0.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000056",
+     "name": "use",
+     "value": "mixed use"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000007a",
+     "name": "target_area",
+     "value": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_location",
+    "version": 1,
+    "args": {
+     "latitude": 24.428,
+     "longitude": 78.848,
+     "north_angle": -0.319
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005c",
+     "name": "name",
+     "value": "Zone 36"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.delete",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000001"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000099",
+     "parent": "site",
+     "name": "Block 154",
+     "footprint": {
+      "box": {
+       "centre": [
+        18.142,
+        25.66
+       ],
+       "width": 13.329,
+       "depth": 19.436,
+       "rotation": -0.928
+      }
+     },
+     "floors": 10,
+     "floor_height": 3.307,
+     "base_level": 1.152
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000045",
+     "move": [
+      -0.166,
+      1.5
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000001b",
+     "move": [
+      2.867,
+      -2.539
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 2,
+     "role": "side",
+     "road_width": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000006e",
+     "parent": "0193a000000070008000000000000031"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000065",
+     "name": "floors",
+     "value": 7
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.reparent",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000005f",
+     "parent": "site"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 0,
+     "role": "rear",
+     "road_width": 28.618
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000075",
+     "name": "target_area",
+     "value": 80.475
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000009a",
+     "parent": "site",
+     "name": "Block 155",
+     "footprint": {
+      "box": {
+       "centre": [
+        20.298,
+        12.174
+       ],
+       "width": 18.984,
+       "depth": 8.444,
+       "rotation": 0.989
+      }
+     },
+     "floors": 9,
+     "floor_height": 3.433,
+     "base_level": -0.304
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000009b",
+     "parent": "0193a000000070008000000000000024",
+     "label": "S156",
+     "target_area": null,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         16.255,
+         33.661,
+         0.0
+        ],
+        [
+         24.201,
+         33.661,
+         0.0
+        ],
+        [
+         24.201,
+         40.45,
+         0.0
+        ],
+        [
+         16.255,
+         40.45,
+         0.0
+        ]
+       ],
+       "floors": null,
+       "floor_height": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "undo"
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000033",
+     "name": "name",
+     "value": "Block 19"
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000074",
+     "move": [
+      1.559,
+      -2.36
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000074",
+     "name": "floors",
+     "value": 10
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000009c",
+     "parent": "0193a00000007000800000000000007d",
+     "label": "S157",
+     "target_area": 158.361,
+     "shape": {
+      "free": {
+       "outline": [
+        [
+         31.081,
+         23.676,
+         0.0
+        ],
+        [
+         34.58,
+         23.676,
+         0.0
+        ],
+        [
+         34.58,
+         29.409999999999997,
+         0.0
+        ],
+        [
+         31.081,
+         29.409999999999997,
+         0.0
+        ]
+       ],
+       "floors": 1,
+       "floor_height": 4.373
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "sketch.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000009d",
+     "parent": "0193a00000007000800000000000007e",
+     "label": "S158",
+     "target_area": 163.151,
+     "shape": {
+      "bubble": {
+       "centre": [
+        -2.573,
+        17.647
+       ],
+       "area": 98.263
+      }
+     }
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.transform",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000084",
+     "move": [
+      1.638,
+      -0.234
+     ],
+     "rotate": null,
+     "size": null
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "site.set_edge",
+    "version": 1,
+    "args": {
+     "index": 1,
+     "role": "side",
+     "road_width": 8.904
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "block.add",
+    "version": 1,
+    "args": {
+     "id": "0193a00000007000800000000000009e",
+     "parent": "0193a000000070008000000000000082",
+     "name": "Block 159",
+     "footprint": {
+      "box": {
+       "centre": [
+        10.048,
+        2.294
+       ],
+       "width": 5.267,
+       "depth": 18.155,
+       "rotation": -0.169
+      }
+     },
+     "floors": 8,
+     "floor_height": 3.015,
+     "base_level": 0.105
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "command": {
+    "name": "object.set_parameter",
+    "version": 1,
+    "args": {
+     "id": "0193a000000070008000000000000094",
+     "name": "name",
+     "value": "Block 6"
+    }
+   }
+  }
+ ]
+}

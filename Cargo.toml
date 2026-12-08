@@ -19,7 +19,10 @@ rstar = { version = "=0.14.0", default-features = false }
 libm = "=0.2.16"
 num-traits = { version = "=0.2.19", default-features = false, features = ["libm"] }
 clipper2 = "=0.6.1"
-serde_json = "=1.0.157"
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+sha2 = "=0.11.3"
+schemars = "=1.2.3"
+serde = { version = "=1.0.229", features = ["derive"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -48,4 +51,7 @@ debug-assertions = false
 opt-level = 2
 
 [profile.dev.package.spatial]
+opt-level = 2
+
+[profile.dev.package.model]
 opt-level = 2

@@ -4,7 +4,7 @@ title: "Register of third-party libraries"
 type: register
 status: living
 owner: Prakash
-updated: 2026-12-07
+updated: 2026-12-08
 summary: "Every library the product uses or plans to use: purpose, licence, where it runs, the phase it enters and the route out. Updated in the same change that adds or upgrades a library."
 read_when: "Before adding, upgrading or replacing any library."
 ---
@@ -33,6 +33,10 @@ read_when: "Before adding, upgrading or replacing any library."
 | [libm](https://github.com/rust-lang/compiler-builtins/tree/main/libm) | The one library of mathematical functions, the same in the native and browser builds (B0.2) | MIT | Core | B0.2 | in use | 0.2.16 | A port of another correctly rounded library |
 | [num-traits](https://github.com/rust-num/num-traits) | Number traits, so cavalier_contours can run on our own libm-backed number type | MIT or Apache-2.0 | Core | B0.2 | in use, in `geom2d` only | 0.2.19 | Not needed once cavalier_contours is replaced |
 | [dxf-rs](https://github.com/ixmilia/dxf-rs) | Reads and writes DXF | MIT | Core | B0.5 import, B2 export | planned | | Another DXF library, or a narrow reader of our own |
+| [serde](https://github.com/serde-rs/serde) | Reads and writes the model's data shapes: commands, entries, saved states (B0.3) | MIT or Apache-2.0 | Core | B0.3 | in use, on shape types in `model` and `core-api` only | 1.0.229 | Hand-written readers for the same shapes |
+| [sha2](https://github.com/RustCrypto/hashes) | SHA-256 of the model's canonical form: the state hash (B0.3) | MIT or Apache-2.0 | Core | B0.3 | in use, in `model`'s hash module only | 0.11.3 | Any other SHA-256 implementation |
+| [serde_json](https://github.com/serde-rs/json) | The canonical JSON text of the model and of the entry point; numbers read back exactly (`float_roundtrip`) (B0.3) | MIT or Apache-2.0 | Core | B0.3 | in use, on the shape types of `model` and `core-api` only: command arguments, the canonical form, saved states and the entry point's text; and in `core-cli` for its error text (D-031) | 1.0.157 | Our own writer and reader for the small subset used |
+| [schemars](https://github.com/GREsau/schemars) | The JSON Schema of every request, answer and command argument of the entry point, from which the TypeScript and Python types are generated (B0.3, check V10). Licence read in the crate's LICENSE file, 2026-12-08: MIT. Its own dependencies (schemars_derive MIT; dyn-clone, ref-cast, serde_derive_internals MIT or Apache-2.0) pass `cargo deny`. | MIT | Core | B0.3 | in use, behind the `schema` feature of `model` and `core-api`, switched on only by `core-cli`: never in the browser or Python builds | 1.2.3 | Write the schema by hand from the same types, checked by the same test |
 | [PyO3](https://github.com/PyO3/pyo3) | Lets Python call the Rust core | MIT or Apache-2.0 | Server | B0.1 | in use | 0.30.1 | Call the command-line build of the core |
 | [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen) | Lets the browser call the Rust core. Also, in `geom2d`'s test-only `wasm-check` feature, runs the fixture set under WebAssembly for check V12 of B0.2. | MIT or Apache-2.0 | Browser | B0.1 | in use | 0.2.130 | Hand-written WebAssembly imports and exports |
 | [Three.js](https://github.com/mrdoob/three.js) | Draws 3D and 2D views | MIT | Browser | B0.5 | planned | | None planned: it is the base of the display layer |
@@ -68,7 +72,7 @@ These build and test the product. They are not shipped to users, but their licen
 | maturin | Build the Python module of the core | MIT or Apache-2.0 | in use | 1.16.0 |
 | cargo-deny | Licence check for Rust dependencies | MIT or Apache-2.0 | in use | 0.22.3 |
 | proptest | Randomised tests in Rust. Not added in B0.2: a seeded generator of our own runs the same in both builds (D-026). | MIT or Apache-2.0 | watched | |
-| serde_json | Reads the geometry fixture file in tests and in the test kit (B0.2) | MIT or Apache-2.0 | test only | 1.0.157 |
+| serde_json | Reads the geometry fixture file in tests and in the test kit (B0.2). From B0.3 also the canonical JSON text of the model and the entry point, with exact number reading (`float_roundtrip`), so it is listed under product libraries as well. | MIT or Apache-2.0 | in use | 1.0.157 |
 | Node.js | Runs the web build | MIT | in use | 24.21.0 |
 | pnpm | Manages the web packages, and lists their licences | MIT | in use | 12.26.0 |
 | TypeScript (`typescript`) | Type checking | Apache-2.0 | in use | 6.0.3 |

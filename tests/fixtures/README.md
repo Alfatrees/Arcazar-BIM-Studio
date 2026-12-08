@@ -4,4 +4,4 @@ Shared test data. Each file is listed here with where it came from.
 
 | File | From |
 | --- | --- |
-| `core-hello.json` | Written by hand in B0.1. The value `core-hello` must return, read by the Rust, browser and Python tests so that all three compare with one number. |
+| `core-api.json` | Written by hand in B0.3. The canonical text of an empty model and its SHA-256, computed with Python's hashlib. Read by the Rust, browser and Python tests so that all three compare with one hash. |

@@ -5,7 +5,7 @@ requires-python = "==3.14.*"
 [manifest]
 members = [
     "arcazar-workspace",
-    "core-hello",
+    "core-py",
     "hello",
 ]
 
@@ -113,20 +113,20 @@ wheels = [
 ]
 
 [[package]]
-name = "core-hello"
+name = "core-py"
 version = "0.0.0"
-source = { editable = "crates/core-hello" }
+source = { editable = "crates/core-py" }
 
 [[package]]
 name = "hello"
 version = "0.0.0"
 source = { editable = "services/hello" }
 dependencies = [
-    { name = "core-hello" },
+    { name = "core-py" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "core-hello", editable = "crates/core-hello" }]
+requires-dist = [{ name = "core-py", editable = "crates/core-py" }]
 
 [[package]]
 name = "iniconfig"

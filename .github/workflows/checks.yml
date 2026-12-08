@@ -42,6 +42,7 @@ jobs:
           node: true
           python-workspace: true
       - run: just lint
+      - run: just types-check
 
   build:
     name: Build, size and notices
