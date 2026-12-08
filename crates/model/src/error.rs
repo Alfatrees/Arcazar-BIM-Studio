@@ -4,6 +4,7 @@ use std::fmt;
 
 /// The error codes of the entry point (specification section 5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub enum ErrorCode {
     /// No command of that name.
     UnknownCommand,

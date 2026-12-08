@@ -1,0 +1,1602 @@
+{
+  "$defs": {
+    "ApplyAnswer": {
+      "description": "The answer to `apply`, `undo` and `redo`.",
+      "properties": {
+        "changed": {
+          "description": "What changed: `project`, `site`, then object identities.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "entry": {
+          "$ref": "#/$defs/Entry",
+          "description": "The new history entry, for the caller to store."
+        },
+        "recomputed": {
+          "description": "Derived values recomputed.",
+          "items": {
+            "$ref": "#/$defs/Recomputed"
+          },
+          "type": "array"
+        },
+        "save_state_due": {
+          "description": "True when a saved state is due: call `save_state` and store it.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "entry",
+        "changed",
+        "recomputed",
+        "save_state_due"
+      ],
+      "type": "object"
+    },
+    "ApplyRequest": {
+      "additionalProperties": false,
+      "description": "`apply`: one command.",
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/Author",
+          "description": "Who makes the change."
+        },
+        "command": {
+          "$ref": "#/$defs/RawCommand",
+          "description": "The command."
+        },
+        "time": {
+          "description": "Milliseconds since 1970 in UTC.",
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "command",
+        "author",
+        "time"
+      ],
+      "type": "object"
+    },
+    "Author": {
+      "additionalProperties": false,
+      "description": "Who made a change: a person, or an agent run started by a person.",
+      "properties": {
+        "agent_run": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The agent run, when an agent made the change."
+        },
+        "person": {
+          "$ref": "#/$defs/Id",
+          "description": "The person, or the person who started the agent run."
+        }
+      },
+      "required": [
+        "person"
+      ],
+      "type": "object"
+    },
+    "BlockAdd": {
+      "additionalProperties": false,
+      "description": "`block.add`.",
+      "properties": {
+        "base_level": {
+          "description": "Base level, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "floor_height": {
+          "description": "Floor-to-floor height, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "floors": {
+          "description": "Floors, at least 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "footprint": {
+          "$ref": "#/$defs/FootprintArg",
+          "description": "Footprint."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "New identity."
+        },
+        "name": {
+          "description": "Name.",
+          "type": "string"
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent",
+          "description": "Parent: the site or a zone."
+        }
+      },
+      "required": [
+        "id",
+        "parent",
+        "name",
+        "footprint",
+        "floors",
+        "floor_height",
+        "base_level"
+      ],
+      "type": "object"
+    },
+    "BoxArg": {
+      "additionalProperties": false,
+      "description": "A box as given.",
+      "properties": {
+        "centre": {
+          "description": "Centre `[x, y]`, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "depth": {
+          "description": "Depth, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "rotation": {
+          "description": "Rotation, radians.",
+          "format": "double",
+          "type": "number"
+        },
+        "width": {
+          "description": "Width, metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "centre",
+        "width",
+        "depth",
+        "rotation"
+      ],
+      "type": "object"
+    },
+    "BranchAnswer": {
+      "description": "The answer to `branch`.",
+      "properties": {
+        "option": {
+          "$ref": "#/$defs/OptionRecord",
+          "description": "The new option."
+        },
+        "saved_state": {
+          "description": "Its first saved state, to open it with."
+        }
+      },
+      "required": [
+        "option",
+        "saved_state"
+      ],
+      "type": "object"
+    },
+    "BranchRequest": {
+      "additionalProperties": false,
+      "description": "`branch`: a new option from the present state.",
+      "properties": {
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "option": {
+          "$ref": "#/$defs/Id",
+          "description": "The new option's identity."
+        }
+      },
+      "required": [
+        "option",
+        "name"
+      ],
+      "type": "object"
+    },
+    "BubbleArg": {
+      "additionalProperties": false,
+      "description": "A bubble as given.",
+      "properties": {
+        "area": {
+          "description": "Area, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "centre": {
+          "description": "Centre `[x, y]`, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "centre",
+        "area"
+      ],
+      "type": "object"
+    },
+    "ChildInfo": {
+      "description": "One child in the answer to `children`.",
+      "properties": {
+        "id": {
+          "description": "The identity.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Its kind.",
+          "type": "string"
+        },
+        "shape": {
+          "description": "`box`, `bubble` or `free` for blocks and sketches.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "Delete": {
+      "additionalProperties": false,
+      "description": "`object.delete`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The object; its children go with it."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "EdgeData": {
+      "additionalProperties": false,
+      "description": "One plot edge's data: the edge from vertex `i` to vertex `i + 1`.",
+      "properties": {
+        "road_width": {
+          "description": "Width of the road it faces, in metres.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/Role",
+          "description": "Its role."
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "type": "object"
+    },
+    "Entry": {
+      "additionalProperties": false,
+      "description": "One history entry (specification section 5).",
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/Author",
+          "description": "Who made the change."
+        },
+        "command": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RawCommand"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The command with its format version: for kind `command` as given, for kind\n`upgrade` as upgraded. Empty for undo and redo."
+        },
+        "kind": {
+          "$ref": "#/$defs/EntryKind",
+          "description": "Command, undo, redo or upgrade."
+        },
+        "option": {
+          "$ref": "#/$defs/Id",
+          "description": "The option."
+        },
+        "project": {
+          "$ref": "#/$defs/Id",
+          "description": "The project. Set by the server, never by the caller's payload."
+        },
+        "sequence": {
+          "description": "Position in the option's history, from 1, with no gaps.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "time": {
+          "description": "Milliseconds since 1970 in UTC, supplied by the caller.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "upgrade_of": {
+          "default": null,
+          "description": "For kind `upgrade`: the sequence of the entry that was upgraded.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "project",
+        "option",
+        "sequence",
+        "author",
+        "kind",
+        "time"
+      ],
+      "type": "object"
+    },
+    "EntryKind": {
+      "description": "The kind of a history entry.",
+      "oneOf": [
+        {
+          "const": "command",
+          "description": "A command.",
+          "type": "string"
+        },
+        {
+          "const": "undo",
+          "description": "An undo of the last command still in effect.",
+          "type": "string"
+        },
+        {
+          "const": "redo",
+          "description": "A redo of the last undone command.",
+          "type": "string"
+        },
+        {
+          "const": "upgrade",
+          "description": "An audit record: an older entry was read through its upgrade step. It never changes\nthe model.",
+          "type": "string"
+        }
+      ]
+    },
+    "ErrorCode": {
+      "description": "The error codes of the entry point (specification section 5).",
+      "oneOf": [
+        {
+          "const": "UnknownCommand",
+          "description": "No command of that name.",
+          "type": "string"
+        },
+        {
+          "const": "UnknownIdentity",
+          "description": "No object with that identity.",
+          "type": "string"
+        },
+        {
+          "const": "DuplicateIdentity",
+          "description": "The identity is in use, or was used before.",
+          "type": "string"
+        },
+        {
+          "const": "InvalidArgument",
+          "description": "An argument is missing, of the wrong type or out of range.",
+          "type": "string"
+        },
+        {
+          "const": "InvalidGeometry",
+          "description": "An outline is not valid, or the geometry cannot be computed.",
+          "type": "string"
+        },
+        {
+          "const": "WrongParent",
+          "description": "The parent cannot hold an object of that kind.",
+          "type": "string"
+        },
+        {
+          "const": "NothingToUndo",
+          "description": "Nothing to undo.",
+          "type": "string"
+        },
+        {
+          "const": "NothingToRedo",
+          "description": "Nothing to redo.",
+          "type": "string"
+        },
+        {
+          "const": "UnsupportedFormatVersion",
+          "description": "The format version of the command is not known.",
+          "type": "string"
+        }
+      ]
+    },
+    "FootprintArg": {
+      "description": "A footprint as given in `block.add`.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A box.",
+          "properties": {
+            "box": {
+              "$ref": "#/$defs/BoxArg"
+            }
+          },
+          "required": [
+            "box"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A free outline.",
+          "properties": {
+            "free": {
+              "$ref": "#/$defs/FreeOutline"
+            }
+          },
+          "required": [
+            "free"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "FreeOutline": {
+      "additionalProperties": false,
+      "description": "A box footprint of `block.add`.",
+      "properties": {
+        "outline": {
+          "description": "The outline.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline"
+      ],
+      "type": "object"
+    },
+    "Grouping": {
+      "description": "How digits are grouped when a number is shown.",
+      "oneOf": [
+        {
+          "const": "international",
+          "description": "1,234,567.",
+          "type": "string"
+        },
+        {
+          "const": "indian",
+          "description": "12,34,567.",
+          "type": "string"
+        }
+      ]
+    },
+    "HistoryArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of the `history` question.",
+      "properties": {
+        "from": {
+          "default": null,
+          "description": "First sequence, default 1.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "limit": {
+          "default": null,
+          "description": "Most entries, default 100, at most 1000.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Id": {
+      "description": "A permanent identity: 32 lower-case hex digits.",
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "IdArgs": {
+      "additionalProperties": false,
+      "description": "Arguments naming one object, or `site`.",
+      "properties": {
+        "id": {
+          "description": "Object identity, or `site`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "LevelAdd": {
+      "additionalProperties": false,
+      "description": "`level.add`.",
+      "properties": {
+        "elevation": {
+          "description": "Elevation, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "New identity."
+        },
+        "name": {
+          "description": "Name.",
+          "type": "string"
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent",
+          "description": "Parent: a block."
+        }
+      },
+      "required": [
+        "id",
+        "parent",
+        "name",
+        "elevation"
+      ],
+      "type": "object"
+    },
+    "NumberFormat": {
+      "additionalProperties": false,
+      "description": "How numbers are shown.",
+      "properties": {
+        "decimals": {
+          "description": "Decimals shown, 0 to 6.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "grouping": {
+          "$ref": "#/$defs/Grouping",
+          "description": "Grouping of digits."
+        }
+      },
+      "required": [
+        "decimals",
+        "grouping"
+      ],
+      "type": "object"
+    },
+    "ObjectAnswer": {
+      "description": "The answer to `object`.",
+      "properties": {
+        "id": {
+          "description": "The identity.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "`zone`, `block`, `level`, `space` or `sketch`.",
+          "type": "string"
+        },
+        "parameters": {
+          "description": "The object's parameters as stored."
+        },
+        "parent": {
+          "description": "Parent identity, or `site`.",
+          "type": "string"
+        },
+        "values": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "Its derived values, by name.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "parent",
+        "parameters",
+        "values"
+      ],
+      "type": "object"
+    },
+    "OpenAnswer": {
+      "description": "The answer to `open`.",
+      "properties": {
+        "sequence": {
+          "description": "The sequence of the last entry.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "state_hash": {
+          "description": "The state hash.",
+          "type": "string"
+        },
+        "upgrades": {
+          "description": "`upgrade` entries the caller appends to the stored history.",
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "upgrades",
+        "sequence",
+        "state_hash"
+      ],
+      "type": "object"
+    },
+    "OpenRequest": {
+      "additionalProperties": false,
+      "description": "`open`: a project option from an optional saved state and the entries after it.",
+      "properties": {
+        "entries": {
+          "default": [],
+          "description": "The entries after the saved state, in order.",
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "type": "array"
+        },
+        "option": {
+          "$ref": "#/$defs/Id",
+          "description": "The option, set by the server."
+        },
+        "project": {
+          "$ref": "#/$defs/Id",
+          "description": "The project, set by the server."
+        },
+        "saved_state": {
+          "default": null,
+          "description": "A saved state from `save_state` or `branch`, opaque to the caller."
+        }
+      },
+      "required": [
+        "project",
+        "option"
+      ],
+      "type": "object"
+    },
+    "OptionRecord": {
+      "description": "An option: a branch of the project's history (R5).",
+      "properties": {
+        "branched_at": {
+          "description": "The parent's sequence it branched at.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The option's identity."
+        },
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The option it branched from."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "branched_at"
+      ],
+      "type": "object"
+    },
+    "OptionsAnswer": {
+      "description": "The answer to `options`.",
+      "properties": {
+        "branches": {
+          "description": "Options branched from it through this handle.",
+          "items": {
+            "$ref": "#/$defs/OptionRecord"
+          },
+          "type": "array"
+        },
+        "option": {
+          "$ref": "#/$defs/Id",
+          "description": "This option."
+        }
+      },
+      "required": [
+        "option",
+        "branches"
+      ],
+      "type": "object"
+    },
+    "Parent": {
+      "description": "`site`, or the identity of the parent object.",
+      "pattern": "^(site|[0-9a-f]{32})$",
+      "type": "string"
+    },
+    "Promote": {
+      "additionalProperties": false,
+      "description": "`sketch.promote`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The sketch object."
+        },
+        "kind": {
+          "description": "The kind it becomes: `block` in B0 (D-030).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "QueryRequest": {
+      "additionalProperties": false,
+      "description": "`query`: a named question with its arguments.",
+      "properties": {
+        "args": {
+          "default": null,
+          "description": "Arguments: `{id}` for `object` and `children` (`site` for the site's children);\n`{from, limit}` for `history`; none for the others."
+        },
+        "name": {
+          "description": "`object`, `children`, `site_totals`, `history` or `options`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "RawCommand": {
+      "additionalProperties": false,
+      "description": "A command as it crosses the boundary and is stored: name, format version, arguments.",
+      "properties": {
+        "args": {
+          "description": "The arguments, an object."
+        },
+        "name": {
+          "description": "The command name, such as `block.add`.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The format version of the arguments, from 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "args"
+      ],
+      "type": "object"
+    },
+    "Recomputed": {
+      "description": "One recomputed derived value.",
+      "properties": {
+        "target": {
+          "description": "Object identity, or `site`.",
+          "type": "string"
+        },
+        "value": {
+          "description": "Value name, such as `built_up_area`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "value"
+      ],
+      "type": "object"
+    },
+    "Reparent": {
+      "additionalProperties": false,
+      "description": "`object.reparent`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The object."
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent",
+          "description": "The new parent."
+        }
+      },
+      "required": [
+        "id",
+        "parent"
+      ],
+      "type": "object"
+    },
+    "Role": {
+      "description": "The role of a plot edge.",
+      "oneOf": [
+        {
+          "const": "front",
+          "description": "Faces the road.",
+          "type": "string"
+        },
+        {
+          "const": "rear",
+          "description": "Opposite the front.",
+          "type": "string"
+        },
+        {
+          "const": "side",
+          "description": "Any other edge.",
+          "type": "string"
+        }
+      ]
+    },
+    "ScriptAnswer": {
+      "description": "The answer to `run_script`.",
+      "properties": {
+        "state_hash": {
+          "description": "The state hash at the end.",
+          "type": "string"
+        },
+        "steps": {
+          "description": "Steps run.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "steps",
+        "state_hash"
+      ],
+      "type": "object"
+    },
+    "ScriptRequest": {
+      "description": "A command script, the form of `tests/model/script-500.json`.",
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/Author",
+          "description": "Who makes every change."
+        },
+        "steps": {
+          "description": "The steps.",
+          "items": {
+            "$ref": "#/$defs/ScriptStep"
+          },
+          "type": "array"
+        },
+        "time_start": {
+          "description": "Time of the first step, milliseconds since 1970.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "time_step": {
+          "description": "Milliseconds between steps.",
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "author",
+        "time_start",
+        "time_step",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "ScriptStep": {
+      "description": "One step of a command script.",
+      "oneOf": [
+        {
+          "description": "Apply a command.",
+          "properties": {
+            "command": {
+              "$ref": "#/$defs/RawCommand",
+              "description": "The command."
+            },
+            "op": {
+              "const": "apply",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "command"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Undo.",
+          "properties": {
+            "op": {
+              "const": "undo",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Redo.",
+          "properties": {
+            "op": {
+              "const": "redo",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SetEdge": {
+      "additionalProperties": false,
+      "description": "`site.set_edge`.",
+      "properties": {
+        "index": {
+          "description": "Edge index, from 0: the edge from vertex `index` to the next.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "road_width": {
+          "description": "Road width, metres.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/Role",
+          "description": "Its role."
+        }
+      },
+      "required": [
+        "index",
+        "role"
+      ],
+      "type": "object"
+    },
+    "SetInfo": {
+      "additionalProperties": false,
+      "description": "`project.set_info`.",
+      "properties": {
+        "name": {
+          "description": "Project name.",
+          "type": "string"
+        },
+        "number_format": {
+          "$ref": "#/$defs/NumberFormat",
+          "description": "Number format."
+        },
+        "units": {
+          "$ref": "#/$defs/Units",
+          "description": "Display units."
+        }
+      },
+      "required": [
+        "name",
+        "units",
+        "number_format"
+      ],
+      "type": "object"
+    },
+    "SetLocation": {
+      "additionalProperties": false,
+      "description": "`site.set_location`.",
+      "properties": {
+        "latitude": {
+          "description": "Degrees north.",
+          "format": "double",
+          "type": "number"
+        },
+        "longitude": {
+          "description": "Degrees east.",
+          "format": "double",
+          "type": "number"
+        },
+        "north_angle": {
+          "description": "Radians.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "north_angle"
+      ],
+      "type": "object"
+    },
+    "SetOutline": {
+      "additionalProperties": false,
+      "description": "`object.set_outline`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The object."
+        },
+        "outline": {
+          "description": "The new outline.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "outline"
+      ],
+      "type": "object"
+    },
+    "SetParameter": {
+      "additionalProperties": false,
+      "description": "`object.set_parameter`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The object."
+        },
+        "name": {
+          "description": "Parameter name.",
+          "type": "string"
+        },
+        "value": {
+          "description": "New value."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "value"
+      ],
+      "type": "object"
+    },
+    "SetPlot": {
+      "additionalProperties": false,
+      "description": "`site.set_plot`.",
+      "properties": {
+        "edges": {
+          "description": "Role and road width of each edge, one per vertex.",
+          "items": {
+            "$ref": "#/$defs/EdgeData"
+          },
+          "type": "array"
+        },
+        "outline": {
+          "description": "The plot outline.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline",
+        "edges"
+      ],
+      "type": "object"
+    },
+    "Size": {
+      "additionalProperties": false,
+      "description": "New width and depth of a box.",
+      "properties": {
+        "depth": {
+          "description": "Depth, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "width": {
+          "description": "Width, metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "width",
+        "depth"
+      ],
+      "type": "object"
+    },
+    "SketchAdd": {
+      "additionalProperties": false,
+      "description": "`sketch.add`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "New identity."
+        },
+        "label": {
+          "description": "Label.",
+          "type": "string"
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent",
+          "description": "Parent: the site, a block or a level."
+        },
+        "shape": {
+          "$ref": "#/$defs/SketchShapeArg",
+          "description": "Shape."
+        },
+        "target_area": {
+          "description": "Target area, m².",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "parent",
+        "label",
+        "shape"
+      ],
+      "type": "object"
+    },
+    "SketchBoxArg": {
+      "additionalProperties": false,
+      "description": "A sketch box as given.",
+      "properties": {
+        "centre": {
+          "description": "Centre `[x, y]`, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "depth": {
+          "description": "Depth, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "floor_height": {
+          "description": "Floor-to-floor height, metres, when set.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "floors": {
+          "description": "Floors, when set.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "rotation": {
+          "description": "Rotation, radians.",
+          "format": "double",
+          "type": "number"
+        },
+        "width": {
+          "description": "Width, metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "centre",
+        "width",
+        "depth",
+        "rotation"
+      ],
+      "type": "object"
+    },
+    "SketchFreeArg": {
+      "additionalProperties": false,
+      "description": "A free sketch shape as given.",
+      "properties": {
+        "floor_height": {
+          "description": "Floor-to-floor height, metres, when set.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "floors": {
+          "description": "Floors, when set.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "outline": {
+          "description": "The outline.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline"
+      ],
+      "type": "object"
+    },
+    "SketchShapeArg": {
+      "description": "A sketch shape as given in `sketch.add`.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A box.",
+          "properties": {
+            "box": {
+              "$ref": "#/$defs/SketchBoxArg"
+            }
+          },
+          "required": [
+            "box"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A bubble.",
+          "properties": {
+            "bubble": {
+              "$ref": "#/$defs/BubbleArg"
+            }
+          },
+          "required": [
+            "bubble"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A free shape.",
+          "properties": {
+            "free": {
+              "$ref": "#/$defs/SketchFreeArg"
+            }
+          },
+          "required": [
+            "free"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SpaceAdd": {
+      "additionalProperties": false,
+      "description": "`space.add`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "New identity."
+        },
+        "name": {
+          "description": "Name.",
+          "type": "string"
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent",
+          "description": "Parent: a level."
+        },
+        "target_area": {
+          "description": "Target area, m².",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "parent",
+        "name"
+      ],
+      "type": "object"
+    },
+    "StepRequest": {
+      "additionalProperties": false,
+      "description": "`undo` and `redo`.",
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/Author",
+          "description": "Who makes the change."
+        },
+        "time": {
+          "description": "Milliseconds since 1970 in UTC.",
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "author",
+        "time"
+      ],
+      "type": "object"
+    },
+    "Transform": {
+      "additionalProperties": false,
+      "description": "`object.transform`: any of move, rotate and new size, applied in that order.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The object."
+        },
+        "move": {
+          "description": "Move by `[dx, dy]`, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "rotate": {
+          "description": "Turn by this angle, radians, about the box centre or the outline's centre of area.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "size": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "New width and depth, boxes only."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "Units": {
+      "description": "Display units of the project.",
+      "oneOf": [
+        {
+          "const": "m",
+          "description": "Metres.",
+          "type": "string"
+        },
+        {
+          "const": "mm",
+          "description": "Millimetres.",
+          "type": "string"
+        },
+        {
+          "const": "ft",
+          "description": "Feet.",
+          "type": "string"
+        }
+      ]
+    },
+    "ZoneAdd": {
+      "additionalProperties": false,
+      "description": "`zone.add`.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "New identity."
+        },
+        "name": {
+          "description": "Name.",
+          "type": "string"
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent",
+          "description": "Parent: the site."
+        },
+        "use": {
+          "description": "Use.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "parent",
+        "name",
+        "use"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "commands": {
+    "block.add": {
+      "$ref": "#/$defs/BlockAdd"
+    },
+    "level.add": {
+      "$ref": "#/$defs/LevelAdd"
+    },
+    "object.delete": {
+      "$ref": "#/$defs/Delete"
+    },
+    "object.reparent": {
+      "$ref": "#/$defs/Reparent"
+    },
+    "object.set_outline": {
+      "$ref": "#/$defs/SetOutline"
+    },
+    "object.set_parameter": {
+      "$ref": "#/$defs/SetParameter"
+    },
+    "object.transform": {
+      "$ref": "#/$defs/Transform"
+    },
+    "project.set_info": {
+      "$ref": "#/$defs/SetInfo"
+    },
+    "site.set_edge": {
+      "$ref": "#/$defs/SetEdge"
+    },
+    "site.set_location": {
+      "$ref": "#/$defs/SetLocation"
+    },
+    "site.set_plot": {
+      "$ref": "#/$defs/SetPlot"
+    },
+    "sketch.add": {
+      "$ref": "#/$defs/SketchAdd"
+    },
+    "sketch.promote": {
+      "$ref": "#/$defs/Promote"
+    },
+    "space.add": {
+      "$ref": "#/$defs/SpaceAdd"
+    },
+    "zone.add": {
+      "$ref": "#/$defs/ZoneAdd"
+    }
+  },
+  "description": "Every request and answer of the core's entry point. Every call answers {\"ok\": <answer>} or {\"error\": ErrorAnswer}. Generated by `core-cli schema`; do not edit.",
+  "error": {
+    "additionalProperties": false,
+    "properties": {
+      "code": {
+        "$ref": "#/$defs/ErrorCode"
+      },
+      "message": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "code",
+      "message"
+    ],
+    "type": "object"
+  },
+  "shapes": {
+    "ApplyAnswer": {
+      "$ref": "#/$defs/ApplyAnswer"
+    },
+    "ApplyRequest": {
+      "$ref": "#/$defs/ApplyRequest"
+    },
+    "BranchAnswer": {
+      "$ref": "#/$defs/BranchAnswer"
+    },
+    "BranchRequest": {
+      "$ref": "#/$defs/BranchRequest"
+    },
+    "ChildInfo": {
+      "$ref": "#/$defs/ChildInfo"
+    },
+    "ErrorCode": {
+      "$ref": "#/$defs/ErrorCode"
+    },
+    "HistoryArgs": {
+      "$ref": "#/$defs/HistoryArgs"
+    },
+    "IdArgs": {
+      "$ref": "#/$defs/IdArgs"
+    },
+    "ObjectAnswer": {
+      "$ref": "#/$defs/ObjectAnswer"
+    },
+    "OpenAnswer": {
+      "$ref": "#/$defs/OpenAnswer"
+    },
+    "OpenRequest": {
+      "$ref": "#/$defs/OpenRequest"
+    },
+    "OptionsAnswer": {
+      "$ref": "#/$defs/OptionsAnswer"
+    },
+    "QueryRequest": {
+      "$ref": "#/$defs/QueryRequest"
+    },
+    "ScriptAnswer": {
+      "$ref": "#/$defs/ScriptAnswer"
+    },
+    "ScriptRequest": {
+      "$ref": "#/$defs/ScriptRequest"
+    },
+    "StepRequest": {
+      "$ref": "#/$defs/StepRequest"
+    }
+  },
+  "title": "core-api"
+}

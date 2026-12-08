@@ -27,5 +27,7 @@ pub use error::{ErrorCode, ModelError};
 pub use geom::COORDINATE_LIMIT;
 pub use id::{Author, Id};
 pub use object::Model;
+#[cfg(feature = "schema")]
+pub use registry::argument_schemas;
 pub use registry::{COMMANDS, Registry};
 pub use session::{Applied, ObjectInfo, OptionRecord, SAVE_EVERY, SavedState, Session};

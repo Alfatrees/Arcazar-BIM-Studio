@@ -16,6 +16,7 @@ use crate::object::{
 
 /// `project.set_info`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SetInfo {
     /// Project name.
@@ -28,6 +29,7 @@ pub struct SetInfo {
 
 /// `site.set_location`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SetLocation {
     /// Degrees north.
@@ -40,6 +42,7 @@ pub struct SetLocation {
 
 /// `site.set_plot`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SetPlot {
     /// The plot outline.
@@ -50,6 +53,7 @@ pub struct SetPlot {
 
 /// `site.set_edge`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SetEdge {
     /// Edge index, from 0: the edge from vertex `index` to the next.
@@ -62,6 +66,7 @@ pub struct SetEdge {
 
 /// `zone.add`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct ZoneAdd {
     /// New identity.
@@ -77,6 +82,7 @@ pub struct ZoneAdd {
 
 /// A box footprint of `block.add`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct FreeOutline {
     /// The outline.
@@ -85,6 +91,7 @@ pub struct FreeOutline {
 
 /// A footprint as given in `block.add`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase", deny_unknown_fields)]
 pub enum FootprintArg {
     /// A box.
@@ -95,6 +102,7 @@ pub enum FootprintArg {
 
 /// A box as given.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct BoxArg {
     /// Centre `[x, y]`, metres.
@@ -120,6 +128,7 @@ impl From<BoxArg> for BoxShape {
 
 /// `block.add`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct BlockAdd {
     /// New identity.
@@ -140,6 +149,7 @@ pub struct BlockAdd {
 
 /// `level.add`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct LevelAdd {
     /// New identity.
@@ -154,6 +164,7 @@ pub struct LevelAdd {
 
 /// `space.add`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SpaceAdd {
     /// New identity.
@@ -168,6 +179,7 @@ pub struct SpaceAdd {
 
 /// A sketch box as given.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SketchBoxArg {
     /// Centre `[x, y]`, metres.
@@ -186,6 +198,7 @@ pub struct SketchBoxArg {
 
 /// A bubble as given.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct BubbleArg {
     /// Centre `[x, y]`, metres.
@@ -196,6 +209,7 @@ pub struct BubbleArg {
 
 /// A free sketch shape as given.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SketchFreeArg {
     /// The outline.
@@ -208,6 +222,7 @@ pub struct SketchFreeArg {
 
 /// A sketch shape as given in `sketch.add`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase", deny_unknown_fields)]
 pub enum SketchShapeArg {
     /// A box.
@@ -220,6 +235,7 @@ pub enum SketchShapeArg {
 
 /// `sketch.add`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SketchAdd {
     /// New identity.
@@ -236,6 +252,7 @@ pub struct SketchAdd {
 
 /// `object.set_parameter`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SetParameter {
     /// The object.
@@ -248,6 +265,7 @@ pub struct SetParameter {
 
 /// New width and depth of a box.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Size {
     /// Width, metres.
@@ -258,6 +276,7 @@ pub struct Size {
 
 /// `object.transform`: any of move, rotate and new size, applied in that order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Transform {
     /// The object.
@@ -273,6 +292,7 @@ pub struct Transform {
 
 /// `object.set_outline`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct SetOutline {
     /// The object.
@@ -283,6 +303,7 @@ pub struct SetOutline {
 
 /// `object.reparent`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Reparent {
     /// The object.
@@ -293,6 +314,7 @@ pub struct Reparent {
 
 /// `object.delete`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Delete {
     /// The object; its children go with it.
@@ -301,6 +323,7 @@ pub struct Delete {
 
 /// `sketch.promote`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Promote {
     /// The sketch object.
@@ -311,6 +334,7 @@ pub struct Promote {
 
 /// `test.label` at its current version 2: sets a sketch object's label. Test kit only.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct TestLabel {
     /// The sketch object.

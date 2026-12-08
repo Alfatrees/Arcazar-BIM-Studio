@@ -149,3 +149,45 @@ fn upgrade(name: &str, from: u32, mut a: Value) -> Result<Value, ModelError> {
         )),
     }
 }
+
+/// The argument shape of every product command, by name, for the JSON Schema (check V10).
+/// Kept beside [`Registry::read`]; the test `every_command_has_an_argument_schema` checks
+/// the two name lists agree.
+#[cfg(feature = "schema")]
+#[must_use]
+pub fn argument_schemas(
+    g: &mut schemars::SchemaGenerator,
+) -> std::collections::BTreeMap<&'static str, schemars::Schema> {
+    use crate::command as c;
+    [
+        ("project.set_info", g.subschema_for::<c::SetInfo>()),
+        ("site.set_location", g.subschema_for::<c::SetLocation>()),
+        ("site.set_plot", g.subschema_for::<c::SetPlot>()),
+        ("site.set_edge", g.subschema_for::<c::SetEdge>()),
+        ("zone.add", g.subschema_for::<c::ZoneAdd>()),
+        ("block.add", g.subschema_for::<c::BlockAdd>()),
+        ("level.add", g.subschema_for::<c::LevelAdd>()),
+        ("space.add", g.subschema_for::<c::SpaceAdd>()),
+        ("sketch.add", g.subschema_for::<c::SketchAdd>()),
+        ("object.set_parameter", g.subschema_for::<c::SetParameter>()),
+        ("object.transform", g.subschema_for::<c::Transform>()),
+        ("object.set_outline", g.subschema_for::<c::SetOutline>()),
+        ("object.reparent", g.subschema_for::<c::Reparent>()),
+        ("object.delete", g.subschema_for::<c::Delete>()),
+        ("sketch.promote", g.subschema_for::<c::Promote>()),
+    ]
+    .into_iter()
+    .collect()
+}
+
+#[cfg(all(test, feature = "schema"))]
+mod schema_tests {
+    #[test]
+    fn every_command_has_an_argument_schema() {
+        let mut g = schemars::SchemaGenerator::default();
+        let names: Vec<&str> = super::argument_schemas(&mut g).into_keys().collect();
+        let mut expected = super::COMMANDS.to_vec();
+        expected.sort_unstable();
+        assert_eq!(names, expected);
+    }
+}

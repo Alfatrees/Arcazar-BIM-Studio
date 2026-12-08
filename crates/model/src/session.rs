@@ -26,6 +26,7 @@ const SAVED_FORMAT: u32 = 1;
 
 /// One undoable step: the sequence of the command entry and its change set.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 struct Step {
     sequence: u64,
     change: Change,
@@ -34,6 +35,7 @@ struct Step {
 /// A saved state: the model, every identity used, and the undo and redo stacks, as they
 /// were after the entry `sequence`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct SavedState {
     format: u32,
     project: Id,
@@ -60,6 +62,7 @@ impl SavedState {
 
 /// An option: a branch of the project's history (R5).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct OptionRecord {
     /// The option's identity.
     pub id: Id,

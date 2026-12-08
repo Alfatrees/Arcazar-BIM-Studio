@@ -11,6 +11,11 @@ publish.workspace = true
 model = { path = "../model" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+schemars = { workspace = true, optional = true }
+
+[features]
+# JSON Schema of every request and answer (check V10). Used only by `core-cli schema`.
+schema = ["dep:schemars", "model/schema"]
 
 [lints]
 workspace = true

@@ -3,6 +3,7 @@
 //! - `core-cli run-script <file>`: runs a command script on an empty model and prints the
 //!   answer, `{"ok": {"state_hash": …, "steps": …}}` (check V7).
 //! - `core-cli empty-hash`: prints the state hash of an empty model.
+//! - `core-cli schema`: prints the JSON Schema of the entry point (check V10).
 //!
 //! Exits with 1 and the error JSON text on failure.
 
@@ -22,6 +23,10 @@ fn main() -> ExitCode {
                 "{{\"error\":{{\"code\":\"InvalidArgument\",\"message\":\"cannot read {path}: {e}\"}}}}"
             ),
         },
+        ["schema"] => {
+            print!("{}", core_api::schema::schema());
+            return ExitCode::SUCCESS;
+        }
         ["empty-hash"] => {
             let request = r#"{"project":"0193d000000070008000000000000001","option":"0193d000000070008000000000000002"}"#;
             match core_api::Project::open(request) {
@@ -30,7 +35,7 @@ fn main() -> ExitCode {
             }
         }
         _ => {
-            eprintln!("usage: core-cli run-script <file> | core-cli empty-hash");
+            eprintln!("usage: core-cli run-script <file> | core-cli empty-hash | core-cli schema");
             return ExitCode::from(2);
         }
     };

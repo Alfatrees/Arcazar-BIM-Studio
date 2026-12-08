@@ -95,6 +95,17 @@ same-hash:
     wasm-bindgen --target nodejs --out-dir target/same-hash/pkg {{ wasm_file }}
     uv run python tests/model/same_hash.py target/release/core-cli{{ if os() == "windows" { ".exe" } else { "" } }} tests/model/script-500.json target/same-hash/pkg
 
+# Regenerate the core's JSON Schema and the TypeScript and Python types from it (B0.3, D8)
+types:
+    cargo run --locked -q -p core-cli -- schema > crates/core-api/schema/core-api.schema.json
+    uv run python tools/typegen/typegen.py write
+
+# B0.3 check V10: the schema and the generated types are up to date. Fails on any difference.
+types-check:
+    cargo build --locked -q -p core-cli
+    cargo run --locked -q -p core-cli -- schema > target/core-api.schema.json
+    uv run python tools/typegen/typegen.py check target/core-api.schema.json
+
 # Licence check for all three ecosystems
 licences:
     cargo deny --locked check bans licenses sources
@@ -134,7 +145,7 @@ status-report:
     uv run python tools/status-report/status_report.py
 
 # Everything the pipeline runs, in the same order
-check: fmt-check lint build test-all skipped licences forbidden secrets register size pack-check
+check: fmt-check lint build test-all types-check skipped licences forbidden secrets register size pack-check
 
 # Merge a pull request. Refuses one whose checks are not all green (D-017).
 merge number:

@@ -6,6 +6,8 @@
 //! Nothing here reads a clock, a file or the network: callers supply the time and the
 //! saved state, and store what is returned.
 
+#[cfg(feature = "schema")]
+pub mod schema;
 pub mod shapes;
 
 use model::{ErrorCode, ModelError, OptionRecord, SavedState, Session};

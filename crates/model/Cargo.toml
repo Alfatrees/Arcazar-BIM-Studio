@@ -12,6 +12,7 @@ geom2d = { path = "../geom2d" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
+schemars = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The crate itself with its test kit, so the tests can register the test command.
@@ -24,6 +25,8 @@ serde_json = { workspace = true }
 testkit = []
 # The long fuzz run of check V8: 100,000 malformed inputs.
 slow = []
+# JSON Schema of every shape (check V10). Used only by `core-cli schema`.
+schema = ["dep:schemars"]
 
 [lints]
 workspace = true

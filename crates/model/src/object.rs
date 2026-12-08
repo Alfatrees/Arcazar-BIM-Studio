@@ -14,6 +14,7 @@ pub type VertexArr = [f64; 3];
 
 /// Display units of the project.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub enum Units {
     /// Metres.
     #[serde(rename = "m")]
@@ -28,6 +29,7 @@ pub enum Units {
 
 /// How digits are grouped when a number is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Grouping {
     /// 1,234,567.
@@ -38,6 +40,7 @@ pub enum Grouping {
 
 /// How numbers are shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct NumberFormat {
     /// Decimals shown, 0 to 6.
@@ -48,6 +51,7 @@ pub struct NumberFormat {
 
 /// The project's own parameters.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ProjectInfo {
     /// Name.
     pub name: String,
@@ -72,6 +76,7 @@ impl Default for ProjectInfo {
 
 /// The role of a plot edge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Role {
     /// Faces the road.
@@ -84,6 +89,7 @@ pub enum Role {
 
 /// One plot edge's data: the edge from vertex `i` to vertex `i + 1`.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct EdgeData {
     /// Its role.
@@ -94,6 +100,7 @@ pub struct EdgeData {
 
 /// The plot: its outline and the data of each edge.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Plot {
     /// The outline as given.
     pub outline: Vec<VertexArr>,
@@ -103,6 +110,7 @@ pub struct Plot {
 
 /// The site's location.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Location {
     /// Degrees north, −90 to 90.
     pub latitude: f64,
@@ -114,6 +122,7 @@ pub struct Location {
 
 /// The site's own parameters.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct SiteInfo {
     /// Where it is.
     pub location: Option<Location>,
@@ -141,6 +150,20 @@ impl Parent {
     }
 }
 
+#[cfg(feature = "schema")]
+impl schemars::JsonSchema for Parent {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Parent".into()
+    }
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "description": "`site`, or the identity of the parent object.",
+            "type": "string",
+            "pattern": "^(site|[0-9a-f]{32})$"
+        })
+    }
+}
+
 impl Serialize for Parent {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(self.as_str())
@@ -162,6 +185,7 @@ impl<'de> Deserialize<'de> for Parent {
 
 /// A box: centre, width along its own x, depth along its own y, rotation.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct BoxShape {
     /// Centre `[x, y]`, metres.
@@ -176,6 +200,7 @@ pub struct BoxShape {
 
 /// A block's footprint.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Footprint {
     /// A box.
@@ -189,6 +214,7 @@ pub enum Footprint {
 
 /// A sketch object's shape.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum SketchShape {
     /// A box, with an optional number of floors.
@@ -221,6 +247,7 @@ pub enum SketchShape {
 
 /// The kind of an object and its parameters.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Body {
     /// A part of the site with one use.
@@ -313,6 +340,7 @@ impl Body {
 
 /// One object: its parent and its kind with parameters.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Object {
     /// Where it sits.
     pub parent: Parent,
@@ -323,6 +351,7 @@ pub struct Object {
 
 /// The whole model: project, site, objects by identity, and every identity ever used.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Model {
     /// The project's parameters.
     pub project: ProjectInfo,

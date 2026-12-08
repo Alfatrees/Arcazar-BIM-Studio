@@ -35,6 +35,20 @@ impl Id {
     }
 }
 
+#[cfg(feature = "schema")]
+impl schemars::JsonSchema for Id {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Id".into()
+    }
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "description": "A permanent identity: 32 lower-case hex digits.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+        })
+    }
+}
+
 impl TryFrom<String> for Id {
     type Error = ModelError;
     fn try_from(s: String) -> Result<Self, ModelError> {
@@ -50,6 +64,7 @@ impl From<Id> for String {
 
 /// Who made a change: a person, or an agent run started by a person.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Author {
     /// The person, or the person who started the agent run.

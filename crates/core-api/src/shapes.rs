@@ -9,6 +9,7 @@ use serde_json::Value;
 
 /// `open`: a project option from an optional saved state and the entries after it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct OpenRequest {
     /// The project, set by the server.
@@ -25,6 +26,7 @@ pub struct OpenRequest {
 
 /// The answer to `open`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct OpenAnswer {
     /// `upgrade` entries the caller appends to the stored history.
     pub upgrades: Vec<Entry>,
@@ -36,6 +38,7 @@ pub struct OpenAnswer {
 
 /// `apply`: one command.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct ApplyRequest {
     /// The command.
@@ -48,6 +51,7 @@ pub struct ApplyRequest {
 
 /// `undo` and `redo`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct StepRequest {
     /// Who makes the change.
@@ -58,6 +62,7 @@ pub struct StepRequest {
 
 /// One recomputed derived value.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Recomputed {
     /// Object identity, or `site`.
     pub target: String,
@@ -67,6 +72,7 @@ pub struct Recomputed {
 
 /// The answer to `apply`, `undo` and `redo`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ApplyAnswer {
     /// The new history entry, for the caller to store.
     pub entry: Entry,
@@ -80,6 +86,7 @@ pub struct ApplyAnswer {
 
 /// `query`: a named question with its arguments.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct QueryRequest {
     /// `object`, `children`, `site_totals`, `history` or `options`.
@@ -92,6 +99,7 @@ pub struct QueryRequest {
 
 /// Arguments naming one object, or `site`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct IdArgs {
     /// Object identity, or `site`.
@@ -100,6 +108,7 @@ pub struct IdArgs {
 
 /// Arguments of the `history` question.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct HistoryArgs {
     /// First sequence, default 1.
@@ -112,6 +121,7 @@ pub struct HistoryArgs {
 
 /// The answer to `object`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ObjectAnswer {
     /// The identity.
     pub id: String,
@@ -127,6 +137,7 @@ pub struct ObjectAnswer {
 
 /// One child in the answer to `children`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ChildInfo {
     /// The identity.
     pub id: String,
@@ -138,6 +149,7 @@ pub struct ChildInfo {
 
 /// The answer to `options`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct OptionsAnswer {
     /// This option.
     pub option: Id,
@@ -147,6 +159,7 @@ pub struct OptionsAnswer {
 
 /// `branch`: a new option from the present state.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct BranchRequest {
     /// The new option's identity.
@@ -157,6 +170,7 @@ pub struct BranchRequest {
 
 /// The answer to `branch`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct BranchAnswer {
     /// The new option.
     pub option: OptionRecord,
@@ -166,6 +180,7 @@ pub struct BranchAnswer {
 
 /// One step of a command script.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(tag = "op", rename_all = "lowercase")]
 pub enum ScriptStep {
     /// Apply a command.
@@ -181,6 +196,7 @@ pub enum ScriptStep {
 
 /// A command script, the form of `tests/model/script-500.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ScriptRequest {
     /// Who makes every change.
     pub author: Author,
@@ -194,6 +210,7 @@ pub struct ScriptRequest {
 
 /// The answer to `run_script`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ScriptAnswer {
     /// Steps run.
     pub steps: u64,

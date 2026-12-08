@@ -8,6 +8,7 @@ use crate::object::{Model, Object, ProjectInfo, SiteInfo};
 
 /// One object before and after. `None` before means added; `None` after means deleted.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ObjectChange {
     /// The object.
     pub id: Id,
@@ -19,6 +20,7 @@ pub struct ObjectChange {
 
 /// Everything one command changed.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Change {
     /// The project's parameters, before and after.
     #[serde(default, skip_serializing_if = "Option::is_none")]
