@@ -28,5 +28,10 @@ slow = []
 # JSON Schema of every shape (check V10). Used only by `core-cli schema`.
 schema = ["dep:schemars"]
 
+[[bench]]
+# Check V12: the speed budgets of R13. `just bench`.
+name = "speed"
+harness = false
+
 [lints]
 workspace = true

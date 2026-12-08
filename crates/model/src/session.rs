@@ -253,14 +253,20 @@ impl Session {
     /// Applies the change set to the model and regenerates. On a geometry error the
     /// change is taken back and the model is as before.
     fn run(&mut self, change: &Change, forward: bool) -> Result<(), ModelError> {
-        let counters = self.derived.counters.clone();
+        // Counters of this change only, merged in on success. Setting the table aside
+        // instead of copying it keeps each step's cost independent of the table's size.
+        let mut before = std::mem::take(&mut self.derived.counters);
         change.apply(&mut self.model, forward);
         if let Err(e) = self.derived.regenerate(&self.model, change, forward) {
             change.apply(&mut self.model, !forward);
             let _ = self.derived.regenerate(&self.model, change, !forward);
-            self.derived.counters = counters;
+            self.derived.counters = before;
             return Err(e);
         }
+        for (k, n) in std::mem::take(&mut self.derived.counters) {
+            *before.entry(k).or_insert(0) += n;
+        }
+        self.derived.counters = before;
         Ok(())
     }
 

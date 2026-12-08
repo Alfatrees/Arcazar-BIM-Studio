@@ -76,9 +76,9 @@ test-all: test geometry-same same-hash
     pnpm --dir apps/web run build
     pnpm --dir apps/web run e2e
 
-# B0.2 check V15: the geometry speed budgets, measured natively. Fails when one is exceeded.
+# B0.2 check V15 and B0.3 check V12: the speed budgets, measured natively. Fails when one is exceeded.
 bench:
-    cargo bench --locked -p geom2d -p spatial
+    cargo bench --locked -p geom2d -p spatial -p model
 
 # B0.2 check V12: the fixture set natively and in WebAssembly, compared byte for byte
 geometry-same:
