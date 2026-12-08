@@ -77,6 +77,17 @@ jobs:
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
       - run: just test-all
 
+  speed:
+    # B0.2 check V15: the geometry speed budgets on the pipeline machine.
+    name: Speed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+      - run: just bench
+
   skipped:
     name: Skipped-test check
     runs-on: ubuntu-latest

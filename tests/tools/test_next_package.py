@@ -35,6 +35,8 @@ def test_nothing_can_start_while_b01_is_in_progress(root, tool, tmp_path):
 def test_three_packages_can_start_once_b01_is_done(root, tool, tmp_path):
     copy = _copy_pack(root, tmp_path)
     _set_status(copy, "B0.1", "done")
+    for ident in ("B0.2", "B0.3", "B0.4"):
+        _set_status(copy, ident, "ready")
     result = tool("next-package", copy)
     assert result.returncode == 0, result.stderr
     assert result.stdout.split() == ["B0.2", "B0.3", "B0.4"]

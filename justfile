@@ -45,11 +45,18 @@ fmt-check:
     uv run ruff format --check .
     pnpm --dir apps/web run fmt-check
 
+# B0.2 check V14: every public item of the geometry layer documented; any warning fails
+[env("RUSTDOCFLAGS", "-D missing_docs -D warnings")]
+docs:
+    cargo doc --locked --no-deps -p geom2d -p spatial
+
 # Lint and type-check all three languages
-lint: build-wasm
+lint: build-wasm docs
     cargo clippy --locked --workspace --all-targets -- -D warnings
     cargo clippy --locked -p core-hello --features python -- -D warnings
     cargo clippy --locked -p core-hello --features wasm --target wasm32-unknown-unknown -- -D warnings
+    cargo clippy --locked -p geom2d --all-targets --features crosscheck,slow,wasm-check -- -D warnings
+    cargo clippy --locked -p geom2d --features wasm-check --target wasm32-unknown-unknown -- -D warnings
     uv run ruff check .
     uv run mypy
     pnpm --dir apps/web run lint
@@ -62,10 +69,22 @@ test: build-wasm
     pnpm --dir apps/web run test
 
 # Tier 3: everything, including browser tests and the slow fault tests
-test-all: test
+test-all: test geometry-same
+    cargo test --locked -p geom2d --features crosscheck,slow --test crosscheck --test fuzz -- --nocapture
     uv run pytest -m slow
     pnpm --dir apps/web run build
     pnpm --dir apps/web run e2e
+
+# B0.2 check V15: the geometry speed budgets, measured natively. Fails when one is exceeded.
+bench:
+    cargo bench --locked -p geom2d -p spatial
+
+# B0.2 check V12: the fixture set natively and in WebAssembly, compared byte for byte
+geometry-same:
+    cargo run --locked -p geom2d --release --features testkit --example fixture_bytes -- tests/geometry/fixtures.json target/geometry-same/native.bin
+    cargo build --locked -p geom2d --target wasm32-unknown-unknown --release --features wasm-check
+    wasm-bindgen --target nodejs --out-dir target/geometry-same/pkg target/wasm32-unknown-unknown/release/geom2d.wasm
+    node tests/geometry/run_wasm.mjs target/geometry-same tests/geometry/fixtures.json
 
 # Licence check for all three ecosystems
 licences:

@@ -24,6 +24,24 @@ ignore = true
 
 [bans]
 multiple-versions = "allow"
+# The import rule of B0.2 (check V13, decision D-026): a geometry library may be used only by
+# its wrapper crate. Everything else uses our own interface. geo is not used at all.
+deny = [
+    { crate = "i_overlay", wrappers = ["geom2d"], reason = "Only geom2d wraps the boolean library (B0.2 V13)" },
+    { crate = "cavalier_contours", wrappers = ["geom2d"], reason = "Only geom2d wraps the offset library (B0.2 V13)" },
+    { crate = "earcut", wrappers = ["geom2d"], reason = "Only geom2d wraps the triangle library (B0.2 V13)" },
+    { crate = "clipper2", wrappers = ["geom2d"], reason = "Only geom2d's cross-check test uses Clipper2 (B0.2 V13)" },
+    { crate = "rstar", wrappers = ["spatial"], reason = "Only spatial wraps the spatial-index library (B0.2 V13)" },
+    { crate = "geo", reason = "geo is not used: point-in-shape and distance are our own (D-026)" },
+    { crate = "geo-types", reason = "geo is not used, nor its types (D-026)" },
+    # The libraries' own parts, so the rule cannot be dodged by naming one of them instead.
+    { crate = "i_float", wrappers = ["i_overlay", "i_shape"], reason = "Part of the boolean library, reached only through geom2d (B0.2 V13)" },
+    { crate = "i_shape", wrappers = ["i_overlay"], reason = "Part of the boolean library, reached only through geom2d (B0.2 V13)" },
+    { crate = "i_tree", wrappers = ["i_overlay"], reason = "Part of the boolean library, reached only through geom2d (B0.2 V13)" },
+    { crate = "i_key_sort", wrappers = ["i_overlay"], reason = "Part of the boolean library, reached only through geom2d (B0.2 V13)" },
+    { crate = "static_aabb2d_index", wrappers = ["cavalier_contours"], reason = "Part of the offset library, reached only through geom2d (B0.2 V13)" },
+    { crate = "clipper2c-sys", wrappers = ["clipper2"], reason = "Part of Clipper2, reached only through geom2d's cross-check (B0.2 V13)" },
+]
 
 [sources]
 unknown-registry = "deny"

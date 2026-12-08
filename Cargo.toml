@@ -12,6 +12,14 @@ publish = false
 [workspace.dependencies]
 pyo3 = "=0.30.1"
 wasm-bindgen = "=0.2.130"
+i_overlay = { version = "=9.2.1", default-features = false }
+cavalier_contours = { version = "=0.9.0", default-features = false }
+earcut = { version = "=0.4.12", default-features = false }
+rstar = { version = "=0.14.0", default-features = false }
+libm = "=0.2.16"
+num-traits = { version = "=0.2.19", default-features = false, features = ["libm"] }
+clipper2 = "=0.6.1"
+serde_json = "=1.0.157"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -23,3 +31,21 @@ all = { level = "warn", priority = -1 }
 [profile.release]
 opt-level = "s"
 lto = true
+
+# Tests build the geometry code optimised: the random runs of B0.2 make thousands of
+# overlays, which take minutes unoptimised. Overflow checks and debug assertions stay on.
+[profile.dev.package."*"]
+opt-level = 2
+
+# cavalier_contours: its internal debug assertions off in test builds too, as in the product
+# (release) builds (owner, D-029). One trips on a round offset that shrinks to a sliver (B0.2
+# log, cross-check case 1270) although the optimised result is valid and matches Clipper2;
+# geom2d checks every offset result itself before returning it.
+[profile.dev.package.cavalier_contours]
+debug-assertions = false
+
+[profile.dev.package.geom2d]
+opt-level = 2
+
+[profile.dev.package.spatial]
+opt-level = 2

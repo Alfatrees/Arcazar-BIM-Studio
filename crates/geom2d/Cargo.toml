@@ -1,0 +1,49 @@
+[package]
+name = "geom2d"
+description = "Our own 2D geometry interface over i_overlay, cavalier_contours and earcut."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# cdylib for the WebAssembly build of check V12.
+crate-type = ["rlib", "cdylib"]
+
+[[example]]
+name = "fixture_bytes"
+required-features = ["testkit"]
+
+# Check V15: plain timing programs that fail when a budget is exceeded.
+[[bench]]
+name = "speed"
+harness = false
+
+[dependencies]
+i_overlay = { workspace = true }
+cavalier_contours = { workspace = true }
+earcut = { workspace = true }
+libm = { workspace = true }
+num-traits = { workspace = true }
+serde_json = { workspace = true, optional = true }
+clipper2 = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The crate itself with its test kit, so the tests can use it without a feature flag.
+geom2d = { path = ".", features = ["testkit"] }
+serde_json = { workspace = true }
+
+[features]
+# Seeded generator, random shapes and fixture reading, for tests only.
+testkit = ["dep:serde_json"]
+# The cross-check against Clipper2 (V8). Native and tests only.
+crosscheck = ["dep:clipper2"]
+# The long fuzz run (V10): 100,000 random inputs.
+slow = []
+# The fixture run exported to WebAssembly, for the byte comparison of V12.
+wasm-check = ["testkit", "dep:wasm-bindgen"]
+
+[lints]
+workspace = true
