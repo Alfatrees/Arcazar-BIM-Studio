@@ -1,0 +1,69 @@
+"""Settings, read only from the environment (R12). Nothing here has a secret default."""
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+class ConfigError(Exception):
+    """A setting is missing or malformed. The message names the setting, never its value."""
+
+
+def _need(env: Mapping[str, str], name: str) -> str:
+    value = env.get(name, "")
+    if not value:
+        raise ConfigError(f"the setting {name} is missing")
+    return value
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Everything the server needs to start.
+
+    `database_url`: the server's own role (`arcazar_app`), never the owner.
+    `issuer`, `audience`: what a sign-in token must name. `jwks_url`: where the sign-in
+    service publishes its public keys; empty only when keys are given in code (tests).
+    `storage`: `local:<folder>` or `s3:<bucket>`; `s3_region` with S3.
+    `secrets`: the values that must never appear in a log or an answer (V12).
+    """
+
+    database_url: str
+    issuer: str
+    audience: str
+    jwks_url: str
+    storage: str
+    s3_region: str = ""
+    lease_seconds: int = 60
+    secrets: tuple[str, ...] = field(default=(), repr=False)
+
+    def __repr__(self) -> str:
+        return f"Settings(issuer={self.issuer!r}, storage={self.storage!r})"
+
+    @staticmethod
+    def from_env(env: Mapping[str, str] | None = None) -> Settings:
+        """Reads `ARCAZAR_*` settings. Raises `ConfigError` naming the first missing one."""
+        env = os.environ if env is None else env
+        database_url = _need(env, "ARCAZAR_DATABASE_URL")
+        storage = _need(env, "ARCAZAR_STORAGE")
+        if not (storage.startswith("local:") or storage.startswith("s3:")):
+            raise ConfigError("the setting ARCAZAR_STORAGE must start with local: or s3:")
+        if storage.startswith("local:"):
+            Path(storage.removeprefix("local:")).mkdir(parents=True, exist_ok=True)
+        return Settings(
+            database_url=database_url,
+            issuer=_need(env, "ARCAZAR_ISSUER"),
+            audience=_need(env, "ARCAZAR_AUDIENCE"),
+            jwks_url=_need(env, "ARCAZAR_JWKS_URL"),
+            storage=storage,
+            s3_region=env.get("ARCAZAR_S3_REGION", ""),
+            secrets=_secret_parts(database_url),
+        )
+
+
+def _secret_parts(database_url: str) -> tuple[str, ...]:
+    """The password inside a database address, if any."""
+    rest = database_url.split("://", 1)[-1]
+    credentials = rest.rsplit("@", 1)[0] if "@" in rest else ""
+    password = credentials.split(":", 1)[1] if ":" in credentials else ""
+    return (password,) if password else ()

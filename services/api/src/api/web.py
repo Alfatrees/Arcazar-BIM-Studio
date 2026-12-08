@@ -1,0 +1,179 @@
+"""The HTTP layer: builds the application (D1). With the route modules in `api/routes/`, the
+only code that imports FastAPI (D-033).
+
+Every answer carries a request identifier. Every route except `/api/v1/health` needs a valid
+sign-in token, checked before routing, so a request without one learns nothing, not even
+whether its route exists (R2). Each request is logged with identifiers only: method, route
+template, status, time, request identifier and account; never a body, a name or a token (R12).
+"""
+
+import logging
+import time
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from typing import Any
+
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from api.auth.tokens import JwksKeys, KeySource, TokenError, Verifier
+from api.config import Settings
+from api.db import Database
+from api.errors import ApiError
+from api.history.cache import ModelCache
+from api.storage import Storage, make_storage
+
+log = logging.getLogger("api.request")
+fault = logging.getLogger("api.fault")
+
+PREFIX = "/api/v1"
+OPEN_PATHS = {f"{PREFIX}/health"}
+
+
+@dataclass
+class Services:
+    """What the routes use, one set per application."""
+
+    settings: Settings
+    db: Database
+    storage: Storage
+    verifier: Verifier
+    models: ModelCache
+
+
+def services(request: Request) -> Services:
+    found: Services = request.app.state.services
+    return found
+
+
+def error_answer(status: int, code: str, message: str, request_id: str) -> JSONResponse:
+    return JSONResponse(
+        {"error": {"code": code, "message": message, "request_id": request_id}},
+        status_code=status,
+        headers={"X-Request-Id": request_id},
+    )
+
+
+def create_app(settings: Settings, key_source: KeySource | None = None) -> FastAPI:
+    """The server. `key_source` replaces the sign-in service's key address (tests)."""
+    keys = key_source or JwksKeys(settings.jwks_url)
+    svc = Services(
+        settings=settings,
+        db=Database(settings.database_url),
+        storage=make_storage(settings.storage, settings.s3_region),
+        verifier=Verifier(settings.issuer, settings.audience, keys),
+        models=ModelCache(),
+    )
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        await svc.db.open()
+        try:
+            yield
+        finally:
+            await svc.db.close()
+
+    app = FastAPI(
+        title="Arcazar BIM Studio server",
+        lifespan=lifespan,
+        openapi_url=None,
+        docs_url=None,
+        redoc_url=None,
+    )
+    app.state.services = svc
+
+    @app.middleware("http")
+    async def every_request(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        request_id = uuid.uuid4().hex
+        request.state.request_id = request_id
+        request.state.claims = None
+        start = time.perf_counter()
+        if request.url.path not in OPEN_PATHS:
+            header = request.headers.get("authorization", "")
+            scheme, _, token = header.partition(" ")
+            try:
+                if scheme.lower() != "bearer" or not token:
+                    raise TokenError("no token")
+                request.state.claims = svc.verifier.verify(token.strip())
+            except TokenError:
+                answer: Response = error_answer(
+                    401, "not_signed_in", "Sign in to use this.", request_id
+                )
+                _log(request, answer.status_code, start)
+                return answer
+        try:
+            answer = await call_next(request)
+        except Exception as error:
+            # Caught here, not left to an exception handler: Starlette re-raises after its
+            # handler, and the server would then log the whole error, whose text can hold row
+            # content (rule 97). Only the error's type is logged.
+            fault.error("unexpected fault request_id=%s type=%s", request_id, type(error).__name__)
+            answer = error_answer(
+                500,
+                "internal_error",
+                "Something went wrong on the server."
+                " Quote the request identifier when you report it.",
+                request_id,
+            )
+        answer.headers["X-Request-Id"] = request_id
+        _log(request, answer.status_code, start)
+        return answer
+
+    @app.exception_handler(ApiError)
+    async def api_error(request: Request, error: ApiError) -> Response:
+        return error_answer(error.status, error.code, error.message, _rid(request))
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request: Request, error: RequestValidationError) -> Response:
+        places = ", ".join(
+            ".".join(str(p) for p in item.get("loc", ()) if p != "body") or "body"
+            for item in error.errors()
+        )
+        return error_answer(
+            422, "invalid_request", f"The request is not valid at: {places}.", _rid(request)
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, error: StarletteHTTPException) -> Response:
+        if error.status_code == 404:
+            return error_answer(404, "not_found", "No such address was found.", _rid(request))
+        if error.status_code == 405:
+            return error_answer(
+                405,
+                "method_not_allowed",
+                "This address does not take that method.",
+                _rid(request),
+            )
+        return error_answer(error.status_code, "http_error", "The request failed.", _rid(request))
+
+    from api.routes import account, files, history, jobs, projects
+
+    for module in (account, projects, history, files, jobs):
+        app.include_router(module.router, prefix=PREFIX)
+    return app
+
+
+def _rid(request: Request) -> str:
+    rid: str = getattr(request.state, "request_id", "") or uuid.uuid4().hex
+    return rid
+
+
+def _log(request: Request, status: int, start: float) -> None:
+    route: Any = request.scope.get("route")
+    template = getattr(route, "path", "unmatched")
+    account = getattr(request.state, "account", "")
+    log.info(
+        "request_id=%s method=%s route=%s status=%s ms=%.1f account=%s",
+        _rid(request),
+        request.method,
+        template,
+        status,
+        (time.perf_counter() - start) * 1000,
+        account or "-",
+    )

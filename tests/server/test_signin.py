@@ -1,0 +1,78 @@
+"""V1: sign-in through the hosted service's tokens; only a valid token is accepted (R1).
+
+The local test issuer signs tokens with a key made at test time (specification section 8). The
+verifier is the one the server uses, given the issuer's public key instead of a key address.
+"""
+
+import time
+
+import pytest
+from server_kit import AUDIENCE, ISSUER
+
+
+def _verifier(issuer):
+    from api.auth.tokens import Verifier
+
+    return Verifier(ISSUER, AUDIENCE, issuer.key_source())
+
+
+def test_a_valid_token_is_accepted(issuer):
+    claims = _verifier(issuer).verify(issuer.token("person-1", email="p1@example.org"))
+    assert claims.subject == "person-1"
+    assert claims.email == "p1@example.org"
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "expired",
+        "other issuer",
+        "wrong audience",
+        "other key",
+        "not yet valid",
+        "access token",
+        "no expiry",
+        "unsigned",
+    ],
+)
+def test_every_other_token_is_refused(issuer, case):
+    from api.auth.local_issuer import LocalIssuer
+    from api.auth.tokens import TokenError
+
+    now = int(time.time())
+    token = {
+        "expired": lambda: issuer.token("p", email="p@x.org", expires_at=now - 60),
+        "other issuer": lambda: issuer.token("p", email="p@x.org", iss="https://other.invalid"),
+        "wrong audience": lambda: issuer.token("p", email="p@x.org", aud="someone-else"),
+        "other key": lambda: LocalIssuer(ISSUER, AUDIENCE).token("p", email="p@x.org"),
+        "not yet valid": lambda: issuer.token("p", email="p@x.org", not_before=now + 3600),
+        "access token": lambda: issuer.token("p", email="p@x.org", token_use="access"),
+        "no expiry": lambda: issuer.token("p", email="p@x.org", expires_at=None),
+        "unsigned": lambda: issuer.unsigned_token("p", email="p@x.org"),
+    }[case]()
+    with pytest.raises(TokenError):
+        _verifier(issuer).verify(token)
+
+
+@pytest.mark.database
+def test_signing_in_twice_reaches_the_same_account_and_stores_no_password(
+    server, issuer, server_env
+):
+    first = issuer.token("person-1", email="p1@example.org", name="Person One")
+    me = server.get("/api/v1/me", headers={"Authorization": f"Bearer {first}"})
+    assert me.status_code == 200, me.text
+    again = issuer.token("person-1", email="p1@example.org", name="Person One")
+    me2 = server.get("/api/v1/me", headers={"Authorization": f"Bearer {again}"})
+    assert me2.json()["account"] == me.json()["account"]
+    other = issuer.token("person-2", email="p2@example.org")
+    me3 = server.get("/api/v1/me", headers={"Authorization": f"Bearer {other}"})
+    assert me3.json()["account"] != me.json()["account"]
+    columns = {
+        r["column_name"]
+        for r in server_env.admin(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = 'app'"
+        )
+    }
+    assert not {c for c in columns if "pass" in c or "secret" in c or "hash" == c}
+    events = server_env.admin("SELECT event FROM app.audit_log WHERE event = 'sign_in'")
+    assert len(events) >= 1

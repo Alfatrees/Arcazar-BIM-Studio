@@ -65,11 +65,19 @@ lint: build-wasm docs
 # Tier 1 and 2: unit tests in all three languages
 test: build-wasm
     cargo test --locked --workspace -- --nocapture
-    uv run pytest -m "not slow" -s
+    uv run pytest -m "not slow and not database and not speed" -s
     pnpm --dir apps/web run test
 
+# B0.4: the tests that need PostgreSQL (D-033); set ARCAZAR_PG_BIN if its programs are not found
+test-db:
+    uv run pytest -m "database and not speed" -v
+
+# B0.4 check V14: the server's speed budget, measured on this machine
+bench-server:
+    uv run pytest -m speed -s
+
 # Tier 3: everything, including browser tests and the slow fault tests
-test-all: test geometry-same same-hash
+test-all: test test-db geometry-same same-hash
     cargo test --locked -p geom2d --features crosscheck,slow --test crosscheck --test fuzz -- --nocapture
     cargo test --locked -p model --features slow --test fuzz -- --nocapture
     uv run pytest -m slow

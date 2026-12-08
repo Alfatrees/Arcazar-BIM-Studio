@@ -16,6 +16,9 @@ inputs:
   gitleaks:
     description: Install the secrets scanner
     default: "false"
+  postgres:
+    description: Install PostgreSQL 18's programs for the database tests (B0.4, D-033)
+    default: "false"
 runs:
   using: composite
   steps:
@@ -77,3 +80,13 @@ runs:
         mkdir -p "$HOME/.local/bin"
         tar -xzf /tmp/gitleaks.tar.gz -C "$HOME/.local/bin" gitleaks
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    # PostgreSQL 18 from the PostgreSQL project's own package archive. Only its programs are
+    # used: the tests start a throwaway server in a temporary folder.
+    - if: inputs.postgres == 'true'
+      shell: bash
+      run: |
+        sudo apt-get install -y -q postgresql-common
+        sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+        sudo apt-get install -y -q postgresql-18
+        echo "ARCAZAR_PG_BIN=/usr/lib/postgresql/18/bin" >> "$GITHUB_ENV"

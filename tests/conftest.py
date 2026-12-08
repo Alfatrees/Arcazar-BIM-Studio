@@ -8,6 +8,9 @@ from pathlib import Path
 
 import pytest
 
+# The B0.4 test kit: PostgreSQL, the server and the test issuer (tests/server_kit.py).
+pytest_plugins = ["server_kit"]
+
 ROOT = Path(__file__).resolve().parents[1]
 
 Run = Callable[..., subprocess.CompletedProcess[str]]

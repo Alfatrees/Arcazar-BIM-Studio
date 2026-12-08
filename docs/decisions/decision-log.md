@@ -391,3 +391,89 @@ New decisions are added below this line.
 **Alternatives considered.** Adding "Speed" to the single list and moving the guard's starting commit past pull request 26: simpler, but the nightly run would stop re-reading the earlier history.
 
 **Consequences.** Every pull request now needs the "Speed" job green: the budgets of B0.2 and B0.3 (`just bench`) can no longer slip in unnoticed. A slow pipeline machine can now block a merge; the smallest margin is B0.3's width change, about 0.7 ms of 1 ms.
+
+## D-033: B0.4 choices made on the owner's standing instruction: AWS Mumbai, Cognito, the server's building blocks, and how the package proceeds without his accounts
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted, open to the owner's review |
+| Raised in | B0.4, steps 1 and 2 |
+| Approved by | Prakash's standing instruction of 2026-12-09: work through B0.4 without stopping, take the recommended answer to every question, choose services only after a careful comparison of proven options, and list what only he can do |
+
+**Context.** B0.4 asks the owner for two choices after two comparisons (hosting, sign-in), for the plan's approval, and for accounts on the chosen services. He asked for the choices to be made for him on the evidence, and for the work not to stop. The comparisons, with sources and prices, are in `docs/specs/B0/logs/B0.4.log.md`, section 3.
+
+**Decision.**
+
+1. Hosting: AWS, Mumbai region (ap-south-1). RDS for PostgreSQL with our own role that owns no tables and has no BYPASSRLS; automated backups set to 7 days explicitly; S3 for files; Lightsail containers for the test deployment, ECS Fargate when an uptime promise is needed. Reason: what comparable products run on (Figma, Onshape, Autodesk Construction Cloud), every part in India under one provider, only standard interfaces in our code. Google Cloud was a few dollars a month cheaper, but its cheapest database has no uptime promise and its sign-in cannot be kept in India.
+2. Sign-in: Amazon Cognito, user pool in Mumbai. The server verifies ID tokens itself with PyJWT: signature from the pool's public keys, issuer, audience, expiry and `token_use`. Known lock-in: password hashes cannot be exported; leaving means a password reset.
+3. Server building blocks: FastAPI (MIT) on Starlette, served by uvicorn; asyncpg (Apache-2.0); migrations as numbered, forward-only SQL files with our own runner; jobs in a PostgreSQL table claimed with `FOR UPDATE SKIP LOCKED` and a lease; boto3 for S3. Each library is imported only by its wrapper module, enforced by a ruff banned-import rule.
+4. Two database functions owned by the schema owner see across accounts, each returning one row: `app.sign_in` (find or create the user from a verified token) and `app.claim_job` (the worker's claim). Nothing else bypasses row-level security.
+5. Database tests run in their own test group (`database`), in `just test-db` and in the pipeline's `just test-all` on every change. They are never skipped. They do not run in this computer's quick tests until PostgreSQL may be unpacked here, which the session's safety check refused on 2026-12-09; that permission is on the owner's list.
+6. V13 (the owner signs in on the test deployment) and D10 need the owner's AWS account. Everything for them is prepared with a step-by-step runbook. Until he has done it, V13 is open and B0.4 is not `done`.
+7. As the owner asked, B0.4 is merged into main through `just merge` once every other check passes and the independent review is closed, with its status `in-review` and V13 recorded as waiting on him. It becomes `done` after V13 passes, in a small follow-up change.
+
+**Alternatives considered.** Google Cloud plus Cognito (two providers, no uptime promise on the cheapest database); DigitalOcean Bangalore (simple, but no sign-in service and no product of this kind found on it); Auth0, Clerk and Microsoft Entra External ID (no India data location). Waiting for the owner's answers: he asked not to.
+
+**Consequences.** The test deployment costs about $22–28 a month after AWS's starting credits; Mumbai prices to be confirmed in AWS's price calculator. B0.5 can build on the merged server, but B0.4 counts as `done` only after the owner's sign-in on the deployment. The owner may reverse any choice here; the code depends only on PostgreSQL, the S3 interface and standard tokens, so a change of provider touches configuration and the deployment files, not the application.
+
+## D-034: cffi, under MIT-0, is let through the licence check by name
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted, open to the owner's review |
+| Raised in | B0.4, licence check |
+| Approved by | Prakash's standing instruction of 2026-12-09 (see D-033) |
+
+**Context.** Checking sign-in tokens needs RSA signatures, which PyJWT does through `cryptography`, which needs `cffi`. cffi's licence is MIT-0 (MIT No Attribution): the MIT licence without even the duty to keep the notice. It is in no group of the engineering rules, so it counts as "Never" until approved.
+
+**Decision.** cffi is let through the licence check by name, under MIT-0, as D-022 did for two packages. The engineering rules are not changed: any other MIT-0 package still fails until approved.
+
+**Alternatives considered.** Adding MIT-0 to the Allowed group: a change to `docs/process/`, which needs the owner's own approval. Avoiding `cryptography`: no maintained way to check RS256 signatures in Python without it.
+
+**Consequences.** One more named exception in `tools/licence/policy.json`. The owner may add MIT-0 to the Allowed group later, which would make this entry unnecessary.
+
+## D-035: The test deployment runs wholly on Lightsail, with its known weakness; production moves to RDS and ECS
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted, open to the owner's review. Refines D-033, item 1. |
+| Raised in | B0.4, task T13 (deployment) |
+| Approved by | Prakash's standing instruction of 2026-12-09 (see D-033) |
+
+**Context.** D-033 chose RDS for PostgreSQL with Lightsail containers. Working out the deployment showed two gaps: Lightsail containers cannot reach an RDS database privately, and they cannot read AWS's secret store or take an AWS role, so keys must be given to them as settings.
+
+**Decision.**
+
+1. The test deployment uses Lightsail's own managed PostgreSQL (Mumbai, Standard plan: daily automatic backups kept 7 days, point-in-time restore, 99.95% uptime promise), reached privately by the containers. Files stay in S3, with an access key limited to the one bucket. Sign-in stays Cognito.
+2. Known weakness, accepted for the test deployment only: the database password and the S3 key sit in the container service's settings, visible to anyone signed in to the AWS account, not in a secret store.
+3. Production (B1) moves to RDS and ECS Fargate, with AWS Secrets Manager and roles instead of keys. The application does not change: only settings and deployment files.
+4. A pipeline job builds the deployment image and starts the server in it on every change, so the image cannot break unnoticed.
+
+**Alternatives considered.** ECS Fargate now: secrets and roles done properly, but it needs a load balancer (about $16 a month more) and a domain name for HTTPS, which the owner has not got yet. RDS with public access from Lightsail: weaker than a private database.
+
+**Consequences.** The test deployment costs about $7 (containers) + $15 (database) + cents (S3) a month. Moving to production is a planned step of B1, recorded here so it is not forgotten.
+
+## D-036: The database's cross-account functions, as built; the worker gets its own role
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted, open to the owner's review. Supersedes D-033, item 4. |
+| Raised in | B0.4, independent review, findings 5, 6 and 8 |
+| Approved by | Prakash's standing instruction of 2026-12-09 (see D-033) |
+
+**Context.** D-033 item 4 said two functions would look across accounts: `app.sign_in` and `app.claim_job`. The build differs. The review also found that the server's own role could call the job functions, and that `audit_log` rows may have no project, which no record covered.
+
+**Decision.**
+
+1. Sign-in uses no function. The `users` table's rule shows a row to its account, or to the person whose sign-in identity is set for the request, and nothing else. So a person finds only their own row when signing in.
+2. Exactly two functions look across accounts, both owned by the schema owner, and each returns at most one job:
+   - `app.claim_job`, which takes the next job;
+   - `app.expire_jobs`, which marks jobs whose lease ran out and that used up their attempts as failed.
+3. Only a third role, `arcazar_worker`, may call them. It has the server role's rights through membership, and nothing more. The server's role `arcazar_app` is refused them, so no web request can reach another account's job. This is tested in V8.
+4. `audit_log.project_id` may be empty, for events of the account as a whole: a sign-in, or a project that was deleted. Such rows are shown only to their own account, when no project is set. This is the one exception besides `users` to "every row carries its project".
+
+**Consequences.** One more role and password in the deployment, set on the worker container only. The migration `0002_separation.sql` was changed before it was applied to any database outside the tests; it is unchanged from now on.

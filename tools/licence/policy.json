@@ -21,7 +21,7 @@
   },
   "own_packages": {
     "web": ["arcazar-workspace", "web"],
-    "python": ["arcazar-workspace", "hello", "core-py"]
+    "python": ["arcazar-workspace", "hello", "core-py", "api"]
   },
   "exceptions": [
     {
@@ -48,6 +48,24 @@
       "name": "pathspec",
       "licence": "MPL-2.0",
       "reason": "Allowed, isolated (engineering rules, section 3): used unmodified as its own package. It is part of the mypy type checker and is not shipped."
+    },
+    {
+      "ecosystem": "python",
+      "name": "certifi",
+      "licence": "MPL-2.0; Mozilla Public License 2.0 (MPL 2.0)",
+      "reason": "Allowed, isolated (engineering rules, section 3): used unmodified as its own package. The list of trusted certificate authorities, used by botocore and httpx (B0.4)."
+    },
+    {
+      "ecosystem": "python",
+      "name": "python-dateutil",
+      "licence": "Apache Software License; BSD License; Dual License",
+      "reason": "B0.4. Dual-licensed Apache-2.0 or BSD-3-Clause, both in the Allowed group; the package's own record states it in a form the check cannot read. Required by botocore."
+    },
+    {
+      "ecosystem": "python",
+      "name": "cffi",
+      "licence": "MIT-0",
+      "reason": "Decision D-034. MIT No Attribution, more permissive than MIT, in no group. Required by cryptography, which PyJWT needs to check sign-in tokens (B0.4)."
     }
   ]
 }

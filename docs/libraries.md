@@ -39,6 +39,11 @@ read_when: "Before adding, upgrading or replacing any library."
 | [schemars](https://github.com/GREsau/schemars) | The JSON Schema of every request, answer and command argument of the entry point, from which the TypeScript and Python types are generated (B0.3, check V10). Licence read in the crate's LICENSE file, 2026-12-08: MIT. Its own dependencies (schemars_derive MIT; dyn-clone, ref-cast, serde_derive_internals MIT or Apache-2.0) pass `cargo deny`. | MIT | Core | B0.3 | in use, behind the `schema` feature of `model` and `core-api`, switched on only by `core-cli`: never in the browser or Python builds | 1.2.3 | Write the schema by hand from the same types, checked by the same test |
 | [PyO3](https://github.com/PyO3/pyo3) | Lets Python call the Rust core | MIT or Apache-2.0 | Server | B0.1 | in use | 0.30.1 | Call the command-line build of the core |
 | [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen) | Lets the browser call the Rust core. Also, in `geom2d`'s test-only `wasm-check` feature, runs the fixture set under WebAssembly for check V12 of B0.2. | MIT or Apache-2.0 | Browser | B0.1 | in use | 0.2.130 | Hand-written WebAssembly imports and exports |
+| [FastAPI](https://github.com/fastapi/fastapi) | The server's web framework: routes, request checks, its own route list (B0.4, D-033). Brings Starlette 1.10.0 (BSD-3-Clause) and pydantic 2.14.4 (MIT). Licences read in each package's metadata, 2026-12-09. | MIT | Server | B0.4 | in use, in `api/web.py` and `api/routes/` only | 0.165.2 | Starlette alone, or Litestar, rewriting only the routes |
+| [uvicorn](https://github.com/encode/uvicorn) | Serves the application over HTTP (B0.4) | BSD-3-Clause | Server | B0.4 | in use, in `api/__main__.py` only | 0.56.0 | Any other ASGI server |
+| [asyncpg](https://github.com/MagicStack/asyncpg) | PostgreSQL driver (B0.4, D-033). Chosen over psycopg 3, which is LGPL-3.0. | Apache-2.0 | Server | B0.4 | in use, in `api/db.py` only | 0.32.0 | psycopg 3 behind the same module |
+| [PyJWT](https://github.com/jpadilla/pyjwt) | Checks sign-in tokens against the sign-in service's public keys (B0.4). With `cryptography` 51.0.1 (Apache-2.0 or BSD-3-Clause) for RSA. | MIT | Server | B0.4 | in use, in `api/auth/` only | 2.15.1 | Authlib, or joserfc |
+| [boto3](https://github.com/boto/boto3) | S3 file storage for the deployment (B0.4, D-033). Brings botocore 1.44.21 and s3transfer 0.19.3 (Apache-2.0). | Apache-2.0 | Server | B0.4 | in use, in `api/storage/s3.py` only | 1.44.21 | Hand-written signed S3 requests |
 | [Three.js](https://github.com/mrdoob/three.js) | Draws 3D and 2D views | MIT | Browser | B0.5 | planned | | None planned: it is the base of the display layer |
 | [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) | Map display | BSD-3-Clause | Browser | B0.5 | planned | | Another renderer of open vector tiles |
 | React | Screens | MIT | Browser | B0.5 | planned | | None planned |
@@ -90,6 +95,10 @@ These build and test the product. They are not shipped to users, but their licen
 | pytest | Tests for the server and for our own scripts | MIT | in use | 9.2.0 |
 | PyYAML | Reads front matter in the pack scripts | MIT | in use | 6.0.4 |
 | types-PyYAML | Type information for PyYAML, for mypy | Apache-2.0 | in use | 6.0.12.20261206 |
+| httpx | The test client's HTTP layer, for the server's tests (B0.4) | BSD-3-Clause | test only | 0.29.0 |
+| anyio | Runs the server's code in the tests (B0.4) | MIT | test only | 4.16.0 |
+| moto (`moto[s3]`) | An in-memory stand-in for S3, so storage is tested with no account or network (B0.4) | Apache-2.0 | test only | 5.2.7 |
+| PostgreSQL | The database. Its programs run a throwaway server for the database tests (B0.4, D-033); installed on the pipeline machine from the PostgreSQL project's own package archive. | PostgreSQL License | in use | 18 |
 | pip-licenses | Lists the licences of Python packages for the licence check | MIT | in use | 6.0.1 |
 | gitleaks | Stops keys reaching the repository. It now receives security fixes only: see the backlog. | MIT | in use | 8.30.1 |
 | GitHub command-line tool | Pull requests, `just merge` and the main guard | MIT | in use | 2.106.1 |
@@ -106,7 +115,7 @@ Actions used by the pipeline on GitHub. They run only on GitHub's machines.
 | pnpm/action-setup | Installs pnpm | MIT | in use | v6 |
 | taiki-e/install-action | Installs just and the cargo tools as ready-built programs | MIT or Apache-2.0 | in use | v2.90.16 |
 
-The server framework, the database driver, the migration tool, the job queue, the design component base and the agent libraries are chosen in the plans of work packages B0.4, B0.5 and B0.7, checked against the licence rules, and added here in the same change.
+The server framework, the database driver, the migration tool and the job queue were chosen in B0.4 (D-033): FastAPI, asyncpg, numbered SQL files with our own runner, and jobs in PostgreSQL. The design component base and the agent libraries are chosen in the plans of B0.5 and B0.7, checked against the licence rules, and added here in the same change.
 
 ## Outside services
 
@@ -115,8 +124,8 @@ Services are not libraries, but each is a dependency with terms. Each is chosen 
 | Service | Purpose | Chosen in | Status |
 | --- | --- | --- | --- |
 | Repository host with automated checks | Code, pipeline, review | B0.1 | GitHub is the default |
-| Hosting for the server, PostgreSQL and object storage | Run the application | B0.4 | Open. An Indian region is preferred, so customer data can stay in India. |
-| Hosted sign-in | Accounts without storing passwords | B0.4 | Open |
+| Hosting for the server, PostgreSQL and object storage | Run the application | B0.4 | Decided: D-033. AWS, Mumbai: RDS for PostgreSQL, S3, Lightsail containers. Account to be opened by the owner. |
+| Hosted sign-in | Accounts without storing passwords | B0.4 | Decided: D-033. Amazon Cognito, Mumbai. |
 | Claude API | The default AI model | B0.6 | Decided: D-015 |
 | Map tiles | Background map | B0.5 | Decided: D-014. OpenFreeMap in development, self-hosted Protomaps files in production. |
 | Address search | Find a place by name | B0.5 | Open |

@@ -1,0 +1,144 @@
+"""The worker (D7, R10).
+
+    python -m api.jobs.worker      runs until stopped, reading the ARCAZAR_* settings
+
+It claims one job at a time with `app.claim_job`, which takes the oldest waiting job, or one
+whose lease ran out because its worker died, and returns its account and project. The worker
+then works inside that account and project only. A job that fails goes back to the queue until
+it reaches its attempt limit, and is then marked failed. A job is claimed by one worker at a
+time (`FOR UPDATE SKIP LOCKED`), and a finished job is never claimed again.
+"""
+
+import asyncio
+import json
+import logging
+import sys
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Any
+
+from api.config import ConfigError, Settings
+from api.db import Conn, Database, Row
+from api.storage import Storage, make_storage
+
+log = logging.getLogger("api.worker")
+
+
+@dataclass
+class JobContext:
+    """What a job handler gets: its job, and a connection already inside its project."""
+
+    job: str
+    account: str
+    project: str
+    kind: str
+    arguments: dict[str, Any]
+    attempt: int
+    conn: Conn
+    storage: Storage
+    settings: Settings
+
+    async def fetch(self, sql: str, *args: Any) -> list[Row]:
+        return await self.conn.fetch(sql, *args)
+
+
+# A handler returns the storage path of its result file, or None.
+Handler = Callable[[JobContext], Awaitable[str | None]]
+
+
+def default_handlers() -> dict[str, Handler]:
+    from api.export.archive import export_job
+
+    return {"export": export_job}
+
+
+async def run_pending(settings: Settings, handlers: dict[str, Handler] | None = None) -> int:
+    """Runs jobs until none is waiting. Returns the number of attempts made."""
+    handlers = default_handlers() if handlers is None else handlers
+    db = Database(settings.database_url)
+    await db.open()
+    storage = make_storage(settings.storage, settings.s3_region)
+    attempts = 0
+    try:
+        while True:
+            async with db.tx(None) as c:
+                await c.execute("SELECT app.expire_jobs()")
+                claimed = await c.fetchrow(
+                    "SELECT * FROM app.claim_job($1)", settings.lease_seconds
+                )
+            if claimed is None:
+                return attempts
+            attempts += 1
+            await _attempt(db, storage, settings, handlers, claimed)
+    finally:
+        await db.close()
+
+
+async def _attempt(
+    db: Database, storage: Storage, settings: Settings, handlers: dict[str, Handler], claimed: Row
+) -> None:
+    job, account, project = claimed["job_id"], claimed["account_id"], claimed["project_id"]
+    try:
+        async with db.tx(account, project) as c:
+            handler = handlers.get(claimed["kind"])
+            if handler is None:
+                raise LookupError(f"no handler for the job kind {claimed['kind']}")
+            arguments = claimed["arguments"]
+            ctx = JobContext(
+                job,
+                account,
+                project,
+                claimed["kind"],
+                json.loads(arguments) if isinstance(arguments, str) else arguments,
+                claimed["attempts"],
+                c,
+                storage,
+                settings,
+            )
+            result = await handler(ctx)
+            await c.execute(
+                "UPDATE app.jobs SET state = 'succeeded', result_path = $2, error = NULL,"
+                " lease_until = NULL, finished_at = now() WHERE job_id = $1::uuid",
+                job,
+                result,
+            )
+        log.info("job done job=%s kind=%s attempt=%s", job, claimed["kind"], claimed["attempts"])
+    except Exception as error:
+        log.warning(
+            "job failed job=%s kind=%s attempt=%s type=%s",
+            job,
+            claimed["kind"],
+            claimed["attempts"],
+            type(error).__name__,
+        )
+        async with db.tx(account, project) as c:
+            await c.execute(
+                "UPDATE app.jobs SET"
+                " state = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,"
+                " error = 'The job failed on attempt ' || attempts || ' of ' || max_attempts"
+                " || '.', lease_until = NULL,"
+                " finished_at = CASE WHEN attempts >= max_attempts THEN now() END"
+                " WHERE job_id = $1::uuid",
+                job,
+            )
+
+
+async def run_forever(settings: Settings, pause_seconds: float = 2.0) -> None:
+    while True:
+        await run_pending(settings)
+        await asyncio.sleep(pause_seconds)
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    try:
+        settings = Settings.from_env()
+    except ConfigError as error:
+        print(f"the worker cannot start: {error}", file=sys.stderr)
+        return 2
+    asyncio.run(run_forever(settings))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -75,11 +75,22 @@ jobs:
           node: true
           python-workspace: true
           gitleaks: true
+          postgres: true
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
       - run: just test-all
 
+  image:
+    # B0.4 D10 (D-035): the deployment image builds, and the server and worker start in it.
+    name: Deployment image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: docker build -f infra/deploy/Dockerfile -t arcazar-api .
+      - run: docker run --rm --entrypoint python arcazar-api -c "import api.web, api.jobs.worker, api.migrate, api.core; print('server modules load')"
+      - run: docker run --rm arcazar-api unknown-part || test $? -eq 2
+
   speed:
-    # B0.2 check V15: the geometry speed budgets on the pipeline machine.
+    # B0.2 check V15, B0.3 check V12 and B0.4 check V14: the speed budgets on the pipeline machine.
     name: Speed
     runs-on: ubuntu-latest
     steps:
@@ -87,7 +98,10 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           rust: true
+          python-workspace: true
+          postgres: true
       - run: just bench
+      - run: just bench-server
 
   skipped:
     name: Skipped-test check
