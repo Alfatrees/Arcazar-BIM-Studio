@@ -9,7 +9,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl build-esse
     && rm -rf /var/lib/apt/lists/*
 COPY rust-toolchain.toml /src/rust-toolchain.toml
 RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-ENV PATH="/root/.cargo/bin:${PATH}" UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
+ENV PATH="/root/.cargo/bin:${PATH}" UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never \
+    UV_PYTHON=python3.14
 WORKDIR /src
 COPY . /src
 RUN rustup show active-toolchain || rustup toolchain install

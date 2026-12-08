@@ -70,7 +70,7 @@ test: build-wasm
 
 # B0.4: the tests that need PostgreSQL (D-033); set ARCAZAR_PG_BIN if its programs are not found
 test-db:
-    uv run pytest -m "database and not speed"
+    uv run pytest -m "database and not speed" -v
 
 # B0.4 check V14: the server's speed budget, measured on this machine
 bench-server:
