@@ -1,0 +1,9 @@
+target/
+node_modules/
+**/node_modules/
+.venv/
+**/__pycache__/
+.git/
+apps/web/dist/
+apps/web/src/wasm/
+*.log

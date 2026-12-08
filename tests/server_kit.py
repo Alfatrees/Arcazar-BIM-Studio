@@ -60,7 +60,8 @@ def run_sql(
     """Runs SQL through asyncpg. A query (SELECT, WITH, or with RETURNING or arguments) returns
     its rows as dictionaries; anything else, including a script of several statements, runs
     as a script and returns no rows. With `context` (account, project), both settings are set
-    first, inside the same transaction, as the server does."""
+    first, inside the same transaction, as the server does; without it there is no explicit
+    transaction, so CREATE DATABASE can run."""
     import asyncpg  # noqa: TID251 - the test kit talks to the database directly
 
     head = sql.lstrip().upper()
@@ -68,18 +69,24 @@ def run_sql(
 
     async def go() -> list[dict[str, Any]]:
         conn = await asyncpg.connect(dsn)
+
+        async def run() -> list[dict[str, Any]]:
+            if query:
+                return [dict(r) for r in await conn.fetch(sql, *args)]
+            await conn.execute(sql)
+            return []
+
         try:
+            if context is None:
+                # No explicit transaction: CREATE DATABASE is refused inside one.
+                return await run()
             async with conn.transaction():
-                if context is not None:
-                    await conn.execute(
-                        "SELECT set_config('app.account', $1, true),"
-                        " set_config('app.project', $2, true)",
-                        *context,
-                    )
-                if query:
-                    return [dict(r) for r in await conn.fetch(sql, *args)]
-                await conn.execute(sql)
-                return []
+                await conn.execute(
+                    "SELECT set_config('app.account', $1, true),"
+                    " set_config('app.project', $2, true)",
+                    *context,
+                )
+                return await run()
         finally:
             await conn.close()
 

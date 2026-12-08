@@ -1,7 +1,8 @@
 """The migration runner: numbered, forward-only SQL files in `infra/migrations/`, run as the
 schema owner (`arcazar_owner`), each in its own transaction (R11, D-033).
 
-    python -m api.migrate          reads ARCAZAR_OWNER_DATABASE_URL
+    python -m api.migrate          reads ARCAZAR_OWNER_DATABASE_URL, and the folder of the
+                                   files from ARCAZAR_MIGRATIONS (default: the repository's)
 
 Each applied file is recorded with its SHA-256. A file that was applied and has changed since is
 refused, so the schema in a database is always the schema the files describe.
@@ -68,8 +69,9 @@ def main() -> int:
     if not dsn:
         print("the setting ARCAZAR_OWNER_DATABASE_URL is missing", file=sys.stderr)
         return 2
+    folder = Path(os.environ.get("ARCAZAR_MIGRATIONS") or FOLDER)
     try:
-        names = migrate_sync(dsn)
+        names = migrate_sync(dsn, folder)
     except MigrationError as error:
         print(f"migration refused: {error}", file=sys.stderr)
         return 1

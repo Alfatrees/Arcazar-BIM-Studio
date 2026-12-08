@@ -433,3 +433,25 @@ New decisions are added below this line.
 **Alternatives considered.** Adding MIT-0 to the Allowed group: a change to `docs/process/`, which needs the owner's own approval. Avoiding `cryptography`: no maintained way to check RS256 signatures in Python without it.
 
 **Consequences.** One more named exception in `tools/licence/policy.json`. The owner may add MIT-0 to the Allowed group later, which would make this entry unnecessary.
+
+## D-035: The test deployment runs wholly on Lightsail, with its known weakness; production moves to RDS and ECS
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted, open to the owner's review. Refines D-033, item 1. |
+| Raised in | B0.4, task T13 (deployment) |
+| Approved by | Prakash's standing instruction of 2026-12-09 (see D-033) |
+
+**Context.** D-033 chose RDS for PostgreSQL with Lightsail containers. Working out the deployment showed two gaps: Lightsail containers cannot reach an RDS database privately, and they cannot read AWS's secret store or take an AWS role, so keys must be given to them as settings.
+
+**Decision.**
+
+1. The test deployment uses Lightsail's own managed PostgreSQL (Mumbai, Standard plan: daily automatic backups kept 7 days, point-in-time restore, 99.95% uptime promise), reached privately by the containers. Files stay in S3, with an access key limited to the one bucket. Sign-in stays Cognito.
+2. Known weakness, accepted for the test deployment only: the database password and the S3 key sit in the container service's settings, visible to anyone signed in to the AWS account, not in a secret store.
+3. Production (B1) moves to RDS and ECS Fargate, with AWS Secrets Manager and roles instead of keys. The application does not change: only settings and deployment files.
+4. A pipeline job builds the deployment image and starts the server in it on every change, so the image cannot break unnoticed.
+
+**Alternatives considered.** ECS Fargate now: secrets and roles done properly, but it needs a load balancer (about $16 a month more) and a domain name for HTTPS, which the owner has not got yet. RDS with public access from Lightsail: weaker than a private database.
+
+**Consequences.** The test deployment costs about $7 (containers) + $15 (database) + cents (S3) a month. Moving to production is a planned step of B1, recorded here so it is not forgotten.
