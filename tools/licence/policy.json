@@ -21,7 +21,7 @@
   },
   "own_packages": {
     "web": ["arcazar-workspace", "web"],
-    "python": ["arcazar-workspace", "hello", "core-hello"]
+    "python": ["arcazar-workspace", "hello", "core-py"]
   },
   "exceptions": [
     {

@@ -19,7 +19,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["services/hello", "crates/core-hello"]
+members = ["services/hello", "crates/core-py"]
 
 [tool.uv.sources]
 hello = { workspace = true }

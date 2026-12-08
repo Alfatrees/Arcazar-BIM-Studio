@@ -1,0 +1,5 @@
+{
+ "source": "Written by hand in B0.3: the canonical form of an empty model (specification section 10: JSON, sorted keys, shortest numbers), and its SHA-256 computed with Python's hashlib, not with the core. Every caller of the core must reproduce both.",
+ "empty_canonical": "{\"derived\":{\"site\":{\"built_up_area\":0.0,\"greatest_height\":0.0}},\"objects\":{},\"project\":{\"name\":\"\",\"number_format\":{\"decimals\":2,\"grouping\":\"international\"},\"units\":\"m\"},\"site\":{\"location\":null,\"plot\":null}}",
+ "empty_hash": "77d41b07a1f9f801ddf94a945749578d97010639bd5ed6a90cb827869a36def1"
+}

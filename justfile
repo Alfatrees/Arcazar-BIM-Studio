@@ -5,7 +5,7 @@
 
 set windows-shell := ["cmd.exe", "/c"]
 
-wasm_file := "target/wasm32-unknown-unknown/release/core_hello.wasm"
+wasm_file := "target/wasm32-unknown-unknown/release/core_wasm.wasm"
 
 # List the commands
 default:
@@ -22,7 +22,7 @@ setup:
 
 # Build the core for the browser and put it where the web application reads it
 build-wasm:
-    cargo build --locked -p core-hello --target wasm32-unknown-unknown --release --features wasm
+    cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
     wasm-bindgen --target web --out-dir apps/web/src/wasm {{ wasm_file }}
 
 # Build the core natively and to WebAssembly, the web application and the server
@@ -53,8 +53,8 @@ docs:
 # Lint and type-check all three languages
 lint: build-wasm docs
     cargo clippy --locked --workspace --all-targets -- -D warnings
-    cargo clippy --locked -p core-hello --features python -- -D warnings
-    cargo clippy --locked -p core-hello --features wasm --target wasm32-unknown-unknown -- -D warnings
+    cargo clippy --locked -p core-py --features python -- -D warnings
+    cargo clippy --locked -p core-wasm --target wasm32-unknown-unknown -- -D warnings
     cargo clippy --locked -p geom2d --all-targets --features crosscheck,slow,wasm-check -- -D warnings
     cargo clippy --locked -p geom2d --features wasm-check --target wasm32-unknown-unknown -- -D warnings
     uv run ruff check .
@@ -69,8 +69,9 @@ test: build-wasm
     pnpm --dir apps/web run test
 
 # Tier 3: everything, including browser tests and the slow fault tests
-test-all: test geometry-same
+test-all: test geometry-same same-hash
     cargo test --locked -p geom2d --features crosscheck,slow --test crosscheck --test fuzz -- --nocapture
+    cargo test --locked -p model --features slow --test fuzz -- --nocapture
     uv run pytest -m slow
     pnpm --dir apps/web run build
     pnpm --dir apps/web run e2e
@@ -85,6 +86,14 @@ geometry-same:
     cargo build --locked -p geom2d --target wasm32-unknown-unknown --release --features wasm-check
     wasm-bindgen --target nodejs --out-dir target/geometry-same/pkg target/wasm32-unknown-unknown/release/geom2d.wasm
     node tests/geometry/run_wasm.mjs target/geometry-same tests/geometry/fixtures.json
+
+# B0.3 check V7: the 500-command script through the command line, the WebAssembly build in
+# Node and the Python module; the three state hashes must be equal
+same-hash:
+    cargo build --locked -p core-cli --release
+    cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+    wasm-bindgen --target nodejs --out-dir target/same-hash/pkg {{ wasm_file }}
+    uv run python tests/model/same_hash.py target/release/core-cli{{ if os() == "windows" { ".exe" } else { "" } }} tests/model/script-500.json target/same-hash/pkg
 
 # Licence check for all three ecosystems
 licences:
@@ -110,7 +119,7 @@ skipped:
 
 # Report the compressed size of the core's WebAssembly file
 size: build-wasm
-    uv run python tools/size/size.py apps/web/src/wasm/core_hello_bg.wasm
+    uv run python tools/size/size.py apps/web/src/wasm/core_wasm_bg.wasm
 
 # Check the front matter and references of the pack
 pack-check:
@@ -135,6 +144,6 @@ merge number:
 web: build-wasm
     pnpm --dir apps/web run dev
 
-# Run the server locally. In B0.1 it prints the value from the core; the server arrives with B0.4.
+# Run the server locally. Until B0.4 it prints the state hash of an empty project from the core.
 server:
     uv run python -m hello

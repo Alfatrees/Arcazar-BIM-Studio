@@ -147,3 +147,17 @@ fn entry_point_queries() {
         "UnknownIdentity"
     );
 }
+
+#[test]
+fn entry_point_empty_project_matches_the_shared_fixture() {
+    let f = parse(
+        &std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../tests/fixtures/core-api.json"
+        ))
+        .unwrap(),
+    );
+    let p = open_empty();
+    println!("empty project state hash from Rust: {}", p.state_hash());
+    assert_eq!(p.state_hash(), f["empty_hash"].as_str().unwrap());
+}

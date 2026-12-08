@@ -107,10 +107,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "core-hello"
+name = "core-cli"
 version = "0.0.0"
 dependencies = [
+ "core-api",
+]
+
+[[package]]
+name = "core-py"
+version = "0.0.0"
+dependencies = [
+ "core-api",
  "pyo3",
+]
+
+[[package]]
+name = "core-wasm"
+version = "0.0.0"
+dependencies = [
+ "core-api",
  "wasm-bindgen",
 ]
 
