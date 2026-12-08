@@ -318,3 +318,31 @@ New decisions are added below this line.
 **Alternatives considered.** Keep fixing the time-ordered engine for setbacks: tried for several rounds; each fix moved the failures. The band method: failed on jagged plots. Round inward corners: exact distance, but not the sharp corners the owner asked for in D-027.
 
 **Consequences.** Setbacks and offsets now follow one simple definition. Results on ordinary plots are unchanged. Jagged plots now give valid results that agree with Clipper2. A setback with arcs has straight pieces within 0.1 mm of the true curve. Different distances on a polyline offset (future wall work) need a verified engine: backlog 11. The cause of the 1 % gaps on tiny arc remnants: backlog 12.
+
+## D-030: B0.3 project model: paths widened, owner answers, and the plan's design choices
+
+| | |
+| --- | --- |
+| Date | 2026-12-08 |
+| Status | accepted |
+| Raised in | B0.3, steps 1 and 2 |
+| Approved by | Prakash, 2026-12-08: answers to questions 1 to 4 ("I agree with all of your recommendations"), and the plan ("approved, go ahead with the plan") |
+
+**Context.** The B0.3 specification asks for `core-hello` to be replaced and its callers moved to the real entry point, but those callers lie outside the package's `paths`. Some points of the model were not defined: which sketch objects can be promoted, how a block partly outside the plot counts, what a zone's total is, and whether height includes the base level. A timing test found that merging 1,000 footprints takes about 22 ms, over the 1 ms budget of R13.
+
+**Decision.**
+1. `paths` gains `justfile`, `.github/workflows/`, `Cargo.toml`, `Cargo.lock`, the root `pyproject.toml`, `uv.lock`, `apps/web/src/`, `apps/web/tests/`, `services/hello/`, `services/api/generated/`, `tools/licence/policy.json`, a new folder tools/typegen, `tests/fixtures/`, `tests/pipeline-faults/`, `crates/README.md`, `deny.toml` and the decision log.
+2. Promotion in B0: a sketch box or a free shape becomes a block and keeps its identity. A bubble is refused with `InvalidArgument`; it must become a box first. Promotion to a zone or a room arrives with the B1 canvas.
+3. A block partly outside the plot: coverage counts only the part inside; built-up area and floor area ratio count the whole block. The rule check of B0.6 flags such a block.
+4. A zone's total is the built-up area of its blocks. A block's height is floors times floor-to-floor height, measured from its base level; the site's greatest height is the largest block height, and the base level is not added.
+5. Undo restores the before-records of the objects a command touched, and redo the after-records. Undo depth is not capped in B0. A saved state holds the undo and redo stacks.
+6. A new option starts with an empty undo stack. Its first saved state is written when it is branched.
+7. `upgrade` entries are audit records that never change the model, written once per upgraded entry.
+8. `open` also takes the project and option identities, supplied by the server. Time is an integer, milliseconds since 1970 in UTC, supplied by the caller.
+9. Ground coverage is kept per cluster of overlapping footprints, and summed in identity order. A cluster as large as the whole site is accepted for B0 and measured.
+10. The TypeScript and Python types are generated from one JSON Schema (schemars) by a small generator of our own, standard library only, which refuses any schema form it does not know.
+11. Check V7's browser build runs the WebAssembly file in Node, as B0.2's V12 did. The 100,000-input fuzz run of V8 is in the slow tier.
+
+**Alternatives considered.** Recomputing coverage from all footprints on every edit: 22 ms, over budget. Updating coverage by adding and subtracting differences: fast, but the result would depend on the order of edits, so replay would not give the same hash. json-schema-to-typescript and datamodel-code-generator: they bring dozens of indirect packages for a small schema.
+
+**Consequences.** The three callers use the real entry point and `core-hello` is gone. Figures for blocks partly outside the plot are complete and flagged by rules later. One generator script is ours to maintain.
