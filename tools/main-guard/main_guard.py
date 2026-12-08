@@ -8,7 +8,7 @@ GitHub's free plan does not lock the main branch of a private repository, so thi
 checks afterwards (decision D-017). For each new commit on main it asks GitHub which
 merged pull request brought it, and whether every check on that pull request passed.
 It fails and names each commit that did not arrive that way. "Passed" means that no
-check failed and that each required pipeline job succeeded. When `<before>` is empty, all
+check failed and that each pipeline job required when it was merged succeeded (D-032). When `<before>` is empty, all
 zeros or unknown (the nightly run, a forced push), it reads from `--baseline` instead.
 
 With `--pulls-file` the answers are read from a JSON file instead of GitHub, in the form
@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import REQUIRED_CHECKS, report  # noqa: E402
+from common import report, required_checks  # noqa: E402
 
 GREEN = {"success", "skipped", "neutral"}
 
@@ -37,10 +37,11 @@ def _out(*cmd: str) -> str:
     ).stdout
 
 
-def all_green(runs: dict[str, str]) -> bool:
-    """True when no check failed and every required pipeline job succeeded."""
+def all_green(runs: dict[str, str], merged_at: str | None = None) -> bool:
+    """True when no check failed and every pipeline job required when the pull request was
+    merged (`merged_at`, UTC; now when not given) succeeded (D-032)."""
     return all(conclusion in GREEN for conclusion in runs.values()) and all(
-        runs.get(name) == "success" for name in REQUIRED_CHECKS
+        runs.get(name) == "success" for name in required_checks(merged_at)
     )
 
 
@@ -63,7 +64,7 @@ def from_github(commit: str) -> dict[str, Any] | None:
         ".check_runs[] | [.name, .conclusion] | @json",
     ).splitlines()
     runs = {name: conclusion for name, conclusion in map(json.loads, lines)}
-    green = all_green(runs)
+    green = all_green(runs, pull["merged_at"])
     return {"number": pull["number"], "merged": True, "checks": "green" if green else "red"}
 
 

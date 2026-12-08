@@ -20,18 +20,57 @@ SKIP_DIRS = {
 
 # The pipeline jobs that must each have passed before a pull request counts as green.
 # The names are the `name:` of the jobs in .github/workflows/checks.yml.
-REQUIRED_CHECKS = (
-    "Format",
-    "Lint and types",
-    "Tests",
-    "Build, size and notices",
-    "Licence check",
-    "Forbidden source scan",
-    "Secrets scan",
-    "Register check",
-    "Skipped-test check",
-    "Pack check",
+# Each list holds from its time on (UTC, merge time of the pull request); the main guard
+# judges a merged pull request by the list in force when it was merged (D-032).
+REQUIRED_HISTORY: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "",
+        (
+            "Format",
+            "Lint and types",
+            "Tests",
+            "Build, size and notices",
+            "Licence check",
+            "Forbidden source scan",
+            "Secrets scan",
+            "Register check",
+            "Skipped-test check",
+            "Pack check",
+        ),
+    ),
+    # Backlog 13: "Speed" is required for pull requests merged after B0.3 (pull request 26,
+    # merged 2026-12-08T20:01:14Z).
+    (
+        "2026-12-08T20:01:15Z",
+        (
+            "Format",
+            "Lint and types",
+            "Tests",
+            "Build, size and notices",
+            "Licence check",
+            "Forbidden source scan",
+            "Secrets scan",
+            "Register check",
+            "Skipped-test check",
+            "Pack check",
+            "Speed",
+        ),
+    ),
 )
+
+
+def required_checks(merged_at: str | None = None) -> tuple[str, ...]:
+    """The jobs required of a pull request merged at `merged_at` (GitHub's UTC form,
+    `2026-12-08T20:01:14Z`); with none, the jobs required now."""
+    found = REQUIRED_HISTORY[0][1]
+    for since, checks in REQUIRED_HISTORY:
+        if merged_at is None or merged_at >= since:
+            found = checks
+    return found
+
+
+# The jobs required now: what `just merge` asks for.
+REQUIRED_CHECKS = required_checks()
 
 
 def list_files(root: Path, skip: set[str] = SKIP_DIRS) -> list[str]:

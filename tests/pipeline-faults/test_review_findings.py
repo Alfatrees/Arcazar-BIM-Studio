@@ -23,6 +23,8 @@ REQUIRED = [
     "Register check",
     "Skipped-test check",
     "Pack check",
+    # Backlog 13 (D-032): required for pull requests merged after B0.3.
+    "Speed",
 ]
 
 

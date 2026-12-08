@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-08
+updated: 2026-12-09
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -370,3 +370,24 @@ New decisions are added below this line.
 **Alternatives considered.** For 1: a wrapper type around `Value` and hand-written readers, which would duplicate the shapes the generated types come from. For 4: counting commands only, as worded.
 
 **Consequences.** The register's scope rows for serde_json and schemars are corrected. Section 5 and the parameter table of the B0.3 specification say "history entries"; no test or result changes.
+
+## D-032: "Speed" becomes a required pipeline job (backlog 13)
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted |
+| Raised in | B0.2 (backlog 13), done right after B0.3 closed |
+| Approved by | Prakash, 2026-12-08 (open question 1 of B0.2, and "do it after B0.3 closes"); 2026-12-09: "go ahead with backlog 13" |
+
+**Context.** B0.2 added the "Speed" job (D-026 item 8), but `just merge` and the main guard did not require it. The main guard reads all of main again every night from a fixed starting commit, so simply adding "Speed" to the required list would have failed every pull request merged before "Speed" existed or was required.
+
+**Decision.**
+
+1. The required jobs are kept as a list with a start time, in `tools/common.py` (`REQUIRED_HISTORY`). The main guard judges each merged pull request by the list in force at its merge time, read from GitHub. `just merge` asks for the list in force now.
+2. "Speed" is required for every pull request merged after B0.3's (pull request 26, merged 2026-12-08T20:01:14Z): from 2026-12-08T20:01:15Z on.
+3. Future changes to the required jobs add a new entry with its start time; earlier entries are never edited.
+
+**Alternatives considered.** Adding "Speed" to the single list and moving the guard's starting commit past pull request 26: simpler, but the nightly run would stop re-reading the earlier history.
+
+**Consequences.** Every pull request now needs the "Speed" job green: the budgets of B0.2 and B0.3 (`just bench`) can no longer slip in unnoticed. A slow pipeline machine can now block a merge; the smallest margin is B0.3's width change, about 0.7 ms of 1 ms.
