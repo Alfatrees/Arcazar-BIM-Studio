@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 
 use crate::arc::Edge;
 use crate::math::{self, dist};
-use crate::tolerance::{LENGTH, STRAIGHT_SAGITTA};
+use crate::tolerance::{AREA, LENGTH, STRAIGHT_SAGITTA};
 use crate::types::{Outline, Region, Vertex};
 
 /// A region in its fixed form:
@@ -13,7 +13,7 @@ use crate::types::{Outline, Region, Vertex};
 /// - an arc whose sagitta is below [`STRAIGHT_SAGITTA`] becomes straight, and an arc of
 ///   more than a half circle is split in two, so every bulge lies within −1 to 1;
 /// - a vertex between two straight edges that continue in a line, within the length
-///   tolerance, is removed;
+///   tolerance, is removed when that changes the area by no more than the area tolerance;
 /// - the outer outline runs counter-clockwise and each hole clockwise;
 /// - each outline starts at its lowest vertex, then its leftmost, comparing heights within
 ///   the length tolerance, and the holes are ordered the same way.
@@ -114,7 +114,10 @@ fn remove_collinear(v: &mut Vec<Vertex>) {
                 math::sub(here.point(), prev.point()),
                 math::sub(next.point(), here.point()),
             );
-            if forward > 0.0 && chord.distance(here.point()) <= LENGTH {
+            // Within the length tolerance of the line, and losing no more than the area
+            // tolerance: on a long edge a tiny offset still holds area.
+            let off = chord.distance(here.point());
+            if forward > 0.0 && off <= LENGTH && off * chord.chord() / 2.0 <= AREA {
                 v.remove(i);
                 removed = true;
                 break;

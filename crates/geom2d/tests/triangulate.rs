@@ -103,3 +103,24 @@ fn triangulate_bad_sagitta_is_refused() {
         geom2d::ErrorCode::Unsupported
     );
 }
+
+#[test]
+fn flatten_refuses_a_sagitta_it_cannot_keep() {
+    // Review finding A2 (B0.2 verification). Points closer than the length tolerance,
+    // 1e-6 m, are the same point, so a sagitta below it cannot be kept: a circle of radius
+    // 1000 m flattened at 1e-8 m came back with a chord 6.76e-6 m from the arc. Such a
+    // sagitta is refused with `Unsupported`; at the length tolerance itself it is kept.
+    let circle = geom2d::Shape::from_region(geom2d::Region::new(
+        geom2d::Outline::new(vec![
+            geom2d::Vertex::new(1000.0, 0.0, 1.0),
+            geom2d::Vertex::new(-1000.0, 0.0, 1.0),
+        ]),
+        vec![],
+    ))
+    .unwrap();
+    assert_eq!(
+        geom2d::flatten(&circle, 1e-8).unwrap_err().code,
+        geom2d::ErrorCode::Unsupported
+    );
+    assert!(geom2d::flatten(&circle, geom2d::tolerance::LENGTH).is_ok());
+}

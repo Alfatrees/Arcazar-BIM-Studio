@@ -122,7 +122,7 @@ pub fn offset_polyline(p: &Polyline, distances: &[f64]) -> Result<Vec<Polyline>,
         d: distances.to_vec(),
         closed: p.closed,
     }];
-    let out = engine(&chains, None)?;
+    let out = engine(&chains)?;
     Ok(out
         .into_iter()
         .map(|(edges, closed)| Polyline::new(to_vertices(&edges, closed), closed))
@@ -294,17 +294,6 @@ fn moved(e: &Edge, d: f64) -> Option<Seg> {
     }
 }
 
-/// Unit direction of travel at a point of the segment.
-fn tangent(s: &Seg, at: Point2) -> Point2 {
-    match s.carrier {
-        Carrier::Line { u, .. } => u,
-        Carrier::Circle { c, r } => {
-            let k = s.sweep.signum() / r;
-            Point2::new(-(at.y - c.y) * k, (at.x - c.x) * k)
-        }
-    }
-}
-
 /// The signed sweep round centre `c` from `from` to `to`, turning the way `sign` says, for a
 /// piece of an arc that sweeps `old` before it is cut back or extended. Of the two ways the
 /// result could go, it is taken positive (the same way as the arc) unless `to` lies in the
@@ -429,22 +418,12 @@ fn line_seg(a: Point2, b: Point2) -> Seg {
 }
 
 /// Joins `a`'s end to `b`'s start at original vertex `v`: both cut back or extended to their
-/// meeting point. With a mitre `limit` (uniform offsets only), a meeting point that extends
-/// the segments (an outward corner) and lies further than
-/// `limit · |d|` from `v` is replaced by a square cut across the bisector, `|d|` from `v`.
-/// Returns a connecting segment when one is needed: the square cut, or a step when the moved
+/// meeting point. Returns a connecting segment when one is needed: a step when the moved
 /// segments never meet (parallel lines at different distances, or a line that misses a moved
 /// arc's circle). The step runs along the normal at `v` of the segment moved further: that
 /// one keeps its end on the normal, and the other is cut back or extended to the normal, as
 /// where a setback changes along a straight wall.
-fn join(
-    a: &mut Seg,
-    b: &mut Seg,
-    v: Point2,
-    d: f64,
-    limit: Option<f64>,
-    near: Option<Point2>,
-) -> Option<Seg> {
+fn join(a: &mut Seg, b: &mut Seg, v: Point2, near: Option<Point2>) -> Option<Seg> {
     let (ea, sb) = (a.end, b.start);
     if dist(ea, sb) <= LENGTH {
         let m = math::mid(ea, sb);
@@ -486,27 +465,6 @@ fn join(
             && on_b(q) < on_b(p) - LENGTH
         {
             p = q;
-        }
-    }
-    let (ta, tb) = (tangent(a, ea), tangent(b, sb));
-    let extends = dot(sub(p, ea), ta) > 0.0 || dot(sub(p, sb), tb) < 0.0;
-    if extends
-        && let Some(lim) = limit
-        && dist(p, v) > lim * d.abs()
-    {
-        let sum = add(scale(right(ta), d), scale(right(tb), d));
-        let u = unit(sum).unwrap_or(ta);
-        let cut = Carrier::Line {
-            p: add(v, scale(u, d.abs())),
-            u: Point2::new(-u.y, u.x),
-        };
-        if let (Some(pa), Some(pb)) = (
-            nearest_meeting(a.carrier, cut, ea, ea),
-            nearest_meeting(b.carrier, cut, sb, sb),
-        ) {
-            set_end(a, pa);
-            set_start(b, pb);
-            return Some(line_seg(pa, pb));
         }
     }
     set_end(a, p);
@@ -601,7 +559,6 @@ struct Wave {
     /// The segment that originally followed each one, so a corner can tell whether it is
     /// still an original vertex.
     next: Vec<Option<usize>>,
-    limit: Option<f64>,
     fronts: Vec<Front>,
     /// Corners made by events, between segments that were not neighbours at first.
     corners: BTreeMap<(usize, usize), Corner>,
@@ -688,13 +645,12 @@ impl Wave {
             } else {
                 math::mid(self.edges[a_id].end, self.edges[b_id].start)
             };
-            let limit = if original { self.limit } else { None };
             let (mut a, mut b) = (segs[j], segs[k]);
             extra[j] = match made.and_then(|c| c.step) {
                 Some(u) => step_on(&mut a, &mut b, Carrier::Line { p: v, u }, v),
                 None => {
                     let near = self.last.get(&(a_id, b_id)).copied().or(made.map(|c| c.at));
-                    join(&mut a, &mut b, v, t * self.d[b_id], limit, near)
+                    join(&mut a, &mut b, v, near)
                 }
             };
             segs[j] = a;
@@ -1193,11 +1149,7 @@ pub const MAX_ARCS: usize = 3;
 
 /// The offset engine: every chain moved and followed in time to its full distance, through
 /// each event in order. Returns each resulting outline as its edges and whether it is closed.
-/// `limit` is the mitre limit of uniform offsets, applied at original vertices only.
-pub(crate) fn engine(
-    chains: &[Chain],
-    limit: Option<f64>,
-) -> Result<Vec<(Vec<Edge>, bool)>, GeomError> {
+pub(crate) fn engine(chains: &[Chain]) -> Result<Vec<(Vec<Edge>, bool)>, GeomError> {
     for c in chains {
         let arcs = c.edges.iter().filter(|e| e.is_arc()).count();
         if arcs > MAX_ARCS {
@@ -1214,7 +1166,6 @@ pub(crate) fn engine(
         edges: Vec::new(),
         d: Vec::new(),
         next: Vec::new(),
-        limit,
         fronts: Vec::new(),
         corners: BTreeMap::new(),
         last: BTreeMap::new(),

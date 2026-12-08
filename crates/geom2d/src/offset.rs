@@ -51,18 +51,20 @@ pub fn offset(shape: &Shape, d: f64, join: Join) -> Result<Shape, GeomError> {
             None => mitre_straight(&flatten_with_tips(shape)?, d)?,
         },
     };
-    // A result beyond the coordinate limit is refused with the limit's own message.
-    if let Some(e) = out
-        .regions()
-        .iter()
-        .find_map(|r| crate::validate::validate(r).err())
-        && e.message.contains("beyond")
-    {
+    // A result reaching beyond the coordinate limit, at a vertex or along an arc, is refused
+    // naming the limit.
+    let beyond = out.edges().any(|e| {
+        let b = e.bounds();
+        [b.min.x, b.min.y, b.max.x, b.max.y]
+            .iter()
+            .any(|v| !v.is_finite() || v.abs() > tolerance::MAX_COORDINATE)
+    });
+    if beyond {
         return Err(GeomError::new(
             ErrorCode::Unsupported,
             format!(
-                "the offset reaches beyond the coordinate limit: {}",
-                e.message
+                "the offset reaches beyond the coordinate limit of {} m",
+                tolerance::MAX_COORDINATE
             ),
         ));
     }
@@ -83,7 +85,7 @@ fn flatten_with_tips(shape: &Shape) -> Result<Shape, GeomError> {
     for r in shape.regions() {
         let mut outlines = Vec::new();
         for o in r.outlines() {
-            outlines.push(flatten::outline_with_tips(o, tolerance::FALLBACK_SAGITTA)?.0);
+            outlines.push(flatten::outline_with_tips(o, &|_, _| tolerance::FALLBACK_SAGITTA)?.0);
         }
         let mut it = outlines.into_iter();
         if let Some(outer) = it.next() {

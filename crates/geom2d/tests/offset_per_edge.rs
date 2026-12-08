@@ -247,3 +247,45 @@ fn offset_per_edge_bad_distances_are_refused() {
     assert_eq!(code(&[1.0, -1.0, 1.0, 1.0]), ErrorCode::Unsupported);
     assert_eq!(code(&[1.0, 1.0]), ErrorCode::EdgeCountMismatch);
 }
+
+#[test]
+fn offset_per_edge_concave_arc_stays_within_the_boolean_tolerance() {
+    // Review finding A3 (B0.2 verification). A 20 m square whose bottom edge has a half
+    // circle of radius 1 m about (10, 0) bulging into the plot, every setback 3 m. The moved
+    // arc is the circle of radius 1 + 3 = 4 m about (10, 0). Every corner and every edge
+    // midpoint of the result near that circle (above the moved bottom edge, y > 3, and within
+    // 0.5 m of the circle, so the other moved edges are left out) must lie
+    // within 1e-4 m of it (R5, D-029). Moving chords taken at 1e-4 m from the original arc
+    // put them up to (1 + 3) / 1 times further off: 2.95e-4 m.
+    let region = geom2d::Region::new(
+        geom2d::Outline::new(vec![
+            geom2d::Vertex::line(0.0, 0.0),
+            geom2d::Vertex::new(9.0, 0.0, -1.0),
+            geom2d::Vertex::line(11.0, 0.0),
+            geom2d::Vertex::line(20.0, 0.0),
+            geom2d::Vertex::line(20.0, 20.0),
+            geom2d::Vertex::line(0.0, 20.0),
+        ]),
+        vec![],
+    );
+    let out = geom2d::offset_per_edge(&region, &[3.0; 6]).unwrap();
+    let mut checked = 0;
+    for o in out.regions().iter().flat_map(|r| r.outlines()) {
+        let v = o.vertices();
+        for i in 0..v.len() {
+            let (p, q) = (v[i].point(), v[(i + 1) % v.len()].point());
+            let m = Point2::new((p.x + q.x) / 2.0, (p.y + q.y) / 2.0);
+            for x in [p, m] {
+                let r = ((x.x - 10.0).powi(2) + x.y.powi(2)).sqrt();
+                if x.y > 3.0 + 1e-3 && r < 4.5 {
+                    assert!(
+                        (r - 4.0).abs() <= 1e-4,
+                        "point {x:?} is {r} m from the centre, not 4"
+                    );
+                    checked += 1;
+                }
+            }
+        }
+    }
+    assert!(checked > 10, "only {checked} points on the moved arc");
+}

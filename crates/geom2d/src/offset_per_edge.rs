@@ -33,7 +33,8 @@ pub const MAX_PIECES: usize = 100_000;
 /// until the moved edges meet, up to [`crate::tolerance::MITRE_LIMIT`] times the larger
 /// distance, beyond which they are cut square. The result is what the moved line encloses,
 /// never outside the plot nor within an edge's own setback strip. Arc edges come back as
-/// straight pieces within 1e-4 m of the moved arc. May return several regions, or none,
+/// straight pieces within 1e-4 m of the moved arc, each arc cut finer as its setback grows
+/// against its radius. May return several regions, or none,
 /// when the setbacks leave nothing.
 ///
 /// # Errors
@@ -69,8 +70,14 @@ pub fn offset_per_edge(region: &Region, distances: &[f64]) -> Result<Shape, Geom
             ));
         }
     }
+    // Each arc's chords are moved with it, and a moved chord lies off the moved arc by its
+    // sagitta times (r + d) / r at most, for an arc of radius r curving into the plot. So
+    // each arc is cut at the boolean tolerance times r / (r + d): the moved arc then stays
+    // within the boolean tolerance (R5).
+    let sagitta =
+        |i: usize, a: &crate::arc::Arc| BOOLEAN_SAGITTA * a.radius / (a.radius + distances[i]);
     // Count the pieces first, so a giant arc is refused before any memory is used.
-    let pieces = flatten::pieces_per_edge(outer, BOOLEAN_SAGITTA)?;
+    let pieces = flatten::pieces_per_edge(outer, &sagitta)?;
     let total: usize = pieces.iter().sum();
     if total > MAX_PIECES {
         return Err(GeomError::new(
@@ -83,7 +90,7 @@ pub fn offset_per_edge(region: &Region, distances: &[f64]) -> Result<Shape, Geom
     }
     // Flatten with a short chord at each arc end, so a mitre there follows the tangent, and
     // give each piece its edge's distance.
-    let (flat, pieces) = flatten::outline_with_tips(outer, BOOLEAN_SAGITTA)?;
+    let (flat, pieces) = flatten::outline_with_tips(outer, &sagitta)?;
     let mut points: Vec<Point2> = flat.vertices().iter().map(|v| v.point()).collect();
     let mut dist: Vec<f64> = distances
         .iter()

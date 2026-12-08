@@ -4,7 +4,7 @@ use crate::arc::Arc;
 use crate::error::{ErrorCode, GeomError};
 use crate::math;
 use crate::normalise;
-use crate::tolerance::MAX_CHORDS_PER_ARC;
+use crate::tolerance::{LENGTH, MAX_CHORDS_PER_ARC};
 use crate::types::{Outline, Region, Shape, Vertex};
 
 /// Checks a sagitta given by a caller.
@@ -15,10 +15,12 @@ pub(crate) fn check_sagitta(sagitta: f64) -> Result<(), GeomError> {
             "the sagitta is not a finite number",
         ));
     }
-    if sagitta <= 0.0 {
+    // Points closer than the length tolerance are the same point, so a finer sagitta could
+    // not be kept.
+    if sagitta < LENGTH {
         return Err(GeomError::new(
             ErrorCode::Unsupported,
-            format!("the sagitta must be above 0 m, not {sagitta}"),
+            format!("the sagitta must be at least {LENGTH} m, the length tolerance, not {sagitta}"),
         ));
     }
     Ok(())
@@ -72,17 +74,17 @@ pub(crate) fn outline(o: &Outline, sagitta: f64) -> Result<Outline, GeomError> {
 /// (log, cross-check case 8).
 pub(crate) fn outline_with_tips(
     o: &Outline,
-    sagitta: f64,
+    sagitta: &dyn Fn(usize, &Arc) -> f64,
 ) -> Result<(Outline, Vec<usize>), GeomError> {
     const TIP: f64 = 1e-7;
     let (mut v, mut pieces) = (Vec::new(), Vec::new());
-    for e in o.edges() {
+    for (i, e) in o.edges().enumerate() {
         v.push(Vertex::line(e.start.x, e.start.y));
         let Some(a) = e.arc() else {
             pieces.push(1);
             continue;
         };
-        let n = chords(&a, sagitta)?;
+        let n = chords(&a, sagitta(i, &a))?;
         let angle = TIP.max(10.0 * crate::tolerance::LENGTH / a.radius);
         let tip = (angle / a.sweep.abs()).min(0.25 / n as f64);
         let mut ts = vec![tip];
@@ -97,11 +99,16 @@ pub(crate) fn outline_with_tips(
     Ok((Outline::new(v), pieces))
 }
 
-/// For each edge of the outline, how many straight edges it becomes in [`outline`].
-pub(crate) fn pieces_per_edge(o: &Outline, sagitta: f64) -> Result<Vec<usize>, GeomError> {
+/// For each edge of the outline, how many straight edges it becomes in [`outline`], each
+/// arc at its own sagitta.
+pub(crate) fn pieces_per_edge(
+    o: &Outline,
+    sagitta: &dyn Fn(usize, &Arc) -> f64,
+) -> Result<Vec<usize>, GeomError> {
     o.edges()
-        .map(|e| match e.arc() {
-            Some(a) => chords(&a, sagitta),
+        .enumerate()
+        .map(|(i, e)| match e.arc() {
+            Some(a) => chords(&a, sagitta(i, &a)),
             None => Ok(1),
         })
         .collect()
@@ -113,8 +120,9 @@ pub(crate) fn pieces_per_edge(o: &Outline, sagitta: f64) -> Result<Vec<usize>, G
 ///
 /// # Errors
 ///
-/// `NotFinite` when `sagitta` is not finite. `Unsupported` when it is not above 0, or so
-/// small that an arc would need more than a million chords.
+/// `NotFinite` when `sagitta` is not finite. `Unsupported` when it is below the length
+/// tolerance, 1e-6 m (closer points are the same point, so a finer sagitta cannot be kept),
+/// or so small that an arc would need more than a million chords.
 pub fn flatten(shape: &Shape, sagitta: f64) -> Result<Shape, GeomError> {
     check_sagitta(sagitta)?;
     if !shape.has_arcs() {

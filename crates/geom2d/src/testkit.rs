@@ -256,6 +256,10 @@ pub fn hammer(rng: &mut Rng) {
     let open = crate::Polyline::new(region.outer().vertices().to_vec(), false);
     let segments = open.segment_count();
     let _ = crate::offset_polyline(&open, &distances[..segments.min(distances.len())]);
+    // Closed too (review finding A5): the same vertices, one more segment.
+    let closed = crate::Polyline::new(region.outer().vertices().to_vec(), true);
+    let segments = closed.segment_count();
+    let _ = crate::offset_polyline(&closed, &distances[..segments.min(distances.len())]);
     let Ok(shape) = Shape::from_region(region) else {
         return;
     };

@@ -148,3 +148,25 @@ fn measures_point_that_is_not_finite_is_outside() {
     );
     assert!(geom2d::distance(Point2::new(f64::INFINITY, 5.0), &s).is_nan());
 }
+
+#[test]
+fn normalise_keeps_area_within_the_area_tolerance_on_a_long_edge() {
+    // Review finding A1 (B0.2 verification). A 1000 m × 10 m rectangle whose 1000 m edge has
+    // a middle vertex 0.9e-6 m off the line: within the length tolerance of the line, but
+    // removing it loses the triangle 1000 × 0.9e-6 / 2 = 4.5e-4 m², 450 times the area
+    // tolerance. Expected area: 1000 × 10 + 4.5e-4 = 10000.00045 m², kept within 1e-6 m².
+    let r = geom2d::Region::new(
+        geom2d::Outline::new(vec![
+            geom2d::Vertex::line(0.0, 0.0),
+            geom2d::Vertex::line(500.0, -0.9e-6),
+            geom2d::Vertex::line(1000.0, 0.0),
+            geom2d::Vertex::line(1000.0, 10.0),
+            geom2d::Vertex::line(0.0, 10.0),
+        ]),
+        vec![],
+    );
+    let n = geom2d::normalise(&r);
+    let got = n.outer().signed_area().abs();
+    let want = 1000.0 * 10.0 + 1000.0 * 0.9e-6 / 2.0;
+    assert!((got - want).abs() <= 1e-6, "area {got}, expected {want}");
+}
