@@ -1,0 +1,152 @@
+"""V10: a job runs once, reports its state, retries a failure up to its limit, survives a worker
+crash, and is visible only inside its project (R10).
+
+Job kinds made for these tests are given to the worker directly; their rows are put in the
+queue as the server would, with the account and project of a real project.
+"""
+
+import asyncio
+import dataclasses
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from server_kit import create_project
+
+pytestmark = pytest.mark.database
+
+HERE = Path(__file__).resolve().parent
+
+
+def _queue(server_env, project, kind, max_attempts=3):
+    rows = server_env.admin(
+        "INSERT INTO app.jobs (job_id, account_id, project_id, kind, max_attempts) "
+        "SELECT gen_random_uuid(), account_id, project_id, $2, $3 FROM app.projects "
+        "WHERE project_id = $1::uuid RETURNING replace(job_id::text, '-', '') AS id",
+        project,
+        kind,
+        max_attempts,
+    )
+    return rows[0]["id"]
+
+
+def _job(server_env, job):
+    return server_env.admin(
+        "SELECT state, attempts, error, result_path FROM app.jobs WHERE job_id = $1::uuid", job
+    )[0]
+
+
+def test_jobs_export_runs_once_and_reports_its_state(person, server_env):
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    project = create_project(a, "Jobs")
+    job = a.ok("POST", f"/projects/{project}/export", json={})["job"]
+    assert job["state"] == "queued" and job["attempts"] == 0
+    assert asyncio.run(run_pending(server_env.settings())) == 1
+    done = a.ok("GET", f"/projects/{project}/jobs/{job['id']}")["job"]
+    assert done["state"] == "succeeded" and done["attempts"] == 1
+    assert done["has_result"] is True
+    assert asyncio.run(run_pending(server_env.settings())) == 0
+
+
+def test_jobs_a_failure_is_retried_and_then_succeeds(person, server_env):
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    project = create_project(a, "Jobs")
+    job = _queue(server_env, project, "test.flaky")
+
+    async def flaky(ctx):
+        if ctx.attempt == 1:
+            raise RuntimeError("first attempt fails")
+
+    assert asyncio.run(run_pending(server_env.settings(), {"test.flaky": flaky})) == 2
+    row = _job(server_env, job)
+    assert (row["state"], row["attempts"]) == ("succeeded", 2)
+    shown = a.ok("GET", f"/projects/{project}/jobs/{job}")["job"]
+    assert shown["state"] == "succeeded"
+
+
+def test_jobs_stop_at_the_retry_limit(person, server_env):
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    project = create_project(a, "Jobs")
+    job = _queue(server_env, project, "test.broken", max_attempts=3)
+
+    async def broken(ctx):
+        raise RuntimeError("secret detail that must not be shown")
+
+    assert asyncio.run(run_pending(server_env.settings(), {"test.broken": broken})) == 3
+    row = _job(server_env, job)
+    assert (row["state"], row["attempts"]) == ("failed", 3)
+    shown = a.ok("GET", f"/projects/{project}/jobs/{job}")["job"]
+    assert shown["state"] == "failed" and shown["error"]
+    assert "secret detail" not in json.dumps(shown)
+
+
+def test_jobs_survive_a_worker_killed_in_mid_job(person, server_env, tmp_path):
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    project = create_project(a, "Jobs")
+    job = _queue(server_env, project, "test.slow")
+    settings = server_env.settings()
+    flag = tmp_path / "started.flag"
+    fields = {f.name: getattr(settings, f.name) for f in dataclasses.fields(settings)}
+    fields["secrets"] = list(fields["secrets"])
+    worker = subprocess.Popen(
+        [sys.executable, str(HERE / "job_worker_script.py"), json.dumps(fields), str(flag)]
+    )
+    try:
+        deadline = time.monotonic() + 60
+        while not flag.exists():
+            assert time.monotonic() < deadline, "the worker never started the job"
+            assert worker.poll() is None, "the worker stopped before the job started"
+            time.sleep(0.1)
+        assert _job(server_env, job)["state"] == "running"
+    finally:
+        worker.kill()
+        worker.wait()
+    time.sleep(settings.lease_seconds + 1)  # the dead worker's lease runs out
+
+    async def slow(ctx):
+        assert ctx.attempt == 2
+
+    assert asyncio.run(run_pending(settings, {"test.slow": slow})) == 1
+    row = _job(server_env, job)
+    assert (row["state"], row["attempts"]) == ("succeeded", 2)
+
+
+def test_jobs_are_visible_only_inside_their_project(person, server_env):
+    a, b = person("subject-a"), person("subject-b")
+    a1 = create_project(a, "A1")
+    a2 = create_project(a, "A2")
+    job = a.ok("POST", f"/projects/{a1}/export", json={})["job"]["id"]
+    assert a("GET", f"/projects/{a2}/jobs/{job}").status_code == 404
+    assert b("GET", f"/projects/{a1}/jobs/{job}").status_code == 404
+    assert a("GET", f"/projects/{a1}/jobs/{job}").status_code == 200
+
+
+def test_jobs_the_worker_works_inside_the_job_project_only(person, server_env):
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    a1 = create_project(a, "A1")
+    a2 = create_project(a, "A2")
+    job = _queue(server_env, a1, "test.look")
+    seen = {}
+
+    async def look(ctx):
+        seen["project"] = ctx.project
+        rows = await ctx.fetch("SELECT replace(project_id::text, '-', '') AS p FROM app.projects")
+        seen["visible"] = [r["p"] for r in rows]
+
+    asyncio.run(run_pending(server_env.settings(), {"test.look": look}))
+    assert seen == {"project": a1, "visible": [a1]}
+    assert a2 not in seen["visible"]
+    assert _job(server_env, job)["state"] == "succeeded"

@@ -391,3 +391,45 @@ New decisions are added below this line.
 **Alternatives considered.** Adding "Speed" to the single list and moving the guard's starting commit past pull request 26: simpler, but the nightly run would stop re-reading the earlier history.
 
 **Consequences.** Every pull request now needs the "Speed" job green: the budgets of B0.2 and B0.3 (`just bench`) can no longer slip in unnoticed. A slow pipeline machine can now block a merge; the smallest margin is B0.3's width change, about 0.7 ms of 1 ms.
+
+## D-033: B0.4 choices made on the owner's standing instruction: AWS Mumbai, Cognito, the server's building blocks, and how the package proceeds without his accounts
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted, open to the owner's review |
+| Raised in | B0.4, steps 1 and 2 |
+| Approved by | Prakash's standing instruction of 2026-12-09: work through B0.4 without stopping, take the recommended answer to every question, choose services only after a careful comparison of proven options, and list what only he can do |
+
+**Context.** B0.4 asks the owner for two choices after two comparisons (hosting, sign-in), for the plan's approval, and for accounts on the chosen services. He asked for the choices to be made for him on the evidence, and for the work not to stop. The comparisons, with sources and prices, are in `docs/specs/B0/logs/B0.4.log.md`, section 3.
+
+**Decision.**
+
+1. Hosting: AWS, Mumbai region (ap-south-1). RDS for PostgreSQL with our own role that owns no tables and has no BYPASSRLS; automated backups set to 7 days explicitly; S3 for files; Lightsail containers for the test deployment, ECS Fargate when an uptime promise is needed. Reason: what comparable products run on (Figma, Onshape, Autodesk Construction Cloud), every part in India under one provider, only standard interfaces in our code. Google Cloud was a few dollars a month cheaper, but its cheapest database has no uptime promise and its sign-in cannot be kept in India.
+2. Sign-in: Amazon Cognito, user pool in Mumbai. The server verifies ID tokens itself with PyJWT: signature from the pool's public keys, issuer, audience, expiry and `token_use`. Known lock-in: password hashes cannot be exported; leaving means a password reset.
+3. Server building blocks: FastAPI (MIT) on Starlette, served by uvicorn; asyncpg (Apache-2.0); migrations as numbered, forward-only SQL files with our own runner; jobs in a PostgreSQL table claimed with `FOR UPDATE SKIP LOCKED` and a lease; boto3 for S3. Each library is imported only by its wrapper module, enforced by a ruff banned-import rule.
+4. Two database functions owned by the schema owner see across accounts, each returning one row: `app.sign_in` (find or create the user from a verified token) and `app.claim_job` (the worker's claim). Nothing else bypasses row-level security.
+5. Database tests run in their own test group (`database`), in `just test-db` and in the pipeline's `just test-all` on every change. They are never skipped. They do not run in this computer's quick tests until PostgreSQL may be unpacked here, which the session's safety check refused on 2026-12-09; that permission is on the owner's list.
+6. V13 (the owner signs in on the test deployment) and D10 need the owner's AWS account. Everything for them is prepared with a step-by-step runbook. Until he has done it, V13 is open and B0.4 is not `done`.
+7. As the owner asked, B0.4 is merged into main through `just merge` once every other check passes and the independent review is closed, with its status `in-review` and V13 recorded as waiting on him. It becomes `done` after V13 passes, in a small follow-up change.
+
+**Alternatives considered.** Google Cloud plus Cognito (two providers, no uptime promise on the cheapest database); DigitalOcean Bangalore (simple, but no sign-in service and no product of this kind found on it); Auth0, Clerk and Microsoft Entra External ID (no India data location). Waiting for the owner's answers: he asked not to.
+
+**Consequences.** The test deployment costs about $22–28 a month after AWS's starting credits; Mumbai prices to be confirmed in AWS's price calculator. B0.5 can build on the merged server, but B0.4 counts as `done` only after the owner's sign-in on the deployment. The owner may reverse any choice here; the code depends only on PostgreSQL, the S3 interface and standard tokens, so a change of provider touches configuration and the deployment files, not the application.
+
+## D-034: cffi, under MIT-0, is let through the licence check by name
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted, open to the owner's review |
+| Raised in | B0.4, licence check |
+| Approved by | Prakash's standing instruction of 2026-12-09 (see D-033) |
+
+**Context.** Checking sign-in tokens needs RSA signatures, which PyJWT does through `cryptography`, which needs `cffi`. cffi's licence is MIT-0 (MIT No Attribution): the MIT licence without even the duty to keep the notice. It is in no group of the engineering rules, so it counts as "Never" until approved.
+
+**Decision.** cffi is let through the licence check by name, under MIT-0, as D-022 did for two packages. The engineering rules are not changed: any other MIT-0 package still fails until approved.
+
+**Alternatives considered.** Adding MIT-0 to the Allowed group: a change to `docs/process/`, which needs the owner's own approval. Avoiding `cryptography`: no maintained way to check RS256 signatures in Python without it.
+
+**Consequences.** One more named exception in `tools/licence/policy.json`. The owner may add MIT-0 to the Allowed group later, which would make this entry unnecessary.

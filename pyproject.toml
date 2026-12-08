@@ -3,7 +3,7 @@ name = "arcazar-workspace"
 version = "0.0.0"
 description = "Workspace root for the Python side of Arcazar BIM Studio. Not a package."
 requires-python = "==3.14.*"
-dependencies = ["hello"]
+dependencies = ["hello", "api"]
 
 [dependency-groups]
 dev = [
@@ -13,22 +13,29 @@ dev = [
     "ruff==0.17.6",
     "mypy==2.4.1",
     "pip-licenses==6.0.1",
+    "httpx==0.29.0",
+    "moto[s3]==5.2.7",
+    "anyio==4.16.0",
 ]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["services/hello", "crates/core-py"]
+members = ["services/hello", "services/api", "crates/core-py"]
 
 [tool.uv.sources]
 hello = { workspace = true }
+api = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "services"]
 addopts = "--import-mode=importlib --strict-markers -ra"
+pythonpath = ["tests"]
 markers = [
     "slow: downloads packages or builds a project. Runs in `just test-all`, not in `just test`.",
+    "database: needs PostgreSQL (B0.4, D-033). Runs in `just test-db` and `just test-all`, not in `just test`.",
+    "speed: the server's speed budget (B0.4 V14). Runs only in `just bench-server`.",
 ]
 
 [tool.ruff]
@@ -36,12 +43,40 @@ line-length = 100
 extend-exclude = ["target", "node_modules", "dist"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+select = ["E", "F", "I", "B", "UP", "TID251"]
 # The formatter keeps lines short. A long string it cannot split is not an error.
 ignore = ["E501"]
+
+# Every library sits behind our own module (engineering rules 3.3, D-033): only the module named
+# beside each library may import it. Tests drive the HTTP layer and the core directly.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"fastapi".msg = "use api.web; only the HTTP layer imports FastAPI"
+"starlette".msg = "use api.web; only the HTTP layer imports Starlette"
+"asyncpg".msg = "use api.db"
+"jwt".msg = "use api.auth.tokens"
+"boto3".msg = "use api.storage"
+"botocore".msg = "use api.storage"
+"core_py".msg = "use api.core"
+
+[tool.ruff.lint.per-file-ignores]
+"services/api/src/api/web.py" = ["TID251"]
+"services/api/src/api/routes/*.py" = ["TID251"]
+"services/api/src/api/db.py" = ["TID251"]
+"services/api/src/api/auth/tokens.py" = ["TID251"]
+"services/api/src/api/auth/local_issuer.py" = ["TID251"]
+"services/api/src/api/storage/s3.py" = ["TID251"]
+"services/api/src/api/core.py" = ["TID251"]
+"services/hello/**" = ["TID251"]
+"tests/**" = ["TID251"]
 
 [tool.mypy]
 python_version = "3.14"
 strict = true
 files = ["services", "tools"]
 mypy_path = "tools"
+
+# These libraries ship no type information; they are used only inside their wrapper modules,
+# whose own signatures are typed (D-033).
+[[tool.mypy.overrides]]
+module = ["asyncpg", "asyncpg.*", "boto3", "boto3.*", "botocore", "botocore.*"]
+ignore_missing_imports = true

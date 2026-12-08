@@ -1,0 +1,141 @@
+"""V9: an exported project, imported into a fresh project, has the same state hash for every
+option and files with identical checksums (R9).
+
+A1 gets a history, an option branched from it with its own history, an undo, and two uploads.
+It is exported by the export job, downloaded, and imported by `tools/project-import` as a new
+project of the same account. Hashes are computed by the core from each option's `/state`.
+"""
+
+import asyncio
+import hashlib
+import json
+import zipfile
+from pathlib import Path
+
+import pytest
+from server_kit import create_project, set_info
+
+pytestmark = pytest.mark.database
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _hashes(caller, project):
+    import core_py
+
+    found = {}
+    for option in caller.ok("GET", f"/projects/{project}/options")["options"]:
+        state = caller.ok("GET", f"/projects/{project}/state?option={option['id']}")
+        model = core_py.Project.open(
+            json.dumps(
+                {
+                    "project": project,
+                    "option": option["id"],
+                    "saved_state": state["saved_state"],
+                    "entries": state["entries"],
+                }
+            )
+        )
+        found[option["name"]] = model.state_hash()
+    return found
+
+
+def test_export_then_import_gives_equal_hashes_and_checksums(
+    person, server_env, tool, tmp_path, monkeypatch
+):
+    from api.jobs.worker import run_pending
+
+    script = json.loads((ROOT / "tests" / "model" / "script-500.json").read_text("utf-8"))
+    a = person("subject-a")
+    source = create_project(a, "Source")
+    for step in script["steps"][:260]:
+        if step["op"] == "apply":
+            a.ok("POST", f"/projects/{source}/commands", json={"command": step["command"]})
+        else:
+            a.ok("POST", f"/projects/{source}/{step['op']}", json={})
+    branch = a.ok("POST", f"/projects/{source}/options", json={"name": "Option B"})["option"]
+    for n in range(5):
+        a.ok(
+            "POST",
+            f"/projects/{source}/commands",
+            json={"command": set_info(f"B{n}"), "option": branch["id"]},
+        )
+    a.ok("POST", f"/projects/{source}/undo", json={"option": branch["id"]})
+    a.ok("POST", f"/projects/{source}/uploads?name=survey.dxf", content=b"0\nSECTION\n" * 50)
+    a.ok("POST", f"/projects/{source}/uploads?name=brief.txt", content="brief ₹ text".encode())
+    job = a.ok("POST", f"/projects/{source}/export", json={})["job"]["id"]
+    assert asyncio.run(run_pending(server_env.settings())) == 1
+    archive = tmp_path / "export.zip"
+    archive.write_bytes(a.ok("GET", f"/projects/{source}/jobs/{job}/result"))
+    with zipfile.ZipFile(archive) as z:
+        manifest = json.loads(z.read("manifest.json"))
+        assert manifest["format"] == 1
+        for name, digest in manifest["checksums"].items():
+            assert hashlib.sha256(z.read(name)).hexdigest() == digest, name
+        assert "summary.txt" in z.namelist()
+
+    account = server_env.admin(
+        "SELECT account_id::text AS a FROM app.users WHERE subject = 'subject-a'"
+    )[0]["a"]
+    settings = server_env.settings()
+    monkeypatch.setenv("ARCAZAR_DATABASE_URL", settings.database_url)
+    monkeypatch.setenv("ARCAZAR_STORAGE", settings.storage)
+    monkeypatch.setenv("ARCAZAR_ISSUER", settings.issuer)
+    monkeypatch.setenv("ARCAZAR_AUDIENCE", settings.audience)
+    monkeypatch.setenv("ARCAZAR_JWKS_URL", "https://keys.invalid/unused-by-the-import-tool")
+    done = tool("project-import", "--account", account, "--archive", archive)
+    assert done.returncode == 0, done.stdout + done.stderr
+    copy = json.loads(done.stdout.strip().splitlines()[-1])["project"]
+    assert copy != source
+
+    expected = _hashes(a, source)
+    assert set(expected) == {"Main", "Option B"}
+    assert _hashes(a, copy) == expected
+
+    def checksums(project):
+        rows = server_env.admin(
+            "SELECT name, checksum, storage_path FROM app.uploads WHERE project_id = $1::uuid",
+            project,
+        )
+        for row in rows:
+            data = (Path(server_env.storage) / row["storage_path"]).read_bytes()
+            assert hashlib.sha256(data).hexdigest() == row["checksum"]
+        return sorted((r["name"], r["checksum"]) for r in rows)
+
+    assert checksums(copy) == checksums(source)
+    assert len(checksums(source)) == 2
+
+
+def test_import_refuses_an_archive_with_a_wrong_checksum(
+    person, server_env, tool, tmp_path, monkeypatch
+):
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    source = create_project(a, "Source")
+    a.ok("POST", f"/projects/{source}/uploads?name=f.txt", content=b"original")
+    job = a.ok("POST", f"/projects/{source}/export", json={})["job"]["id"]
+    asyncio.run(run_pending(server_env.settings()))
+    good = tmp_path / "good.zip"
+    good.write_bytes(a.ok("GET", f"/projects/{source}/jobs/{job}/result"))
+    bad = tmp_path / "bad.zip"
+    with zipfile.ZipFile(good) as src, zipfile.ZipFile(bad, "w") as dst:
+        for item in src.namelist():
+            data = src.read(item)
+            dst.writestr(item, b"tampered" if item.startswith("uploads/") else data)
+    account = server_env.admin(
+        "SELECT account_id::text AS a FROM app.users WHERE subject = 'subject-a'"
+    )[0]["a"]
+    settings = server_env.settings()
+    for name, value in (
+        ("ARCAZAR_DATABASE_URL", settings.database_url),
+        ("ARCAZAR_STORAGE", settings.storage),
+        ("ARCAZAR_ISSUER", settings.issuer),
+        ("ARCAZAR_AUDIENCE", settings.audience),
+        ("ARCAZAR_JWKS_URL", "https://keys.invalid/unused"),
+    ):
+        monkeypatch.setenv(name, value)
+    done = tool("project-import", "--account", account, "--archive", bad)
+    assert done.returncode != 0
+    assert "checksum" in (done.stdout + done.stderr)
+    assert len(a.ok("GET", "/projects")["projects"]) == 1

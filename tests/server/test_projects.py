@@ -1,0 +1,80 @@
+"""V3: a project can be created, listed, opened, renamed, archived and deleted, and deleting
+removes its rows and files (R3). Run with `pytest tests/server -k projects`.
+"""
+
+from pathlib import Path
+
+import pytest
+from server_kit import create_project, set_info
+
+pytestmark = pytest.mark.database
+
+TABLES = ("projects", "options", "commands", "snapshots", "jobs", "uploads", "exports")
+
+
+def test_projects_create_list_open_rename_archive(person):
+    a = person("subject-a")
+    created = a.ok("POST", "/projects", json={"name": "Riverside", "location_summary": "Noida"})
+    project = created["project"]
+    assert project["name"] == "Riverside"
+    assert project["state"] == "active"
+    assert len(project["id"]) == 32
+    assert project["current_option"]
+    listed = a.ok("GET", "/projects")["projects"]
+    assert [p["id"] for p in listed] == [project["id"]]
+    opened = a.ok("GET", f"/projects/{project['id']}")["project"]
+    assert opened["location_summary"] == "Noida"
+    renamed = a.ok("PATCH", f"/projects/{project['id']}", json={"name": "Riverside 2"})
+    assert renamed["project"]["name"] == "Riverside 2"
+    archived = a.ok("PATCH", f"/projects/{project['id']}", json={"state": "archived"})
+    assert archived["project"]["state"] == "archived"
+    assert a.ok("GET", f"/projects/{project['id']}")["project"]["state"] == "archived"
+
+
+def test_projects_bad_input_is_refused_with_the_error_shape(person):
+    a = person("subject-a")
+    for body in ({}, {"name": ""}, {"name": "x" * 201}, {"name": 5}):
+        answer = a("POST", "/projects", json=body)
+        assert answer.status_code == 422, body
+        error = answer.json()["error"]
+        assert error["code"] == "invalid_request" and error["message"] and error["request_id"]
+    p = create_project(a, "P")
+    assert a("PATCH", f"/projects/{p}", json={"state": "deleted"}).status_code == 422
+    assert a("GET", "/projects/not-an-identity").status_code == 404
+
+
+def test_projects_delete_asks_for_the_name_and_removes_rows_and_files(person, server_env):
+    import asyncio
+
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    keep = create_project(a, "Keep")
+    gone = create_project(a, "Gone")
+    for p in (keep, gone):
+        a.ok("POST", f"/projects/{p}/commands", json={"command": set_info("named")})
+        a.ok("POST", f"/projects/{p}/uploads?name=f.txt", content=b"data")
+        a.ok("POST", f"/projects/{p}/export", json={})
+    asyncio.run(run_pending(server_env.settings()))
+    wrong = a("DELETE", f"/projects/{gone}", json={"confirm_name": "gone"})
+    assert wrong.status_code == 422
+    assert wrong.json()["error"]["code"] == "name_does_not_match"
+    a.ok("DELETE", f"/projects/{gone}", json={"confirm_name": "Gone"})
+    assert a("GET", f"/projects/{gone}").status_code == 404
+    for table in TABLES:
+        left = server_env.admin(
+            f"SELECT count(*) AS n FROM app.{table} WHERE project_id = $1::uuid", gone
+        )
+        kept = server_env.admin(
+            f"SELECT count(*) AS n FROM app.{table} WHERE project_id = $1::uuid", keep
+        )
+        assert left[0]["n"] == 0, table
+        assert kept[0]["n"] > 0, table
+    files = [p.as_posix() for p in Path(server_env.storage).rglob("*") if p.is_file()]
+    assert not [f for f in files if f"/projects/{gone}/" in f]
+    assert [f for f in files if f"/projects/{keep}/" in f]
+    events = server_env.admin(
+        "SELECT event FROM app.audit_log WHERE project_id = $1::uuid ORDER BY event_id", gone
+    )
+    assert [e["event"] for e in events][0] == "project_created"
+    assert [e["event"] for e in events][-1] == "project_deleted"
