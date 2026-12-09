@@ -133,6 +133,54 @@ def test_jobs_a_long_job_keeps_its_lease_and_runs_once_with_two_workers(person, 
     assert (row["state"], row["attempts"]) == ("succeeded", 1)
 
 
+def test_jobs_a_worker_that_lost_its_job_does_not_overwrite_the_new_owner(person, server_env):
+    """Review finding 2 (D-037): if worker A's lease ran out and worker B claimed the job, A's
+    renewals and A's final result must not touch B's attempt. B's claim is played here by
+    the database administrator, while A's handler runs."""
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    project = create_project(a, "Jobs")
+    job = _queue(server_env, project, "test.lost")
+    settings = server_env.worker_settings()
+
+    async def lost(ctx):
+        server_env.admin(
+            "UPDATE app.jobs SET attempts = attempts + 1,"
+            " lease_until = clock_timestamp() + interval '1 hour' WHERE job_id = $1::uuid",
+            job,
+        )
+        await asyncio.sleep(settings.lease_seconds)
+
+    assert asyncio.run(run_pending(settings, {"test.lost": lost})) == 1
+    row = server_env.admin(
+        "SELECT state, attempts, lease_until > clock_timestamp() + interval '50 minutes' AS kept"
+        " FROM app.jobs WHERE job_id = $1::uuid",
+        job,
+    )[0]
+    assert (row["state"], row["attempts"], row["kept"]) == ("running", 2, True)
+
+
+def test_jobs_a_job_that_hangs_is_stopped_at_its_time_limit(person, server_env):
+    """Review finding 3 (D-037): lease renewal must not keep a hung job alive for ever. A job
+    that runs past `job_seconds` is stopped and counted as a failed attempt."""
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    project = create_project(a, "Jobs")
+    job = _queue(server_env, project, "test.hang", max_attempts=1)
+    settings = dataclasses.replace(server_env.worker_settings(), job_seconds=1)
+
+    async def hang(ctx):
+        await asyncio.sleep(3600)
+
+    started = time.monotonic()
+    assert asyncio.run(run_pending(settings, {"test.hang": hang})) == 1
+    assert time.monotonic() - started < 30
+    row = _job(server_env, job)
+    assert (row["state"], row["attempts"]) == ("failed", 1)
+
+
 def test_jobs_survive_a_worker_killed_in_mid_job(person, server_env, tmp_path):
     from api.jobs.worker import run_pending
 
