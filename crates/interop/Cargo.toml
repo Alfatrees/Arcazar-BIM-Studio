@@ -1,0 +1,18 @@
+[package]
+name = "interop"
+description = "Our own interface for reading drawing files (B0.5): closed outlines from DXF, read by our own narrow reader."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+geom2d = { path = "../geom2d" }
+
+[dev-dependencies]
+# The seeded generator of the mutation test.
+geom2d = { path = "../geom2d", features = ["testkit"] }
+
+[lints]
+workspace = true
