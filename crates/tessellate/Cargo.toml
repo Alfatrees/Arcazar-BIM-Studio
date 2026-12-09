@@ -1,0 +1,18 @@
+[package]
+name = "tessellate"
+description = "Display data for the plan and 3D windows (B0.5): triangles and lines built from the model."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+geom2d = { path = "../geom2d" }
+model = { path = "../model" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
