@@ -24,10 +24,10 @@ Everything in Google Cloud's Mumbai region (asia-south1), project `arcazar-test`
 | Part | Name | Service | Notes |
 | --- | --- | --- | --- |
 | Server | `arcazar-api` | Cloud Run service, command `server`, port 8000 | HTTPS address included. Sleeps when unused. Identity `arcazar-server`. |
-| Job worker | `arcazar-worker` | Cloud Run job, command `worker-once` | Woken by the server after a job is queued, and by `arcazar-worker-sweep` every 10 minutes. Identity `arcazar-worker`. |
+| Job worker | `arcazar-worker` | Cloud Run job, command `worker-once`, task time limit 15 minutes, no automatic retry | Woken by the server after a job is queued, and by the Cloud Scheduler job `arcazar-worker-sweep` every 10 minutes. Identity `arcazar-worker`. One job attempt may run 10 minutes (`job_seconds`); a longer one is stopped and retried. |
 | Migrations | `arcazar-migrate` | Cloud Run job, command `migrate` | Run by hand for a release that adds a migration. Identity `arcazar-migrator`. |
 | Database | `arcazar-db`, database `arcazar` | Cloud SQL for PostgreSQL 18, Enterprise edition, smallest machine | Daily automatic backups kept 7 days, point-in-time restore on. Reached through Cloud Run's database socket; no public address is used. |
-| Files | `arcazar-test-files` | Cloud Storage bucket, private, object versioning on | Reached with the services' own identities; no key exists |
+| Files | `arcazar-test-files` | Cloud Storage bucket, private, object versioning on, soft delete off (`--soft-delete-duration=0`), a lifecycle rule that deletes non-current versions after 30 days | Reached with the services' own identities; no key exists |
 | Sign-in | | Identity Platform, email and password | |
 | Secrets | `app-database-url`, `worker-database-url`, `owner-database-url` | Secret Manager | Each identity can read only its own secret |
 | Images | `arcazar` | Artifact Registry, Docker | Built by `deploy/cloudbuild.yaml` |
@@ -45,12 +45,12 @@ Settings of the server and the worker job (environment). Values marked "secret" 
 | `ARCAZAR_JOB_WAKER` | server only: `cloudrun:projects/arcazar-test/locations/asia-south1/jobs/arcazar-worker` |
 | `ARCAZAR_OWNER_DATABASE_URL` | secret, `arcazar-migrate` job only: the same address with `arcazar_owner` |
 
-Rights of each identity: `arcazar-server` and `arcazar-worker`: Cloud SQL Client, object rights on the bucket only, and their own secret. `arcazar-server` may also start the `arcazar-worker` job (Cloud Run Jobs Executor on that job only). `arcazar-migrator`: Cloud SQL Client and the owner's secret.
+Rights of each identity: `arcazar-server` and `arcazar-worker`: Cloud SQL Client, object rights on the bucket only, and their own secret. `arcazar-server` may also start the `arcazar-worker` job (Cloud Run Jobs Executor on that job only). `arcazar-migrator`: Cloud SQL Client and the owner's secret. `arcazar-scheduler`, the identity the sweep runs as: Cloud Run Jobs Executor on `arcazar-worker` only.
 
 ## First setup
 
 1. The owner opens the project and links billing (B0.4 log, section 10, "For the owner"). Claude works through the service account `claude-deployer`, whose key stays outside the repository.
-2. Claude switches on the services, then creates the database, the bucket, the secrets, the identities, the image, the jobs and the server. As the database's administrator, Claude runs `roles.sql` and sets the three roles' passwords from the secrets.
+2. Claude switches on the services, then creates the database, the bucket, the secrets, the four identities, the image, the jobs, the sweep and the server. As the database's administrator, Claude runs `roles.sql` and sets the three roles' passwords from the secrets.
 3. Claude runs `arcazar-migrate` once, deploys the server, and checks the health answer.
 
 ## Deploy
@@ -70,7 +70,7 @@ Cloud Run keeps every revision of the server. In the console, Cloud Run, `arcaza
 2. Point the three database secrets at the new instance (a new secret version each). Then redeploy the server and update both jobs.
 3. Check the health answer and open a project. Delete the old instance only after a week.
 
-Files are protected by object versioning. A file overwritten or lost by a fault can be restored from its earlier version in the console (Cloud Storage, the bucket, "Show deleted data"). Deleting a project on purpose removes every version of its files, so a deletion request is honoured completely.
+Files are protected by object versioning for 30 days. A file overwritten or lost by a fault can be restored from its earlier version in the console (Cloud Storage, the bucket, "Show deleted data"). Deleting a project on purpose removes every version of its files. Soft delete is off on the bucket, so nothing is kept after that, and a deletion request is honoured completely.
 
 ## Rotate a key
 

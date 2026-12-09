@@ -30,7 +30,7 @@ class Settings:
     `storage`: `local:<folder>`, `gcs:<bucket>` or `s3:<bucket>`; `s3_region` with S3.
     `sign_in`: which service's ID tokens are accepted, `cognito` (the default) or
     `identity-platform` (D-037). `job_waker`: empty, or the Cloud Run job to start when a job is
-    queued (`api.jobs.waker`).
+    queued (`api.jobs.waker`). `job_seconds`: the longest one job attempt may run.
     `secrets`: the values that must never appear in a log or an answer (V12).
     """
 
@@ -43,6 +43,7 @@ class Settings:
     sign_in: str = "cognito"
     job_waker: str = ""
     lease_seconds: int = 60
+    job_seconds: int = 600
     secrets: tuple[str, ...] = field(default=(), repr=False)
 
     def __repr__(self) -> str:

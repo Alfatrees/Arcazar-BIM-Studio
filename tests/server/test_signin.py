@@ -105,6 +105,27 @@ def test_the_identity_platform_verifier_refuses_every_other_token(issuer, case):
         _google_verifier(issuer).verify(token)
 
 
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"firebase": {"sign_in_provider": "anonymous", "identities": {}}},
+        {"firebase": {"sign_in_provider": "custom", "identities": {}}},
+        {"firebase": {"sign_in_provider": "password", "tenant": "t-1", "identities": {}}},
+        {"sub": ""},
+        {"auth_time": int(time.time()) + 3600},
+    ],
+    ids=["anonymous", "custom token", "tenant", "empty subject", "sign-in time ahead"],
+)
+def test_the_identity_platform_verifier_refuses_what_d037_does_not_allow(issuer, extra):
+    """Review finding 4 (D-037): only email-and-password sign-ins of the project itself, with
+    a subject and a sign-in time that is not in the future, as Google's checks require."""
+    from api.auth.tokens import TokenError
+
+    token = issuer.token("p", email="p@x.org", service=IDENTITY_PLATFORM, extra=extra)
+    with pytest.raises(TokenError):
+        _google_verifier(issuer).verify(token)
+
+
 def test_the_cognito_verifier_refuses_an_identity_platform_token(issuer):
     from api.auth.tokens import TokenError
 

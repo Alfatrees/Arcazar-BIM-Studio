@@ -494,10 +494,20 @@ New decisions are added below this line.
 1. Everything in Google Cloud's Mumbai region (asia-south1), project `arcazar-test`:
    - the server on Cloud Run;
    - PostgreSQL 18 on Cloud SQL, reached through Cloud Run's private database socket, with automatic daily backups and point-in-time restore;
-   - files in a Cloud Storage bucket with object versioning on;
+   - files in a Cloud Storage bucket with object versioning on (earlier versions kept 30 days) and soft delete off, so a deleted project leaves nothing;
    - passwords and keys in Secret Manager, given to the services as secrets. That fixes D-035's weakness.
-2. Sign-in: Google Identity Platform, email and password. The server checks its ID tokens itself, as before: the signature against Google's published keys, the issuer (`https://securetoken.google.com/<project>`), the audience (the project), expiry, and the `firebase` claim that marks an ID token (setting `ARCAZAR_SIGN_IN=identity-platform`). The Cognito check is kept, as the default.
-3. The job worker is a Cloud Run job that runs until the queue is empty and then stops (`start.sh worker-once`). The server wakes it after queueing a job (`ARCAZAR_JOB_WAKER`). A Cloud Scheduler run every 10 minutes also starts it, to retry jobs whose lease ran out. The worker keeps its own database role (D-036). Several runs at once are safe, because a job is claimed with `FOR UPDATE SKIP LOCKED`.
+2. Sign-in: Google Identity Platform, email and password. The server checks its ID tokens itself, as before (setting `ARCAZAR_SIGN_IN=identity-platform`):
+   - the signature, against Google's published keys;
+   - the issuer (`https://securetoken.google.com/<project>`), the audience (the project) and expiry;
+   - the `firebase` claim, which must name email and password as the sign-in method and no tenant;
+   - a subject that is not empty;
+   - a sign-in time that is not in the future. The Cognito check is kept, as the default.
+3. The job worker is a Cloud Run job that runs until the queue is empty and then stops (`start.sh worker-once`). The server wakes it after queueing a job (`ARCAZAR_JOB_WAKER`). A Cloud Scheduler run every 10 minutes also starts it, to retry jobs whose lease ran out. The worker keeps its own database role (D-036). Several runs at once are safe for three reasons:
+   - a job is claimed with `FOR UPDATE SKIP LOCKED`;
+   - the running worker renews its lease (backlog 16);
+   - every write names the attempt, so a worker whose job was taken over changes nothing.
+
+   One attempt may run 10 minutes; a longer one is stopped and retried.
 4. File storage uses Google's client library `google-cloud-storage` (Apache-2.0), only in `api/storage/gcs.py`. On Cloud Run it uses the service's own identity, so no storage key exists. The S3 module stays, unused, so AWS remains possible by settings alone.
 5. The licence check learns one more spelling: protobuf's own record writes BSD-3-Clause as "3-Clause BSD License". This is an alias of an allowed licence, not an exception.
 6. Claude works through the service account `claude-deployer`. It has the Admin role on `arcazar-test` only; it has no access to the owner's other projects or to billing. Its key file is kept outside the repository, at `C:\Users\arpra\.gcp-arcazar\` (not in the repository). It is replaced by a keyless connection when deployment moves to the pipeline (backlog).

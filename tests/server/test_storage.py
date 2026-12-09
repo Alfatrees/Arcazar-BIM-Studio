@@ -154,3 +154,26 @@ def test_gcs_a_missing_bucket_or_object_is_a_storage_error_without_content():
             )
 
     asyncio.run(go())
+
+
+def test_gcs_writing_to_a_missing_bucket_or_reading_a_corrupt_file_is_a_storage_error():
+    """Review finding 7 (D-037): the stand-in refuses a write to a missing bucket, as the real
+    service does (404), and a checksum mismatch on download is a StorageError like any other."""
+    from api.storage import StorageError, project_path
+    from api.storage.gcs import GcsStorage
+    from gcs_fake import FakeClient
+
+    client = FakeClient()
+    bucket = client.create_bucket("arcazar-test")
+    path = project_path(A, P1, "uploads", "d" * 32)
+
+    async def go():
+        with pytest.raises(StorageError):
+            await GcsStorage("no-such-bucket", client=client).put(path, b"x")
+        storage = GcsStorage("arcazar-test", client=client)
+        await storage.put(path, b"x")
+        bucket.corrupt.add(path)
+        with pytest.raises(StorageError):
+            await storage.get(path)
+
+    asyncio.run(go())

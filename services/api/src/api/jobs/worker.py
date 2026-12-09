@@ -10,7 +10,9 @@ then works inside that account and project only. A job that fails goes back to t
 it reaches its attempt limit, and is then marked failed. A job is claimed by one worker at a
 time (`FOR UPDATE SKIP LOCKED`), and a finished job is never claimed again. While a job runs,
 its worker renews the lease every third of its length, so overlapping workers (several Cloud Run
-runs, D-037) never take a job that is still running (backlog 16).
+runs, D-037) never take a job that is still running (backlog 16). Every renewal and every final
+write names the attempt, so a worker whose job was taken over changes nothing; and a job that
+runs past `job_seconds` is stopped and counted as a failed attempt (review findings 2 and 3).
 """
 
 import asyncio
@@ -45,6 +47,10 @@ class JobContext:
 
     async def fetch(self, sql: str, *args: Any) -> list[Row]:
         return await self.conn.fetch(sql, *args)
+
+
+class JobLost(Exception):
+    """This attempt no longer owns its job: its lease ran out and another worker claimed it."""
 
 
 # A handler returns the storage path of its result file, or None.
@@ -83,10 +89,15 @@ async def _attempt(
     db: Database, storage: Storage, settings: Settings, handlers: dict[str, Handler], claimed: Row
 ) -> None:
     job, account, project = claimed["job_id"], claimed["account_id"], claimed["project_id"]
-    keeper = asyncio.create_task(_keep_lease(db, account, project, job, settings.lease_seconds))
+    attempt = claimed["attempts"]
+    keeper = asyncio.create_task(
+        _keep_lease(db, account, project, job, attempt, settings.lease_seconds)
+    )
     try:
         try:
-            await _run_handler(db, storage, settings, handlers, claimed)
+            await asyncio.wait_for(
+                _run_handler(db, storage, settings, handlers, claimed), settings.job_seconds
+            )
         finally:
             keeper.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -107,8 +118,9 @@ async def _attempt(
                 " error = 'The job failed on attempt ' || attempts || ' of ' || max_attempts"
                 " || '.', lease_until = NULL,"
                 " finished_at = CASE WHEN attempts >= max_attempts THEN now() END"
-                " WHERE job_id = $1::uuid",
+                " WHERE job_id = $1::uuid AND attempts = $2",
                 job,
+                attempt,
             )
 
 
@@ -133,15 +145,22 @@ async def _run_handler(
             settings,
         )
         result = await handler(ctx)
-        await c.execute(
+        owned = await c.fetchval(
             "UPDATE app.jobs SET state = 'succeeded', result_path = $2, error = NULL,"
-            " lease_until = NULL, finished_at = now() WHERE job_id = $1::uuid",
+            " lease_until = NULL, finished_at = now()"
+            " WHERE job_id = $1::uuid AND attempts = $3 RETURNING job_id",
             job,
             result,
+            claimed["attempts"],
         )
+        if owned is None:
+            # Another worker took the job over: undo this attempt's writes.
+            raise JobLost()
 
 
-async def _keep_lease(db: Database, account: str, project: str, job: str, seconds: int) -> None:
+async def _keep_lease(
+    db: Database, account: str, project: str, job: str, attempt: int, seconds: int
+) -> None:
     """Renews the running job's lease until cancelled. A failed renewal is logged by type and
     tried again; if renewals keep failing, the lease runs out and the job is retried."""
     while True:
@@ -150,9 +169,11 @@ async def _keep_lease(db: Database, account: str, project: str, job: str, second
             async with db.tx(account, project) as c:
                 await c.execute(
                     "UPDATE app.jobs SET lease_until = clock_timestamp()"
-                    " + make_interval(secs => $2::integer) WHERE job_id = $1::uuid AND state = 'running'",
+                    " + make_interval(secs => $2::integer)"
+                    " WHERE job_id = $1::uuid AND state = 'running' AND attempts = $3",
                     job,
                     seconds,
+                    attempt,
                 )
         except Exception as error:
             log.warning("lease not renewed job=%s type=%s", job, type(error).__name__)

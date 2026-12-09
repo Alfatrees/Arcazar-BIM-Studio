@@ -3,9 +3,12 @@
 A token is accepted only when its signature checks against the sign-in service's public key,
 its issuer, audience and expiry are as configured, and it is an ID token of the configured
 service: Cognito writes `token_use` "id" on its ID tokens; Google Identity Platform (D-037)
-writes a `firebase` claim naming the sign-in method. Every refusal is the same `TokenError`, whose message holds nothing of the token.
+writes a `firebase` claim naming the sign-in method, which must be email and password, in the
+project itself (no tenant). The subject must not be empty, and the sign-in time must not be in
+the future. Every refusal is the same `TokenError`, whose message holds nothing of the token.
 """
 
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -79,7 +82,15 @@ class Verifier:
             )
         except Exception:
             raise TokenError("the sign-in token is not valid") from None
-        if not self._is_id_token(claims) or not isinstance(claims.get("sub"), str):
+        subject = claims.get("sub")
+        auth_time = claims.get("auth_time", claims["iat"])
+        if (
+            not self._is_id_token(claims)
+            or not isinstance(subject, str)
+            or not subject
+            or not isinstance(auth_time, int)
+            or auth_time > time.time() + LEEWAY_SECONDS
+        ):
             raise TokenError("the sign-in token is not valid")
         email = str(claims.get("email", ""))
         return Claims(
@@ -93,4 +104,8 @@ class Verifier:
         if self._service == "cognito":
             return claims.get("token_use") == "id"
         firebase = claims.get("firebase")
-        return isinstance(firebase, dict) and isinstance(firebase.get("sign_in_provider"), str)
+        return (
+            isinstance(firebase, dict)
+            and firebase.get("sign_in_provider") == "password"
+            and "tenant" not in firebase
+        )

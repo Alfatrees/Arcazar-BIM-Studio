@@ -12,6 +12,7 @@ from typing import Any
 from google.api_core.exceptions import GoogleAPICallError, GoogleAPIError
 from google.auth.exceptions import GoogleAuthError
 from google.cloud import storage
+from google.resumable_media.common import DataCorruption
 
 from api.storage import StorageError
 
@@ -50,6 +51,6 @@ class GcsStorage:
             return await asyncio.to_thread(call)
         except GoogleAPICallError as error:
             raise StorageError(f"the file store refused the request ({error.code})") from None
-        except (GoogleAPIError, GoogleAuthError, OSError) as error:
+        except (GoogleAPIError, GoogleAuthError, DataCorruption, OSError) as error:
             name = type(error).__name__
             raise StorageError(f"the file store could not be reached ({name})") from None

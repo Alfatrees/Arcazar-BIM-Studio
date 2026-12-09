@@ -74,11 +74,13 @@ class LocalIssuer:
         not_before: int | None = None,
         token_use: str = "id",
         service: str = "cognito",
+        extra: dict[str, Any] | None = None,
     ) -> str:
-        """A signed token. `expires_at=None` leaves the expiry out."""
+        """A signed token. `expires_at=None` leaves the expiry out. `extra` replaces claims."""
         claims = self._claims(
             subject, email, name, expires_at, iss, aud, not_before, token_use, service
         )
+        claims.update(extra or {})
         return jwt.encode(claims, self._key, algorithm="RS256", headers={"kid": self._kid})
 
     def unsigned_token(self, subject: str, *, email: str) -> str:

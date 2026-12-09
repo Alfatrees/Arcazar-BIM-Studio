@@ -11,6 +11,7 @@ at deployment (infra/README.md).
 import itertools
 
 from google.api_core.exceptions import NotFound
+from google.resumable_media.common import DataCorruption
 
 _generations = itertools.count(1)
 
@@ -29,15 +30,19 @@ class FakeBlob:
 
 
 class FakeBucket:
-    def __init__(self, name, versioning):
+    def __init__(self, name, versioning, exists=True):
         self.name = name
         self.versioning = versioning
+        self.exists = exists
         self.versions = []  # [name, generation, data, live]
+        self.corrupt = set()  # names whose download fails its checksum
 
     def blob(self, name):
         return FakeBlob(self, name)
 
     def write(self, name, data):
+        if not self.exists:
+            raise NotFound(f"no bucket {self.name}")
         for v in self.versions:
             if v[0] == name and v[3]:
                 v[3] = False
@@ -46,6 +51,8 @@ class FakeBucket:
         self.versions.append([name, next(_generations), data, True])
 
     def read(self, name):
+        if name in self.corrupt:
+            raise DataCorruption(None, "checksum mismatch")
         for v in self.versions:
             if v[0] == name and v[3]:
                 return v[2]
@@ -74,7 +81,7 @@ class FakeClient:
         return self.buckets[name]
 
     def bucket(self, name):
-        return self.buckets.get(name) or FakeBucket(name, False)
+        return self.buckets.get(name) or FakeBucket(name, False, exists=False)
 
     def list_blobs(self, bucket, prefix="", versions=False, max_results=None):
         if bucket.name not in self.buckets:

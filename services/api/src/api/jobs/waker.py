@@ -47,7 +47,7 @@ class CloudRunJobWaker:
                 scopes=["https://www.googleapis.com/auth/cloud-platform"]
             )
             self._session = AuthorizedSession(credentials)  # type: ignore[no-untyped-call]
-        status: int = self._session.post(self._url, json={}, timeout=10).status_code
+        status: int = self._session.post(self._url, json={}, timeout=5).status_code
         return status
 
     async def wake(self) -> None:
