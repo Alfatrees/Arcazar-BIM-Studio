@@ -105,6 +105,34 @@ def test_jobs_stop_at_the_retry_limit(person, server_env):
     assert "secret detail" not in json.dumps(shown)
 
 
+def test_jobs_a_long_job_keeps_its_lease_and_runs_once_with_two_workers(person, server_env):
+    """Backlog 16, D-037: on Cloud Run several worker runs can overlap. A job that runs longer
+    than its lease (2 s in the tests) keeps renewing it, so a second worker started after the
+    first lease would have run out finds nothing to claim, and the job runs once."""
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    project = create_project(a, "Jobs")
+    job = _queue(server_env, project, "test.long")
+    settings = server_env.worker_settings()
+    runs = []
+
+    async def long(ctx):
+        runs.append(ctx.attempt)
+        await asyncio.sleep(settings.lease_seconds * 3)
+
+    async def go():
+        first = asyncio.create_task(run_pending(settings, {"test.long": long}))
+        await asyncio.sleep(settings.lease_seconds + 1.5)
+        second = await run_pending(settings, {"test.long": long})
+        return await first, second
+
+    assert asyncio.run(go()) == (1, 0)
+    assert runs == [1]
+    row = _job(server_env, job)
+    assert (row["state"], row["attempts"]) == ("succeeded", 1)
+
+
 def test_jobs_survive_a_worker_killed_in_mid_job(person, server_env, tmp_path):
     from api.jobs.worker import run_pending
 
