@@ -5,6 +5,16 @@
  */
 import init, { Project, runScript } from "./wasm/core_wasm.js";
 
+type Wasm = typeof import("./wasm/core_wasm.js");
+
+/**
+ * The names a control may bind to with `{ core: name }` (D-045): the free functions of the core's
+ * browser build, and undo and redo of the open project. Taken from the generated build, so a
+ * name the core does not have fails the type check.
+ */
+export type CoreFunctionName =
+  Exclude<keyof Wasm, "default" | "initSync" | "Project"> | Extract<keyof Project, "undo" | "redo">;
+
 /** One open project option, as the core's entry point offers it. */
 export type CoreProject = Project;
 

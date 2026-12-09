@@ -8,17 +8,24 @@
  * page are drawn from this list; `commands.test.ts` checks it against plan 9.9 line by line.
  */
 import type { IconName } from "../design/icons.js";
-import type { CommandName } from "../state/generated/core-api.js";
+import type { CoreFunctionName } from "../core.js";
+import type { CommandName, QueryName } from "../state/generated/core-api.js";
 import type { ScreenAction } from "./actions.js";
 
 export type Phase = "now" | "B0.6" | "B0.7" | "B0.8" | "B0.9" | "B1" | "B2" | "B3" | "B4" | "B5";
 
 /**
- * The core's named queries. The generated types do not list query names yet (another team is
- * adding a `QueryName` union); until then this list is checked against the core's query tests.
+ * The core's named queries, from the generated `QueryName`. Written as a record so the type check
+ * fails if the core gains or loses a query and this list is not changed with it.
  */
-export const CORE_QUERIES = ["object", "children", "site_totals", "history", "options"] as const;
-export type QueryName = (typeof CORE_QUERIES)[number];
+const QUERY_SET: Record<QueryName, true> = {
+  object: true,
+  children: true,
+  site_totals: true,
+  history: true,
+  options: true,
+};
+export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 
 /**
  * The core's JSON functions outside commands and queries: undo and redo of the open project,
@@ -27,13 +34,13 @@ export type QueryName = (typeof CORE_QUERIES)[number];
 export const CORE_FUNCTIONS = [
   "undo",
   "redo",
-  "localFromGeo",
-  "geoFromLocal",
+  "toLocal",
+  "toGeo",
   "traverseSidesAngles",
   "traverseBearings",
   "closeTraverse",
   "readDxf",
-] as const;
+] as const satisfies readonly CoreFunctionName[];
 export type CoreFunction = (typeof CORE_FUNCTIONS)[number];
 
 /** What a working control does (D-045). */
