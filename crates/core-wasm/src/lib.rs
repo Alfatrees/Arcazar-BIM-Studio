@@ -65,6 +65,96 @@ impl Project {
     pub fn branch(&mut self, request: &str) -> String {
         self.inner.branch(request)
     }
+
+    /// The display data of the present model, for the plan and 3D windows.
+    #[must_use]
+    pub fn display(&self) -> DisplayData {
+        DisplayData {
+            inner: self.inner.display(),
+        }
+    }
+}
+
+/// Display data: flat arrays for the graphics card, and their index as JSON text.
+#[wasm_bindgen]
+pub struct DisplayData {
+    inner: core_api::DisplayData,
+}
+
+#[wasm_bindgen]
+impl DisplayData {
+    /// x, y, z of every vertex, metres, as a `Float32Array`.
+    #[must_use]
+    pub fn positions(&self) -> Vec<f32> {
+        self.inner.positions.clone()
+    }
+
+    /// Three vertex indices per triangle, as a `Uint32Array`.
+    #[must_use]
+    pub fn indices(&self) -> Vec<u32> {
+        self.inner.indices.clone()
+    }
+
+    /// x0, y0, z0, x1, y1, z1 of every line segment, metres, as a `Float32Array`.
+    #[must_use]
+    pub fn lines(&self) -> Vec<f32> {
+        self.inner.lines.clone()
+    }
+
+    /// `{"ok": DisplayIndex}`: which objects the arrays hold, and where.
+    #[must_use]
+    pub fn index(&self) -> String {
+        self.inner.index.clone()
+    }
+}
+
+/// Places to local coordinates at a site pin.
+#[wasm_bindgen(js_name = toLocal)]
+#[must_use]
+pub fn to_local(request: &str) -> String {
+    core_api::to_local(request)
+}
+
+/// Local coordinates back to places.
+#[wasm_bindgen(js_name = toGeo)]
+#[must_use]
+pub fn to_geo(request: &str) -> String {
+    core_api::to_geo(request)
+}
+
+/// A traverse from sides and interior angles.
+#[wasm_bindgen(js_name = traverseSidesAngles)]
+#[must_use]
+pub fn traverse_sides_angles(request: &str) -> String {
+    core_api::traverse_sides_angles(request)
+}
+
+/// A traverse from bearings and distances.
+#[wasm_bindgen(js_name = traverseBearings)]
+#[must_use]
+pub fn traverse_bearings(request: &str) -> String {
+    core_api::traverse_bearings(request)
+}
+
+/// A traverse made into an outline: as typed, by a straight edge, or by the compass rule.
+#[wasm_bindgen(js_name = closeTraverse)]
+#[must_use]
+pub fn close_traverse(request: &str) -> String {
+    core_api::close_traverse(request)
+}
+
+/// The closed outlines of a DXF drawing given as bytes (a `Uint8Array`).
+#[wasm_bindgen(js_name = readDxf)]
+#[must_use]
+pub fn read_dxf(bytes: &[u8], request: &str) -> String {
+    core_api::read_dxf(bytes, request)
+}
+
+/// The closed outlines of a DXF drawing given as text.
+#[wasm_bindgen(js_name = readDxfText)]
+#[must_use]
+pub fn read_dxf_text(text: &str, request: &str) -> String {
+    core_api::read_dxf(text.as_bytes(), request)
 }
 
 /// Runs a command script on an empty model; answers with the step count and state hash.

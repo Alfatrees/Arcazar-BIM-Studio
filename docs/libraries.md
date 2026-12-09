@@ -4,7 +4,7 @@ title: "Register of third-party libraries"
 type: register
 status: living
 owner: Prakash
-updated: 2026-12-09
+updated: 2026-12-10
 summary: "Every library the product uses or plans to use: purpose, licence, where it runs, the phase it enters and the route out. Updated in the same change that adds or upgrades a library."
 read_when: "Before adding, upgrading or replacing any library."
 ---
@@ -32,7 +32,8 @@ read_when: "Before adding, upgrading or replacing any library."
 | [Clipper2](https://github.com/AngusJohnson/Clipper2) | Independent cross-check of polygon results, and the fallback engine | BSL-1.0. The Rust binding `clipper2` and its `clipper2c-sys` are MIT or Apache-2.0. | Tests in B0, native only, behind the `crosscheck` feature. Core only if it becomes the fallback. | B0.2 | test only | binding 0.6.1, with clipper2c-sys 0.2.1 bundling Clipper2 2.0.1 | Not needed: it is the route out for others |
 | [libm](https://github.com/rust-lang/compiler-builtins/tree/main/libm) | The one library of mathematical functions, the same in the native and browser builds (B0.2) | MIT | Core | B0.2 | in use | 0.2.16 | A port of another correctly rounded library |
 | [num-traits](https://github.com/rust-num/num-traits) | Number traits, so cavalier_contours can run on our own libm-backed number type | MIT or Apache-2.0 | Core | B0.2 | in use, in `geom2d` only | 0.2.19 | Not needed once cavalier_contours is replaced |
-| [dxf-rs](https://github.com/ixmilia/dxf-rs) | Reads and writes DXF | MIT | Core | B0.5 import, B2 export | planned | | Another DXF library, or a narrow reader of our own |
+| [dxf-rs](https://github.com/ixmilia/dxf-rs) | Reads and writes DXF | MIT | Core | Not used in B0.5 (D-049): it reads the clock and draws random numbers on every load, which the core may not do. B0.5 reads DXF with a narrow reader of our own in `interop`. Reviewed again for B2 export. | watched | | A narrow reader of our own (in use for B0.5 import) |
+| [geographiclib-rs](https://github.com/georust/geographiclib-rs) | Independent geodesic distances on WGS84, the reference for check V3 of B0.5 (D-044). Licence read on its own repository, 2026-12-10: MIT. Default features off, so it brings in no other crate. | MIT | Tests only, in `geom2d`'s tests | B0.5 | test only | 0.2.7 | Karney's published test data |
 | [serde](https://github.com/serde-rs/serde) | Reads and writes the model's data shapes: commands, entries, saved states (B0.3) | MIT or Apache-2.0 | Core | B0.3 | in use, on shape types in `model` and `core-api` only | 1.0.229 | Hand-written readers for the same shapes |
 | [sha2](https://github.com/RustCrypto/hashes) | SHA-256 of the model's canonical form: the state hash (B0.3) | MIT or Apache-2.0 | Core | B0.3 | in use, in `model`'s hash module only | 0.11.3 | Any other SHA-256 implementation |
 | [serde_json](https://github.com/serde-rs/json) | The canonical JSON text of the model and of the entry point; numbers read back exactly (`float_roundtrip`) (B0.3) | MIT or Apache-2.0 | Core | B0.3 | in use, on the shape types of `model` and `core-api` only: command arguments, the canonical form, saved states and the entry point's text; and in `core-cli` for its error text (D-031) | 1.0.157 | Our own writer and reader for the small subset used |
@@ -151,3 +152,4 @@ Map and terrain data carry licences too. Each layer imported into a project reco
 | OpenStreetMap | Roads, buildings, land use | ODbL | Credit shown on the map and in reports. Data we improve and publish as a database stays open. |
 | Overture Maps | Buildings and places | Per theme: CDLA-Permissive-2.0 or ODbL | Credit as each theme requires. Read the terms of the theme used. |
 | Terrain data | Ground levels | Chosen in B1 | Recorded when chosen |
+| ČÚZK, the Czech Office for Surveying, Mapping and Cadastre | One parcel (303/14, from the public cadastral DXF file 600032) as the test fixture `tests/dxf/public-survey.dxf` for check V6 of B0.5 (D-043) | CC BY 4.0, read in the geoportal metadata record on 2026-12-10 | Test data only. Credit "CUZK (Czech Office for Surveying, Mapping and Cadastre)" kept in the fixture's comments and here. |

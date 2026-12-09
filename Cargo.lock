@@ -101,10 +101,13 @@ checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 name = "core-api"
 version = "0.0.0"
 dependencies = [
+ "geom2d",
+ "interop",
  "model",
  "schemars",
  "serde",
  "serde_json",
+ "tessellate",
 ]
 
 [[package]]
@@ -182,12 +185,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
 
 [[package]]
+name = "geographiclib-rs"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c5a7f08910fd98737a6eda7568e7c5e645093e073328eeef49758cfe8b0489c7"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "geom2d"
 version = "0.0.0"
 dependencies = [
  "cavalier_contours",
  "clipper2",
  "earcut",
+ "geographiclib-rs",
  "geom2d",
  "i_overlay",
  "libm",
@@ -284,6 +297,13 @@ name = "i_tree"
 version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "048af31de955890c62a8506fec511335a5089e91e1c516537add16f96c507d84"
+
+[[package]]
+name = "interop"
+version = "0.0.0"
+dependencies = [
+ "geom2d",
+]
 
 [[package]]
 name = "itoa"
@@ -634,6 +654,15 @@ name = "target-lexicon"
 version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
+
+[[package]]
+name = "tessellate"
+version = "0.0.0"
+dependencies = [
+ "geom2d",
+ "model",
+ "serde_json",
+]
 
 [[package]]
 name = "thiserror"

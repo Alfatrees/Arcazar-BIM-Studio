@@ -24,6 +24,10 @@ pub enum ErrorCode {
     NothingToRedo,
     /// The format version of the command is not known.
     UnsupportedFormatVersion,
+    /// A drawing does not say its unit of length, and none was given (B0.5). Ask the person.
+    UnitsNeeded,
+    /// The bytes given are not a drawing the reader understands (B0.5).
+    UnreadableFile,
 }
 
 impl ErrorCode {
@@ -40,6 +44,8 @@ impl ErrorCode {
             Self::NothingToUndo => "NothingToUndo",
             Self::NothingToRedo => "NothingToRedo",
             Self::UnsupportedFormatVersion => "UnsupportedFormatVersion",
+            Self::UnitsNeeded => "UnitsNeeded",
+            Self::UnreadableFile => "UnreadableFile",
         }
     }
 }

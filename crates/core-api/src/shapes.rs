@@ -217,3 +217,215 @@ pub struct ScriptAnswer {
     /// The state hash at the end.
     pub state_hash: String,
 }
+
+/// A place on the WGS84 ellipsoid, in degrees (B0.5).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Place {
+    /// Degrees north, −90 to 90.
+    pub latitude: f64,
+    /// Degrees east, −180 to 180.
+    pub longitude: f64,
+}
+
+/// `to_local`: places to the site's local grid, x east and y north in metres from the pin.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ToLocalRequest {
+    /// The site pin: the grid's origin.
+    pub pin: Place,
+    /// The places to convert.
+    pub places: Vec<Place>,
+}
+
+/// The answer to `to_local`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ToLocalAnswer {
+    /// `[x, y]` of each place, metres, in order.
+    pub points: Vec<[f64; 2]>,
+}
+
+/// `to_geo`: local grid points back to places.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ToGeoRequest {
+    /// The site pin: the grid's origin.
+    pub pin: Place,
+    /// `[x, y]` points, metres.
+    pub points: Vec<[f64; 2]>,
+}
+
+/// The answer to `to_geo`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ToGeoAnswer {
+    /// The place of each point, in order.
+    pub places: Vec<Place>,
+}
+
+/// `traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SidesAnglesRequest {
+    /// Start point `[x, y]`, metres.
+    pub start: [f64; 2],
+    /// Direction of the first side, degrees clockwise from north.
+    pub first_bearing_deg: f64,
+    /// Length of each side, metres.
+    pub sides: Vec<f64>,
+    /// Interior angle at the end of each side, degrees. The last lies at the start point.
+    pub interior_angles_deg: Vec<f64>,
+}
+
+/// `traverse_bearings`: a plot typed as bearings and distances.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct BearingsRequest {
+    /// Start point `[x, y]`, metres.
+    pub start: [f64; 2],
+    /// Bearing of each side, degrees clockwise from north.
+    pub bearings_deg: Vec<f64>,
+    /// Length of each side, metres.
+    pub distances: Vec<f64>,
+}
+
+/// How far a traverse ends from its start.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct MisclosureAnswer {
+    /// East component, metres: from the start point to where the last side ends.
+    pub dx: f64,
+    /// North component, metres.
+    pub dy: f64,
+    /// Length, metres.
+    pub length: f64,
+}
+
+/// The answer to `traverse_sides_angles` and `traverse_bearings`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TraverseAnswer {
+    /// The start point, then the end of each side, `[x, y]` metres.
+    pub points: Vec<[f64; 2]>,
+    /// The misclosure. Always shown; never corrected silently.
+    pub misclosure: MisclosureAnswer,
+    /// Sides and angles only: the angles' sum less (n − 2) × 180, degrees.
+    pub angular_misclosure_deg: Option<f64>,
+}
+
+/// `close_traverse`: a traverse made into an outline as the person chose.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct CloseRequest {
+    /// The traverse's points, as `traverse_*` answered them.
+    pub points: Vec<[f64; 2]>,
+    /// How to close it.
+    pub closing: model::PlotClosing,
+}
+
+/// The answer to `close_traverse`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct CloseAnswer {
+    /// The outline, `[x, y, bulge]`, ready for `site.set_plot`.
+    pub outline: Vec<model::VertexArr>,
+    /// Its area, m².
+    pub area: f64,
+    /// Its perimeter, metres.
+    pub perimeter: f64,
+    /// The traverse's misclosure, for the plot's `entry`.
+    pub misclosure: MisclosureAnswer,
+}
+
+/// `read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DxfRequest {
+    /// The drawing's unit, when the person sets it; else the file's header is used.
+    #[serde(default)]
+    pub units: Option<model::SourceUnits>,
+    /// Turn applied to every outline about its centre, radians counter-clockwise; default 0.
+    #[serde(default)]
+    pub rotation: Option<f64>,
+}
+
+/// One closed outline of a DXF drawing.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct DxfOutlineAnswer {
+    /// Its layer.
+    pub layer: String,
+    /// The outline placed at the site pin: its bounding-box centre at the origin, turned by
+    /// the rotation. `[x, y, bulge]`, metres, ready for `site.set_plot`.
+    pub outline: Vec<model::VertexArr>,
+    /// Where the pin lies in the drawing's own coordinates, `[x, y]` metres.
+    pub centre: [f64; 2],
+    /// Area, m².
+    pub area: f64,
+    /// Perimeter, metres.
+    pub perimeter: f64,
+    /// True when an edge is an arc.
+    pub has_arcs: bool,
+}
+
+/// A closed polyline that is not a valid outline.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct DxfSkippedAnswer {
+    /// Its layer.
+    pub layer: String,
+    /// Why it was left out.
+    pub reason: String,
+}
+
+/// The answer to `read_dxf`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct DxfAnswer {
+    /// The unit the file's header states, if any.
+    pub file_units: Option<model::SourceUnits>,
+    /// The unit used.
+    pub units: model::SourceUnits,
+    /// The closed outlines, in the file's order.
+    pub outlines: Vec<DxfOutlineAnswer>,
+    /// Closed polylines left out, with the reason.
+    pub skipped: Vec<DxfSkippedAnswer>,
+}
+
+/// Where one object's display data lies: first element and count.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct DisplayObjectAnswer {
+    /// Identity, or `site` for the plot.
+    pub id: String,
+    /// `plot`, `box`, `bubble`, `free` or `block`.
+    pub kind: String,
+    /// `[first, count]` in vertices (three floats each) of the positions.
+    pub vertices: [u32; 2],
+    /// `[first, count]` in indices (three per triangle).
+    pub triangles: [u32; 2],
+    /// `[first, count]` in line segments (six floats each).
+    pub segments: [u32; 2],
+    /// Height of its underside, metres.
+    pub base: f64,
+    /// Height from underside to top, metres; 0 when flat.
+    pub height: f64,
+    /// Floors; 0 when flat.
+    pub floors: u32,
+}
+
+/// The index of `display`: which objects the flat arrays hold, and where.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct DisplayIndex {
+    /// The objects, the plot first, then in identity order.
+    pub objects: Vec<DisplayObjectAnswer>,
+}
