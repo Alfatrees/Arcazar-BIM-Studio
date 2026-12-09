@@ -477,3 +477,36 @@ New decisions are added below this line.
 4. `audit_log.project_id` may be empty, for events of the account as a whole: a sign-in, or a project that was deleted. Such rows are shown only to their own account, when no project is set. This is the one exception besides `users` to "every row carries its project".
 
 **Consequences.** One more role and password in the deployment, set on the worker container only. The migration `0002_separation.sql` was changed before it was applied to any database outside the tests; it is unchanged from now on.
+
+## D-037: Google Cloud replaces AWS for hosting and sign-in
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted. Supersedes D-033 items 1 and 2, and D-035. |
+| Raised in | B0.4, after merge, before V13 |
+| Approved by | Prakash, 2026-12-09, in the session: "we would like to stick with Google Cloud setup". He opened the project `arcazar-test` and gave Claude a service account limited to it. |
+
+**Context.** After B0.4 merged, the owner asked for the next-best option to AWS that is cheaper to test on. A comparison of Google Cloud, Microsoft Azure and Supabase (in the session of 2026-12-09) found Google Cloud cheaper while testing (the server sleeps when unused) and better placed for production (the same services grow with us, where D-035 planned a move from Lightsail to ECS in B1). Supabase cannot run our Python server and its free plan has no backups; Azure's storage needs more rewriting. The owner chose Google Cloud.
+
+**Decision.**
+
+1. Everything in Google Cloud's Mumbai region (asia-south1), project `arcazar-test`:
+   - the server on Cloud Run;
+   - PostgreSQL 18 on Cloud SQL, reached through Cloud Run's private database socket, with automatic daily backups and point-in-time restore;
+   - files in a Cloud Storage bucket with object versioning on;
+   - passwords and keys in Secret Manager, given to the services as secrets. That fixes D-035's weakness.
+2. Sign-in: Google Identity Platform, email and password. The server checks its ID tokens itself, as before: the signature against Google's published keys, the issuer (`https://securetoken.google.com/<project>`), the audience (the project), expiry, and the `firebase` claim that marks an ID token (setting `ARCAZAR_SIGN_IN=identity-platform`). The Cognito check is kept, as the default.
+3. The job worker is a Cloud Run job that runs until the queue is empty and then stops (`start.sh worker-once`). The server wakes it after queueing a job (`ARCAZAR_JOB_WAKER`). A Cloud Scheduler run every 10 minutes also starts it, to retry jobs whose lease ran out. The worker keeps its own database role (D-036). Several runs at once are safe, because a job is claimed with `FOR UPDATE SKIP LOCKED`.
+4. File storage uses Google's client library `google-cloud-storage` (Apache-2.0), only in `api/storage/gcs.py`. On Cloud Run it uses the service's own identity, so no storage key exists. The S3 module stays, unused, so AWS remains possible by settings alone.
+5. The licence check learns one more spelling: protobuf's own record writes BSD-3-Clause as "3-Clause BSD License". This is an alias of an allowed licence, not an exception.
+6. Claude works through the service account `claude-deployer`. It has the Admin role on `arcazar-test` only; it has no access to the owner's other projects or to billing. Its key file is kept outside the repository, at `C:\Users\arpra\.gcp-arcazar\` (not in the repository). It is replaced by a keyless connection when deployment moves to the pipeline (backlog).
+
+**Known limits.**
+- The smallest Cloud SQL machine (shared core) has no uptime promise from Google. This is accepted for testing only and is replaced before real users.
+- Identity Platform keeps user accounts (email, name, password hash) in Google's global service, not only in India. Project data stays in Mumbai. India's data law (DPDP Act 2023) allows this transfer; it is to be revisited before real customers.
+- A Cloud Run server that has slept answers its first request in a few seconds.
+
+**Alternatives considered.** Staying on AWS (D-033, D-035): about $22 a month and a planned move in B1. Azure: a free database for 12 months, but its storage interface needs a new module and more administration. Supabase: no place for the Python server, and no backups on the free plan. A self-run server: cheapest, but we would carry backups, patches and failures ourselves.
+
+**Consequences.** The test deployment costs about $12–15 a month before GST (estimate, to be confirmed in Google's price calculator when billing is on). Deploying waits for the owner to link billing to `arcazar-test`; until then the paid services cannot be switched on. V13 now runs on Google Cloud. B0.5's sign-in screen uses Identity Platform.

@@ -1,0 +1,9 @@
+# Builds the deployment image in Google Cloud Build and stores it in Artifact Registry (D-037):
+#   gcloud builds submit . --config=infra/deploy/cloudbuild.yaml --substitutions=_TAG=<label>
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "infra/deploy/Dockerfile", "-t", "asia-south1-docker.pkg.dev/$PROJECT_ID/arcazar/api:${_TAG}", "."]
+images:
+  - asia-south1-docker.pkg.dev/$PROJECT_ID/arcazar/api:${_TAG}
+substitutions:
+  _TAG: latest
