@@ -5,7 +5,7 @@ type: plan
 section: 9
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-10
 summary: "Screen layout, windows, levels and layers on screen, canvas actions, input methods and the visual language"
 read_when: "Building any screen, the design system (B0.5) or touch layouts (B6)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 09"
@@ -17,26 +17,31 @@ The model gets the screen. Navigation is one thin bar, tools float in a dock, an
 
 ## 9.1 Screen layout
 
-There is no permanent sidebar. One thin bar across the top holds navigation, tools float in a dock at the bottom, and panels float over the canvas only when called. Panels are translucent, have no hard borders, and collapse to a tab at the edge. Use the buttons to try the layouts.
+Changed by D-040 (2026-12-10). The screen was settled with the owner over three rounds of a working design canvas. The approved screens are kept in `docs/design/workspace-reference/`.
 
-> **Wireframe (interactive in the HTML plan).** Wireframe of the workspace: a top bar, up to four windows on the model, floating layer, inspector and chat panels, and a floating tool dock. Top bar with the project name, phase chip, ten workspace tabs, and Issues, Render and Share. Chips on the canvas for active level, active layer, visibility (solo, set, all), window count and focus. Up to four windows: plan, 3D, section, elevation. Floating panels: layers tree on the left, inspector and AI co-designer on the right. Tool dock at the bottom centre: Select, Draw, Split, Surface, Material, Measure, Mark up, Cut. Options and History chips at the bottom left. Panel states: open, collapsed to edge tabs, view only.
+From top to bottom, the screen has a top bar, a ribbon of tabs and tools, the windows on the model and a status bar. Panels are docked at the two sides over the windows. Every panel has a solid heading bar and a glass body through which the drawing shows.
 
 | Part | How it behaves |
 | --- | --- |
-| **Top bar** | The project, the ten workspaces as tabs, and issues, render and share. One row, about 40 pixels high. It is the only fixed part of the screen. |
+| **Top bar** | One row, 40 px. The Arcazar brand, the project with a menu to switch project and its save state, command search, undo and redo, Issues, Share, theme, help and the account menu. |
+| **Ribbon tabs** | One row, 32 px. File, Home, Site, Concept, Architecture, Structure, Annotate, Analyze, Render, View and Manage, then Mechanical, Electrical, and Plumbing and Fire at the end (D-041). A Modify tab for the selected element appears while something is selected. The panel buttons sit at the right end. |
+| **Ribbon tools** | One band, 64 px. Tools are icons only, in two rows per group, with the name on hover. A small diagonal arrow at the bottom right of each group opens every tool of the group with names and phases. Section 9.9 lists them all. |
+| **Panel buttons** | Project browser, Layers, Properties, Figures and Arcazar AI. A button is lit, with an underline, while its panel is open. |
+| **Windows** | One, two or four windows on the same model (section 9.2). Each window has a control bar at its foot: scale, level, visual style, snap, and later detail and section box. |
+| **Left dock** | Project browser and Layers as two tabs of one panel, with Figures below. |
+| **Right dock** | Properties of the selection as a compact list of editable values, with Arcazar AI below. |
+| **Panels** | Every panel can be minimised to its heading, closed, and resized by its corner. A closed panel comes back from its button. |
+| **Project browser** | Views grouped as in Revit: plans by level, elevations (four by default, more added), sections (named, any number), 3D views, sheets, schedules, types and materials, and linked files. A view opens as a tab in the status bar. |
+| **Command line** | A panel docked at the bottom above the status bar, opened from its button or with one key. It lists every action by people and agents, with author, time, plain words, exact form and result, filtered by person, agent or run. Typing commands comes in B1 (D-045). |
+| **Status bar** | One row, 28 px. Messages and prompts, the active level, snap and units, the open views as tabs, and the one, two or four window switch. |
+| **Arcazar AI** | The assistant, at the bottom right of the right dock. It grows upwards to half the screen and then scrolls, and shrinks to a single line for typing. Its settings open from its heading. |
 | **Issues** | A badge in the top bar counts the open issues from the self-audit. Each opens with its evidence and a Fix and report button. See Self-audit, issues and repair. |
-| **Level and layer chips** | Two small chips on the canvas show the active level and the active layer. Click one to switch, to add one, or to open the full tree. A third chip sets what is visible: solo, a chosen set, or all. |
-| **Windows** | One, two or four windows on the same model: plan, 3D, section and elevation, or any other mix. |
-| **Tool dock** | Select, draw, split, surface, material, measure, mark up and cut, floating at the bottom centre. It shows only the tools of the current workspace, and a tool's options appear just above it. |
-| **Layers panel** | Floats on the left when called, showing the layer tree to its full depth. Collapses to a tab at the left edge. |
-| **Inspector** | Floats on the right when something is selected: properties, composition and quantities. It closes itself when nothing is selected. |
-| **AI co-designer** | A floating chat card at the bottom right. It collapses to a microphone button, and can be dragged anywhere on the screen. |
-| **Options and history** | Two chips at the bottom left that open into the option cards and the history bar. |
-| **Three states** | Open: panels showing. Collapsed: only the bar, chips and dock, with one key. View only: nothing but the model, for studying and presenting. |
+| **Later tools** | Tools of later phases are shown greyed. They say on hover when they arrive and do nothing when used (D-040). |
+| **Three states** | Open: panels showing. Collapsed: only the bars and the windows, with one key. View only: nothing but the model, for studying and presenting. |
 | **Fit to what is visible** | Zoom-to-fit keeps the drawing clear of whatever panels are open, so nothing sits hidden behind one. |
-| **Pin if you prefer** | Any panel can be pinned to the edge. The windows then make room for it instead of running underneath. |
+| **Settings** | A settings page for the application (account, appearance, units, shortcuts, language, notifications, privacy, billing, help), for Arcazar AI (model, payment, connections, limits) and for the office (templates, team). |
 
-> **One caution from another tool.** Figma shipped floating panels in the test version of its 2024 redesign and went back to fixed panels for the full release. Its team reported that floating panels cramped the canvas and slowed people down, and kept them only for its minimised view. That is why panels here start collapsed, stay out of the fitted view, and can be pinned. Floating against pinned is tested with working architects in B2 before it is fixed as the default.
+> **One caution from another tool.** Figma tried floating panels in the test version of its 2024 redesign and went back to fixed panels. Here panels are docked, keep clear of the fitted view, and can be minimised to their headings. Docked against floating panels is still tried with working architects in B2.
 
 ## 9.2 Windows and moving through the model
 
@@ -100,8 +105,10 @@ The web application is built on one input system for mouse, touch and pen from t
 
 - **Neutral and quiet**: A charcoal dark theme and a paper-light theme, with no tinted backgrounds. The model is the only colourful thing on the screen.
 - **Translucent, borderless panels**: Soft blur and a soft shadow instead of lines. Panels fade further while you are drawing somewhere else.
-- **One accent colour**: For selection, the active layer and agent proposals. Orange is kept for rule warnings and nothing else.
-- **Compact controls**: Chips, pop-ups and a command palette instead of standing lists. Everything can be reached by keyboard and by voice.
+- **Three themes**: Dark (the default), off-white light, and wireframe, which is the dark interface with the model see-through and every edge drawn (D-040).
+- **One accent colour, green**: Solid green for the active tool, light see-through green for whatever is chosen in a list or panel, and a green outline on the selected object. Dark `#3CCB8F`, light `#1A7F56` (D-040). Orange is kept for rule warnings and nothing else.
+- **Solid headings, glass bodies**: Every panel has a solid heading bar and a 50% glass body with a light blur, so the drawing shows through.
+- **Compact controls**: Icon tools with names on hover, small editable value boxes, pop-ups and a command palette instead of standing lists. Everything can be reached by keyboard and by voice.
 - **A design system first**: Colours, type, spacing, panels and controls are defined once in phase B0. Every screen is built from those parts, so the application stays consistent as it grows.
 - **Design skills in every interface session**: Before any screen is written, the session loads a design skill: Anthropic's frontend-design skill and the community UI UX Pro Max skill, a searchable library of styles, palettes, type pairings and interface guidelines under the MIT licence. Our own design system file overrides both.
 - **Tested, not assumed**: Floating against pinned panels, the window layouts and the touch gestures are tried by working architects every two weeks from B2.
@@ -125,3 +132,95 @@ The web application is built on one input system for mouse, touch and pen from t
 
 > **About the two reference recordings.** Both show Autodesk Forma, Autodesk's commercial cloud tool for early site design: project set-up from a map, free data layers, laying out proposals by dragging, sun analysis, and splitting a zone by drawing lines. Each of those is in this plan and taken further with rule checks, agents and voice. Autodesk Forma is a different product from the open-source Rust kernel of the same name, which is one reason this product has its own name.
 
+
+## 9.9 Every tool, by tab, with the phase it arrives in
+
+Added by D-042 (2026-12-10). This is the single list that later specifications take their controls from. Every control is bound to a core command, a named query or a named screen action, and each of those is an agent tool (D-045). Each tool appears on screen from B0.5. Until its phase, it is greyed, says when it arrives, and does nothing (D-040). "Now" means B0.5. The order inside a group is the order on screen. The first two rows of each group show without opening it.
+
+**Top bar and File**
+
+| Group | Tools |
+| --- | --- |
+| Top bar | Project switcher, save state, undo, redo, theme, help, account: now. Issues: B0.9. Arcazar AI: B0.7. Command search: B2. Share: B3. |
+| File: project | New project, Open project, Recent projects, Project settings, Close project: now. Templates: B2. |
+| File: versions | Version history and named versions: B1. |
+| File: import | DXF plot: now. KML, GeoJSON and CSV: B1. Underlays from DXF, PDF and images: B2. IFC as a reference: B3. |
+| File: export | Feasibility report: B0.8. Project export: B1. DXF and PDF drawings, print to PDF: B2. IFC, glTF and USD: B3. |
+| File: share | Read-only link: B3. Team and roles: B4. |
+
+**Home**
+
+| Group | Tools |
+| --- | --- |
+| Clipboard | Cut, Copy, Paste: B1. |
+| Select | Select: now. Select all, Filter: B2. |
+| Modify | Move, Rotate, Stretch, Delete: now. Copy on the canvas, Align, Scale, Pin, Split, Join: B1. Mirror, Offset, Array, Trim and extend: B2. Match properties: B2. |
+| Measure | Measure: now. |
+
+**Site**
+
+| Group | Tools |
+| --- | --- |
+| Location | Search an address, Coordinates, Drop pin, North: now. |
+| Plot | Trace on the map, Sides and angles, Bearings and distances, Import a DXF plot: now. |
+| Edges | Edge roles and road widths: B0.6. |
+| Rules | Rule sheet, Envelope: B0.6. |
+| Context | Context frame, terrain, roads and neighbouring buildings: B1. |
+| Terrain | Spot levels, pads: B1. |
+| Climate | Sun and shadow, wind indication: B1. |
+
+**Concept**
+
+| Group | Tools |
+| --- | --- |
+| Edit | Select, Move, Rotate, Delete, Measure: now. Copy, Align, Scale, Pin: B1. Mirror, Offset, Array, Trim and extend, Split, Match properties: B2. |
+| Sketch | Box, Bubble, Free shape, Import a DXF drawing: now. Line, Polyline, Arc, Circle, Curve, Ellipse, Polygon, Freehand, Trace the map: B1. Text note, Dimension, Reference line, Image underlay: B2. Grid: B4. |
+| Shape | Move a corner: now. L, T and U shapes, Courtyard, Round corners, Chamfer, Curve an edge, Taper, Set back floors, Push and pull, Join, Cut away, Split a shape: B1. |
+| Relate | Link, Group, Stack, Align to, Distribute, Adjacency, Lock: B1. |
+| Promote to | Block: now. Zone: B1. Level, Room, Core, Walls, Floor slab, Stair: B2. Roof, Facade: B3. |
+| Program | Area schedule, Room list, Area targets, Adjacency matrix: B1. |
+| Options | New option, Compare, Make primary: B1. Versions: B1. |
+
+**Architecture, Structure and Annotate**
+
+| Tab | Groups and tools |
+| --- | --- |
+| Architecture | Build: Wall, Door, Window, Opening: B2. Floor, Roof, Ceiling: B3. Rooms and areas: B2. Circulation: Stair: B2; Ramp, Railing, Lift: B3. Facade: B3. Datum: Level: B2; Grid: B4. |
+| Structure | Grid, Column, Beam, Slab, Foundation, Reinforcement data, Connections, Analytical model, Export to analysis: B4. |
+| Annotate | Dimension, Text, Tag, Mark-up: B2. Sheets and title blocks: B5. Revisions: B5. |
+
+**Analyze, Render, View and Manage**
+
+| Tab | Groups and tools |
+| --- | --- |
+| Analyze | Figures: now. Rule check: B0.6. Report: B0.8. Issues: B0.9. Feasibility and rough cost: B1. Quantities and bill of quantities: B2. Clash check and review: B4. Cost plan and programme: B5. |
+| Render | AI impression: B1. Cameras, sun by date and time, materials, styles, AI render from the live view, gallery: B3. High-resolution output and film: B5 (D-047). |
+| View | Windows: one, two side by side: now; two stacked, three, four: B2. Views: plan of the ground level, 3D view: now; plan per level, schedules: B2; elevations, sections, saved 3D views: B3. Visual style: shaded, wireframe: now. Panels: browser, layers, properties, figures, Arcazar AI, status bar: now. Screen state: open, collapsed, view only: now. |
+| Manage | Project information and units: now. Location: now. Levels, materials and types, office template, gates: B2. Agent settings: B1. |
+
+**Services, last (D-041)**
+
+| Tab | Groups and tools |
+| --- | --- |
+| Mechanical | Duct, fitting, air terminal, equipment, systems, including heating, ventilation and air conditioning: B5. |
+| Electrical | Power, containment (tray and conduit), lighting, outlets, data, security, earthing, solar: B5. |
+| Plumbing and Fire | Water supply, drainage, rainwater, fixtures, tanks, gas, sprinklers, detection, escape: B5. |
+
+**Panels**
+
+| Panel | Contents and phase |
+| --- | --- |
+| Project browser | Views by kind, with search: now. Kinds beyond the ground plan and one 3D view: as View above. |
+| Layers | The tree of section 7.1, three deep, with show and hide, solo, set and all: now for the layers that hold something; others greyed with their phase. Adding, renaming and moving layers: B2. |
+| Properties | The selected object's values, each editable where the core allows: now. Composition and quantities: B2. Change with AI: B0.7. |
+| Figures | Plot area, footprint, built-up area, coverage, floor area ratio achieved: now. Limits from the rule sheet: B0.6. |
+| Arcazar AI | Chat, attach, voice: B0.7. |
+| Command line | Every action, live, with author, time, plain words, exact form and result; filters; select the object an entry touched: now. Typed commands with completion, revert one action: B1. Links to agent run audits: B0.9 (D-045). |
+
+**Settings**
+
+| Section | Items and phase |
+| --- | --- |
+| Application | Appearance (theme, density, reduced motion), units and number formats: now. Account: now (from B0.4's sign-in). Notifications: B0.9. Billing: B1. Help and what is new: B1. Keyboard shortcuts: B2. Privacy: B1. Languages other than English: B5. |
+| Arcazar AI | Model and keys, limits and usage: B0.7. Payment by credits or own key: B1 (an open owner decision in 12.7). Autonomy and agents: B1. Knowledge sources: B1. Connections to outside assistants through their own subscriptions: B1 (D-046). Image models for renders: B1 (D-047). |
+| Office | Templates: B2. Team and roles: B4. |

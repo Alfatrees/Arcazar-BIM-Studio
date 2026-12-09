@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-09
+updated: 2026-12-10
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -615,3 +615,316 @@ What the earlier project showed:
 - B0.5 gains two requirements (R20, R21) and two checks (V19, V20).
 - B0.6 and B0.8 each gain one requirement and one check.
 - The plan's sections 11 and 12 are updated by this decision. They are otherwise not edited by an agent.
+
+## D-040: The approved workspace layout replaces the floating dock
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes plan sections 9.1 and 9.6, adds section 9.9, and changes specification B0.5 sections 3, 5, 6 and 7. |
+| Raised in | B0.5, step 2, after three rounds of owner review of a design canvas |
+| Approved by | Prakash, 2026-12-10: "The layout looks good so far so we can move ahead with this specific layout itself … you have my approval to update the plan accordingly." |
+
+**Context.** Plan 9.1 describes a thin top bar, a floating tool dock at the bottom and panels that float only when called. The owner reviewed three rounds of a working design canvas in the session. He rejected the bottom dock as too thin and unresearched, and the floating panels as randomly placed. He asked for a researched, professional tool layout. The research (the plan, the earlier Alfatrees Desktop project as reference only, and Revit, Archicad, AutoCAD, Onshape and others) is recorded in the B0.5 log as the command register. The approved screens are kept in `docs/design/workspace-reference/`.
+
+**Decision.** The workspace is laid out as follows, top to bottom.
+1. **Top bar, 40 px.** The Arcazar brand, the project switcher with its save state, command search, undo, redo, Issues, Share, theme, help and account.
+2. **Ribbon tabs, 32 px.** File, Home, Site, Concept, Architecture, Structure, Annotate, Analyze, Render, View, Manage, then Mechanical, Electrical, Plumbing and Fire. A Modify tab appears while something is selected. The five panel buttons sit at the right of this row. A button is lit, in light green with a green underline, while its panel is open.
+3. **Ribbon tools, 64 px.**
+   - Tools are icons only, in two rows per group. A tool's name shows on hover and is its accessible name.
+   - Group names are not drawn.
+   - A small diagonal arrow at the bottom right of each group opens every tool of the group, with names and phases.
+4. **Windows.** One, two or four windows: plan, 3D, and later section and elevation. Each window has its own view control bar.
+5. **Docked panels.**
+   - Left: Project browser and Layers as two tabs of one panel, with Figures below. Right: Properties, with Arcazar AI below.
+   - Every panel has a solid heading bar (black, or near-black in the light theme) and a 50% glass body through which the drawing shows.
+   - Every panel can be minimised, closed and resized.
+   - Properties is a compact list of labelled values, each value in its own small editable box.
+6. **Status bar, 28 px.** Messages, level, snap and units. The open views as tabs. The one, two or four window switch. There is no separate band for open views.
+7. **Project browser.** Views are grouped:
+   - plans by level;
+   - the four elevations, plus any added;
+   - sections, named, any number;
+   - 3D views, sheets, schedules, types and materials, and linked files.
+8. **Themes.**
+   - Dark (default), off-white light, and wireframe.
+   - Wireframe is the dark interface with the model drawn see-through, every edge and floor line shown.
+   - Shaded and wireframe are also a visual style in each window's control bar.
+9. **Colour of choice is green.** Solid green marks the active tool. Light see-through green marks whatever is chosen in a list or panel. The selected object is outlined in green. Dark `#3CCB8F`, light `#1A7F56`. Green replaces the single violet accent. Orange stays reserved for rule warnings.
+10. **Controls for later phases are shown, greyed.** This is an exception to "no control is shown that does nothing". Such a control:
+    - is marked disabled for assistive technology;
+    - says on hover which phase it arrives in;
+    - does nothing when used.
+
+    Each one is covered by the V16 tests, which check exactly that.
+11. **Settings page.**
+    - Application: account, appearance, units, shortcuts, language, notifications, privacy, billing, help.
+    - Arcazar AI: model, payment (credits or own key), connections, limits.
+    - Office: templates, team.
+    - Each part arrives in its phase.
+12. **Arcazar AI** is the assistant's name. B0.5 reserves its place at the bottom right; B0.7 builds it.
+
+**Kept from 9.1.** Three screen states (open, collapsed, view only), zoom-to-fit clear of open panels, and level and layer shown at all times, now in the status bar.
+
+**Consequences.**
+- Plan 9.1 and 9.6 are rewritten.
+- Plan 9.9 lists every tool by tab and group with its phase (D-042).
+- B0.5 replaces the dock with the ribbon, and adds the Project browser, status-bar view tabs, three themes, the settings page shell and the greyed later controls.
+- The floating-versus-docked trial with architects in B2 stays, now testing docked panels against floating ones.
+
+## D-041: Building services move to the end of the web application; structure stays in B4
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes plan section 12.2. |
+| Raised in | B0.5, step 2 |
+| Approved by | Prakash, 2026-12-10: "make sure the electrical mechanical hvac plumbing and fire etcetera can be moved to the very last while the rest of the important features should all be prioritized", and "you have my approval to update the plan accordingly". |
+
+**Context.** Plan 12.2 builds the structure layer and the services layers together in B4. The owner wants every other feature first.
+
+**Decision.**
+1. Mechanical (including HVAC), electrical, plumbing and fire, with their routing tools, automatic fittings, risers and shafts, move from B4 to the end of B5. They are the last work of the web application, before B6 mobile.
+2. B4 becomes **Structure, review and collaboration**. It keeps the structure layer, consultants' files as reference layers (services consultants' files included, as references only), clash detection between what exists, review, teams and live collaboration.
+3. On screen, the Mechanical, Electrical, and Plumbing and Fire ribbon tabs sit at the end of the tab row, greyed until B5. The Services branch of the layer tree is listed last.
+
+**Consequences.**
+- Plan 12.2: the B4 and B5 rows and their "what we build" entries change. The phase estimates are unchanged in total; services work moves from B4's estimate to B5's.
+- B4's exit test uses consultants' services files as references for the clash check.
+
+## D-042: Every tool on the approved screen has a phase; the command register becomes plan section 9.9
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Adds plan section 9.9. |
+| Raised in | B0.5, step 2 |
+| Approved by | Prakash, 2026-12-10, with D-040: "update the plan accordingly with all the tools and features … deep dive into all of that". |
+
+**Context.** The approved screen shows about 140 commands across 14 tabs. Most follow from plan 12.2. Some appear nowhere in the plan, and a few were labelled with a phase the plan contradicts.
+
+**Decision.**
+1. Plan 9.9 lists every tab, group and tool with the phase it arrives in. It is the single list that later specifications draw their controls from.
+2. Phases follow plan 12.2. Where the plan is silent, Claude chose as follows, to keep B0.5 small and each tool beside the work it belongs to.
+
+   **B0.5:**
+   - recent projects;
+   - project settings (name, location, units);
+   - close project;
+   - shaded and wireframe visual styles.
+
+   **B1:**
+   - copy and paste on the canvas;
+   - align;
+   - scale;
+   - pin and lock;
+   - distribute;
+   - the named shape tools (L, T and U shapes, courtyard, round corners, chamfer, curve an edge, taper, set back floors, push and pull, join, cut away, split);
+   - new option;
+   - version history and named versions;
+   - project export from the File menu;
+   - help centre.
+
+   **B2:**
+   - match properties;
+   - command search (the command palette of plan 12.2);
+   - keyboard shortcut editing;
+   - templates.
+
+   **B5:**
+   - languages other than English.
+3. A specification may bring a tool forward when its own scope needs it. It must not show a tool as working before it works.
+
+**Consequences.** B0.5 builds the tools listed for B0.5 in 9.9 and shows the rest greyed (D-040 item 10).
+
+## D-043: B0.5 specification changes: paths, layer tree, DXF survey, command count, local coordinates
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes specification B0.5. |
+| Raised in | B0.5, step 1 (issues 1 to 4 of the log) and step 2 |
+| Approved by | Items 1 and 3: Prakash, 2026-12-10, in answer to the step 1 questions. Items 2, 4 and 5: decided on the owner's standing instruction of 2026-12-10. |
+
+**Decision.**
+1. **Paths widened.**
+   - Added: `crates/geom2d/` for local coordinates and plot arithmetic, `crates/model/` and `crates/core-api/` for the new commands and their types, and `tests/core/`.
+   - Also added: the plan and decision files changed by D-040 to D-044, and `docs/status/`.
+   - The specification's `paths` named only the web application and two new crates, but D8 and D9 put arithmetic in the core.
+2. **Layer tree.**
+   - B0.5 shows the layer tree of plan 7.1 three deep, as on the approved screen.
+   - Layers that hold something in B0 (map, plot, sketch objects, blocks) work: show, hide, solo, set and all.
+   - Layers for later phases are listed greyed, with their phase (D-040 item 10).
+   - This brings the tree's display forward from B2. Its editing (add, rename, move a layer) stays in B2.
+   - **Reason:** the owner asked for the tree on screen. A flat list would be replaced within weeks.
+3. **DXF survey.**
+   - The owner's own DXF file is replaced by a public survey of a real plot. The owner said: "look up on the web and get an open source accessible DXF survey of a real plot with dimensions and details you need".
+   - The known dimension is taken from the registry's own published coordinates, not from a measurement.
+   - The survey is under CC BY 4.0. That is a data licence, not a code licence. It is allowed for test data only, with the credit kept in the fixture and in `docs/libraries.md`.
+4. **One command per gesture.**
+   - Adding a box with typed dimensions is one command.
+   - Setting floors and floor height together is one command.
+   - So steps 1 to 8 of table 8.4 make eight commands, and "undo eight times" leaves the plot alone, as the specification says.
+5. **Local coordinates: a local tangent plane on the WGS84 ellipsoid.**
+   - East and north are taken in the plane touching the ellipsoid at the site pin, in metres.
+   - The inverse is solved by Newton iteration to better than 0.1 mm.
+   - At 2 km the plane differs from the geodesic distance by about 2 parts in 100 million, well inside 1 in 10,000.
+   - The test compares against geographiclib-rs, an independent geodesic library used only in tests.
+   - **Reason:** it is exact enough for a site, simple to prove, and has no dependency at run time. A transverse Mercator projection gives no benefit at site scale.
+6. **Corrections.** `human_inputs` names V10, not V8, for the smoothness check on the owner's laptop.
+
+## D-044: B0.5 libraries and services: React with our own components, Zustand, idb, MapLibre, Three.js, Photon address search
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, step 2 |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10. Licences and terms read on their own pages on 2026-12-10. |
+
+**Decision.**
+
+| Need | Choice | Licence | Why |
+| --- | --- | --- | --- |
+| Screen framework | React 19 | MIT | Named in plan 12.3. The most widely known, so later work and hiring are easy. |
+| Component base | None. Our own components on our tokens. | n/a | The ribbon, panels and browser are our own design. A component kit would have to be overridden everywhere, and the design-token lint is simpler without one. |
+| Screen state | Zustand 5 | MIT | Small, no boilerplate, works outside React for the worker link. MapLibre already depends on it. |
+| Browser storage | idb 8, over IndexedDB | ISC | For the queue of commands not yet confirmed (R16). It is a thin, typed wrapper. |
+| Map | MapLibre GL JS 6 | BSD-3-Clause | Named in plan 12.3. Open and keyless. Its full licence notice is kept in the notices file. |
+| Map tiles | OpenFreeMap in development, with its credit on the map | data ODbL, service free | As B0.5 section 10 says. Tests never fetch tiles; they use an empty local style. Self-hosted tiles before public release stay as planned. |
+| 2D canvas and 3D view | Three.js, a flat camera for the plan and a perspective camera for 3D | MIT | As B0.5 section 10 says. One drawing layer for both windows keeps them in step. |
+| Font | Geist, from @fontsource/geist-sans | OFL-1.1 | The type of the approved screen. Vercel's own `geist` package needs Next.js, so it is not used. |
+| DXF reading | the `dxf` crate | MIT | Named in plan 12.3, behind our own interface in `crates/interop/`. |
+| Geodesic reference, tests only | geographiclib-rs | MIT | An independent library for check V3 (plan rule 12). |
+| Accessibility check, tests only | axe-core and @axe-core/playwright | MPL-2.0 | Unmodified, used only by the browser tests, never shipped. That is the isolated use the licence rules allow. |
+
+**Address search: Photon on OpenStreetMap data, behind our own interface.**
+- Four services were compared on 2026-12-10 from their current terms.
+- **Google** forbids using its results with a non-Google map, and allows coordinates to be kept for only 30 days.
+- **Mapbox** allows permanent storage only for a minor feature, with coordinates not shown to users.
+- **MapTiler**'s terms are unclear on keeping results.
+- **Photon** (Apache-2.0, OpenStreetMap data under ODbL) has no limit on keeping the site location or on the map it is shown with. It found Lucknow localities such as Gomti Nagar and Vibhuti Khand correctly in a live test. House numbers in India are sparse, so the person always drops or drags the pin onto the exact plot after the search.
+- **In B0.5:**
+  - development uses the public Photon service lightly: at least 3 letters, a pause before each search, at most one request a second, and the credit "© OpenStreetMap contributors";
+  - tests use a local fake;
+  - the provider sits behind our `AddressSearch` interface, so it can be changed in one place.
+- **Before public release:** Photon with an India extract, self-hosted behind our server (backlog 31). Fallback if we choose not to run it: Stadia Maps Standard, which allows permanent storage.
+
+## D-045: Every control is an AI tool; a command line shows every action
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes plan sections 8.7, 9.1 and 9.9, and specification B0.5. |
+| Raised in | B0.5, at the owner's request |
+| Approved by | Prakash, 2026-12-10: "all the tools … buttons and … commands … should also have the access with the ai implementation as well so that everything can be automated with just a chat", and "a command prompt interface … for the best accessibility of the complete log of all the actions taken and decisions made through the ai agents or through manual actions for auditing and correction purposes". The detail was decided on his standing instruction of the same day. |
+
+**Context.**
+- The plan already says, as rule 12, that the application exposes one tool interface for any AI. B0.7 publishes the command language as tools.
+- But nothing stops a screen control being built without its tool.
+- History is kept with its author on every entry (B0.3), and the audit log arrives in B0.9. But there is no place on screen to read every action as it happens, as in the command line of AutoCAD and Revit.
+
+**Decision.**
+1. **AI parity is a rule.** Every control of plan 9.9 is bound to one of three things:
+   - a core command;
+   - a named core query;
+   - a named screen action (such as opening a panel, switching a view or a theme).
+
+   Every one of these is an agent tool. Core commands and queries are published by B0.7; screen actions are published to the built-in agent by B0.7 as screen tools. The command registry records the binding of each control. A test fails if a working control has no binding, so a button can never ship without its tool.
+2. **Command line.** A panel docked at the bottom, above the status bar, opened from its panel button and with one key.
+   - It lists every action in order:
+     - who made it (a person, or an agent and its run);
+     - when;
+     - what it was, in plain words and in its exact command form;
+     - its result.
+   - It can be filtered by person, agent or run. Clicking an entry selects the object it touched.
+   - **B0.5:** the live list, read from the core's history, which already records each author.
+   - **B1:** typing commands in the command language, with completion, and "revert this action".
+   - **B0.9:** the audit trail of each agent run, linked from its entries.
+   - Mistakes are corrected by new commands, never by editing the log.
+
+**Consequences.** B0.5 gains requirement R25 (the bindings) and R26 (the command line), checked by V24 and V25.
+
+## D-046: Outside assistants connect from B1, through the user's own subscription
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes plan sections 8.7 and 12.2. |
+| Raised in | B0.5, at the owner's request |
+| Approved by | Prakash, 2026-12-10: "the ability for our application to be connected with Claude, ChatGPT or other AI applications through MCP connection as well as API as well as through their existing subscription models … without having to pay … through API … however that should also be the option". The detail was decided on his standing instruction of the same day. |
+
+**Context.**
+- Plan 8.7 has two routes:
+  - the model gateway inside the application, paid through the providers' APIs with credits or the user's own key;
+  - the open tool server, through which outside assistants connect.
+- Connecting outside assistants was planned for B4.
+- A person who already pays for Claude or ChatGPT should be able to work on a project from that assistant without paying for API use as well.
+
+**Decision.**
+1. **Outside assistants move from B4 to B1.**
+   - B0.7 builds the tool server.
+   - B1 makes it reachable from outside with sign-in to the person's Arcazar account. It is then tested and documented with:
+     - Claude (desktop and web custom connectors);
+     - ChatGPT (developer mode or apps);
+     - the Gemini command-line tool;
+     - local models through desktop tools.
+   - The person's own subscription pays for the thinking. We pay nothing per message.
+   - The same approval rules apply as for built-in agents. Every action appears in the command line (D-045) with the assistant named as its author.
+2. **The in-app route stays an option:** Arcazar credits, or the person's own API key (plan 12.7 item 4 is still the owner's to settle).
+3. **A subscription is not used inside our application.**
+   - Anthropic and OpenAI do not allow a personal subscription's login to be used by another company's product.
+   - So the subscription route is always "connect your assistant to Arcazar", never "sign in to Claude inside Arcazar".
+   - This is re-checked against the providers' terms when B1 starts.
+
+## D-047: Renders come from image models guided by our own 3D view; the heavy renderers leave the plan
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes plan sections 10 and 12.2. |
+| Raised in | B0.5, at the owner's request |
+| Approved by | Prakash, 2026-12-10: "to have our render engine as one of the image generation models either from Gemini or ChatGPT … so we don't spend a lot of time trying to integrate with a renderer that are mostly legacy renderers and are too heavy … and need a lot of cpu and gpu power". The detail was decided on his standing instruction of the same day. |
+
+**Context.**
+- Plan 10 builds three engines:
+  - the live Three.js view (B3);
+  - a path tracer in the browser (B3);
+  - Blender Cycles on cloud graphics servers (B5).
+- The last two are months of work. Each needs strong graphics hardware, and they are slow.
+- Image models from Google and OpenAI now make photoreal images in seconds. Their weakness is that they may change the building, so they must be guided.
+
+**Decision.**
+1. **The render engine is an image model, guided by our live view.**
+   - The live Three.js view (kept, and needed for designing anyway) draws the camera view and passes the model the guides it needs: a depth image, edges and a material map.
+   - The image model renders over those guides, from the person's style and materials.
+   - Models are reached through our own `ImageModel` interface in the model gateway, so new and better models (Google's Gemini image models, OpenAI's image models, and later ones) are added without changing anything else.
+   - Each render records the model and version, the guides and the prompt. Fixed camera and seed keep a series consistent.
+   - Video comes the same way from video models when they are good enough.
+2. **Labelled honestly.** An AI render is a visualisation. It is never evidence of light, area or compliance.
+3. **Sun and shadow studies stay computed.** They are drawn by the live view from the sun's true position, because they are evidence.
+4. **Phases.**
+   - The AI impression in B1 becomes the first version of this.
+   - B3's render studio delivers cameras, time of day, materials, styles, the guides and the gallery on this route.
+   - B5's studio work is high-resolution output, series and film from video models.
+5. **Removed from the plan, kept in the backlog:** the in-browser path tracer, and Blender Cycles on cloud graphics servers. Either can be revisited only if customers need physically exact light.
+
+## D-048: B0.5 signs in through a test harness until the sign-in service is deployed
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes specification B0.5 `paths`. |
+| Raised in | B0.5, step 2 |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10. It follows the owner's answer to question 1 of the B0.5 log (widen the paths, including a test-only sign-in). |
+
+**Context.**
+- The B0.4 server accepts only tokens from the sign-in service (D-037). The browser cannot get one until that service is deployed, which waits for the test deployment (D-038).
+- The browser tests need signed-in people.
+
+**Decision.**
+1. B0.5 adds a harness in `tests/web/server/`. It starts the real API with the B0.4 local issuer's key and a throw-away PostgreSQL. It alone offers a `/dev/sign-in` route that issues a token for a named test person.
+2. The web application signs in through its own `SignIn` interface. The development provider uses the harness; the Identity Platform provider is added with the deployment.
+3. The production server is not changed. The harness is never deployed.
+4. PostgreSQL's programs are installed on the development computer in user space, outside the repository, for the harness and for the database tests that could not run locally before.
+5. The specification's `paths` also gain the root `package.json` and `pnpm-lock.yaml`, and `tools/`, as asked in question 1.

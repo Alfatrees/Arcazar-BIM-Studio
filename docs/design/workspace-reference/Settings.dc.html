@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings, Arcazar AI</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid #3CCB8F;outline-offset:1px}
+input{font:inherit;color:inherit;border:0;background:none}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; height: 1120px; overflow: hidden; background: #1A1A1A; color: #EDEDED; font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; display: flex">
+
+<nav aria-label="Settings sections" style="width: 260px; flex-shrink: 0; padding: 20px 12px; box-sizing: border-box; background: #202020">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 0 8px 18px; font-weight: 600; font-size: 14px">
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2L18 17H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.5 11.5h7" stroke="#3CCB8F" stroke-width="1.6"/></svg>Settings
+  </div>
+  <sc-for list="{{sections}}" as="s" hint-placeholder-count="3">
+    <h2 style="margin: 14px 8px 6px; font-size: 12px; font-weight: 500; color: #B3B3B3">{{s.title}}</h2>
+    <sc-for list="{{s.items}}" as="i" hint-placeholder-count="5">
+      <button aria-current="{{i.cur}}" title="{{i.tip}}" style="display: flex; align-items: center; justify-content: space-between; width: 100%; height: 30px; padding: 0 10px; border-radius: 6px; background: {{i.bg}}; opacity: {{i.op}}; text-align: left; font-weight: {{i.w}}"><span>{{i.name}}</span><span style="font-size: 11px; color: #B3B3B3">{{i.note}}</span></button>
+    </sc-for>
+  </sc-for>
+</nav>
+
+<main style="flex: 1; overflow-y: auto; padding: 28px 40px 40px">
+  <div style="max-width: 760px">
+    <h1 style="margin: 0; font-size: 22px; font-weight: 600">Arcazar AI: models and keys</h1>
+    <p style="margin: 6px 0 24px; color: #B3B3B3">Arcazar AI chooses the steps; every figure it reports is computed by the Arcazar core. These settings apply to your account. A project can set its own limits under Manage.</p>
+
+    <section aria-labelledby="h-model" style="padding: 18px 20px; border-radius: 10px; background: #222222; margin-bottom: 14px">
+      <h2 id="h-model" style="margin: 0 0 12px; font-size: 14px; font-weight: 600">Model</h2>
+      <sc-for list="{{providers}}" as="p" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 12px; height: 40px; opacity: {{p.op}}">
+          <span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 7px; box-shadow: inset 0 0 0 {{p.ring}} #3CCB8F, inset 0 0 0 1.5px #6A6A6A"></span>
+          <span style="flex: 1">{{p.name}}</span>
+          <span style="font-size: 12px; color: #B3B3B3">{{p.note}}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-labelledby="h-key" style="padding: 18px 20px; border-radius: 10px; background: #222222; margin-bottom: 14px">
+      <h2 id="h-key" style="margin: 0 0 4px; font-size: 14px; font-weight: 600">How Arcazar AI is paid for</h2>
+      <p style="margin: 0 0 12px; font-size: 12px; color: #B3B3B3">Your choice here is still open in the plan (section 12.7, item 4). Both are shown so you can decide.</p>
+      <div role="radiogroup" aria-label="Payment" style="display: flex; gap: 8px; margin-bottom: 14px">
+        <button role="radio" aria-checked="true" style="flex: 1; padding: 12px; border-radius: 8px; background: rgba(60,203,143,0.18); text-align: left"><b style="font-weight: 600">Arcazar credits</b><br><span style="font-size: 12px; color: #B3B3B3">Billed with your plan, from B1</span></button>
+        <button role="radio" aria-checked="false" style="flex: 1; padding: 12px; border-radius: 8px; background: rgba(255,255,255,0.05); text-align: left"><b style="font-weight: 600">Your own key</b><br><span style="font-size: 12px; color: #B3B3B3">You pay the provider directly</span></button>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 6px; color: #B3B3B3">Anthropic key
+        <div style="display: flex; gap: 8px">
+          <input aria-label="Anthropic key" placeholder="Paste a key" style="flex: 1; height: 32px; padding: 0 10px; border-radius: 6px; background: rgba(255,255,255,0.07); color: #EDEDED">
+          <button style="height: 32px; padding: 0 14px; border-radius: 6px; background: rgba(255,255,255,0.09); color: #EDEDED">Save key</button>
+        </div>
+        <span style="font-size: 12px">Stored encrypted on the server and never shown again or sent to the browser.</span>
+      </label>
+    </section>
+
+    <section aria-labelledby="h-conn" style="padding: 18px 20px; border-radius: 10px; background: #222222; margin-bottom: 14px">
+      <h2 id="h-conn" style="margin: 0 0 12px; font-size: 14px; font-weight: 600">Connections</h2>
+      <sc-for list="{{connections}}" as="c" hint-placeholder-count="5">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 46px; opacity: {{c.op}}">
+          <div style="flex: 1"><div>{{c.name}}</div><div style="font-size: 12px; color: #B3B3B3">{{c.what}}</div></div>
+          <button aria-disabled="{{c.off}}" style="height: 28px; padding: 0 12px; border-radius: 6px; background: rgba(255,255,255,0.09)">{{c.action}}</button>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-labelledby="h-lim" style="padding: 18px 20px; border-radius: 10px; background: #222222">
+      <h2 id="h-lim" style="margin: 0 0 12px; font-size: 14px; font-weight: 600">Limits</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px">
+        <label style="display: flex; flex-direction: column; gap: 6px; color: #B3B3B3">Most one request may spend<input placeholder="Set an amount in ₹" style="height: 32px; padding: 0 10px; border-radius: 6px; background: rgba(255,255,255,0.07); color: #EDEDED"></label>
+        <label style="display: flex; flex-direction: column; gap: 6px; color: #B3B3B3">Most per month<input placeholder="Set an amount in ₹" style="height: 32px; padding: 0 10px; border-radius: 6px; background: rgba(255,255,255,0.07); color: #EDEDED"></label>
+      </div>
+      <div style="margin-top: 16px; opacity: 0.42" title="Arrives in B1">
+        <div style="color: #B3B3B3; margin-bottom: 6px">How freely it may act (B1)</div>
+        <div style="display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: rgba(255,255,255,0.07); width: max-content">
+          <button aria-disabled="true" style="height: 26px; padding: 0 12px; border-radius: 5px; background: rgba(255,255,255,0.09)">Suggest only</button>
+          <button aria-disabled="true" style="height: 26px; padding: 0 12px; border-radius: 5px">Act, then ask</button>
+          <button aria-disabled="true" style="height: 26px; padding: 0 12px; border-radius: 5px">Act freely</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const it = (name, phase, cur) => ({ name, note: phase || '', tip: phase ? 'Arrives in ' + phase : name, cur: cur ? 'page' : 'false',
+      bg: cur ? 'rgba(255,255,255,0.09)' : 'transparent', op: phase ? 0.45 : 1, w: cur ? 500 : 400 });
+    return {
+      sections: [
+        { title: 'Application', items: [it('Account'), it('Appearance'), it('Units and formats'), it('Keyboard shortcuts', 'B2'), it('Language', 'open'), it('Notifications'), it('Privacy'), it('Billing', 'B1'), it('Help and what is new')] },
+        { title: 'Arcazar AI', items: [it('Models and keys', null, true), it('Connections'), it('Limits and usage'), it('Agents', 'B1'), it('Knowledge sources', 'B1')] },
+        { title: 'Office', items: [it('Templates', 'B2'), it('Team and roles', 'B4')] }
+      ],
+      providers: [
+        { name: 'Claude, by Anthropic', note: 'Default', ring: '4px', op: 1 },
+        { name: 'ChatGPT, by OpenAI', note: 'B4', ring: '0px', op: 0.45 },
+        { name: 'Gemini, by Google', note: 'B4', ring: '0px', op: 0.45 },
+        { name: 'A model on your own computer', note: 'B4', ring: '0px', op: 0.45 }
+      ],
+      connections: [
+        { name: 'Claude apps', what: 'Use Arcazar tools from Claude through the Arcazar tool server', action: 'Connect', off: 'true', op: 0.45 },
+        { name: 'ChatGPT and Gemini', what: 'The same tools from other assistants', action: 'Connect', off: 'true', op: 0.45 },
+        { name: 'Address search', what: 'Finds a site from an address; the service is chosen with the B0.5 plan', action: 'Choose', off: 'false', op: 1 },
+        { name: 'Web research for bye-laws', what: 'Used by the rule sheet in B0.6', action: 'Set up', off: 'true', op: 0.45 }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

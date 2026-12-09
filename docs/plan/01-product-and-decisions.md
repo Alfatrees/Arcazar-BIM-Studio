@@ -5,7 +5,7 @@ type: plan
 section: 1
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-10
 summary: "What is being built, the decisions that shape it and the design rules"
 read_when: "Start of every phase, or when a choice seems to conflict with the product intent"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 01"
@@ -38,7 +38,7 @@ What is being built, the decisions that shape it, and how to use this document. 
 | **One agent, many profiles** | A single agent runtime. Each specialist is a profile of skills, tools and rule packs. | Agent profiles |
 | **Every project is sealed** | One person per account, with any number of projects. Each project is a closed container for its model, files, chats and agent memory, and two projects cannot mix. | Project isolation |
 | **The model is the memory** | Agents work from a fresh, compact context pack built from the project, not from a long chat. | Context in long projects |
-| **Three render engines, one scene** | A live view on Three.js, a preview path tracer in the browser, and a cloud studio renderer for final stills and walkthrough films. | Render studio |
+| **Renders from image models, guided by the model** | The live Three.js view guides an image model (Gemini, OpenAI or later ones) so renders are photoreal in seconds and keep the building as designed. Sun studies stay computed. The heavy path tracers are no longer built (D-047). | Render studio |
 | **Assemble, do not rewrite** | Proven permissive libraries for generic geometry, IFC, maps, display and reports, each behind our own interface. We write only what is specific to buildings, in one Rust core for the browser, the server and later mobile. TypeScript draws the screens and Python runs the server, agents and documents. | Geometry kernel |
 | **Shared libraries** | Rule sheets and building components that users publish are available to every other user, and the AI looks in the library before it builds anything new. | Shared library |
 | **It audits itself** | Every run is audited in the background, without slowing the design work. Problems appear in an issues list with a Fix and report button that diagnoses, repairs, re-checks and logs, with no coding by the user. | Self-audit, issues and repair |

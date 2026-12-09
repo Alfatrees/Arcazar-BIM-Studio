@@ -5,7 +5,7 @@ type: plan
 section: 8
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-10
 summary: "The agent loop, agent profiles, Agent Studio, project isolation, context packs, self-audit and repair, outside assistants"
 read_when: "Building the agent runtime (B0.7), isolation (B0.4), the self-audit (B0.9) or the repair pipeline (B1)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 08"
@@ -184,7 +184,9 @@ The cheapest tests run first and stop a bad fix early. The complete suite runs o
 The application connects to AI in two directions. Inside, any agent can run on any model. Outside, any assistant that supports the open tool protocol can open your project and work on it.
 
 - **Model gateway** (Inside the app): One interface to several providers. Choose the model per agent, bring your own keys or use bundled credits, and switch without changing anything else. The command language is the same whichever model calls it.
-- **Open tool server** (Outside the app): The project's commands published through the Model Context Protocol. An assistant connects to it and can read the model, propose changes and run checks, under the same approval rules as built-in agents.
+- **Open tool server** (Outside the app): The project's commands published through the Model Context Protocol. An assistant connects to it and can read the model, propose changes and run checks, under the same approval rules as built-in agents. From B1 (D-046), Claude, ChatGPT, the Gemini command-line tool and local models connect with sign-in to the person's Arcazar account, so the person's own subscription pays for the thinking. A personal subscription is never used inside our application, because its provider does not allow that.
+- **Every control is a tool** (D-045): Every control on the screen is bound to a core command, a named query or a named screen action, and each of those is an agent tool. A test fails if a control has no binding, so anything a person can do by hand, an agent can do through chat.
+- **Every action in the command line** (D-045): Actions by people, built-in agents and outside assistants all appear in the command line with their author, time, exact form and result.
 - **Agent Skills** (Portable know-how): Skills follow the open Agent Skills format, so a skill written for this application can also be loaded by other assistants that support the standard.
 
 ### Status of each assistant, as checked
@@ -197,5 +199,5 @@ The application connects to AI in two directions. Inside, any agent can run on a
 | **Grok** | Not confirmed. The sources I checked did not cover it. | Planned through its API. To be confirmed in Phase B1. |
 | **Local models** | Through desktop tools that support the protocol | Possible for private work, with lower quality on complex tasks |
 
-> Support in these products changes often. The table reflects two third-party surveys from May 2026 and Anthropic's own announcement, listed under Sources. Each connection is re-tested before it is promised to customers: the gateway in B1, outside assistants in B4.
+> Support in these products changes often. The table reflects two third-party surveys from May 2026 and Anthropic's own announcement, listed under Sources. Each connection is re-tested before it is promised to customers: the gateway and outside assistants in B1 (D-046).
 

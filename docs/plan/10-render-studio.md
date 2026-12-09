@@ -5,13 +5,15 @@ type: plan
 section: 10
 status: approved
 owner: Prakash
-updated: 2026-12-06
-summary: "Three render engines on one render scene, render controls, walkthroughs and the reasons for the route"
+updated: 2026-12-10
+summary: "Renders from image models guided by the live 3D view (D-047), render controls, walkthroughs and the reasons for the route"
 read_when: "Building the render studio (B3) or cloud rendering (B5)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 10"
 editable_by_agent: false
 ---
 # 10 Render studio
+
+> **Changed by D-047 (2026-12-10).** The render engine is an image model, reached through our own `ImageModel` interface in the model gateway. The live Three.js view draws the camera view and gives the model guides: a depth image, edges and a material map. The model renders over them, so the building stays as designed. New and better models (Google's Gemini image models, OpenAI's image models and later ones) are added without changing anything else. Each render records the model, the guides and the prompt. An AI render is always labelled a visualisation. Sun and shadow studies stay computed by the live view, because they are evidence. The browser path tracer (engine 2) and Blender Cycles on cloud graphics servers (engine 3) below are no longer built. They are kept in the backlog in case customers ever need physically exact light. The text below is kept as the record of the earlier route.
 
 Cameras, light, materials and movement are set once in a render scene. Three engines draw it: a live view while designing, a quick preview on your own graphics card, and a cloud studio engine for final stills and walkthrough films.
 
