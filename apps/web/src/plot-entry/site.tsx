@@ -1,0 +1,141 @@
+/**
+ * The site on screen (B0.5 module D): what the core holds about the site (its pin and plot),
+ * the map handle, the plot being entered, and the trace in progress, shared by the map in the
+ * plan window and the Site panel. Every value shown comes from the core through `PlotCore`.
+ */
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import type { AddressSearch } from "../map/address-search.js";
+import type { MapHandle } from "../map/MapView.js";
+import type { Place, SetPlot, SiteInfo } from "../state/generated/core-api.js";
+import type { VertexArr } from "./plot-core.js";
+import { CoreError, type PlotCore } from "./plot-core.js";
+import { EMPTY_TRACE, type TraceState } from "./trace.js";
+
+/** The zoom the map goes to for a site: the closest whole zoom showing a 30 by 40 m plot whole. */
+export const SITE_ZOOM = 19;
+
+type Outline = VertexArr[];
+
+export interface Site {
+  core: PlotCore;
+  search: AddressSearch;
+  /** The stored location and plot, as the core's `site` question answered last. */
+  info: SiteInfo | null;
+  /** The core's site figures, such as `plot_area`. */
+  totals: Record<string, number>;
+  map: MapHandle | null;
+  setMap: (map: MapHandle) => void;
+  /** The plot being entered, in local metres, drawn on the map until applied. */
+  preview: Outline | null;
+  setPreview: (outline: Outline | null) => void;
+  trace: TraceState;
+  setTrace: (trace: TraceState) => void;
+  /** Stores the site pin; with `centre`, the map moves there. Answers a problem, or null. */
+  setLocation: (place: Place, centre: boolean, northAngle?: number) => Promise<string | null>;
+  /** Stores the plot. Answers a problem, or null. */
+  setPlot: (plot: SetPlot) => Promise<string | null>;
+}
+
+const SiteContext = createContext<Site | null>(null);
+
+export function useSite(): Site {
+  const site = useContext(SiteContext);
+  if (site === null) throw new Error("No site: wrap the site screens in SiteProvider.");
+  return site;
+}
+
+/** The stored site pin as a place, the same object while it does not move. */
+export function usePin(): Place | null {
+  const location = useSite().info?.location;
+  const lat = location?.latitude;
+  const lng = location?.longitude;
+  return useMemo(
+    () => (lat === undefined || lng === undefined ? null : { latitude: lat, longitude: lng }),
+    [lat, lng],
+  );
+}
+
+const problemOf = (e: unknown) => {
+  if (e instanceof CoreError) return e.message;
+  throw e;
+};
+
+export function SiteProvider(p: { core: PlotCore; search: AddressSearch; children: ReactNode }) {
+  const { core, search } = p;
+  const [info, setInfo] = useState<SiteInfo | null>(null);
+  const [totals, setTotals] = useState<Record<string, number>>({});
+  const [map, setMap] = useState<MapHandle | null>(null);
+  const [preview, setPreview] = useState<Outline | null>(null);
+  const [trace, setTrace] = useState<TraceState>(EMPTY_TRACE);
+
+  const refresh = useCallback(async () => {
+    const [i, t] = await Promise.all([core.site(), core.siteTotals()]);
+    setInfo(i);
+    setTotals(t);
+    return i;
+  }, [core]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const setLocation = useCallback(
+    async (place: Place, centre: boolean, northAngle?: number) => {
+      try {
+        await core.apply("site.set_location", {
+          latitude: place.latitude,
+          longitude: place.longitude,
+          north_angle: northAngle ?? info?.location?.north_angle ?? 0,
+        });
+      } catch (e) {
+        return problemOf(e);
+      }
+      await refresh();
+      if (centre) map?.setCentre(place, SITE_ZOOM);
+      return null;
+    },
+    [core, info, map, refresh],
+  );
+
+  const setPlot = useCallback(
+    async (plot: SetPlot) => {
+      try {
+        await core.apply("site.set_plot", plot);
+      } catch (e) {
+        return problemOf(e);
+      }
+      await refresh();
+      setPreview(null);
+      setTrace(EMPTY_TRACE);
+      return null;
+    },
+    [core, refresh],
+  );
+
+  const site = useMemo<Site>(
+    () => ({
+      core,
+      search,
+      info,
+      totals,
+      map,
+      setMap,
+      preview,
+      setPreview,
+      trace,
+      setTrace,
+      setLocation,
+      setPlot,
+    }),
+    [core, search, info, totals, map, preview, trace, setLocation, setPlot],
+  );
+  return <SiteContext.Provider value={site}>{p.children}</SiteContext.Provider>;
+}

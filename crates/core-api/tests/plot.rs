@@ -215,7 +215,14 @@ fn plot_query_names_are_all_answered() {
     let p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
     assert_eq!(
         QUERIES,
-        ["object", "children", "site_totals", "history", "options"]
+        [
+            "object",
+            "children",
+            "site_totals",
+            "history",
+            "options",
+            "site"
+        ]
     );
     for name in QUERIES {
         let args = match *name {
@@ -265,4 +272,63 @@ fn plot_display_through_the_entry_point() {
     let end = (v[0].as_u64().unwrap() + v[1].as_u64().unwrap()) as usize;
     assert_eq!(end * 3, d.positions.len());
     assert!(!d.indices.is_empty() && !d.lines.is_empty());
+}
+
+/// B0.5 T13: the site's location and plot are read back through the `site` question, so a
+/// reopened project shows its pin and its plot again.
+#[test]
+fn plot_site_question_answers_location_and_plot() {
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    let empty = ok(&p.query(&json!({"name": "site"}).to_string()));
+    assert_eq!(empty, json!({"location": null, "plot": null}));
+    let commands = [
+        json!({"name": "site.set_location", "version": 1,
+            "args": {"latitude": 26.8467, "longitude": 80.9462, "north_angle": 0.0}}),
+        json!({"name": "site.set_plot", "version": 1, "args": {
+            "outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+            "edges": [{"role": "front"}, {"role": "side"}, {"role": "rear"}, {"role": "side"}],
+            "entry": {"method": "trace", "misclosure": 0.0, "closing": "none"}}}),
+    ];
+    for (i, c) in commands.iter().enumerate() {
+        ok(&p.apply(&json!({"command": c, "author": {"person": A}, "time": i}).to_string()));
+    }
+    let site = ok(&p.query(&json!({"name": "site"}).to_string()));
+    assert_eq!(site["location"]["latitude"], 26.8467);
+    assert_eq!(site["location"]["longitude"], 80.9462);
+    assert_eq!(site["location"]["north_angle"], 0.0);
+    assert_eq!(site["plot"]["outline"], commands[1]["args"]["outline"]);
+    assert_eq!(site["plot"]["entry"]["method"], "trace");
+}
+
+/// B0.5 T14, T15: each edge's length comes from the core with the outline, so the screen
+/// shows the plot's dimensions without measuring anything itself.
+#[test]
+fn plot_calls_answer_edge_lengths() {
+    let t = ok(&traverse_bearings(
+        &json!({"start": [0.0, 0.0], "bearings_deg": [90.0, 0.0, 270.0, 180.0],
+            "distances": [30.0, 40.0, 30.0, 39.9]})
+        .to_string(),
+    ));
+    let straight = ok(&close_traverse(
+        &json!({"points": t["points"], "closing": "straight_edge"}).to_string(),
+    ));
+    let lengths: Vec<f64> = straight["edge_lengths"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_f64().unwrap())
+        .collect();
+    // Table 8.2: the four typed sides, then the closing edge of 40 − 39.9 = 0.1 m.
+    let expected = [30.0, 40.0, 30.0, 39.9, 0.1];
+    assert_eq!(lengths.len(), expected.len());
+    for (got, want) in lengths.iter().zip(expected) {
+        assert!((got - want).abs() < 1e-9, "{lengths:?}");
+    }
+    // The public survey's known dimension (tests/dxf/README.md): edge 4, 92.6174 m.
+    let survey = ok(&read_dxf(
+        &dxf("public-survey.dxf"),
+        &json!({"units": "m"}).to_string(),
+    ));
+    let e4 = survey["outlines"][0]["edge_lengths"][4].as_f64().unwrap();
+    assert!((e4 - 92.6174).abs() < 0.001, "{e4}");
 }

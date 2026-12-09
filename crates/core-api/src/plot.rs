@@ -132,6 +132,11 @@ fn vertices(o: &Outline) -> Vec<VertexArr> {
     o.vertices().iter().map(|v| [v.x, v.y, v.bulge]).collect()
 }
 
+/// Each edge's length along its line or arc, metres, in the outline's order.
+fn edge_lengths(o: &Outline) -> Vec<f64> {
+    o.edges().map(|e| e.length()).collect()
+}
+
 /// `close_traverse`: [`crate::shapes::CloseRequest`] → [`crate::shapes::CloseAnswer`].
 ///
 /// The outline must be a valid plot outline: a traverse whose sides cross is refused with
@@ -159,6 +164,7 @@ pub fn close_traverse(request: &str) -> String {
                 outline: vertices(&outline),
                 area: geom2d::area(&shape),
                 perimeter: geom2d::perimeter(&shape),
+                edge_lengths: edge_lengths(&outline),
                 misclosure: misclosure(t.misclosure()),
             })
         }),
@@ -192,13 +198,17 @@ pub fn read_dxf(bytes: &[u8], request: &str) -> String {
             outlines: d
                 .outlines
                 .iter()
-                .map(|o| DxfOutlineAnswer {
-                    layer: o.layer.clone(),
-                    outline: vertices(&o.placed(rotation)),
-                    centre: [o.centre.x, o.centre.y],
-                    area: o.area,
-                    perimeter: o.perimeter,
-                    has_arcs: o.has_arcs,
+                .map(|o| {
+                    let placed = o.placed(rotation);
+                    DxfOutlineAnswer {
+                        layer: o.layer.clone(),
+                        outline: vertices(&placed),
+                        centre: [o.centre.x, o.centre.y],
+                        area: o.area,
+                        perimeter: o.perimeter,
+                        edge_lengths: edge_lengths(&placed),
+                        has_arcs: o.has_arcs,
+                    }
                 })
                 .collect(),
             skipped: d

@@ -28,7 +28,14 @@ use crate::shapes::{
 
 /// The names of the questions [`Project::query`] answers (B0.5: listed in the schema, so
 /// the screen's bindings can be checked against them).
-pub const QUERIES: &[&str] = &["object", "children", "site_totals", "history", "options"];
+pub const QUERIES: &[&str] = &[
+    "object",
+    "children",
+    "site_totals",
+    "history",
+    "options",
+    "site",
+];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
 #[derive(Debug, Clone, Default)]
@@ -161,7 +168,8 @@ impl Project {
     }
 
     /// Answers a named question, from a [`QueryRequest`]: `object`, `children`,
-    /// `site_totals`, `history` or `options`. Short answers only, never geometry in bulk.
+    /// `site_totals`, `history`, `options` or `site` (the location and the plot's outline).
+    /// Short answers only, never geometry in bulk.
     pub fn query(&self, request: &str) -> String {
         let answer = || -> Result<Value, ModelError> {
             let r: QueryRequest = read("query", request)?;
@@ -220,6 +228,9 @@ impl Project {
                         .collect();
                     to(serde_json::to_value(kids))
                 }
+                // The site's location and plot as stored ([`model::SiteInfo`]), so a reopened
+                // project shows its pin and plot again.
+                "site" => to(serde_json::to_value(&self.session.model().site)),
                 "site_totals" => to(serde_json::to_value(
                     self.session
                         .values(model::SITE)

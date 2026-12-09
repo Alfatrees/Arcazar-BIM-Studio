@@ -50,6 +50,7 @@ export type ChildInfo = { id: string; kind: string; shape?: string | null };
 /** The answer to `close_traverse`. */
 export type CloseAnswer = {
   area: number;
+  edge_lengths: number[];
   misclosure: MisclosureAnswer;
   outline: [number, number, number][];
   perimeter: number;
@@ -88,6 +89,7 @@ export type DxfAnswer = {
 export type DxfOutlineAnswer = {
   area: number;
   centre: [number, number];
+  edge_lengths: number[];
   has_arcs: boolean;
   layer: string;
   outline: [number, number, number][];
@@ -156,6 +158,9 @@ export type IdArgs = { id: string };
 /** `level.add`. */
 export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent };
 
+/** The site's location. */
+export type Location = { latitude: number; longitude: number; north_angle: number };
+
 /** How far a traverse ends from its start. */
 export type MisclosureAnswer = { dx: number; dy: number; length: number };
 
@@ -188,6 +193,13 @@ export type Parent = string;
 
 /** A place on the WGS84 ellipsoid, in degrees (B0.5). */
 export type Place = { latitude: number; longitude: number };
+
+/** The plot: its outline and the data of each edge. */
+export type Plot = {
+  edges: EdgeData[];
+  entry?: PlotEntry | null;
+  outline: [number, number, number][];
+};
 
 /** How a traverse that did not return to its start was closed. */
 export type PlotClosing = "none" | "straight_edge" | "compass";
@@ -262,6 +274,9 @@ export type SidesAnglesRequest = {
   sides: number[];
   start: [number, number];
 };
+
+/** The site's own parameters. */
+export type SiteInfo = { location?: Location | null; plot?: Plot | null };
 
 /** New width and depth of a box. */
 export type Size = { depth: number; width: number };
@@ -367,4 +382,4 @@ export interface CommandArgs {
 export type CommandName = keyof CommandArgs;
 
 /** The name of a question asked through query(). */
-export type QueryName = "object" | "children" | "site_totals" | "history" | "options";
+export type QueryName = "object" | "children" | "site_totals" | "history" | "options" | "site";

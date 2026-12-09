@@ -57,6 +57,7 @@ pub fn schema() -> Result<String, String> {
     add::<DxfRequest>(&mut g, &mut shapes);
     add::<DxfAnswer>(&mut g, &mut shapes);
     add::<DisplayIndex>(&mut g, &mut shapes);
+    add::<model::SiteInfo>(&mut g, &mut shapes);
     add::<model::ErrorCode>(&mut g, &mut shapes);
     let commands = model::argument_schemas(&mut g);
     let defs: BTreeMap<String, Value> = g.take_definitions(true).into_iter().collect();

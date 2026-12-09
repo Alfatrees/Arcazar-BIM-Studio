@@ -89,6 +89,7 @@ class CloseAnswer(TypedDict):
     """The answer to `close_traverse`."""
 
     area: float
+    edge_lengths: list[float]
     misclosure: MisclosureAnswer
     outline: list[list[float]]
     perimeter: float
@@ -140,6 +141,7 @@ class DxfOutlineAnswer(TypedDict):
 
     area: float
     centre: list[float]
+    edge_lengths: list[float]
     has_arcs: bool
     layer: str
     outline: list[list[float]]
@@ -259,6 +261,14 @@ class LevelAdd(TypedDict):
     parent: Parent
 
 
+class Location(TypedDict):
+    """The site's location."""
+
+    latitude: float
+    longitude: float
+    north_angle: float
+
+
 class MisclosureAnswer(TypedDict):
     """How far a traverse ends from its start."""
 
@@ -326,6 +336,14 @@ class Place(TypedDict):
 
     latitude: float
     longitude: float
+
+
+class Plot(TypedDict):
+    """The plot: its outline and the data of each edge."""
+
+    edges: list[EdgeData]
+    entry: NotRequired[PlotEntry | None]
+    outline: list[list[float]]
 
 
 # How a traverse that did not return to its start was closed.
@@ -475,6 +493,13 @@ class SidesAnglesRequest(TypedDict):
     interior_angles_deg: list[float]
     sides: list[float]
     start: list[float]
+
+
+class SiteInfo(TypedDict):
+    """The site's own parameters."""
+
+    location: NotRequired[Location | None]
+    plot: NotRequired[Plot | None]
 
 
 class Size(TypedDict):

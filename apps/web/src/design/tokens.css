@@ -50,6 +50,13 @@
   --settings-nav: 260px;
   --settings-body: 760px;
   --gallery-column: 460px;
+  --site-panel-width: 320px;
+
+  /* The map (B0.5 module D). The map library takes plain numbers of pixels for these two. */
+  --map-line: 2;
+  --map-fit-padding: 48;
+  --map-pin: 28px;
+  --map-corner: 12px;
 
   --none: 0px;
 
@@ -139,6 +146,7 @@
   --free: #b9a6c9;
   --bubble: #a9c1de;
   --edge: #d9d9d9;
+  --map-icon-filter: invert(1);
   color-scheme: dark;
 }
 
@@ -178,5 +186,6 @@
   --free: #a592bc;
   --bubble: #93b1d6;
   --edge: #3a3a3a;
+  --map-icon-filter: none;
   color-scheme: light;
 }
