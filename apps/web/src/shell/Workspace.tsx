@@ -2,7 +2,7 @@
  * The workspace (D-040): top bar, ribbon, windows, docked panels and status bar, in three
  * screen states: open, collapsed (F4) and view only (Esc leaves it). F2 opens the command line.
  */
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { TooltipLayer } from "../design/Tooltip.js";
 import type { ActionLog } from "../panels/CommandLine.js";
 import { Docks } from "./Docks.js";
@@ -16,9 +16,11 @@ interface WorkspaceProps {
   slots: WindowSlots;
   actionLog: ActionLog;
   onSettings: () => void;
+  /** Panels other modules float over the windows while the screen is open, such as the Site panel. */
+  panels?: ReactNode;
 }
 
-export function Workspace({ slots, actionLog, onSettings }: WorkspaceProps) {
+export function Workspace({ slots, actionLog, onSettings, panels }: WorkspaceProps) {
   const screen = useShell((s) => s.screen);
   const statusBar = useShell((s) => s.showStatusBar);
   useEffect(() => {
@@ -46,6 +48,7 @@ export function Workspace({ slots, actionLog, onSettings }: WorkspaceProps) {
       {framed && <Ribbon />}
       <WindowHost slots={slots} />
       {screen === "open" && <Docks actionLog={actionLog} />}
+      {screen === "open" && panels}
       {framed && statusBar && <ShellStatusBar />}
       <TooltipLayer />
     </div>

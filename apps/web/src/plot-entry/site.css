@@ -1,0 +1,241 @@
+/*
+ * The Site panel and its forms (B0.5 module D). Tokens only. The forms follow the Properties
+ * panel of the approved screens: labelled values in small boxes, muted notes, one green action.
+ */
+
+.dock-site {
+  top: calc(var(--frame-top) + var(--dock-gap));
+  right: calc(var(--panel-width) + var(--dock-gap) * 2);
+  width: var(--site-panel-width);
+  max-height: calc(100% - var(--frame-top) - var(--status-space) - var(--dock-gap) * 2);
+}
+
+.site-form {
+  display: grid;
+  gap: var(--space-4);
+}
+.site-note {
+  line-height: var(--line-body);
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+.site-problem {
+  line-height: var(--line-body);
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+.site-reading,
+.site-misclosure {
+  line-height: var(--line-body);
+}
+
+/* A labelled value in a small box; wide boxes take the panel's width. */
+.site-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: var(--row);
+  color: var(--muted);
+}
+.site-field-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.site-field.is-wide .site-field-box {
+  flex: 1;
+  max-width: calc(var(--field-width) * 1.6);
+}
+.site-input {
+  width: var(--field-width);
+  height: var(--row-field);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  text-align: right;
+}
+.site-field.is-wide .site-input {
+  width: 100%;
+}
+.site-select {
+  text-align: left;
+  border: 0;
+  font: inherit;
+}
+.site-select option {
+  background: var(--surface);
+  color: var(--text);
+}
+.site-unit {
+  min-width: var(--space-9);
+  color: var(--muted);
+}
+.site-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+.site-pair .site-input {
+  width: 100%;
+}
+
+/* The table of sides: Tab moves along each row, then down. */
+.side-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.side-table th {
+  padding: var(--space-2) var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-regular);
+  text-align: right;
+}
+.side-table th:first-child {
+  width: var(--space-10);
+  text-align: left;
+}
+.side-table td {
+  padding: var(--space-1) var(--space-2);
+}
+.side-table .site-input {
+  width: 100%;
+}
+
+.site-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.site-apply {
+  justify-self: end;
+  min-width: var(--field-width);
+}
+.site-apply[aria-disabled="true"],
+.site-actions .button[aria-disabled="true"] {
+  opacity: var(--later-opacity);
+}
+
+/* The plot as the core computed it. */
+.plot-preview {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--hair);
+}
+.plot-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  margin: 0;
+}
+.plot-figures dt {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+.plot-figures dd {
+  margin: 0;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-strong);
+}
+.edge-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.edge-list li {
+  display: flex;
+  justify-content: space-between;
+  min-height: var(--row-field);
+  align-items: center;
+  color: var(--muted);
+}
+.edge-list li span + span {
+  color: var(--text);
+}
+
+/* Address search results. */
+.site-search {
+  margin-bottom: 0;
+}
+.site-results {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-result {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.site-result:hover {
+  background: var(--chip);
+}
+.site-result:focus-visible {
+  background: var(--sel-soft);
+}
+.site-result-name {
+  font-weight: var(--weight-medium);
+}
+.site-result-detail {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+
+/* DXF: the file chooser and the list of outlines. */
+.file-button {
+  position: relative;
+  justify-self: start;
+  cursor: pointer;
+}
+.file-button:focus-within {
+  outline: var(--focus-width) solid var(--sel);
+  outline-offset: var(--space-1);
+}
+.file-input {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  opacity: 0;
+  overflow: hidden;
+}
+.outline-list {
+  display: grid;
+  gap: var(--space-1);
+}
+.outline-choice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: var(--row);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.outline-choice:hover {
+  background: var(--chip);
+}
+.outline-choice[aria-checked="true"] {
+  background: var(--sel-soft);
+  font-weight: var(--weight-medium);
+}
+.outline-layer {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The map backdrop in the plan window. */
+.site-map {
+  position: absolute;
+  inset: 0;
+}

@@ -10,7 +10,13 @@ import "./design/components.css";
 import "./shell/shell.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { loadCore } from "./core.js";
+import { photonSearch } from "./map/address-search.js";
 import { fixedActionLog } from "./panels/CommandLine.js";
+import { localPlotCore } from "./plot-entry/local-core.js";
+import { SiteProvider } from "./plot-entry/site.js";
+import { SiteMap } from "./plot-entry/SiteMap.js";
+import { SitePanel } from "./plot-entry/SitePanel.js";
 import { Settings } from "./shell/Settings.js";
 import { applyAppearance, shellStore, useShell } from "./shell/useShell.js";
 import { Workspace } from "./shell/Workspace.js";
@@ -46,15 +52,21 @@ function App() {
     );
   }
   return (
-    <Workspace
-      slots={{}}
-      actionLog={EMPTY_LOG}
-      onSettings={() => {
-        go("/settings");
-      }}
-    />
+    <SiteProvider core={plotCore} search={photonSearch()}>
+      <Workspace
+        slots={{ plan: <SiteMap /> }}
+        panels={<SitePanel />}
+        actionLog={EMPTY_LOG}
+        onSettings={() => {
+          go("/settings");
+        }}
+      />
+    </SiteProvider>
   );
 }
+
+/** The core for the map and plot entry; module C gives the worker's `PlotCore` here instead. */
+const plotCore = await localPlotCore(await loadCore(), localStorage);
 
 applyAppearance(shellStore.getState());
 shellStore.subscribe(applyAppearance);
