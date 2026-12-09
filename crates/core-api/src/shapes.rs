@@ -340,6 +340,8 @@ pub struct CloseAnswer {
     pub area: f64,
     /// Its perimeter, metres.
     pub perimeter: f64,
+    /// The length of each edge, metres: edge `i` runs from vertex `i` to the next.
+    pub edge_lengths: Vec<f64>,
     /// The traverse's misclosure, for the plot's `entry`.
     pub misclosure: MisclosureAnswer,
 }
@@ -372,6 +374,9 @@ pub struct DxfOutlineAnswer {
     pub area: f64,
     /// Perimeter, metres.
     pub perimeter: f64,
+    /// The length of each edge along its line or arc, metres: edge `i` runs from vertex `i`
+    /// to the next.
+    pub edge_lengths: Vec<f64>,
     /// True when an edge is an arc.
     pub has_arcs: bool,
 }

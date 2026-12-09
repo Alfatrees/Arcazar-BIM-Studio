@@ -303,6 +303,14 @@
           "format": "double",
           "type": "number"
         },
+        "edge_lengths": {
+          "description": "The length of each edge, metres: edge `i` runs from vertex `i` to the next.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
         "misclosure": {
           "$ref": "#/$defs/MisclosureAnswer",
           "description": "The traverse's misclosure, for the plot's `entry`."
@@ -330,6 +338,7 @@
         "outline",
         "area",
         "perimeter",
+        "edge_lengths",
         "misclosure"
       ],
       "type": "object"
@@ -523,6 +532,14 @@
           "minItems": 2,
           "type": "array"
         },
+        "edge_lengths": {
+          "description": "The length of each edge along its line or arc, metres: edge `i` runs from vertex `i`\nto the next.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
         "has_arcs": {
           "description": "True when an edge is an arc.",
           "type": "boolean"
@@ -556,6 +573,7 @@
         "centre",
         "area",
         "perimeter",
+        "edge_lengths",
         "has_arcs"
       ],
       "type": "object"
@@ -946,6 +964,32 @@
       ],
       "type": "object"
     },
+    "Location": {
+      "description": "The site's location.",
+      "properties": {
+        "latitude": {
+          "description": "Degrees north, −90 to 90.",
+          "format": "double",
+          "type": "number"
+        },
+        "longitude": {
+          "description": "Degrees east, −180 to 180.",
+          "format": "double",
+          "type": "number"
+        },
+        "north_angle": {
+          "description": "Angle of north from the model's y axis, radians, counter-clockwise.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "north_angle"
+      ],
+      "type": "object"
+    },
     "MisclosureAnswer": {
       "description": "How far a traverse ends from its start.",
       "properties": {
@@ -1169,6 +1213,47 @@
       "required": [
         "latitude",
         "longitude"
+      ],
+      "type": "object"
+    },
+    "Plot": {
+      "description": "The plot: its outline and the data of each edge.",
+      "properties": {
+        "edges": {
+          "description": "One entry per edge.",
+          "items": {
+            "$ref": "#/$defs/EdgeData"
+          },
+          "type": "array"
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlotEntry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the plot was entered (B0.5). Absent for plots set before B0.5, and then not\nwritten at all, so their state hash is unchanged."
+        },
+        "outline": {
+          "description": "The outline as given.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline",
+        "edges"
       ],
       "type": "object"
     },
@@ -1672,6 +1757,34 @@
         "sides",
         "interior_angles_deg"
       ],
+      "type": "object"
+    },
+    "SiteInfo": {
+      "description": "The site's own parameters.",
+      "properties": {
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where it is."
+        },
+        "plot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Plot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The plot."
+        }
+      },
       "type": "object"
     },
     "Size": {
@@ -2253,7 +2366,8 @@
     "children",
     "site_totals",
     "history",
-    "options"
+    "options",
+    "site"
   ],
   "shapes": {
     "ApplyAnswer": {
@@ -2321,6 +2435,9 @@
     },
     "SidesAnglesRequest": {
       "$ref": "#/$defs/SidesAnglesRequest"
+    },
+    "SiteInfo": {
+      "$ref": "#/$defs/SiteInfo"
     },
     "StepRequest": {
       "$ref": "#/$defs/StepRequest"

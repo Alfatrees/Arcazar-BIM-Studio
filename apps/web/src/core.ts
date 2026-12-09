@@ -3,7 +3,16 @@
  * The rest of the web application calls the core through what is exported here. Every call
  * takes and returns JSON text; the shapes are in `state/generated/core-api.ts`.
  */
-import init, { Project, runScript } from "./wasm/core_wasm.js";
+import init, {
+  closeTraverse,
+  Project,
+  readDxf,
+  runScript,
+  toGeo,
+  toLocal,
+  traverseBearings,
+  traverseSidesAngles,
+} from "./wasm/core_wasm.js";
 
 type Wasm = typeof import("./wasm/core_wasm.js");
 
@@ -24,6 +33,19 @@ export interface Core {
   openProject(request: string): CoreProject;
   /** Runs a command script on an empty model; answers with the step count and state hash. */
   runScript(request: string): string;
+  /** The site and plot arithmetic (B0.5 T5): local coordinates, traverses, closing, DXF. */
+  plot: PlotFunctions;
+}
+
+/** The core's free functions for finding the site and entering the plot. JSON text in and out. */
+export interface PlotFunctions {
+  toLocal(request: string): string;
+  toGeo(request: string): string;
+  traverseSidesAngles(request: string): string;
+  traverseBearings(request: string): string;
+  closeTraverse(request: string): string;
+  /** The drawing's bytes, and the person's choices as JSON text. */
+  readDxf(bytes: Uint8Array, request: string): string;
 }
 
 /**
@@ -32,5 +54,9 @@ export interface Core {
  */
 export async function loadCore(bytes?: BufferSource): Promise<Core> {
   await init(bytes === undefined ? undefined : { module_or_path: bytes });
-  return { openProject: (request) => Project.open(request), runScript };
+  return {
+    openProject: (request) => Project.open(request),
+    runScript,
+    plot: { toLocal, toGeo, traverseSidesAngles, traverseBearings, closeTraverse, readDxf },
+  };
 }

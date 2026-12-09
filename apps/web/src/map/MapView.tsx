@@ -1,0 +1,307 @@
+/**
+ * `MapView`: our own map component (B0.5 T13). It is the only part of the application that
+ * imports MapLibre (an ESLint rule enforces it). Everything else uses `MapHandle`:
+ * set the centre, show the pin, convert between screen points and places, find two places one
+ * pixel apart (the core measures the ground distance between them), fit to an outline, and draw
+ * the plot, a preview and a trace as layers.
+ *
+ * The map is north up and does not turn, so the plan and the map agree. Tiles come from
+ * OpenFreeMap in development, with its credit on the map (D-044); tests answer the style request
+ * with a blank local style and never fetch tiles.
+ */
+import "maplibre-gl/dist/maplibre-gl.css";
+import "./map.css";
+import {
+  LngLatBounds,
+  Map as MapLibreMap,
+  Marker,
+  NavigationControl,
+  setWorkerUrl,
+  type GeoJSONSource,
+  type MapMouseEvent,
+} from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { useEffect, useRef } from "react";
+import type { Place } from "../state/generated/core-api.js";
+
+// MapLibre draws tiles in its own worker; the build copies the worker file beside the page.
+setWorkerUrl(workerUrl);
+
+/** A point on the map's own box, in CSS pixels from its top left corner. */
+export interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
+/** The outlines the map can draw: the stored plot, the plot being entered, and a trace. */
+export type ShapeId = "plot" | "preview" | "trace";
+
+export type MapTheme = "dark" | "light" | "wireframe";
+
+export interface MapHandle {
+  /** Moves the map to a place, at a zoom if given. At once, with no animation. */
+  setCentre(place: Place, zoom?: number): void;
+  /** Shows the site pin at a place, or removes it. */
+  showPin(place: Place | null): void;
+  /** The screen point of a place. */
+  project(place: Place): ScreenPoint;
+  /** The place under a screen point. */
+  unproject(point: ScreenPoint): Place;
+  /** The present zoom. */
+  zoom(): number;
+  /** The places under the map's centre and one pixel to its right. */
+  pixelAcross(): [Place, Place];
+  /** Moves and zooms the map so that all these places show. */
+  fitTo(places: Place[]): void;
+  /** Draws an outline (closed) or a line through places; null removes it. */
+  setShape(id: ShapeId, places: Place[] | null, closed: boolean): void;
+  /** Marks the corners of a trace; the first one closes the trace when clicked. */
+  setCorners(places: Place[]): void;
+  /** Called whenever the map has moved or zoomed; answers a function that stops it. */
+  onMove(listener: () => void): () => void;
+}
+
+/** Map styles by theme: OpenFreeMap's dark and Positron styles. */
+export const MAP_STYLES: Record<MapTheme, string> = {
+  dark: "https://tiles.openfreemap.org/styles/dark",
+  wireframe: "https://tiles.openfreemap.org/styles/dark",
+  light: "https://tiles.openfreemap.org/styles/positron",
+};
+
+const CREDIT =
+  '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
+  '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' +
+  'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+
+/** Where the map starts before a site is set: India. */
+const START = { centre: [79, 22.5] as [number, number], zoom: 4 };
+
+/** A map pin, its point at the bottom centre of a 20-unit box. */
+const PIN_PATH = "M10 20C10 20 4 13 4 8a6 6 0 1 1 12 0c0 5-6 12-6 12z";
+
+const SHAPES: ShapeId[] = ["plot", "preview", "trace"];
+
+/** A design token's value, read from the page so the map follows the theme. */
+function token(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+const at = (p: Place): [number, number] => [p.longitude, p.latitude];
+
+interface MapViewProps {
+  theme: MapTheme;
+  /** A tool is waiting for clicks on the map: the pointer becomes a crosshair. */
+  picking?: boolean;
+  /** The accessible name of the map. */
+  label: string;
+  onReady: (handle: MapHandle) => void;
+  /** A click on the map that did not land on a marker. */
+  onClick?: (place: Place) => void;
+  /** A click on the first corner of a trace. */
+  onFirstCorner?: () => void;
+}
+
+export function MapView(props: MapViewProps) {
+  const { theme, label, picking, onReady, onClick, onFirstCorner } = props;
+  const box = useRef<HTMLDivElement>(null);
+  const map = useRef<MapLibreMap | null>(null);
+  const styleUrl = useRef("");
+  const click = useRef(onClick);
+  const first = useRef(onFirstCorner);
+  click.current = onClick;
+  first.current = onFirstCorner;
+  const ready = useRef(onReady);
+  ready.current = onReady;
+
+  useEffect(() => {
+    const element = box.current;
+    if (element === null) return;
+    const shapes = new Map<ShapeId, { places: Place[]; closed: boolean } | null>();
+    const m = new MapLibreMap({
+      container: element,
+      style: MAP_STYLES[theme],
+      center: START.centre,
+      zoom: START.zoom,
+      maxZoom: 22,
+      doubleClickZoom: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+      attributionControl: { compact: false, customAttribution: CREDIT },
+    });
+    m.touchZoomRotate.disableRotation();
+    m.keyboard.disableRotation();
+    m.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    map.current = m;
+
+    const show = () => {
+      const c = m.getCenter();
+      element.dataset.zoom = String(m.getZoom());
+      element.dataset.centre = `${String(c.lng)},${String(c.lat)}`;
+    };
+    m.on("move", show);
+    show();
+
+    const draw = (id: ShapeId) => {
+      const shape = shapes.get(id) ?? null;
+      const source = m.getSource<GeoJSONSource>(`shape-${id}`);
+      if (source === undefined) return;
+      const ring = shape === null ? [] : shape.places.map(at);
+      const closedRing = ring.length > 0 ? [...ring, ring[0] ?? [0, 0]] : ring;
+      void source.setData({
+        type: "Feature",
+        properties: {},
+        geometry:
+          shape?.closed === true && ring.length >= 3
+            ? { type: "Polygon", coordinates: [closedRing] }
+            : { type: "LineString", coordinates: ring },
+      });
+    };
+    /** Adds the outline layers, again after every change of style. */
+    const addLayers = () => {
+      const line = Number(token("--map-line"));
+      const colours: Record<ShapeId, { line: string; fill: string }> = {
+        plot: { line: token("--plot"), fill: token("--chip") },
+        preview: { line: token("--sel"), fill: token("--sel-soft") },
+        trace: { line: token("--sel"), fill: token("--sel-soft") },
+      };
+      for (const id of SHAPES) {
+        if (m.getSource(`shape-${id}`) !== undefined) continue;
+        m.addSource(`shape-${id}`, {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        m.addLayer({
+          id: `shape-${id}-fill`,
+          type: "fill",
+          source: `shape-${id}`,
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": colours[id].fill },
+        });
+        m.addLayer({
+          id: `shape-${id}-line`,
+          type: "line",
+          source: `shape-${id}`,
+          paint: { "line-color": colours[id].line, "line-width": line },
+        });
+        draw(id);
+      }
+    };
+    m.on("style.load", addLayers);
+    m.once("load", () => {
+      element.dataset.ready = "";
+    });
+
+    m.on("click", (e: MapMouseEvent) => {
+      const target = e.originalEvent.target;
+      if (target instanceof Element && target.closest(".maplibregl-marker") !== null) return;
+      click.current?.({ latitude: e.lngLat.lat, longitude: e.lngLat.lng });
+    });
+
+    const pin = new Marker({ element: pinElement(), anchor: "bottom" });
+    let corners: Marker[] = [];
+    const handle: MapHandle = {
+      setCentre: (place, zoom) => {
+        m.jumpTo({ center: at(place), ...(zoom === undefined ? {} : { zoom }) });
+      },
+      showPin: (place) => {
+        if (place === null) {
+          pin.remove();
+          return;
+        }
+        const e = pin.getElement();
+        e.dataset.latitude = String(place.latitude);
+        e.dataset.longitude = String(place.longitude);
+        pin.setLngLat(at(place)).addTo(m);
+      },
+      project: (place) => m.project(at(place)),
+      unproject: ({ x, y }) => {
+        const p = m.unproject([x, y]);
+        return { latitude: p.lat, longitude: p.lng };
+      },
+      zoom: () => m.getZoom(),
+      pixelAcross: () => {
+        const c = m.project(m.getCenter());
+        return [handle.unproject(c), handle.unproject({ x: c.x + 1, y: c.y })];
+      },
+      fitTo: (places) => {
+        if (places.length === 0) return;
+        const bounds = new LngLatBounds();
+        for (const p of places) bounds.extend(at(p));
+        m.fitBounds(bounds, { padding: Number(token("--map-fit-padding")), animate: false });
+      },
+      setShape: (id, places, closed) => {
+        shapes.set(id, places === null ? null : { places, closed });
+        draw(id);
+      },
+      setCorners: (places) => {
+        for (const c of corners) c.remove();
+        corners = places.map((p, i) => {
+          const e = document.createElement("button");
+          e.type = "button";
+          e.className = i === 0 ? "map-corner is-first" : "map-corner";
+          e.setAttribute(
+            "aria-label",
+            i === 0 ? "First corner: close the outline" : `Corner ${String(i + 1)}`,
+          );
+          if (i === 0) {
+            e.dataset.traceFirst = "";
+            e.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              first.current?.();
+            });
+          }
+          return new Marker({ element: e }).setLngLat(at(p)).addTo(m);
+        });
+      },
+      onMove: (listener) => {
+        m.on("move", listener);
+        return () => m.off("move", listener);
+      },
+    };
+    styleUrl.current = MAP_STYLES[theme];
+    ready.current(handle);
+    return () => {
+      m.remove();
+      map.current = null;
+    };
+    // The map is made once; a change of theme only changes its style (below).
+  }, []);
+
+  useEffect(() => {
+    const url = MAP_STYLES[theme];
+    if (map.current === null || styleUrl.current === url) return;
+    styleUrl.current = url;
+    // A full reload, so that "style.load" adds the outline layers again in the new colours.
+    map.current.setStyle(url, { diff: false });
+  }, [theme]);
+
+  return (
+    <div
+      ref={box}
+      className={picking === true ? "map-view is-picking" : "map-view"}
+      data-map
+      role="region"
+      aria-label={label}
+    />
+  );
+}
+
+function pinElement(): HTMLElement {
+  const e = document.createElement("div");
+  e.className = "map-pin";
+  e.dataset.pin = "";
+  e.setAttribute("role", "img");
+  e.setAttribute("aria-label", "Site pin");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", PIN_PATH);
+  const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  dot.setAttribute("cx", "10");
+  dot.setAttribute("cy", "8");
+  dot.setAttribute("r", "2.2");
+  svg.append(path, dot);
+  e.append(svg);
+  return e;
+}

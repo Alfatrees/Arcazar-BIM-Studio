@@ -24,6 +24,7 @@ const QUERY_SET: Record<QueryName, true> = {
   site_totals: true,
   history: true,
   options: true,
+  site: true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 
