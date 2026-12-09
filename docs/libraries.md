@@ -4,7 +4,7 @@ title: "Register of third-party libraries"
 type: register
 status: living
 owner: Prakash
-updated: 2026-12-09
+updated: 2026-12-10
 summary: "Every library the product uses or plans to use: purpose, licence, where it runs, the phase it enters and the route out. Updated in the same change that adds or upgrades a library."
 read_when: "Before adding, upgrading or replacing any library."
 ---
@@ -47,7 +47,9 @@ read_when: "Before adding, upgrading or replacing any library."
 | [google-cloud-storage](https://github.com/googleapis/python-storage) | Google Cloud Storage file storage for the deployment, and Google sign-in credentials for waking the worker on Cloud Run (D-037). Brings google-api-core 2.46.0, google-auth 2.63.4, google-cloud-core 2.9.0, google-crc32c 1.9.1, google-resumable-media 2.11.0, googleapis-common-protos 1.76.0, proto-plus 1.29.0 (all Apache-2.0), protobuf 7.36.2 (BSD-3-Clause), pyasn1 0.6.5 and pyasn1-modules 0.4.2 (BSD-2-Clause), and requests 2.34.2 (Apache-2.0) with urllib3, idna and charset-normalizer (MIT or BSD). | Apache-2.0 | Server | B0.4 | in use, in `api/storage/gcs.py` and `api/jobs/waker.py` only | 3.18.0 | Hand-written requests to the Cloud Storage JSON interface |
 | [Three.js](https://github.com/mrdoob/three.js) | Draws 3D and 2D views | MIT | Browser | B0.5 | planned | | None planned: it is the base of the display layer |
 | [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) | Map display | BSD-3-Clause | Browser | B0.5 | planned | | Another renderer of open vector tiles |
-| React | Screens | MIT | Browser | B0.5 | planned | | None planned |
+| [React](https://github.com/facebook/react) (`react`, `react-dom`) | Draws the screens (B0.5, D-044). Licence read in the package, 2026-12-10. | MIT | Browser | B0.5 | in use; may be imported anywhere in `apps/web` (the brief's one exception to the wrapper rule) | 19.3.1 | Preact, which keeps the same component interface |
+| [Zustand](https://github.com/pmndrs/zustand) | The shell's state store, and remembering the theme, styles, density, motion and units in the browser (B0.5) | MIT | Browser | B0.5 | in use, in `src/shell/store.ts`, `src/shell/useShell.ts` and the tooltip store only | 5.1.0 | React's own context and a small store of our own |
+| [Geist Sans](https://github.com/vercel/geist-font) (`@fontsource/geist-sans`) | The interface font (B0.5, D-044). Allowed for fonts only by the licence policy. | OFL-1.1 | Browser | B0.5 | in use, imported only in `src/main.tsx` and `src/design/gallery.tsx` | 5.3.1 | The system font, through the `--font-family` token |
 | ReportLab (open-source edition) | Typesets PDF reports | BSD | Server | B0.8 | planned | | Another PDF library behind the documents interface |
 | [openpyxl](https://openpyxl.readthedocs.io/) | Reads and writes Excel files | MIT | Server | B0.8 | planned | | Another spreadsheet library behind the documents interface |
 | pypdf | Reads PDF documents such as bye-laws | BSD-3-Clause | Server | B0.6 | planned | | Another PDF reader |
@@ -86,6 +88,11 @@ These build and test the product. They are not shipped to users, but their licen
 | Vite | Web build | MIT | in use | 8.4.1 |
 | Vitest | Unit tests for the web application | MIT | in use | 5.1.2 |
 | Playwright (`@playwright/test`) | Browser tests | Apache-2.0 | in use | 1.65.2 |
+| `@vitejs/plugin-react` | Vite's React support: JSX and fast refresh (B0.5) | MIT | in use | 6.3.1 |
+| `@types/react`, `@types/react-dom` | Types of React, for the type check (B0.5) | MIT | in use | 19.3.3, 19.3.0 |
+| `@axe-core/playwright`, with `axe-core` | Contrast check in the browser tests (B0.5, check V13 and V22). Used unmodified, in tests only; allowed by an MPL-2.0 exception in `tools/licence/policy.json`. | MPL-2.0 | test only | 4.14.1, 4.14.x |
+| Claude skill `frontend-design` | Design guidance for Claude when it builds screens (B0.5, D3), copied into `.claude/skills/frontend-design/` with its licence file | Apache-2.0 | in use | plugin 1.1.1 |
+| Claude skill `ui-ux-pro-max` | Design guidance and a searchable design reference for Claude (B0.5, D3), copied into `.claude/skills/ui-ux-pro-max/` with its licence file | MIT | in use | 2.13.0 |
 | ESLint (`eslint`, `@eslint/js`) | Lint TypeScript | MIT | in use | 10.16.0, 10.0.1 |
 | typescript-eslint | TypeScript rules for ESLint | MIT | in use | 8.74.0 |
 | Prettier | Format TypeScript | MIT | in use | 3.10.2 |

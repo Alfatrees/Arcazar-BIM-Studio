@@ -45,6 +45,24 @@
       "reason": "Allowed, isolated (engineering rules, section 3): used unmodified as its own package. It is part of the Vite build tool and is not shipped. The entry also covers its per-platform builds, named lightningcss-<platform>."
     },
     {
+      "ecosystem": "web",
+      "name": "axe-core",
+      "licence": "MPL-2.0",
+      "reason": "Allowed, isolated (engineering rules, section 3; D-044): used unmodified as its own package, by the browser tests only (B0.5 checks V13 and V22). Never shipped."
+    },
+    {
+      "ecosystem": "web",
+      "name": "@axe-core/playwright",
+      "licence": "MPL-2.0",
+      "reason": "Allowed, isolated (engineering rules, section 3; D-044): used unmodified as its own package, by the browser tests only (B0.5 checks V13 and V22). Never shipped."
+    },
+    {
+      "ecosystem": "web",
+      "name": "@fontsource/geist-sans",
+      "licence": "OFL-1.1",
+      "reason": "Allowed, fonts only (engineering rules, section 3; D-044): the Geist font files, embedded in the web application."
+    },
+    {
       "ecosystem": "python",
       "name": "pathspec",
       "licence": "MPL-2.0",
