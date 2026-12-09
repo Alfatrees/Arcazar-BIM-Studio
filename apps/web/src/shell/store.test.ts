@@ -1,0 +1,166 @@
+/**
+ * The screen state of the workspace (B0.5 T8): panels, themes, visual styles, screen states and
+ * open views. Checks R22 and R23 at the level of the state; the browser tests check the screen.
+ */
+import { describe, expect, test } from "vitest";
+import { controls } from "./commands.js";
+import { createShellStore, PANEL_LIMITS } from "./store.js";
+
+/** A stand-in for the browser's local storage, kept between two stores to act as a reload. */
+function memoryStorage(): Storage {
+  const data = new Map<string, string>();
+  return {
+    get length() {
+      return data.size;
+    },
+    clear: () => {
+      data.clear();
+    },
+    getItem: (k) => data.get(k) ?? null,
+    key: (i) => [...data.keys()][i] ?? null,
+    removeItem: (k) => {
+      data.delete(k);
+    },
+    setItem: (k, v) => {
+      data.set(k, v);
+    },
+  };
+}
+
+describe("themes and visual styles (R23)", () => {
+  test("dark is the default theme, and both windows start shaded", () => {
+    const s = createShellStore(memoryStorage()).getState();
+    expect(s.theme).toBe("dark");
+    expect(s.styles).toEqual({ plan: "shaded", "3d": "shaded" });
+  });
+
+  test("the theme and each window's visual style are remembered across a reload", () => {
+    const storage = memoryStorage();
+    const first = createShellStore(storage);
+    first.getState().setTheme("light");
+    first.getState().setStyle("3d", "wireframe");
+    const reloaded = createShellStore(storage).getState();
+    expect(reloaded.theme).toBe("light");
+    expect(reloaded.styles).toEqual({ plan: "shaded", "3d": "wireframe" });
+  });
+
+  test("choosing the wireframe theme draws both windows as wireframe", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().setTheme("wireframe");
+    expect(store.getState().styles).toEqual({ plan: "wireframe", "3d": "wireframe" });
+  });
+
+  test("density, reduced motion and units are remembered", () => {
+    const storage = memoryStorage();
+    const first = createShellStore(storage).getState();
+    first.setDensity("comfortable");
+    first.setReducedMotion(true);
+    first.setLengthUnit("mm");
+    const reloaded = createShellStore(storage).getState();
+    expect(reloaded.density).toBe("comfortable");
+    expect(reloaded.reducedMotion).toBe(true);
+    expect(reloaded.lengthUnit).toBe("mm");
+  });
+});
+
+describe("panels (R22)", () => {
+  test("every panel starts open and not minimised, except the command line", () => {
+    const { panels } = createShellStore(memoryStorage()).getState();
+    expect(panels.left.open && panels.figures.open && panels.properties.open).toBe(true);
+    expect(panels.ai.open).toBe(true);
+    expect(panels.commandLine.open).toBe(false);
+  });
+
+  test("a panel button closes its open panel and reopens it, not minimised", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().minimise("properties");
+    expect(store.getState().panels.properties.minimised).toBe(true);
+    store.getState().pressPanelButton("properties");
+    expect(store.getState().panels.properties.open).toBe(false);
+    store.getState().pressPanelButton("properties");
+    expect(store.getState().panels.properties).toMatchObject({ open: true, minimised: false });
+  });
+
+  test("the Project browser and Layers buttons share the left panel", () => {
+    const store = createShellStore(memoryStorage());
+    expect(store.getState().leftTab).toBe("browser");
+    store.getState().pressPanelButton("layers");
+    expect(store.getState().leftTab).toBe("layers");
+    expect(store.getState().panels.left.open).toBe(true);
+    store.getState().pressPanelButton("layers");
+    expect(store.getState().panels.left.open).toBe(false);
+    store.getState().pressPanelButton("browser");
+    expect(store.getState()).toMatchObject({
+      leftTab: "browser",
+      panels: { left: { open: true } },
+    });
+  });
+
+  test("a panel is lit exactly while it shows", () => {
+    const store = createShellStore(memoryStorage());
+    expect(store.getState().isLit("browser")).toBe(true);
+    expect(store.getState().isLit("layers")).toBe(false);
+    store.getState().close("figures");
+    expect(store.getState().isLit("figures")).toBe(false);
+  });
+
+  test("resizing keeps a panel inside its limits", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().resize("left", 10, 10);
+    expect(store.getState().panels.left.width).toBe(PANEL_LIMITS.minWidth);
+    expect(store.getState().panels.left.height).toBe(PANEL_LIMITS.minHeight);
+    store.getState().resize("left", 300, 420);
+    expect(store.getState().panels.left).toMatchObject({ width: 300, height: 420 });
+    store.getState().resize("left", 5000, 5000);
+    expect(store.getState().panels.left.width).toBe(PANEL_LIMITS.maxWidth);
+  });
+});
+
+describe("screen states, windows and views", () => {
+  test("collapse and view only, and back to open", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().toggleCollapsed();
+    expect(store.getState().screen).toBe("collapsed");
+    store.getState().toggleCollapsed();
+    expect(store.getState().screen).toBe("open");
+    store.getState().setScreen("viewOnly");
+    expect(store.getState().screen).toBe("viewOnly");
+    store.getState().setScreen("open");
+    expect(store.getState().screen).toBe("open");
+  });
+
+  test("the plan and the 3D view are open side by side at the start", () => {
+    const s = createShellStore(memoryStorage()).getState();
+    expect(s.views).toEqual(["plan-ground", "3d-south-east"]);
+    expect(s.windows).toBe("two");
+  });
+
+  test("closing a view's tab closes it; opening brings it back", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().closeView("3d-south-east");
+    expect(store.getState().views).toEqual(["plan-ground"]);
+    store.getState().openView("3d-south-east");
+    expect(store.getState().views).toEqual(["plan-ground", "3d-south-east"]);
+    expect(store.getState().activeView).toBe("3d-south-east");
+  });
+});
+
+describe("greyed controls do nothing (V16)", () => {
+  test("using any later control leaves the whole screen state unchanged", () => {
+    const store = createShellStore(memoryStorage());
+    const later = controls.filter((c) => c.phase !== "now");
+    expect(later.length).toBeGreaterThan(100);
+    const before = JSON.stringify(store.getState());
+    for (const control of later) store.getState().use(control);
+    expect(JSON.stringify(store.getState())).toBe(before);
+  });
+
+  test("using a working tool makes it the active tool and shows its prompt", () => {
+    const store = createShellStore(memoryStorage());
+    const box = controls.find((c) => c.id === "concept.sketch.box");
+    expect(box).toBeDefined();
+    if (box) store.getState().use(box);
+    expect(store.getState().activeTool).toBe("concept.sketch.box");
+    expect(store.getState().status).toMatch(/^Box/);
+  });
+});
