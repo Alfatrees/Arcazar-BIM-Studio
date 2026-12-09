@@ -56,6 +56,9 @@ ignore = ["E501"]
 "jwt".msg = "use api.auth.tokens"
 "boto3".msg = "use api.storage"
 "botocore".msg = "use api.storage"
+"google.cloud".msg = "use api.storage"
+"google.auth".msg = "use api.storage or api.jobs.waker"
+"google.api_core".msg = "use api.storage"
 "core_py".msg = "use api.core"
 "uvicorn".msg = "only the start command (api/__main__.py) runs uvicorn"
 "cryptography".msg = "use api.auth"
@@ -68,6 +71,8 @@ ignore = ["E501"]
 "services/api/src/api/auth/tokens.py" = ["TID251"]
 "services/api/src/api/auth/local_issuer.py" = ["TID251"]
 "services/api/src/api/storage/s3.py" = ["TID251"]
+"services/api/src/api/storage/gcs.py" = ["TID251"]
+"services/api/src/api/jobs/waker.py" = ["TID251"]
 "services/api/src/api/core.py" = ["TID251"]
 "services/api/src/api/__main__.py" = ["TID251"]
 "services/hello/**" = ["TID251"]
@@ -82,5 +87,5 @@ mypy_path = "tools"
 # These libraries ship no type information; they are used only inside their wrapper modules,
 # whose own signatures are typed (D-033).
 [[tool.mypy.overrides]]
-module = ["asyncpg", "asyncpg.*", "boto3", "boto3.*", "botocore", "botocore.*"]
+module = ["asyncpg", "asyncpg.*", "boto3", "boto3.*", "botocore", "botocore.*", "google.cloud", "google.cloud.*"]
 ignore_missing_imports = true

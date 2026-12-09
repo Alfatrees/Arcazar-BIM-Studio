@@ -1,15 +1,22 @@
 """The worker (D7, R10).
 
-    python -m api.jobs.worker      runs until stopped, reading the ARCAZAR_* settings
+    python -m api.jobs.worker          runs until stopped, reading the ARCAZAR_* settings
+    python -m api.jobs.worker --once   runs until no job is waiting, then exits (the Cloud Run
+                                       job, D-037)
 
 It claims one job at a time with `app.claim_job`, which takes the oldest waiting job, or one
 whose lease ran out because its worker died, and returns its account and project. The worker
 then works inside that account and project only. A job that fails goes back to the queue until
 it reaches its attempt limit, and is then marked failed. A job is claimed by one worker at a
-time (`FOR UPDATE SKIP LOCKED`), and a finished job is never claimed again.
+time (`FOR UPDATE SKIP LOCKED`), and a finished job is never claimed again. While a job runs,
+its worker renews the lease every third of its length, so overlapping workers (several Cloud Run
+runs, D-037) never take a job that is still running (backlog 16). Every renewal and every final
+write names the attempt, so a worker whose job was taken over changes nothing; and a job that
+runs past `job_seconds` is stopped and counted as a failed attempt (review findings 2 and 3).
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 import sys
@@ -40,6 +47,10 @@ class JobContext:
 
     async def fetch(self, sql: str, *args: Any) -> list[Row]:
         return await self.conn.fetch(sql, *args)
+
+
+class JobLost(Exception):
+    """This attempt no longer owns its job: its lease ran out and another worker claimed it."""
 
 
 # A handler returns the storage path of its result file, or None.
@@ -78,30 +89,19 @@ async def _attempt(
     db: Database, storage: Storage, settings: Settings, handlers: dict[str, Handler], claimed: Row
 ) -> None:
     job, account, project = claimed["job_id"], claimed["account_id"], claimed["project_id"]
+    attempt = claimed["attempts"]
+    keeper = asyncio.create_task(
+        _keep_lease(db, account, project, job, attempt, settings.lease_seconds)
+    )
     try:
-        async with db.tx(account, project) as c:
-            handler = handlers.get(claimed["kind"])
-            if handler is None:
-                raise LookupError(f"no handler for the job kind {claimed['kind']}")
-            arguments = claimed["arguments"]
-            ctx = JobContext(
-                job,
-                account,
-                project,
-                claimed["kind"],
-                json.loads(arguments) if isinstance(arguments, str) else arguments,
-                claimed["attempts"],
-                c,
-                storage,
-                settings,
+        try:
+            await asyncio.wait_for(
+                _run_handler(db, storage, settings, handlers, claimed), settings.job_seconds
             )
-            result = await handler(ctx)
-            await c.execute(
-                "UPDATE app.jobs SET state = 'succeeded', result_path = $2, error = NULL,"
-                " lease_until = NULL, finished_at = now() WHERE job_id = $1::uuid",
-                job,
-                result,
-            )
+        finally:
+            keeper.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await keeper
         log.info("job done job=%s kind=%s attempt=%s", job, claimed["kind"], claimed["attempts"])
     except Exception as error:
         log.warning(
@@ -118,9 +118,65 @@ async def _attempt(
                 " error = 'The job failed on attempt ' || attempts || ' of ' || max_attempts"
                 " || '.', lease_until = NULL,"
                 " finished_at = CASE WHEN attempts >= max_attempts THEN now() END"
-                " WHERE job_id = $1::uuid",
+                " WHERE job_id = $1::uuid AND attempts = $2",
                 job,
+                attempt,
             )
+
+
+async def _run_handler(
+    db: Database, storage: Storage, settings: Settings, handlers: dict[str, Handler], claimed: Row
+) -> None:
+    job, account, project = claimed["job_id"], claimed["account_id"], claimed["project_id"]
+    async with db.tx(account, project) as c:
+        handler = handlers.get(claimed["kind"])
+        if handler is None:
+            raise LookupError(f"no handler for the job kind {claimed['kind']}")
+        arguments = claimed["arguments"]
+        ctx = JobContext(
+            job,
+            account,
+            project,
+            claimed["kind"],
+            json.loads(arguments) if isinstance(arguments, str) else arguments,
+            claimed["attempts"],
+            c,
+            storage,
+            settings,
+        )
+        result = await handler(ctx)
+        owned = await c.fetchval(
+            "UPDATE app.jobs SET state = 'succeeded', result_path = $2, error = NULL,"
+            " lease_until = NULL, finished_at = now()"
+            " WHERE job_id = $1::uuid AND attempts = $3 RETURNING job_id",
+            job,
+            result,
+            claimed["attempts"],
+        )
+        if owned is None:
+            # Another worker took the job over: undo this attempt's writes.
+            raise JobLost()
+
+
+async def _keep_lease(
+    db: Database, account: str, project: str, job: str, attempt: int, seconds: int
+) -> None:
+    """Renews the running job's lease until cancelled. A failed renewal is logged by type and
+    tried again; if renewals keep failing, the lease runs out and the job is retried."""
+    while True:
+        await asyncio.sleep(seconds / 3)
+        try:
+            async with db.tx(account, project) as c:
+                await c.execute(
+                    "UPDATE app.jobs SET lease_until = clock_timestamp()"
+                    " + make_interval(secs => $2::integer)"
+                    " WHERE job_id = $1::uuid AND state = 'running' AND attempts = $3",
+                    job,
+                    seconds,
+                    attempt,
+                )
+        except Exception as error:
+            log.warning("lease not renewed job=%s type=%s", job, type(error).__name__)
 
 
 async def run_forever(settings: Settings, pause_seconds: float = 2.0) -> None:
@@ -129,14 +185,22 @@ async def run_forever(settings: Settings, pause_seconds: float = 2.0) -> None:
         await asyncio.sleep(pause_seconds)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if args not in ([], ["--once"]):
+        print("usage: python -m api.jobs.worker [--once]", file=sys.stderr)
+        return 2
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     try:
         settings = Settings.from_env()
     except ConfigError as error:
         print(f"the worker cannot start: {error}", file=sys.stderr)
         return 2
-    asyncio.run(run_forever(settings))
+    if args == ["--once"]:
+        attempts = asyncio.run(run_pending(settings))
+        log.info("worker finished attempts=%s", attempts)
+    else:
+        asyncio.run(run_forever(settings))
     return 0
 
 

@@ -80,13 +80,13 @@ jobs:
       - run: just test-all
 
   image:
-    # B0.4 D10 (D-035): the deployment image builds, and the server and worker start in it.
+    # B0.4 D10 (D-035, D-037): the deployment image builds, and the server and worker start in it.
     name: Deployment image
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: docker build -f infra/deploy/Dockerfile -t arcazar-api .
-      - run: docker run --rm --entrypoint python arcazar-api -c "import api.web, api.jobs.worker, api.migrate, api.core; print('server modules load')"
+      - run: docker run --rm --entrypoint python arcazar-api -c "import api.web, api.jobs.worker, api.migrate, api.core, api.storage.gcs, api.jobs.waker; print('server modules load')"
       - run: docker run --rm arcazar-api unknown-part || test $? -eq 2
 
   speed:

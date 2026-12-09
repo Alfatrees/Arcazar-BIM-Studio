@@ -53,6 +53,22 @@ def test_jobs_export_runs_once_and_reports_its_state(person, server_env):
     assert asyncio.run(run_pending(server_env.worker_settings())) == 0
 
 
+def test_jobs_starting_an_export_wakes_the_worker_once(person, server):
+    """D-037: on Cloud Run the worker sleeps until woken; the export route wakes it after the
+    job is committed."""
+    woken = []
+
+    class Recorder:
+        async def wake(self):
+            woken.append(1)
+
+    server.app.state.services.waker = Recorder()
+    a = person("subject-a")
+    project = create_project(a, "Wake")
+    a.ok("POST", f"/projects/{project}/export", json={})
+    assert woken == [1]
+
+
 def test_jobs_a_failure_is_retried_and_then_succeeds(person, server_env):
     from api.jobs.worker import run_pending
 
@@ -87,6 +103,84 @@ def test_jobs_stop_at_the_retry_limit(person, server_env):
     shown = a.ok("GET", f"/projects/{project}/jobs/{job}")["job"]
     assert shown["state"] == "failed" and shown["error"]
     assert "secret detail" not in json.dumps(shown)
+
+
+def test_jobs_a_long_job_keeps_its_lease_and_runs_once_with_two_workers(person, server_env):
+    """Backlog 16, D-037: on Cloud Run several worker runs can overlap. A job that runs longer
+    than its lease (2 s in the tests) keeps renewing it, so a second worker started after the
+    first lease would have run out finds nothing to claim, and the job runs once."""
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    project = create_project(a, "Jobs")
+    job = _queue(server_env, project, "test.long")
+    settings = server_env.worker_settings()
+    runs = []
+
+    async def long(ctx):
+        runs.append(ctx.attempt)
+        await asyncio.sleep(settings.lease_seconds * 3)
+
+    async def go():
+        first = asyncio.create_task(run_pending(settings, {"test.long": long}))
+        await asyncio.sleep(settings.lease_seconds + 1.5)
+        second = await run_pending(settings, {"test.long": long})
+        return await first, second
+
+    assert asyncio.run(go()) == (1, 0)
+    assert runs == [1]
+    row = _job(server_env, job)
+    assert (row["state"], row["attempts"]) == ("succeeded", 1)
+
+
+def test_jobs_a_worker_that_lost_its_job_does_not_overwrite_the_new_owner(person, server_env):
+    """Review finding 2 (D-037): if worker A's lease ran out and worker B claimed the job, A's
+    renewals and A's final result must not touch B's attempt. B's claim is played here by
+    the database administrator, while A's handler runs."""
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    project = create_project(a, "Jobs")
+    job = _queue(server_env, project, "test.lost")
+    settings = server_env.worker_settings()
+
+    async def lost(ctx):
+        # In a thread: the test kit runs its own event loop for each statement.
+        await asyncio.to_thread(
+            server_env.admin,
+            "UPDATE app.jobs SET attempts = attempts + 1,"
+            " lease_until = clock_timestamp() + interval '1 hour' WHERE job_id = $1::uuid",
+            job,
+        )
+        await asyncio.sleep(settings.lease_seconds)
+
+    assert asyncio.run(run_pending(settings, {"test.lost": lost})) == 1
+    row = server_env.admin(
+        "SELECT state, attempts, lease_until > clock_timestamp() + interval '50 minutes' AS kept"
+        " FROM app.jobs WHERE job_id = $1::uuid",
+        job,
+    )[0]
+    assert (row["state"], row["attempts"], row["kept"]) == ("running", 2, True)
+
+
+def test_jobs_a_job_that_hangs_is_stopped_at_its_time_limit(person, server_env):
+    """Review finding 3 (D-037): lease renewal must not keep a hung job alive for ever. A job
+    that runs past `job_seconds` is stopped and counted as a failed attempt."""
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    project = create_project(a, "Jobs")
+    job = _queue(server_env, project, "test.hang", max_attempts=1)
+    settings = dataclasses.replace(server_env.worker_settings(), job_seconds=1)
+
+    async def hang(ctx):
+        await asyncio.sleep(3600)
+
+    started = time.monotonic()
+    assert asyncio.run(run_pending(settings, {"test.hang": hang})) == 1
+    assert time.monotonic() - started < 30
+    row = _job(server_env, job)
+    assert (row["state"], row["attempts"]) == ("failed", 1)
 
 
 def test_jobs_survive_a_worker_killed_in_mid_job(person, server_env, tmp_path):

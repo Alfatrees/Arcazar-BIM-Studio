@@ -44,6 +44,7 @@ read_when: "Before adding, upgrading or replacing any library."
 | [asyncpg](https://github.com/MagicStack/asyncpg) | PostgreSQL driver (B0.4, D-033). Chosen over psycopg 3, which is LGPL-3.0. | Apache-2.0 | Server | B0.4 | in use, in `api/db.py` only | 0.32.0 | psycopg 3 behind the same module |
 | [PyJWT](https://github.com/jpadilla/pyjwt) | Checks sign-in tokens against the sign-in service's public keys (B0.4). With `cryptography` 51.0.1 (Apache-2.0 or BSD-3-Clause) for RSA. | MIT | Server | B0.4 | in use, in `api/auth/` only | 2.15.1 | Authlib, or joserfc |
 | [boto3](https://github.com/boto/boto3) | S3 file storage for the deployment (B0.4, D-033). Brings botocore 1.44.21 and s3transfer 0.19.3 (Apache-2.0). | Apache-2.0 | Server | B0.4 | in use, in `api/storage/s3.py` only | 1.44.21 | Hand-written signed S3 requests |
+| [google-cloud-storage](https://github.com/googleapis/python-storage) | Google Cloud Storage file storage for the deployment, and Google sign-in credentials for waking the worker on Cloud Run (D-037). Brings google-api-core 2.46.0, google-auth 2.63.4, google-cloud-core 2.9.0, google-crc32c 1.9.1, google-resumable-media 2.11.0, googleapis-common-protos 1.76.0, proto-plus 1.29.0 (all Apache-2.0), protobuf 7.36.2 (BSD-3-Clause), pyasn1 0.6.5 and pyasn1-modules 0.4.2 (BSD-2-Clause), and requests 2.34.2 (Apache-2.0) with urllib3, idna and charset-normalizer (MIT or BSD). | Apache-2.0 | Server | B0.4 | in use, in `api/storage/gcs.py` and `api/jobs/waker.py` only | 3.18.0 | Hand-written requests to the Cloud Storage JSON interface |
 | [Three.js](https://github.com/mrdoob/three.js) | Draws 3D and 2D views | MIT | Browser | B0.5 | planned | | None planned: it is the base of the display layer |
 | [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) | Map display | BSD-3-Clause | Browser | B0.5 | planned | | Another renderer of open vector tiles |
 | React | Screens | MIT | Browser | B0.5 | planned | | None planned |
@@ -124,8 +125,8 @@ Services are not libraries, but each is a dependency with terms. Each is chosen 
 | Service | Purpose | Chosen in | Status |
 | --- | --- | --- | --- |
 | Repository host with automated checks | Code, pipeline, review | B0.1 | GitHub is the default |
-| Hosting for the server, PostgreSQL and object storage | Run the application | B0.4 | Decided: D-033. AWS, Mumbai: RDS for PostgreSQL, S3, Lightsail containers. Account to be opened by the owner. |
-| Hosted sign-in | Accounts without storing passwords | B0.4 | Decided: D-033. Amazon Cognito, Mumbai. |
+| Hosting for the server, PostgreSQL and object storage | Run the application | B0.4 | Decided: D-037 (replaces the hosting part of D-033 and D-035). Google Cloud, Mumbai (asia-south1): Cloud Run, Cloud SQL for PostgreSQL, Cloud Storage, Secret Manager. Project `arcazar-test` opened by the owner. |
+| Hosted sign-in | Accounts without storing passwords | B0.4 | Decided: D-037 (replaces the sign-in part of D-033). Google Identity Platform, email and password. |
 | Claude API | The default AI model | B0.6 | Decided: D-015 |
 | Map tiles | Background map | B0.5 | Decided: D-014. OpenFreeMap in development, self-hosted Protomaps files in production. |
 | Address search | Find a place by name | B0.5 | Open |
