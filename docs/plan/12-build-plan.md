@@ -5,7 +5,7 @@ type: plan
 section: 12
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-09
 summary: "Design track and build track, the seven build phases, B0 work packages, starting scope, method, risks and open decisions"
 read_when: "Planning a phase or checking what a phase must deliver"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 12"
@@ -70,6 +70,8 @@ At 15 to 20 hours of your time a week, the working slice takes about 3 months, t
 This is the full plan, built for accuracy against what Revit and AutoCAD produce, with nothing held back to save time. Existing libraries remove the riskiest geometry work. The time goes into the plan editor, the content of the rule sheets and the element library, the discipline tools, and testing with real users.
 
 Three ways to shorten it without cutting anything: more of your own hours, which is the largest single lever; one front-end developer for the plan editor; and independent modules built in parallel sessions.
+
+The dates are re-planned at the B0 exit from the measured speed of B0 (D-039).
 
 - These are my estimates, not measurements.
 - Claude writes and tests the code. You direct, review and test on real projects for about 15 to 20 hours a week.
@@ -190,9 +192,9 @@ Scope is the largest risk, and the plan contains it by making every phase useful
 | **Map data** | Open data is uneven across Indian cities, and paid data restricts use | Show source and confidence on every layer. Make the context editable. Never treat a map as a survey. |
 | **AI cost and change** | Model prices and features shift, and assistant integrations change without notice | The gateway isolates the product from any one provider. Usage credits pass the cost through. |
 | **Licence and name** | The code must be clean of copyleft, and Forma is Autodesk's name in this industry | No Forma source, permissive libraries only, a licence check on every build and a lawyer's review before release. Arcazar BIM Studio is the working name, with a trademark and domain check before anything is public. |
-| **Large models in a browser** | Memory and frame rate limit model size on phones | Test with real project sizes in B1. Stream and instance geometry. |
+| **Large models in a browser** | Memory and frame rate limit model size on phones | A first measurement in B0.5: 5,000 elements over 20 levels, memory and frame time recorded (D-039). Test with real project sizes in B1. Stream and instance geometry. |
 | **Competition** | Autodesk Forma and Snaptrude already serve early design in the browser | Compete where they are thin: Indian codes and rates, component-level quantities, open AI choice, price |
-| **Plan editor** | A drafting canvas that feels right is the largest piece of interface work, and architects judge it in seconds | Limit it to building elements. Give B2 more time. Test with working architects every two weeks. |
+| **Plan editor** | A drafting canvas that feels right is the largest piece of interface work, and architects judge it in seconds | Limit it to building elements. A feel trial at the start of B1: snapping, typed dimensions and dragging a wall, tried by two working architects before the plan editor is built (D-039). Give B2 more time. Test with working architects every two weeks. |
 | **Quality of generated plans** | No AI today designs good floor plans from nothing reliably | Assemble from templates. Keep everything editable. Measure quality with the evaluation suite, not by impression. |
 | **Vector sections and elevations** | Clean line drawings need hidden-line removal, which is hard to make dependable | Prototype it in the first month of B2, trying an existing edge-projection library before writing our own |
 | **Cost of autonomous runs** | A long unattended run can use a great deal of AI model time | A budget on every run, cheaper models for routine steps, and usage credits so cost follows use |

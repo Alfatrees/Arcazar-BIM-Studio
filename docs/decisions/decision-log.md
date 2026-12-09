@@ -544,3 +544,74 @@ New decisions are added below this line.
 **Alternatives considered.** Deploy now with a temporary check page (backlog 18): it proves V13 sooner, but costs money for weeks with nothing to try, and builds a page that B0.5 replaces. Keep the strict start rule and wait: it stops all development on a billing step the owner has chosen to delay.
 
 **Consequences.** Problems that only show up on Google Cloud (start-up delay, sign-in setup, file storage permissions) are found later, at B0.5 step 16, rather than now. The Google pieces already have tests with stand-ins, which lowers that risk but does not remove it. Backlog 18 is no longer needed if V13 runs through B0.5's screens.
+
+## D-039: The browser plan is confirmed after review; four additions; strict rules for reusing the earlier desktop project
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted. Changes plan sections 11 and 12 and specifications B0.5, B0.6 and B0.8 as listed below. |
+| Raised in | Between B0.4 and B0.5, at the owner's request for an unbiased reassessment |
+| Approved by | Prakash, 2026-12-09, in the session: "approve all, record it", with the instruction to re-evaluate, re-test and de-duplicate everything taken from the earlier project. |
+
+**Context.** The owner asked whether a browser application is the right approach, whether running Python and Rust on the server is best, and whether to pivot to a desktop application from the start. Three independent reviews were made in the session of 2026-12-09:
+- the plan and the code built so far;
+- the earlier project "Alfatrees Desktop" (Electron, Python and IfcOpenShell), Python side;
+- the same project, desktop shell and screens.
+
+The reviewers read the code and ran its tests. Claude checked the key findings in the code.
+
+What the earlier project showed:
+- Its tests mostly pass: 1,087 of 1,089 Python, and 1,414 TypeScript with none failing.
+- Its generated buildings are wrong:
+  - walls built across their line instead of along it;
+  - openings that miss their walls, or sit on the wrong floor;
+  - a 1 by 1 m slab under a 10 by 10 m house;
+  - no rooms;
+  - wall quantities estimated as "area minus 15 %".
+- Its tests compared outputs with saved files that carried the same errors.
+- It has no bye-law engine. Its defaults are unsourced and labelled with a US code.
+- It depends on two GPL packages.
+- Its desktop shell never shipped:
+  - a 430 MB installer;
+  - no code signing;
+  - a private update feed;
+  - a launch crash from a missing dependency;
+  - 309 links between the shell and the app.
+
+**Decision.**
+
+1. **The browser application stays.** The Rust core runs in the browser for drawing and on the server for the official record. TypeScript draws the screens. Python runs the server.
+   - A desktop version is not built now. The same application can later be wrapped in a light desktop shell if customers need to work without a connection (backlog).
+   - Working offline in the browser grows from B0.5's kept commands into opening and editing the last project without a connection (backlog, B1).
+2. **The server's figures are the official ones.** Every area, floor area ratio, coverage, quantity and rule result that is stored or printed is computed on the server by the core. Each one records the core version and the rule sheet version that produced it. New engineering rule 11 in plan section 11.4; new requirements in B0.6 (R17) and B0.8 (R15).
+3. **Geometry is tested against values worked out independently and by measuring the built shape,** never only against a saved output. New engineering rule 12.
+4. **A large-model measurement in B0.5:** 5,000 boxes over 20 levels, with memory and frame time recorded (R20).
+5. **Supported browsers are named:**
+   - first: Chrome and Edge;
+   - second: Firefox and Safari 26 or later, each with a smoke test (B0.5 R21; plan section 11.1).
+6. **A trial of how the plan editor feels, with two working architects,** at the start of B1. The dates are re-planned at the B0 exit from the measured speed of B0 (plan section 12, backlog).
+7. **Rules for anything taken from "Alfatrees Desktop":**
+   - **No code is copied into the core.** Calculation (bearings, coordinates, placement rules, quantities) is written afresh in Rust, test-first, to our specifications.
+   - **Its tests are used only as extra cases.** Each one is worked out again by hand, or by an independent library, before use. Its saved IFC files are never a reference.
+   - **Its data is used only after checking.** Layer lists, type lists, rule values, prompts and skill notes are compared with our plan (sections 05, 07 and 08) and our specifications. Only what is missing is added. Every rule value still needs its clause and a checked source.
+   - **Anything brought in goes through our checks.** It sits behind our own interface, passes our licence check (its GPL packages, mathutils and bcf-client, are never used) and carries account and project.
+   - **Each item enters only in the package whose scope covers it,** and is recorded in that package's log.
+8. **Where each item goes:**
+   - B0.5: extra test cases for bearings and distances only.
+   - Backlog:
+     - KML, GeoJSON and CSV site import (B1);
+     - placing the model on the real map in IFC (B3; feasible because the model is already in local metres from the site pin);
+     - IFC export checks with IDS (B3);
+     - grid, column and beam placement rules (B2 and B3);
+     - layer and type lists, skill notes and prompts (B0.7 to B3);
+     - the earlier project's faults as our own test cases (B2 and B3).
+
+**Alternatives considered.**
+- **A desktop application from the start.** It would still need the internet for the AI agents, maps and rule research. It adds installers, signing, updates on each computer, and the licence duties of shipping IfcOpenShell. The earlier project spent much of its effort there without shipping.
+- **Continuing the earlier project's code.** Its geometry and rules would need rewriting under our rules, and its tests do not check geometry.
+
+**Consequences.**
+- B0.5 gains two requirements (R20, R21) and two checks (V19, V20).
+- B0.6 and B0.8 each gain one requirement and one check.
+- The plan's sections 11 and 12 are updated by this decision. They are otherwise not edited by an agent.

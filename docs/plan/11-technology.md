@@ -5,7 +5,7 @@ type: plan
 section: 11
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-09
 summary: "Architecture, the three languages, the geometry layer and library register, engineering rules, database and folder structure"
 read_when: "Any architectural choice, adding a library, the database or the repository layout"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 11"
@@ -30,6 +30,8 @@ Four layers, each calling only the one below. The project core is the product an
 | **Interface** | TypeScript and React, with the Rust core in a background worker | Matches your current app. The canvas stays responsive while the core computes. |
 | **Maps** | MapLibre with open data, optional paid backdrop | Open renderer and data, so the context model can be stored and edited |
 | **Mobile** | After the web application works, in phase B6: an installable web app or a native shell | Tauri 2 has supported iOS and Android since October 2024. Its authors said the mobile developer experience lagged desktop, so the shell is chosen after a trial at the start of B6. |
+| **Desktop** | Not built now (D-039). The same application can later be wrapped in a light desktop shell (Tauri) if customers need to work without a connection. | The browser gives sharing by link, instant updates and no installer. A review of an earlier desktop attempt found that its installer, signing, updates and bundled Python took effort without shipping (D-039). |
+| **Supported browsers** | First: Chrome and Edge on computers, current and previous version. Second: Firefox, and Safari 26 or later, with a smoke test on every build (D-039). | Chrome and Edge have WebGPU and 64-bit WebAssembly memory. Safari has WebGPU from version 26 but not 64-bit memory yet. |
 | **Database** | PostgreSQL for records and history, object storage for snapshots and files, a queue for long jobs | Standard, well-understood parts. Detail under Database. |
 | **Voice** | Speech to text in the browser or through the model gateway | Hold-to-talk first, then continuous listening |
 | **Server** | Python for sign-in, payments, jobs, the agent service, self-audit and repair, and documents. The Rust core is called from Python for all calculation. | Python has the AI, IFC, spreadsheet and document libraries. Rust carries the speed path. |
@@ -184,6 +186,8 @@ These are cheap to build in at the start and expensive to add later. Every modul
 8. **Any instance can be made unique in one step.** It becomes a named variation of its type, which keeps typical units, floors and blocks tidy.
 9. **Every record carries its project.** No query, tool or cache works without one.
 10. **The core knows nothing about the screen.** The browser, the Python server and the tool server all call it the same way.
+11. **The server's figures are the official ones** (D-039). Every area, floor area ratio, coverage, quantity and rule result that is stored or printed is computed on the server by the core. A figure from the browser is shown while drawing and never stored as a result. Each printed figure records the core version and the rule sheet version that produced it.
+12. **Geometry is tested against values worked out independently** (D-039): by hand or by a second library, and by measuring the built shape, its extents, areas and positions. A saved output file is never the only reference, because it can carry the same mistake as the code that made it.
 
 ## 11.5 Database
 
