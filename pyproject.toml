@@ -40,7 +40,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["target", "node_modules", "dist"]
+extend-exclude = ["target", "node_modules", "dist", ".claude/skills/ui-ux-pro-max"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "TID251"]

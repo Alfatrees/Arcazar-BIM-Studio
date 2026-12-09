@@ -1,0 +1,98 @@
+/**
+ * The windows on the model: plan alone, 3D alone, or both side by side. Each window has a slot
+ * that a later module fills (the plan canvas, T17; the 3D view, T19) and a control bar at its
+ * foot. Until then a window shows its neutral ground.
+ */
+import type { ReactNode } from "react";
+import { Button } from "../design/controls.js";
+import { VIEWS, type ViewId, type WindowKind } from "./store.js";
+import { shellStore, useShell } from "./useShell.js";
+
+/** What other modules draw inside the windows. */
+export interface WindowSlots {
+  plan?: ReactNode;
+  "3d"?: ReactNode;
+}
+
+const NAMES: Record<WindowKind, string> = { plan: "Plan, Ground", "3d": "3D, from the south-east" };
+const STYLE_NAMES = { shaded: "Shaded", wireframe: "Wireframe" } as const;
+
+export function WindowHost({ slots }: { slots: WindowSlots }) {
+  const views = useShell((s) => s.views);
+  const windows = useShell((s) => s.windows);
+  const active = useShell((s) => s.activeView);
+  const shown: ViewId[] = windows === "one" ? (active === null ? [] : [active]) : views.slice(0, 2);
+  return (
+    <main className="windows">
+      {shown.length === 0 && (
+        <p className="windows-empty">No view is open. Open one from the Project browser.</p>
+      )}
+      {shown.map((view, i) => (
+        <Window key={view} view={view} first={i === 0} active={view === active}>
+          {slots[VIEWS[view].kind]}
+        </Window>
+      ))}
+    </main>
+  );
+}
+
+function Window(p: { view: ViewId; first: boolean; active: boolean; children: ReactNode }) {
+  const kind = VIEWS[p.view].kind;
+  const style = useShell((s) => s.styles[kind]);
+  const snap = useShell((s) => s.snap);
+  const s = shellStore.getState();
+  const later = (label: string, phase: string) => (
+    <Button tone="quiet" later={phase}>
+      {label}
+    </Button>
+  );
+  return (
+    <section
+      className={`window window-${kind === "3d" ? "three" : "plan"}${p.first ? " is-first" : ""}`}
+      aria-label={NAMES[kind]}
+      data-window={kind}
+      data-style={style}
+      data-active={p.active}
+      onPointerDown={() => {
+        s.chooseView(p.view);
+      }}
+    >
+      <div className="window-slot" data-slot={kind}>
+        {p.children}
+      </div>
+      <div
+        className="window-bar"
+        role="toolbar"
+        aria-label={`${kind === "3d" ? "3D" : "Plan"} view controls`}
+      >
+        {kind === "plan" && <span className="window-reading">1:200</span>}
+        {kind === "plan" && <span className="window-reading">Ground</span>}
+        <Button
+          tone="quiet"
+          label={`Visual style: ${STYLE_NAMES[style]}`}
+          onClick={() => {
+            s.setStyle(kind, style === "shaded" ? "wireframe" : "shaded");
+          }}
+        >
+          {STYLE_NAMES[style]}
+        </Button>
+        {kind === "plan" && (
+          <Button
+            tone="quiet"
+            pressed={snap}
+            label="Snap"
+            onClick={() => {
+              s.setSnap(!snap);
+            }}
+          >
+            {snap ? "Snap on" : "Snap off"}
+          </Button>
+        )}
+        {kind === "plan" && later("Detail", "B2")}
+        {kind === "3d" && <span className="window-reading">All levels</span>}
+        {kind === "3d" && later("Sun", "B1")}
+        {kind === "3d" && later("Section box", "B3")}
+      </div>
+    </section>
+  );
+}

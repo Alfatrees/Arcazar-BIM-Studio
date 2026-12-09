@@ -1,0 +1,46 @@
+/**
+ * The named screen actions (D-045): what a control does when it changes only the screen, such
+ * as opening a panel, a menu or a view, or choosing a theme. Each is an agent tool from B0.7.
+ * The shell's store carries them out (`ShellState.runScreenAction`).
+ */
+export const SCREEN_ACTIONS = [
+  "project.switch",
+  "project.saveState",
+  "project.new",
+  "project.open",
+  "project.recent",
+  "project.settings",
+  "project.close",
+  "theme.menu",
+  "help.open",
+  "account.menu",
+  "tool.select",
+  "tool.measure",
+  "site.search",
+  "windows.one",
+  "windows.two",
+  "view.plan",
+  "view.3d",
+  "style.shaded",
+  "style.wireframe",
+  "panel.browser",
+  "panel.layers",
+  "panel.properties",
+  "panel.figures",
+  "panel.ai",
+  "panel.statusbar",
+  "panel.commandLine",
+  "screen.open",
+  "screen.collapsed",
+  "screen.viewOnly",
+  "browser.search",
+  "layers.show",
+  "settings.appearance",
+  "settings.units",
+  "settings.account",
+] as const;
+
+/** The name of a screen action. */
+export type ScreenAction = (typeof SCREEN_ACTIONS)[number];
+
+export const screenActionIds: readonly string[] = SCREEN_ACTIONS;
