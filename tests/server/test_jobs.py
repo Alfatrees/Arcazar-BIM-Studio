@@ -53,6 +53,22 @@ def test_jobs_export_runs_once_and_reports_its_state(person, server_env):
     assert asyncio.run(run_pending(server_env.worker_settings())) == 0
 
 
+def test_jobs_starting_an_export_wakes_the_worker_once(person, server):
+    """D-037: on Cloud Run the worker sleeps until woken; the export route wakes it after the
+    job is committed."""
+    woken = []
+
+    class Recorder:
+        async def wake(self):
+            woken.append(1)
+
+    server.app.state.services.waker = Recorder()
+    a = person("subject-a")
+    project = create_project(a, "Wake")
+    a.ok("POST", f"/projects/{project}/export", json={})
+    assert woken == [1]
+
+
 def test_jobs_a_failure_is_retried_and_then_succeeds(person, server_env):
     from api.jobs.worker import run_pending
 

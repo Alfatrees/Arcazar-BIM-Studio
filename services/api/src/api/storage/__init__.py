@@ -1,5 +1,5 @@
-"""File storage behind our own interface (D6): local files for tests and development, S3 for
-the deployment. Paths are built only here: `accounts/<account>/projects/<project>/…`
+"""File storage behind our own interface (D6): local files for tests and development, Google
+Cloud Storage for the deployment (D-037), S3 kept for an AWS deployment (D-033). Paths are built only here: `accounts/<account>/projects/<project>/…`
 (specification section 5, item 5). No path from a caller is ever used."""
 
 import re
@@ -46,13 +46,17 @@ class Storage(Protocol):
 
 
 def make_storage(spec: str, s3_region: str = "") -> Storage:
-    """`local:<folder>` or `s3:<bucket>` (setting `ARCAZAR_STORAGE`)."""
+    """`local:<folder>`, `gcs:<bucket>` or `s3:<bucket>` (setting `ARCAZAR_STORAGE`)."""
     if spec.startswith("local:"):
         from api.storage.local import LocalStorage
 
         return LocalStorage(spec.removeprefix("local:"))
+    if spec.startswith("gcs:"):
+        from api.storage.gcs import GcsStorage
+
+        return GcsStorage(spec.removeprefix("gcs:"))
     if spec.startswith("s3:"):
         from api.storage.s3 import S3Storage
 
         return S3Storage(spec.removeprefix("s3:"), s3_region)
-    raise StorageError("the storage setting must start with local: or s3:")
+    raise StorageError("the storage setting must start with local:, gcs: or s3:")

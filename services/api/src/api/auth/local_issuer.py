@@ -1,4 +1,5 @@
-"""The local test issuer (D2): signs tokens shaped like the sign-in service's ID tokens, with an
+"""The local test issuer (D2): signs tokens shaped like the sign-in service's ID tokens (Cognito's,
+or Google Identity Platform's with `service="identity-platform"`, D-037), with an
 RSA key made when it is created, so automated tests need no account and no network.
 Used only by tests and local development; the server is given its public key in place of the
 service's key address."""
@@ -35,6 +36,7 @@ class LocalIssuer:
         aud: str | None,
         not_before: int | None,
         token_use: str,
+        service: str = "cognito",
     ) -> dict[str, Any]:
         now = int(time.time())
         claims: dict[str, Any] = {
@@ -44,9 +46,12 @@ class LocalIssuer:
             "aud": aud or self.audience,
             "iat": now,
             "auth_time": now,
-            "token_use": token_use,
             "jti": uuid.uuid4().hex,
         }
+        if service == "cognito":
+            claims["token_use"] = token_use
+        else:
+            claims["firebase"] = {"sign_in_provider": "password", "identities": {"email": [email]}}
         if name is not None:
             claims["name"] = name
         if expires_at is _UNSET:
@@ -68,9 +73,12 @@ class LocalIssuer:
         aud: str | None = None,
         not_before: int | None = None,
         token_use: str = "id",
+        service: str = "cognito",
     ) -> str:
         """A signed token. `expires_at=None` leaves the expiry out."""
-        claims = self._claims(subject, email, name, expires_at, iss, aud, not_before, token_use)
+        claims = self._claims(
+            subject, email, name, expires_at, iss, aud, not_before, token_use, service
+        )
         return jwt.encode(claims, self._key, algorithm="RS256", headers={"kid": self._kid})
 
     def unsigned_token(self, subject: str, *, email: str) -> str:

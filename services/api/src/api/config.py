@@ -5,6 +5,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from api.auth.tokens import SIGN_IN_SERVICES
+from api.jobs.waker import valid as waker_valid
+
 
 class ConfigError(Exception):
     """A setting is missing or malformed. The message names the setting, never its value."""
@@ -24,7 +27,10 @@ class Settings:
     `database_url`: the server's own role (`arcazar_app`), never the owner.
     `issuer`, `audience`: what a sign-in token must name. `jwks_url`: where the sign-in
     service publishes its public keys; empty only when keys are given in code (tests).
-    `storage`: `local:<folder>` or `s3:<bucket>`; `s3_region` with S3.
+    `storage`: `local:<folder>`, `gcs:<bucket>` or `s3:<bucket>`; `s3_region` with S3.
+    `sign_in`: which service's ID tokens are accepted, `cognito` (the default) or
+    `identity-platform` (D-037). `job_waker`: empty, or the Cloud Run job to start when a job is
+    queued (`api.jobs.waker`).
     `secrets`: the values that must never appear in a log or an answer (V12).
     """
 
@@ -34,6 +40,8 @@ class Settings:
     jwks_url: str
     storage: str
     s3_region: str = ""
+    sign_in: str = "cognito"
+    job_waker: str = ""
     lease_seconds: int = 60
     secrets: tuple[str, ...] = field(default=(), repr=False)
 
@@ -46,8 +54,14 @@ class Settings:
         env = os.environ if env is None else env
         database_url = _need(env, "ARCAZAR_DATABASE_URL")
         storage = _need(env, "ARCAZAR_STORAGE")
-        if not (storage.startswith("local:") or storage.startswith("s3:")):
-            raise ConfigError("the setting ARCAZAR_STORAGE must start with local: or s3:")
+        if not storage.startswith(("local:", "gcs:", "s3:")):
+            raise ConfigError("the setting ARCAZAR_STORAGE must start with local:, gcs: or s3:")
+        sign_in = env.get("ARCAZAR_SIGN_IN", "") or "cognito"
+        if sign_in not in SIGN_IN_SERVICES:
+            raise ConfigError("the setting ARCAZAR_SIGN_IN must be cognito or identity-platform")
+        job_waker = env.get("ARCAZAR_JOB_WAKER", "")
+        if not waker_valid(job_waker):
+            raise ConfigError("the setting ARCAZAR_JOB_WAKER is malformed")
         if storage.startswith("local:"):
             Path(storage.removeprefix("local:")).mkdir(parents=True, exist_ok=True)
         return Settings(
@@ -57,6 +71,8 @@ class Settings:
             jwks_url=_need(env, "ARCAZAR_JWKS_URL"),
             storage=storage,
             s3_region=env.get("ARCAZAR_S3_REGION", ""),
+            sign_in=sign_in,
+            job_waker=job_waker,
             secrets=_secret_parts(database_url),
         )
 

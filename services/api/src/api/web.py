@@ -25,6 +25,7 @@ from api.config import Settings
 from api.db import Database
 from api.errors import ApiError
 from api.history.cache import ModelCache
+from api.jobs.waker import Waker, make_waker
 from api.storage import Storage, make_storage
 
 log = logging.getLogger("api.request")
@@ -43,6 +44,7 @@ class Services:
     storage: Storage
     verifier: Verifier
     models: ModelCache
+    waker: Waker
 
 
 def services(request: Request) -> Services:
@@ -65,8 +67,9 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         settings=settings,
         db=Database(settings.database_url),
         storage=make_storage(settings.storage, settings.s3_region),
-        verifier=Verifier(settings.issuer, settings.audience, keys),
+        verifier=Verifier(settings.issuer, settings.audience, keys, settings.sign_in),
         models=ModelCache(),
+        waker=make_waker(settings.job_waker),
     )
 
     @asynccontextmanager

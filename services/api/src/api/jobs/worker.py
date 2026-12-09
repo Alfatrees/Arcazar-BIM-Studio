@@ -1,6 +1,8 @@
 """The worker (D7, R10).
 
-    python -m api.jobs.worker      runs until stopped, reading the ARCAZAR_* settings
+    python -m api.jobs.worker          runs until stopped, reading the ARCAZAR_* settings
+    python -m api.jobs.worker --once   runs until no job is waiting, then exits (the Cloud Run
+                                       job, D-037)
 
 It claims one job at a time with `app.claim_job`, which takes the oldest waiting job, or one
 whose lease ran out because its worker died, and returns its account and project. The worker
@@ -129,14 +131,22 @@ async def run_forever(settings: Settings, pause_seconds: float = 2.0) -> None:
         await asyncio.sleep(pause_seconds)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if args not in ([], ["--once"]):
+        print("usage: python -m api.jobs.worker [--once]", file=sys.stderr)
+        return 2
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     try:
         settings = Settings.from_env()
     except ConfigError as error:
         print(f"the worker cannot start: {error}", file=sys.stderr)
         return 2
-    asyncio.run(run_forever(settings))
+    if args == ["--once"]:
+        attempts = asyncio.run(run_pending(settings))
+        log.info("worker finished attempts=%s", attempts)
+    else:
+        asyncio.run(run_forever(settings))
     return 0
 
 

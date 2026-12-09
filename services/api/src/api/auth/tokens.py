@@ -1,8 +1,9 @@
 """Checks sign-in tokens: the only module that verifies with PyJWT (D-033).
 
 A token is accepted only when its signature checks against the sign-in service's public key,
-and its issuer, audience, expiry and `token_use` ("id", as Cognito writes on ID tokens) are as
-configured. Every refusal is the same `TokenError`, whose message holds nothing of the token.
+its issuer, audience and expiry are as configured, and it is an ID token of the configured
+service: Cognito writes `token_use` "id" on its ID tokens; Google Identity Platform (D-037)
+writes a `firebase` claim naming the sign-in method. Every refusal is the same `TokenError`, whose message holds nothing of the token.
 """
 
 from dataclasses import dataclass
@@ -12,6 +13,7 @@ import jwt
 
 ALGORITHMS = ["RS256"]
 LEEWAY_SECONDS = 30
+SIGN_IN_SERVICES = ("cognito", "identity-platform")
 
 
 class TokenError(Exception):
@@ -54,7 +56,12 @@ class StaticKeys:
 
 
 class Verifier:
-    def __init__(self, issuer: str, audience: str, keys: KeySource) -> None:
+    def __init__(
+        self, issuer: str, audience: str, keys: KeySource, service: str = "cognito"
+    ) -> None:
+        if service not in SIGN_IN_SERVICES:
+            raise ValueError("unknown sign-in service")
+        self._service = service
         self._issuer = issuer
         self._audience = audience
         self._keys = keys
@@ -72,7 +79,7 @@ class Verifier:
             )
         except Exception:
             raise TokenError("the sign-in token is not valid") from None
-        if claims.get("token_use") != "id" or not isinstance(claims.get("sub"), str):
+        if not self._is_id_token(claims) or not isinstance(claims.get("sub"), str):
             raise TokenError("the sign-in token is not valid")
         email = str(claims.get("email", ""))
         return Claims(
@@ -81,3 +88,9 @@ class Verifier:
             name=str(claims.get("name") or email),
             sign_in_time=int(claims.get("auth_time") or claims["iat"]),
         )
+
+    def _is_id_token(self, claims: dict[str, Any]) -> bool:
+        if self._service == "cognito":
+            return claims.get("token_use") == "id"
+        firebase = claims.get("firebase")
+        return isinstance(firebase, dict) and isinstance(firebase.get("sign_in_provider"), str)

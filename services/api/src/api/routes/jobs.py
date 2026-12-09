@@ -22,10 +22,13 @@ class ExportBody(BaseModel):
 async def export(
     request: Request, account: Signed, project: str, body: ExportBody
 ) -> dict[str, Any]:
-    """Starts an export job: the whole project as one archive."""
+    """Starts an export job: the whole project as one archive. The worker is woken after the
+    job is committed, so it finds the job (D-037)."""
     project = identity(project)
-    async with services(request).db.tx(account.account, project) as c:
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
         job = await enqueue(c, account.account, project, "export", {"name": body.name})
+    await svc.waker.wake()
     return {"job": job}
 
 
