@@ -950,3 +950,19 @@ What the earlier project showed:
 4. The `dxf` crate is "watched" in `docs/libraries.md`, to be reviewed for B2 export.
 
 **Reason.** The planned route out for the `dxf` crate was already "a narrow reader of our own". The reader is about 300 lines, needs no library, keeps the core free of clocks and randomness, and keeps the browser build about 400 KB smaller. All B0.5 DXF checks pass with it, and a seeded test feeds it 3,000 damaged files without a panic.
+
+## D-050: Module D additions to the core's entry point, and the zoom used for check V7
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, Module D (T13 to T16) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The map and plot screens must show the stored pin and the length of every side without doing arithmetic themselves. Check V7 asks for a traced plot "at the closest zoom" without naming the zoom.
+
+**Decision.**
+1. The core's entry point gains a `site` query (the stored location and plot) and `edge_lengths` in every outline answer. The screen only formats these numbers.
+2. Typed coordinates in degrees, minutes and seconds, and the conversion of the DXF rotation between degrees and radians, are worked out by the core, not by the screen. The screen briefly did both, and that was withdrawn the same day.
+3. V7 is run at map zoom 19. That is the closest zoom the development map tiles serve. One screen pixel is then about 13 cm on the ground at Lucknow's latitude.
