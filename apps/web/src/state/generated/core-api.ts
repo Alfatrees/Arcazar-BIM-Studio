@@ -14,6 +14,13 @@ export type ApplyRequest = { author: Author; command: RawCommand; time: number }
 /** Who made a change: a person, or an agent run started by a person. */
 export type Author = { agent_run?: Id | null; person: Id };
 
+/** `traverse_bearings`: a plot typed as bearings and distances. */
+export type BearingsRequest = {
+  bearings_deg: number[];
+  distances: number[];
+  start: [number, number];
+};
+
 /** `block.add`. */
 export type BlockAdd = {
   base_level: number;
@@ -40,8 +47,58 @@ export type BubbleArg = { area: number; centre: [number, number] };
 /** One child in the answer to `children`. */
 export type ChildInfo = { id: string; kind: string; shape?: string | null };
 
+/** The answer to `close_traverse`. */
+export type CloseAnswer = {
+  area: number;
+  misclosure: MisclosureAnswer;
+  outline: [number, number, number][];
+  perimeter: number;
+};
+
+/** `close_traverse`: a traverse made into an outline as the person chose. */
+export type CloseRequest = { closing: PlotClosing; points: [number, number][] };
+
 /** `object.delete`. */
 export type Delete = { id: Id };
+
+/** The index of `display`: which objects the flat arrays hold, and where. */
+export type DisplayIndex = { objects: DisplayObjectAnswer[] };
+
+/** Where one object's display data lies: first element and count. */
+export type DisplayObjectAnswer = {
+  base: number;
+  floors: number;
+  height: number;
+  id: string;
+  kind: string;
+  segments: [number, number];
+  triangles: [number, number];
+  vertices: [number, number];
+};
+
+/** The answer to `read_dxf`. */
+export type DxfAnswer = {
+  file_units?: SourceUnits | null;
+  outlines: DxfOutlineAnswer[];
+  skipped: DxfSkippedAnswer[];
+  units: SourceUnits;
+};
+
+/** One closed outline of a DXF drawing. */
+export type DxfOutlineAnswer = {
+  area: number;
+  centre: [number, number];
+  has_arcs: boolean;
+  layer: string;
+  outline: [number, number, number][];
+  perimeter: number;
+};
+
+/** `read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it. */
+export type DxfRequest = { rotation?: number | null; units?: SourceUnits | null };
+
+/** A closed polyline that is not a valid outline. */
+export type DxfSkippedAnswer = { layer: string; reason: string };
 
 /** One plot edge's data: the edge from vertex `i` to vertex `i + 1`. */
 export type EdgeData = { road_width?: number | null; role: Role };
@@ -61,6 +118,9 @@ export type Entry = {
 /** The kind of a history entry. */
 export type EntryKind = "command" | "undo" | "redo" | "upgrade";
 
+/** The way a plot was entered (B0.5 specification section 5, "Plot entry"). */
+export type EntryMethod = "trace" | "sides_angles" | "bearings" | "dxf";
+
 /** The error codes of the entry point (specification section 5). */
 export type ErrorCode =
   | "UnknownCommand"
@@ -71,7 +131,9 @@ export type ErrorCode =
   | "WrongParent"
   | "NothingToUndo"
   | "NothingToRedo"
-  | "UnsupportedFormatVersion";
+  | "UnsupportedFormatVersion"
+  | "UnitsNeeded"
+  | "UnreadableFile";
 
 /** A footprint as given in `block.add`. */
 export type FootprintArg = { box: BoxArg } | { free: FreeOutline };
@@ -93,6 +155,9 @@ export type IdArgs = { id: string };
 
 /** `level.add`. */
 export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent };
+
+/** How far a traverse ends from its start. */
+export type MisclosureAnswer = { dx: number; dy: number; length: number };
 
 /** How numbers are shown. */
 export type NumberFormat = { decimals: number; grouping: Grouping };
@@ -120,6 +185,21 @@ export type OptionsAnswer = { branches: OptionRecord[]; option: Id };
 
 /** `site`, or the identity of the parent object. */
 export type Parent = string;
+
+/** A place on the WGS84 ellipsoid, in degrees (B0.5). */
+export type Place = { latitude: number; longitude: number };
+
+/** How a traverse that did not return to its start was closed. */
+export type PlotClosing = "none" | "straight_edge" | "compass";
+
+/** How the plot was entered: recorded with `site.set_plot` (B0.5), so the misclosure and the choice made about it stay with the plot. */
+export type PlotEntry = {
+  closing: PlotClosing;
+  method: EntryMethod;
+  misclosure: number;
+  rotation?: number | null;
+  source_units?: SourceUnits | null;
+};
 
 /** `sketch.promote`. */
 export type Promote = { id: Id; kind: string };
@@ -169,7 +249,19 @@ export type SetOutline = { id: Id; outline: [number, number, number][] };
 export type SetParameter = { id: Id; name: string; value: unknown };
 
 /** `site.set_plot`. */
-export type SetPlot = { edges: EdgeData[]; outline: [number, number, number][] };
+export type SetPlot = {
+  edges: EdgeData[];
+  entry?: PlotEntry | null;
+  outline: [number, number, number][];
+};
+
+/** `traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise. */
+export type SidesAnglesRequest = {
+  first_bearing_deg: number;
+  interior_angles_deg: number[];
+  sides: number[];
+  start: [number, number];
+};
 
 /** New width and depth of a box. */
 export type Size = { depth: number; width: number };
@@ -204,11 +296,26 @@ export type SketchFreeArg = {
 export type SketchShapeArg =
   { box: SketchBoxArg } | { bubble: BubbleArg } | { free: SketchFreeArg };
 
+/** A drawing's unit of length, by its short name. */
+export type SourceUnits = "mm" | "cm" | "dm" | "m" | "km" | "in" | "ft" | "us_ft" | "yd";
+
 /** `space.add`. */
 export type SpaceAdd = { id: Id; name: string; parent: Parent; target_area?: number | null };
 
 /** `undo` and `redo`. */
 export type StepRequest = { author: Author; time: number };
+
+/** The answer to `to_geo`. */
+export type ToGeoAnswer = { places: Place[] };
+
+/** `to_geo`: local grid points back to places. */
+export type ToGeoRequest = { pin: Place; points: [number, number][] };
+
+/** The answer to `to_local`. */
+export type ToLocalAnswer = { points: [number, number][] };
+
+/** `to_local`: places to the site's local grid, x east and y north in metres from the pin. */
+export type ToLocalRequest = { pin: Place; places: Place[] };
 
 /** `object.transform`: any of move, rotate and new size, applied in that order. */
 export type Transform = {
@@ -216,6 +323,13 @@ export type Transform = {
   move?: [number, number] | null;
   rotate?: number | null;
   size?: Size | null;
+};
+
+/** The answer to `traverse_sides_angles` and `traverse_bearings`. */
+export type TraverseAnswer = {
+  angular_misclosure_deg?: number | null;
+  misclosure: MisclosureAnswer;
+  points: [number, number][];
 };
 
 /** Display units of the project. */
@@ -251,3 +365,6 @@ export interface CommandArgs {
 
 /** The name of a command. */
 export type CommandName = keyof CommandArgs;
+
+/** The name of a question asked through query(). */
+export type QueryName = "object" | "children" | "site_totals" | "history" | "options";

@@ -10,8 +10,8 @@ use crate::error::{ErrorCode, ModelError, invalid};
 use crate::geom::{self, COORDINATE_LIMIT};
 use crate::id::Id;
 use crate::object::{
-    Body, BoxShape, EdgeData, Footprint, Location, Model, NumberFormat, Object, Parent, Plot,
-    ProjectInfo, Role, SketchShape, Units, VertexArr,
+    Body, BoxShape, EdgeData, EntryMethod, Footprint, Location, Model, NumberFormat, Object,
+    Parent, Plot, PlotEntry, ProjectInfo, Role, SketchShape, Units, VertexArr,
 };
 
 /// `project.set_info`.
@@ -49,6 +49,10 @@ pub struct SetPlot {
     pub outline: Vec<VertexArr>,
     /// Role and road width of each edge, one per vertex.
     pub edges: Vec<EdgeData>,
+    /// How the plot was entered (B0.5). Optional: commands written before B0.5 have none
+    /// and read exactly as before, so `site.set_plot` stays at format version 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry: Option<PlotEntry>,
 }
 
 /// `site.set_edge`.
@@ -415,6 +419,21 @@ fn target_ok(t: Option<f64>) -> Result<(), ModelError> {
     t.map_or(Ok(()), |t| finite(t, "target area", 0.0, 1e10))
 }
 
+/// Checks a plot's entry record: a misclosure between 0 and the coordinate limit, and the
+/// DXF unit and rotation only on a DXF entry, the rotation finite and at most 1000 radians.
+fn entry_ok(e: &PlotEntry) -> Result<(), ModelError> {
+    finite(e.misclosure, "misclosure", 0.0, COORDINATE_LIMIT)?;
+    if e.method != EntryMethod::Dxf && (e.source_units.is_some() || e.rotation.is_some()) {
+        return Err(invalid(
+            "source_units and rotation belong to a plot entered from a DXF only",
+        ));
+    }
+    if let Some(r) = e.rotation {
+        finite(r, "rotation", -1e3, 1e3)?;
+    }
+    Ok(())
+}
+
 fn edges_ok(edges: &[EdgeData]) -> Result<(), ModelError> {
     for e in edges {
         if let Some(w) = e.road_width {
@@ -763,10 +782,14 @@ impl Command {
                     )));
                 }
                 edges_ok(&a.edges)?;
+                if let Some(e) = &a.entry {
+                    entry_ok(e)?;
+                }
                 let mut after = m.site.clone();
                 after.plot = Some(Plot {
                     outline: a.outline.clone(),
                     edges: a.edges.clone(),
+                    entry: a.entry,
                 });
                 Ok(Change::site(m.site.clone(), after))
             }

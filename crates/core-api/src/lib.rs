@@ -6,9 +6,14 @@
 //! Nothing here reads a clock, a file or the network: callers supply the time and the
 //! saved state, and store what is returned.
 
+pub mod plot;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod shapes;
+
+pub use plot::{
+    close_traverse, read_dxf, to_geo, to_local, traverse_bearings, traverse_sides_angles,
+};
 
 use model::{ErrorCode, ModelError, OptionRecord, SavedState, Session};
 use serde::Serialize;
@@ -20,6 +25,23 @@ use crate::shapes::{
     ObjectAnswer, OpenAnswer, OpenRequest, OptionsAnswer, QueryRequest, Recomputed, ScriptAnswer,
     ScriptRequest, ScriptStep, StepRequest,
 };
+
+/// The names of the questions [`Project::query`] answers (B0.5: listed in the schema, so
+/// the screen's bindings can be checked against them).
+pub const QUERIES: &[&str] = &["object", "children", "site_totals", "history", "options"];
+
+/// The display data of a project (B0.5): flat arrays for the graphics card and their index.
+#[derive(Debug, Clone, Default)]
+pub struct DisplayData {
+    /// x, y, z of every vertex, metres.
+    pub positions: Vec<f32>,
+    /// Three vertex indices per triangle.
+    pub indices: Vec<u32>,
+    /// x0, y0, z0, x1, y1, z1 of every line segment, metres.
+    pub lines: Vec<f32>,
+    /// `{"ok": DisplayIndex}` or the error JSON text.
+    pub index: String,
+}
 
 /// The most history entries one `history` query returns.
 pub const HISTORY_LIMIT: u64 = 1000;
@@ -225,13 +247,47 @@ impl Project {
                 })),
                 other => Err(ModelError::new(
                     ErrorCode::InvalidArgument,
-                    format!(
-                        "no question named {other:?}; ask object, children, site_totals, history or options"
-                    ),
+                    format!("no question named {other:?}; ask {}", QUERIES.join(", ")),
                 )),
             }
         };
         respond(answer())
+    }
+
+    /// The display data of the present model, for the plan and 3D windows
+    /// ([`DisplayData`], index [`shapes::DisplayIndex`]).
+    #[must_use]
+    pub fn display(&self) -> DisplayData {
+        match tessellate::display(self.session.model()) {
+            Ok(d) => {
+                let index = shapes::DisplayIndex {
+                    objects: d
+                        .objects
+                        .iter()
+                        .map(|o| shapes::DisplayObjectAnswer {
+                            id: o.id.clone(),
+                            kind: o.kind.to_string(),
+                            vertices: [o.vertices.start, o.vertices.count],
+                            triangles: [o.triangles.start, o.triangles.count],
+                            segments: [o.segments.start, o.segments.count],
+                            base: o.base,
+                            height: o.height,
+                            floors: o.floors,
+                        })
+                        .collect(),
+                };
+                DisplayData {
+                    positions: d.positions,
+                    indices: d.indices,
+                    lines: d.lines,
+                    index: ok_json(&index),
+                }
+            }
+            Err(e) => DisplayData {
+                index: error_json(&e),
+                ..DisplayData::default()
+            },
+        }
     }
 
     /// SHA-256 of the canonical form of the model, as 64 hex digits.

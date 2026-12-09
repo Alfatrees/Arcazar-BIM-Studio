@@ -106,6 +106,100 @@ pub struct Plot {
     pub outline: Vec<VertexArr>,
     /// One entry per edge.
     pub edges: Vec<EdgeData>,
+    /// How the plot was entered (B0.5). Absent for plots set before B0.5, and then not
+    /// written at all, so their state hash is unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry: Option<PlotEntry>,
+}
+
+/// The way a plot was entered (B0.5 specification section 5, "Plot entry").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum EntryMethod {
+    /// Traced by clicks on the map.
+    Trace,
+    /// A start point and direction, then each side's length and interior angle.
+    SidesAngles,
+    /// A start point, then a bearing and a distance for each side.
+    Bearings,
+    /// An outline picked from a DXF drawing.
+    Dxf,
+}
+
+/// How a traverse that did not return to its start was closed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum PlotClosing {
+    /// Not corrected: the last side taken to end at the start point.
+    None,
+    /// A straight edge added from the last point back to the first.
+    StraightEdge,
+    /// The error spread over the sides in proportion to their lengths (compass rule).
+    Compass,
+}
+
+/// A drawing's unit of length, by its short name: `mm`, `cm`, `dm`, `m`, `km`, `in`, `ft`,
+/// `us_ft` or `yd` (`geom2d::LengthUnit`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SourceUnits(pub geom2d::LengthUnit);
+
+impl Serialize for SourceUnits {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.0.name())
+    }
+}
+
+impl<'de> Deserialize<'de> for SourceUnits {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(d)?;
+        geom2d::LengthUnit::from_name(&s).map(Self).ok_or_else(|| {
+            let names: Vec<&str> = geom2d::LengthUnit::ALL.iter().map(|u| u.name()).collect();
+            D::Error::custom(format!(
+                "unknown unit {s:?}; use one of {}",
+                names.join(", ")
+            ))
+        })
+    }
+}
+
+#[cfg(feature = "schema")]
+impl schemars::JsonSchema for SourceUnits {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "SourceUnits".into()
+    }
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        let names: Vec<serde_json::Value> = geom2d::LengthUnit::ALL
+            .iter()
+            .map(|u| serde_json::json!({"const": u.name(), "type": "string"}))
+            .collect();
+        schemars::json_schema!({
+            "description": "A drawing's unit of length, by its short name.",
+            "oneOf": names
+        })
+    }
+}
+
+/// How the plot was entered: recorded with `site.set_plot` (B0.5), so the misclosure and
+/// the choice made about it stay with the plot.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct PlotEntry {
+    /// The way it was entered.
+    pub method: EntryMethod,
+    /// Distance from the start point to where the last side ended, metres; 0 when the
+    /// outline closed by itself.
+    pub misclosure: f64,
+    /// How it was closed.
+    pub closing: PlotClosing,
+    /// For a DXF: the drawing's unit as confirmed by the person.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_units: Option<SourceUnits>,
+    /// For a DXF: the turn applied when placing it, radians, counter-clockwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rotation: Option<f64>,
 }
 
 /// The site's location.

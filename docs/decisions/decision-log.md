@@ -928,3 +928,25 @@ What the earlier project showed:
 3. The production server is not changed. The harness is never deployed.
 4. PostgreSQL's programs are installed on the development computer in user space, outside the repository, for the harness and for the database tests that could not run locally before.
 5. The specification's `paths` also gain the root `package.json` and `pnpm-lock.yaml`, and `tools/`, as asked in question 1.
+
+## D-049: B0.5 reads DXF with a narrow reader of our own, not the `dxf` crate
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Supersedes the "DXF reading" row of D-044. |
+| Raised in | B0.5, task T3 |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 to decide with the recommended approach and report. To be confirmed by the owner. |
+
+**Context.**
+- D-044 chose the `dxf` crate (MIT) for reading DXF, behind our interface in `crates/interop/`.
+- Built in, it pulls `chrono`, `uuid` and `getrandom` into the core. On every load it reads the clock and draws random identifiers for the drawing's header.
+- The core may not read a clock or draw a random number (engineering rule 2.4). The B0.3 check V13 test (`crates/model/tests/no_screen.rs`) failed as soon as `core-api` depended on it. That test may not be weakened.
+
+**Decision.**
+1. B0.5 reads DXF with a narrow reader of our own in `crates/interop/src/dxf_text.rs`: the header's unit and every LWPOLYLINE and POLYLINE, nothing else. Text is never read into anything.
+2. Only ASCII DXF is read. A binary DXF is refused with a message saying how to save it as text.
+3. The reader sits behind the same interface (`interop::read_dxf_outlines`), so a library can replace it in one place.
+4. The `dxf` crate is "watched" in `docs/libraries.md`, to be reviewed for B2 export.
+
+**Reason.** The planned route out for the `dxf` crate was already "a narrow reader of our own". The reader is about 300 lines, needs no library, keeps the core free of clocks and randomness, and keeps the browser build about 400 KB smaller. All B0.5 DXF checks pass with it, and a seeded test feeds it 3,000 damaged files without a panic.

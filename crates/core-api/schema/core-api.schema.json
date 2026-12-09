@@ -84,6 +84,44 @@
       ],
       "type": "object"
     },
+    "BearingsRequest": {
+      "additionalProperties": false,
+      "description": "`traverse_bearings`: a plot typed as bearings and distances.",
+      "properties": {
+        "bearings_deg": {
+          "description": "Bearing of each side, degrees clockwise from north.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "distances": {
+          "description": "Length of each side, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "start": {
+          "description": "Start point `[x, y]`, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "bearings_deg",
+        "distances"
+      ],
+      "type": "object"
+    },
     "BlockAdd": {
       "additionalProperties": false,
       "description": "`block.add`.",
@@ -257,6 +295,73 @@
       ],
       "type": "object"
     },
+    "CloseAnswer": {
+      "description": "The answer to `close_traverse`.",
+      "properties": {
+        "area": {
+          "description": "Its area, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "misclosure": {
+          "$ref": "#/$defs/MisclosureAnswer",
+          "description": "The traverse's misclosure, for the plot's `entry`."
+        },
+        "outline": {
+          "description": "The outline, `[x, y, bulge]`, ready for `site.set_plot`.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "perimeter": {
+          "description": "Its perimeter, metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "outline",
+        "area",
+        "perimeter",
+        "misclosure"
+      ],
+      "type": "object"
+    },
+    "CloseRequest": {
+      "additionalProperties": false,
+      "description": "`close_traverse`: a traverse made into an outline as the person chose.",
+      "properties": {
+        "closing": {
+          "$ref": "#/$defs/PlotClosing",
+          "description": "How to close it."
+        },
+        "points": {
+          "description": "The traverse's points, as `traverse_*` answered them.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "points",
+        "closing"
+      ],
+      "type": "object"
+    },
     "Delete": {
       "additionalProperties": false,
       "description": "`object.delete`.",
@@ -268,6 +373,236 @@
       },
       "required": [
         "id"
+      ],
+      "type": "object"
+    },
+    "DisplayIndex": {
+      "description": "The index of `display`: which objects the flat arrays hold, and where.",
+      "properties": {
+        "objects": {
+          "description": "The objects, the plot first, then in identity order.",
+          "items": {
+            "$ref": "#/$defs/DisplayObjectAnswer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "objects"
+      ],
+      "type": "object"
+    },
+    "DisplayObjectAnswer": {
+      "description": "Where one object's display data lies: first element and count.",
+      "properties": {
+        "base": {
+          "description": "Height of its underside, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "floors": {
+          "description": "Floors; 0 when flat.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "height": {
+          "description": "Height from underside to top, metres; 0 when flat.",
+          "format": "double",
+          "type": "number"
+        },
+        "id": {
+          "description": "Identity, or `site` for the plot.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "`plot`, `box`, `bubble`, `free` or `block`.",
+          "type": "string"
+        },
+        "segments": {
+          "description": "`[first, count]` in line segments (six floats each).",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "triangles": {
+          "description": "`[first, count]` in indices (three per triangle).",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "vertices": {
+          "description": "`[first, count]` in vertices (three floats each) of the positions.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "vertices",
+        "triangles",
+        "segments",
+        "base",
+        "height",
+        "floors"
+      ],
+      "type": "object"
+    },
+    "DxfAnswer": {
+      "description": "The answer to `read_dxf`.",
+      "properties": {
+        "file_units": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceUnits"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The unit the file's header states, if any."
+        },
+        "outlines": {
+          "description": "The closed outlines, in the file's order.",
+          "items": {
+            "$ref": "#/$defs/DxfOutlineAnswer"
+          },
+          "type": "array"
+        },
+        "skipped": {
+          "description": "Closed polylines left out, with the reason.",
+          "items": {
+            "$ref": "#/$defs/DxfSkippedAnswer"
+          },
+          "type": "array"
+        },
+        "units": {
+          "$ref": "#/$defs/SourceUnits",
+          "description": "The unit used."
+        }
+      },
+      "required": [
+        "units",
+        "outlines",
+        "skipped"
+      ],
+      "type": "object"
+    },
+    "DxfOutlineAnswer": {
+      "description": "One closed outline of a DXF drawing.",
+      "properties": {
+        "area": {
+          "description": "Area, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "centre": {
+          "description": "Where the pin lies in the drawing's own coordinates, `[x, y]` metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "has_arcs": {
+          "description": "True when an edge is an arc.",
+          "type": "boolean"
+        },
+        "layer": {
+          "description": "Its layer.",
+          "type": "string"
+        },
+        "outline": {
+          "description": "The outline placed at the site pin: its bounding-box centre at the origin, turned by\nthe rotation. `[x, y, bulge]`, metres, ready for `site.set_plot`.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "perimeter": {
+          "description": "Perimeter, metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "layer",
+        "outline",
+        "centre",
+        "area",
+        "perimeter",
+        "has_arcs"
+      ],
+      "type": "object"
+    },
+    "DxfRequest": {
+      "additionalProperties": false,
+      "description": "`read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it.",
+      "properties": {
+        "rotation": {
+          "default": null,
+          "description": "Turn applied to every outline about its centre, radians counter-clockwise; default 0.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "units": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceUnits"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The drawing's unit, when the person sets it; else the file's header is used."
+        }
+      },
+      "type": "object"
+    },
+    "DxfSkippedAnswer": {
+      "description": "A closed polyline that is not a valid outline.",
+      "properties": {
+        "layer": {
+          "description": "Its layer.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why it was left out.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "layer",
+        "reason"
       ],
       "type": "object"
     },
@@ -381,6 +716,31 @@
         }
       ]
     },
+    "EntryMethod": {
+      "description": "The way a plot was entered (B0.5 specification section 5, \"Plot entry\").",
+      "oneOf": [
+        {
+          "const": "trace",
+          "description": "Traced by clicks on the map.",
+          "type": "string"
+        },
+        {
+          "const": "sides_angles",
+          "description": "A start point and direction, then each side's length and interior angle.",
+          "type": "string"
+        },
+        {
+          "const": "bearings",
+          "description": "A start point, then a bearing and a distance for each side.",
+          "type": "string"
+        },
+        {
+          "const": "dxf",
+          "description": "An outline picked from a DXF drawing.",
+          "type": "string"
+        }
+      ]
+    },
     "ErrorCode": {
       "description": "The error codes of the entry point (specification section 5).",
       "oneOf": [
@@ -427,6 +787,16 @@
         {
           "const": "UnsupportedFormatVersion",
           "description": "The format version of the command is not known.",
+          "type": "string"
+        },
+        {
+          "const": "UnitsNeeded",
+          "description": "A drawing does not say its unit of length, and none was given (B0.5). Ask the person.",
+          "type": "string"
+        },
+        {
+          "const": "UnreadableFile",
+          "description": "The bytes given are not a drawing the reader understands (B0.5).",
           "type": "string"
         }
       ]
@@ -573,6 +943,32 @@
         "parent",
         "name",
         "elevation"
+      ],
+      "type": "object"
+    },
+    "MisclosureAnswer": {
+      "description": "How far a traverse ends from its start.",
+      "properties": {
+        "dx": {
+          "description": "East component, metres: from the start point to where the last side ends.",
+          "format": "double",
+          "type": "number"
+        },
+        "dy": {
+          "description": "North component, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "length": {
+          "description": "Length, metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dx",
+        "dy",
+        "length"
       ],
       "type": "object"
     },
@@ -754,6 +1150,91 @@
       "description": "`site`, or the identity of the parent object.",
       "pattern": "^(site|[0-9a-f]{32})$",
       "type": "string"
+    },
+    "Place": {
+      "additionalProperties": false,
+      "description": "A place on the WGS84 ellipsoid, in degrees (B0.5).",
+      "properties": {
+        "latitude": {
+          "description": "Degrees north, −90 to 90.",
+          "format": "double",
+          "type": "number"
+        },
+        "longitude": {
+          "description": "Degrees east, −180 to 180.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "type": "object"
+    },
+    "PlotClosing": {
+      "description": "How a traverse that did not return to its start was closed.",
+      "oneOf": [
+        {
+          "const": "none",
+          "description": "Not corrected: the last side taken to end at the start point.",
+          "type": "string"
+        },
+        {
+          "const": "straight_edge",
+          "description": "A straight edge added from the last point back to the first.",
+          "type": "string"
+        },
+        {
+          "const": "compass",
+          "description": "The error spread over the sides in proportion to their lengths (compass rule).",
+          "type": "string"
+        }
+      ]
+    },
+    "PlotEntry": {
+      "additionalProperties": false,
+      "description": "How the plot was entered: recorded with `site.set_plot` (B0.5), so the misclosure and\nthe choice made about it stay with the plot.",
+      "properties": {
+        "closing": {
+          "$ref": "#/$defs/PlotClosing",
+          "description": "How it was closed."
+        },
+        "method": {
+          "$ref": "#/$defs/EntryMethod",
+          "description": "The way it was entered."
+        },
+        "misclosure": {
+          "description": "Distance from the start point to where the last side ended, metres; 0 when the\noutline closed by itself.",
+          "format": "double",
+          "type": "number"
+        },
+        "rotation": {
+          "description": "For a DXF: the turn applied when placing it, radians, counter-clockwise.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "source_units": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceUnits"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a DXF: the drawing's unit as confirmed by the person."
+        }
+      },
+      "required": [
+        "method",
+        "misclosure",
+        "closing"
+      ],
+      "type": "object"
     },
     "Promote": {
       "additionalProperties": false,
@@ -1118,6 +1599,17 @@
           },
           "type": "array"
         },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlotEntry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the plot was entered (B0.5). Optional: commands written before B0.5 have none\nand read exactly as before, so `site.set_plot` stays at format version 1."
+        },
         "outline": {
           "description": "The plot outline.",
           "items": {
@@ -1135,6 +1627,50 @@
       "required": [
         "outline",
         "edges"
+      ],
+      "type": "object"
+    },
+    "SidesAnglesRequest": {
+      "additionalProperties": false,
+      "description": "`traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise.",
+      "properties": {
+        "first_bearing_deg": {
+          "description": "Direction of the first side, degrees clockwise from north.",
+          "format": "double",
+          "type": "number"
+        },
+        "interior_angles_deg": {
+          "description": "Interior angle at the end of each side, degrees. The last lies at the start point.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "sides": {
+          "description": "Length of each side, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "start": {
+          "description": "Start point `[x, y]`, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "first_bearing_deg",
+        "sides",
+        "interior_angles_deg"
       ],
       "type": "object"
     },
@@ -1335,6 +1871,47 @@
         }
       ]
     },
+    "SourceUnits": {
+      "description": "A drawing's unit of length, by its short name.",
+      "oneOf": [
+        {
+          "const": "mm",
+          "type": "string"
+        },
+        {
+          "const": "cm",
+          "type": "string"
+        },
+        {
+          "const": "dm",
+          "type": "string"
+        },
+        {
+          "const": "m",
+          "type": "string"
+        },
+        {
+          "const": "km",
+          "type": "string"
+        },
+        {
+          "const": "in",
+          "type": "string"
+        },
+        {
+          "const": "ft",
+          "type": "string"
+        },
+        {
+          "const": "us_ft",
+          "type": "string"
+        },
+        {
+          "const": "yd",
+          "type": "string"
+        }
+      ]
+    },
     "SpaceAdd": {
       "additionalProperties": false,
       "description": "`space.add`.",
@@ -1387,6 +1964,94 @@
       ],
       "type": "object"
     },
+    "ToGeoAnswer": {
+      "description": "The answer to `to_geo`.",
+      "properties": {
+        "places": {
+          "description": "The place of each point, in order.",
+          "items": {
+            "$ref": "#/$defs/Place"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "places"
+      ],
+      "type": "object"
+    },
+    "ToGeoRequest": {
+      "additionalProperties": false,
+      "description": "`to_geo`: local grid points back to places.",
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Place",
+          "description": "The site pin: the grid's origin."
+        },
+        "points": {
+          "description": "`[x, y]` points, metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "pin",
+        "points"
+      ],
+      "type": "object"
+    },
+    "ToLocalAnswer": {
+      "description": "The answer to `to_local`.",
+      "properties": {
+        "points": {
+          "description": "`[x, y]` of each place, metres, in order.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "points"
+      ],
+      "type": "object"
+    },
+    "ToLocalRequest": {
+      "additionalProperties": false,
+      "description": "`to_local`: places to the site's local grid, x east and y north in metres from the pin.",
+      "properties": {
+        "pin": {
+          "$ref": "#/$defs/Place",
+          "description": "The site pin: the grid's origin."
+        },
+        "places": {
+          "description": "The places to convert.",
+          "items": {
+            "$ref": "#/$defs/Place"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "pin",
+        "places"
+      ],
+      "type": "object"
+    },
     "Transform": {
       "additionalProperties": false,
       "description": "`object.transform`: any of move, rotate and new size, applied in that order.",
@@ -1430,6 +2095,41 @@
       },
       "required": [
         "id"
+      ],
+      "type": "object"
+    },
+    "TraverseAnswer": {
+      "description": "The answer to `traverse_sides_angles` and `traverse_bearings`.",
+      "properties": {
+        "angular_misclosure_deg": {
+          "description": "Sides and angles only: the angles' sum less (n − 2) × 180, degrees.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "misclosure": {
+          "$ref": "#/$defs/MisclosureAnswer",
+          "description": "The misclosure. Always shown; never corrected silently."
+        },
+        "points": {
+          "description": "The start point, then the end of each side, `[x, y]` metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "points",
+        "misclosure"
       ],
       "type": "object"
     },
@@ -1548,12 +2248,22 @@
     ],
     "type": "object"
   },
+  "queries": [
+    "object",
+    "children",
+    "site_totals",
+    "history",
+    "options"
+  ],
   "shapes": {
     "ApplyAnswer": {
       "$ref": "#/$defs/ApplyAnswer"
     },
     "ApplyRequest": {
       "$ref": "#/$defs/ApplyRequest"
+    },
+    "BearingsRequest": {
+      "$ref": "#/$defs/BearingsRequest"
     },
     "BranchAnswer": {
       "$ref": "#/$defs/BranchAnswer"
@@ -1563,6 +2273,21 @@
     },
     "ChildInfo": {
       "$ref": "#/$defs/ChildInfo"
+    },
+    "CloseAnswer": {
+      "$ref": "#/$defs/CloseAnswer"
+    },
+    "CloseRequest": {
+      "$ref": "#/$defs/CloseRequest"
+    },
+    "DisplayIndex": {
+      "$ref": "#/$defs/DisplayIndex"
+    },
+    "DxfAnswer": {
+      "$ref": "#/$defs/DxfAnswer"
+    },
+    "DxfRequest": {
+      "$ref": "#/$defs/DxfRequest"
     },
     "ErrorCode": {
       "$ref": "#/$defs/ErrorCode"
@@ -1594,8 +2319,26 @@
     "ScriptRequest": {
       "$ref": "#/$defs/ScriptRequest"
     },
+    "SidesAnglesRequest": {
+      "$ref": "#/$defs/SidesAnglesRequest"
+    },
     "StepRequest": {
       "$ref": "#/$defs/StepRequest"
+    },
+    "ToGeoAnswer": {
+      "$ref": "#/$defs/ToGeoAnswer"
+    },
+    "ToGeoRequest": {
+      "$ref": "#/$defs/ToGeoRequest"
+    },
+    "ToLocalAnswer": {
+      "$ref": "#/$defs/ToLocalAnswer"
+    },
+    "ToLocalRequest": {
+      "$ref": "#/$defs/ToLocalRequest"
+    },
+    "TraverseAnswer": {
+      "$ref": "#/$defs/TraverseAnswer"
     }
   },
   "title": "core-api"
