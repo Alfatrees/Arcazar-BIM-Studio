@@ -145,7 +145,9 @@ def test_jobs_a_worker_that_lost_its_job_does_not_overwrite_the_new_owner(person
     settings = server_env.worker_settings()
 
     async def lost(ctx):
-        server_env.admin(
+        # In a thread: the test kit runs its own event loop for each statement.
+        await asyncio.to_thread(
+            server_env.admin,
             "UPDATE app.jobs SET attempts = attempts + 1,"
             " lease_until = clock_timestamp() + interval '1 hour' WHERE job_id = $1::uuid",
             job,
