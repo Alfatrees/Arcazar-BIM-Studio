@@ -520,3 +520,27 @@ New decisions are added below this line.
 **Alternatives considered.** Staying on AWS (D-033, D-035): about $22 a month and a planned move in B1. Azure: a free database for 12 months, but its storage interface needs a new module and more administration. Supabase: no place for the Python server, and no backups on the free plan. A self-run server: cheapest, but we would carry backups, patches and failures ourselves.
 
 **Consequences.** The test deployment costs about $12–15 a month before GST (estimate, to be confirmed in Google's price calculator when billing is on). Deploying waits for the owner to link billing to `arcazar-test`; until then the paid services cannot be switched on. V13 now runs on Google Cloud. B0.5's sign-in screen uses Identity Platform.
+
+## D-038: The test deployment waits until there is a screen to use; B0.5 starts with B0.4 in review
+
+| | |
+| --- | --- |
+| Date | 2026-12-09 |
+| Status | accepted. Adds to D-037; changes the start rule for B0.5 only. |
+| Raised in | B0.4, after the D-037 merge, before V13 |
+| Approved by | Prakash, 2026-12-09, in the session: "hold off on this deployment and turning on the billing section until we have a front end and the user interface … continue with the rest of the development while keeping note of the pending and remaining items … so that we reassess appropriate time for deployment rather than rushing into it". |
+
+**Context.** B0.4 is merged and every check passed except V13, the owner's sign-in on the test deployment. Deploying needs billing on `arcazar-test` (D-037). With no screens yet, a deployed server could only be tried through a temporary check page (backlog 18), and would cost about ₹1,250–1,600 a month while unused. The plan already needs a running copy at the end of B0.5: its R19 and V17 (a preview copy for each pull request) and its owner acceptance (section 8.5, "Open the preview link. Sign in. Create a project."). The phase exit test also runs on the deployed copy.
+
+**Decision.**
+
+1. Billing, Identity Platform and the deployment are not switched on now. Nothing in `arcazar-test` costs money until the owner says so.
+2. B0.4 stays `in-review`. V13 is not changed, skipped or weakened; it is run later, on the same deployment as B0.5's preview copy, and B0.4 becomes `done` only when it passes.
+3. B0.5 may start while B0.4 is `in-review`. This is an exception to the rule "a package starts only when every package it depends on is `done`", for B0.4 only, because its one open item, V13, is a deployment check and nothing B0.5 builds depends on it. B0.6 to B0.9 still need B0.4 `done`. `tools/next-package` is not changed; B0.5's start cites this decision.
+4. Until the deployment, B0.5 works against the server run locally (`just server`). Its sign-in screen is built for Identity Platform (D-037) and tested with the local token issuer already in the tests.
+5. Reassessment point: when B0.5 reaches its step 16 (preview deployments), Claude stops and asks the owner whether to switch billing on. If he says not yet, B0.5 stops there as `blocked`, because V17 and his acceptance need a running copy; the check is not dropped.
+6. Every deployment item waiting on this is listed in one place: `docs/status/B0.md`, "Deployment, deferred (D-038)".
+
+**Alternatives considered.** Deploy now with a temporary check page (backlog 18): it proves V13 sooner, but costs money for weeks with nothing to try, and builds a page that B0.5 replaces. Keep the strict start rule and wait: it stops all development on a billing step the owner has chosen to delay.
+
+**Consequences.** Problems that only show up on Google Cloud (start-up delay, sign-in setup, file storage permissions) are found later, at B0.5 step 16, rather than now. The Google pieces already have tests with stand-ins, which lowers that risk but does not remove it. Backlog 18 is no longer needed if V13 runs through B0.5's screens.
