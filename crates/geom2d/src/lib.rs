@@ -19,15 +19,18 @@ mod intersect;
 mod lib_cavalier;
 mod lib_earcut;
 mod lib_overlay;
+pub mod local;
 pub mod math;
 mod measure;
 mod normalise;
 mod offset;
 mod offset_per_edge;
 mod polyline;
+pub mod survey;
 pub mod tolerance;
 mod triangulate;
 mod types;
+mod units;
 mod validate;
 
 #[cfg(feature = "testkit")]
@@ -47,4 +50,5 @@ pub use offset_per_edge::{MAX_PIECES, offset_per_edge};
 pub use polyline::{MAX_ARCS, Polyline, offset_polyline};
 pub use triangulate::triangulate;
 pub use types::{Bounds, Containment, Join, Mesh2, Outline, Point2, Region, Shape, Vertex};
+pub use units::LengthUnit;
 pub use validate::validate;
