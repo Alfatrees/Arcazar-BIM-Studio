@@ -18,7 +18,13 @@ import { Field } from "../design/controls.js";
 import { formatArea, formatLength } from "../format.js";
 import { usePin, useSite } from "../plot-entry/site.js";
 import { SiteMap } from "../plot-entry/SiteMap.js";
-import type { MeasureAnswer, Place, RawCommand } from "../state/generated/core-api.js";
+import type {
+  MeasureAnswer,
+  Place,
+  QuantityAnswer,
+  QuantityKind,
+  RawCommand,
+} from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import type { DrawnObject } from "../state/modelView.js";
 import { CoreRefusal } from "../state/worker/client.js";
@@ -162,6 +168,25 @@ export function PlanView() {
   const [hover, setHover] = useState<Point | null>(null);
   const [measure, setMeasure] = useState<{ points: Point[]; total?: number }>({ points: [] });
   const [options, setOptions] = useState({ width: 10, depth: 10, floorHeight: 3, area: 50 });
+  /** A typed tool option, read by the core as the field shows it (B0.5 review); a value that
+   * is not more than nought is refused in words. */
+  const readOption = (
+    text: string,
+    kind: QuantityKind,
+    name: string,
+    next: (value: number) => typeof options,
+  ) => {
+    if (tools === null) return;
+    tools
+      .call<QuantityAnswer>("readQuantity", { text, kind, display_units: "m" })
+      .then((r) => {
+        if (r.value > 0) setOptions(next(r.value));
+        else shellStore.getState().setStatus(`${name}: type a value more than nought.`);
+      })
+      .catch((e: unknown) => {
+        shellStore.getState().setStatus(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+      });
+  };
   const east = useRef<{ origin: Place; east: Place } | null>(null);
   const [follow, setFollow] = useState(false);
   const fitted = useRef(false);
@@ -850,36 +875,32 @@ export function PlanView() {
             <>
               <Field
                 label="Width"
-                value={String(options.width)}
+                value={formatLength(options.width, "m")}
                 onCommit={(t) => {
-                  const v = Number(t);
-                  if (v > 0) setOptions({ ...options, width: v });
+                  readOption(t, "length", "Width", (v) => ({ ...options, width: v }));
                 }}
               />
               <Field
                 label="Depth"
-                value={String(options.depth)}
+                value={formatLength(options.depth, "m")}
                 onCommit={(t) => {
-                  const v = Number(t);
-                  if (v > 0) setOptions({ ...options, depth: v });
+                  readOption(t, "length", "Depth", (v) => ({ ...options, depth: v }));
                 }}
               />
               <Field
                 label="Floor height"
-                value={String(options.floorHeight)}
+                value={formatLength(options.floorHeight, "m")}
                 onCommit={(t) => {
-                  const v = Number(t);
-                  if (v > 0) setOptions({ ...options, floorHeight: v });
+                  readOption(t, "length", "Floor height", (v) => ({ ...options, floorHeight: v }));
                 }}
               />
             </>
           ) : (
             <Field
               label="Area"
-              value={String(options.area)}
+              value={formatArea(options.area)}
               onCommit={(t) => {
-                const v = Number(t);
-                if (v > 0) setOptions({ ...options, area: v });
+                readOption(t, "area", "Area", (v) => ({ ...options, area: v }));
               }}
             />
           )}

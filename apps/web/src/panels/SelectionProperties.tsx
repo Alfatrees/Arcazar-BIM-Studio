@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { propertyCommand } from "../concept-canvas/properties.js";
 import { shapeOf } from "../concept-canvas/gestures.js";
 import { formatAngle, formatArea, formatLength, formatNumber } from "../format.js";
-import type { AngleAnswer } from "../state/generated/core-api.js";
+import type { AngleAnswer, QuantityAnswer, QuantityKind } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { Properties, type PropertyValue } from "./Properties.js";
@@ -26,6 +26,14 @@ const NAMES: Record<string, string> = {
   Rotation: "rotation",
   Floors: "floors",
   "Floor height": "floor_height",
+  Area: "area",
+};
+
+/** The labels whose typed text is a length or an area, read by the core (B0.5 review). */
+const QUANTITIES: Record<string, QuantityKind> = {
+  Width: "length",
+  Depth: "length",
+  "Floor height": "length",
   Area: "area",
 };
 
@@ -101,15 +109,10 @@ export function SelectionProperties() {
 
   const commit = (label: string, text: string) => {
     const name = NAMES[label];
-    const value = Number.parseFloat(text);
     const say = (m: string) => {
       shellStore.getState().setStatus(m);
     };
     if (name === undefined || tools === null) return;
-    if (!Number.isFinite(value)) {
-      say(`${label}: type a number.`);
-      return;
-    }
     const send = (v: number) => {
       try {
         tools.apply(propertyCommand(o.id, shape, name, v)).catch((e: unknown) => {
@@ -119,6 +122,24 @@ export function SelectionProperties() {
         say(failure(e));
       }
     };
+    const kind = QUANTITIES[label];
+    if (kind !== undefined) {
+      // A length or an area is read by the core, as the field shows it (units, commas).
+      tools
+        .call<QuantityAnswer>("readQuantity", { text, kind, display_units: "m" })
+        .then((r) => {
+          send(r.value);
+        })
+        .catch((e: unknown) => {
+          say(`${label}: ${failure(e)}`);
+        });
+      return;
+    }
+    const value = Number.parseFloat(text);
+    if (!Number.isFinite(value)) {
+      say(`${label}: type a number.`);
+      return;
+    }
     if (name === "rotation") {
       tools
         .call<AngleAnswer>("angle", { degrees: value })
