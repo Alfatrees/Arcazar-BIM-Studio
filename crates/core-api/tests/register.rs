@@ -256,7 +256,10 @@ fn module_codes_cross_the_boundary() {
 fn the_definitions_question_lists_the_projects_own_properties() {
     // For the register's table of definitions (module C2, D-092 item 1).
     let mut p = project();
-    assert_eq!(ok(&p.query(&json!({"name": "definitions"}).to_string())), json!({}));
+    assert_eq!(
+        ok(&p.query(&json!({"name": "definitions"}).to_string())),
+        json!({})
+    );
     apply(
         &mut p,
         &json!({"name": "property.define", "version": 1, "args": {
