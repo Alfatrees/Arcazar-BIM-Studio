@@ -88,6 +88,11 @@ test-all: test test-db geometry-same same-hash
 browsers: build-wasm
     pnpm --dir apps/web run e2e-browsers
 
+# B0.5 check V19 with the graphics card, headless: judges the frame threshold (D-060). Fails if
+# the browser draws in software. Not in the pipeline, which has no graphics card.
+large-gpu: build-wasm
+    pnpm --dir apps/web run e2e-gpu
+
 # B0.2 check V15 and B0.3 check V12: the speed budgets, measured natively. Fails when one is exceeded.
 bench:
     cargo bench --locked -p geom2d -p spatial -p model

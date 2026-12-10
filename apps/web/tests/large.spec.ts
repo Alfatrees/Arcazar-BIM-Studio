@@ -13,6 +13,15 @@
  * turns: the page's process (the page, the core's worker and its WebAssembly memory) and the
  * graphics process, which holds what the graphics card is given. Their sum is compared with
  * 1.5 GB. The figures are printed for the log.
+ *
+ * Where each threshold is judged (D-060):
+ * - In the "chromium" project (`pnpm run e2e`, the pipeline) the browser draws in software, with
+ *   no graphics card. There the test judges memory and that both views are back at full
+ *   resolution when the turn stops; it prints the frame figures for the log, and makes NO
+ *   assertion on the share of frames, which software drawing cannot meet.
+ * - In the "chromium-gpu" project (`pnpm run e2e-gpu`, `just large-gpu`), headless with the
+ *   graphics card, the frame threshold is judged as well, unchanged: 95% within 33 ms. That run
+ *   first reads the browser's WebGL renderer and fails, never skips, if it is a software one.
  */
 import { expect, test, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
@@ -33,6 +42,19 @@ const PER_LEVEL = 250;
 const STOREY = 3;
 const TURN_MS = 10_000;
 const GB = 1024 ** 3;
+
+/** Renderers that draw in software, with no graphics card. */
+const SOFTWARE = /SwiftShader|llvmpipe|Microsoft Basic Render/i;
+
+/** The browser's WebGL renderer, as the graphics driver names it. */
+async function webglRenderer(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (gl === null) return "no WebGL";
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    return info === null ? "unknown" : String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  });
+}
 
 /** The project's commands: the plot, then 250 boxes on each of the 20 levels. */
 function largeProject(): RawCommand[] {
@@ -142,8 +164,18 @@ async function turnTenSeconds(
 
 test("V19: 5,000 boxes over 20 levels open, and the 3D view turns within the thresholds", async ({
   page,
-}) => {
+}, testInfo) => {
   test.setTimeout(1_800_000);
+  // The frame threshold is judged only with the graphics card (D-060).
+  const framesJudged = testInfo.project.name === "chromium-gpu";
+  const renderer = await webglRenderer(page);
+  console.log(`V19: project ${testInfo.project.name}, WebGL renderer ${renderer}`);
+  if (framesJudged && SOFTWARE.test(renderer)) {
+    throw new Error(
+      `No graphics card is in use: the browser draws in software (${renderer}), so the frame ` +
+        "threshold of V19 cannot be judged in this run.",
+    );
+  }
   const commands = largeProject();
   expect(commands.length).toBe(1 + LEVELS * PER_LEVEL);
   const who = await signIn(page.request);
@@ -183,9 +215,10 @@ test("V19: 5,000 boxes over 20 levels open, and the 3D view turns within the thr
       `drawing data given to the graphics card: 3D ${(footprint.drawing3d / 2 ** 20).toFixed(1)} MB, ` +
       `plan ${(footprint.drawingPlan / 2 ** 20).toFixed(1)} MB`,
   );
+  expect(footprint.total).toBeLessThan(1.5 * GB);
+  if (!framesJudged) return;
   expect(Math.abs(medianInterval(frames) - 1000 / 60)).toBeLessThanOrEqual(0.15);
   // Ten seconds at no less than 30 frames a second gives at least 300 frames.
   expect(frames.intervals.length).toBeGreaterThanOrEqual(300);
   expect(shareWithin(frames, 33)).toBeGreaterThanOrEqual(0.95);
-  expect(footprint.total).toBeLessThan(1.5 * GB);
 });

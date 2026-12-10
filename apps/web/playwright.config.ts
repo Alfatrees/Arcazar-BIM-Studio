@@ -9,7 +9,8 @@ import { defineConfig, devices } from "@playwright/test";
  *
  * Every test runs in Chromium. Firefox and WebKit (Safari's engine) run the smoke test of the
  * main flow only (B0.5 R21, check V20; D-039): `pnpm run e2e` runs Chromium, `pnpm run
- * e2e-browsers` the other two.
+ * e2e-browsers` the other two. `pnpm run e2e-gpu` runs the large-model test headless with the
+ * graphics card, where V19's frame threshold is judged (D-060).
  */
 const port = process.env.ARCAZAR_WEB_PORT ?? "4173";
 
@@ -23,6 +24,15 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] }, testMatch: "smoke.spec.ts" },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: "smoke.spec.ts" },
+    // V19's frame threshold, judged with the graphics card, headless (D-060). Not in the pipeline.
+    {
+      name: "chromium-gpu",
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: { args: ["--enable-gpu", "--ignore-gpu-blocklist"] },
+      },
+      testMatch: "large.spec.ts",
+    },
   ],
   webServer: {
     command: `pnpm run build && uv run --no-sync python ../../tests/web/server/harness.py --port ${port} --web dist`,
