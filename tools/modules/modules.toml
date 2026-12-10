@@ -40,6 +40,12 @@ paths = ["crates/model/src/catalogue.rs", "crates/model/src/catalogue/", "crates
 cargo = ["-p model --lib --test catalogue --test spaces --test layers --test ids"]
 pytest = ["tests/catalogue"]
 
+[modules."core.lod"]
+paths = ["crates/model/src/lod.rs", "crates/model/tests/lod.rs"]
+# Reads the model and the catalogue; a level never refuses a command (B0.11, D-089).
+depends_on = ["core.model", "core.catalogue"]
+cargo = ["-p model --test lod"]
+
 [modules."core.interop"]
 paths = ["crates/interop/"]
 depends_on = ["core.geometry"]

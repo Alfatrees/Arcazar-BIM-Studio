@@ -15,6 +15,7 @@ mod entry;
 mod error;
 mod geom;
 mod id;
+pub mod lod;
 mod object;
 mod property;
 mod registry;
