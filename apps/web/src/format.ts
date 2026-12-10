@@ -3,19 +3,28 @@
  * rounding are applied here, at the edge, and nowhere else. Nothing here calculates a length,
  * an area or a position; the values come from the core.
  */
-import type { Place } from "./state/generated/core-api.js";
+import type { Grouping, Place } from "./state/generated/core-api.js";
 
-const formats = new Map<number, Intl.NumberFormat>();
+const formats = new Map<string, Intl.NumberFormat>();
 
-/** A number with this many decimals, digits grouped in threes. */
+/** The open project's grouping of digits (its number format, from the core). */
+let grouping: Grouping = "international";
+
+/** Sets how digits are grouped from now on: in threes (1,234,567), or Indian (12,34,567). */
+export function setGrouping(next: Grouping): void {
+  grouping = next;
+}
+
+/** A number with this many decimals, digits grouped as the project asks. */
 export function formatNumber(value: number, decimals: number): string {
-  let f = formats.get(decimals);
+  const key = `${grouping}:${String(decimals)}`;
+  let f = formats.get(key);
   if (f === undefined) {
-    f = new Intl.NumberFormat("en-GB", {
+    f = new Intl.NumberFormat(grouping === "indian" ? "en-IN" : "en-GB", {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     });
-    formats.set(decimals, f);
+    formats.set(key, f);
   }
   return f.format(value);
 }
@@ -28,7 +37,9 @@ export function lengthDisplay(metres: number): LengthDisplay {
   return Math.abs(metres) < 0.01 ? "mm" : "m";
 }
 
-/** A length, in the unit given or the one `lengthDisplay` chooses. */
+/** A length, in the unit given or the one `lengthDisplay` chooses. Showing metres as millimetres
+ * moves the decimal point three places: formatting, like rounding. A conversion that is not a
+ * power of ten (feet) is the core's. */
 export function formatLength(metres: number, unit: LengthDisplay = lengthDisplay(metres)): string {
   return unit === "mm" ? `${formatNumber(metres * 1000, 2)} mm` : `${formatNumber(metres, 3)} m`;
 }

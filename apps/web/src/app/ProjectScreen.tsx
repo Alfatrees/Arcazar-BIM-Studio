@@ -16,6 +16,7 @@
  */
 import { useEffect, useState } from "react";
 import type { Session } from "../auth/signIn.js";
+import { setGrouping } from "../format.js";
 import { photonSearch } from "../map/address-search.js";
 import type { ActionLog } from "../panels/CommandLine.js";
 import { linkedPlotCore } from "../plot-entry/linked-core.js";
@@ -218,6 +219,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       s().setProject(null, null);
       s().setProjects([]);
       s().setLink({ connection: "connecting", unsent: 0 });
+      setGrouping("international");
     };
   }, [project, server, session]);
 

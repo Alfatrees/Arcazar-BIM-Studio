@@ -3,7 +3,7 @@
  * the edge only. Nothing here calculates a length or an area.
  */
 import { expect, test } from "vitest";
-import { formatAngle, formatArea, formatLength, formatPlace } from "./format.js";
+import { formatAngle, formatArea, formatLength, formatPlace, setGrouping } from "./format.js";
 
 test("areas in square metres, two decimals, digits grouped", () => {
   expect(formatArea(891.0012)).toBe("891.00 m²");
@@ -25,4 +25,17 @@ test("angles in degrees, four decimals", () => {
 test("a place with its hemispheres", () => {
   expect(formatPlace({ latitude: 26.8467, longitude: 80.9462 })).toBe("26.846700° N, 80.946200° E");
   expect(formatPlace({ latitude: -33.5, longitude: -0.5 })).toBe("33.500000° S, 0.500000° W");
+});
+
+test("the project's Indian grouping groups digits in twos above the thousands (B0.5 review)", () => {
+  try {
+    setGrouping("indian");
+    // 1234567.5 grouped as lakhs: 12,34,567.50.
+    expect(formatArea(1234567.5)).toBe("12,34,567.50 m²");
+    expect(formatLength(1234.5)).toBe("1,234.500 m");
+    setGrouping("international");
+    expect(formatArea(1234567.5)).toBe("1,234,567.50 m²");
+  } finally {
+    setGrouping("international");
+  }
 });

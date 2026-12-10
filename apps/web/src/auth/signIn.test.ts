@@ -1,6 +1,11 @@
 /** B0.5 T9 (D-048): the sign-in interface, its development provider and the named stub. */
-import { describe, expect, test } from "vitest";
-import { developmentSignIn, identityPlatformSignIn, SessionKeeper } from "./signIn.js";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import {
+  chosenSignIn,
+  developmentSignIn,
+  identityPlatformSignIn,
+  SessionKeeper,
+} from "./signIn.js";
 
 /** A stand-in for the browser's session storage. */
 function memoryStorage(): Storage {
@@ -70,5 +75,32 @@ describe("sign-in", () => {
     const storage = memoryStorage();
     storage.setItem("arcazar.session", "{not json");
     expect(new SessionKeeper(storage).current()).toBeNull();
+  });
+});
+
+describe("the provider a build uses (B0.5 review)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  test("a build that names no provider uses the deployment's, and never the development route", async () => {
+    vi.stubEnv("VITE_SIGN_IN", undefined);
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (url: string) => {
+      asked.push(url);
+      return Promise.resolve(new Response(JSON.stringify({ token: "t" })));
+    });
+    const provider = chosenSignIn();
+    expect(provider.name).toBe("identity-platform");
+    await expect(provider.signIn("ada")).rejects.toThrow(/arrives with the deployment/);
+    expect(asked.filter((u) => u.includes("/dev/"))).toEqual([]);
+  });
+
+  test("only a build that names the development provider uses it", () => {
+    vi.stubEnv("VITE_SIGN_IN", "development");
+    expect(chosenSignIn().name).toBe("development");
+    vi.stubEnv("VITE_SIGN_IN", "something else");
+    expect(chosenSignIn().name).toBe("identity-platform");
   });
 });
