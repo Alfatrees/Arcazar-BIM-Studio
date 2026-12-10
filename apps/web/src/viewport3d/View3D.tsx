@@ -37,14 +37,8 @@ import { shellStore, useShell } from "../shell/useShell.js";
 import { useSnapshot } from "../state/modelContext.js";
 import { cameraBus } from "./cameraBus.js";
 import { dolly, eye, frame, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
-import {
-  KIND_TOKEN,
-  objectGeometries,
-  report,
-  tokenColour,
-  tokenNumber,
-  type ObjectGeometry,
-} from "./sceneData.js";
+import { batches, objectAt, objectGeometry, reportOf, type Batch } from "./batches.js";
+import { KIND_TOKEN, tokenColour, tokenNumber } from "./sceneData.js";
 import { ViewCube } from "./ViewCube.js";
 import "./view3d.css";
 
@@ -53,8 +47,9 @@ const TURN_PER_PX = 0.4;
 const KEY_TURN = 15;
 const WHEEL_STEP = 1.0015;
 
+/** Every object of one kind, drawn in one call (V19). */
 interface Drawn {
-  geometry: ObjectGeometry;
+  batch: Batch;
   group: Group;
   mesh: Mesh;
   lines: LineSegments;
@@ -76,7 +71,9 @@ export function View3D() {
     model: Group;
     frame: number;
   } | null>(null);
-  const drawn = useRef(new Map<string, Drawn>());
+  const drawn = useRef<Drawn[]>([]);
+  /** The selected object's lines, drawn over its batch in the selection colour. */
+  const chosen = useRef<LineSegments | null>(null);
   const [orbit, setOrbit] = useState<Orbit>({
     target: [15, 20, 0],
     ...SOUTH_EAST,
@@ -151,16 +148,16 @@ export function View3D() {
   useEffect(() => {
     const t = three.current;
     if (t === null || snapshot === null) return;
-    for (const d of drawn.current.values()) {
-      d.geometry.fill.dispose();
-      d.geometry.lines.dispose();
+    for (const d of drawn.current) {
+      d.batch.fill.dispose();
+      d.batch.lines.dispose();
       (d.mesh.material as Material).dispose();
       (d.lines.material as Material).dispose();
     }
-    drawn.current.clear();
+    drawn.current = [];
     t.model.clear();
     const wire = style === "wireframe";
-    for (const g of objectGeometries(snapshot)) {
+    for (const g of batches(snapshot)) {
       const colour = tokenColour(KIND_TOKEN[g.kind] ?? "--box");
       const flat = g.kind === "plot" || g.kind === "bubble";
       const fill =
@@ -174,13 +171,12 @@ export function View3D() {
             })
           : new MeshLambertMaterial({ color: colour, flatShading: true, side: DoubleSide });
       const mesh = new Mesh(g.fill, fill);
-      mesh.userData.id = g.id;
       const edge = wire ? tokenColour("--edge") : flat ? colour : tokenColour("--floor-line");
       const lines = new LineSegments(g.lines, new LineBasicMaterial({ color: edge }));
       const group = new Group();
       group.add(mesh, lines);
       t.model.add(group);
-      drawn.current.set(g.id, { geometry: g, group, mesh, lines });
+      drawn.current.push({ batch: g, group, mesh, lines });
     }
     if (!framed.current && snapshot.objects.some((o) => o.kind === "plot")) {
       framed.current = true;
@@ -194,18 +190,23 @@ export function View3D() {
 
   // Layers and selection: display only.
   useEffect(() => {
-    for (const [id, d] of drawn.current) {
-      d.group.visible = layerShown(layers, layerOf(d.geometry.kind));
-      const material = d.lines.material as LineBasicMaterial;
-      material.color = tokenColour(
-        id === selection
-          ? "--sel"
-          : style === "wireframe"
-            ? "--edge"
-            : d.geometry.kind === "plot" || d.geometry.kind === "bubble"
-              ? (KIND_TOKEN[d.geometry.kind] ?? "--edge")
-              : "--floor-line",
+    const t = three.current;
+    for (const d of drawn.current) d.group.visible = layerShown(layers, layerOf(d.batch.kind));
+    if (chosen.current !== null) {
+      chosen.current.geometry.dispose();
+      (chosen.current.material as Material).dispose();
+      chosen.current.removeFromParent();
+      chosen.current = null;
+    }
+    const one =
+      snapshot === null || selection === null ? undefined : objectGeometry(snapshot, selection);
+    if (t !== null && one !== undefined && layerShown(layers, layerOf(one.kind))) {
+      one.fill.dispose();
+      chosen.current = new LineSegments(
+        one.lines,
+        new LineBasicMaterial({ color: tokenColour("--sel") }),
       );
+      t.model.add(chosen.current);
     }
     render();
   }, [layers, selection, snapshot, style, theme, render]);
@@ -245,11 +246,9 @@ export function View3D() {
     if (link === undefined) return;
     link.view3d = {
       objects: () =>
-        [...drawn.current.values()].map((d) => ({
-          id: d.geometry.id,
-          kind: d.geometry.kind,
-          ...report(d.geometry),
-        })),
+        drawn.current.flatMap((d) =>
+          d.batch.ids.map((id) => ({ id, kind: d.batch.kind, ...reportOf(d.batch, id) })),
+        ),
       camera: () => ({
         azimuth: orbitRef.current.azimuth,
         elevation: orbitRef.current.elevation,
@@ -273,11 +272,14 @@ export function View3D() {
       ),
       t.camera,
     );
-    const meshes = [...drawn.current.values()]
-      .filter((d) => d.geometry.kind !== "plot" && d.group.visible)
+    const meshes = drawn.current
+      .filter((d) => d.batch.kind !== "plot" && d.group.visible)
       .map((d) => d.mesh);
     const hit = ray.intersectObjects(meshes, false)[0];
-    shellStore.getState().select(hit === undefined ? null : (hit.object.userData.id as string));
+    const batch = drawn.current.find((d) => d.mesh === hit?.object)?.batch;
+    const id =
+      hit === undefined || batch === undefined ? undefined : objectAt(batch, hit.faceIndex ?? -1);
+    shellStore.getState().select(id ?? null);
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
