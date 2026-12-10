@@ -36,7 +36,14 @@ test("V15: after switching project, nothing of the first one remains", async ({
   const withA1 = page.workers();
   const namesA1 = await Promise.all(withA1.map((w) => w.evaluate(() => self.name)));
   expect(namesA1.filter((n) => n === "core")).toHaveLength(1);
-  const stopped = withA1.map((w) => new Promise<void>((done) => w.once("close", () => done())));
+  const stopped = withA1.map(
+    (w) =>
+      new Promise<void>((done) =>
+        w.once("close", () => {
+          done();
+        }),
+      ),
+  );
 
   // From here on every request is recorded.
   const requests: string[] = [];
