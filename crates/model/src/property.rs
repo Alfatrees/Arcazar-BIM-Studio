@@ -656,11 +656,17 @@ fn no_lines() -> ModelError {
     bad("core.model.no_lines", "give at least one line")
 }
 
-/// The change of `object.set_properties`, or the error of its first faulty line.
+/// Given an element, a property and the position the caller read it at, the present value
+/// when that reading is out of date (D-088 item 5). Used at first apply, never on replay.
+pub(crate) type Freshness<'a> = &'a dyn Fn(&str, &str, u64) -> Option<Value>;
+
+/// The change of `object.set_properties`, or the error of its first faulty line. With
+/// `fresh`, a line read before its property last changed is faulty too.
 pub(crate) fn plan_set(
     m: &Model,
     a: &SetProperties,
     author: &Author,
+    fresh: Option<Freshness<'_>>,
 ) -> Result<Change, ModelError> {
     if a.lines.is_empty() {
         return Err(no_lines());
@@ -679,6 +685,9 @@ pub(crate) fn plan_set(
                 ),
             )));
         }
+        if let Some(now) = fresh.and_then(|f| f(r.key(), &l.property, l.seen_at)) {
+            return Err(stale(i + 1, &l.property, &now));
+        }
         let (def, field) = check(m, r.as_ref(), &l.property, &l.value).map_err(&at)?;
         let given = given_by(author, l.by.is_some()).map_err(&at)?;
         if let Some(f) = field {
@@ -696,7 +705,12 @@ pub(crate) fn plan_set(
             props.insert(l.property.clone(), PropRecord { value, given });
         }
         if let Rec::Object(_, o) = r {
-            check_geometry(&o.body).map_err(&at)?;
+            // The core's own limits may be tighter than the catalogue's range (a floor
+            // height of 0 m): the refusal still names its module and line (R20).
+            check_geometry(&o.body).map_err(|e| {
+                let code = e.module_code.unwrap_or("core.model.invalid_geometry");
+                at(e.with_module_code(code))
+            })?;
         }
     }
     Ok(work.into_change(m))
@@ -708,10 +722,10 @@ pub(crate) fn plan_confirm(m: &Model, a: &Confirm, author: &Author) -> Result<Ch
         return Err(no_lines());
     }
     if author.agent_run.is_some() {
-        return Err(on_line(1)(bad(
+        return Err(bad(
             "core.model.confirm_not_allowed",
             "Only a person can confirm a value.",
-        )));
+        ));
     }
     let mut work = Work::default();
     for (i, l) in a.lines.iter().enumerate() {
@@ -750,7 +764,14 @@ pub(crate) fn plan_target(m: &Model, a: &SetTarget, author: &Author) -> Result<C
         seen_at: 0,
         by: None,
     };
-    plan_set(m, &SetProperties { lines: vec![line] }, author)
+    // One line nobody wrote: its refusal does not name a line.
+    plan_set(m, &SetProperties { lines: vec![line] }, author, None).map_err(|e| ModelError {
+        message: e
+            .message
+            .strip_prefix("line 1: ")
+            .map_or_else(|| e.message.clone(), str::to_string),
+        ..e
+    })
 }
 
 const DEFINABLE: &[&str] = &["bool", "int", "number", "text", "choice", "date"];
@@ -775,7 +796,7 @@ pub(crate) fn plan_define(m: &Model, a: &Define) -> Result<Change, ModelError> {
         ));
     }
     let label = a.label.trim();
-    if label.is_empty() || label.len() > 200 {
+    if label.is_empty() || label.chars().count() > 200 {
         return Err(no("give a label of 1 to 200 characters".into()));
     }
     let t = a.data_type.as_str();
