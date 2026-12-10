@@ -1321,3 +1321,22 @@ The process documents still told a session to run `just check` at the start, to 
 - Moving to the cloud becomes a restore, not a rebuild.
 
 As in comparable design tools, the model is kept as a history of commands with snapshots (B0.3), and large files are kept in file storage, not in the database.
+
+## D-068: The local database lives inside the application folder (supersedes part of D-067)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's request of 2026-12-10: the application folder must be a complete package, with the database inside it, not scattered across the computer |
+| Approved by | The owner directed it, 2026-12-10 |
+
+**Decision.** This replaces D-067's point 2, which put the database in the user's data folder outside the repository.
+- The permanent local database, its project files, its backups and PostgreSQL 18's own programs (bin, lib and share, about 140 MB) live in the application folder's `data/` folder.
+- `just run` and the `just db-*` commands need no setting to find them. `ARCAZAR_LOCAL_HOME` and `ARCAZAR_PG_BIN` still override, and the tests and the pipeline use them.
+- Git never takes in `data/` (`.gitignore`). A test proves this for the database, the passwords file, the files, the backups and the programs, because the repository is public.
+
+**What it changes, and the care it needs.**
+- Copying the application folder copies the database. Copy it only while the database is stopped (`just db-stop`), or use `just db-backup`.
+- A command that deletes files git does not track, such as `git clean -x`, would delete the database. No tool of ours runs it, and the session rules forbid it.
+- Production is unchanged: there the database is Cloud SQL and the files are in Cloud Storage (D-037, D-061). `data/` is this computer's copy.

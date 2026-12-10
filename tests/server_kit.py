@@ -33,6 +33,9 @@ def _pg_bin() -> Path:
     named = os.environ.get("ARCAZAR_PG_BIN")
     if named:
         return Path(named)
+    bundled = ROOT / "data" / "postgresql" / "bin"  # D-068
+    if bundled.is_dir():
+        return bundled
     pg_config = shutil.which("pg_config")
     if pg_config:
         out = subprocess.run([pg_config, "--bindir"], capture_output=True, text=True, check=False)

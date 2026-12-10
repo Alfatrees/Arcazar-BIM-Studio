@@ -6,6 +6,7 @@ Every test works in a temporary home (`ARCAZAR_LOCAL_HOME`), never in the owner'
 import importlib.util
 import json
 import os
+import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -191,7 +192,7 @@ def test_v6_the_home_follows_the_setting(monkeypatch: pytest.MonkeyPatch, tmp_pa
     assert localdb.home() == tmp_path
 
 
-def test_the_settings_file_holds_the_passwords_and_is_not_in_the_repository(local: Any) -> None:
+def test_the_settings_file_holds_the_passwords_and_is_never_committed(local: Any) -> None:
     settings = json.loads((local.home / "settings.json").read_text(encoding="utf-8"))
     assert set(settings["passwords"]) == {
         "postgres",
@@ -199,14 +200,45 @@ def test_the_settings_file_holds_the_passwords_and_is_not_in_the_repository(loca
         "arcazar_app",
         "arcazar_worker",
     }
-    assert not str(local.home.resolve()).startswith(str(ROOT.resolve()))
     if os.name == "posix":
         # Only the owner may read the passwords.
         assert local.settings_file.stat().st_mode & 0o077 == 0
         assert local.home.stat().st_mode & 0o077 == 0
     else:
-        # On Windows the default home is in the user's own, private data folder.
-        assert str(localdb.default_home()).startswith(os.environ["LOCALAPPDATA"])
+        # On Windows the project folder is inside the user's own, private profile.
+        assert str(ROOT.resolve()).startswith(str(Path.home().resolve()))
+
+
+# D-068: the application folder is complete in itself. The database, its files, its backups and
+# PostgreSQL's programs live in its `data/` folder, which git never takes in.
+
+
+def test_d068_the_default_home_is_the_projects_data_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ARCAZAR_LOCAL_HOME", raising=False)
+    assert localdb.default_home() == ROOT / "data"
+    assert localdb.home() == ROOT / "data"
+
+
+def test_d068_git_never_takes_in_the_data_folder() -> None:
+    for inside in (
+        "data/settings.json",
+        "data/pgdata/PG_VERSION",
+        "data/files/x",
+        "data/backups/y",
+        "data/postgresql/bin/initdb.exe",
+    ):
+        out = subprocess.run(["git", "check-ignore", "-q", inside], cwd=ROOT, check=False)
+        assert out.returncode == 0, f"{inside} would be committed"
+
+
+def test_d068_postgresql_programs_are_taken_from_the_data_folder_first(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("ARCAZAR_PG_BIN", raising=False)
+    monkeypatch.setattr(localdb, "BUNDLED_PG_BIN", tmp_path)
+    assert localdb._pg_bin() == tmp_path
+    monkeypatch.setenv("ARCAZAR_PG_BIN", "elsewhere")
+    assert localdb._pg_bin() == Path("elsewhere")
 
 
 # V5 (the part a test can run): `just run` opens the permanent database through the harness.

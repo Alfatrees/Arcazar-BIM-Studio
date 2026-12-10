@@ -11,10 +11,11 @@ SQL will be, with data that lasts.
     localdb.py restore D   load the backup in folder D into a fresh database
     localdb.py check       compare it with the cloud settings; names every difference
 
-Its home is `%LOCALAPPDATA%/Arcazar/local` on Windows and `~/.local/share/arcazar/local`
-elsewhere; `ARCAZAR_LOCAL_HOME` moves it. The home holds `pgdata/`, `files/`, `backups/` and
-`settings.json`, which keeps the port and the generated passwords. Passwords are never printed.
-PostgreSQL's programs are found through `ARCAZAR_PG_BIN`, `pg_config` or the PATH.
+Its home is the application folder's own `data/` folder (D-068), which git never takes in;
+`ARCAZAR_LOCAL_HOME` moves it, which the tests use. The home holds `pgdata/`, `files/`,
+`backups/` and `settings.json`, which keeps the port and the generated passwords. Passwords are
+never printed. PostgreSQL's programs are found through `ARCAZAR_PG_BIN`, then `data/postgresql/bin`,
+then `pg_config` or the PATH.
 """
 
 import argparse
@@ -45,12 +46,15 @@ class LocalError(Exception):
     """A request the local database cannot carry out, said in plain words."""
 
 
+REPOSITORY = Path(__file__).resolve().parents[2]
+# PostgreSQL's programs kept with the application (D-068): bin, lib and share of PostgreSQL 18.
+BUNDLED_PG_BIN = REPOSITORY / "data" / "postgresql" / "bin"
+
+
 def default_home() -> Path:
-    """Where the database lives when `ARCAZAR_LOCAL_HOME` is not set."""
-    if sys.platform == "win32":
-        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-        return base / "Arcazar" / "local"
-    return Path.home() / ".local" / "share" / "arcazar" / "local"
+    """Where the database lives when `ARCAZAR_LOCAL_HOME` is not set: the application folder's
+    `data/` folder (D-068)."""
+    return REPOSITORY / "data"
 
 
 def home() -> Path:
@@ -62,6 +66,8 @@ def _pg_bin() -> Path:
     named = os.environ.get("ARCAZAR_PG_BIN")
     if named:
         return Path(named)
+    if BUNDLED_PG_BIN.is_dir():
+        return BUNDLED_PG_BIN
     pg_config = shutil.which("pg_config")
     if pg_config:
         out = subprocess.run([pg_config, "--bindir"], capture_output=True, text=True, check=False)
