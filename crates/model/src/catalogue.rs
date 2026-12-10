@@ -13,6 +13,11 @@ use serde_json::Value;
 
 use crate::error::{ErrorCode, ModelError};
 
+mod ids;
+mod layer;
+
+pub use layer::{CatalogueError, LAYER_VERSION, Resolved, resolve};
+
 /// One property's IFC name: a set and a property. `common` means the kind's own standard
 /// `Pset_…Common`; `attribute`, `quantity` and `type` mean the entity's attribute, its quantity
 /// set, and its type object.
@@ -422,8 +427,10 @@ pub fn catalogue() -> &'static Catalogue {
     C.get_or_init(|| read(SOURCES).expect("the built-in catalogue reads"))
 }
 
-fn invalid(message: String) -> ModelError {
-    ModelError::new(ErrorCode::InvalidArgument, message)
+/// An `InvalidArgument` error carrying the catalogue's own code, such as
+/// `core.catalogue.wrong_type`.
+fn invalid(code: &'static str, message: String) -> ModelError {
+    ModelError::new(ErrorCode::InvalidArgument, message).with_module_code(code)
 }
 
 impl Catalogue {
@@ -492,20 +499,32 @@ impl Catalogue {
     /// # Errors
     /// `invalid_argument`, naming the property and what is wrong.
     pub fn check_value(&self, kind: &str, id: &str, v: &Value) -> Result<(), ModelError> {
-        let def = self
-            .property(id)
-            .ok_or_else(|| invalid(format!("{id} is not a property in the catalogue")))?;
-        let k = self
-            .kind(kind)
-            .ok_or_else(|| invalid(format!("{kind} is not a kind in the catalogue")))?;
+        let def = self.property(id).ok_or_else(|| {
+            invalid(
+                "core.catalogue.unknown_property",
+                format!("{id} is not a property in the catalogue"),
+            )
+        })?;
+        let k = self.kind(kind).ok_or_else(|| {
+            invalid(
+                "core.catalogue.not_applicable",
+                format!("{kind} is not a kind in the catalogue"),
+            )
+        })?;
         if !k.uses(id) {
-            return Err(invalid(format!("{id} does not apply to a {kind}")));
+            return Err(invalid(
+                "core.catalogue.not_applicable",
+                format!("{id} does not apply to a {kind}"),
+            ));
         }
         if def.source == "computed" {
-            return Err(invalid(format!(
-                "{} ({id}) is computed by the application and cannot be typed; change the shape instead",
-                def.label
-            )));
+            return Err(invalid(
+                "core.catalogue.computed",
+                format!(
+                    "{} ({id}) is computed by the application and cannot be typed; change the shape instead",
+                    def.label
+                ),
+            ));
         }
         if v.is_null() {
             return Ok(());
@@ -567,7 +586,10 @@ impl Catalogue {
                 ),
                 _ => "some text".to_string(),
             };
-            return Err(invalid(format!("{label} ({id}) must be {want}, not {v}")));
+            return Err(invalid(
+                "core.catalogue.wrong_type",
+                format!("{label} ({id}) must be {want}, not {v}"),
+            ));
         }
         if let Some(x) = v.as_f64() {
             let unit = def
@@ -575,11 +597,14 @@ impl Catalogue {
                 .as_deref()
                 .map_or(String::new(), |u| format!(" {u}"));
             if def.min.is_some_and(|m| x < m) || def.max.is_some_and(|m| x > m) {
-                return Err(invalid(format!(
-                    "{label} ({id}) {x}{unit} must be from {} to {}{unit}",
-                    fmt(def.min),
-                    fmt(def.max)
-                )));
+                return Err(invalid(
+                    "core.catalogue.out_of_range",
+                    format!(
+                        "{label} ({id}) {x}{unit} must be from {} to {}{unit}",
+                        fmt(def.min),
+                        fmt(def.max)
+                    ),
+                ));
             }
         }
         Ok(())

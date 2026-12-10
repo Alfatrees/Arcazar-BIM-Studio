@@ -16,6 +16,7 @@ dev = [
     "httpx==0.29.0",
     "moto[s3]==5.2.7",
     "anyio==4.16.0",
+    "xmlschema==4.3.2",
 ]
 
 [tool.uv]

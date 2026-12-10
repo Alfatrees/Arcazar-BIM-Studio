@@ -36,8 +36,9 @@ cargo = ["-p model"]
 pytest = ["tests/model"]
 
 [modules."core.catalogue"]
-paths = ["crates/model/src/catalogue.rs"]
-cargo = ["-p model --lib --test catalogue --test spaces"]
+paths = ["crates/model/src/catalogue.rs", "crates/model/src/catalogue/", "crates/model/examples/ids.rs", "tests/catalogue/"]
+cargo = ["-p model --lib --test catalogue --test spaces --test layers --test ids"]
+pytest = ["tests/catalogue"]
 
 [modules."core.interop"]
 paths = ["crates/interop/"]
