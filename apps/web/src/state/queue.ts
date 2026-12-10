@@ -13,6 +13,13 @@ export interface QueuedChange {
   project: string;
   op: "apply" | "undo" | "redo";
   command?: RawCommand;
+  /** The change's own id, 32 hex digits, made in the browser and stored by the server beside
+   * its entry: the server never stores two changes with one id (B0.5 review, finding 2). */
+  client: string;
+  /** Undo and redo: the command entry they mean, by its sequence on the server, or by the
+   * client id of a command made here (findings 3 and 10). */
+  target?: number;
+  target_client?: string;
   /** When it was made, milliseconds since 1970. */
   time: number;
   /** Set just before the change is sent: the last sequence the server had confirmed then. If the

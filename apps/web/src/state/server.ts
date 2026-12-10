@@ -3,7 +3,23 @@
  * token. A refusal arrives as a `ServerError` with the server's own code and plain message; a
  * request that never reached the server is a `ServerError` with status 0.
  */
-import type { Entry, RawCommand } from "./generated/core-api.js";
+import type { Entry, ErrorCode, RawCommand } from "./generated/core-api.js";
+
+/** The core's error codes: the server answers a change the core refuses with one of them. A
+ * record, so the type check fails if the core gains a code and this list does not. */
+const CORE_CODES: Record<ErrorCode, true> = {
+  UnknownCommand: true,
+  UnknownIdentity: true,
+  DuplicateIdentity: true,
+  InvalidArgument: true,
+  InvalidGeometry: true,
+  WrongParent: true,
+  NothingToUndo: true,
+  NothingToRedo: true,
+  UnsupportedFormatVersion: true,
+  UnitsNeeded: true,
+  UnreadableFile: true,
+};
 
 /** A failed call: `status` 0 means no connection; otherwise the server's status and words. */
 export class ServerError extends Error {
@@ -16,8 +32,25 @@ export class ServerError extends Error {
     this.name = "ServerError";
   }
 
-  /** The server understood the request and will not carry it out. Sending it again is useless. */
+  /** The server's core refused the change itself (B0.5 review, finding 5): it is invalid, and
+   * sending it again is useless. Only this drops a queued change. */
   get refused(): boolean {
+    return this.status === 422 && Object.hasOwn(CORE_CODES, this.code);
+  }
+
+  /** The server already holds a change with this client id: it was stored before. */
+  get stored(): boolean {
+    return this.status === 409 && this.code === "already_stored";
+  }
+
+  /** An undo or a redo that would no longer act on the entry it names. */
+  get conflict(): boolean {
+    return this.status === 409 && (this.code === "undo_conflict" || this.code === "redo_conflict");
+  }
+
+  /** The server understood the request and will not answer it as asked (a 4xx other than an
+   * ended sign-in, a timeout or "too many"): opening a project it does not find, for example. */
+  get clientError(): boolean {
     return this.status >= 400 && this.status < 500 && ![401, 408, 429].includes(this.status);
   }
 
@@ -60,16 +93,35 @@ export interface ServerChange {
   option: string;
   entry: Entry;
   state_hash: string;
+  /** The client id sent with the change, echoed. */
+  client?: string;
+}
+
+/** What an undo or a redo sends: its own client id, and the command entry it means, by sequence
+ * or by that command's client id. The server applies it only if that is the entry it would act
+ * on now (B0.5 review, findings 3 and 10). */
+export interface StepTarget {
+  client: string;
+  target?: number;
+  target_client?: string;
+}
+
+/** Entries after a sequence, with the client ids stored beside them. */
+export interface HistoryPage {
+  entries: Entry[];
+  clients: { sequence: number; client: string }[];
 }
 
 /** What the state link needs of the server for one project. */
 export interface ProjectServer {
   state(project: string): Promise<ServerState>;
-  command(project: string, command: RawCommand): Promise<ServerChange>;
-  undo(project: string): Promise<ServerChange>;
-  redo(project: string): Promise<ServerChange>;
+  command(project: string, command: RawCommand, client: string): Promise<ServerChange>;
+  undo(project: string, step: StepTarget): Promise<ServerChange>;
+  redo(project: string, step: StepTarget): Promise<ServerChange>;
   /** Entries after `after`, in order. */
   history(project: string, after: number): Promise<Entry[]>;
+  /** Entries after `after`, in order, with their client ids. */
+  stored(project: string, after: number): Promise<HistoryPage>;
 }
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
@@ -102,21 +154,24 @@ export class ServerClient implements ProjectServer {
     return this.call("GET", `/projects/${project}/state`);
   }
 
-  command(project: string, command: RawCommand): Promise<ServerChange> {
-    return this.call("POST", `/projects/${project}/commands`, { command });
+  command(project: string, command: RawCommand, client: string): Promise<ServerChange> {
+    return this.call("POST", `/projects/${project}/commands`, { command, client });
   }
 
-  undo(project: string): Promise<ServerChange> {
-    return this.call("POST", `/projects/${project}/undo`, {});
+  undo(project: string, step: StepTarget): Promise<ServerChange> {
+    return this.call("POST", `/projects/${project}/undo`, step);
   }
 
-  redo(project: string): Promise<ServerChange> {
-    return this.call("POST", `/projects/${project}/redo`, {});
+  redo(project: string, step: StepTarget): Promise<ServerChange> {
+    return this.call("POST", `/projects/${project}/redo`, step);
   }
 
   async history(project: string, after: number): Promise<Entry[]> {
-    const path = `/projects/${project}/history?after=${String(after)}`;
-    return (await this.call<{ entries: Entry[] }>("GET", path)).entries;
+    return (await this.stored(project, after)).entries;
+  }
+
+  stored(project: string, after: number): Promise<HistoryPage> {
+    return this.call("GET", `/projects/${project}/history?after=${String(after)}`);
   }
 
   private async call<T>(method: string, path: string, body?: unknown): Promise<T> {

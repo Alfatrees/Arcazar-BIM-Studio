@@ -72,6 +72,14 @@ export class MemoryServer implements ProjectServer {
   history(_project: string, after: number) {
     return Promise.resolve(this.entries.filter((e) => e.sequence > after));
   }
+
+  /** No answer is lost here, so no change is ever found stored by its client id. */
+  stored(_project: string, after: number) {
+    return Promise.resolve({
+      entries: this.entries.filter((e) => e.sequence > after),
+      clients: [],
+    });
+  }
 }
 
 /** Opens the project of `server` (a new one if not given) and answers its `PlotCore`. */
