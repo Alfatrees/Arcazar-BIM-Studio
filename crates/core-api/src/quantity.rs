@@ -116,7 +116,8 @@ fn factor(text: &str, unit: &str, kind: QuantityKind, display: Units) -> Result<
         "" => Some(match display {
             Units::Metres => 1.0,
             Units::Millimetres => 0.001,
-            Units::Feet => FOOT,
+            Units::Centimetres => 0.01,
+            Units::Feet | Units::FeetInches => FOOT,
         }),
         "m" => Some(1.0),
         "mm" => Some(0.001),
@@ -125,7 +126,7 @@ fn factor(text: &str, unit: &str, kind: QuantityKind, display: Units) -> Result<
         _ => None,
     };
     let area = match unit {
-        "" => Some(if display == Units::Feet {
+        "" => Some(if matches!(display, Units::Feet | Units::FeetInches) {
             FOOT * FOOT
         } else {
             1.0

@@ -2844,7 +2844,17 @@
         },
         {
           "const": "ft",
-          "description": "Feet.",
+          "description": "Feet, as decimal feet.",
+          "type": "string"
+        },
+        {
+          "const": "cm",
+          "description": "Centimetres (B0.11, D-071).",
+          "type": "string"
+        },
+        {
+          "const": "ft_in",
+          "description": "Feet and inches, 12′ 6″ (B0.11, D-071).",
           "type": "string"
         }
       ]

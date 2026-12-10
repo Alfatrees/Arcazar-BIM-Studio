@@ -334,6 +334,7 @@ fn field_of<'k>(k: &'k KindDef, id: &str) -> Option<&'k str> {
 fn read_field(r: RecRef<'_>, field: &str) -> Value {
     match r {
         RecRef::Project(p) if field == "project.name" => json!(p.name),
+        RecRef::Project(p) if field == "project.units" => json!(p.units),
         RecRef::Site(s) => match (s.location, field) {
             (Some(l), "site.location.latitude") => json!(l.latitude),
             (Some(l), "site.location.longitude") => json!(l.longitude),
@@ -400,6 +401,10 @@ fn write_field(r: &mut Rec, def: &PropertyDef, field: &str, v: &Value) -> Result
     };
     match r {
         Rec::Project(p) if field == "project.name" => p.name = text()?,
+        Rec::Project(p) if field == "project.units" => {
+            // The catalogue's list of length units is the core's own (D-090).
+            p.units = serde_json::from_value(v.clone()).map_err(|_| empty())?;
+        }
         Rec::Site(s) => {
             let x = num()?;
             let l = s.location.as_mut().ok_or_else(|| {
@@ -469,6 +474,60 @@ fn write_field(r: &mut Rec, def: &PropertyDef, field: &str, v: &Value) -> Result
         Rec::Project(_) => return Err(not_here("the project")),
     }
     Ok(())
+}
+
+// Units ----------------------------------------------------------------------------------
+
+/// The project's choice of units for `core.units` (D-090): the length unit from the core's
+/// own field; the area, plot area and inch fraction from their confirmed properties, else the length
+/// unit's system (square feet for feet, square metres otherwise), the area unit, and 1/8 in.
+pub(crate) fn unit_choice(m: &Model) -> units::UnitChoice {
+    use units::{AreaUnit, LengthUnit};
+    let p = &m.project;
+    let length = match p.units {
+        crate::object::Units::Metres => LengthUnit::M,
+        crate::object::Units::Millimetres => LengthUnit::Mm,
+        crate::object::Units::Centimetres => LengthUnit::Cm,
+        crate::object::Units::Feet => LengthUnit::Ft,
+        crate::object::Units::FeetInches => LengthUnit::FtIn,
+    };
+    // An agent's proposal waits for a person: it would change how every value is shown
+    // (early review of F, finding 9).
+    let text = |id: &str| {
+        p.properties
+            .get(id)
+            .filter(|r| !r.given.proposed)
+            .and_then(|r| r.value.as_str())
+    };
+    let imperial = matches!(length, LengthUnit::Ft | LengthUnit::FtIn);
+    let area = text("arc.project.area_unit")
+        .and_then(AreaUnit::from_name)
+        .unwrap_or(if imperial {
+            AreaUnit::Ft2
+        } else {
+            AreaUnit::M2
+        });
+    let plot_area = text("arc.project.plot_area_unit")
+        .and_then(AreaUnit::from_name)
+        .unwrap_or(area);
+    let inch_fraction = match text("arc.project.inch_fraction") {
+        Some("1") => 1,
+        Some("1/2") => 2,
+        Some("1/4") => 4,
+        Some("1/16") => 16,
+        _ => 8,
+    };
+    let grouping = match p.number_format.grouping {
+        crate::object::Grouping::International => units::Grouping::International,
+        crate::object::Grouping::Indian => units::Grouping::Indian,
+    };
+    units::UnitChoice {
+        length,
+        area,
+        plot_area,
+        inch_fraction,
+        grouping,
+    }
 }
 
 // Reading --------------------------------------------------------------------------------

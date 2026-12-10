@@ -1940,3 +1940,27 @@ The rewritten commit was made with the commit check skipped; its content was the
 6. **The engine takes the catalogue as an argument**, so the project's resolved layers (module C4) can be passed later without changing it. An element whose kind that catalogue lacks is reported with `core.lod.unknown_kind`, and every other element is still assessed.
 
 **Compared with the industry.** Revit and Archicad leave levels of development to hand-kept parameters and filters. Solibri and BIMcollab check an IDS file per stage, after the fact. The questions here are the same requirements as our IDS files (D-087), asked while designing, which is the point of D-070.
+
+## D-090: One function to show and one to read every value; one home for each unit choice
+
+| | |
+| --- | --- |
+| Date | 2026-12-11 |
+| Status | accepted. Changes the expected brief questions of B0.11 module B2's test (item 3). |
+| Raised in | B0.11 module F (`core.units`; R14, R19; V14, V20) and the early review of module B1 (finding 2) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+1. **A crate of its own, `crates/units`** (module `core.units`), depending on nothing: `format(value, quantity, units, context)` and `parse(text, quantity, units)`. Every length and area shown or typed passes through them, as D-071 asked. The B0.5 quantity reader at the boundary is switched onto `parse` in module B3, so one reader remains. The screens' own number formatting moves onto `format` in modules D1 and D2.
+2. **Precision**, per D-071: on drawings metres to 0.01, millimetres whole, centimetres to 0.1, decimal feet to 0.01, feet and inches to the project's fraction (1/8 in unless set), areas to 0.01 in their unit. A field being edited shows one digit more, and feet and inches to 1/16 in. Digits are grouped as the project's number format says, Indian or international; the minus sign is the true minus (−).
+3. **One home for each choice.** The length unit lives in the core's own project field, which gains centimetres and feet-and-inches; the catalogue's `arc.project.length_unit` maps to it, so the two can never disagree. That field always holds a unit (metres since B0.3), so the length unit is never an open question: "asked at set-up, never assumed" (D-071) is carried by the unit-system question, open until a person answers it, and by the new-project dialog (V21, module D1). B2's test of the project's brief questions was written before this and listed the length unit; it now does not, with the reason beside it. The area unit, plot-area unit and inch fraction have no core field and live as ordinary property values. When not set, areas follow the length unit's system (square feet for feet, square metres otherwise), the plot follows the area unit, and inches round to 1/8.
+4. **Reading** accepts a number in the project's unit, or any unit of the right kind typed after it: m, mm, cm, ft or ′, in or ″, feet and inches together (12′ 6 1/2″, 12 ft 6 in, 12'6"), m², ft², yd², acres, hectares, with either grouping of digits. Everything else is refused with `core.units.unreadable` and an example; a length typed into an area field, or the reverse, says so. A value that cannot be shown (not a number, infinite) gets `core.units.not_a_number`.
+5. **Acres are shown as "ac"**, the usual short form on Indian survey and sale plans, and read as ac, acre or acres.
+6. **After the early review of modules B2 and F** (B0.11 log, section 8):
+   - Inches after feet must be under 12. "12′ 15″" is refused as unreadable, because it is more likely a slip than 13′ 3″. Revit accepts it; we prefer to ask. Inches typed alone may be any number ("150″").
+   - Only 1, 1/2, 1/4, 1/8 and 1/16 inch are rounding steps. Any other step is read as 1/8.
+   - A length too large to count exactly in fractions of an inch (beyond 2^53 of them) is refused with `core.units.not_a_number`, and the caller shows it in SI, marked, as the spec says.
+   - In a length field, "12ft2in" and "5ft2" read as feet and inches. A 2 after a unit is part of the unit (m2, ft2) only when the text reads no other way.
+7. **An agent's proposed unit is not used until a person confirms it.** A proposed area unit, plot-area unit or inch fraction would change how every value is shown and read, so the unit choice reads only values that no agent proposed, or that a person has confirmed (D-088 item 3).
+
+**Compared with the industry.** Revit and Archicad both store internal units and format at the edge through one project-wide units setting with per-quantity precision ("Project Units" and "Working Units"); Revit rounds feet and inches to a chosen fraction, as here. Neither lets a plot be measured in acres while rooms are in square feet; Indian practice needs it, so the plot area is chosen separately (D-071).

@@ -260,8 +260,10 @@ fn a_kind_with_no_target_at_this_phase_asks_nothing() {
 #[test]
 fn the_project_is_asked_for_its_brief() {
     let s = model();
-    // The project at D1 targets the brief: name (empty), unit system, length, area and plot
-    // area units, design phase and principal use, in table order.
+    // The project at D1 targets the brief: name (empty), unit system, area and plot area
+    // units, design phase and principal use, in table order. The length unit is not asked:
+    // it lives in the core's own field, which always holds one (metres from the start,
+    // set by the project form and the new-project dialog), D-090 item 3.
     let r = one(&s, "project");
     assert_eq!(r.target.as_deref(), Some("brief"));
     assert_eq!(r.reached, None, "below the brief");
@@ -270,7 +272,6 @@ fn the_project_is_asked_for_its_brief() {
         vec![
             "arc.name",
             "arc.project.unit_system",
-            "arc.project.length_unit",
             "arc.project.area_unit",
             "arc.project.plot_area_unit",
             "arc.project.milestone",

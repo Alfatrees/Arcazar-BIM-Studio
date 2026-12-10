@@ -103,9 +103,15 @@ pub enum Units {
     /// Millimetres.
     #[serde(rename = "mm")]
     Millimetres,
-    /// Feet.
+    /// Feet, as decimal feet.
     #[serde(rename = "ft")]
     Feet,
+    /// Centimetres (B0.11, D-071).
+    #[serde(rename = "cm")]
+    Centimetres,
+    /// Feet and inches, 12′ 6″ (B0.11, D-071).
+    #[serde(rename = "ft_in")]
+    FeetInches,
 }
 
 /// How digits are grouped when a number is shown.

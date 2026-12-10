@@ -31,7 +31,7 @@ cargo = ["-p tessellate"]
 [modules."core.model"]
 paths = ["crates/model/"]
 # The catalogue is compiled into the model crate: a change to it tests the whole crate.
-depends_on = ["core.geometry", "core.spatial", "core.catalogue"]
+depends_on = ["core.geometry", "core.spatial", "core.catalogue", "core.units"]
 cargo = ["-p model"]
 pytest = ["tests/model"]
 
@@ -39,6 +39,11 @@ pytest = ["tests/model"]
 paths = ["crates/model/src/catalogue.rs", "crates/model/src/catalogue/", "crates/model/examples/ids.rs", "tests/catalogue/"]
 cargo = ["-p model --lib --test catalogue --test spaces --test layers --test ids"]
 pytest = ["tests/catalogue"]
+
+[modules."core.units"]
+paths = ["crates/units/"]
+# Showing and reading every value in the project's units; depends on nothing (B0.11, D-090).
+cargo = ["-p units"]
 
 [modules."core.lod"]
 paths = ["crates/model/src/lod.rs", "crates/model/tests/lod.rs"]
