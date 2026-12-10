@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""The module register (D-076): who owns a file, a module's tests, and the register's check.
+
+    modules.py check [--register <file>]        every file owned, ids in the plan, tests exist, no loops
+    modules.py owner <file> ...                 JSON: the module that owns each file
+    modules.py test <id> [--dry-run]            the module's tests, then the quick tests of its dependents
+
+A module's own tests are its cargo, pytest, vitest and browser (e2e) tests. A module that
+depends on it runs its quick tests only (cargo, pytest, vitest), so a change to one module
+proves its neighbours still work with it without running the whole suite.
+"""
+
+import argparse
+import json
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+from typing import Any
+
+Module = dict[str, Any]
+ROOT = Path(__file__).resolve().parents[2]
+REGISTER = ROOT / "tools" / "modules" / "modules.toml"
+MODULE_MAP = ROOT / "docs" / "plan" / "14-modules.md"
+# Every tracked file under these folders must belong to a module.
+OWNED_ROOTS = ("crates/", "services/", "apps/web/", "infra/", "tools/")
+WEB = ROOT / "apps" / "web"
+
+
+def load(path: Path) -> dict[str, Module]:
+    mods: dict[str, Module] = tomllib.loads(path.read_text(encoding="utf-8")).get("modules", {})
+    return mods
+
+
+def owner(mods: dict[str, Module], file: str) -> str | None:
+    """The module whose longest path matches the file: a folder ends in "/", a file is exact."""
+    best, length = None, -1
+    for ident, mod in mods.items():
+        for p in mod.get("paths", []):
+            hit = file.startswith(p) if p.endswith("/") else file == p
+            if hit and len(p) > length:
+                best, length = ident, len(p)
+    return best
+
+
+def tracked() -> list[str]:
+    done = subprocess.run(
+        ["git", "ls-files", *OWNED_ROOTS],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        cwd=ROOT,
+        check=True,
+    )
+    return [f for f in done.stdout.splitlines() if f]
+
+
+def plan_ids() -> set[str]:
+    body = MODULE_MAP.read_text(encoding="utf-8")
+    return set(re.findall(r"^\| `([a-z0-9_]+\.[a-z0-9_]+)` \|", body, re.M))
+
+
+def cargo_problems(ident: str, args: str) -> list[str]:
+    words = shlex.split(args)
+    out = []
+    crates = [words[i + 1] for i, w in enumerate(words) if w == "-p" and i + 1 < len(words)]
+    for crate in crates:
+        if not (ROOT / "crates" / crate / "Cargo.toml").exists():
+            out.append(f"{ident}: cargo names crate {crate}, which is not in crates/")
+    for i, w in enumerate(words):
+        if w == "--test" and i + 1 < len(words):
+            if not any(
+                (ROOT / "crates" / c / "tests" / f"{words[i + 1]}.rs").exists() for c in crates
+            ):
+                out.append(f"{ident}: cargo names test {words[i + 1]}, which does not exist")
+    return out
+
+
+def problems(mods: dict[str, Module]) -> list[str]:
+    out: list[str] = []
+    known = plan_ids()
+    seen: dict[str, str] = {}
+    for ident, mod in mods.items():
+        if ident not in known:
+            out.append(f"{ident}: not in the plan's module map, docs/plan/14-modules.md")
+        for p in mod.get("paths", []):
+            if not (ROOT / p).exists():
+                out.append(f"{ident}: path {p} does not exist")
+            if p in seen:
+                out.append(f"{ident}: path {p} is also owned by {seen[p]}")
+            seen[p] = ident
+        for dep in mod.get("depends_on", []):
+            if dep not in mods:
+                out.append(f"{ident}: depends on {dep}, which is not in the register")
+        for args in mod.get("cargo", []):
+            out += cargo_problems(ident, args)
+        for p in mod.get("pytest", []):
+            if not (ROOT / p).exists():
+                out.append(f"{ident}: test {p} does not exist")
+        for p in mod.get("vitest", []) + mod.get("e2e", []):
+            if not (WEB / p).exists():
+                out.append(f"{ident}: test {p} does not exist in apps/web")
+    out += loops(mods)
+    for f in tracked():
+        if owner(mods, f) is None:
+            out.append(f"{f}: owned by no module")
+    return out
+
+
+def loops(mods: dict[str, Module]) -> list[str]:
+    state: dict[str, int] = {}
+    found: list[str] = []
+
+    def visit(ident: str, trail: list[str]) -> None:
+        if state.get(ident) == 1:
+            found.append("dependency loop: " + " -> ".join([*trail[trail.index(ident) :], ident]))
+            return
+        if state.get(ident) == 2 or ident not in mods:
+            return
+        state[ident] = 1
+        for dep in mods[ident].get("depends_on", []):
+            visit(dep, [*trail, ident])
+        state[ident] = 2
+
+    for ident in mods:
+        visit(ident, [])
+    return found
+
+
+def commands(mod: Module, quick: bool) -> list[str]:
+    out = [f"cargo test --locked {a}" for a in mod.get("cargo", [])]
+    if mod.get("pytest"):
+        out.append("uv run pytest -q " + " ".join(mod["pytest"]))
+    if mod.get("vitest"):
+        out.append("pnpm --dir apps/web exec vitest run " + " ".join(mod["vitest"]))
+    if mod.get("e2e") and not quick:
+        out.append(
+            "pnpm --dir apps/web exec playwright test --project=chromium " + " ".join(mod["e2e"])
+        )
+    return out
+
+
+def quick_steps(
+    mods: dict[str, Module], idents: set[str], marker: str
+) -> list[tuple[str, list[str]]]:
+    """The quick tests of these modules, then of the modules that depend on them directly, each
+    test once. `marker` filters the Python tests (for example "not slow and not database")."""
+    order = sorted(idents)
+    order += sorted(
+        {o for o, m in mods.items() for d in m.get("depends_on", []) if d in idents} - idents
+    )
+    out: list[tuple[str, list[str]]] = []
+    seen: set[tuple[str, ...]] = set()
+    for ident in order:
+        mod = mods[ident]
+        found = [
+            (f"{ident}: cargo {a}", ["cargo", "test", "--locked", *shlex.split(a)])
+            for a in mod.get("cargo", [])
+        ]
+        if mod.get("pytest"):
+            found.append(
+                (f"{ident}: pytest", ["uv", "run", "pytest", "-q", "-m", marker, *mod["pytest"]])
+            )
+        if mod.get("vitest"):
+            found.append(
+                (
+                    f"{ident}: vitest",
+                    ["pnpm", "--dir", "apps/web", "exec", "vitest", "run", *mod["vitest"]],
+                )
+            )
+        for name, argv in found:
+            if tuple(argv) not in seen:
+                seen.add(tuple(argv))
+                out.append((name, argv))
+    return out
+
+
+def plan_tests(mods: dict[str, Module], ident: str) -> list[str]:
+    lines = [f"# {ident}: its own tests", *commands(mods[ident], quick=False)]
+    for other, mod in mods.items():
+        if ident in mod.get("depends_on", []):
+            lines += [f"# {other}: depends on {ident}, quick tests", *commands(mod, quick=True)]
+    return lines
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="what", required=True)
+    c = sub.add_parser("check")
+    c.add_argument("--register", type=Path, default=REGISTER)
+    o = sub.add_parser("owner")
+    o.add_argument("files", nargs="+")
+    t = sub.add_parser("test")
+    t.add_argument("ident")
+    t.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+
+    if args.what == "check":
+        try:
+            mods = load(args.register)
+        except tomllib.TOMLDecodeError as exc:
+            print(f"{args.register}: does not parse: {exc}\n1 problems")
+            return 1
+        found = problems(mods)
+        for line in found:
+            print(f"  {line}")
+        print(f"module register: {len(mods)} modules, {len(found)} problems")
+        return 1 if found else 0
+
+    mods = load(REGISTER)
+    if args.what == "owner":
+        owners = {f: owner(mods, f.replace("\\", "/")) for f in args.files}
+        for f, who in owners.items():
+            if who is None:
+                print(f"{f}: owned by no module (tools/modules/modules.toml)", file=sys.stderr)
+        print(json.dumps(owners, indent=2))
+        return 1 if None in owners.values() else 0
+
+    if args.ident not in mods:
+        print(f"{args.ident}: no such module in tools/modules/modules.toml", file=sys.stderr)
+        return 1
+    lines = plan_tests(mods, args.ident)
+    if args.dry_run:
+        print("\n".join(lines))
+        return 0
+    failed = []
+    for line in lines:
+        if line.startswith("#"):
+            print(line, flush=True)
+            continue
+        print(f"$ {line}", flush=True)
+        words = shlex.split(line)
+        program = shutil.which(words[0])
+        if (
+            program is None
+            or subprocess.run([program, *words[1:]], cwd=ROOT, check=False).returncode != 0
+        ):
+            failed.append(line)
+    for line in failed:
+        print(f"FAILED: {line}")
+    print(
+        f"{args.ident}: {len(failed)} of {sum(not x.startswith('#') for x in lines)} test commands failed"
+    )
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

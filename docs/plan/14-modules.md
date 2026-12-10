@@ -98,6 +98,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 
 | Id | Job | Arrives |
 | --- | --- | --- |
+| `server.app` | The server's frame: settings, the database connection, errors, start-up and the bridge to the core | B0.4 |
 | `server.accounts` | Sign-in, accounts and project isolation | B0.4 |
 | `server.projects` | Projects, the command store and saved states | B0.4 |
 | `server.files` | Uploads, exports and saved states in file storage | B0.4 |
@@ -165,7 +166,9 @@ The modules of the whole application, by layer, with the phase in which each arr
 3. **Tests.**
    - A change runs its module's tests and the contract tests of the modules that depend on it.
    - The complete suite runs once per package.
-   - The commit check and the pipeline choose the tests by module.
+   - The commit check chooses the tests by module, from the module register `tools/modules/modules.toml`.
+   - `just test-module <id>` runs one module's tests, and the quick tests of the modules that depend on it.
+   - The pipeline chooses by area on a push, and runs everything on a pull request (D-066, D-077).
 4. **Fixing.**
    - A fault is reproduced by a test in the module where it lies, then fixed there.
    - If the fix changes the interface, every module that depends on it is checked through its contract tests.

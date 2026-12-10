@@ -1639,3 +1639,41 @@ As in comparable design tools, the model is kept as a history of commands with s
 5. **Later phases.** B1 to B6 are specified, when each phase is planned, as sets of modules from the map. The map grows by amendment, never by a package reaching into another module's data.
 
 **Why.** The application has many parts. Contracts and fault isolation let one part be fixed and tested alone, without breaking or re-testing the rest. This is how professional applications stay manageable as they grow.
+
+## D-077: The commit check tests by module, from a module register
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Extends D-066 and D-076. Changes `tools/hooks/before_commit.py`, its tests, `tools/check/check.py`, its test, the pipeline's pack check job, the justfile and `CLAUDE.md`. Adds `tools/modules/`. |
+| Raised in | The rework of the process for D-076 |
+| Approved by | Decided on the owner's behalf under his direction of 2026-12-10 (D-076): "if there are any issues in anyone of those components those can be fixed in an isolated manner without having to affect everything else" |
+
+**Decision.**
+1. **The register.** `tools/modules/modules.toml` lists every module of plan section 14 that has code: the files it owns, the modules it depends on, and its tests (cargo, pytest, vitest and browser).
+   - The longest matching path owns a file. Every tracked file under `crates/`, `services/`, `apps/web/`, `infra/` and `tools/` must have an owner.
+   - `just modules` checks the register:
+     - every id is in plan 14;
+     - every path and every named test exists;
+     - every file has an owner;
+     - dependencies never form a loop.
+   - The check runs in `just check`, in the pipeline's pack check job, and at every commit that touches code.
+2. **`just test-module <id>`** runs the module's own tests, browser tests included. It then runs the quick tests of each module that depends on it directly.
+3. **The commit check** follows the register:
+   - documents alone run the secrets scan only;
+   - files inside known modules run the register check, then the quick tests of those modules and of their direct dependents, each test once;
+   - tooling, a file no module owns, or nothing at all run the register check and every quick test, as before.
+
+   A Python test file whose tests are all filtered out as slow or database tests counts as passed, not failed.
+4. **Tests changed.** In `tests/pipeline-faults/test_before_commit.py`, three tests of D-066's area rule are replaced by tests of the module rule:
+   - screens run the screen tests;
+   - the server runs the Python tests;
+   - the core runs all quick tests.
+
+   The tests for documents, tooling and an empty change are kept, with the register check added to the steps they expect. A test for an unowned file is added. `test_check.py` gains the step `modules`.
+5. **Unchanged.**
+   - The pipeline still chooses its heavy jobs by area on a push, and runs every job on a pull request.
+   - The complete suite still runs once per package.
+   - Making the pipeline choose by module is in the backlog.
+
+**Why.** A commit that touches one module now tests that module and its neighbours, not a whole language area. Indirect dependents are protected by the direct dependent's own interface tests, and by the full suite once per package and on every pull request.

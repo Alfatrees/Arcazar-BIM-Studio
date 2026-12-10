@@ -1,0 +1,191 @@
+# The module register (D-076): every module of docs/plan/14-modules.md that has code, the
+# files it owns, the modules it depends on and its tests. `tools/modules/modules.py check`
+# proves that every source file has exactly one owner, that every id is in the plan's map,
+# that every test named exists, and that dependencies never loop.
+#
+# paths   folders end in "/"; the longest matching path owns a file
+# cargo   arguments to `cargo test --locked`
+# pytest  test files or folders
+# vitest  paths inside apps/web for the unit tests of the screens
+# e2e     browser test files inside apps/web; run by the module itself, never for a dependent
+
+# Core ----------------------------------------------------------------------------------
+
+[modules."core.geometry"]
+paths = ["crates/geom2d/"]
+cargo = ["-p geom2d"]
+pytest = ["tests/geometry"]
+
+[modules."core.spatial"]
+paths = ["crates/spatial/"]
+depends_on = ["core.geometry"]
+cargo = ["-p spatial"]
+
+[modules."core.tessellate"]
+paths = ["crates/tessellate/"]
+depends_on = ["core.geometry"]
+cargo = ["-p tessellate"]
+
+[modules."core.model"]
+paths = ["crates/model/"]
+depends_on = ["core.geometry", "core.spatial"]
+cargo = ["-p model"]
+pytest = ["tests/model"]
+
+[modules."core.catalogue"]
+paths = ["crates/model/src/catalogue.rs"]
+cargo = ["-p model --lib --test catalogue --test spaces"]
+
+[modules."core.interop"]
+paths = ["crates/interop/"]
+depends_on = ["core.geometry"]
+cargo = ["-p interop"]
+pytest = ["tests/dxf"]
+
+[modules."core.api"]
+paths = ["crates/core-api/", "crates/core-cli/", "crates/core-py/", "crates/core-wasm/", "services/hello/"]
+depends_on = ["core.geometry", "core.tessellate", "core.model", "core.interop"]
+cargo = ["-p core-api", "-p core-cli", "-p core-wasm"]
+pytest = ["services/hello/tests"]
+
+# Data ----------------------------------------------------------------------------------
+
+[modules."data.catalogue"]
+paths = ["crates/model/catalogue/"]
+depends_on = ["core.catalogue"]
+cargo = ["-p model --test catalogue --test spaces"]
+
+# Server --------------------------------------------------------------------------------
+
+[modules."server.app"]
+paths = [
+    "services/api/",
+    "services/api/src/api/__init__.py",
+    "services/api/src/api/__main__.py",
+    "services/api/src/api/config.py",
+    "services/api/src/api/db.py",
+    "services/api/src/api/errors.py",
+    "services/api/src/api/web.py",
+    "services/api/src/api/core.py",
+    "services/api/src/api/core_api.py",
+    "services/api/src/api/routes/__init__.py",
+]
+depends_on = ["core.api"]
+pytest = ["tests/server/test_faults.py", "tests/server/test_no_secrets.py", "tests/server/test_speed.py"]
+
+[modules."server.accounts"]
+paths = ["services/api/src/api/accounts.py", "services/api/src/api/auth/", "services/api/src/api/routes/account.py"]
+depends_on = ["server.app"]
+pytest = ["tests/server/test_signin.py", "tests/isolation"]
+
+[modules."server.projects"]
+paths = [
+    "services/api/src/api/projects.py",
+    "services/api/src/api/history/",
+    "services/api/src/api/routes/projects.py",
+    "services/api/src/api/routes/history.py",
+]
+depends_on = ["server.app", "server.accounts"]
+pytest = [
+    "tests/server/test_projects.py",
+    "tests/server/test_reopen.py",
+    "tests/server/test_sequences.py",
+    "tests/server/test_undo_target.py",
+]
+
+[modules."server.files"]
+paths = ["services/api/src/api/storage/", "services/api/src/api/export/", "services/api/src/api/routes/files.py"]
+depends_on = ["server.app", "server.accounts", "server.projects"]
+pytest = [
+    "tests/server/test_storage.py",
+    "tests/server/test_uploads_are_data.py",
+    "tests/server/test_export_import.py",
+    "tests/server/test_google_cloud.py",
+]
+
+[modules."server.jobs"]
+paths = ["services/api/src/api/jobs/", "services/api/src/api/routes/jobs.py"]
+depends_on = ["server.app", "server.accounts"]
+pytest = ["tests/server/test_jobs.py"]
+
+# Web -----------------------------------------------------------------------------------
+
+[modules."web.design"]
+paths = ["apps/web/src/design/", "apps/web/lint/", "apps/web/src/format.ts", "apps/web/src/format.test.ts"]
+vitest = ["src/design", "src/format.test.ts"]
+e2e = ["tests/design-system.spec.ts", "tests/themes.spec.ts"]
+
+[modules."web.state"]
+paths = [
+    "apps/web/src/state/",
+    "apps/web/src/core.ts",
+    "apps/web/src/core.test.ts",
+    "apps/web/src/core-check.ts",
+    "apps/web/src/worker-check.ts",
+]
+depends_on = ["core.api", "server.projects"]
+vitest = ["src/state", "src/core.test.ts"]
+e2e = ["tests/offline.spec.ts", "tests/worker.spec.ts", "tests/switch.spec.ts", "tests/hello.spec.ts"]
+
+[modules."web.shell"]
+paths = ["apps/web/", "apps/web/src/main.tsx", "apps/web/src/app/", "apps/web/src/auth/", "apps/web/src/shell/", "apps/web/src/panels/"]
+depends_on = ["web.design", "web.state", "server.accounts"]
+vitest = ["src/shell", "src/auth"]
+e2e = [
+    "tests/layout.spec.ts",
+    "tests/command-line.spec.ts",
+    "tests/controls.spec.ts",
+    "tests/signin.spec.ts",
+    "tests/open-failure.spec.ts",
+    "tests/views.spec.ts",
+    "tests/smoke.spec.ts",
+]
+
+[modules."web.properties"]
+paths = ["apps/web/src/panels/Properties.tsx", "apps/web/src/panels/SelectionProperties.tsx", "apps/web/src/panels/propertyCommits.ts", "apps/web/src/panels/propertyCommits.test.ts"]
+depends_on = ["web.design", "web.state"]
+vitest = ["src/panels"]
+e2e = ["tests/typed-values.spec.ts"]
+
+[modules."web.map"]
+paths = ["apps/web/src/map/"]
+depends_on = ["web.design"]
+vitest = ["src/map"]
+e2e = ["tests/map.spec.ts"]
+
+[modules."web.plot"]
+paths = ["apps/web/src/plot-entry/"]
+depends_on = ["web.design", "web.state", "web.map"]
+vitest = ["src/plot-entry"]
+pytest = ["tests/web/test_derive_misclosure.py"]
+e2e = ["tests/plot-typed.spec.ts", "tests/plot-trace.spec.ts", "tests/plot-dxf.spec.ts"]
+
+[modules."web.canvas"]
+paths = ["apps/web/src/concept-canvas/"]
+depends_on = ["web.design", "web.state"]
+vitest = ["src/concept-canvas"]
+e2e = ["tests/plan.spec.ts", "tests/sketch.spec.ts", "tests/canvas-screens.spec.ts", "tests/smooth.spec.ts"]
+
+[modules."web.view3d"]
+paths = ["apps/web/src/viewport3d/"]
+depends_on = ["web.design", "web.state"]
+vitest = ["src/viewport3d"]
+e2e = ["tests/massing.spec.ts", "tests/no-graphics.spec.ts", "tests/large.spec.ts"]
+
+# Infrastructure ------------------------------------------------------------------------
+
+[modules."infra.pipeline"]
+paths = ["tools/", "crates/README.md", "services/README.md"]
+pytest = ["tests/pipeline-faults", "tests/tools", "tests/web/server"]
+
+[modules."infra.localdb"]
+paths = ["tools/localdb/"]
+pytest = ["tests/localdb"]
+
+[modules."infra.migrations"]
+paths = ["infra/", "infra/migrations/", "services/api/src/api/migrate.py"]
+depends_on = ["server.app"]
+pytest = ["tests/server/test_migrations.py"]
+
+[modules."infra.deploy"]
+paths = ["infra/deploy/"]

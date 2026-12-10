@@ -53,21 +53,52 @@ def test_documents_alone_are_only_scanned_for_secrets(hook):
     assert names(hook.steps(["docs/status/B0.md", "README.md"])) == ["the secrets scan"]
 
 
-def test_screens_alone_run_the_screen_tests(hook):
-    assert names(hook.steps(["apps/web/src/a.tsx", "docs/a.md"])) == [
-        "the screen tests",
+# D-077 (from D-076): a change inside known modules runs the quick tests of those modules and of
+# the modules that depend on them directly; the register is checked on every change but documents.
+def test_a_screen_module_runs_its_tests_and_its_dependents(hook):
+    assert names(hook.steps(["apps/web/src/map/MapView.tsx", "docs/a.md"])) == [
+        "the module register",
+        "web.map: vitest",
+        "web.plot: pytest",
+        "web.plot: vitest",
         "the secrets scan",
     ]
 
 
-def test_the_server_alone_runs_the_python_tests(hook):
-    assert names(hook.steps(["services/api/x.py"])) == ["the server tests", "the secrets scan"]
+def test_a_server_module_runs_its_own_tests(hook):
+    assert names(hook.steps(["services/api/src/api/jobs/queue.py"])) == [
+        "the module register",
+        "server.jobs: pytest",
+        "the secrets scan",
+    ]
 
 
-@pytest.mark.parametrize("path", ["crates/model/src/lib.rs", "justfile", "tools/x/y.py"])
-def test_the_core_or_tooling_runs_all_quick_tests(hook, path):
-    assert names(hook.steps([path])) == ["the quick tests", "the secrets scan"]
+def test_a_core_module_runs_its_tests_and_its_dependents(hook):
+    assert names(hook.steps(["crates/model/src/command.rs"])) == [
+        "the module register",
+        "core.model: cargo -p model",
+        "core.model: pytest",
+        "core.api: cargo -p core-api",
+        "core.api: cargo -p core-cli",
+        "core.api: cargo -p core-wasm",
+        "core.api: pytest",
+        "the secrets scan",
+    ]
+
+
+def test_two_modules_run_each_test_once(hook):
+    steps = names(hook.steps(["apps/web/src/map/a.ts", "apps/web/src/plot-entry/b.ts"]))
+    assert steps.count("web.plot: vitest") == 1
+
+
+@pytest.mark.parametrize("path", ["justfile", "tools/x/y.py", "nowhere/at/all.rs"])
+def test_tooling_or_an_unowned_file_runs_all_quick_tests(hook, path):
+    assert names(hook.steps([path])) == [
+        "the module register",
+        "the quick tests",
+        "the secrets scan",
+    ]
 
 
 def test_nothing_changed_still_runs_all_quick_tests(hook):
-    assert names(hook.steps([])) == ["the quick tests", "the secrets scan"]
+    assert names(hook.steps([])) == ["the module register", "the quick tests", "the secrets scan"]
