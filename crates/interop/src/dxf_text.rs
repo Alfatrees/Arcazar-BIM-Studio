@@ -115,8 +115,8 @@ enum Current {
     Light(Poly),
     /// A POLYLINE, whose VERTEX entities follow it.
     Heavy(Poly),
-    /// A VERTEX of the POLYLINE before it.
-    Vertex(Poly, [f64; 3]),
+    /// A VERTEX of the POLYLINE before it: x, y, bulge, and its flags (group 70).
+    Vertex(Poly, [f64; 3], i64),
 }
 
 /// A polyline being read.
@@ -125,7 +125,17 @@ struct Poly {
     flags: i64,
     normal_z: f64,
     vertices: Vec<(f64, f64, f64)>,
+    /// The VERTEX flags (group 70) of a POLYLINE's vertices, one each; empty for an
+    /// LWPOLYLINE, whose vertices have none.
+    vertex_flags: Vec<i64>,
 }
+
+/// POLYLINE flag: spline-fit vertices have been added.
+const SPLINE_FIT: i64 = 4;
+/// VERTEX flag: a vertex made by spline fitting, on the curve.
+const FIT_VERTEX: i64 = 8;
+/// VERTEX flag: a spline frame control point, which pulls the curve and is not on it.
+const FRAME_POINT: i64 = 16;
 
 impl Poly {
     fn new() -> Self {
@@ -134,16 +144,32 @@ impl Poly {
             flags: 0,
             normal_z: 1.0,
             vertices: Vec::new(),
+            vertex_flags: Vec::new(),
         }
     }
 
     /// The finished polyline, seen from above: one drawn with its extrusion direction
     /// pointing down (a mirrored object coordinate system) changes the sign of x and of
     /// the bulges. Polygon meshes and polyface meshes are not outlines: `None`.
+    ///
+    /// Spline frame control points are not on the outline and are left out. A spline-fit
+    /// polyline is its fit vertices; a curve-fit one is all its other vertices, which lie on
+    /// its curve (B0.5 review, finding 8).
     fn finish(self) -> Option<RawPolyline> {
         if self.flags & (16 | 64) != 0 {
             return None;
         }
+        let flags = self.vertex_flags;
+        let flag = |i: usize| flags.get(i).copied().unwrap_or(0);
+        let fitted = self.flags & SPLINE_FIT != 0
+            && (0..self.vertices.len()).any(|i| flag(i) & FIT_VERTEX != 0);
+        let keep = |i: usize| {
+            if fitted {
+                flag(i) & FIT_VERTEX != 0
+            } else {
+                flag(i) & FRAME_POINT == 0
+            }
+        };
         let flip = self.normal_z < 0.0;
         Some(RawPolyline {
             layer: self.layer,
@@ -151,7 +177,9 @@ impl Poly {
             vertices: self
                 .vertices
                 .into_iter()
-                .map(|(x, y, b)| if flip { (-x, y, -b) } else { (x, y, b) })
+                .enumerate()
+                .filter(|(i, _)| keep(*i))
+                .map(|(_, (x, y, b))| if flip { (-x, y, -b) } else { (x, y, b) })
                 .collect(),
         })
     }
@@ -198,7 +226,7 @@ pub(crate) fn load(bytes: &[u8]) -> Result<RawDrawing, String> {
             }
             (0, kind) if section == "ENTITIES" => {
                 current = match (kind, finish_vertex(current)) {
-                    ("VERTEX", Current::Heavy(poly)) => Current::Vertex(poly, [0.0; 3]),
+                    ("VERTEX", Current::Heavy(poly)) => Current::Vertex(poly, [0.0; 3], 0),
                     ("SEQEND", Current::Heavy(poly)) => {
                         drawing.polylines.extend(poly.finish());
                         Current::Other
@@ -248,10 +276,11 @@ fn read_value(current: &mut Current, p: &Pair<'_>) -> Result<(), String> {
             230 => poly.normal_z = p.number()?,
             _ => {}
         },
-        Current::Vertex(_, v) => match p.code {
+        Current::Vertex(_, v, flags) => match p.code {
             10 => v[0] = p.number()?,
             20 => v[1] = p.number()?,
             42 => v[2] = p.number()?,
+            70 => *flags = p.whole()?,
             _ => {}
         },
     }
@@ -261,8 +290,9 @@ fn read_value(current: &mut Current, p: &Pair<'_>) -> Result<(), String> {
 /// A VERTEX being read is added to its POLYLINE, which is still open.
 fn finish_vertex(current: Current) -> Current {
     match current {
-        Current::Vertex(mut poly, [x, y, b]) => {
+        Current::Vertex(mut poly, [x, y, b], flags) => {
             poly.vertices.push((x, y, b));
+            poly.vertex_flags.push(flags);
             Current::Heavy(poly)
         }
         other => other,
