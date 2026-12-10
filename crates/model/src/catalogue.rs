@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use crate::error::{ErrorCode, ModelError};
 
+mod ids;
 mod layer;
 
 pub use layer::{CatalogueError, LAYER_VERSION, Resolved, resolve};

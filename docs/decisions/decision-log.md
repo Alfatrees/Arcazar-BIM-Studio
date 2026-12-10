@@ -1874,3 +1874,21 @@ As in comparable design tools, the model is kept as a history of commands with s
 The rewritten commit was made with the commit check skipped; its content was the same as the commit the check had just passed, less `data/`.
 
 **For the owner.** Nothing to do. If you want the old commit gone from GitHub at once, GitHub Support can remove cached views of commit 4448f06 on request.
+
+## D-087: The IDS files, and how they are checked
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Adds the error `core.catalogue.unknown_stage` to the B0.11 specification. |
+| Raised in | B0.11 module A5 (R11, V11) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+1. The core writes one IDS 1.0 file per stage. Each kind with levels gets one specification for its IFC class, requiring its attributes and properties at that stage, for IFC 4.3 (IFC4X3_ADD2).
+2. Quantities, type names and properties with no IFC name are not listed. IDS 1.0 cannot name them reliably here: a quantity set's name differs by class, and the application computes them anyway.
+3. V11 checks the files against buildingSMART's own schema, kept unmodified in `tests/catalogue/` under CC BY-ND 4.0, with xmlschema (MIT), a test-only library. The check reads nothing from the network.
+4. A stage that does not exist gets `core.catalogue.unknown_stage`, a code the specification did not list; it is added there.
+5. `just ids` itself belongs to module C5, as the specification says; until then the files are written by `cargo run -p model --example ids -- <folder>`.
+
+**Why.** The official schema is the only fair test of "valid IDS 1.0". Leaving out what cannot be named correctly is better than writing names a checking tool would wrongly fail.

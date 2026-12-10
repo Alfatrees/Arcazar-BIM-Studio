@@ -109,6 +109,8 @@ These build and test the product. They are not shipped to users, but their licen
 | httpx | The test client's HTTP layer, for the server's tests (B0.4) | BSD-3-Clause | test only | 0.29.0 |
 | anyio | Runs the server's code in the tests (B0.4) | MIT | test only | 4.16.0 |
 | moto (`moto[s3]`) | An in-memory stand-in for S3, so storage is tested with no account or network (B0.4) | Apache-2.0 | test only | 5.2.7 |
+| xmlschema | Checks the core's IDS files against buildingSMART's IDS 1.0 schema, with no network (B0.11 V11, D-087). Licence read in its repository's LICENSE on 2026-12-10. | MIT | test only | 4.3.2 |
+| elementpath | XPath for xmlschema; comes with it (B0.11, D-087). Licence read in its repository's LICENSE on 2026-12-10. | MIT | test only | 5.1.4 |
 | PostgreSQL | The database. Its programs run a throwaway server for the database tests (B0.4, D-033) and the permanent local database of `just run` (B0.10, D-067); installed on the pipeline machine from the PostgreSQL project's own package archive. | PostgreSQL License | in use | 18 |
 | pip-licenses | Lists the licences of Python packages for the licence check | MIT | in use | 6.0.1 |
 | gitleaks | Stops keys reaching the repository. It now receives security fixes only: see the backlog. | MIT | in use | 8.30.1 |
@@ -163,4 +165,5 @@ Map and terrain data carry licences too. Each layer imported into a project reco
 | Terrain data | Ground levels | Chosen in B1 | Recorded when chosen |
 | ČÚZK, the Czech Office for Surveying, Mapping and Cadastre | One parcel (303/14, from the public cadastral DXF file 600032) as the test fixture `tests/dxf/public-survey.dxf` for check V6 of B0.5 (D-043) | CC BY 4.0, read in the geoportal metadata record on 2026-12-10 | Test data only. Credit "CUZK (Czech Office for Surveying, Mapping and Cadastre)" kept in the fixture's comments and here. |
 | buildingSMART International, IFC 4.3 property and quantity set names | The IFC names (`Pset_…`, `Qto_…` and their properties) that the B0.11 property catalogue maps each property to, for export and IDS files (D-070) | CC BY-ND 4.0, read in the IFC 4.3 development repository's LICENSE.md on 2026-12-10 | Names used as identifiers, unmodified, with attribution in the catalogue (`crates/model/catalogue/catalogue.json`, "about"). Our own sets are named `Arcazar_…`, never `Pset_` or `Qto_`. |
+| buildingSMART International, IDS 1.0 schema (`ids.xsd`) | The schema the B0.11 IDS files are checked against (V11, D-087), kept as `tests/catalogue/ids-1.0.xsd` | CC BY-ND 4.0, read in the IDS repository's LICENSE on 2026-12-10 | Test data only, unmodified, with its source, licence and SHA-256 in `tests/catalogue/README.md`. |
 | BIMForum LOD Specification 2025 | Read for the meaning of the levels of development only (D-070) | CC BY-NC-ND 4.0 (Part I), CC BY-NC 4.0 (Part II) | Not used: no text or table is copied into the product. |
