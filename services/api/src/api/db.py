@@ -46,6 +46,11 @@ class Conn:
     async def execute(self, sql: str, *args: Any) -> None:
         await self._conn.execute(sql, *args)
 
+    def savepoint(self) -> Any:
+        """A savepoint inside the transaction: `async with c.savepoint():` rolls back only
+        what ran inside it when it raises (D-093 item 2)."""
+        return self._conn.transaction()
+
     async def set_context(
         self, account: str | None, project: str | None, subject: str | None = None
     ) -> None:

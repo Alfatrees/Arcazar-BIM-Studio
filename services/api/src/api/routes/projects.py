@@ -39,7 +39,7 @@ async def list_projects(request: Request, account: Signed) -> dict[str, Any]:
 async def create_project(request: Request, account: Signed, body: NewProject) -> dict[str, Any]:
     svc = services(request)
     project = await projects.create(
-        svc.db, svc.storage, account.account, body.name, body.location_summary
+        svc.db, svc.storage, svc.settings, account.account, body.name, body.location_summary
     )
     return {"project": project}
 
