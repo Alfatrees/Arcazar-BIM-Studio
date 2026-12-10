@@ -1188,3 +1188,21 @@ Also from that review, finding 4: builds that carry the test sign-in (the browse
 **Context.** A 60 Hz screen shows frames every 16.7 ms, so a frame takes one screen frame (16.7 ms), two (33.3 ms) or more. D-059 counted a frame of 33.3 ms as outside "33 ms". That made the slowed budget of R12 and V19 the same as the unslowed one, which cannot have been meant.
 
 **Decision.** A budget is read as the nearest whole number of screen frames: 16.7 ms is one screen frame (60 frames a second), and 33 ms is two (30 frames a second). The shares (95%), the budgets and the slowdown are unchanged. D-059's rounding of each measured frame to whole screen frames stays.
+
+## D-064: Firefox's 3D drawing in V20 is judged on a real computer; the pipeline checks the rest
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes how V20 is run in Firefox; nothing is dropped. |
+| Raised in | B0.5, T26: pipeline run 48501776979, where Firefox could not draw 3D on the pipeline's machine |
+| Approved by | The owner, 2026-12-10 |
+
+**Context.** The pipeline's machines have no graphics card. Chromium brings its own software drawing, but Firefox there could not draw 3D even when told it may draw in software. On a real computer, this laptop, Firefox passes the whole smoke test.
+
+**Decision.**
+1. Firefox's 3D step of V20 is judged on a real computer with `just browsers`, as V19 is judged with a graphics card (D-060). There the smoke test must draw the box in 3D, as before.
+2. In the pipeline, which sets `ARCAZAR_FIREFOX_NO_3D`, Firefox still signs in, opens a project and adds the box. Its 3D window must then say plainly that it cannot draw, and the model must hold the 10 × 10 m box. Without that setting a Firefox with no 3D fails.
+3. WebKit and Chromium are unchanged: both draw the box in 3D in the pipeline.
+
+**Why.** The fault is in the test machine, not in the product. Sign-in, the model and the "cannot draw" message stay checked on every push, and the drawing is checked where a person would use it.

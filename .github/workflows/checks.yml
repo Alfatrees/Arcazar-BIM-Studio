@@ -94,9 +94,11 @@ jobs:
           python-workspace: true
           postgres: true
       - run: pnpm --dir apps/web exec playwright install --with-deps firefox webkit
-      # Software 3D drawing (Mesa) for Firefox on a machine without a graphics card.
-      - run: sudo apt-get install -y --no-install-recommends libgl1-mesa-dri libegl1
+      # Firefox has no 3D graphics on these machines; its drawing is judged on a real computer
+      # with `just browsers` (D-064).
       - run: just browsers
+        env:
+          ARCAZAR_FIREFOX_NO_3D: "1"
 
   image:
     # B0.4 D10 (D-035, D-037): the deployment image builds, and the server and worker start in it.

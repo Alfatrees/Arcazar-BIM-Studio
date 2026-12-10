@@ -28,12 +28,7 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     {
       name: "firefox",
-      // Firefox refuses to draw 3D in software on a machine without a graphics card, such as
-      // the pipeline's, unless told it may (B0.5 T26).
-      use: {
-        ...devices["Desktop Firefox"],
-        launchOptions: { firefoxUserPrefs: { "webgl.force-enabled": true } },
-      },
+      use: { ...devices["Desktop Firefox"] },
       testMatch: "smoke.spec.ts",
     },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: "smoke.spec.ts" },

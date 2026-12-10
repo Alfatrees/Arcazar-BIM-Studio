@@ -57,6 +57,19 @@ test("V20: sign in, open a project, add a box, see it in 3D", async ({ page, bro
     .toMatch(/^[0-9a-f]{32}$/);
   const box = await page.evaluate(() => window.arcazar?.selection());
 
+  // D-064: Firefox on the pipeline's machines has no 3D graphics at all. There, and only when the
+  // pipeline says so, the 3D window must say it cannot draw, and the model must hold the 10 × 10 m
+  // box. Firefox's drawing is judged on a real computer with `just browsers`.
+  if (browserName === "firefox" && process.env.ARCAZAR_FIREFOX_NO_3D === "1") {
+    await expect(page.locator("[data-view3d] > [data-no-graphics]")).toContainText(
+      /cannot draw the 3D view/i,
+    );
+    const held = await page.evaluate((id) => window.arcazar?.query("object", { id }), box);
+    expect(held).toMatchObject({ parameters: { shape: { box: { width: 10, depth: 10 } } } });
+    await page.screenshot({ path: `${SCREENS}/smoke-${browserName}-no-3d.png` });
+    return;
+  }
+
   // The 3D view draws it as its 10 × 10 m footprint, flat on the ground: the core extrudes a
   // sketch only once it has floors (floors × floor height), and the Box tool gives none.
   await expect
