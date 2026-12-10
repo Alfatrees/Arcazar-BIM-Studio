@@ -1030,3 +1030,26 @@ The map is already rebuilt on a switch, so its old workers stop, and the stricte
 1. During a drag, the screen moves what is already drawn and reads the pointer. On release, it turns the pointer into the values of one command: how far to move, the new width or depth, a turn in 15° steps, or a corner's new position.
 2. That is choosing values, as a person typing a number in Properties does, or as an agent does through a tool. Everything that follows from those values is computed by the core: the outline, its area, the floors, the totals and the 3D. These are what the screen then shows.
 3. Nothing the screen works out during a drag is stored or shown as a figure.
+
+## D-055: Fixes from the independent review: undo names its target, one tab sends, units, sign-in default
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Adds `services/api/` to the `paths` of specification B0.5. |
+| Raised in | B0.5, independent review (gate G5) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The independent review found faults that could lose or double a person's work:
+- leaving a project during a reconnection deleted unsent changes;
+- two browser tabs could send the same change twice;
+- an Undo sent late could undo another person's change;
+- a formatted number in Properties could be misread.
+
+**Decision.**
+1. **Undo and redo name their target.** An undo or redo sent to the server names the exact change it means. The server applies it only if that change is still the one it would act on. Otherwise it refuses. The browser then reloads the model from the server and says in plain words that someone else changed it first. This changes the server's history routes, so `services/api/` joins the specification's `paths`.
+2. **One sending tab.** Only one browser tab per project sends changes, using the browser's own locking. Every queued change carries its own identifier, so "already stored" is checked exactly.
+3. **Typed values are read by the core.** That includes values with thousands separators and unit words. Pressing Enter without a change sends nothing.
+4. **Display scaling stays in the formatter.** Showing a length in millimetres instead of metres is a power-of-ten shift, done by the screen's one shared formatter. A real conversion, such as to feet, is done by the core.
+5. **Sign-in default.** A build that does not name its sign-in uses the deployment's sign-in. Only the test harness uses the development sign-in.
+6. **Each fault gets a test first.** Every fault found gets a test that reproduces it before it is fixed (`.claude/rules/tests.md`).
