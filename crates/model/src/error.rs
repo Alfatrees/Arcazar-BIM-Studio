@@ -57,6 +57,9 @@ pub struct ModelError {
     pub code: ErrorCode,
     /// What is wrong, in plain words.
     pub message: String,
+    /// The module's own code, `<module>.<error>` (plan 14), such as
+    /// `core.catalogue.wrong_type`, where the module gives one.
+    pub module_code: Option<&'static str>,
 }
 
 impl ModelError {
@@ -65,7 +68,15 @@ impl ModelError {
         Self {
             code,
             message: message.into(),
+            module_code: None,
         }
+    }
+
+    /// The same error, carrying the module's own code `<module>.<error>`.
+    #[must_use]
+    pub fn with_module_code(mut self, module_code: &'static str) -> Self {
+        self.module_code = Some(module_code);
+        self
     }
 }
 
