@@ -30,6 +30,7 @@ import { ServerError, type Me, type ServerClient } from "../state/server.js";
 import { CoreWorker } from "../state/worker/client.js";
 import { shellStore } from "../shell/useShell.js";
 import { Workspace } from "../shell/Workspace.js";
+import { View3D } from "../viewport3d/View3D.js";
 import "./pageLink.js";
 
 interface ProjectScreenProps {
@@ -231,7 +232,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
     <ModelProvider tools={screen.model}>
       <SiteProvider core={screen.plot} search={SEARCH}>
         <Workspace
-          slots={{ plan: <PlanView /> }}
+          slots={{ plan: <PlanView />, "3d": <View3D /> }}
           panels={<SitePanel />}
           actionLog={screen.log}
           onSettings={onSettings}

@@ -1,0 +1,373 @@
+/**
+ * B0.5 T19: the 3D view in its own window: a perspective camera orbiting the site, shaded or
+ * wireframe, with a view cube. It draws the core's display data as it is (R11); the same
+ * snapshot as the plan, refreshed after each command.
+ *
+ * Mouse: drag (left or right button) turns, middle drag pans, the wheel zooms (plan 9.5).
+ * Keyboard: arrows turn, Shift and arrows pan, + and − zoom.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  WheelEvent as ReactWheelEvent,
+} from "react";
+import {
+  AmbientLight,
+  Box3,
+  DirectionalLight,
+  DoubleSide,
+  Group,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  Raycaster,
+  Scene,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type Material,
+} from "three";
+import { panelInsets } from "../shell/insets.js";
+import { layerOf, layerShown } from "../shell/layers.js";
+import { shellStore, useShell } from "../shell/useShell.js";
+import { useSnapshot } from "../state/modelContext.js";
+import { cameraBus } from "./cameraBus.js";
+import { dolly, eye, frame, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
+import {
+  KIND_TOKEN,
+  objectGeometries,
+  report,
+  tokenColour,
+  tokenNumber,
+  type ObjectGeometry,
+} from "./sceneData.js";
+import { ViewCube } from "./ViewCube.js";
+import "./view3d.css";
+
+const FOV = 40;
+const TURN_PER_PX = 0.4;
+const KEY_TURN = 15;
+const WHEEL_STEP = 1.0015;
+
+interface Drawn {
+  geometry: ObjectGeometry;
+  group: Group;
+  mesh: Mesh;
+  lines: LineSegments;
+}
+
+export function View3D() {
+  const snapshot = useSnapshot();
+  const style = useShell((s) => s.styles["3d"]);
+  const theme = useShell((s) => s.theme);
+  const selection = useShell((s) => s.selection);
+  const layers = useShell((s) => s.layers);
+  const fitCount = useShell((s) => s.fits["3d"]);
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const three = useRef<{
+    renderer: WebGLRenderer;
+    scene: Scene;
+    camera: PerspectiveCamera;
+    model: Group;
+    frame: number;
+  } | null>(null);
+  const drawn = useRef(new Map<string, Drawn>());
+  const [orbit, setOrbit] = useState<Orbit>({
+    target: [15, 20, 0],
+    ...SOUTH_EAST,
+    distance: 80,
+  });
+  const orbitRef = useRef(orbit);
+  orbitRef.current = orbit;
+  const framed = useRef(false);
+  const drag = useRef<{ id: number; last: [number, number]; pan: boolean } | null>(null);
+
+  const render = useCallback(() => {
+    const t = three.current;
+    if (t === null || t.frame !== 0) return;
+    t.frame = requestAnimationFrame(() => {
+      t.frame = 0;
+      t.renderer.render(t.scene, t.camera);
+    });
+  }, []);
+
+  // The renderer, scene and lights, made once.
+  useEffect(() => {
+    const c = canvas.current;
+    if (c === null) return;
+    const renderer = new WebGLRenderer({ canvas: c, antialias: true, alpha: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setClearAlpha(0);
+    const scene = new Scene();
+    const camera = new PerspectiveCamera(FOV, 1, 0.5, 50_000);
+    camera.up.set(0, 0, 1);
+    const sun = new DirectionalLight(0xffffff, 2.2);
+    sun.position.set(-0.4, -0.7, 1);
+    scene.add(new AmbientLight(0xffffff, 1.1), sun);
+    const model = new Group();
+    scene.add(model);
+    three.current = { renderer, scene, camera, model, frame: 0 };
+    return () => {
+      cancelAnimationFrame(three.current?.frame ?? 0);
+      renderer.dispose();
+      three.current = null;
+      cameraBus.set(null);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = root.current;
+    if (el === null) return;
+    const observe = new ResizeObserver(() => {
+      const t = three.current;
+      const { width, height } = el.getBoundingClientRect();
+      if (t === null || width === 0 || height === 0) return;
+      t.renderer.setSize(width, height, false);
+      t.camera.aspect = width / height;
+      t.camera.updateProjectionMatrix();
+      render();
+    });
+    observe.observe(el);
+    return () => {
+      observe.disconnect();
+    };
+  }, [render]);
+
+  // The view cube keeps clear of the panels docked over the window's right side.
+  const panels = useShell((s) => s.panels);
+  const screen = useShell((s) => s.screen);
+  useEffect(() => {
+    const el = root.current;
+    if (el === null) return;
+    el.style.setProperty("--inset-right", `${String(panelInsets(el).right)}px`);
+  }, [panels, screen]);
+
+  // The model, after each change, in the window's visual style and the theme's colours.
+  useEffect(() => {
+    const t = three.current;
+    if (t === null || snapshot === null) return;
+    for (const d of drawn.current.values()) {
+      d.geometry.fill.dispose();
+      d.geometry.lines.dispose();
+      (d.mesh.material as Material).dispose();
+      (d.lines.material as Material).dispose();
+    }
+    drawn.current.clear();
+    t.model.clear();
+    const wire = style === "wireframe";
+    for (const g of objectGeometries(snapshot)) {
+      const colour = tokenColour(KIND_TOKEN[g.kind] ?? "--box");
+      const flat = g.kind === "plot" || g.kind === "bubble";
+      const fill =
+        wire || flat
+          ? new MeshBasicMaterial({
+              color: colour,
+              transparent: true,
+              opacity: tokenNumber(wire ? "--wire-fill" : "--plan-plot-fill"),
+              depthWrite: false,
+              side: DoubleSide,
+            })
+          : new MeshLambertMaterial({ color: colour, flatShading: true, side: DoubleSide });
+      const mesh = new Mesh(g.fill, fill);
+      mesh.userData.id = g.id;
+      const edge = wire ? tokenColour("--edge") : flat ? colour : tokenColour("--floor-line");
+      const lines = new LineSegments(g.lines, new LineBasicMaterial({ color: edge }));
+      const group = new Group();
+      group.add(mesh, lines);
+      t.model.add(group);
+      drawn.current.set(g.id, { geometry: g, group, mesh, lines });
+    }
+    if (!framed.current && snapshot.objects.some((o) => o.kind === "plot")) {
+      framed.current = true;
+      const b = new Box3().setFromObject(t.model);
+      setOrbit((o) =>
+        frame(o, [b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, Math.max(b.max.z, 3)], FOV),
+      );
+    }
+    render();
+  }, [snapshot, style, theme, render]);
+
+  // Layers and selection: display only.
+  useEffect(() => {
+    for (const [id, d] of drawn.current) {
+      d.group.visible = layerShown(layers, layerOf(d.geometry.kind));
+      const material = d.lines.material as LineBasicMaterial;
+      material.color = tokenColour(
+        id === selection
+          ? "--sel"
+          : style === "wireframe"
+            ? "--edge"
+            : d.geometry.kind === "plot" || d.geometry.kind === "bubble"
+              ? (KIND_TOKEN[d.geometry.kind] ?? "--edge")
+              : "--floor-line",
+      );
+    }
+    render();
+  }, [layers, selection, snapshot, style, theme, render]);
+
+  // The camera follows the orbit; the plan's marker follows the camera.
+  useEffect(() => {
+    const t = three.current;
+    if (t === null) return;
+    const [x, y, z] = eye(orbit);
+    t.camera.position.set(x, y, z);
+    if (orbit.elevation > 89.99) {
+      const a = (orbit.azimuth * Math.PI) / 180;
+      t.camera.up.set(-Math.sin(a), -Math.cos(a), 0);
+    } else t.camera.up.set(0, 0, 1);
+    t.camera.lookAt(new Vector3(...orbit.target));
+    cameraBus.set(orbit);
+    render();
+  }, [orbit, render]);
+
+  const fit = useCallback(() => {
+    const t = three.current;
+    if (t === null) return;
+    const b = new Box3().setFromObject(t.model);
+    if (b.isEmpty()) return;
+    setOrbit((o) => frame(o, [b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z], FOV));
+  }, []);
+  const fits = useRef(fitCount);
+  useEffect(() => {
+    if (fits.current === fitCount) return;
+    fits.current = fitCount;
+    fit();
+  }, [fitCount, fit]);
+
+  // The test hooks (check V9): the scene's own geometry, and the camera.
+  useEffect(() => {
+    const link = window.arcazar;
+    if (link === undefined) return;
+    link.view3d = {
+      objects: () =>
+        [...drawn.current.values()].map((d) => ({
+          id: d.geometry.id,
+          kind: d.geometry.kind,
+          ...report(d.geometry),
+        })),
+      camera: () => ({
+        azimuth: orbitRef.current.azimuth,
+        elevation: orbitRef.current.elevation,
+        distance: orbitRef.current.distance,
+      }),
+    };
+    return () => {
+      delete link.view3d;
+    };
+  }, []);
+
+  const pick = (e: ReactPointerEvent) => {
+    const t = three.current;
+    const r = root.current?.getBoundingClientRect();
+    if (t === null || r === undefined) return;
+    const ray = new Raycaster();
+    ray.setFromCamera(
+      new Vector2(
+        ((e.clientX - r.left) / r.width) * 2 - 1,
+        1 - ((e.clientY - r.top) / r.height) * 2,
+      ),
+      t.camera,
+    );
+    const meshes = [...drawn.current.values()]
+      .filter((d) => d.geometry.kind !== "plot" && d.group.visible)
+      .map((d) => d.mesh);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    shellStore.getState().select(hit === undefined ? null : (hit.object.userData.id as string));
+  };
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    root.current?.focus();
+    drag.current = { id: e.pointerId, last: [e.clientX, e.clientY], pan: e.button === 1 };
+    root.current?.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (d === null || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.last[0];
+    const dy = e.clientY - d.last[1];
+    d.last = [e.clientX, e.clientY];
+    if (d.pan) {
+      const h = root.current?.clientHeight ?? 1;
+      const perPx = (2 * orbitRef.current.distance * Math.tan((FOV * Math.PI) / 360)) / h;
+      setOrbit((o) => pan(o, -dx * perPx, dy * perPx));
+    } else setOrbit((o) => turn(o, -dx * TURN_PER_PX, dy * TURN_PER_PX));
+    (d as { moved?: boolean }).moved = true;
+  };
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current as { id: number; moved?: boolean } | null;
+    drag.current = null;
+    if (d !== null && d.moved !== true && e.button === 0) pick(e);
+  };
+  const onWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
+    setOrbit((o) => dolly(o, WHEEL_STEP ** e.deltaY));
+  };
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const keys: Record<string, [number, number]> = {
+      ArrowLeft: [KEY_TURN, 0],
+      ArrowRight: [-KEY_TURN, 0],
+      ArrowUp: [0, KEY_TURN],
+      ArrowDown: [0, -KEY_TURN],
+    };
+    const k = keys[e.key];
+    if (k !== undefined) {
+      const by = orbitRef.current.distance * 0.05;
+      setOrbit((o) =>
+        e.shiftKey ? pan(o, (-k[0] / KEY_TURN) * by, (k[1] / KEY_TURN) * by) : turn(o, k[0], k[1]),
+      );
+    } else if (e.key === "+" || e.key === "=") setOrbit((o) => dolly(o, 0.8));
+    else if (e.key === "-") setOrbit((o) => dolly(o, 1.25));
+    else return;
+    e.preventDefault();
+  };
+
+  const shown =
+    snapshot === null
+      ? []
+      : [
+          ...new Set(
+            snapshot.objects
+              .filter((o) => layerShown(layers, layerOf(o.kind)))
+              .map((o) => layerOf(o.kind)),
+          ),
+        ].sort();
+
+  return (
+    <div
+      ref={root}
+      className="view3d"
+      data-view3d
+      data-style={style}
+      data-shown={JSON.stringify(shown)}
+      {...(selection === null ? {} : { "data-selected": selection })}
+      {...(snapshot === null ? {} : { "data-ready": "" })}
+      tabIndex={0}
+      role="application"
+      aria-label="3D view: drag to turn, middle drag to pan, wheel to zoom"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => {
+        drag.current = null;
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+      }}
+      onWheel={onWheel}
+      onKeyDown={onKeyDown}
+    >
+      <canvas ref={canvas} className="view3d-canvas" />
+      <ViewCube
+        orbit={orbit}
+        onChoose={(azimuth, elevation) => {
+          setOrbit((o) => ({ ...o, azimuth, elevation }));
+        }}
+      />
+    </div>
+  );
+}
