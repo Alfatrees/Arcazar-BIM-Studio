@@ -80,7 +80,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `core.interop` | DXF in, then IFC and DXF out (`crates/interop/`) | B0.5, grows in B2 and B3 |
 | `core.api` | The one interface the server and the browser call (`crates/core-api/`, with `core-py` and `core-wasm`) | B0.3 |
 | `core.topology` | Walls joined into a graph, and rooms and openings found | B2 |
-| `core.drawings` | Plans, sections and elevations as vectors, with dimensions | B2 |
+| `core.drawings` | Plans, sections and elevations as vectors, with dimensions | B0.8 (the report's plot plan and axonometric), grows in B2 |
 | `core.quantities` | Take-off by measurement rule | B2 |
 | `core.compositions` | The composition schema and the expression engine that sizes and measures components (5.3) | B2 |
 | `core.solids` | 3D solids with openings, over a proven solid-modelling library | B3 |
@@ -102,7 +102,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 
 | Id | Job | Arrives |
 | --- | --- | --- |
-| `server.app` | The server's frame: settings, the database connection, errors, start-up and the bridge to the core | B0.4 |
+| `server.app` | The server's frame: settings, the database connection, errors, start-up, the bridge to the core, and the module switches (14.2, item 6) | B0.4, switches from B0.6 |
 | `server.accounts` | Sign-in, accounts and project isolation | B0.4 |
 | `server.projects` | Projects, the command store and saved states | B0.4 |
 | `server.files` | Uploads, exports and saved states in file storage | B0.4 |
@@ -115,7 +115,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `server.share` | Read-only share links for clients | B3 |
 | `server.reports` | Feasibility report, then the full project report | B0.8, grows in B5 |
 | `server.audit` | Self-audit, issues and repair | B0.9 |
-| `server.gateway` | The AI model gateway | B0.7, grows in B4 |
+| `server.gateway` | The AI model gateway, with budget and usage records | B0.6 (for rule research), grows in B0.7 and B4 |
 | `server.collab` | Teams, roles and live collaboration | B4 |
 | `server.renders` | Render jobs | B3, grows in B5 |
 | `server.billing` | Plans and payment; decided only by the owner | B1 |
@@ -133,7 +133,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 
 | Id | Job | Arrives |
 | --- | --- | --- |
-| `web.shell` | Top bar, ribbon, panels, status bar, project browser | B0.5 |
+| `web.shell` | Top bar, ribbon, panels, status bar, project browser, and Settings with the module switches | B0.5, switches from B0.6 |
 | `web.design` | The design system and themes | B0.5 |
 | `web.state` | The working copy, the change queue and the link to the server | B0.5 |
 | `web.map` | The map and the site pin | B0.5 |

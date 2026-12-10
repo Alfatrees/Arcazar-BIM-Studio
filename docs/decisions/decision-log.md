@@ -1677,3 +1677,40 @@ As in comparable design tools, the model is kept as a history of commands with s
    - Making the pipeline choose by module is in the backlog.
 
 **Why.** A commit that touches one module now tests that module and its neighbours, not a whole language area. Indirect dependents are protected by the direct dependent's own interface tests, and by the full suite once per package and on every pull request.
+
+## D-078: The six specifications are in modular form; the module map covers every phase
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Completes D-076, item 4. Amends `docs/plan/14-modules.md` under D-076, item 5. |
+| Raised in | The process rework for D-076 |
+| Approved by | Decided on the owner's behalf under his direction of 2026-12-10, with the open points below left to him |
+
+**Decision.**
+1. **Specifications.** B0.6, B0.7, B0.8, B0.9, B0.11 and B0.12 now list their modules, each with a contract card.
+   - Requirements and checks are grouped by module, with integration checks apart.
+   - Each module gains fault-isolation requirements, proved by planted faults.
+   - No check was lost or loosened. A script compared every check with its earlier version. Where a criterion's wording changed, it was split into a new check with the text intact (B0.11 V14 into V21, V16 into V17; B0.12 V3 into V19), or made stricter (B0.12 V8 "marked as reference"; B0.6 V4 "confirmed hand calculation").
+   - Existing numbers are kept.
+   - Timing checks run locally with `just e2e-timing`.
+2. **The pack check.** A package not yet done without `modules` is now an error, where it was a warning. A planted fault proves it.
+3. **The module map** now holds:
+   - modules by phase for B1 to B6 (14.4);
+   - new modules for capabilities that had none: `core.site`, `core.layout`, `core.cost`, `core.compositions`, `server.context`, `server.approvals`, `server.share`, `agents.tool_server`, `web.voice`, `web.onboarding`, `web.agent_studio`, `web.services`, and the add-in layer with `addin.revit`.
+
+   Four modules arrive earlier:
+   - `data.rates` in B1;
+   - `core.drawings` in B0.8, for the report's drawings;
+   - `server.gateway` in B0.6, for rule research;
+   - the module switches, from B0.6, owned by `server.app` and `web.shell`.
+4. **Specifications are longer, not shorter.** B0.11 went from 446 to 418 lines. The others grew: B0.6 from 276 to 475, B0.7 from 234 to 339, B0.8 from 196 to 336, B0.9 from 228 to 339, B0.12 from 204 to 296. The prose is shorter. The growth is the contract cards and the fault-isolation checks, which are what modularity costs.
+
+**Open, for the owner:**
+- B0.11: should a register fault stop a command, as V2 and D-069 say, or should the command be stored and the register marked stale and rebuilt, as R21 and V23 say? Recommended: the second, because it is what isolation means.
+- B0.6: is V14's limit 16 ms or one screen frame, 16.7 ms (D-063)?
+- B0.6: is the Delhi sheet verified in B0.6 or in B1?
+- B0.12: which tools of plan table 9.9 come forward?
+- B0.7: V9, V11 and V13 need a paid model provider switched on, which is a money decision.
+
+**Why.** It completes the owner's direction that every part of the application be contained, testable and fixable alone, before more is built.

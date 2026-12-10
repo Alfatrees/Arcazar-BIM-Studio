@@ -165,7 +165,9 @@ def check_modules(pack: Pack, rel: str, m: dict[str, Any], body: str) -> None:
     mods = m.get("modules")
     if not mods:
         if m.get("status") != "done" and not m.get("modules_exempt"):
-            warnings.append(f"{rel}: not yet in modular form: no modules list (D-076)")
+            errors.append(
+                f"{rel}: no modules list; every package not yet done names its modules (D-076)"
+            )
         return
     known = module_ids(pack)
     for mod in mods:

@@ -72,12 +72,25 @@ def card_missing_a_field(copy: Path) -> None:
     with_module(copy, "core.geometry", fails=False)
 
 
+RULES_SPEC = "docs/specs/B0/B0.6-rule-sheet-rule-engine.md"
+
+
+def no_modules_list(copy: Path) -> None:
+    """A package not yet done loses its modules list (D-076)."""
+    path = copy / RULES_SPEC
+    lines = path.read_text(encoding="utf-8").split("\n")
+    kept = [line for line in lines if not line.startswith("modules: [")]
+    assert len(kept) == len(lines) - 1
+    path.write_text("\n".join(kept), encoding="utf-8", newline="\n")
+
+
 FAULTS = [
     ("no-front-matter", no_front_matter, GLOSSARY, "no front matter"),
     ("broken-path", broken_path, GLOSSARY, "docs/does-not-exist.md"),
     ("dangling-depends-on", dangling_depends_on, SPEC, "depends_on"),
     ("unknown-module", unknown_module, SPEC, "core.nowhere"),
     ("card-missing-a-field", card_missing_a_field, SPEC, "If it fails"),
+    ("no-modules-list", no_modules_list, RULES_SPEC, "modules"),
 ]
 
 

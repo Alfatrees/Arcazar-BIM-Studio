@@ -31,6 +31,7 @@ def faults(root, run, tmp_path_factory):
         # D-076: a spec's modules must be in the plan's module map, each with a full card.
         "unknown-module",
         "card-missing-a-field",
+        "no-modules-list",
     ],
 )
 def test_pack_check_fails_on_a_planted_fault(tool, faults, name):
