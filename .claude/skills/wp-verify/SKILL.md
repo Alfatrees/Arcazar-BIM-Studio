@@ -20,7 +20,7 @@ Follow `docs/process/development-workflow.md`, steps 5 and 6, and `docs/process/
 
 ## 2. Run every acceptance check (gate G4)
 
-1. Run the complete local suite: `just check`.
+1. Run the complete local suite once: `just check`. If a step fails, fix it and run `just check --failed`, which runs only what failed. A green pipeline run on this exact commit counts for the suite-wide checks: record its run number (D-066).
 2. Go through the specification's "Acceptance checks" table from the first row to the last. For each check:
    - run it exactly as the "How it is run" column says, in this session;
    - compare with the "Passes when" column;
@@ -33,7 +33,7 @@ Follow `docs/process/development-workflow.md`, steps 5 and 6, and `docs/process/
 ## 3. If any check fails
 
 1. Do not change the check or its expected value.
-2. Fix the code, add a test that reproduces the failure if none exists, and run the whole table again from the top.
+2. Fix the code, add a test that reproduces the failure if none exists, and run again the failed check and the tests of what the fix touched (tiers 1 and 2). Do not run the whole table again: the pipeline runs everything on the pull request (D-066). An intermittent failure is first reproduced with repeats (`quality-gates.md`).
 3. After three failed attempts at the same check, stop. Record what was tried in the log, set the package to `blocked`, and ask the owner.
 4. If you believe the check itself is wrong, stop and ask the owner. Follow "When the specification is wrong".
 

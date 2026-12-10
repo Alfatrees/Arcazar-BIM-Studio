@@ -4,7 +4,7 @@ title: "Session protocol"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-10
 summary: "What a Claude Code session does when it starts, while it works and before it ends, so that no session depends on the memory of another."
 read_when: "Start and end of every session."
 ---
@@ -17,7 +17,7 @@ A session remembers nothing of the one before. Everything it needs is in files. 
 1. Read `docs/status/<current phase>.md`: the table of packages, the hand-off note and the open questions.
 2. If a package is `in-progress`, open its log and continue from the first unticked task. Do not restart it.
 3. If none is in progress, wait for the owner to run `/wp-start <id>`, or propose the next `ready` package.
-4. Run the build and the tests once, to confirm the repository is in a working state. If it is not, fixing that comes first, and is reported.
+4. Run the quick tests once (`just test`), or confirm a green pipeline run on the current commit, to see that the repository is in a working state. Do not run `just check` here (D-066). If it is not working, fixing that comes first, and is reported.
 5. Tell the owner in three lines: where the project stands, what this session will do, and what is needed from him.
 
 ## While working

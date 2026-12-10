@@ -1,0 +1,96 @@
+"""B0.5 review, findings 2, 3 and 10.
+
+- Undo and redo act on "the last command still in effect", whoever made it. An undo or a redo
+  may name the entry it means (`target`, a sequence, or `target_client`, the client id of a
+  command); the server applies it only if that entry is still the one it would act on, and
+  otherwise refuses with a conflict, storing nothing. Without a name it acts as before.
+- Every change may carry a client id. The server stores it beside the entry (not in the
+  entry, so histories and their hashes are as before), echoes it, lists it with the history,
+  and refuses a second change with the same id, so a change is never stored twice.
+"""
+
+import uuid
+
+import pytest
+from server_kit import create_project, set_info
+
+pytestmark = pytest.mark.database
+
+
+def _client() -> str:
+    return uuid.uuid4().hex
+
+
+def test_an_undo_naming_an_entry_no_longer_last_is_refused(person):
+    # Two tabs of one person stand for two authors writing to the same option.
+    tab1 = person("subject-a")
+    tab2 = person("subject-a")
+    project = create_project(tab1, "Two authors")
+    base = f"/projects/{project}"
+    first = tab1.ok("POST", f"{base}/commands", json={"command": set_info("one")})
+    tab2.ok("POST", f"{base}/commands", json={"command": set_info("two")})
+    before = tab1.ok("GET", f"{base}/state")
+    # Tab 1 saw its own command (1) as the last in effect; tab 2's command (2) came first.
+    late = tab1("POST", f"{base}/undo", json={"target": first["sequence"]})
+    assert late.status_code == 409, late.text
+    assert late.json()["error"]["code"] == "undo_conflict"
+    after = tab1.ok("GET", f"{base}/state")
+    assert after["sequence"] == before["sequence"] == 2
+    assert after["state_hash"] == before["state_hash"]
+    # Naming the entry undo really acts on is accepted.
+    undone = tab2.ok("POST", f"{base}/undo", json={"target": 2})
+    assert undone["entry"]["kind"] == "undo"
+    # Redo now acts on 2; naming 1 is refused, naming 2 accepted.
+    wrong = tab1("POST", f"{base}/redo", json={"target": 1})
+    assert wrong.status_code == 409, wrong.text
+    assert wrong.json()["error"]["code"] == "redo_conflict"
+    tab1.ok("POST", f"{base}/redo", json={"target": 2})
+    # An undo without a name acts as before (B0.4 callers).
+    plain = tab1.ok("POST", f"{base}/undo", json={})
+    assert plain["entry"]["kind"] == "undo"
+
+
+def test_an_undo_may_name_its_command_by_client_id(person):
+    a = person("subject-a")
+    project = create_project(a, "By client id")
+    base = f"/projects/{project}"
+    mine, theirs = _client(), _client()
+    a.ok("POST", f"{base}/commands", json={"command": set_info("one"), "client": mine})
+    a.ok("POST", f"{base}/commands", json={"command": set_info("two"), "client": theirs})
+    refused = a("POST", f"{base}/undo", json={"target_client": mine, "client": _client()})
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["error"]["code"] == "undo_conflict"
+    unknown = a("POST", f"{base}/undo", json={"target_client": _client()})
+    assert unknown.status_code == 409, unknown.text
+    a.ok("POST", f"{base}/undo", json={"target_client": theirs})
+    a.ok("POST", f"{base}/redo", json={"target_client": theirs})
+
+
+def test_a_change_with_a_client_id_is_stored_once(person, server_env):
+    a = person("subject-a")
+    project = create_project(a, "Once")
+    base = f"/projects/{project}"
+    client = _client()
+    first = a.ok("POST", f"{base}/commands", json={"command": set_info("x"), "client": client})
+    assert first["client"] == client
+    again = a("POST", f"{base}/commands", json={"command": set_info("x"), "client": client})
+    assert again.status_code == 409, again.text
+    assert again.json()["error"]["code"] == "already_stored"
+    undo = _client()
+    a.ok("POST", f"{base}/undo", json={"client": undo})
+    assert a("POST", f"{base}/undo", json={"client": undo}).status_code == 409
+    history = a.ok("GET", f"{base}/history?after=0")
+    assert [e["sequence"] for e in history["entries"]] == [1, 2]
+    assert history["clients"] == [
+        {"sequence": 1, "client": client},
+        {"sequence": 2, "client": undo},
+    ]
+    # The entry as stored is the core's entry, with no client id in it.
+    rows = server_env.admin(
+        "SELECT entry, client_id FROM app.commands WHERE project_id = $1::uuid ORDER BY sequence",
+        project,
+    )
+    assert [r["client_id"] for r in rows] == [client, undo]
+    assert all("client" not in r["entry"] for r in rows)
+    bad = a("POST", f"{base}/commands", json={"command": set_info("y"), "client": "not an id"})
+    assert bad.status_code == 422

@@ -1,0 +1,499 @@
+/**
+ * The screen state of the workspace: themes, visual styles, panels, screen states, windows,
+ * open views, the ribbon and the active tool. It holds no model data: figures, objects and the
+ * history come from the core through the state link (module C).
+ *
+ * The appearance (theme, visual styles, density, reduced motion, units) is remembered in the
+ * browser's local storage, so it survives a reload (R23).
+ */
+import { createStore, type StoreApi } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import type { ScreenAction } from "./actions.js";
+import { control, type Control } from "./commands.js";
+import type { LayerChoice, LayerScope } from "./layers.js";
+
+export type Theme = "dark" | "light" | "wireframe";
+export type VisualStyle = "shaded" | "wireframe";
+export type WindowKind = "plan" | "3d";
+export type Density = "compact" | "comfortable";
+export type LengthUnit = "m" | "mm";
+export type Screen = "open" | "collapsed" | "viewOnly";
+export type PanelId = "left" | "figures" | "properties" | "ai" | "commandLine";
+/** The five panel buttons, and the command line's button in the status bar. */
+export type PanelButton = "browser" | "layers" | "properties" | "figures" | "ai" | "commandLine";
+export type ViewId = "plan-ground" | "3d-south-east";
+export type MenuId = "projects" | "theme" | "help" | "account" | "views" | null;
+
+export interface PanelState {
+  open: boolean;
+  minimised: boolean;
+  width: number;
+  /** Undefined while the panel takes the height of its contents. */
+  height?: number;
+}
+
+/** How small and how large a panel may be made, in CSS pixels. */
+export const PANEL_LIMITS = { minWidth: 200, maxWidth: 560, minHeight: 120, maxHeight: 720 };
+
+/** The views B0.5 offers, with the window each is drawn in. */
+export const VIEWS: Record<ViewId, { label: string; kind: WindowKind }> = {
+  "plan-ground": { label: "Plan: Ground", kind: "plan" },
+  "3d-south-east": { label: "3D: South-east", kind: "3d" },
+};
+
+/** Requests the shell passes on to other modules, such as the project list (T9). */
+export type ShellRequest = "project.new" | "project.open" | "project.recent" | "project.settings";
+
+/** A project as the top bar names it. */
+export interface ProjectName {
+  id: string;
+  name: string;
+}
+
+/** The link to the server, as the save state shows it (T11). */
+export interface LinkView {
+  connection: "connecting" | "online" | "offline" | "signedOut";
+  /** Changes made here and not yet confirmed by the server. */
+  unsent: number;
+}
+
+/** What the open project lets the shell do (T9 to T12). Absent while no project is open. */
+export interface Editor {
+  undo: () => void;
+  redo: () => void;
+  /** Leaves this project for another of the person's projects. */
+  switchTo: (project: string) => void;
+  /** Leaves this project for the project list. */
+  allProjects: () => void;
+}
+
+export interface ShellState {
+  theme: Theme;
+  styles: Record<WindowKind, VisualStyle>;
+  density: Density;
+  reducedMotion: boolean;
+  lengthUnit: LengthUnit;
+  showStatusBar: boolean;
+  snap: boolean;
+  panels: Record<PanelId, PanelState>;
+  leftTab: "browser" | "layers";
+  screen: Screen;
+  windows: "one" | "two";
+  views: ViewId[];
+  activeView: ViewId | null;
+  ribbonTab: string;
+  fileMenu: boolean;
+  popup: string | null;
+  menu: MenuId;
+  activeTool: string | null;
+  status: string;
+  /** Set by a screen action that asks for keyboard focus somewhere, such as the views search. */
+  focusRequest: string | null;
+  /** The last request for another module, such as opening the project list. */
+  request: ShellRequest | null;
+  /** The open project, and the person's other projects for the switcher. */
+  project: ProjectName | null;
+  projects: ProjectName[];
+  link: LinkView;
+  editor: Editor | null;
+  /** The identity of the selected object, if any. */
+  selection: string | null;
+  /** What the Layers panel lets the windows draw (display only, D-043). */
+  layers: LayerChoice;
+  /** Counts the Fit requests of each window: a window fits its drawing when its count changes. */
+  fits: Record<WindowKind, number>;
+
+  setTheme: (theme: Theme) => void;
+  setStyle: (window: WindowKind, style: VisualStyle) => void;
+  setDensity: (density: Density) => void;
+  setReducedMotion: (on: boolean) => void;
+  setLengthUnit: (unit: LengthUnit) => void;
+  setSnap: (on: boolean) => void;
+  pressPanelButton: (button: PanelButton) => void;
+  isLit: (button: PanelButton) => boolean;
+  minimise: (panel: PanelId) => void;
+  close: (panel: PanelId) => void;
+  resize: (panel: PanelId, width: number, height: number) => void;
+  setLeftTab: (tab: "browser" | "layers") => void;
+  toggleCollapsed: () => void;
+  setScreen: (screen: Screen) => void;
+  setWindows: (windows: "one" | "two") => void;
+  openView: (view: ViewId) => void;
+  closeView: (view: ViewId) => void;
+  chooseView: (view: ViewId) => void;
+  setRibbonTab: (tab: string) => void;
+  setFileMenu: (open: boolean) => void;
+  setPopup: (group: string | null) => void;
+  setMenu: (menu: MenuId) => void;
+  setStatus: (status: string) => void;
+  /** Uses a control: a greyed one does nothing; a working one runs its binding. */
+  use: (control: Control) => void;
+  runScreenAction: (action: ScreenAction, from?: Control) => void;
+  clearFocusRequest: () => void;
+  /** Set by the open project; `null` when it closes. */
+  setProject: (project: ProjectName | null, editor: Editor | null) => void;
+  setProjects: (projects: ProjectName[]) => void;
+  setLink: (link: LinkView) => void;
+  /** Selects an object by its identity. */
+  select: (id: string | null) => void;
+  /** Ticks or unticks a layer; the panel then shows the ticked set. */
+  toggleLayer: (layer: string) => void;
+  setLayerScope: (scope: LayerScope) => void;
+  chooseLayer: (layer: string) => void;
+  /** Asks a window to fit its drawing to the space clear of the panels. */
+  fitView: (window: WindowKind) => void;
+}
+
+const READY = "Ready.";
+
+const PANELS: Record<PanelId, PanelState> = {
+  left: { open: true, minimised: false, width: 260, height: 560 },
+  figures: { open: true, minimised: false, width: 260 },
+  properties: { open: true, minimised: false, width: 260 },
+  ai: { open: true, minimised: false, width: 260 },
+  commandLine: { open: false, minimised: false, width: 880, height: 180 },
+};
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+const panelOf = (button: PanelButton): PanelId =>
+  button === "browser" || button === "layers" ? "left" : button;
+
+/** Makes the store. `storage` is where the appearance is remembered: local storage in the browser. */
+export function createShellStore(storage: Storage): StoreApi<ShellState> {
+  return createStore<ShellState>()(
+    persist(
+      (set, get) => {
+        const setPanel = (id: PanelId, change: Partial<PanelState>) => {
+          set((s) => ({ panels: { ...s.panels, [id]: { ...s.panels[id], ...change } } }));
+        };
+        const styleOfActive = (style: VisualStyle) => {
+          const view = get().activeView;
+          if (view !== null) get().setStyle(VIEWS[view].kind, style);
+        };
+        const arm = (c: Control, prompt: string) => {
+          set({ activeTool: c.id, status: prompt });
+        };
+        return {
+          theme: "dark",
+          styles: { plan: "shaded", "3d": "shaded" },
+          density: "compact",
+          reducedMotion: false,
+          lengthUnit: "m",
+          showStatusBar: true,
+          snap: true,
+          panels: PANELS,
+          leftTab: "browser",
+          screen: "open",
+          windows: "two",
+          views: ["plan-ground", "3d-south-east"],
+          activeView: "plan-ground",
+          ribbonTab: "Concept",
+          fileMenu: false,
+          popup: null,
+          menu: null,
+          activeTool: null,
+          status: READY,
+          focusRequest: null,
+          request: null,
+          project: null,
+          projects: [],
+          link: { connection: "connecting", unsent: 0 },
+          editor: null,
+          selection: null,
+          layers: { scope: "all", hidden: [], active: null },
+          fits: { plan: 0, "3d": 0 },
+
+          setTheme: (theme) => {
+            set(
+              theme === "wireframe"
+                ? { theme, styles: { plan: "wireframe", "3d": "wireframe" } }
+                : { theme },
+            );
+          },
+          setStyle: (window, style) => {
+            set((s) => ({ styles: { ...s.styles, [window]: style } }));
+          },
+          setDensity: (density) => {
+            set({ density });
+          },
+          setReducedMotion: (reducedMotion) => {
+            set({ reducedMotion });
+          },
+          setLengthUnit: (lengthUnit) => {
+            set({ lengthUnit });
+          },
+          setSnap: (snap) => {
+            set({ snap });
+          },
+          pressPanelButton: (button) => {
+            if (get().screen !== "open") {
+              set({ screen: "open" });
+              if (button === "browser" || button === "layers") set({ leftTab: button });
+              setPanel(panelOf(button), { open: true, minimised: false });
+              return;
+            }
+            if (button === "browser" || button === "layers") {
+              if (get().isLit(button)) setPanel("left", { open: false });
+              else {
+                set({ leftTab: button });
+                setPanel("left", { open: true, minimised: false });
+              }
+              return;
+            }
+            const id = panelOf(button);
+            setPanel(
+              id,
+              get().panels[id].open ? { open: false } : { open: true, minimised: false },
+            );
+          },
+          isLit: (button) => {
+            const s = get();
+            const open = s.panels[panelOf(button)].open && s.screen === "open";
+            return button === "browser" || button === "layers"
+              ? open && s.leftTab === button
+              : open;
+          },
+          minimise: (id) => {
+            setPanel(id, { minimised: !get().panels[id].minimised });
+          },
+          close: (id) => {
+            setPanel(id, { open: false });
+          },
+          resize: (id, width, height) => {
+            const L = PANEL_LIMITS;
+            setPanel(id, {
+              width: clamp(Math.round(width), L.minWidth, L.maxWidth),
+              height: clamp(Math.round(height), L.minHeight, L.maxHeight),
+            });
+          },
+          setLeftTab: (leftTab) => {
+            set({ leftTab });
+          },
+          toggleCollapsed: () => {
+            set({ screen: get().screen === "collapsed" ? "open" : "collapsed" });
+          },
+          setScreen: (screen) => {
+            set({ screen });
+          },
+          setWindows: (windows) => {
+            set({ windows });
+          },
+          openView: (view) => {
+            const views = get().views.includes(view) ? get().views : [...get().views, view];
+            set({ views, activeView: view });
+          },
+          closeView: (view) => {
+            const views = get().views.filter((v) => v !== view);
+            const active = get().activeView === view ? (views[0] ?? null) : get().activeView;
+            set({ views, activeView: active });
+          },
+          chooseView: (view) => {
+            set({ activeView: view });
+          },
+          setRibbonTab: (tab) => {
+            set(
+              tab === "File"
+                ? { fileMenu: true, popup: null }
+                : { ribbonTab: tab, popup: null, fileMenu: false },
+            );
+          },
+          setFileMenu: (fileMenu) => {
+            set({ fileMenu });
+          },
+          setPopup: (popup) => {
+            set({ popup });
+          },
+          setMenu: (menu) => {
+            set({ menu });
+          },
+          setStatus: (status) => {
+            set({ status });
+          },
+          use: (c) => {
+            if (c.phase !== "now" || c.binding === undefined) return;
+            if ("screen" in c.binding) {
+              get().runScreenAction(c.binding.screen, c);
+            } else if (
+              "core" in c.binding &&
+              (c.binding.core === "undo" || c.binding.core === "redo")
+            ) {
+              const editor = get().editor;
+              if (editor === null) {
+                set({
+                  status: c.binding.core === "undo" ? "Nothing to undo." : "Nothing to redo.",
+                });
+              } else if (c.binding.core === "undo") editor.undo();
+              else editor.redo();
+            } else if (c.prompt !== undefined) {
+              arm(c, c.prompt);
+            }
+          },
+          runScreenAction: (action, from) => {
+            const s = get();
+            switch (action) {
+              case "project.switch":
+                s.setMenu("projects");
+                return;
+              case "project.saveState":
+                s.setStatus(
+                  s.link.unsent === 0
+                    ? "All changes are saved."
+                    : `${String(s.link.unsent)} ${s.link.unsent === 1 ? "change waits" : "changes wait"} to be sent to the server.`,
+                );
+                return;
+              case "theme.menu":
+                s.setMenu("theme");
+                return;
+              case "help.open":
+                s.setMenu("help");
+                return;
+              case "account.menu":
+                s.setMenu("account");
+                return;
+              case "project.new":
+              case "project.open":
+              case "project.recent":
+              case "project.settings":
+                set({
+                  request: action,
+                  status: REQUEST_WORDS[action],
+                  menu: action === "project.settings" ? s.menu : "projects",
+                });
+                return;
+              case "project.close":
+                set({
+                  menu: "projects",
+                  status: "Close project: choose All projects in the Projects menu.",
+                });
+                return;
+              case "tool.select":
+                arm(
+                  from ?? control("home.select.select"),
+                  "Select: click an object, or drag a box around several.",
+                );
+                return;
+              case "tool.measure":
+                arm(from ?? control("home.measure.measure"), "Measure: click two points.");
+                return;
+              case "site.search":
+                arm(
+                  from ?? control("site.location.search-an-address"),
+                  "Search an address: type at least three letters.",
+                );
+                return;
+              case "windows.one":
+                s.setWindows("one");
+                return;
+              case "windows.two":
+                s.setWindows("two");
+                s.openView("plan-ground");
+                s.openView("3d-south-east");
+                return;
+              case "view.plan":
+                s.openView("plan-ground");
+                return;
+              case "view.3d":
+                s.openView("3d-south-east");
+                return;
+              case "style.shaded":
+                styleOfActive("shaded");
+                return;
+              case "style.wireframe":
+                styleOfActive("wireframe");
+                return;
+              case "panel.browser":
+              case "panel.layers":
+              case "panel.properties":
+              case "panel.figures":
+              case "panel.ai":
+              case "panel.commandLine":
+                s.pressPanelButton(action.slice(6) as PanelButton);
+                return;
+              case "panel.statusbar":
+                set({ showStatusBar: !s.showStatusBar });
+                return;
+              case "screen.open":
+                s.setScreen("open");
+                return;
+              case "screen.collapsed":
+                s.setScreen("collapsed");
+                return;
+              case "screen.viewOnly":
+                s.setScreen("viewOnly");
+                return;
+              case "browser.search":
+                set({ leftTab: "browser", focusRequest: "views-search" });
+                setPanel("left", { open: true, minimised: false });
+                return;
+              case "layers.show":
+                set({ leftTab: "layers" });
+                setPanel("left", { open: true, minimised: false });
+                return;
+              case "settings.appearance":
+              case "settings.units":
+              case "settings.account":
+                set({ focusRequest: action });
+                return;
+            }
+          },
+          clearFocusRequest: () => {
+            set({ focusRequest: null });
+          },
+          setProject: (project, editor) => {
+            set({ project, editor, selection: null });
+          },
+          setProjects: (projects) => {
+            set({ projects });
+          },
+          setLink: (link) => {
+            set({ link });
+          },
+          select: (selection) => {
+            set({ selection, status: selection === null ? READY : `Selected ${selection}.` });
+          },
+          toggleLayer: (layer) => {
+            const hidden = get().layers.hidden;
+            set((s) => ({
+              layers: {
+                ...s.layers,
+                scope: "set",
+                hidden: hidden.includes(layer)
+                  ? hidden.filter((l) => l !== layer)
+                  : [...hidden, layer],
+              },
+            }));
+          },
+          setLayerScope: (scope) => {
+            set((s) => ({ layers: { ...s.layers, scope } }));
+          },
+          chooseLayer: (active) => {
+            set((s) => ({ layers: { ...s.layers, active } }));
+          },
+          fitView: (window) => {
+            set((s) => ({ fits: { ...s.fits, [window]: s.fits[window] + 1 } }));
+          },
+        };
+      },
+      {
+        name: "arcazar.appearance",
+        storage: createJSONStorage(() => storage),
+        partialize: (s) => ({
+          theme: s.theme,
+          styles: s.styles,
+          density: s.density,
+          reducedMotion: s.reducedMotion,
+          lengthUnit: s.lengthUnit,
+        }),
+      },
+    ),
+  );
+}
+
+const REQUEST_WORDS: Record<ShellRequest, string> = {
+  "project.new": "New project: choose All projects in the Projects menu to make one.",
+  "project.open": "Open project: choose one in the Projects menu.",
+  "project.recent": "Recent projects: your projects are listed in the Projects menu.",
+  "project.settings":
+    "Project settings: the project's name, location and units open when you sign in.",
+};

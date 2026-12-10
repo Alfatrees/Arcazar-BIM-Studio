@@ -3,7 +3,32 @@
  * The rest of the web application calls the core through what is exported here. Every call
  * takes and returns JSON text; the shapes are in `state/generated/core-api.ts`.
  */
-import init, { Project, runScript } from "./wasm/core_wasm.js";
+import init, {
+  angle,
+  closeTraverse,
+  measure,
+  northAngle,
+  Project,
+  readCoordinate,
+  readQuantity,
+  readDxf,
+  readDxfText,
+  runScript,
+  toGeo,
+  toLocal,
+  traverseBearings,
+  traverseSidesAngles,
+} from "./wasm/core_wasm.js";
+
+type Wasm = typeof import("./wasm/core_wasm.js");
+
+/**
+ * The names a control may bind to with `{ core: name }` (D-045): the free functions of the core's
+ * browser build, and undo and redo of the open project. Taken from the generated build, so a
+ * name the core does not have fails the type check.
+ */
+export type CoreFunctionName =
+  Exclude<keyof Wasm, "default" | "initSync" | "Project"> | Extract<keyof Project, "undo" | "redo">;
 
 /** One open project option, as the core's entry point offers it. */
 export type CoreProject = Project;
@@ -14,6 +39,30 @@ export interface Core {
   openProject(request: string): CoreProject;
   /** Runs a command script on an empty model; answers with the step count and state hash. */
   runScript(request: string): string;
+  /** A typed latitude or longitude, read as degrees. */
+  readCoordinate(request: string): string;
+  /** A north angle typed in degrees, as the radians `site.set_location` stores. */
+  northAngle(request: string): string;
+  /** The lengths between measured points, and their total (Measure tool). */
+  measure(request: string): string;
+  /** An angle in degrees or radians, answered in both. */
+  angle(request: string): string;
+  /** A length or an area as typed in a field, in metres or square metres. */
+  readQuantity(request: string): string;
+  /** Places to local coordinates at a site pin. */
+  toLocal(request: string): string;
+  /** Local coordinates back to places. */
+  toGeo(request: string): string;
+  /** A traverse from sides and interior angles. */
+  traverseSidesAngles(request: string): string;
+  /** A traverse from bearings and distances. */
+  traverseBearings(request: string): string;
+  /** A traverse made into an outline: as typed, by a straight edge, or by the compass rule. */
+  closeTraverse(request: string): string;
+  /** The closed outlines of a DXF drawing given as bytes. */
+  readDxf(bytes: Uint8Array, request: string): string;
+  /** The closed outlines of a DXF drawing given as text. */
+  readDxfText(text: string, request: string): string;
 }
 
 /**
@@ -22,5 +71,20 @@ export interface Core {
  */
 export async function loadCore(bytes?: BufferSource): Promise<Core> {
   await init(bytes === undefined ? undefined : { module_or_path: bytes });
-  return { openProject: (request) => Project.open(request), runScript };
+  return {
+    openProject: (request) => Project.open(request),
+    runScript,
+    readCoordinate,
+    northAngle,
+    measure,
+    angle,
+    readQuantity,
+    toLocal,
+    toGeo,
+    traverseSidesAngles,
+    traverseBearings,
+    closeTraverse,
+    readDxf,
+    readDxfText,
+  };
 }

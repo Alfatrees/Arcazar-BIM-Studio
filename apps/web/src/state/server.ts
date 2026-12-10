@@ -1,0 +1,208 @@
+/**
+ * The server, as the browser calls it (B0.4 routes, `/api/v1`). Every call carries the session's
+ * token. A refusal arrives as a `ServerError` with the server's own code and plain message; a
+ * request that never reached the server is a `ServerError` with status 0.
+ */
+import type { Entry, ErrorCode, RawCommand } from "./generated/core-api.js";
+
+/** The core's error codes: the server answers a change the core refuses with one of them. A
+ * record, so the type check fails if the core gains a code and this list does not. */
+const CORE_CODES: Record<ErrorCode, true> = {
+  UnknownCommand: true,
+  UnknownIdentity: true,
+  DuplicateIdentity: true,
+  InvalidArgument: true,
+  InvalidGeometry: true,
+  WrongParent: true,
+  NothingToUndo: true,
+  NothingToRedo: true,
+  UnsupportedFormatVersion: true,
+  UnitsNeeded: true,
+  UnreadableFile: true,
+};
+
+/** A failed call: `status` 0 means no connection; otherwise the server's status and words. */
+export class ServerError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ServerError";
+  }
+
+  /** The server's core refused the change itself (B0.5 review, finding 5): it is invalid, and
+   * sending it again is useless. Only this drops a queued change. */
+  get refused(): boolean {
+    return this.status === 422 && Object.hasOwn(CORE_CODES, this.code);
+  }
+
+  /** The server already holds a change with this client id: it was stored before. */
+  get stored(): boolean {
+    return this.status === 409 && this.code === "already_stored";
+  }
+
+  /** An undo or a redo that would no longer act on the entry it names. */
+  get conflict(): boolean {
+    return this.status === 409 && (this.code === "undo_conflict" || this.code === "redo_conflict");
+  }
+
+  /** The server understood the request and will not answer it as asked (a 4xx other than an
+   * ended sign-in, a timeout or "too many"): opening a project it does not find, for example. */
+  get clientError(): boolean {
+    return this.status >= 400 && this.status < 500 && ![401, 408, 429].includes(this.status);
+  }
+
+  /** The sign-in has ended or was never valid. */
+  get signedOut(): boolean {
+    return this.status === 401;
+  }
+}
+
+/** Who is signed in. In B0 the account is the person (B0.4 specification section 10). */
+export interface Me {
+  account: string;
+  user: string;
+  email: string;
+  name: string;
+}
+
+export interface ProjectRecord {
+  id: string;
+  name: string;
+  location_summary: string;
+  current_option: string;
+  state: "active" | "archived";
+  created_at: string;
+}
+
+/** An option's latest saved state, the entries after it, and the core's hash of the result. */
+export interface ServerState {
+  option: string;
+  sequence: number;
+  saved_sequence: number;
+  saved_state: unknown;
+  entries: Entry[];
+  state_hash: string;
+}
+
+/** The server's answer to a command, undo or redo: the entry it stored and the hash after it. */
+export interface ServerChange {
+  sequence: number;
+  option: string;
+  entry: Entry;
+  state_hash: string;
+  /** The client id sent with the change, echoed. */
+  client?: string;
+}
+
+/** What an undo or a redo sends: its own client id, and the command entry it means, by sequence
+ * or by that command's client id. The server applies it only if that is the entry it would act
+ * on now (B0.5 review, findings 3 and 10). */
+export interface StepTarget {
+  client: string;
+  target?: number;
+  target_client?: string;
+}
+
+/** Entries after a sequence, with the client ids stored beside them. */
+export interface HistoryPage {
+  entries: Entry[];
+  clients: { sequence: number; client: string }[];
+}
+
+/** What the state link needs of the server for one project. */
+export interface ProjectServer {
+  state(project: string): Promise<ServerState>;
+  command(project: string, command: RawCommand, client: string): Promise<ServerChange>;
+  undo(project: string, step: StepTarget): Promise<ServerChange>;
+  redo(project: string, step: StepTarget): Promise<ServerChange>;
+  /** Entries after `after`, in order. */
+  history(project: string, after: number): Promise<Entry[]>;
+  /** Entries after `after`, in order, with their client ids. */
+  stored(project: string, after: number): Promise<HistoryPage>;
+}
+
+type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** The server's routes for a signed-in person. */
+export class ServerClient implements ProjectServer {
+  constructor(
+    private readonly token: string,
+    private readonly fetcher: Fetcher = (u, i) => fetch(u, i),
+    private readonly base = "/api/v1",
+  ) {}
+
+  me(): Promise<Me> {
+    return this.call("GET", "/me");
+  }
+
+  async projects(): Promise<ProjectRecord[]> {
+    return (await this.call<{ projects: ProjectRecord[] }>("GET", "/projects")).projects;
+  }
+
+  async createProject(name: string): Promise<ProjectRecord> {
+    return (await this.call<{ project: ProjectRecord }>("POST", "/projects", { name })).project;
+  }
+
+  async project(id: string): Promise<ProjectRecord> {
+    return (await this.call<{ project: ProjectRecord }>("GET", `/projects/${id}`)).project;
+  }
+
+  state(project: string): Promise<ServerState> {
+    return this.call("GET", `/projects/${project}/state`);
+  }
+
+  command(project: string, command: RawCommand, client: string): Promise<ServerChange> {
+    return this.call("POST", `/projects/${project}/commands`, { command, client });
+  }
+
+  undo(project: string, step: StepTarget): Promise<ServerChange> {
+    return this.call("POST", `/projects/${project}/undo`, step);
+  }
+
+  redo(project: string, step: StepTarget): Promise<ServerChange> {
+    return this.call("POST", `/projects/${project}/redo`, step);
+  }
+
+  async history(project: string, after: number): Promise<Entry[]> {
+    return (await this.stored(project, after)).entries;
+  }
+
+  stored(project: string, after: number): Promise<HistoryPage> {
+    return this.call("GET", `/projects/${project}/history?after=${String(after)}`);
+  }
+
+  private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    let answer: Response;
+    try {
+      answer = await this.fetcher(this.base + path, {
+        method,
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      throw new ServerError(0, "no_connection", "The server cannot be reached.");
+    }
+    const text = await answer.text();
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = null;
+    }
+    if (!answer.ok) {
+      const error = (parsed as { error?: { code: string; message: string } } | null)?.error;
+      throw new ServerError(
+        answer.status,
+        error?.code ?? "http_error",
+        error?.message ?? "The server could not answer.",
+      );
+    }
+    return parsed as T;
+  }
+}

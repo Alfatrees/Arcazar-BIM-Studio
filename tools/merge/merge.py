@@ -28,12 +28,22 @@ def refusals(checks: list[dict[str, Any]]) -> list[str]:
     """The reasons a pull request with these checks may not be merged."""
     if not checks:
         return ["no check has run on this pull request"]
-    buckets = {check["name"]: check["bucket"] for check in checks}
-    reasons = [f"{name} is {bucket}" for name, bucket in buckets.items() if bucket not in PASSING]
+    # A check can run twice on one commit: the push's run, which may skip it, and the pull
+    # request's full run (D-066). Every run of it must pass or skip, and a required one must
+    # have passed in at least one.
+    buckets: dict[str, list[str]] = {}
+    for check in checks:
+        buckets.setdefault(check["name"], []).append(check["bucket"])
+    reasons = [
+        f"{name} is {bucket}"
+        for name, found in buckets.items()
+        for bucket in found
+        if bucket not in PASSING
+    ]
     for name in REQUIRED_CHECKS:
         if name not in buckets:
             reasons.append(f"{name} did not run")
-        elif buckets[name] == "skipping":
+        elif "pass" not in buckets[name]:
             reasons.append(f"{name} was skipped")
     return reasons
 

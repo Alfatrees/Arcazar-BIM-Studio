@@ -4,7 +4,7 @@ title: "Development workflow: the seven steps of a work package"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-10
 summary: "The fixed sequence every work package follows, with the stop conditions. No step is skipped, shortened or reordered."
 read_when: "Starting, verifying or closing any work package."
 ---
@@ -58,7 +58,8 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 4. Build
 
-- Work through the tasks in order. After each task: run the relevant tests, format, lint, and commit with a message that names the task.
+- Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the tests of the areas touched.
+- Build module by module, as the specification divides the package. Each module has its own branch (`wp/<id>-<module>`), its own tests and checks, and merges into main through its own pull request when they and the pipeline are green. Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
 - Keep to the scope. An idea outside it goes to the backlog section of the phase status file.
 - Follow `engineering-rules.md` and the path rules in `.claude/rules/`.
 - If a task turns out to need a change to the specification, stop and go to "When the specification is wrong" below.
@@ -68,7 +69,7 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 5. Verify
 
-- Run every acceptance check in the specification, in order, in this session. Run the complete local suite as well.
+- Run every acceptance check in the specification, in order, in this session. Run the complete local suite once (`just check`; after a failure, `just check --failed` runs only what failed). A green pipeline run on the same commit counts for the suite-wide checks (D-066).
 - For each check, record in the log: the command or procedure, the output or a screenshot path, and pass or fail.
 - A check that cannot be run is a failed check. Say so.
 - Push the branch and confirm the pipeline passes.
@@ -80,7 +81,7 @@ There are no other planning files. Anything that would otherwise become a new do
 
 - Start a fresh-context reviewer (a subagent, or a new session) with only: the specification, the diff, and `engineering-rules.md`. It does not see the log.
 - The reviewer answers three questions: does the change meet every requirement and check, does it break any engineering rule, and is anything in the change not asked for by the specification. It reports gaps in correctness, not style.
-- Fix every finding or record why it is not a defect. Re-run step 5 for anything touched.
+- Fix every finding or record why it is not a defect. Re-run the checks and tests of what each fix touched (tiers 1 and 2), not the whole of step 5. The pipeline runs everything on the pull request.
 - Where the specification says `human_acceptance: required`, give the owner the exact steps to try the result, and wait for his answer.
 - **Output:** log section "Review", with findings and their resolution.
 - **Gate G5:** no open finding, and owner acceptance where required.

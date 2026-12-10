@@ -16,15 +16,25 @@ from api.web import services
 router = APIRouter()
 
 
+CLIENT = r"^[0-9a-f]{32}$"
+
+
 class CommandBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     command: dict[str, Any]
     option: str | None = None
+    # The browser's id of this change, so it is stored once only (B0.5 review, finding 2).
+    client: str | None = Field(None, pattern=CLIENT)
 
 
 class StepBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     option: str | None = None
+    client: str | None = Field(None, pattern=CLIENT)
+    # The command entry this undo or redo means, by sequence or by its client id; applied only
+    # if it is the entry the core would act on now (B0.5 review, findings 3 and 10).
+    target: int | None = Field(None, ge=1)
+    target_client: str | None = Field(None, pattern=CLIENT)
 
 
 class NewOption(BaseModel):
@@ -38,7 +48,13 @@ def _option(value: str | None) -> str | None:
 
 
 async def _change(
-    request: Request, account: Any, project: str, option: str | None, op: str, command: Any = None
+    request: Request,
+    account: Any,
+    project: str,
+    option: str | None,
+    op: str,
+    command: Any = None,
+    **named: Any,
 ) -> dict[str, Any]:
     project = identity(project)
     svc = services(request)
@@ -53,6 +69,7 @@ async def _change(
             account.user,
             op,
             command,
+            **named,
         )
     svc.models.put((account.account, project, answer["option"]), model, answer["sequence"])
     return answer
@@ -63,17 +80,37 @@ async def command(
     request: Request, account: Signed, project: str, body: CommandBody
 ) -> dict[str, Any]:
     """Validates one command through the core, appends it, and returns its sequence."""
-    return await _change(request, account, project, body.option, "apply", body.command)
+    return await _change(
+        request, account, project, body.option, "apply", body.command, client=body.client
+    )
 
 
 @router.post("/projects/{project}/undo")
 async def undo(request: Request, account: Signed, project: str, body: StepBody) -> dict[str, Any]:
-    return await _change(request, account, project, body.option, "undo")
+    return await _change(
+        request,
+        account,
+        project,
+        body.option,
+        "undo",
+        client=body.client,
+        target=body.target,
+        target_client=body.target_client,
+    )
 
 
 @router.post("/projects/{project}/redo")
 async def redo(request: Request, account: Signed, project: str, body: StepBody) -> dict[str, Any]:
-    return await _change(request, account, project, body.option, "redo")
+    return await _change(
+        request,
+        account,
+        project,
+        body.option,
+        "redo",
+        client=body.client,
+        target=body.target,
+        target_client=body.target_client,
+    )
 
 
 @router.get("/projects/{project}/state")
@@ -109,18 +146,26 @@ async def history(
     limit: int = Query(1000, ge=1, le=1000),
     option: str | None = None,
 ) -> dict[str, Any]:
-    """Entries after a given sequence, at most `limit`."""
+    """Entries after a given sequence, at most `limit`, and the client ids stored with them."""
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(option), lock=False)
         rows = await c.fetch(
-            "SELECT entry FROM app.commands WHERE option_id = $1::uuid AND sequence > $2"
-            " ORDER BY sequence LIMIT $3",
+            "SELECT sequence, entry, client_id FROM app.commands WHERE option_id = $1::uuid"
+            " AND sequence > $2 ORDER BY sequence LIMIT $3",
             row["option_id"],
             after,
             limit,
         )
-    return {"option": row["option_id"], "entries": [json.loads(r["entry"]) for r in rows]}
+    return {
+        "option": row["option_id"],
+        "entries": [json.loads(r["entry"]) for r in rows],
+        "clients": [
+            {"sequence": r["sequence"], "client": r["client_id"]}
+            for r in rows
+            if r["client_id"] is not None
+        ],
+    }
 
 
 def _shown(row: dict[str, Any]) -> dict[str, Any]:

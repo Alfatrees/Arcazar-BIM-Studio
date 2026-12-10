@@ -4,7 +4,7 @@ title: "Quality gates, test tiers and evidence"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-10
 summary: "The six gates a work package passes, the checks behind each, the phase exit gate, and what counts as evidence."
 read_when: "Before verifying or closing a work package, and when setting up the pipeline."
 ---
@@ -44,13 +44,13 @@ These run locally before G3 and again in the pipeline before G4. Work package B0
 
 ## Test tiers
 
-The cheapest tests run first. The complete suite runs once before a merge.
+The cheapest tests run first. After a fix, only the tests of what it touched run again. The complete suite runs once per package, and on every pull request (D-058, D-066).
 
 | Tier | What | When | Target time |
 | --- | --- | --- | --- |
-| 1 | Tests of the code just changed | After every task | Seconds |
-| 2 | Tests of the module and of the modules that depend on it | Before G3 | A minute or two |
-| 3 | Complete suite, reference sites and reference projects, browser tests | In the pipeline, before G4 | Minutes |
+| 1 | Tests of the code just changed (`just test-crate`, `just test-py`, `just test-web`, `just e2e <files>`) | After every task and every fix | Seconds |
+| 2 | Tests of the area and of the areas that depend on it (`just affected` lists them; the commit check runs them) | On every commit, and before a module's pull request | A minute or two |
+| 3 | Complete suite, reference sites and reference projects, browser tests (`just check`) | Once at the end of the package, and in the pipeline on every pull request and on main | Minutes |
 | 4 | Agent evaluation suite | Only when prompts, skills, tools or the agent runtime changed, and before a phase exit | As budgeted |
 | 5 | Phase exit test | End of the phase | Run with the owner |
 
@@ -75,10 +75,17 @@ The cheapest tests run first. The complete suite runs once before a merge.
 | --- | --- |
 | The command and its output, pasted into the log in this session | "Tests pass", with no output |
 | A screenshot or recording saved in the repository and referenced in the log | A description of what the screen would show |
-| A file produced by the check, with its path | A check run in an earlier session |
+| A file produced by the check, with its path | A check run in an earlier session, except a pipeline run on the same commit, recorded by its run number |
 | The owner's written acceptance | An assumption that the owner would accept |
 
 Evidence for a number always shows the expected value, the actual value and the tolerance.
+
+A green pipeline run on the exact commit being verified is evidence for the suite-wide checks it ran: format, lint, build, licences, the tests and the rest. Record its run number. Acceptance checks the pipeline cannot run, such as those judged on a real computer or by the owner, are run and recorded in the session (D-066).
+
+### Intermittent failures and timing tests
+
+- A test that fails only sometimes is reproduced alone with repeats (for example `--repeat-each=20 --workers=8`). It is fixed at its cause and shown passing in repeats. It is never re-run until it happens to pass.
+- Tests that measure time (`just e2e-timing`) run alone, one at a time, never beside other heavy work. Only they are run again when one of them fails.
 
 ## Tolerances
 

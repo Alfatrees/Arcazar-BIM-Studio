@@ -1,0 +1,393 @@
+//! B0.5 T5: the plot-entry arithmetic as JSON calls of the entry point, the `entry` record
+//! of `site.set_plot` through them, the display data, and the list of question names.
+//! The numbers themselves are proved in `geom2d` and `interop` (V3 to V6); here the calls
+//! must carry them across the boundary unchanged.
+
+use core_api::{
+    Project, QUERIES, close_traverse, north_angle, read_dxf, to_geo, to_local, traverse_bearings,
+    traverse_sides_angles,
+};
+use serde_json::{Value, json};
+
+const P: &str = "0193d000000070008000000000000001";
+const O: &str = "0193d000000070008000000000000002";
+const A: &str = "0193d000000070008000000000000003";
+
+fn parse(text: &str) -> Value {
+    serde_json::from_str(text).unwrap()
+}
+
+fn ok(text: &str) -> Value {
+    let v = parse(text);
+    assert!(v.get("ok").is_some(), "{v}");
+    v["ok"].clone()
+}
+
+fn code(text: &str) -> String {
+    parse(text)["error"]["code"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{text}"))
+        .to_string()
+}
+
+fn dxf(name: &str) -> Vec<u8> {
+    std::fs::read(format!(
+        "{}/../../tests/dxf/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap()
+}
+
+#[test]
+fn plot_calls_local_coordinates_both_ways() {
+    let pin = json!({"latitude": 26.8467, "longitude": 80.9462});
+    let pts = ok(&to_local(
+        &json!({"pin": pin, "places": [pin, {"latitude": 26.8467, "longitude": 80.9472}]})
+            .to_string(),
+    ));
+    let p = pts["points"].as_array().unwrap();
+    assert_eq!(p.len(), 2);
+    assert!(p[0][0].as_f64().unwrap().abs() < 1e-9);
+    // 0.001° of longitude east at 26.8467° N: about 99.4 m east, a few centimetres south.
+    let x = p[1][0].as_f64().unwrap();
+    assert!(x > 99.0 && x < 100.0, "{x}");
+    let back = ok(&to_geo(&json!({"pin": pin, "points": [p[1]]}).to_string()));
+    let lon = back["places"][0]["longitude"].as_f64().unwrap();
+    assert!((lon - 80.9472).abs() < 1e-11, "{lon}");
+    assert_eq!(
+        code(&to_local(
+            &json!({"pin": {"latitude": 95.0, "longitude": 0.0}, "places": []}).to_string()
+        )),
+        "InvalidArgument"
+    );
+    assert_eq!(code(&to_geo("{")), "InvalidArgument");
+}
+
+#[test]
+fn plot_calls_table_8_1_by_sides_and_by_bearings() {
+    let sides = json!([30.0, 18.9737, 25.2389, 17.0, 24.0]);
+    let a = ok(&traverse_sides_angles(
+        &json!({"start": [0.0, 0.0], "first_bearing_deg": 90.0, "sides": sides,
+            "interior_angles_deg": [108.4349, 105.2551, 118.2374, 118.0725, 90.0]})
+        .to_string(),
+    ));
+    let b = ok(&traverse_bearings(
+        &json!({"start": [0.0, 0.0], "bearings_deg": [90.0, 18.4349, 303.6901, 241.9275, 180.0],
+            "distances": sides})
+        .to_string(),
+    ));
+    for (t, what) in [(&a, "sides and angles"), (&b, "bearings")] {
+        assert_eq!(t["points"].as_array().unwrap().len(), 6, "{what}");
+        assert!(t["misclosure"]["length"].as_f64().unwrap() < 1e-3, "{what}");
+        let closed = ok(&close_traverse(
+            &json!({"points": t["points"], "closing": "none"}).to_string(),
+        ));
+        assert_eq!(closed["outline"].as_array().unwrap().len(), 5);
+        let area = closed["area"].as_f64().unwrap();
+        assert!((area - 891.0).abs() <= 0.01, "{what}: {area}");
+    }
+    // Hand sum of the typed angles: 108.4349 + 105.2551 + 118.2374 + 118.0725 + 90
+    // = 539.9999°, against (5 − 2) × 180 = 540°: −0.0001° from the printed rounding.
+    let am = a["angular_misclosure_deg"].as_f64().unwrap();
+    assert!((am + 0.0001).abs() < 1e-9, "angular misclosure {am}°");
+    assert!(b["angular_misclosure_deg"].is_null());
+}
+
+#[test]
+fn plot_calls_table_8_2_closures() {
+    let t = ok(&traverse_bearings(
+        &json!({"start": [0.0, 0.0], "bearings_deg": [90.0, 0.0, 270.0, 180.0],
+            "distances": [30.0, 40.0, 30.0, 39.9]})
+        .to_string(),
+    ));
+    assert!((t["misclosure"]["length"].as_f64().unwrap() - 0.1).abs() < 1e-9);
+    let straight = ok(&close_traverse(
+        &json!({"points": t["points"], "closing": "straight_edge"}).to_string(),
+    ));
+    assert_eq!(straight["outline"].as_array().unwrap().len(), 5);
+    assert!((straight["area"].as_f64().unwrap() - 1200.0).abs() < 1e-6);
+    let compass = ok(&close_traverse(
+        &json!({"points": t["points"], "closing": "compass"}).to_string(),
+    ));
+    let v = &compass["outline"];
+    // 0.1 × 30 / 139.9 below the second corner (tests/web/derive_misclosure.py).
+    assert!((v[1][1].as_f64().unwrap() + 0.1 * 30.0 / 139.9).abs() < 1e-9);
+    assert!((compass["misclosure"]["length"].as_f64().unwrap() - 0.1).abs() < 1e-9);
+    assert_eq!(
+        code(&close_traverse(
+            &json!({"points": t["points"], "closing": "spread"}).to_string()
+        )),
+        "InvalidArgument"
+    );
+    assert_eq!(
+        code(&traverse_bearings(
+            &json!({"start": [0.0, 0.0], "bearings_deg": [0.0], "distances": [1.0]}).to_string()
+        )),
+        "InvalidArgument"
+    );
+}
+
+#[test]
+fn plot_calls_read_dxf() {
+    let r = ok(&read_dxf(&dxf("f5-millimetres.dxf"), "{}"));
+    assert_eq!(r["file_units"], "mm");
+    assert_eq!(r["units"], "mm");
+    let o = &r["outlines"][0];
+    assert_eq!(o["layer"], "PLOT");
+    assert!((o["area"].as_f64().unwrap() - 891.0).abs() < 1e-6);
+    // Placed at the pin: the bounding box (0..36, 0..32) centred on the origin.
+    assert_eq!(o["centre"], json!([18.0, 16.0]));
+    assert_eq!(o["outline"][0], json!([-18.0, -16.0, 0.0]));
+
+    assert_eq!(code(&read_dxf(&dxf("no-units.dxf"), "{}")), "UnitsNeeded");
+    let m = ok(&read_dxf(
+        &dxf("no-units.dxf"),
+        &json!({"units": "m"}).to_string(),
+    ));
+    assert!(m["file_units"].is_null());
+    assert!((m["outlines"][0]["area"].as_f64().unwrap() - 891.0).abs() < 1e-6);
+    // No turn asked: the answer's rotation is 0 radians.
+    assert_eq!(r["rotation"], 0.0);
+    // A quarter turn, typed as 90 degrees: (−18, −16) → (16, −18). The answer gives the
+    // turn in radians for `site.set_plot`: 90 × π / 180 = π / 2.
+    let turned = ok(&read_dxf(
+        &dxf("f5-metres.dxf"),
+        &json!({"rotation_deg": 90.0}).to_string(),
+    ));
+    let v = &turned["outlines"][0]["outline"][0];
+    assert!(
+        (v[0].as_f64().unwrap() - 16.0).abs() < 1e-9
+            && (v[1].as_f64().unwrap() + 18.0).abs() < 1e-9,
+        "{v}"
+    );
+    let rotation = turned["rotation"].as_f64().unwrap();
+    assert!(
+        (rotation - std::f64::consts::FRAC_PI_2).abs() < 1e-12,
+        "{rotation}"
+    );
+    // 30 degrees is π / 6 radians.
+    let thirty = ok(&read_dxf(
+        &dxf("f5-metres.dxf"),
+        &json!({"rotation_deg": 30.0}).to_string(),
+    ));
+    let rotation = thirty["rotation"].as_f64().unwrap();
+    assert!(
+        (rotation - std::f64::consts::FRAC_PI_6).abs() < 1e-12,
+        "{rotation}"
+    );
+    // Radians are no longer taken: the old field is refused, not silently ignored.
+    assert_eq!(
+        code(&read_dxf(
+            &dxf("f5-metres.dxf"),
+            &json!({"rotation": 1.0}).to_string()
+        )),
+        "InvalidArgument"
+    );
+
+    assert_eq!(
+        code(&read_dxf(
+            b"not a drawing",
+            &json!({"units": "m"}).to_string()
+        )),
+        "UnreadableFile"
+    );
+    assert_eq!(
+        code(&read_dxf(
+            &dxf("f5-metres.dxf"),
+            &json!({"units": "furlong"}).to_string()
+        )),
+        "InvalidArgument"
+    );
+    // The F7 arc comes through as a bulge.
+    let arc = ok(&read_dxf(&dxf("f7-arc.dxf"), "{}"));
+    assert_eq!(arc["outlines"][0]["outline"][1][2], 1.0);
+    assert_eq!(arc["outlines"][0]["has_arcs"], true);
+}
+
+#[test]
+fn plot_entry_through_the_entry_point() {
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    let t = ok(&traverse_bearings(
+        &json!({"start": [0.0, 0.0], "bearings_deg": [90.0, 0.0, 270.0, 180.0],
+            "distances": [30.0, 40.0, 30.0, 39.9]})
+        .to_string(),
+    ));
+    let c = ok(&close_traverse(
+        &json!({"points": t["points"], "closing": "compass"}).to_string(),
+    ));
+    let n = c["outline"].as_array().unwrap().len();
+    let edges: Vec<Value> = (0..n)
+        .map(|_| json!({"role": "side", "road_width": null}))
+        .collect();
+    let command = json!({"name": "site.set_plot", "version": 1, "args": {
+        "outline": c["outline"], "edges": edges,
+        "entry": {"method": "bearings", "misclosure": c["misclosure"]["length"], "closing": "compass"}}});
+    let applied =
+        ok(&p.apply(&json!({"command": command, "author": {"person": A}, "time": 1}).to_string()));
+    assert_eq!(
+        applied["entry"]["command"]["args"]["entry"]["closing"],
+        "compass"
+    );
+    let totals = ok(&p.query(&json!({"name": "site_totals"}).to_string()));
+    // The compass rule keeps the outline's area close to, not equal to, 1200 m².
+    assert!(
+        (totals["plot_area"].as_f64().unwrap() - 1200.0).abs() < 5.0,
+        "{totals}"
+    );
+}
+
+#[test]
+fn plot_query_names_are_all_answered() {
+    let p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    assert_eq!(
+        QUERIES,
+        [
+            "object",
+            "children",
+            "site_totals",
+            "history",
+            "options",
+            "site",
+            "steps",
+            "project"
+        ]
+    );
+    for name in QUERIES {
+        let args = match *name {
+            "object" | "children" => json!({"id": "site"}),
+            _ => json!({}),
+        };
+        let a = parse(&p.query(&json!({"name": name, "args": args}).to_string()));
+        // `object` of `site` is no object; any answer but "no question named" will do.
+        let msg = a["error"]["message"].as_str().unwrap_or("");
+        assert!(!msg.contains("no question named"), "{name}: {a}");
+    }
+    let bad = parse(&p.query(&json!({"name": "everything"}).to_string()));
+    assert!(
+        bad["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("no question named")
+    );
+}
+
+#[test]
+fn plot_display_through_the_entry_point() {
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    let author = json!({"person": A});
+    for (i, c) in [
+        json!({"name": "site.set_plot", "version": 1, "args": {
+            "outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+            "edges": [{"role": "side", "road_width": null}, {"role": "side", "road_width": null},
+                      {"role": "side", "road_width": null}, {"role": "side", "road_width": null}]}}),
+        json!({"name": "sketch.add", "version": 1, "args": {"id": "0193d000000070008000000000000a01",
+            "parent": "site", "label": "b", "target_area": null, "shape": {"box": {"centre": [15.0, 20.0],
+            "width": 10.0, "depth": 20.0, "rotation": 0.0, "floors": 4, "floor_height": 3.0}}}}),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        ok(&p.apply(&json!({"command": c, "author": author, "time": i}).to_string()));
+    }
+    let d = p.display();
+    let index = ok(&d.index);
+    let objects = index["objects"].as_array().unwrap();
+    assert_eq!(objects.len(), 2);
+    assert_eq!(objects[1]["kind"], "box");
+    assert_eq!(objects[1]["height"], 12.0);
+    assert_eq!(objects[1]["floors"], 4);
+    let v = objects[1]["vertices"].as_array().unwrap();
+    let end = (v[0].as_u64().unwrap() + v[1].as_u64().unwrap()) as usize;
+    assert_eq!(end * 3, d.positions.len());
+    assert!(!d.indices.is_empty() && !d.lines.is_empty());
+}
+
+/// B0.5 T13: the site's location and plot are read back through the `site` question, so a
+/// reopened project shows its pin and its plot again.
+#[test]
+fn plot_site_question_answers_location_and_plot() {
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    let empty = ok(&p.query(&json!({"name": "site"}).to_string()));
+    assert_eq!(empty, json!({"location": null, "plot": null}));
+    let commands = [
+        json!({"name": "site.set_location", "version": 1,
+            "args": {"latitude": 26.8467, "longitude": 80.9462, "north_angle": 0.0}}),
+        json!({"name": "site.set_plot", "version": 1, "args": {
+            "outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+            "edges": [{"role": "front"}, {"role": "side"}, {"role": "rear"}, {"role": "side"}],
+            "entry": {"method": "trace", "misclosure": 0.0, "closing": "none"}}}),
+    ];
+    for (i, c) in commands.iter().enumerate() {
+        ok(&p.apply(&json!({"command": c, "author": {"person": A}, "time": i}).to_string()));
+    }
+    let site = ok(&p.query(&json!({"name": "site"}).to_string()));
+    assert_eq!(site["location"]["latitude"], 26.8467);
+    assert_eq!(site["location"]["longitude"], 80.9462);
+    assert_eq!(site["location"]["north_angle"], 0.0);
+    assert_eq!(site["location"]["north_angle_deg"], 0.0);
+    assert_eq!(site["plot"]["outline"], commands[1]["args"]["outline"]);
+    assert_eq!(site["plot"]["entry"]["method"], "trace");
+}
+
+/// B0.5 T14, T15: each edge's length comes from the core with the outline, so the screen
+/// shows the plot's dimensions without measuring anything itself.
+#[test]
+fn plot_calls_answer_edge_lengths() {
+    let t = ok(&traverse_bearings(
+        &json!({"start": [0.0, 0.0], "bearings_deg": [90.0, 0.0, 270.0, 180.0],
+            "distances": [30.0, 40.0, 30.0, 39.9]})
+        .to_string(),
+    ));
+    let straight = ok(&close_traverse(
+        &json!({"points": t["points"], "closing": "straight_edge"}).to_string(),
+    ));
+    let lengths: Vec<f64> = straight["edge_lengths"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_f64().unwrap())
+        .collect();
+    // Table 8.2: the four typed sides, then the closing edge of 40 − 39.9 = 0.1 m.
+    let expected = [30.0, 40.0, 30.0, 39.9, 0.1];
+    assert_eq!(lengths.len(), expected.len());
+    for (got, want) in lengths.iter().zip(expected) {
+        assert!((got - want).abs() < 1e-9, "{lengths:?}");
+    }
+    // The public survey's known dimension (tests/dxf/README.md): edge 4, 92.6174 m.
+    let survey = ok(&read_dxf(
+        &dxf("public-survey.dxf"),
+        &json!({"units": "m"}).to_string(),
+    ));
+    let e4 = survey["outlines"][0]["edge_lengths"][4].as_f64().unwrap();
+    assert!((e4 - 92.6174).abs() < 0.001, "{e4}");
+}
+
+/// B0.5 T13: the north angle is typed in degrees and stored in radians; the `site` question
+/// gives it back in both, so the screen converts nothing.
+#[test]
+fn plot_north_angle_typed_in_degrees_stored_in_radians() {
+    // 90 × π / 180 = π / 2.
+    let a = ok(&north_angle(&json!({"north_angle_deg": 90.0}).to_string()));
+    let r = a["north_angle"].as_f64().unwrap();
+    assert!((r - std::f64::consts::FRAC_PI_2).abs() < 1e-12, "{r}");
+    // −180 degrees is −π.
+    let a = ok(&north_angle(
+        &json!({"north_angle_deg": -180.0}).to_string(),
+    ));
+    let r = a["north_angle"].as_f64().unwrap();
+    assert!((r + std::f64::consts::PI).abs() < 1e-12, "{r}");
+    assert_eq!(
+        code(&north_angle(&json!({"north_angle": 1.0}).to_string())),
+        "InvalidArgument"
+    );
+
+    // Stored as π / 6, shown as 30 degrees: π / 6 × 180 / π = 30.
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    let c = json!({"name": "site.set_location", "version": 1, "args": {"latitude": 26.8467,
+        "longitude": 80.9462, "north_angle": std::f64::consts::FRAC_PI_6}});
+    ok(&p.apply(&json!({"command": c, "author": {"person": A}, "time": 0}).to_string()));
+    let site = ok(&p.query(&json!({"name": "site"}).to_string()));
+    let d = site["location"]["north_angle_deg"].as_f64().unwrap();
+    assert!((d - 30.0).abs() < 1e-12, "{d}");
+    assert_eq!(site["location"]["north_angle"], std::f64::consts::FRAC_PI_6);
+}

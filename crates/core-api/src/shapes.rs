@@ -217,3 +217,381 @@ pub struct ScriptAnswer {
     /// The state hash at the end.
     pub state_hash: String,
 }
+
+/// A place on the WGS84 ellipsoid, in degrees (B0.5).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Place {
+    /// Degrees north, −90 to 90.
+    pub latitude: f64,
+    /// Degrees east, −180 to 180.
+    pub longitude: f64,
+}
+
+/// Which coordinate a typed text is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum Axis {
+    /// North or south: N or S, −90 to 90.
+    Latitude,
+    /// East or west: E or W, −180 to 180.
+    Longitude,
+}
+
+/// `read_coordinate`: a latitude or longitude as the person typed it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct CoordinateRequest {
+    /// The text: decimal degrees, or degrees, minutes and seconds, with a sign or a
+    /// hemisphere letter.
+    pub text: String,
+    /// Latitude or longitude.
+    pub axis: Axis,
+}
+
+/// The answer to `read_coordinate`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct CoordinateAnswer {
+    /// Degrees, negative south or west.
+    pub degrees: f64,
+}
+
+/// `north_angle`: the angle of north as the person typed it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct NorthAngleRequest {
+    /// Degrees, counter-clockwise from the plan's up direction.
+    pub north_angle_deg: f64,
+}
+
+/// The answer to `north_angle`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct NorthAngleAnswer {
+    /// Radians, counter-clockwise: `north_angle` of `site.set_location`.
+    pub north_angle: f64,
+}
+
+/// The site's location as the `site` question answers it.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct LocationAnswer {
+    /// Degrees north, −90 to 90.
+    pub latitude: f64,
+    /// Degrees east, −180 to 180.
+    pub longitude: f64,
+    /// Angle of north from the model's y axis, radians, counter-clockwise, as stored.
+    pub north_angle: f64,
+    /// The same angle in degrees, for showing.
+    pub north_angle_deg: f64,
+}
+
+/// The answer to the `site` question: the stored location and plot.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SiteAnswer {
+    /// Where it is.
+    pub location: Option<LocationAnswer>,
+    /// The plot.
+    pub plot: Option<model::Plot>,
+}
+
+/// `to_local`: places to the site's local grid, x east and y north in metres from the pin.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ToLocalRequest {
+    /// The site pin: the grid's origin.
+    pub pin: Place,
+    /// The places to convert.
+    pub places: Vec<Place>,
+}
+
+/// The answer to `to_local`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ToLocalAnswer {
+    /// `[x, y]` of each place, metres, in order.
+    pub points: Vec<[f64; 2]>,
+}
+
+/// `to_geo`: local grid points back to places.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ToGeoRequest {
+    /// The site pin: the grid's origin.
+    pub pin: Place,
+    /// `[x, y]` points, metres.
+    pub points: Vec<[f64; 2]>,
+}
+
+/// The answer to `to_geo`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ToGeoAnswer {
+    /// The place of each point, in order.
+    pub places: Vec<Place>,
+}
+
+/// `traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SidesAnglesRequest {
+    /// Start point `[x, y]`, metres.
+    pub start: [f64; 2],
+    /// Direction of the first side, degrees clockwise from north.
+    pub first_bearing_deg: f64,
+    /// Length of each side, metres.
+    pub sides: Vec<f64>,
+    /// Interior angle at the end of each side, degrees. The last lies at the start point.
+    pub interior_angles_deg: Vec<f64>,
+}
+
+/// `traverse_bearings`: a plot typed as bearings and distances.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct BearingsRequest {
+    /// Start point `[x, y]`, metres.
+    pub start: [f64; 2],
+    /// Bearing of each side, degrees clockwise from north.
+    pub bearings_deg: Vec<f64>,
+    /// Length of each side, metres.
+    pub distances: Vec<f64>,
+}
+
+/// How far a traverse ends from its start.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct MisclosureAnswer {
+    /// East component, metres: from the start point to where the last side ends.
+    pub dx: f64,
+    /// North component, metres.
+    pub dy: f64,
+    /// Length, metres.
+    pub length: f64,
+}
+
+/// The answer to `traverse_sides_angles` and `traverse_bearings`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TraverseAnswer {
+    /// The start point, then the end of each side, `[x, y]` metres.
+    pub points: Vec<[f64; 2]>,
+    /// The misclosure. Always shown; never corrected silently.
+    pub misclosure: MisclosureAnswer,
+    /// Sides and angles only: the angles' sum less (n − 2) × 180, degrees.
+    pub angular_misclosure_deg: Option<f64>,
+}
+
+/// `close_traverse`: a traverse made into an outline as the person chose.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct CloseRequest {
+    /// The traverse's points, as `traverse_*` answered them.
+    pub points: Vec<[f64; 2]>,
+    /// How to close it.
+    pub closing: model::PlotClosing,
+}
+
+/// The answer to `close_traverse`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct CloseAnswer {
+    /// The outline, `[x, y, bulge]`, ready for `site.set_plot`.
+    pub outline: Vec<model::VertexArr>,
+    /// Its area, m².
+    pub area: f64,
+    /// Its perimeter, metres.
+    pub perimeter: f64,
+    /// The length of each edge, metres: edge `i` runs from vertex `i` to the next.
+    pub edge_lengths: Vec<f64>,
+    /// The traverse's misclosure, for the plot's `entry`.
+    pub misclosure: MisclosureAnswer,
+}
+
+/// `read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DxfRequest {
+    /// The drawing's unit, when the person sets it; else the file's header is used.
+    #[serde(default)]
+    pub units: Option<model::SourceUnits>,
+    /// Turn applied to every outline about its centre, degrees counter-clockwise, as typed;
+    /// default 0.
+    #[serde(default)]
+    pub rotation_deg: Option<f64>,
+}
+
+/// One closed outline of a DXF drawing.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct DxfOutlineAnswer {
+    /// Its layer.
+    pub layer: String,
+    /// The outline placed at the site pin: its bounding-box centre at the origin, turned by
+    /// the rotation. `[x, y, bulge]`, metres, ready for `site.set_plot`.
+    pub outline: Vec<model::VertexArr>,
+    /// Where the pin lies in the drawing's own coordinates, `[x, y]` metres.
+    pub centre: [f64; 2],
+    /// Area, m².
+    pub area: f64,
+    /// Perimeter, metres.
+    pub perimeter: f64,
+    /// The length of each edge along its line or arc, metres: edge `i` runs from vertex `i`
+    /// to the next.
+    pub edge_lengths: Vec<f64>,
+    /// True when an edge is an arc.
+    pub has_arcs: bool,
+}
+
+/// A closed polyline that is not a valid outline.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct DxfSkippedAnswer {
+    /// Its layer.
+    pub layer: String,
+    /// Why it was left out.
+    pub reason: String,
+}
+
+/// The answer to `read_dxf`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct DxfAnswer {
+    /// The unit the file's header states, if any.
+    pub file_units: Option<model::SourceUnits>,
+    /// The unit used.
+    pub units: model::SourceUnits,
+    /// The turn applied, radians counter-clockwise: `entry.rotation` of `site.set_plot`.
+    pub rotation: f64,
+    /// The closed outlines, in the file's order.
+    pub outlines: Vec<DxfOutlineAnswer>,
+    /// Closed polylines left out, with the reason.
+    pub skipped: Vec<DxfSkippedAnswer>,
+}
+
+/// Where one object's display data lies: first element and count.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct DisplayObjectAnswer {
+    /// Identity, or `site` for the plot.
+    pub id: String,
+    /// `plot`, `box`, `bubble`, `free` or `block`.
+    pub kind: String,
+    /// `[first, count]` in vertices (three floats each) of the positions.
+    pub vertices: [u32; 2],
+    /// `[first, count]` in indices (three per triangle).
+    pub triangles: [u32; 2],
+    /// `[first, count]` in line segments (six floats each).
+    pub segments: [u32; 2],
+    /// Height of its underside, metres.
+    pub base: f64,
+    /// Height from underside to top, metres; 0 when flat.
+    pub height: f64,
+    /// Floors; 0 when flat.
+    pub floors: u32,
+}
+
+/// The index of `display`: which objects the flat arrays hold, and where.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct DisplayIndex {
+    /// The objects, the plot first, then in identity order.
+    pub objects: Vec<DisplayObjectAnswer>,
+}
+
+/// `measure`: points clicked with the Measure tool (B0.5 T17).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct MeasureRequest {
+    /// `[x, y]` points in the site's local grid, metres; at least two.
+    pub points: Vec<[f64; 2]>,
+}
+
+/// The answer to `measure`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct MeasureAnswer {
+    /// The straight length from each point to the next, metres.
+    pub lengths: Vec<f64>,
+    /// The sum of the lengths, metres.
+    pub total: f64,
+}
+
+/// `angle`: one angle, in degrees or in radians (exactly one of the two).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct AngleRequest {
+    /// Degrees, as a person types them.
+    pub degrees: Option<f64>,
+    /// Radians, as the model stores them.
+    pub radians: Option<f64>,
+}
+
+/// The answer to `angle`: the same angle both ways.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct AngleAnswer {
+    /// Degrees, for showing.
+    pub degrees: f64,
+    /// Radians, for commands.
+    pub radians: f64,
+}
+
+/// What a typed quantity is: a length or an area.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum QuantityKind {
+    /// A length; answered in metres.
+    Length,
+    /// An area; answered in square metres.
+    Area,
+}
+
+/// `read_quantity`: a length or an area as the person typed it in a field.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct QuantityRequest {
+    /// The text, as typed: digits with an optional sign and decimal point, thousands
+    /// separated by commas (international or Indian grouping), and an optional unit:
+    /// `m`, `mm`, `cm`, `ft` or `'` for lengths; `m²`, `m2`, `mm²`, `ft²`, `sq m`, `sq ft`
+    /// for areas.
+    pub text: String,
+    /// A length or an area.
+    pub kind: QuantityKind,
+    /// The unit lengths are shown in, which a bare number is read in. A bare area is read
+    /// in square metres, or square feet when lengths are shown in feet.
+    pub display_units: model::Units,
+}
+
+/// The answer to `read_quantity`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct QuantityAnswer {
+    /// Metres for a length, square metres for an area.
+    pub value: f64,
+}
+
+/// The answer to the `steps` question: the command entries undo and redo would act on now.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct StepsAnswer {
+    /// The sequence of the command entry an undo would reverse, or null.
+    pub undo: Option<u64>,
+    /// The sequence of the command entry a redo would apply again, or null.
+    pub redo: Option<u64>,
+}

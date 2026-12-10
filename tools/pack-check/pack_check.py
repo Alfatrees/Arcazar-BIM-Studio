@@ -94,6 +94,9 @@ def load() -> Pack:
     out: Pack = {}
     for d, dirs, fs in os.walk(ROOT):
         dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
+        if os.path.basename(d) == ".claude":
+            # Working copies made for parallel agents are not part of the pack.
+            dirs[:] = [x for x in dirs if x != "worktrees"]
         rel_d = os.path.relpath(d, ROOT).replace(os.sep, "/")
         in_pack = rel_d == "." or rel_d.startswith(("docs", ".claude"))
         if not in_pack:

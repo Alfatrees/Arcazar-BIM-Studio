@@ -146,6 +146,10 @@ class TypeScript:
         out.append("")
         out.append("/** The name of a command. */")
         out.append("export type CommandName = keyof CommandArgs;")
+        out.append("")
+        out.append("/** The name of a question asked through query(). */")
+        queries = " | ".join(json.dumps(q) for q in schema["queries"])
+        out.append(f"export type QueryName = {queries};")
         return "\n".join(out) + "\n"
 
 

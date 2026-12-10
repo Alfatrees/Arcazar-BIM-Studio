@@ -1,0 +1,42 @@
+/**
+ * Shared steps for the workspace browser tests (B0.5 module B).
+ * Screenshots go to `test-results/screens/`, the folder the repository already ignores.
+ */
+import type { Page } from "@playwright/test";
+import { createProject, signIn, signInPage } from "./session.js";
+
+export const SCREENS = "test-results/screens";
+
+/**
+ * Opens the workspace at the reference size, 1440 by 900, with nothing remembered. Since T9 the
+ * workspace belongs to a project: a new test person signs in and a new project is opened. With
+ * a `path`, that page is opened next, as a person would go there from the project.
+ */
+export async function openWorkspace(page: Page, path?: string): Promise<void> {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const who = await signIn(page.request);
+  await signInPage(page, who);
+  await page.goto(`/projects/${await createProject(page.request, who, "Workspace")}`);
+  if (path !== undefined) {
+    await page.locator("[data-shell-ready]").waitFor();
+    await page.goto(path);
+  }
+  await page.evaluate(() => {
+    localStorage.clear();
+  });
+  await page.reload();
+  await page.locator("[data-shell-ready]").waitFor();
+}
+
+/** The height of an element in CSS pixels. */
+export async function heightOf(page: Page, selector: string): Promise<number> {
+  const box = await page.locator(selector).first().boundingBox();
+  if (box === null) throw new Error(`${selector} is not on screen`);
+  return box.height;
+}
+
+/** Chooses a theme from the top bar's theme menu. */
+export async function chooseTheme(page: Page, name: "Dark" | "Light" | "Wireframe") {
+  await page.locator('[data-control="top-bar.top-bar.theme"]').click();
+  await page.getByRole("menuitemradio", { name }).click();
+}

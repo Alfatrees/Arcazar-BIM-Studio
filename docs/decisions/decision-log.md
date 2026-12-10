@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-09
+updated: 2026-12-10
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -615,3 +615,665 @@ What the earlier project showed:
 - B0.5 gains two requirements (R20, R21) and two checks (V19, V20).
 - B0.6 and B0.8 each gain one requirement and one check.
 - The plan's sections 11 and 12 are updated by this decision. They are otherwise not edited by an agent.
+
+## D-040: The approved workspace layout replaces the floating dock
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes plan sections 9.1 and 9.6, adds section 9.9, and changes specification B0.5 sections 3, 5, 6 and 7. |
+| Raised in | B0.5, step 2, after three rounds of owner review of a design canvas |
+| Approved by | Prakash, 2026-12-10: "The layout looks good so far so we can move ahead with this specific layout itself … you have my approval to update the plan accordingly." |
+
+**Context.** Plan 9.1 describes a thin top bar, a floating tool dock at the bottom and panels that float only when called. The owner reviewed three rounds of a working design canvas in the session. He rejected the bottom dock as too thin and unresearched, and the floating panels as randomly placed. He asked for a researched, professional tool layout. The research (the plan, the earlier Alfatrees Desktop project as reference only, and Revit, Archicad, AutoCAD, Onshape and others) is recorded in the B0.5 log as the command register. The approved screens are kept in `docs/design/workspace-reference/`.
+
+**Decision.** The workspace is laid out as follows, top to bottom.
+1. **Top bar, 40 px.** The Arcazar brand, the project switcher with its save state, command search, undo, redo, Issues, Share, theme, help and account.
+2. **Ribbon tabs, 32 px.** File, Home, Site, Concept, Architecture, Structure, Annotate, Analyze, Render, View, Manage, then Mechanical, Electrical, Plumbing and Fire. A Modify tab appears while something is selected. The five panel buttons sit at the right of this row. A button is lit, in light green with a green underline, while its panel is open.
+3. **Ribbon tools, 64 px.**
+   - Tools are icons only, in two rows per group. A tool's name shows on hover and is its accessible name.
+   - Group names are not drawn.
+   - A small diagonal arrow at the bottom right of each group opens every tool of the group, with names and phases.
+4. **Windows.** One, two or four windows: plan, 3D, and later section and elevation. Each window has its own view control bar.
+5. **Docked panels.**
+   - Left: Project browser and Layers as two tabs of one panel, with Figures below. Right: Properties, with Arcazar AI below.
+   - Every panel has a solid heading bar (black, or near-black in the light theme) and a 50% glass body through which the drawing shows.
+   - Every panel can be minimised, closed and resized.
+   - Properties is a compact list of labelled values, each value in its own small editable box.
+6. **Status bar, 28 px.** Messages, level, snap and units. The open views as tabs. The one, two or four window switch. There is no separate band for open views.
+7. **Project browser.** Views are grouped:
+   - plans by level;
+   - the four elevations, plus any added;
+   - sections, named, any number;
+   - 3D views, sheets, schedules, types and materials, and linked files.
+8. **Themes.**
+   - Dark (default), off-white light, and wireframe.
+   - Wireframe is the dark interface with the model drawn see-through, every edge and floor line shown.
+   - Shaded and wireframe are also a visual style in each window's control bar.
+9. **Colour of choice is green.** Solid green marks the active tool. Light see-through green marks whatever is chosen in a list or panel. The selected object is outlined in green. Dark `#3CCB8F`, light `#1A7F56`. Green replaces the single violet accent. Orange stays reserved for rule warnings.
+10. **Controls for later phases are shown, greyed.** This is an exception to "no control is shown that does nothing". Such a control:
+    - is marked disabled for assistive technology;
+    - says on hover which phase it arrives in;
+    - does nothing when used.
+
+    Each one is covered by the V16 tests, which check exactly that.
+11. **Settings page.**
+    - Application: account, appearance, units, shortcuts, language, notifications, privacy, billing, help.
+    - Arcazar AI: model, payment (credits or own key), connections, limits.
+    - Office: templates, team.
+    - Each part arrives in its phase.
+12. **Arcazar AI** is the assistant's name. B0.5 reserves its place at the bottom right; B0.7 builds it.
+
+**Kept from 9.1.** Three screen states (open, collapsed, view only), zoom-to-fit clear of open panels, and level and layer shown at all times, now in the status bar.
+
+**Consequences.**
+- Plan 9.1 and 9.6 are rewritten.
+- Plan 9.9 lists every tool by tab and group with its phase (D-042).
+- B0.5 replaces the dock with the ribbon, and adds the Project browser, status-bar view tabs, three themes, the settings page shell and the greyed later controls.
+- The floating-versus-docked trial with architects in B2 stays, now testing docked panels against floating ones.
+
+## D-041: Building services move to the end of the web application; structure stays in B4
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes plan section 12.2. |
+| Raised in | B0.5, step 2 |
+| Approved by | Prakash, 2026-12-10: "make sure the electrical mechanical hvac plumbing and fire etcetera can be moved to the very last while the rest of the important features should all be prioritized", and "you have my approval to update the plan accordingly". |
+
+**Context.** Plan 12.2 builds the structure layer and the services layers together in B4. The owner wants every other feature first.
+
+**Decision.**
+1. Mechanical (including HVAC), electrical, plumbing and fire, with their routing tools, automatic fittings, risers and shafts, move from B4 to the end of B5. They are the last work of the web application, before B6 mobile.
+2. B4 becomes **Structure, review and collaboration**. It keeps the structure layer, consultants' files as reference layers (services consultants' files included, as references only), clash detection between what exists, review, teams and live collaboration.
+3. On screen, the Mechanical, Electrical, and Plumbing and Fire ribbon tabs sit at the end of the tab row, greyed until B5. The Services branch of the layer tree is listed last.
+
+**Consequences.**
+- Plan 12.2: the B4 and B5 rows and their "what we build" entries change. The phase estimates are unchanged in total; services work moves from B4's estimate to B5's.
+- B4's exit test uses consultants' services files as references for the clash check.
+
+## D-042: Every tool on the approved screen has a phase; the command register becomes plan section 9.9
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Adds plan section 9.9. |
+| Raised in | B0.5, step 2 |
+| Approved by | Prakash, 2026-12-10, with D-040: "update the plan accordingly with all the tools and features … deep dive into all of that". |
+
+**Context.** The approved screen shows about 140 commands across 14 tabs. Most follow from plan 12.2. Some appear nowhere in the plan, and a few were labelled with a phase the plan contradicts.
+
+**Decision.**
+1. Plan 9.9 lists every tab, group and tool with the phase it arrives in. It is the single list that later specifications draw their controls from.
+2. Phases follow plan 12.2. Where the plan is silent, Claude chose as follows, to keep B0.5 small and each tool beside the work it belongs to.
+
+   **B0.5:**
+   - recent projects;
+   - project settings (name, location, units);
+   - close project;
+   - shaded and wireframe visual styles.
+
+   **B1:**
+   - copy and paste on the canvas;
+   - align;
+   - scale;
+   - pin and lock;
+   - distribute;
+   - the named shape tools (L, T and U shapes, courtyard, round corners, chamfer, curve an edge, taper, set back floors, push and pull, join, cut away, split);
+   - new option;
+   - version history and named versions;
+   - project export from the File menu;
+   - help centre.
+
+   **B2:**
+   - match properties;
+   - command search (the command palette of plan 12.2);
+   - keyboard shortcut editing;
+   - templates.
+
+   **B5:**
+   - languages other than English.
+3. A specification may bring a tool forward when its own scope needs it. It must not show a tool as working before it works.
+
+**Consequences.** B0.5 builds the tools listed for B0.5 in 9.9 and shows the rest greyed (D-040 item 10).
+
+## D-043: B0.5 specification changes: paths, layer tree, DXF survey, command count, local coordinates
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes specification B0.5. |
+| Raised in | B0.5, step 1 (issues 1 to 4 of the log) and step 2 |
+| Approved by | Items 1 and 3: Prakash, 2026-12-10, in answer to the step 1 questions. Items 2, 4 and 5: decided on the owner's standing instruction of 2026-12-10. |
+
+**Decision.**
+1. **Paths widened.**
+   - Added: `crates/geom2d/` for local coordinates and plot arithmetic, `crates/model/` and `crates/core-api/` for the new commands and their types, and `tests/core/`.
+   - Also added: the plan and decision files changed by D-040 to D-044, and `docs/status/`.
+   - The specification's `paths` named only the web application and two new crates, but D8 and D9 put arithmetic in the core.
+2. **Layer tree.**
+   - B0.5 shows the layer tree of plan 7.1 three deep, as on the approved screen.
+   - Layers that hold something in B0 (map, plot, sketch objects, blocks) work: show, hide, solo, set and all.
+   - Layers for later phases are listed greyed, with their phase (D-040 item 10).
+   - This brings the tree's display forward from B2. Its editing (add, rename, move a layer) stays in B2.
+   - **Reason:** the owner asked for the tree on screen. A flat list would be replaced within weeks.
+3. **DXF survey.**
+   - The owner's own DXF file is replaced by a public survey of a real plot. The owner said: "look up on the web and get an open source accessible DXF survey of a real plot with dimensions and details you need".
+   - The known dimension is taken from the registry's own published coordinates, not from a measurement.
+   - The survey is under CC BY 4.0. That is a data licence, not a code licence. It is allowed for test data only, with the credit kept in the fixture and in `docs/libraries.md`.
+4. **One command per gesture.**
+   - Adding a box with typed dimensions is one command.
+   - Setting floors and floor height together is one command.
+   - So steps 1 to 8 of table 8.4 make eight commands, and "undo eight times" leaves the plot alone, as the specification says.
+5. **Local coordinates: a local tangent plane on the WGS84 ellipsoid.**
+   - East and north are taken in the plane touching the ellipsoid at the site pin, in metres.
+   - The inverse is solved by Newton iteration to better than 0.1 mm.
+   - At 2 km the plane differs from the geodesic distance by about 2 parts in 100 million, well inside 1 in 10,000.
+   - The test compares against geographiclib-rs, an independent geodesic library used only in tests.
+   - **Reason:** it is exact enough for a site, simple to prove, and has no dependency at run time. A transverse Mercator projection gives no benefit at site scale.
+6. **Corrections.** `human_inputs` names V10, not V8, for the smoothness check on the owner's laptop.
+
+## D-044: B0.5 libraries and services: React with our own components, Zustand, idb, MapLibre, Three.js, Photon address search
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, step 2 |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10. Licences and terms read on their own pages on 2026-12-10. |
+
+**Decision.**
+
+| Need | Choice | Licence | Why |
+| --- | --- | --- | --- |
+| Screen framework | React 19 | MIT | Named in plan 12.3. The most widely known, so later work and hiring are easy. |
+| Component base | None. Our own components on our tokens. | n/a | The ribbon, panels and browser are our own design. A component kit would have to be overridden everywhere, and the design-token lint is simpler without one. |
+| Screen state | Zustand 5 | MIT | Small, no boilerplate, works outside React for the worker link. MapLibre already depends on it. |
+| Browser storage | idb 8, over IndexedDB | ISC | For the queue of commands not yet confirmed (R16). It is a thin, typed wrapper. |
+| Map | MapLibre GL JS 6 | BSD-3-Clause | Named in plan 12.3. Open and keyless. Its full licence notice is kept in the notices file. |
+| Map tiles | OpenFreeMap in development, with its credit on the map | data ODbL, service free | As B0.5 section 10 says. Tests never fetch tiles; they use an empty local style. Self-hosted tiles before public release stay as planned. |
+| 2D canvas and 3D view | Three.js, a flat camera for the plan and a perspective camera for 3D | MIT | As B0.5 section 10 says. One drawing layer for both windows keeps them in step. |
+| Font | Geist, from @fontsource/geist-sans | OFL-1.1 | The type of the approved screen. Vercel's own `geist` package needs Next.js, so it is not used. |
+| DXF reading | the `dxf` crate | MIT | Named in plan 12.3, behind our own interface in `crates/interop/`. |
+| Geodesic reference, tests only | geographiclib-rs | MIT | An independent library for check V3 (plan rule 12). |
+| Accessibility check, tests only | axe-core and @axe-core/playwright | MPL-2.0 | Unmodified, used only by the browser tests, never shipped. That is the isolated use the licence rules allow. |
+
+**Address search: Photon on OpenStreetMap data, behind our own interface.**
+- Four services were compared on 2026-12-10 from their current terms.
+- **Google** forbids using its results with a non-Google map, and allows coordinates to be kept for only 30 days.
+- **Mapbox** allows permanent storage only for a minor feature, with coordinates not shown to users.
+- **MapTiler**'s terms are unclear on keeping results.
+- **Photon** (Apache-2.0, OpenStreetMap data under ODbL) has no limit on keeping the site location or on the map it is shown with. It found Lucknow localities such as Gomti Nagar and Vibhuti Khand correctly in a live test. House numbers in India are sparse, so the person always drops or drags the pin onto the exact plot after the search.
+- **In B0.5:**
+  - development uses the public Photon service lightly: at least 3 letters, a pause before each search, at most one request a second, and the credit "© OpenStreetMap contributors";
+  - tests use a local fake;
+  - the provider sits behind our `AddressSearch` interface, so it can be changed in one place.
+- **Before public release:** Photon with an India extract, self-hosted behind our server (backlog 31). Fallback if we choose not to run it: Stadia Maps Standard, which allows permanent storage.
+
+## D-045: Every control is an AI tool; a command line shows every action
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes plan sections 8.7, 9.1 and 9.9, and specification B0.5. |
+| Raised in | B0.5, at the owner's request |
+| Approved by | Prakash, 2026-12-10: "all the tools … buttons and … commands … should also have the access with the ai implementation as well so that everything can be automated with just a chat", and "a command prompt interface … for the best accessibility of the complete log of all the actions taken and decisions made through the ai agents or through manual actions for auditing and correction purposes". The detail was decided on his standing instruction of the same day. |
+
+**Context.**
+- The plan already says, as rule 12, that the application exposes one tool interface for any AI. B0.7 publishes the command language as tools.
+- But nothing stops a screen control being built without its tool.
+- History is kept with its author on every entry (B0.3), and the audit log arrives in B0.9. But there is no place on screen to read every action as it happens, as in the command line of AutoCAD and Revit.
+
+**Decision.**
+1. **AI parity is a rule.** Every control of plan 9.9 is bound to one of three things:
+   - a core command;
+   - a named core query;
+   - a named screen action (such as opening a panel, switching a view or a theme).
+
+   Every one of these is an agent tool. Core commands and queries are published by B0.7; screen actions are published to the built-in agent by B0.7 as screen tools. The command registry records the binding of each control. A test fails if a working control has no binding, so a button can never ship without its tool.
+2. **Command line.** A panel docked at the bottom, above the status bar, opened from its panel button and with one key.
+   - It lists every action in order:
+     - who made it (a person, or an agent and its run);
+     - when;
+     - what it was, in plain words and in its exact command form;
+     - its result.
+   - It can be filtered by person, agent or run. Clicking an entry selects the object it touched.
+   - **B0.5:** the live list, read from the core's history, which already records each author.
+   - **B1:** typing commands in the command language, with completion, and "revert this action".
+   - **B0.9:** the audit trail of each agent run, linked from its entries.
+   - Mistakes are corrected by new commands, never by editing the log.
+
+**Consequences.** B0.5 gains requirement R25 (the bindings) and R26 (the command line), checked by V24 and V25.
+
+## D-046: Outside assistants connect from B1, through the user's own subscription
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes plan sections 8.7 and 12.2. |
+| Raised in | B0.5, at the owner's request |
+| Approved by | Prakash, 2026-12-10: "the ability for our application to be connected with Claude, ChatGPT or other AI applications through MCP connection as well as API as well as through their existing subscription models … without having to pay … through API … however that should also be the option". The detail was decided on his standing instruction of the same day. |
+
+**Context.**
+- Plan 8.7 has two routes:
+  - the model gateway inside the application, paid through the providers' APIs with credits or the user's own key;
+  - the open tool server, through which outside assistants connect.
+- Connecting outside assistants was planned for B4.
+- A person who already pays for Claude or ChatGPT should be able to work on a project from that assistant without paying for API use as well.
+
+**Decision.**
+1. **Outside assistants move from B4 to B1.**
+   - B0.7 builds the tool server.
+   - B1 makes it reachable from outside with sign-in to the person's Arcazar account. It is then tested and documented with:
+     - Claude (desktop and web custom connectors);
+     - ChatGPT (developer mode or apps);
+     - the Gemini command-line tool;
+     - local models through desktop tools.
+   - The person's own subscription pays for the thinking. We pay nothing per message.
+   - The same approval rules apply as for built-in agents. Every action appears in the command line (D-045) with the assistant named as its author.
+2. **The in-app route stays an option:** Arcazar credits, or the person's own API key (plan 12.7 item 4 is still the owner's to settle).
+3. **A subscription is not used inside our application.**
+   - Anthropic and OpenAI do not allow a personal subscription's login to be used by another company's product.
+   - So the subscription route is always "connect your assistant to Arcazar", never "sign in to Claude inside Arcazar".
+   - This is re-checked against the providers' terms when B1 starts.
+
+## D-047: Renders come from image models guided by our own 3D view; the heavy renderers leave the plan
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes plan sections 10 and 12.2. |
+| Raised in | B0.5, at the owner's request |
+| Approved by | Prakash, 2026-12-10: "to have our render engine as one of the image generation models either from Gemini or ChatGPT … so we don't spend a lot of time trying to integrate with a renderer that are mostly legacy renderers and are too heavy … and need a lot of cpu and gpu power". The detail was decided on his standing instruction of the same day. |
+
+**Context.**
+- Plan 10 builds three engines:
+  - the live Three.js view (B3);
+  - a path tracer in the browser (B3);
+  - Blender Cycles on cloud graphics servers (B5).
+- The last two are months of work. Each needs strong graphics hardware, and they are slow.
+- Image models from Google and OpenAI now make photoreal images in seconds. Their weakness is that they may change the building, so they must be guided.
+
+**Decision.**
+1. **The render engine is an image model, guided by our live view.**
+   - The live Three.js view (kept, and needed for designing anyway) draws the camera view and passes the model the guides it needs: a depth image, edges and a material map.
+   - The image model renders over those guides, from the person's style and materials.
+   - Models are reached through our own `ImageModel` interface in the model gateway, so new and better models (Google's Gemini image models, OpenAI's image models, and later ones) are added without changing anything else.
+   - Each render records the model and version, the guides and the prompt. Fixed camera and seed keep a series consistent.
+   - Video comes the same way from video models when they are good enough.
+2. **Labelled honestly.** An AI render is a visualisation. It is never evidence of light, area or compliance.
+3. **Sun and shadow studies stay computed.** They are drawn by the live view from the sun's true position, because they are evidence.
+4. **Phases.**
+   - The AI impression in B1 becomes the first version of this.
+   - B3's render studio delivers cameras, time of day, materials, styles, the guides and the gallery on this route.
+   - B5's studio work is high-resolution output, series and film from video models.
+5. **Removed from the plan, kept in the backlog:** the in-browser path tracer, and Blender Cycles on cloud graphics servers. Either can be revisited only if customers need physically exact light.
+
+## D-048: B0.5 signs in through a test harness until the sign-in service is deployed
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes specification B0.5 `paths`. |
+| Raised in | B0.5, step 2 |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10. It follows the owner's answer to question 1 of the B0.5 log (widen the paths, including a test-only sign-in). |
+
+**Context.**
+- The B0.4 server accepts only tokens from the sign-in service (D-037). The browser cannot get one until that service is deployed, which waits for the test deployment (D-038).
+- The browser tests need signed-in people.
+
+**Decision.**
+1. B0.5 adds a harness in `tests/web/server/`. It starts the real API with the B0.4 local issuer's key and a throw-away PostgreSQL. It alone offers a `/dev/sign-in` route that issues a token for a named test person.
+2. The web application signs in through its own `SignIn` interface. The development provider uses the harness; the Identity Platform provider is added with the deployment.
+3. The production server is not changed. The harness is never deployed.
+4. PostgreSQL's programs are installed on the development computer in user space, outside the repository, for the harness and for the database tests that could not run locally before.
+5. The specification's `paths` also gain the root `package.json` and `pnpm-lock.yaml`, and `tools/`, as asked in question 1.
+
+## D-049: B0.5 reads DXF with a narrow reader of our own, not the `dxf` crate
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Supersedes the "DXF reading" row of D-044. |
+| Raised in | B0.5, task T3 |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 to decide with the recommended approach and report. To be confirmed by the owner. |
+
+**Context.**
+- D-044 chose the `dxf` crate (MIT) for reading DXF, behind our interface in `crates/interop/`.
+- Built in, it pulls `chrono`, `uuid` and `getrandom` into the core. On every load it reads the clock and draws random identifiers for the drawing's header.
+- The core may not read a clock or draw a random number (engineering rule 2.4). The B0.3 check V13 test (`crates/model/tests/no_screen.rs`) failed as soon as `core-api` depended on it. That test may not be weakened.
+
+**Decision.**
+1. B0.5 reads DXF with a narrow reader of our own in `crates/interop/src/dxf_text.rs`: the header's unit and every LWPOLYLINE and POLYLINE, nothing else. Text is never read into anything.
+2. Only ASCII DXF is read. A binary DXF is refused with a message saying how to save it as text.
+3. The reader sits behind the same interface (`interop::read_dxf_outlines`), so a library can replace it in one place.
+4. The `dxf` crate is "watched" in `docs/libraries.md`, to be reviewed for B2 export.
+
+**Reason.** The planned route out for the `dxf` crate was already "a narrow reader of our own". The reader is about 300 lines, needs no library, keeps the core free of clocks and randomness, and keeps the browser build about 400 KB smaller. All B0.5 DXF checks pass with it, and a seeded test feeds it 3,000 damaged files without a panic.
+
+## D-050: Module D additions to the core's entry point, and the zoom used for check V7
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, Module D (T13 to T16) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The map and plot screens must show the stored pin and the length of every side without doing arithmetic themselves. Check V7 asks for a traced plot "at the closest zoom" without naming the zoom.
+
+**Decision.**
+1. The core's entry point gains a `site` query (the stored location and plot) and `edge_lengths` in every outline answer. The screen only formats these numbers.
+2. Typed coordinates in degrees, minutes and seconds, and the conversion of the DXF rotation between degrees and radians, are worked out by the core, not by the screen. The screen briefly did both, and that was withdrawn the same day.
+3. V7 is run at map zoom 19. That is the closest zoom the development map tiles serve. One screen pixel is then about 13 cm on the ground at Lucknow's latitude.
+
+## D-051: Module C choices: browser tests, test sign-in, automation surface, unsent work
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, Module C (T9 to T12, T20a) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+1. Browser tests live in `apps/web/tests/`, beside the web application they test. The harness server lives in `tests/web/server/`. The B0.5 log's plan named `tests/web/` for both.
+2. The development sign-in asks only for a person's name. In B0 each person has their own account. It is kept only for the open browser tab, and it exists only in the test harness (D-048).
+3. The open project offers one programmatic surface in the page, which browser tests and, from B0.7, agents use to drive it. It runs the same commands as the buttons, and they are recorded the same way (D-045).
+4. Leaving a project while changes are still waiting to reach the server is refused, with a plain message. No work is lost silently.
+5. Check V15's "request log" is read as the browser's network log.
+6. Check V14 takes the connection away by refusing the server's requests inside the browser, because a page cannot be reloaded with no network at all.
+7. The test kit starts PostgreSQL with its output sent to nothing, because on Windows the server otherwise holds the test's output open and the tests hang. With this fix the B0.4 database tests ran on the development computer for the first time: 42 passed, plus the 7 harness tests.
+
+## D-052: Check V15 counts every worker that ran with the old project, not one worker in all
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes the test of check V15, `apps/web/tests/switch.spec.ts`. To be shown to the owner at acceptance. |
+| Raised in | B0.5, joining Module C with the map of Module D |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The V15 test said "one worker on the page". Once the map is on the page, the map library runs its own tile workers beside the core's worker. The map draws the plot outline, so its workers may hold part of the project. Narrowing the test to "one worker named core" would have hidden that.
+
+**Decision.** The test is made stricter, not looser.
+- Every worker that runs while project A1 is open, the core's and the map's alike, must have stopped after the switch to A2.
+- Exactly one core worker runs afterwards, a new one, and it holds A2 only.
+
+The map is already rebuilt on a switch, so its old workers stop, and the stricter test passes. No assertion was removed.
+
+## D-053: The core measures for the plan view, and works out the footprint total when asked
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, Module E (T17 to T20) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+- The core's entry point gains `measure` (the distance between two points) and `angle`, so the plan view's measuring tool shows the core's numbers.
+- The site totals gain `footprint_area`. It is computed when asked, not stored, so the hashes of old histories do not change.
+
+## D-054: A drag on the screen becomes the values of one command; the core computes everything from them
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, Module E (T18) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The rules say TypeScript never calculates geometry, and that a gesture previews on the screen and becomes one command on release. A drag must preview at full speed, without asking the core on every frame.
+
+**Decision.**
+1. During a drag, the screen moves what is already drawn and reads the pointer. On release, it turns the pointer into the values of one command: how far to move, the new width or depth, a turn in 15° steps, or a corner's new position.
+2. That is choosing values, as a person typing a number in Properties does, or as an agent does through a tool. Everything that follows from those values is computed by the core: the outline, its area, the floors, the totals and the 3D. These are what the screen then shows.
+3. Nothing the screen works out during a drag is stored or shown as a figure.
+
+## D-055: Fixes from the independent review: undo names its target, one tab sends, units, sign-in default
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Adds `services/api/` to the `paths` of specification B0.5. |
+| Raised in | B0.5, independent review (gate G5) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The independent review found faults that could lose or double a person's work:
+- leaving a project during a reconnection deleted unsent changes;
+- two browser tabs could send the same change twice;
+- an Undo sent late could undo another person's change;
+- a formatted number in Properties could be misread.
+
+**Decision.**
+1. **Undo and redo name their target.** An undo or redo sent to the server names the exact change it means. The server applies it only if that change is still the one it would act on. Otherwise it refuses. The browser then reloads the model from the server and says in plain words that someone else changed it first. This changes the server's history routes, so `services/api/` joins the specification's `paths`.
+2. **One sending tab.** Only one browser tab per project sends changes, using the browser's own locking. Every queued change carries its own identifier, so "already stored" is checked exactly.
+3. **Typed values are read by the core.** That includes values with thousands separators and unit words. Pressing Enter without a change sends nothing.
+4. **Display scaling stays in the formatter.** Showing a length in millimetres instead of metres is a power-of-ten shift, done by the screen's one shared formatter. A real conversion, such as to feet, is done by the core.
+5. **Sign-in default.** A build that does not name its sign-in uses the deployment's sign-in. Only the test harness uses the development sign-in.
+6. **Each fault gets a test first.** Every fault found gets a test that reproduces it before it is fixed (`.claude/rules/tests.md`).
+
+## D-056: Leaving a project sends every change first and purges nothing; showing lengths in feet waits
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, independent review (gate G5), findings 6 and "feet ignored" |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** T12 said a project switch "purges" the project's queue. The review found that a change made between counting the queue and purging it was lost. The review also found that a project set to feet is still shown in metres, and no screen offers feet.
+
+**Decision.**
+1. Leaving a project takes no new change once it starts, waits until every change already made is in the queue, and is refused while anything is left to send. It purges nothing: by then the queue is empty, and a purge could only remove changes another tab of the same project has just made. R17 and V15 are unchanged; V15's second test now proves both that nothing of A1 remains and that nothing was lost. T12's words in the log are read with this meaning.
+2. Indian number grouping is applied now. Showing lengths in feet is not built in B0.5; it goes to the backlog. Feet typed into a field are already read by the core (1 ft = 0.3048 m exactly).
+
+**Why.** Losing a person's work is worse than a refused switch, which says plainly what is left to send. Feet display needs the core to convert every shown length; building half of it would make a setting seem to work when it does not.
+
+## D-057: The 3D and plan views lower their resolution while moving, only when frames are slow (V19)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, T22 (check V19) |
+| Approved by | The owner, 2026-12-10, in answer to V19's stop-and-report |
+
+**Context.** V19 turns a project of 5,000 boxes over 20 levels for ten seconds and needs 95% of frames within 33 ms. In the test browser, which has no graphics card and draws every pixel in software (as GitHub's machines do), 21% were. On the owner's laptop with its graphics card, 97.9% were, using 757 MB of memory. The time goes to filling pixels: drawing a quarter of the pixels gave 97% in software.
+
+**Decision.**
+1. While a view moves, its frame times are watched. If they are slow, the view draws at a lower resolution, in steps, down to a quarter of the pixels at most. If they are fast, it returns to full resolution. As soon as the movement stops, the view is drawn once at full resolution.
+2. A computer with a graphics card draws fast enough, so it keeps full resolution throughout. The browser uses the graphics card by itself; nothing else is needed for that.
+3. V19's thresholds are unchanged. Its test also checks that both views are back at full resolution once the turn stops.
+
+**Why.** The owner wants the application to depend as little as possible on the person's computer. A slightly softer view while it moves, and sharp at rest, is the balance he chose. Weak computers stay smooth, and strong ones lose nothing.
+
+## D-058: How tests are re-run during a work package
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, the owner's question about time lost re-running tests |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The quality gates already set test tiers: the tests of the code just changed after every task, and the complete suite once before a merge. During B0.5 the complete suite, with the slow geometry tests, was often re-run after a small fix to one browser test. That cost hours and checked nothing new.
+
+**Decision.**
+1. After a fix, run only the test that failed and the tests of the same screen or module (tiers 1 and 2).
+2. Run the complete suite once before each merge into the work-package branch, and once at the end of the package. The pipeline runs it on every push as well.
+3. The slow geometry tests (the cross-check and the fuzz tests) are part of that complete run. They are not re-run for a change that does not touch the core's geometry.
+
+No test is weakened, skipped or removed. A test is run less often only when nothing it covers has changed.
+
+## D-059: Frame times in V10 and V19 are read as whole screen frames
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, Module F (T21, T22) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.** Each interval between frames is divided by 1/60 s and rounded to whole screen frames. A frame "within 16.7 ms" or "within 33 ms" is one screen frame; two screen frames take 33.3 ms and count as late for both. The test first checks that the screen runs at 60 frames a second.
+
+**Why.** The browser blurs its clock to about 0.1 ms, so a frame on time reads 16.7 or 16.8 ms, and a plain comparison would count good frames as late. Neither budget moves.
+
+## D-060: V19's smoothness is judged with a graphics card; the pipeline checks the rest
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, T22 (check V19), after D-057 |
+| Approved by | The owner, 2026-12-10: he chose D-057 and left the next step to Claude's judgment, "if it is slowing down a little too much then we should have the ability to pair it with the graphics card" |
+
+**Context.** With D-057 built, the test browser that draws in software (no graphics card, as on GitHub's machines) gives 35% of frames within 33 ms, up from 21%. Even at a quarter of the pixels a frame takes 50 to 60 ms there, because the browser draws the whole page in software. On the owner's laptop with its graphics card, 97.9% are within 33 ms and memory is 757 MB.
+
+**Decision.**
+1. D-057 stays: weak computers draw fewer pixels while a view moves.
+2. V19's thresholds are unchanged: 95% of frames within 33 ms and memory under 1.5 GB. The frame threshold is judged in a browser that uses a graphics card, run with one command on a computer that has one, and the result is pasted into the log. That run fails, and is not skipped, if no graphics card is in use.
+3. In the pipeline, which has no graphics card, the large-model test still opens the project, checks memory and the return to full resolution, and records the frame times for the log without judging them.
+
+**Why.** Interactive 3D in a browser is always drawn by the person's own computer. Nearly every computer has a graphics card, even a built-in one, and the browser uses it by itself. A software-only browser is not a computer anyone works on, and making the view blurrier to satisfy it would harm the people who do.
+
+## D-061: Everything is built and tested locally; the cloud comes only at a phased go-live
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Supersedes the reassessment point of D-038 (B0.5 step 16). |
+| Raised in | B0.5, after the owner linked billing to `arcazar-test` |
+| Approved by | The owner, 2026-12-10 |
+
+**Context.** The owner linked billing to `arcazar-test` on 2026-12-10. Claude checked it, read-only, and switched on Cloud Run's service, which is free until something runs on it. Nothing paid exists in the project. Claude suggested short rehearsal deployments at milestones; the owner declined, so that work does not move back and forth between the cloud and this computer. Asked for an assessment, Claude agreed with the approach on the conditions below.
+
+**Decision.**
+1. The whole application is built and tested on this computer. Nothing is deployed during development. `just try` runs it locally.
+2. Going live starts when the application is useful enough to charge for. It is phased: the parts move to Google Cloud one by one (for example the database and files, then the server, then sign-in, then the web application). Each part is tested there before the next, and faults found then are fixed then. The phase starts a few weeks before paying users are needed, not on the day.
+3. The local set-up stays cloud-shaped: the same server, PostgreSQL, and file storage and sign-in only through our own interfaces, so going live swaps a part rather than rewriting one.
+4. Checks that need the cloud stay open, unchanged, until that phase: B0.5 V17 (preview copies) and B0.4 V13 (sign-in on the test deployment). B0.4 and B0.5 close with these recorded as waiting for go-live, with the owner's approval given here.
+5. Outside feedback before then is given on this computer, beside the owner or by screen share (for example the trial by two architects, backlog 30).
+6. Billing stays linked. Nothing that costs money is created until the go-live phase. The planned ₹2,000 monthly budget alert is the owner's to confirm in the Billing console.
+
+## D-062: The project information form offers only what the screen applies
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, second independent review (findings 2, 3 and 5) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+1. The form starts from the project's own values.
+2. It offers the project's name and its digit grouping, the two things the screen applies now.
+3. It sends the stored units and decimals unchanged and does not offer them. The screen does not yet show lengths in feet or millimetres by choice, nor a chosen number of decimals (backlog row 34). Every error is shown in words.
+4. The form's control test now starts from a project with Indian grouping and three decimals, changes only the name, and expects both to be kept. It is stricter than before: it no longer chooses units, which the form no longer offers.
+
+**Why.** The form reset grouping and decimals to defaults whenever any value was changed, and it offered units and decimals that did nothing on screen. The rule is: show no control that does nothing.
+
+Also from that review, finding 4: builds that carry the test sign-in (the browser tests and `just try`) now go to `apps/web/dist-dev`, so the release build in `apps/web/dist` never holds it.
+
+## D-063: A frame budget is read in whole screen frames: 16.7 ms is one, 33 ms is two (corrects D-059)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Corrects D-059's reading of "within 33 ms". |
+| Raised in | B0.5, T26: the pipeline measured V10 slowed four times at 90.6% within 33 ms, with every late frame at 33.3 ms |
+| Approved by | The owner, 2026-12-10 |
+
+**Context.** A 60 Hz screen shows frames every 16.7 ms, so a frame takes one screen frame (16.7 ms), two (33.3 ms) or more. D-059 counted a frame of 33.3 ms as outside "33 ms". That made the slowed budget of R12 and V19 the same as the unslowed one, which cannot have been meant.
+
+**Decision.** A budget is read as the nearest whole number of screen frames: 16.7 ms is one screen frame (60 frames a second), and 33 ms is two (30 frames a second). The shares (95%), the budgets and the slowdown are unchanged. D-059's rounding of each measured frame to whole screen frames stays.
+
+## D-064: Firefox's 3D drawing in V20 is judged on a real computer; the pipeline checks the rest
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes how V20 is run in Firefox; nothing is dropped. |
+| Raised in | B0.5, T26: pipeline run 48501776979, where Firefox could not draw 3D on the pipeline's machine |
+| Approved by | The owner, 2026-12-10 |
+
+**Context.** The pipeline's machines have no graphics card. Chromium brings its own software drawing, but Firefox there could not draw 3D even when told it may draw in software. On a real computer, this laptop, Firefox passes the whole smoke test.
+
+**Decision.**
+1. Firefox's 3D step of V20 is judged on a real computer with `just browsers`, as V19 is judged with a graphics card (D-060). There the smoke test must draw the box in 3D, as before.
+2. In the pipeline, which sets `ARCAZAR_FIREFOX_NO_3D`, Firefox still signs in, opens a project and adds the box. Its 3D window must then say plainly that it cannot draw, and the model must hold the 10 × 10 m box. Without that setting a Firefox with no 3D fails.
+3. WebKit and Chromium are unchanged: both draw the box in 3D in the pipeline.
+
+**Why.** The fault is in the test machine, not in the product. Sign-in, the model and the "cannot draw" message stay checked on every push, and the drawing is checked where a person would use it.
+
+## D-065: The tracing test waits for the map to show the pin before working out where to click
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. A test is corrected; nothing it checks is changed. |
+| Raised in | B0.5, T26: `plot-trace.spec.ts` "Backspace removes the last corner…" failed in 2 of 5 complete runs |
+| Approved by | The owner asked for the tracing fault to be fixed, 2026-12-10; this correction decided on his standing instruction |
+
+**Context.** Run 24 times side by side, the test worked out its click positions 4 times while the map still showed its opening view (zoom 4), before it jumped to the pin at zoom 19. The clicks then fell on other ground. The application behaved correctly: the map jumps once the pin is stored, and a person clicks what they see.
+
+**Decision.** The test waits until the map shows zoom 19, as the test beside it already does, and only then works out the positions. The corners, the area and its 2% tolerance are unchanged. After the change, 48 of 48 runs passed under the same load.
+
+## D-066: Work is tested by module and by area; the complete suite runs once per package; packages merge module by module
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Extends D-058. Changes `development-workflow.md`, `quality-gates.md`, `session-protocol.md`, the `wp-start` and `wp-verify` skills, `CLAUDE.md`, the commit check, the pipeline and `just check`. |
+| Raised in | The owner's review of B0.5, 2026-12-10: hours were lost re-running everything after small fixes |
+| Approved by | The owner directed it, 2026-12-10: "every small change can be fixed within that module and that module can be run and tested without having to run and test the whole work" |
+
+**Context.** In B0.5:
+- the complete local suite and the full pipeline were run again after each small fix;
+- every commit ran a minute of tests, even for a note;
+- every push ran all thirteen pipeline jobs, with one 21-minute test job in a single row;
+- `just check` stopped at its first failure and was started again from the beginning;
+- tests that measure time failed when other work ran beside them;
+- modules built side by side clashed when merged late.
+
+The process documents still told a session to run `just check` at the start, to run "the whole table again from the top" after a failed check, and to run `just check` again before the pipeline.
+
+**Decision.**
+1. **Tests by area.** `tools/changes/changes.py` sorts changed files into areas: documents, core, server, screens and tooling. Tooling, an unknown path, or no list at all means everything.
+   - **The commit check** runs only for a real `git commit`, in the folder being committed. It runs the tests of the areas touched: none for documents alone, all quick tests for the core or tooling. It scans for secrets every time.
+   - **A push** runs the cheap checks and the heavy jobs its changes need. A push to main, a push to a branch with an open pull request, the opening of a pull request, and the nightly run run every job. Merging still needs every required check green. The merge tool now reads a check that ran twice on one commit, and refuses if any run of it failed.
+2. **The pipeline in parallel parts.** The single test job is split into:
+   - unit tests;
+   - database tests;
+   - slow geometry, model and tooling tests;
+   - browser tests in three parts;
+   - timing tests.
+
+   "Tests" gathers them, and fails if a part failed or was skipped when it was needed.
+3. **Timing tests alone.** The tests that measure time (V10, V11, V19) run in their own browser project, one at a time, never beside other heavy work: `just e2e-timing`.
+4. **Module commands:** `just test-crate`, `just test-py`, `just test-web`, `just e2e <files>`, and `just affected`, which lists the checks a branch's changes need.
+5. **`just check` goes on after a failure** and ends with a table. `just check --failed` runs again only what did not pass.
+6. **How a package is verified.**
+   - After a fix, run the failed check and the tests of the touched area (tiers 1 and 2), never the whole table.
+   - The complete local suite runs once, at the end of the package, before the pull request.
+   - A green pipeline run on the exact commit, recorded by its run number, is evidence for the suite-wide checks.
+   - The session start runs the quick tests, not `just check`.
+7. **Intermittent failures.** A test that fails only sometimes is reproduced alone with repeats, for example `--repeat-each=20` with several workers. It is fixed at its cause and shown passing in repeats. A test is never just re-run until it passes.
+8. **Modules merge on their own.**
+   - A specification divides the package into modules, each with its own files, tests and checks.
+   - Each module is built on its own branch (`wp/<id>-<module>`) and merges into main through its own pull request once its checks and the pipeline are green.
+   - The package closes when every module is merged and the package-level checks pass.
+   - Shared files (migrations, route cases, the library register) are claimed by one module.
+   - A branch is brought up to date with main before its pull request.
+
+**Unchanged:**
+- no test or check is weakened, skipped or deleted;
+- tests come first and are seen to fail;
+- evidence is command output;
+- stop after three failed fixes;
+- a merge needs a green pipeline;
+- a library upgrade runs the complete suite;
+- D-058.3: the slow geometry tests run when the geometry core changes.
+
+**Why.** Each small fix is now checked in minutes, where it was. The complete checks still guard every merge.

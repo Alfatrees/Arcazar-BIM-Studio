@@ -23,7 +23,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
    - every item in `human_inputs` that is needed before the first step is available.
 4. If any check fails, stop. Tell the owner what is missing. Change nothing.
 5. If the status is `in-progress`, open the log at `docs/specs/<phase>/logs/$ARGUMENTS.log.md`, read its tasks and session notes, and continue from the first unticked task. Skip to section 4 below.
-6. Run the build and tests once with `just check`. For B0.1 itself, where nothing is built yet, run `python tools/pack-check/pack_check.py` instead. If the repository is not in a working state, report it and fix that first.
+6. Run the quick tests once with `just test` (D-066). For B0.1 itself, where nothing is built yet, run `python tools/pack-check/pack_check.py` instead. If the repository is not in a working state, report it and fix that first.
 
 ## 1. Understand
 

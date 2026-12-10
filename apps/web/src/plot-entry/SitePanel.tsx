@@ -1,0 +1,94 @@
+/**
+ * The Site panel (B0.5 module D): opens when a tool of the Site tab's Location or Plot group is
+ * chosen (or File, Import a DXF plot; Manage, Location; Manage, Project information and units;
+ * Concept, Import a DXF drawing), and shows that tool's form. It floats
+ * beside Properties, clear of the plan window where the map is clicked.
+ */
+import { useEffect, useState } from "react";
+import { Panel } from "../design/Panel.js";
+import { control } from "../shell/commands.js";
+import { PANEL_LIMITS } from "../shell/store.js";
+import { shellStore, useShell } from "../shell/useShell.js";
+import { DxfForm } from "./DxfForm.js";
+import { CoordinatesForm, NorthForm, PinForm, SearchForm } from "./LocationForms.js";
+import { ProjectInfoForm } from "./ProjectInfoForm.js";
+import { useSite } from "./site.js";
+import "./site.css";
+import { SITE_TOOLS, type SiteTool } from "./tools.js";
+import { TraceForm } from "./TraceForm.js";
+import { EMPTY_TRACE } from "./trace.js";
+import { TypedForm } from "./TypedForm.js";
+
+function Form({ tool }: { tool: SiteTool }) {
+  switch (tool) {
+    case "search":
+      return <SearchForm />;
+    case "coordinates":
+      return <CoordinatesForm />;
+    case "pin":
+      return <PinForm />;
+    case "north":
+      return <NorthForm />;
+    case "trace":
+      return <TraceForm />;
+    case "sides_angles":
+    case "bearings":
+      return <TypedForm method={tool} />;
+    case "dxf":
+      return <DxfForm />;
+    case "dxf_shape":
+      return <DxfForm as="shape" />;
+    case "info":
+      return <ProjectInfoForm />;
+  }
+}
+
+export function SitePanel() {
+  const active = useShell((s) => s.activeTool);
+  const tool = SITE_TOOLS[active ?? ""];
+  const { setPreview, setTrace } = useSite();
+  const [minimised, setMinimised] = useState(false);
+  const [size, setSize] = useState<{ width?: number; height?: number }>({});
+
+  // A new tool starts clean: no preview and no trace left from the one before.
+  useEffect(() => {
+    setPreview(null);
+    setTrace(EMPTY_TRACE);
+    setMinimised(false);
+    // Tools that click the map need the plan window on screen.
+    if (tool === "pin" || tool === "trace") {
+      const s = shellStore.getState();
+      const shown = s.windows === "two" ? s.views.slice(0, 2) : [s.activeView];
+      if (!shown.includes("plan-ground")) s.openView("plan-ground");
+    }
+  }, [tool, setPreview, setTrace]);
+
+  if (tool === undefined || active === null) return null;
+  const title = control(active).label;
+  const limit = (v: number, low: number, high: number) =>
+    Math.min(high, Math.max(low, Math.round(v)));
+  return (
+    <Panel
+      id="site"
+      title={title}
+      grip="bottom-left"
+      className="dock-site"
+      minimised={minimised}
+      {...size}
+      onMinimise={() => {
+        setMinimised(!minimised);
+      }}
+      onClose={() => {
+        shellStore.setState({ activeTool: null, status: "Ready." });
+      }}
+      onResize={(w, h) => {
+        setSize({
+          width: limit(w, PANEL_LIMITS.minWidth, PANEL_LIMITS.maxWidth),
+          height: limit(h, PANEL_LIMITS.minHeight, PANEL_LIMITS.maxHeight),
+        });
+      }}
+    >
+      <Form key={active} tool={tool} />
+    </Panel>
+  );
+}

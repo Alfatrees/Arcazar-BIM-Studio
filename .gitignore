@@ -2,6 +2,7 @@
 /target/
 /dist/
 apps/web/dist/
+apps/web/dist-dev/
 node_modules/
 apps/web/src/wasm/
 apps/web/test-results/
@@ -17,6 +18,8 @@ __pycache__/
 .pytest_cache/
 
 # Local settings and secrets
+# The local database, its files, backups and PostgreSQL's programs (D-068); passwords inside
+/data/
 .env
 .env.*
 .claude/settings.local.json
@@ -26,3 +29,6 @@ __pycache__/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Working copies for parallel agents
+.claude/worktrees/

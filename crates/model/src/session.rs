@@ -419,6 +419,18 @@ impl Session {
         Ok(self.record(EntryKind::Undo, None, author, time, &change, fresh))
     }
 
+    /// The sequence of the command entry an undo would act on now, if any.
+    #[must_use]
+    pub fn undo_target(&self) -> Option<u64> {
+        self.undo.last().map(|s| s.sequence)
+    }
+
+    /// The sequence of the command entry a redo would act on now, if any.
+    #[must_use]
+    pub fn redo_target(&self) -> Option<u64> {
+        self.redo.last().map(|s| s.sequence)
+    }
+
     /// Redoes the last undone command.
     ///
     /// # Errors

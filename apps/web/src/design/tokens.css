@@ -1,0 +1,208 @@
+/*
+ * Design tokens: the only file of the web application that may hold literal colours, sizes and
+ * spacing (R15). Values come from the approved screens in docs/design/workspace-reference/
+ * (D-040). The meaning of each token is in docs/design/design-system.md.
+ */
+
+:root {
+  /* Type */
+  --font-family: "Geist Sans", system-ui, sans-serif;
+  --font-xs: 11px;
+  --font-sm: 12px;
+  --font-md: 13px;
+  --font-lg: 14px;
+  --font-xl: 22px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+  --line-tight: 1.3;
+  --line-body: 1.4;
+
+  /* Spacing: a 2 px step at the small end, then 4 px */
+  --space-1: 2px;
+  --space-2: 3px;
+  --space-3: 4px;
+  --space-4: 6px;
+  --space-5: 8px;
+  --space-6: 10px;
+  --space-7: 12px;
+  --space-8: 14px;
+  --space-9: 16px;
+  --space-10: 20px;
+  --space-11: 28px;
+  --space-12: 40px;
+
+  /* The frame of the workspace */
+  --bar-top: 40px;
+  --bar-tabs: 32px;
+  --bar-tools: 64px;
+  --bar-status: 28px;
+  --panel-width: 260px;
+  --panel-left-height: 560px;
+  --panel-ai-height: 120px;
+  --panel-command-height: 180px;
+  --dock-gap: 8px;
+  --panel-head: 32px;
+  --panel-head-tabs: 34px;
+  --popup-width: 360px;
+  --menu-width: 300px;
+  --search-width: 320px;
+  --settings-nav: 260px;
+  --settings-body: 760px;
+  --gallery-column: 460px;
+  --site-panel-width: 320px;
+
+  /* The map (B0.5 module D). The map library takes plain numbers of pixels for these two. */
+  --map-line: 2;
+  --map-fit-padding: 48;
+  --map-pin: 28px;
+  --map-corner: 12px;
+
+  --none: 0px;
+
+  /* The plan and the 3D view (B0.5 module E). Opacities are plain numbers for Three.js. */
+  --handle-size: 8px;
+  --rotate-handle: 10px;
+  --handle-target: 24px;
+  --view-cube: 64px;
+  --camera-marker: 14px;
+  --plan-fill: 0.55;
+  --plan-plot-fill: 0.06;
+  --wire-fill: 0.08;
+  --bubble-dash: 4 3;
+
+  /* Controls */
+  --tool-width: 30px;
+  --tool-height: 28px;
+  --tool-group-height: 58px;
+  --tab-height: 28px;
+  --panel-button-width: 30px;
+  --panel-button-height: 26px;
+  --head-button: 24px;
+  --control-height: 28px;
+  --control-small: 22px;
+  --field-width: 118px;
+  --menu-item: 30px;
+  --status-item: 22px;
+  --corner-arrow: 13px;
+  --grip: 10px;
+  --avatar: 28px;
+  --underline: 2px;
+  --hairline: 1px;
+  --divider-height: 18px;
+  --focus-width: 2px;
+  --swatch: 10px;
+
+  /* Icons */
+  --icon-xs: 8px;
+  --icon-sm: 12px;
+  --icon-md: 16px;
+  --icon-lg: 18px;
+  --icon-brand: 20px;
+  --stroke: 1.5;
+
+  /* Shape and depth */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 7px;
+  --radius-panel: 10px;
+  --radius-round: 999px;
+  --blur: blur(8px);
+  --later-opacity: 0.4;
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Density: rows of lists, trees and properties */
+  --row: 26px;
+  --row-field: 22px;
+}
+
+:root[data-density="comfortable"] {
+  --row: 30px;
+  --row-field: 26px;
+}
+
+/* Dark: neutral charcoal with no tint, the default. */
+:root,
+[data-theme="dark"],
+[data-theme="wireframe"] {
+  --bg: #1a1a1a;
+  --bar: #1a1a1a;
+  --ribbon: #202020;
+  --win: #242424;
+  --win-2: #222222;
+  --grid: #2e2e2e;
+  --text: #ededed;
+  --muted: #b3b3b3;
+  --chip: rgba(255, 255, 255, 0.09);
+  --field: rgba(255, 255, 255, 0.07);
+  --hair: rgba(255, 255, 255, 0.1);
+  --hair-2: rgba(255, 255, 255, 0.22);
+  --glass: rgba(30, 30, 30, 0.5);
+  --menu: rgba(36, 36, 36, 0.94);
+  --surface: #222222;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  --head: #000000;
+  --head-text: #ededed;
+  --head-muted: #b3b3b3;
+  --sel: #3ccb8f;
+  --sel-ink: #0f1a14;
+  --sel-soft: rgba(60, 203, 143, 0.22);
+  --warn: #e8913a;
+  --plot: #d0d0d0;
+  --box: #c9b48d;
+  --free: #b9a6c9;
+  --bubble: #a9c1de;
+  --edge: #d9d9d9;
+  --block: #a69271;
+  --floor-line: #6e6048;
+  --handle: #1a1a1a;
+  --map-icon-filter: invert(1);
+  color-scheme: dark;
+}
+
+/* Wireframe: the dark interface; the model is drawn see-through with every edge. */
+[data-theme="wireframe"] {
+  --box: #d9d9d9;
+  --edge: #e0e0e0;
+}
+
+/* Light: off-white. */
+[data-theme="light"] {
+  --bg: #e3e3e0;
+  --bar: #e3e3e0;
+  --ribbon: #eaeae7;
+  --win: #efefec;
+  --win-2: #ededea;
+  --grid: #e1e1de;
+  --text: #1a1a1a;
+  --muted: #525252;
+  --chip: rgba(0, 0, 0, 0.07);
+  --field: rgba(0, 0, 0, 0.05);
+  --hair: rgba(0, 0, 0, 0.1);
+  --hair-2: rgba(0, 0, 0, 0.22);
+  --glass: rgba(250, 250, 247, 0.5);
+  --menu: rgba(250, 250, 247, 0.96);
+  --surface: #ededea;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+  --head: #1a1a1a;
+  --head-text: #f2f2f2;
+  --head-muted: #bdbdbd;
+  --sel: #1a7f56;
+  --sel-ink: #ffffff;
+  --sel-soft: rgba(26, 127, 86, 0.16);
+  --warn: #b85c00;
+  --plot: #3a3a3a;
+  --box: #c9b48d;
+  --free: #a592bc;
+  --bubble: #93b1d6;
+  --edge: #3a3a3a;
+  --block: #a69271;
+  --floor-line: #6e6048;
+  --handle: #ffffff;
+  --map-icon-filter: none;
+  color-scheme: light;
+}

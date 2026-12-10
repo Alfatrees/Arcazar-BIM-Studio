@@ -3,6 +3,20 @@
 from typing import Literal, NotRequired, TypedDict
 
 
+class AngleAnswer(TypedDict):
+    """The answer to `angle`: the same angle both ways."""
+
+    degrees: float
+    radians: float
+
+
+class AngleRequest(TypedDict):
+    """`angle`: one angle, in degrees or in radians (exactly one of the two)."""
+
+    degrees: NotRequired[float | None]
+    radians: NotRequired[float | None]
+
+
 class ApplyAnswer(TypedDict):
     """The answer to `apply`, `undo` and `redo`."""
 
@@ -25,6 +39,18 @@ class Author(TypedDict):
 
     agent_run: NotRequired[Id | None]
     person: Id
+
+
+# Which coordinate a typed text is.
+type Axis = Literal["latitude"] | Literal["longitude"]
+
+
+class BearingsRequest(TypedDict):
+    """`traverse_bearings`: a plot typed as bearings and distances."""
+
+    bearings_deg: list[float]
+    distances: list[float]
+    start: list[float]
 
 
 class BlockAdd(TypedDict):
@@ -77,10 +103,95 @@ class ChildInfo(TypedDict):
     shape: NotRequired[str | None]
 
 
+class CloseAnswer(TypedDict):
+    """The answer to `close_traverse`."""
+
+    area: float
+    edge_lengths: list[float]
+    misclosure: MisclosureAnswer
+    outline: list[list[float]]
+    perimeter: float
+
+
+class CloseRequest(TypedDict):
+    """`close_traverse`: a traverse made into an outline as the person chose."""
+
+    closing: PlotClosing
+    points: list[list[float]]
+
+
+class CoordinateAnswer(TypedDict):
+    """The answer to `read_coordinate`."""
+
+    degrees: float
+
+
+class CoordinateRequest(TypedDict):
+    """`read_coordinate`: a latitude or longitude as the person typed it."""
+
+    axis: Axis
+    text: str
+
+
 class Delete(TypedDict):
     """`object.delete`."""
 
     id: Id
+
+
+class DisplayIndex(TypedDict):
+    """The index of `display`: which objects the flat arrays hold, and where."""
+
+    objects: list[DisplayObjectAnswer]
+
+
+class DisplayObjectAnswer(TypedDict):
+    """Where one object's display data lies: first element and count."""
+
+    base: float
+    floors: int
+    height: float
+    id: str
+    kind: str
+    segments: list[int]
+    triangles: list[int]
+    vertices: list[int]
+
+
+class DxfAnswer(TypedDict):
+    """The answer to `read_dxf`."""
+
+    file_units: NotRequired[SourceUnits | None]
+    outlines: list[DxfOutlineAnswer]
+    rotation: float
+    skipped: list[DxfSkippedAnswer]
+    units: SourceUnits
+
+
+class DxfOutlineAnswer(TypedDict):
+    """One closed outline of a DXF drawing."""
+
+    area: float
+    centre: list[float]
+    edge_lengths: list[float]
+    has_arcs: bool
+    layer: str
+    outline: list[list[float]]
+    perimeter: float
+
+
+class DxfRequest(TypedDict):
+    """`read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it."""
+
+    rotation_deg: NotRequired[float | None]
+    units: NotRequired[SourceUnits | None]
+
+
+class DxfSkippedAnswer(TypedDict):
+    """A closed polyline that is not a valid outline."""
+
+    layer: str
+    reason: str
 
 
 class EdgeData(TypedDict):
@@ -107,6 +218,10 @@ class Entry(TypedDict):
 type EntryKind = Literal["command"] | Literal["undo"] | Literal["redo"] | Literal["upgrade"]
 
 
+# The way a plot was entered (B0.5 specification section 5, "Plot entry").
+type EntryMethod = Literal["trace"] | Literal["sides_angles"] | Literal["bearings"] | Literal["dxf"]
+
+
 # The error codes of the entry point (specification section 5).
 type ErrorCode = (
     Literal["UnknownCommand"]
@@ -118,6 +233,8 @@ type ErrorCode = (
     | Literal["NothingToUndo"]
     | Literal["NothingToRedo"]
     | Literal["UnsupportedFormatVersion"]
+    | Literal["UnitsNeeded"]
+    | Literal["UnreadableFile"]
 )
 
 
@@ -176,6 +293,48 @@ class LevelAdd(TypedDict):
     parent: Parent
 
 
+class LocationAnswer(TypedDict):
+    """The site's location as the `site` question answers it."""
+
+    latitude: float
+    longitude: float
+    north_angle: float
+    north_angle_deg: float
+
+
+class MeasureAnswer(TypedDict):
+    """The answer to `measure`."""
+
+    lengths: list[float]
+    total: float
+
+
+class MeasureRequest(TypedDict):
+    """`measure`: points clicked with the Measure tool (B0.5 T17)."""
+
+    points: list[list[float]]
+
+
+class MisclosureAnswer(TypedDict):
+    """How far a traverse ends from its start."""
+
+    dx: float
+    dy: float
+    length: float
+
+
+class NorthAngleAnswer(TypedDict):
+    """The answer to `north_angle`."""
+
+    north_angle: float
+
+
+class NorthAngleRequest(TypedDict):
+    """`north_angle`: the angle of north as the person typed it."""
+
+    north_angle_deg: float
+
+
 class NumberFormat(TypedDict):
     """How numbers are shown."""
 
@@ -230,11 +389,66 @@ class OptionsAnswer(TypedDict):
 type Parent = str
 
 
+class Place(TypedDict):
+    """A place on the WGS84 ellipsoid, in degrees (B0.5)."""
+
+    latitude: float
+    longitude: float
+
+
+class Plot(TypedDict):
+    """The plot: its outline and the data of each edge."""
+
+    edges: list[EdgeData]
+    entry: NotRequired[PlotEntry | None]
+    outline: list[list[float]]
+
+
+# How a traverse that did not return to its start was closed.
+type PlotClosing = Literal["none"] | Literal["straight_edge"] | Literal["compass"]
+
+
+class PlotEntry(TypedDict):
+    """How the plot was entered: recorded with `site.set_plot` (B0.5), so the misclosure and the choice made about it stay with the plot."""
+
+    closing: PlotClosing
+    method: EntryMethod
+    misclosure: float
+    rotation: NotRequired[float | None]
+    source_units: NotRequired[SourceUnits | None]
+
+
+class ProjectInfo(TypedDict):
+    """The project's own parameters."""
+
+    name: str
+    number_format: NumberFormat
+    units: Units
+
+
 class Promote(TypedDict):
     """`sketch.promote`."""
 
     id: Id
     kind: str
+
+
+class QuantityAnswer(TypedDict):
+    """The answer to `read_quantity`."""
+
+    value: float
+
+
+# What a typed quantity is: a length or an area.
+type QuantityKind = Literal["length"] | Literal["area"]
+
+
+class QuantityRequest(TypedDict):
+    """`read_quantity`: a length or an area as the person typed it in a field."""
+
+    display_units: Units
+    kind: QuantityKind
+    text: str
 
 
 class QueryRequest(TypedDict):
@@ -352,7 +566,24 @@ class SetPlot(TypedDict):
     """`site.set_plot`."""
 
     edges: list[EdgeData]
+    entry: NotRequired[PlotEntry | None]
     outline: list[list[float]]
+
+
+class SidesAnglesRequest(TypedDict):
+    """`traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise."""
+
+    first_bearing_deg: float
+    interior_angles_deg: list[float]
+    sides: list[float]
+    start: list[float]
+
+
+class SiteAnswer(TypedDict):
+    """The answer to the `site` question: the stored location and plot."""
+
+    location: NotRequired[LocationAnswer | None]
+    plot: NotRequired[Plot | None]
 
 
 class Size(TypedDict):
@@ -413,6 +644,20 @@ class SketchShapeArgFree(TypedDict):
 type SketchShapeArg = SketchShapeArgBox | SketchShapeArgBubble | SketchShapeArgFree
 
 
+# A drawing's unit of length, by its short name.
+type SourceUnits = (
+    Literal["mm"]
+    | Literal["cm"]
+    | Literal["dm"]
+    | Literal["m"]
+    | Literal["km"]
+    | Literal["in"]
+    | Literal["ft"]
+    | Literal["us_ft"]
+    | Literal["yd"]
+)
+
+
 class SpaceAdd(TypedDict):
     """`space.add`."""
 
@@ -429,6 +674,39 @@ class StepRequest(TypedDict):
     time: int
 
 
+class StepsAnswer(TypedDict):
+    """The answer to the `steps` question: the command entries undo and redo would act on now."""
+
+    redo: NotRequired[int | None]
+    undo: NotRequired[int | None]
+
+
+class ToGeoAnswer(TypedDict):
+    """The answer to `to_geo`."""
+
+    places: list[Place]
+
+
+class ToGeoRequest(TypedDict):
+    """`to_geo`: local grid points back to places."""
+
+    pin: Place
+    points: list[list[float]]
+
+
+class ToLocalAnswer(TypedDict):
+    """The answer to `to_local`."""
+
+    points: list[list[float]]
+
+
+class ToLocalRequest(TypedDict):
+    """`to_local`: places to the site's local grid, x east and y north in metres from the pin."""
+
+    pin: Place
+    places: list[Place]
+
+
 class Transform(TypedDict):
     """`object.transform`: any of move, rotate and new size, applied in that order."""
 
@@ -436,6 +714,14 @@ class Transform(TypedDict):
     move: NotRequired[list[float] | None]
     rotate: NotRequired[float | None]
     size: NotRequired[Size | None]
+
+
+class TraverseAnswer(TypedDict):
+    """The answer to `traverse_sides_angles` and `traverse_bearings`."""
+
+    angular_misclosure_deg: NotRequired[float | None]
+    misclosure: MisclosureAnswer
+    points: list[list[float]]
 
 
 # Display units of the project.

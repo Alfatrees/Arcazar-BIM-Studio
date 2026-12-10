@@ -18,6 +18,10 @@ pub const BOOLEAN_SAGITTA: f64 = 1e-4;
 /// screen. The caller may ask for another value.
 pub const DISPLAY_SAGITTA: f64 = 1e-3;
 
+/// Display data is single precision (B0.5): within 1 km of the origin a coordinate holds
+/// to 6.1e-5 m. Display positions are compared with model values within this, in metres.
+pub const DISPLAY_POSITION: f64 = 1e-4;
+
 /// A mitre corner of an offset may reach this many times the offset distance from the
 /// original corner. Beyond it the corner is cut square.
 pub const MITRE_LIMIT: f64 = 4.0;

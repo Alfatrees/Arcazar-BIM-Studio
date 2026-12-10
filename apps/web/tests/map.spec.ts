@@ -1,0 +1,79 @@
+/**
+ * B0.5 check V2 (R2): the map shows a searched address, typed coordinates and a dropped pin;
+ * the site location is stored by `site.set_location` and shown again after a reload.
+ * The address search answers from a canned Photon reply and the map draws a blank local style:
+ * nothing leaves the page (D-044).
+ */
+import { expect, test } from "@playwright/test";
+import { inStep } from "./session.js";
+import { GOMTI, openSite, storedPin, typePin, useSiteTool } from "./site.js";
+import { SCREENS } from "./workspace.js";
+
+test("search, coordinates, a dropped pin, and the pin again after a reload", async ({ page }) => {
+  const outside = await openSite(page);
+  const map = page.locator("[data-map]");
+  const pin = page.locator("[data-pin]");
+  const panel = page.locator('[data-panel="site"]');
+
+  // The map is the plan window's backdrop and credits its data.
+  await expect(page.locator('[data-slot="plan"] [data-map]')).toBeVisible();
+  await expect(map).toContainText("OpenStreetMap");
+
+  // 1. Search an address and choose a result.
+  await useSiteTool(page, "Search an address");
+  await panel.getByRole("searchbox", { name: "Search an address" }).fill("Gomti");
+  const results = panel.getByRole("listbox", { name: "Places found" });
+  await expect(results.getByRole("option")).toHaveCount(2);
+  await expect(panel).toContainText("© OpenStreetMap contributors");
+  await results.getByRole("option", { name: /Gomti Nagar/ }).click();
+  expect(await storedPin(page)).toEqual(GOMTI);
+  await expect(pin).toHaveAttribute("data-latitude", String(GOMTI.latitude));
+  expect(outside.answered.some((u) => u.startsWith("https://photon.komoot.io/api"))).toBe(true);
+
+  // 2. Type coordinates in degrees, minutes and seconds: 26.8467 N, 80.9462 E.
+  await typePin(page, `26°50'48.12"N`, `80°56'46.32"E`);
+  await expect
+    .poll(async () => {
+      const p = await storedPin(page);
+      return Math.max(Math.abs(p.latitude - 26.8467), Math.abs(p.longitude - 80.9462));
+    })
+    .toBeLessThan(1e-9);
+  await page.screenshot({ path: `${SCREENS}/site-location-dark.png` });
+
+  // 3. Drop the pin by clicking the map, 120 px right of and 80 px above its centre.
+  await useSiteTool(page, "Drop pin");
+  const box = await map.boundingBox();
+  if (box === null) throw new Error("the map is not on screen");
+  const click = { x: box.x + box.width / 2 + 120, y: box.y + box.height / 2 - 80 };
+  const before = await storedPin(page);
+  await page.mouse.click(click.x, click.y);
+  await expect.poll(async () => (await storedPin(page)).longitude).not.toBe(before.longitude);
+  const dropped = await storedPin(page);
+  expect(dropped.longitude).toBeGreaterThan(before.longitude);
+  expect(dropped.latitude).toBeGreaterThan(before.latitude);
+  // The pin's point is where the click landed, within a pixel.
+  const pinBox = await pin.boundingBox();
+  if (pinBox === null) throw new Error("the pin is not on screen");
+  expect(Math.abs(pinBox.x + pinBox.width / 2 - click.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(pinBox.y + pinBox.height - click.y)).toBeLessThanOrEqual(1);
+
+  // 4. Reload: the pin comes back from the stored project at the same place. The server has
+  // confirmed the change first, so the pin is the server's, not one waiting in the queue.
+  await inStep(page);
+  await page.reload();
+  await page.locator("[data-map][data-ready]").waitFor();
+  expect(await storedPin(page)).toEqual(dropped);
+  await expect(pin).toHaveAttribute("data-latitude", String(dropped.latitude));
+  await expect(pin).toHaveAttribute("data-longitude", String(dropped.longitude));
+
+  expect(outside.refused).toEqual([]);
+});
+
+test("a coordinate that cannot be read is refused in plain words, and nothing is stored", async ({
+  page,
+}) => {
+  await openSite(page);
+  await typePin(page, "91° N", "80.9462");
+  await expect(page.locator('[data-panel="site"]')).toContainText("between -90 and 90");
+  await expect(page.locator("[data-site-location]")).toContainText("No site pin yet");
+});

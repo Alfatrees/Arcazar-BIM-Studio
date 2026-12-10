@@ -17,7 +17,7 @@ setup:
     cargo install --locked wasm-bindgen-cli@0.2.130 cargo-deny@0.22.3
     uv sync --locked
     pnpm install --frozen-lockfile
-    pnpm --dir apps/web exec playwright install chromium
+    pnpm --dir apps/web exec playwright install chromium firefox webkit
     uv run python tools/hooks/install_git_hooks.py
 
 # Build the core for the browser and put it where the web application reads it
@@ -77,12 +77,46 @@ bench-server:
     uv run pytest -m speed -s
 
 # Tier 3: everything, including browser tests and the slow fault tests
-test-all: test test-db geometry-same same-hash
+test-all: test test-db test-slow
+    pnpm --dir apps/web run build
+    pnpm --dir apps/web run e2e
+
+# The slow geometry, model and tooling tests (part of tier 3)
+test-slow: geometry-same same-hash
     cargo test --locked -p geom2d --features crosscheck,slow --test crosscheck --test fuzz -- --nocapture
     cargo test --locked -p model --features slow --test fuzz -- --nocapture
     uv run pytest -m slow
-    pnpm --dir apps/web run build
-    pnpm --dir apps/web run e2e
+
+# One module's tests (D-066). Examples: `just test-crate model`, `just test-py tests/model`,
+# `just test-web src/state`, `just e2e tests/plan.spec.ts`, `just e2e --shard=1/3`
+test-crate crate:
+    cargo test --locked -p {{ crate }}
+
+test-py *paths:
+    uv run pytest -q {{ paths }}
+
+test-web *paths:
+    pnpm --dir apps/web exec vitest run {{ paths }}
+
+e2e *args: build-wasm
+    pnpm --dir apps/web exec playwright test --project=chromium {{ args }}
+
+# The browser tests that measure time (V10, V11, V19), alone and one at a time (D-066)
+e2e-timing: build-wasm
+    pnpm --dir apps/web run e2e-timing
+
+# Which checks the changes since main need, from `tools/changes/changes.py` (D-066)
+affected base="origin/main":
+    uv run python tools/changes/changes.py --base {{ base }}
+
+# B0.5 check V20: the smoke test of the main flow in Firefox and WebKit (Safari's engine)
+browsers: build-wasm
+    pnpm --dir apps/web run e2e-browsers
+
+# B0.5 check V19 with the graphics card, headless: judges the frame threshold (D-060). Fails if
+# the browser draws in software. Not in the pipeline, which has no graphics card.
+large-gpu: build-wasm
+    pnpm --dir apps/web run e2e-gpu
 
 # B0.2 check V15 and B0.3 check V12: the speed budgets, measured natively. Fails when one is exceeded.
 bench:
@@ -152,8 +186,9 @@ next-package:
 status-report:
     uv run python tools/status-report/status_report.py
 
-# Everything the pipeline runs, in the same order
-check: fmt-check lint build test-all types-check skipped licences forbidden secrets register size pack-check
+# Everything the pipeline runs, on to the end with a table; `just check --failed` redoes the failed (D-066)
+check *args:
+    uv run python tools/check/check.py {{ args }}
 
 # Merge a pull request. Refuses one whose checks are not all green (D-017).
 merge number:
@@ -162,6 +197,14 @@ merge number:
 # Run the web application locally
 web: build-wasm
     pnpm --dir apps/web run dev
+
+# B0.5: builds the application, starts the real server with a throw-away database and a test
+# sign-in (any name), and opens http://localhost:4173. Ctrl+C stops it; what was made is then
+# thrown away. Needs PostgreSQL's programs (ARCAZAR_PG_BIN, see infra/README.md).
+# Try the whole application on this computer, in your own browser
+try $VITE_SIGN_IN="development": build-wasm
+    pnpm --dir apps/web run build-dev
+    uv run --no-sync python tests/web/server/harness.py --port 4173 --web apps/web/dist-dev --open
 
 # Run the server locally. Until B0.4 it prints the state hash of an empty project from the core.
 server:

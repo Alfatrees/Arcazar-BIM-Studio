@@ -1,0 +1,114 @@
+/* The 3D view and its view cube (B0.5 T19). Tokens only. */
+
+.view3d {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--win-2);
+  touch-action: none;
+  cursor: grab;
+}
+.view3d:focus-visible {
+  outline: var(--focus-width) solid var(--sel);
+  outline-offset: calc(var(--focus-width) * -1);
+}
+.view3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.view-cube {
+  position: absolute;
+  top: var(--space-11);
+  right: calc(var(--inset-right, var(--none)) + var(--space-11));
+  width: var(--view-cube);
+  height: var(--view-cube);
+  cursor: default;
+}
+.view-cube-stage {
+  position: absolute;
+  inset: 0;
+  perspective: none;
+}
+.view-cube-body {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+.view-cube-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  box-shadow: inset 0 0 0 var(--hairline) var(--hair-2);
+  color: var(--text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-strong);
+  backface-visibility: hidden;
+  cursor: pointer;
+}
+.view-cube-face:hover {
+  background: var(--sel-soft);
+}
+.view-cube-face.is-top {
+  transform: translateZ(calc(var(--view-cube) / 2));
+}
+.view-cube-face.is-south {
+  transform: rotateX(-90deg) translateZ(calc(var(--view-cube) / 2));
+}
+.view-cube-face.is-north {
+  transform: rotateX(90deg) rotateZ(180deg) translateZ(calc(var(--view-cube) / 2));
+}
+.view-cube-face.is-east {
+  transform: rotateY(90deg) rotateZ(90deg) translateZ(calc(var(--view-cube) / 2));
+}
+.view-cube-face.is-west {
+  transform: rotateY(-90deg) rotateZ(-90deg) translateZ(calc(var(--view-cube) / 2));
+}
+
+.view-cube-side {
+  position: absolute;
+  width: var(--control-small);
+  height: var(--control-small);
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+.view-cube-side:hover,
+.view-cube-side:focus-visible {
+  color: var(--text);
+  background: var(--sel-soft);
+}
+
+.view-cube-buttons {
+  position: absolute;
+  top: calc(100% + var(--space-9));
+  left: 50%;
+  display: flex;
+  gap: var(--space-3);
+  transform: translateX(-50%);
+}
+.view-cube-button {
+  height: var(--control-small);
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  color: var(--muted);
+  font-size: var(--font-xs);
+  cursor: pointer;
+}
+.view-cube-button:hover,
+.view-cube-button:focus-visible {
+  color: var(--text);
+}

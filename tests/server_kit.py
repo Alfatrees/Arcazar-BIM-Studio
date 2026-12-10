@@ -138,7 +138,8 @@ def pg_cluster() -> Iterator[Cluster]:
         capture_output=True,
     )
     options = f"-p {port} -c listen_addresses=127.0.0.1 -c unix_socket_directories= -c fsync=off"
-    subprocess.run(
+    log = folder / "server.log"
+    started = subprocess.run(
         [
             str(bindir / f"pg_ctl{exe}"),
             "-D",
@@ -146,13 +147,19 @@ def pg_cluster() -> Iterator[Cluster]:
             "-o",
             options,
             "-l",
-            str(folder / "server.log"),
+            str(log),
             "-w",
             "start",
         ],
-        check=True,
-        capture_output=True,
+        check=False,
+        # Not captured: on Windows the server inherits a captured pipe and keeps it open, so
+        # the call would never return. The server writes to its log file instead.
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
+    if started.returncode != 0:
+        tail = log.read_text(encoding="utf-8", errors="replace")[-2000:] if log.exists() else ""
+        raise RuntimeError(f"PostgreSQL did not start (pg_ctl {started.returncode}):\n{tail}")
     cluster = Cluster(port, secrets.token_hex(16), secrets.token_hex(16), secrets.token_hex(16))
     try:
         admin = cluster.dsn("postgres")
@@ -165,7 +172,8 @@ def pg_cluster() -> Iterator[Cluster]:
         subprocess.run(
             [str(bindir / f"pg_ctl{exe}"), "-D", str(data), "-m", "immediate", "stop"],
             check=False,
-            capture_output=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
         )
         shutil.rmtree(folder, ignore_errors=True)
 

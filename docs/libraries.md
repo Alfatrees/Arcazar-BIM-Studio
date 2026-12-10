@@ -4,7 +4,7 @@ title: "Register of third-party libraries"
 type: register
 status: living
 owner: Prakash
-updated: 2026-12-09
+updated: 2026-12-10
 summary: "Every library the product uses or plans to use: purpose, licence, where it runs, the phase it enters and the route out. Updated in the same change that adds or upgrades a library."
 read_when: "Before adding, upgrading or replacing any library."
 ---
@@ -32,7 +32,8 @@ read_when: "Before adding, upgrading or replacing any library."
 | [Clipper2](https://github.com/AngusJohnson/Clipper2) | Independent cross-check of polygon results, and the fallback engine | BSL-1.0. The Rust binding `clipper2` and its `clipper2c-sys` are MIT or Apache-2.0. | Tests in B0, native only, behind the `crosscheck` feature. Core only if it becomes the fallback. | B0.2 | test only | binding 0.6.1, with clipper2c-sys 0.2.1 bundling Clipper2 2.0.1 | Not needed: it is the route out for others |
 | [libm](https://github.com/rust-lang/compiler-builtins/tree/main/libm) | The one library of mathematical functions, the same in the native and browser builds (B0.2) | MIT | Core | B0.2 | in use | 0.2.16 | A port of another correctly rounded library |
 | [num-traits](https://github.com/rust-num/num-traits) | Number traits, so cavalier_contours can run on our own libm-backed number type | MIT or Apache-2.0 | Core | B0.2 | in use, in `geom2d` only | 0.2.19 | Not needed once cavalier_contours is replaced |
-| [dxf-rs](https://github.com/ixmilia/dxf-rs) | Reads and writes DXF | MIT | Core | B0.5 import, B2 export | planned | | Another DXF library, or a narrow reader of our own |
+| [dxf-rs](https://github.com/ixmilia/dxf-rs) | Reads and writes DXF | MIT | Core | Not used in B0.5 (D-049): it reads the clock and draws random numbers on every load, which the core may not do. B0.5 reads DXF with a narrow reader of our own in `interop`. Reviewed again for B2 export. | watched | | A narrow reader of our own (in use for B0.5 import) |
+| [geographiclib-rs](https://github.com/georust/geographiclib-rs) | Independent geodesic distances on WGS84, the reference for check V3 of B0.5 (D-044). Licence read on its own repository, 2026-12-10: MIT. Default features off, so it brings in no other crate. | MIT | Tests only, in `geom2d`'s tests | B0.5 | test only | 0.2.7 | Karney's published test data |
 | [serde](https://github.com/serde-rs/serde) | Reads and writes the model's data shapes: commands, entries, saved states (B0.3) | MIT or Apache-2.0 | Core | B0.3 | in use, on shape types in `model` and `core-api` only | 1.0.229 | Hand-written readers for the same shapes |
 | [sha2](https://github.com/RustCrypto/hashes) | SHA-256 of the model's canonical form: the state hash (B0.3) | MIT or Apache-2.0 | Core | B0.3 | in use, in `model`'s hash module only | 0.11.3 | Any other SHA-256 implementation |
 | [serde_json](https://github.com/serde-rs/json) | The canonical JSON text of the model and of the entry point; numbers read back exactly (`float_roundtrip`) (B0.3) | MIT or Apache-2.0 | Core | B0.3 | in use, on the shape types of `model` and `core-api` only: command arguments, the canonical form, saved states and the entry point's text; and in `core-cli` for its error text (D-031) | 1.0.157 | Our own writer and reader for the small subset used |
@@ -45,9 +46,12 @@ read_when: "Before adding, upgrading or replacing any library."
 | [PyJWT](https://github.com/jpadilla/pyjwt) | Checks sign-in tokens against the sign-in service's public keys (B0.4). With `cryptography` 51.0.1 (Apache-2.0 or BSD-3-Clause) for RSA. | MIT | Server | B0.4 | in use, in `api/auth/` only | 2.15.1 | Authlib, or joserfc |
 | [boto3](https://github.com/boto/boto3) | S3 file storage for the deployment (B0.4, D-033). Brings botocore 1.44.21 and s3transfer 0.19.3 (Apache-2.0). | Apache-2.0 | Server | B0.4 | in use, in `api/storage/s3.py` only | 1.44.21 | Hand-written signed S3 requests |
 | [google-cloud-storage](https://github.com/googleapis/python-storage) | Google Cloud Storage file storage for the deployment, and Google sign-in credentials for waking the worker on Cloud Run (D-037). Brings google-api-core 2.46.0, google-auth 2.63.4, google-cloud-core 2.9.0, google-crc32c 1.9.1, google-resumable-media 2.11.0, googleapis-common-protos 1.76.0, proto-plus 1.29.0 (all Apache-2.0), protobuf 7.36.2 (BSD-3-Clause), pyasn1 0.6.5 and pyasn1-modules 0.4.2 (BSD-2-Clause), and requests 2.34.2 (Apache-2.0) with urllib3, idna and charset-normalizer (MIT or BSD). | Apache-2.0 | Server | B0.4 | in use, in `api/storage/gcs.py` and `api/jobs/waker.py` only | 3.18.0 | Hand-written requests to the Cloud Storage JSON interface |
-| [Three.js](https://github.com/mrdoob/three.js) | Draws 3D and 2D views | MIT | Browser | B0.5 | planned | | None planned: it is the base of the display layer |
-| [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) | Map display | BSD-3-Clause | Browser | B0.5 | planned | | Another renderer of open vector tiles |
-| React | Screens | MIT | Browser | B0.5 | planned | | None planned |
+| [Three.js](https://github.com/mrdoob/three.js) (`three`) | Draws the plan window's model and the 3D view (B0.5 T17 to T19, D-044). Licence read on its LICENSE page on 2026-12-10: "The MIT License", copyright 2010-2026 three.js authors. | MIT | Browser | B0.5 | in use, in `src/concept-canvas/` and `src/viewport3d/` only | 0.187.0 | None planned: it is the base of the display layer |
+| [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) (`maplibre-gl`) | Draws the map behind the plan window, the site pin and the plot outline (B0.5 T13, D-044). Licence read on its LICENSE.txt page for v6.21.0, 2026-12-10: BSD-3-Clause, with the bundled notices of Mapbox GL JS (BSD-3-Clause), glfx.js (MIT) and d3-color (ISC-style BSD). Its worker file is served beside the page. | BSD-3-Clause | Browser | B0.5 | in use, in `src/map/` only | 6.21.0 | Another renderer of open vector tiles behind the same `MapHandle` |
+| [React](https://github.com/facebook/react) (`react`, `react-dom`) | Draws the screens (B0.5, D-044). Licence read in the package, 2026-12-10. | MIT | Browser | B0.5 | in use; may be imported anywhere in `apps/web` (the brief's one exception to the wrapper rule) | 19.3.1 | Preact, which keeps the same component interface |
+| [Zustand](https://github.com/pmndrs/zustand) | The shell's state store, and remembering the theme, styles, density, motion and units in the browser (B0.5) | MIT | Browser | B0.5 | in use, in `src/shell/store.ts`, `src/shell/useShell.ts` and the tooltip store only | 5.1.0 | React's own context and a small store of our own |
+| [idb](https://github.com/jakearchibald/idb) | The browser's own storage (IndexedDB) for the command queue, so changes made offline survive a reload (B0.5 T11, D-044). Licence read in the package's LICENSE file, 2026-12-10: ISC. No dependencies of its own. | ISC | Browser | B0.5 | in use, in `src/state/idbQueue.ts` only | 8.0.4 | The browser's IndexedDB calls written by hand in the same module |
+| [Geist Sans](https://github.com/vercel/geist-font) (`@fontsource/geist-sans`) | The interface font (B0.5, D-044). Allowed for fonts only by the licence policy. | OFL-1.1 | Browser | B0.5 | in use, imported only in `src/main.tsx` and `src/design/gallery.tsx` | 5.3.1 | The system font, through the `--font-family` token |
 | ReportLab (open-source edition) | Typesets PDF reports | BSD | Server | B0.8 | planned | | Another PDF library behind the documents interface |
 | [openpyxl](https://openpyxl.readthedocs.io/) | Reads and writes Excel files | MIT | Server | B0.8 | planned | | Another spreadsheet library behind the documents interface |
 | pypdf | Reads PDF documents such as bye-laws | BSD-3-Clause | Server | B0.6 | planned | | Another PDF reader |
@@ -86,6 +90,12 @@ These build and test the product. They are not shipped to users, but their licen
 | Vite | Web build | MIT | in use | 8.4.1 |
 | Vitest | Unit tests for the web application | MIT | in use | 5.1.2 |
 | Playwright (`@playwright/test`) | Browser tests | Apache-2.0 | in use | 1.65.2 |
+| `@vitejs/plugin-react` | Vite's React support: JSX and fast refresh (B0.5) | MIT | in use | 6.3.1 |
+| `@types/react`, `@types/react-dom` | Types of React, for the type check (B0.5) | MIT | in use | 19.3.3, 19.3.0 |
+| `@types/three` | Types of Three.js, for the type check (B0.5 module E). Brings, for types only and never shipped: `@dimforge/rapier3d-compat` 0.12.0 (Apache-2.0), `@tweenjs/tween.js` 23.1.3, `@types/stats.js`, `@types/webxr` 0.5.24, `fflate` 0.8.4 and `meshoptimizer` 1.1.1 (all MIT) | MIT | in use | 0.187.0 |
+| `@axe-core/playwright`, with `axe-core` | Contrast check in the browser tests (B0.5, check V13 and V22). Used unmodified, in tests only; allowed by an MPL-2.0 exception in `tools/licence/policy.json`. | MPL-2.0 | test only | 4.14.1, 4.14.x |
+| Claude skill `frontend-design` | Design guidance for Claude when it builds screens (B0.5, D3), copied into `.claude/skills/frontend-design/` with its licence file | Apache-2.0 | in use | plugin 1.1.1 |
+| Claude skill `ui-ux-pro-max` | Design guidance and a searchable design reference for Claude (B0.5, D3), copied into `.claude/skills/ui-ux-pro-max/` with its licence file | MIT | in use | 2.13.0 |
 | ESLint (`eslint`, `@eslint/js`) | Lint TypeScript | MIT | in use | 10.16.0, 10.0.1 |
 | typescript-eslint | TypeScript rules for ESLint | MIT | in use | 8.74.0 |
 | Prettier | Format TypeScript | MIT | in use | 3.10.2 |
@@ -129,7 +139,7 @@ Services are not libraries, but each is a dependency with terms. Each is chosen 
 | Hosted sign-in | Accounts without storing passwords | B0.4 | Decided: D-037 (replaces the sign-in part of D-033). Google Identity Platform, email and password. |
 | Claude API | The default AI model | B0.6 | Decided: D-015 |
 | Map tiles | Background map | B0.5 | Decided: D-014. OpenFreeMap in development, self-hosted Protomaps files in production. |
-| Address search | Find a place by name | B0.5 | Open |
+| Address search | Find a place by name | B0.5 | Decided: D-044. Photon (komoot), called from the browser behind the `AddressSearch` interface in `src/map/address-search.ts`; at most one request a second, after a pause in typing; credited "© OpenStreetMap contributors". |
 | Payments | Subscriptions and usage credits | B1 | Open |
 | Cloud graphics servers | Studio rendering | B5 | Open |
 
@@ -151,3 +161,4 @@ Map and terrain data carry licences too. Each layer imported into a project reco
 | OpenStreetMap | Roads, buildings, land use | ODbL | Credit shown on the map and in reports. Data we improve and publish as a database stays open. |
 | Overture Maps | Buildings and places | Per theme: CDLA-Permissive-2.0 or ODbL | Credit as each theme requires. Read the terms of the theme used. |
 | Terrain data | Ground levels | Chosen in B1 | Recorded when chosen |
+| ČÚZK, the Czech Office for Surveying, Mapping and Cadastre | One parcel (303/14, from the public cadastral DXF file 600032) as the test fixture `tests/dxf/public-survey.dxf` for check V6 of B0.5 (D-043) | CC BY 4.0, read in the geoportal metadata record on 2026-12-10 | Test data only. Credit "CUZK (Czech Office for Surveying, Mapping and Cadastre)" kept in the fixture's comments and here. |

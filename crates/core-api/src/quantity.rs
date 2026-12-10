@@ -1,0 +1,151 @@
+//! `read_quantity` (B0.5 review, finding 4): a length or an area typed in a field, read by
+//! the core. The field shows numbers formatted (`1,234.56 m²`, `12,500.00 mm`); the text is
+//! read as it is shown, with its thousands separators and its unit, or refused in words a
+//! person can act on. The screen reads no number itself.
+//!
+//! Units: 1 mm = 0.001 m, 1 cm = 0.01 m, 1 ft = 0.3048 m exactly (international foot),
+//! so 1 ft² = 0.092 903 04 m² and 1 mm² = 0.000 001 m².
+
+use model::{ErrorCode, ModelError, Units};
+
+use crate::shapes::{QuantityAnswer, QuantityKind, QuantityRequest};
+use crate::{read, respond};
+
+/// Metres in one international foot.
+const FOOT: f64 = 0.3048;
+
+fn invalid(message: impl Into<String>) -> ModelError {
+    ModelError::new(ErrorCode::InvalidArgument, message)
+}
+
+/// `read_quantity`: [`QuantityRequest`] → [`QuantityAnswer`]: the value in metres or square
+/// metres. Errors `InvalidArgument`, with a plain message, for empty text, text that is not
+/// a number, commas out of place, a unit of the other kind or an unknown unit, and a number
+/// too large to hold.
+#[must_use]
+pub fn read_quantity(request: &str) -> String {
+    respond(read::<QuantityRequest>("read_quantity", request).and_then(|r| quantity(&r)))
+}
+
+fn quantity(r: &QuantityRequest) -> Result<QuantityAnswer, ModelError> {
+    let text = r.text.trim();
+    if text.is_empty() {
+        return Err(invalid("Type a number, such as 12.5."));
+    }
+    let (number, unit) = split(text);
+    if number.is_empty() || !number.chars().any(|c| c.is_ascii_digit()) {
+        return Err(invalid(format!("\"{text}\" is not a number.")));
+    }
+    let plain = without_commas(text, number)?;
+    let n: f64 = plain
+        .parse()
+        .map_err(|_| invalid(format!("\"{text}\" is not a number.")))?;
+    let factor = factor(text, &unit, r.kind, r.display_units)?;
+    let value = n * factor;
+    if !value.is_finite() {
+        return Err(invalid(format!("\"{text}\" is too large.")));
+    }
+    Ok(QuantityAnswer { value })
+}
+
+/// The number at the start of the text, and the rest (the unit) lower-cased, with `²` as
+/// `2` and no spaces.
+fn split(text: &str) -> (&str, String) {
+    let bytes = text.as_bytes();
+    let mut end = 0;
+    while end < bytes.len() {
+        let c = bytes[end];
+        let exponent = (c == b'e' || c == b'E')
+            && end > 0
+            && bytes
+                .get(end + 1)
+                .is_some_and(|n| n.is_ascii_digit() || *n == b'+' || *n == b'-');
+        let sign_after_e =
+            (c == b'+' || c == b'-') && end > 0 && matches!(bytes[end - 1], b'e' | b'E');
+        let leading_sign = (c == b'+' || c == b'-') && end == 0;
+        if c.is_ascii_digit() || c == b',' || c == b'.' || exponent || sign_after_e || leading_sign
+        {
+            end += 1;
+        } else {
+            break;
+        }
+    }
+    let unit: String = text[end..]
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .flat_map(char::to_lowercase)
+        .map(|c| if c == '²' { '2' } else { c })
+        .collect();
+    (&text[..end], unit)
+}
+
+/// The number with its thousands separators taken out, if they are where international
+/// (1,234,567) or Indian (12,34,567) grouping puts them.
+fn without_commas(text: &str, number: &str) -> Result<String, ModelError> {
+    if !number.contains(',') {
+        return Ok(number.to_string());
+    }
+    let (sign, rest) = match number.strip_prefix(['+', '-']) {
+        Some(r) => (&number[..1], r),
+        None => ("", number),
+    };
+    let (whole, fraction) = rest.split_once('.').unwrap_or((rest, ""));
+    let groups: Vec<&str> = whole.split(',').collect();
+    let digits = |g: &str| g.chars().all(|c| c.is_ascii_digit());
+    let international = groups.iter().all(|g| digits(g))
+        && (1..=3).contains(&groups[0].len())
+        && groups[1..].iter().all(|g| g.len() == 3);
+    let indian = groups.iter().all(|g| digits(g))
+        && groups.len() >= 2
+        && (1..=2).contains(&groups[0].len())
+        && groups[1..groups.len() - 1].iter().all(|g| g.len() == 2)
+        && groups[groups.len() - 1].len() == 3;
+    if fraction.contains(',') || !(international || indian) {
+        return Err(invalid(format!(
+            "The commas in \"{text}\" are not where thousands are separated. Type the number \
+             without commas, such as 1500."
+        )));
+    }
+    let point = if rest.contains('.') { "." } else { "" };
+    Ok(format!("{sign}{}{point}{fraction}", groups.concat()))
+}
+
+/// What one typed unit is worth in metres or square metres.
+fn factor(text: &str, unit: &str, kind: QuantityKind, display: Units) -> Result<f64, ModelError> {
+    let length = match unit {
+        "" => Some(match display {
+            Units::Metres => 1.0,
+            Units::Millimetres => 0.001,
+            Units::Feet => FOOT,
+        }),
+        "m" => Some(1.0),
+        "mm" => Some(0.001),
+        "cm" => Some(0.01),
+        "ft" | "'" | "feet" | "foot" => Some(FOOT),
+        _ => None,
+    };
+    let area = match unit {
+        "" => Some(if display == Units::Feet {
+            FOOT * FOOT
+        } else {
+            1.0
+        }),
+        "m2" | "sqm" => Some(1.0),
+        "mm2" => Some(0.000_001),
+        "ft2" | "sqft" => Some(FOOT * FOOT),
+        _ => None,
+    };
+    match (kind, length, area) {
+        (QuantityKind::Length, Some(f), _) | (QuantityKind::Area, _, Some(f)) => Ok(f),
+        (QuantityKind::Length, None, Some(_)) => Err(invalid(format!(
+            "\"{text}\" is an area; this field takes a length, such as 12.5 m."
+        ))),
+        (QuantityKind::Area, Some(_), None) => Err(invalid(format!(
+            "\"{text}\" is a length; this field takes an area, such as 200 m²."
+        ))),
+        _ => Err(invalid(format!(
+            "\"{unit}\" is not a unit this field reads. Use m, mm or ft for lengths, and m² or \
+             ft² for areas."
+        ))),
+    }
+}

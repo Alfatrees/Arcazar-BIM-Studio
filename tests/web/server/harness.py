@@ -1,0 +1,344 @@
+"""The browser tests' server (B0.5 T9, D-048). Never deployed.
+
+It starts a throw-away PostgreSQL, migrates it, and runs the real B0.4 server (`create_app`,
+unchanged) with a local test issuer whose key pair is made at start, in memory. Beside it, and
+only here, it offers:
+
+- `POST /dev/sign-in` `{"person": "ada"}`: a sign-in token for that test person. In B0 the account
+  is the person (B0.4 specification section 10), so each test person has an account of their own.
+- `POST /dev/agent-command` `{"project": ..., "command": ...}` with the person's token: one command
+  applied through the server's own history store, authored by a stand-in agent run of that person
+  (B0.5 V25). Answers like the server's command route, with the run's identity.
+- the built web application from `--web`, with every other address answered by its `index.html`,
+  so the application's own addresses (`/projects/<id>`) load on reload.
+
+Run: `uv run python tests/web/server/harness.py --port 4173 --web apps/web/dist`. PostgreSQL's
+programs are found as the B0.4 test kit finds them (`ARCAZAR_PG_BIN`). PostgreSQL runs as a child
+of this program, so stopping this program stops it; its folder is removed on a clean stop, and
+folders left by a forced stop are removed at the next start.
+"""
+
+import argparse
+import json
+import mimetypes
+import re
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+import webbrowser
+from collections.abc import Awaitable, Callable, MutableMapping
+from pathlib import Path
+from typing import Any, cast
+
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT / "tests") not in sys.path:
+    sys.path.insert(0, str(ROOT / "tests"))
+
+from server_kit import (  # noqa: E402 - the test kit is found through the path set above
+    AUDIENCE,
+    ISSUER,
+    ROLES,
+    Cluster,
+    _free_port,
+    _pg_bin,
+    new_database,
+    run_sql,
+)
+
+Scope = MutableMapping[str, Any]
+Receive = Callable[[], Awaitable[MutableMapping[str, Any]]]
+Send = Callable[[MutableMapping[str, Any]], Awaitable[None]]
+Asgi = Callable[[Scope, Receive, Send], Awaitable[None]]
+
+FOLDER_PREFIX = "arcazar-web-harness-"
+PERSON = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+TOKEN_SECONDS = 12 * 3600
+
+
+def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
+    """The harness application: the real server under `/api/`, the development routes, and the
+    web application. `settings` are the server's; `issuer` is a `LocalIssuer`."""
+    from api.accounts import sign_in
+    from api.auth.tokens import TokenError
+    from api.core import Model
+    from api.errors import ApiError, identity
+    from api.history.store import append, open_model, option_row
+    from api.web import create_app
+    from fastapi import FastAPI, Request
+    from fastapi.responses import FileResponse, JSONResponse, Response
+    from pydantic import BaseModel, ConfigDict
+
+    api = create_app(settings, key_source=issuer.key_source())
+    dev = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+    mimetypes.add_type("application/wasm", ".wasm")
+    mimetypes.add_type("text/javascript", ".js")
+
+    class SignInBody(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        person: str
+
+    class AgentBody(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        project: str
+        command: dict[str, Any]
+
+    class AgentRunModel(Model):
+        """A model whose `apply` names an agent run as well as the person (V25's stand-in)."""
+
+        def __init__(self, model: Model, run: str) -> None:
+            super().__init__(model._inner, model.opened)
+            self.run = run
+
+        def apply(self, command: Any, person: str, time_ms: int) -> Any:
+            request = {
+                "command": command,
+                "author": {"person": person, "agent_run": self.run},
+                "time": time_ms,
+            }
+            answer = json.loads(self._inner.apply(json.dumps(request)))
+            if "error" in answer:
+                raise ApiError(422, answer["error"]["code"], answer["error"]["message"])
+            return answer["ok"]
+
+    def refusal(status: int, code: str, message: str) -> JSONResponse:
+        return JSONResponse({"error": {"code": code, "message": message}}, status_code=status)
+
+    @dev.post("/dev/sign-in")
+    async def dev_sign_in(body: SignInBody) -> Response:
+        if not PERSON.match(body.person):
+            return refusal(422, "invalid_person", "A test person's name is 1 to 40 letters.")
+        token = issuer.token(
+            body.person,
+            email=f"{body.person}@test.invalid",
+            name=body.person,
+            expires_at=int(time.time()) + TOKEN_SECONDS,
+        )
+        return JSONResponse({"token": token})
+
+    @dev.post("/dev/agent-command")
+    async def agent_command(request: Request, body: AgentBody) -> Response:
+        svc = api.state.services
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        try:
+            if scheme.lower() != "bearer":
+                raise TokenError("no token")
+            claims = svc.verifier.verify(token.strip())
+        except TokenError:
+            return refusal(401, "not_signed_in", "Sign in to use this.")
+        account = await sign_in(svc.db, claims)
+        run = uuid.uuid4().hex
+        try:
+            project = identity(body.project)
+            async with svc.db.tx(account.account, project) as c:
+                row = await option_row(c, project, None, lock=True)
+                key = (account.account, project, row["option_id"])
+                model = svc.models.get(key, row["last_sequence"])
+                if model is None:
+                    model, _ = await open_model(
+                        c,
+                        svc.storage,
+                        account.account,
+                        project,
+                        row["option_id"],
+                        row["last_sequence"],
+                    )
+                svc.models.put(key, AgentRunModel(model, run), row["last_sequence"])
+                answer, used = await append(
+                    c,
+                    svc.storage,
+                    svc.models,
+                    account.account,
+                    project,
+                    None,
+                    account.user,
+                    "apply",
+                    body.command,
+                )
+            svc.models.put(key, Model(used._inner, used.opened), answer["sequence"])
+        except ApiError as error:
+            return refusal(error.status, error.code, error.message)
+        return JSONResponse({**answer, "agent_run": run})
+
+    if web is not None:
+        root = web.resolve()
+
+        @dev.get("/{path:path}")
+        async def page(path: str) -> Response:
+            wanted = (root / path).resolve()
+            if wanted.is_relative_to(root) and wanted.is_file():
+                return FileResponse(wanted)
+            if "." in Path(path).name:
+                return refusal(404, "not_found", "No such file.")
+            return FileResponse(root / "index.html")
+
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "lifespan" or str(scope.get("path", "")).startswith("/api/"):
+            await api(scope, receive, send)
+        else:
+            await dev(scope, receive, send)
+
+    return app
+
+
+class Database:
+    """A PostgreSQL server in a folder of its own, running as a child of this program."""
+
+    def __init__(self) -> None:
+        _remove_stale_folders()
+        self.folder = Path(tempfile.mkdtemp(prefix=FOLDER_PREFIX))
+        self.port = _free_port()
+        exe = ".exe" if sys.platform == "win32" else ""
+        bindir = _pg_bin()
+        data = self.folder / "data"
+        subprocess.run(
+            [
+                str(bindir / f"initdb{exe}"),
+                "-D",
+                str(data),
+                "-U",
+                "postgres",
+                "-A",
+                "trust",
+                "-E",
+                "UTF8",
+                "--no-locale",
+            ],
+            check=True,
+            capture_output=True,
+        )
+        log = (self.folder / "server.log").open("wb")
+        self.process = subprocess.Popen(
+            [
+                str(bindir / f"postgres{exe}"),
+                "-D",
+                str(data),
+                "-p",
+                str(self.port),
+                "-c",
+                "listen_addresses=127.0.0.1",
+                "-c",
+                "unix_socket_directories=",
+                "-c",
+                "fsync=off",
+            ],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
+        self.cluster = Cluster(
+            self.port, secrets.token_hex(16), secrets.token_hex(16), secrets.token_hex(16)
+        )
+        self._wait()
+        admin = self.cluster.dsn("postgres")
+        run_sql(admin, ROLES.read_text(encoding="utf-8"))
+        run_sql(admin, f"ALTER ROLE arcazar_owner PASSWORD '{self.cluster.owner_password}'")
+        run_sql(admin, f"ALTER ROLE arcazar_app PASSWORD '{self.cluster.app_password}'")
+        run_sql(admin, f"ALTER ROLE arcazar_worker PASSWORD '{self.cluster.worker_password}'")
+        self.name = new_database(self.cluster)
+
+    def _wait(self) -> None:
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                run_sql(self.cluster.dsn("postgres"), "SELECT 1")
+                return
+            except Exception:
+                if self.process.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError(
+                        f"PostgreSQL did not start; see {self.folder / 'server.log'}"
+                    ) from None
+                time.sleep(0.2)
+
+    def settings(self) -> Any:
+        from api.config import Settings
+
+        files = self.folder / "files"
+        files.mkdir(exist_ok=True)
+        return Settings(
+            database_url=self.cluster.dsn(self.name, "arcazar_app"),
+            issuer=ISSUER,
+            audience=AUDIENCE,
+            jwks_url="",
+            storage=f"local:{files}",
+            secrets=(
+                self.cluster.app_password,
+                self.cluster.owner_password,
+                self.cluster.worker_password,
+            ),
+        )
+
+    def stop(self) -> None:
+        self.process.terminate()
+        try:
+            self.process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+
+def _remove_stale_folders() -> None:
+    """Folders of earlier runs stopped by force. A folder still in use cannot be removed on
+    Windows and is left alone; elsewhere a running harness keeps its open files."""
+    for old in Path(tempfile.gettempdir()).glob(FOLDER_PREFIX + "*"):
+        if old.is_dir() and time.time() - old.stat().st_mtime > 600:
+            shutil.rmtree(old, ignore_errors=True)
+
+
+def open_when_ready(
+    url: str, port: int, opener: Callable[[str], object], timeout_s: float = 120
+) -> None:
+    """Open `url` with `opener` once something answers on `port`; give up after `timeout_s`.
+
+    Used by `just try` (B0.5 T26) to open the application in the person's own browser.
+    """
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+                opener(url)
+                return
+        except OSError:
+            time.sleep(0.2)
+
+
+def main() -> int:
+    import uvicorn
+    from api.auth.local_issuer import LocalIssuer
+
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--port", type=int, default=4173)
+    parser.add_argument("--web", type=Path, default=None, help="the built web application")
+    parser.add_argument(
+        "--open", action="store_true", help="open the application in the default browser"
+    )
+    options = parser.parse_args()
+    if options.web is not None and not (options.web / "index.html").is_file():
+        print(
+            f"no web build at {options.web}: run `pnpm --dir apps/web run build`", file=sys.stderr
+        )
+        return 2
+    database = Database()
+    try:
+        app = build(database.settings(), LocalIssuer(ISSUER, AUDIENCE), options.web)
+        print(f"harness: http://127.0.0.1:{options.port}", flush=True)
+        if options.open:
+            url = f"http://localhost:{options.port}"
+            print(f"Opening {url} in your browser. Press Ctrl+C here to stop.", flush=True)
+            threading.Thread(
+                target=open_when_ready, args=(url, options.port, webbrowser.open), daemon=True
+            ).start()
+        uvicorn.run(
+            cast(Any, app), host="127.0.0.1", port=options.port, access_log=False, log_config=None
+        )
+    finally:
+        database.stop()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,101 @@
+/**
+ * The docked panels: Project browser and Layers with Figures below on the left, Properties with
+ * the place of Arcazar AI below on the right, and the command line at the bottom (D-040, D-045).
+ */
+import { Panel, type GripCorner } from "../design/Panel.js";
+import { Tabs } from "../design/Tabs.js";
+import { AiPlace } from "../panels/AiPlace.js";
+import { CommandLine, type ActionLog } from "../panels/CommandLine.js";
+import { FigureLimits, Figures } from "../panels/Figures.js";
+import { Layers } from "../panels/Layers.js";
+import { ProjectBrowser } from "../panels/ProjectBrowser.js";
+import { SelectionProperties } from "../panels/SelectionProperties.js";
+import type { PanelId } from "./store.js";
+import { shellStore, useShell } from "./useShell.js";
+
+const TITLES: Record<Exclude<PanelId, "left">, string> = {
+  figures: "Figures",
+  properties: "Properties",
+  ai: "Arcazar AI",
+  commandLine: "Command line",
+};
+
+export function Docks({ actionLog }: { actionLog: ActionLog }) {
+  const panels = useShell((s) => s.panels);
+  const leftTab = useShell((s) => s.leftTab);
+  const s = shellStore.getState();
+  const frame = (id: PanelId, title: string, grip: GripCorner) => ({
+    id,
+    title,
+    grip,
+    className: `dock-${id}`,
+    minimised: panels[id].minimised,
+    ...(id === "commandLine" ? {} : { width: panels[id].width }),
+    ...(panels[id].height === undefined ? {} : { height: panels[id].height }),
+    onMinimise: () => {
+      s.minimise(id);
+    },
+    onClose: () => {
+      s.close(id);
+    },
+    onResize: (w: number, h: number) => {
+      s.resize(id, w, h);
+    },
+  });
+  const leftTitle = leftTab === "browser" ? "Project browser" : "Layers";
+  return (
+    <>
+      {panels.left.open && (
+        <Panel
+          {...frame("left", leftTitle, "bottom-right")}
+          heading={
+            <Tabs
+              kind="head"
+              label="Left panel"
+              selected={leftTab}
+              onSelect={(id) => {
+                s.setLeftTab(id as "browser" | "layers");
+              }}
+              items={[
+                { id: "browser", label: "Project browser" },
+                {
+                  id: "layers",
+                  label: "Layers",
+                  control:
+                    "panels.layers.the-tree-of-section-7-1-three-deep-with-show-and-hide-solo-set-and-all",
+                },
+              ]}
+            />
+          }
+        >
+          {leftTab === "browser" ? <ProjectBrowser /> : <Layers />}
+        </Panel>
+      )}
+      {panels.figures.open && (
+        <Panel {...frame("figures", TITLES.figures, "top-right")} actions={<FigureLimits />}>
+          <Figures />
+        </Panel>
+      )}
+      {panels.properties.open && (
+        <Panel {...frame("properties", TITLES.properties, "bottom-left")}>
+          <SelectionProperties />
+        </Panel>
+      )}
+      {panels.ai.open && (
+        <Panel {...frame("ai", TITLES.ai, "top-left")}>
+          <AiPlace />
+        </Panel>
+      )}
+      {panels.commandLine.open && (
+        <Panel {...frame("commandLine", TITLES.commandLine, "top-right")}>
+          <CommandLine
+            log={actionLog}
+            onSelect={(id) => {
+              s.select(id);
+            }}
+          />
+        </Panel>
+      )}
+    </>
+  );
+}

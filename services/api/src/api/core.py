@@ -67,6 +67,11 @@ class Model:
         method = self._inner.undo if kind == "undo" else self._inner.redo
         return cast(ApplyAnswer, _answer(method(request)))
 
+    def steps(self) -> dict[str, int | None]:
+        """The sequences of the command entries undo and redo would act on now, or None."""
+        answer = _answer(self._inner.query(json.dumps({"name": "steps"})))
+        return {"undo": answer["undo"], "redo": answer["redo"]}
+
     def state_hash(self) -> str:
         return str(self._inner.state_hash())
 

@@ -1,0 +1,113 @@
+/*
+ * The map as the plan window's backdrop (B0.5 module D). Tokens only. The map library's own
+ * controls are restyled to the design system: glass, no hard borders, one accent.
+ */
+
+.map-view {
+  position: absolute;
+  inset: 0;
+  background: var(--win);
+}
+.map-view:focus-visible {
+  outline-offset: calc(var(--focus-width) * -1);
+}
+
+/* The site pin: its point is the bottom centre of its box. */
+.map-pin {
+  width: var(--map-pin);
+  height: var(--map-pin);
+  pointer-events: none;
+}
+.map-pin svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.map-pin path {
+  fill: var(--sel);
+  stroke: var(--sel-ink);
+  stroke-width: var(--hairline);
+}
+.map-pin circle {
+  fill: var(--sel-ink);
+}
+
+/* The corners of a trace; the first is larger, and closes the outline when clicked. */
+.map-corner {
+  width: var(--map-corner);
+  height: var(--map-corner);
+  border-radius: var(--radius-round);
+  background: var(--sel-ink);
+  box-shadow: 0 0 0 var(--underline) var(--sel);
+  cursor: crosshair;
+}
+.map-corner.is-first {
+  background: var(--sel);
+  cursor: pointer;
+}
+
+/* Tools that click the map show a crosshair. */
+.map-view.is-picking .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: crosshair;
+}
+
+/* The library's controls, in glass. */
+.map-view .maplibregl-ctrl-group {
+  border-radius: var(--radius-lg);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+}
+.map-view .maplibregl-ctrl-group button {
+  width: var(--tool-width);
+  height: var(--tool-height);
+}
+/* The design system's focus ring in place of the library's own glow. */
+.map-view .maplibregl-ctrl-group button:focus-visible,
+.map-view .maplibregl-ctrl-attrib-button:focus-visible {
+  outline: var(--focus-width) solid var(--sel);
+  outline-offset: calc(var(--focus-width) * -1);
+  box-shadow: none;
+}
+.map-view .maplibregl-ctrl-group button + button {
+  border-top: var(--hairline) solid var(--hair);
+}
+.map-view .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: var(--map-icon-filter);
+}
+.map-view .maplibregl-ctrl-bottom-right {
+  bottom: calc(var(--control-height) + var(--dock-gap) * 2);
+  right: var(--space-1);
+}
+.map-view .maplibregl-ctrl-attrib {
+  border-radius: var(--radius-sm) 0 0 0;
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.map-view .maplibregl-ctrl-attrib a {
+  color: var(--muted);
+}
+
+/* What the site holds, at the top right of the map. */
+.site-chip {
+  position: absolute;
+  top: var(--dock-gap);
+  right: var(--dock-gap);
+  z-index: 1;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+  font-size: var(--font-sm);
+  color: var(--muted);
+  pointer-events: none;
+}
+.site-chip strong {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}

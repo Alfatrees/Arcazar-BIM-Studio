@@ -6,9 +6,21 @@
 //! Nothing here reads a clock, a file or the network: callers supply the time and the
 //! saved state, and store what is returned.
 
+pub mod canvas;
+pub mod coordinate;
+pub mod plot;
+pub mod quantity;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod shapes;
+
+pub use canvas::{angle, measure};
+pub use coordinate::read_coordinate;
+pub use plot::{
+    close_traverse, north_angle, read_dxf, to_geo, to_local, traverse_bearings,
+    traverse_sides_angles,
+};
+pub use quantity::read_quantity;
 
 use model::{ErrorCode, ModelError, OptionRecord, SavedState, Session};
 use serde::Serialize;
@@ -17,9 +29,35 @@ use serde_json::{Value, json};
 
 use crate::shapes::{
     ApplyAnswer, ApplyRequest, BranchAnswer, BranchRequest, ChildInfo, HistoryArgs, IdArgs,
-    ObjectAnswer, OpenAnswer, OpenRequest, OptionsAnswer, QueryRequest, Recomputed, ScriptAnswer,
-    ScriptRequest, ScriptStep, StepRequest,
+    LocationAnswer, ObjectAnswer, OpenAnswer, OpenRequest, OptionsAnswer, QueryRequest, Recomputed,
+    ScriptAnswer, ScriptRequest, ScriptStep, SiteAnswer, StepRequest, StepsAnswer,
 };
+
+/// The names of the questions [`Project::query`] answers (B0.5: listed in the schema, so
+/// the screen's bindings can be checked against them).
+pub const QUERIES: &[&str] = &[
+    "object",
+    "children",
+    "site_totals",
+    "history",
+    "options",
+    "site",
+    "steps",
+    "project",
+];
+
+/// The display data of a project (B0.5): flat arrays for the graphics card and their index.
+#[derive(Debug, Clone, Default)]
+pub struct DisplayData {
+    /// x, y, z of every vertex, metres.
+    pub positions: Vec<f32>,
+    /// Three vertex indices per triangle.
+    pub indices: Vec<u32>,
+    /// x0, y0, z0, x1, y1, z1 of every line segment, metres.
+    pub lines: Vec<f32>,
+    /// `{"ok": DisplayIndex}` or the error JSON text.
+    pub index: String,
+}
 
 /// The most history entries one `history` query returns.
 pub const HISTORY_LIMIT: u64 = 1000;
@@ -139,7 +177,10 @@ impl Project {
     }
 
     /// Answers a named question, from a [`QueryRequest`]: `object`, `children`,
-    /// `site_totals`, `history` or `options`. Short answers only, never geometry in bulk.
+    /// `site_totals`, `history`, `options`, `site` (the location and the plot's outline),
+    /// `steps` (the entries undo and redo would act on) or `project` (name, units, number
+    /// format).
+    /// Short answers only, never geometry in bulk.
     pub fn query(&self, request: &str) -> String {
         let answer = || -> Result<Value, ModelError> {
             let r: QueryRequest = read("query", request)?;
@@ -198,12 +239,37 @@ impl Project {
                         .collect();
                     to(serde_json::to_value(kids))
                 }
-                "site_totals" => to(serde_json::to_value(
-                    self.session
+                // The site's location and plot as stored ([`model::SiteInfo`]), so a reopened
+                // project shows its pin and plot again; the north angle also in degrees.
+                "site" => {
+                    let site = &self.session.model().site;
+                    to(serde_json::to_value(SiteAnswer {
+                        location: site.location.map(|l| LocationAnswer {
+                            latitude: l.latitude,
+                            longitude: l.longitude,
+                            north_angle: l.north_angle,
+                            north_angle_deg: l.north_angle.to_degrees(),
+                        }),
+                        plot: site.plot.clone(),
+                    }))
+                }
+                // The site's derived values, and the footprint they imply: the area the
+                // counted objects cover on the plot, coverage × plot area (B0.5 Figures). It
+                // is worked out here, not stored, so the model and its state hash are as before.
+                "site_totals" => {
+                    let mut totals = self
+                        .session
                         .values(model::SITE)
                         .into_iter()
-                        .collect::<std::collections::BTreeMap<_, _>>(),
-                )),
+                        .collect::<std::collections::BTreeMap<_, _>>();
+                    if let (Some(c), Some(a)) =
+                        (totals.get("ground_coverage"), totals.get("plot_area"))
+                    {
+                        let footprint = c * a;
+                        totals.insert("footprint_area".into(), footprint);
+                    }
+                    to(serde_json::to_value(totals))
+                }
                 "history" => {
                     let h: HistoryArgs = serde_json::from_value(args.clone()).map_err(|e| {
                         ModelError::new(ErrorCode::InvalidArgument, format!("history: {e}"))
@@ -219,19 +285,61 @@ impl Project {
                         .collect();
                     to(serde_json::to_value(list))
                 }
+                // The command entries undo and redo would act on now (B0.5 review: the
+                // server applies an undo or a redo only if it acts on the entry named).
+                "steps" => to(serde_json::to_value(StepsAnswer {
+                    undo: self.session.undo_target(),
+                    redo: self.session.redo_target(),
+                })),
+                // The project's name, units and number format, for showing numbers.
+                "project" => to(serde_json::to_value(&self.session.model().project)),
                 "options" => to(serde_json::to_value(OptionsAnswer {
                     option: self.session.option().clone(),
                     branches: self.branches.clone(),
                 })),
                 other => Err(ModelError::new(
                     ErrorCode::InvalidArgument,
-                    format!(
-                        "no question named {other:?}; ask object, children, site_totals, history or options"
-                    ),
+                    format!("no question named {other:?}; ask {}", QUERIES.join(", ")),
                 )),
             }
         };
         respond(answer())
+    }
+
+    /// The display data of the present model, for the plan and 3D windows
+    /// ([`DisplayData`], index [`shapes::DisplayIndex`]).
+    #[must_use]
+    pub fn display(&self) -> DisplayData {
+        match tessellate::display(self.session.model()) {
+            Ok(d) => {
+                let index = shapes::DisplayIndex {
+                    objects: d
+                        .objects
+                        .iter()
+                        .map(|o| shapes::DisplayObjectAnswer {
+                            id: o.id.clone(),
+                            kind: o.kind.to_string(),
+                            vertices: [o.vertices.start, o.vertices.count],
+                            triangles: [o.triangles.start, o.triangles.count],
+                            segments: [o.segments.start, o.segments.count],
+                            base: o.base,
+                            height: o.height,
+                            floors: o.floors,
+                        })
+                        .collect(),
+                };
+                DisplayData {
+                    positions: d.positions,
+                    indices: d.indices,
+                    lines: d.lines,
+                    index: ok_json(&index),
+                }
+            }
+            Err(e) => DisplayData {
+                index: error_json(&e),
+                ..DisplayData::default()
+            },
+        }
     }
 
     /// SHA-256 of the canonical form of the model, as 64 hex digits.

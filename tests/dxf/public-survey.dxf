@@ -1,0 +1,68 @@
+999
+Source: CUZK, cadastral map DXF, cadastral area Adamov u Ceskych Budejovic (600032), parcel 303/14
+999
+Source URL: https://services.cuzk.gov.cz/dxf/ku/600032.zip (file 600032.dxf, downloaded 2026-12-10)
+999
+Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as stated in https://geoportal.gov.cz/php/micka/record/basic/CZ-00025712-CUZK_SERIES-MD_KM-KU-DXF?dlang=eng. Credit: CUZK (Czech Office for Surveying, Mapping and Cadastre).
+999
+Extracted for Arcazar BIM Studio test B0.5 V6: the five LINE entities of parcel boundary layer 21900 around parcel number 303/14, joined into one closed LWPOLYLINE. Shoelace area 3275.73 m2.
+999
+Coordinate system: S-JTSK Krovak East North EPSG:5514, metres, original coordinates kept unchanged
+999
+Known dimension: edge from vertex 4 (-749254.30, -1163783.08) to vertex 0 (-749179.73, -1163838.01) = 92.6174 m, computed by edge_length.py from the registry's published coordinates
+0
+SECTION
+2
+HEADER
+9
+$ACADVER
+1
+AC1015
+9
+$INSUNITS
+70
+6
+0
+ENDSEC
+0
+SECTION
+2
+ENTITIES
+0
+LWPOLYLINE
+5
+100
+100
+AcDbEntity
+8
+PARCEL
+100
+AcDbPolyline
+90
+5
+70
+1
+10
+-749179.73
+20
+-1163838.01
+10
+-749183.84
+20
+-1163823.98
+10
+-749159.28
+20
+-1163804.37
+10
+-749229.66
+20
+-1163753.40
+10
+-749254.30
+20
+-1163783.08
+0
+ENDSEC
+0
+EOF
