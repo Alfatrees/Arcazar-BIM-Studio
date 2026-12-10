@@ -474,10 +474,18 @@ impl Session {
         time: i64,
     ) -> Result<Applied, ModelError> {
         let (cmd, _) = self.registry.read(&command)?;
-        if let Command::SetProperties(a) = &cmd {
-            self.check_fresh(a)?;
-        }
-        let change = cmd.plan(&self.model, &author)?;
+        let change = match &cmd {
+            // Out-of-date lines are judged only here, at first apply, in line order with
+            // every other fault (D-088 items 5 and 6).
+            Command::SetProperties(a) => {
+                let fresh = |e: &str, p: &str, seen_at: u64| {
+                    (self.property_changed_at(e, p) > seen_at)
+                        .then(|| self.property(e, p).map_or(Value::Null, |r| r.value))
+                };
+                property::plan_set(&self.model, a, &author, Some(&fresh))?
+            }
+            _ => cmd.plan(&self.model, &author)?,
+        };
         let seq = self.sequence + 1;
         let (elements, fresh) = self.counted(|s| s.commit(change.clone(), seq))?;
         Ok(self.record(
@@ -488,20 +496,6 @@ impl Session {
             (&change, elements),
             fresh,
         ))
-    }
-
-    /// Refuses a line whose property changed after the position its caller read it at
-    /// (D-088 item 5). Made only when a command is first applied, never on replay.
-    fn check_fresh(&self, a: &property::SetProperties) -> Result<(), ModelError> {
-        for (i, l) in a.lines.iter().enumerate() {
-            if self.property_changed_at(&l.element, &l.property) > l.seen_at {
-                let now = self
-                    .property(&l.element, &l.property)
-                    .map_or(Value::Null, |r| r.value);
-                return Err(property::stale(i + 1, &l.property, &now));
-            }
-        }
-        Ok(())
     }
 
     /// Applies one command given as JSON text `{name, version, args}`.

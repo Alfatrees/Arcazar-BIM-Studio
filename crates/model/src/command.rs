@@ -783,7 +783,7 @@ impl Command {
 
     fn plan_records(&self, m: &Model, author: &Author) -> Result<Change, ModelError> {
         match self {
-            Self::SetProperties(a) => property::plan_set(m, a, author),
+            Self::SetProperties(a) => property::plan_set(m, a, author, None),
             Self::Define(a) => property::plan_define(m, a),
             Self::Retire(a) => property::plan_retire(m, a),
             Self::Confirm(a) => property::plan_confirm(m, a, author),

@@ -349,7 +349,8 @@ fn r4_an_agents_value_is_proposed_until_a_person_confirms_it() {
     let confirm = json!({"name": "property.confirm", "version": 1, "args": {
         "lines": [{"element": BLOCK, "property": "arc.fire_rating"}]}});
     let e = refused(&mut s, agent(), &confirm, "core.model.confirm_not_allowed");
-    assert_eq!(e.message, "line 1: Only a person can confirm a value.");
+    // The whole command is refused, in the specification's words (section 5).
+    assert_eq!(e.message, "Only a person can confirm a value.");
 
     run(&mut s, person(), &confirm).unwrap();
     let g = s.property(BLOCK, "arc.fire_rating").unwrap().given.unwrap();
@@ -884,4 +885,73 @@ fn promoting_a_sketch_keeps_the_values_a_block_uses() {
             .iter()
             .any(|r| r.id == "arc.space.type")
     );
+}
+
+// Review of module B1, 2026-12-11 -------------------------------------------------------
+
+#[test]
+fn review_1_a_geometry_refusal_carries_a_module_code_and_its_line() {
+    // The catalogue allows a floor-to-floor height from 0 m; the core needs it above 0.
+    let mut s = model();
+    let seen = s.sequence();
+    let e = refused(
+        &mut s,
+        person(),
+        &set(json!([
+            line(BLOCK, "arc.comments", json!("first"), seen),
+            line(BLOCK, "arc.block.floor_height", json!(0.0), seen),
+        ])),
+        "core.model.invalid_geometry",
+    );
+    assert!(e.message.starts_with("line 2:"), "{}", e.message);
+}
+
+#[test]
+fn review_3_the_first_faulty_line_is_reported_even_when_a_later_one_is_out_of_date() {
+    let mut s = model();
+    let read_at = s.sequence();
+    run(
+        &mut s,
+        person(),
+        &set(json!([line(BLOCK, "arc.fire_rating", json!(60), read_at)])),
+    )
+    .unwrap();
+    let e = refused(
+        &mut s,
+        person(),
+        &set(json!([
+            line(BLOCK, "arc.block.floors", json!("two"), read_at),
+            line(BLOCK, "arc.fire_rating", json!(90), read_at),
+        ])),
+        "core.catalogue.wrong_type",
+    );
+    assert!(e.message.starts_with("line 1:"), "{}", e.message);
+}
+
+#[test]
+fn review_5_a_level_refusal_does_not_name_a_line_nobody_wrote() {
+    let mut s = model();
+    let e = refused(
+        &mut s,
+        person(),
+        &json!({"name": "lod.set_target", "version": 1,
+        "args": {"scope": "project", "level": "lod300"}}),
+        "core.catalogue.wrong_type",
+    );
+    assert!(!e.message.starts_with("line"), "{}", e.message);
+}
+
+#[test]
+fn review_6_a_label_is_counted_in_characters() {
+    // 70 Devanagari letters: 70 characters, 210 bytes in UTF-8.
+    let label: String = std::iter::repeat_n('\u{0905}', 70).collect();
+    assert_eq!((label.chars().count(), label.len()), (70, 210));
+    let mut s = model();
+    run(
+        &mut s,
+        person(),
+        &json!({"name": "property.define", "version": 1, "args": {
+        "id": "prj.hindi", "label": label, "type": "text", "kinds": ["block"]}}),
+    )
+    .unwrap();
 }
