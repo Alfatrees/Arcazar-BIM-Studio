@@ -16,6 +16,7 @@ mod error;
 mod geom;
 mod id;
 mod object;
+mod property;
 mod registry;
 mod session;
 
@@ -28,8 +29,13 @@ pub use error::{ErrorCode, ModelError};
 pub use geom::{COORDINATE_LIMIT, bubble_radius, object_shape, outline_shape};
 pub use id::{Author, Id};
 pub use object::{
-    Body, BoxShape, EntryMethod, Footprint, Location, Model, Object, Parent, Plot, PlotClosing,
-    PlotEntry, ProjectInfo, SiteInfo, SketchShape, SourceUnits, Units, VertexArr,
+    Body, BoxShape, EntryMethod, Footprint, Given, GivenBy, Location, Model, Object, Parent, Plot,
+    PlotClosing, PlotEntry, ProjectDef, ProjectInfo, PropRecord, Props, SiteInfo, SketchShape,
+    SourceUnits, Units, VertexArr,
+};
+pub use property::{
+    Confirm, ConfirmLine, Define, LineSource, PropertyLine, PropertyReading, Retire, SetProperties,
+    SetTarget,
 };
 #[cfg(feature = "schema")]
 pub use registry::argument_schemas;

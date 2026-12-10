@@ -8,10 +8,14 @@ use serde_json::Value;
 use crate::change::{Change, ObjectChange};
 use crate::error::{ErrorCode, ModelError, invalid};
 use crate::geom::{self, COORDINATE_LIMIT};
-use crate::id::Id;
+use crate::id::{Author, Id};
 use crate::object::{
     Body, BoxShape, EdgeData, EntryMethod, Footprint, Location, Model, NumberFormat, Object,
     Parent, Plot, PlotEntry, ProjectInfo, Role, SketchShape, Units, VertexArr,
+};
+use crate::property::{
+    self, Confirm, Define, Retire, SetProperties, SetTarget, keep_given_object, keep_given_project,
+    keep_given_site,
 };
 
 /// `project.set_info`.
@@ -380,6 +384,16 @@ pub enum Command {
     Delete(Delete),
     /// `sketch.promote`.
     Promote(Promote),
+    /// `object.set_properties` (B0.11).
+    SetProperties(SetProperties),
+    /// `property.define` (B0.11).
+    Define(Define),
+    /// `property.retire` (B0.11).
+    Retire(Retire),
+    /// `property.confirm` (B0.11).
+    Confirm(Confirm),
+    /// `lod.set_target` (B0.11).
+    SetTarget(SetTarget),
     /// `test.label` (test kit).
     TestLabel(TestLabel),
 }
@@ -500,6 +514,7 @@ fn add(m: &Model, id: &Id, parent: &Parent, body: Body) -> Result<Change, ModelE
     let o = Object {
         parent: parent.clone(),
         body,
+        properties: crate::object::Props::new(),
     };
     check_geometry(&o.body)?;
     Ok(Change::object(ObjectChange {
@@ -511,7 +526,7 @@ fn add(m: &Model, id: &Id, parent: &Parent, body: Body) -> Result<Change, ModelE
 }
 
 /// Checks the numbers and the geometry of a record.
-fn check_geometry(body: &Body) -> Result<(), ModelError> {
+pub(crate) fn check_geometry(body: &Body) -> Result<(), ModelError> {
     match body {
         Body::Block {
             floors,
@@ -739,13 +754,40 @@ fn transform(o: &Object, t: &Transform) -> Result<Object, ModelError> {
 
 impl Command {
     /// Validates the command against the model and returns its change set. Never changes
-    /// the model.
+    /// the model. `author` is who gives the command: property values record it (D-088).
     ///
     /// # Errors
     ///
     /// The error that explains why the command cannot be applied.
-    pub fn plan(&self, m: &Model) -> Result<Change, ModelError> {
+    pub fn plan(&self, m: &Model, author: &Author) -> Result<Change, ModelError> {
+        let mut change = self.plan_records(m, author)?;
+        // A design command that changes a core field drops the note of who gave it.
+        if !matches!(
+            self,
+            Self::SetProperties(_) | Self::Confirm(_) | Self::SetTarget(_) | Self::Retire(_)
+        ) {
+            if let Some((b, a)) = change.project.as_mut() {
+                keep_given_project(b, a);
+            }
+            if let Some((b, a)) = change.site.as_mut() {
+                keep_given_site(b, a);
+            }
+            for c in &mut change.objects {
+                if let (Some(b), Some(a)) = (&c.before, c.after.as_mut()) {
+                    keep_given_object(m, b, a);
+                }
+            }
+        }
+        Ok(change)
+    }
+
+    fn plan_records(&self, m: &Model, author: &Author) -> Result<Change, ModelError> {
         match self {
+            Self::SetProperties(a) => property::plan_set(m, a, author, None),
+            Self::Define(a) => property::plan_define(m, a),
+            Self::Retire(a) => property::plan_retire(m, a),
+            Self::Confirm(a) => property::plan_confirm(m, a, author),
+            Self::SetTarget(a) => property::plan_target(m, a, author),
             Self::SetInfo(a) => {
                 if a.number_format.decimals > 6 {
                     return Err(invalid(format!(
@@ -757,6 +799,7 @@ impl Command {
                     name: a.name.clone(),
                     units: a.units,
                     number_format: a.number_format,
+                    properties: m.project.properties.clone(),
                 };
                 Ok(Change::project(m.project.clone(), after))
             }
@@ -1003,6 +1046,7 @@ impl Command {
                 parent_ok(m, "block", &o.parent)?;
                 let n = Object {
                     parent: o.parent.clone(),
+                    properties: o.properties.clone(),
                     body: Body::Block {
                         name: label.clone(),
                         footprint,

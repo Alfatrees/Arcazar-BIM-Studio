@@ -429,6 +429,42 @@
       ],
       "type": "object"
     },
+    "Confirm": {
+      "additionalProperties": false,
+      "description": "`property.confirm`: a person confirms agents' proposed values, every line or none.",
+      "properties": {
+        "lines": {
+          "description": "The lines, at least one.",
+          "items": {
+            "$ref": "#/$defs/ConfirmLine"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "type": "object"
+    },
+    "ConfirmLine": {
+      "additionalProperties": false,
+      "description": "One line of `property.confirm`.",
+      "properties": {
+        "element": {
+          "description": "`project`, `site` or an object's identity.",
+          "type": "string"
+        },
+        "property": {
+          "description": "The property whose proposed value is confirmed.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "element",
+        "property"
+      ],
+      "type": "object"
+    },
     "CoordinateAnswer": {
       "description": "The answer to `read_coordinate`.",
       "properties": {
@@ -459,6 +495,83 @@
       "required": [
         "text",
         "axis"
+      ],
+      "type": "object"
+    },
+    "Define": {
+      "additionalProperties": false,
+      "description": "`property.define`: one of the project's own properties.",
+      "properties": {
+        "id": {
+          "description": "`prj.` then a lower-case name of letters, digits and `_`.",
+          "type": "string"
+        },
+        "kinds": {
+          "description": "The kinds it applies to.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "label": {
+          "description": "English label.",
+          "type": "string"
+        },
+        "max": {
+          "default": null,
+          "description": "Largest allowed value, inclusive; numbers only.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "default": null,
+          "description": "Smallest allowed value, inclusive; numbers only.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "required_from": {
+          "default": null,
+          "description": "The stage it is required from, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "description": "`bool`, `int`, `number`, `text`, `choice` or `date`.",
+          "type": "string"
+        },
+        "unit": {
+          "default": null,
+          "description": "SI unit, one of the catalogue's units; numbers only.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "values": {
+          "default": null,
+          "description": "The allowed values of a `choice`.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "type",
+        "kinds"
       ],
       "type": "object"
     },
@@ -970,6 +1083,71 @@
       ],
       "type": "object"
     },
+    "Given": {
+      "additionalProperties": false,
+      "description": "Who gave a property value (D-088 item 3).",
+      "properties": {
+        "agent_run": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The agent run, when an agent gave it."
+        },
+        "by": {
+          "$ref": "#/$defs/GivenBy",
+          "description": "How it was given."
+        },
+        "confirmed_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The person who confirmed an agent's value."
+        },
+        "person": {
+          "$ref": "#/$defs/Id",
+          "description": "The person, or the person who started the agent run."
+        },
+        "proposed": {
+          "description": "True for an agent's value no person has confirmed yet.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "by",
+        "person"
+      ],
+      "type": "object"
+    },
+    "GivenBy": {
+      "description": "How a property value was given (D-088 item 3).",
+      "oneOf": [
+        {
+          "const": "person",
+          "description": "Typed or chosen by a person.",
+          "type": "string"
+        },
+        {
+          "const": "agent",
+          "description": "Given by an agent run: proposed until a person confirms it.",
+          "type": "string"
+        },
+        {
+          "const": "import",
+          "description": "Read from an imported file, at a person's command.",
+          "type": "string"
+        }
+      ]
+    },
     "Grouping": {
       "description": "How digits are grouped when a number is shown.",
       "oneOf": [
@@ -1060,6 +1238,16 @@
         "elevation"
       ],
       "type": "object"
+    },
+    "LineSource": {
+      "description": "Where a line's value came from, when not typed.",
+      "oneOf": [
+        {
+          "const": "import",
+          "description": "Read from an imported file.",
+          "type": "string"
+        }
+      ]
     },
     "LocationAnswer": {
       "description": "The site's location as the `site` question answers it.",
@@ -1510,6 +1698,13 @@
           "$ref": "#/$defs/NumberFormat",
           "description": "Number format."
         },
+        "properties": {
+          "additionalProperties": {
+            "$ref": "#/$defs/PropRecord"
+          },
+          "description": "Property values (B0.11). Not written when empty, so older state hashes stay.",
+          "type": "object"
+        },
         "units": {
           "$ref": "#/$defs/Units",
           "description": "Display units."
@@ -1538,6 +1733,64 @@
       "required": [
         "id",
         "kind"
+      ],
+      "type": "object"
+    },
+    "PropRecord": {
+      "additionalProperties": false,
+      "description": "One stored property: its value and who gave it. For a property held in the core's own\nfield (a block's width), `value` is `null` and only who gave it is kept (D-088 item 2).",
+      "properties": {
+        "given": {
+          "$ref": "#/$defs/Given",
+          "description": "Who gave it."
+        },
+        "value": {
+          "description": "The value, in SI units; `null` when it lives in the core's own field."
+        }
+      },
+      "required": [
+        "given"
+      ],
+      "type": "object"
+    },
+    "PropertyLine": {
+      "additionalProperties": false,
+      "description": "One line of `object.set_properties`.",
+      "properties": {
+        "by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LineSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`import` when the value was read from a file, at a person's command."
+        },
+        "element": {
+          "description": "`project`, `site` or an object's identity.",
+          "type": "string"
+        },
+        "property": {
+          "description": "The property, such as `arc.fire_rating` or `prj.fire_zone`.",
+          "type": "string"
+        },
+        "seen_at": {
+          "description": "The history position at which the caller read the value (D-088 item 5).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "value": {
+          "description": "The new value in SI units; `null` clears it."
+        }
+      },
+      "required": [
+        "element",
+        "property",
+        "value",
+        "seen_at"
       ],
       "type": "object"
     },
@@ -1671,6 +1924,20 @@
       "required": [
         "id",
         "parent"
+      ],
+      "type": "object"
+    },
+    "Retire": {
+      "additionalProperties": false,
+      "description": "`property.retire`.",
+      "properties": {
+        "id": {
+          "description": "The project property, `prj.<name>`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
       ],
       "type": "object"
     },
@@ -1966,6 +2233,44 @@
       "required": [
         "outline",
         "edges"
+      ],
+      "type": "object"
+    },
+    "SetProperties": {
+      "additionalProperties": false,
+      "description": "`object.set_properties`: every line or none.",
+      "properties": {
+        "lines": {
+          "description": "The lines, at least one.",
+          "items": {
+            "$ref": "#/$defs/PropertyLine"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "type": "object"
+    },
+    "SetTarget": {
+      "additionalProperties": false,
+      "description": "`lod.set_target`: the design phase, or one element's own target level.",
+      "properties": {
+        "level": {
+          "description": "For the project a milestone `D1` to `D6`; for an element a stage `brief` to\n`lod350`; `null` clears it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "description": "`project` for the design phase, otherwise `site` or an object's identity.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope"
       ],
       "type": "object"
     },
@@ -2582,6 +2887,9 @@
     "level.add": {
       "$ref": "#/$defs/LevelAdd"
     },
+    "lod.set_target": {
+      "$ref": "#/$defs/SetTarget"
+    },
     "object.delete": {
       "$ref": "#/$defs/Delete"
     },
@@ -2594,11 +2902,23 @@
     "object.set_parameter": {
       "$ref": "#/$defs/SetParameter"
     },
+    "object.set_properties": {
+      "$ref": "#/$defs/SetProperties"
+    },
     "object.transform": {
       "$ref": "#/$defs/Transform"
     },
     "project.set_info": {
       "$ref": "#/$defs/SetInfo"
+    },
+    "property.confirm": {
+      "$ref": "#/$defs/Confirm"
+    },
+    "property.define": {
+      "$ref": "#/$defs/Define"
+    },
+    "property.retire": {
+      "$ref": "#/$defs/Retire"
     },
     "site.set_edge": {
       "$ref": "#/$defs/SetEdge"

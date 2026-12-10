@@ -526,6 +526,17 @@ impl Catalogue {
                 ),
             ));
         }
+        self.check_typed(def, k, v)
+    }
+
+    /// Checks one value against a property definition `def` as kind `k` uses it: its type,
+    /// its list and its range. Used for catalogue properties and for a project's own
+    /// properties (D-088). `null` clears it.
+    ///
+    /// # Errors
+    /// `core.catalogue.wrong_type` or `core.catalogue.out_of_range`, naming the property.
+    pub fn check_typed(&self, def: &PropertyDef, k: &KindDef, v: &Value) -> Result<(), ModelError> {
+        let (id, kind) = (def.id.as_str(), k.kind.as_str());
         if v.is_null() {
             return Ok(());
         }

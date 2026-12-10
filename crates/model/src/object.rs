@@ -12,6 +12,87 @@ use crate::id::Id;
 /// A vertex `[x, y, bulge]` of an outline, in the form of B0.2.
 pub type VertexArr = [f64; 3];
 
+/// How a property value was given (D-088 item 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum GivenBy {
+    /// Typed or chosen by a person.
+    Person,
+    /// Given by an agent run: proposed until a person confirms it.
+    Agent,
+    /// Read from an imported file, at a person's command.
+    Import,
+}
+
+/// Who gave a property value (D-088 item 3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Given {
+    /// How it was given.
+    pub by: GivenBy,
+    /// The person, or the person who started the agent run.
+    pub person: Id,
+    /// The agent run, when an agent gave it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent_run: Option<Id>,
+    /// True for an agent's value no person has confirmed yet.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub proposed: bool,
+    /// The person who confirmed an agent's value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confirmed_by: Option<Id>,
+}
+
+/// One stored property: its value and who gave it. For a property held in the core's own
+/// field (a block's width), `value` is `null` and only who gave it is kept (D-088 item 2).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct PropRecord {
+    /// The value, in SI units; `null` when it lives in the core's own field.
+    #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
+    pub value: serde_json::Value,
+    /// Who gave it.
+    pub given: Given,
+}
+
+/// Property values by property identifier, such as `arc.fire_rating`.
+pub type Props = BTreeMap<String, PropRecord>;
+
+/// One of the project's own properties, `prj.<name>` (D-088 item 7).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ProjectDef {
+    /// English label.
+    pub label: String,
+    /// `bool`, `int`, `number`, `text`, `choice` or `date`.
+    #[serde(rename = "type")]
+    pub data_type: String,
+    /// SI unit, one of the catalogue's units, when it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    /// Allowed values of a `choice`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub values: Option<Vec<String>>,
+    /// Smallest allowed value, inclusive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min: Option<f64>,
+    /// Largest allowed value, inclusive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<f64>,
+    /// The kinds it applies to.
+    pub kinds: Vec<String>,
+    /// The stage it is required from, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required_from: Option<String>,
+    /// True once retired: no value may be given, and the name is never used again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub retired: bool,
+}
+
 /// Display units of the project.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -59,6 +140,9 @@ pub struct ProjectInfo {
     pub units: Units,
     /// Number format.
     pub number_format: NumberFormat,
+    /// Property values (B0.11). Not written when empty, so older state hashes stay.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub properties: Props,
 }
 
 impl Default for ProjectInfo {
@@ -70,6 +154,7 @@ impl Default for ProjectInfo {
                 decimals: 2,
                 grouping: Grouping::International,
             },
+            properties: Props::new(),
         }
     }
 }
@@ -222,6 +307,9 @@ pub struct SiteInfo {
     pub location: Option<Location>,
     /// The plot.
     pub plot: Option<Plot>,
+    /// Property values (B0.11). Not written when empty, so older state hashes stay.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub properties: Props,
 }
 
 /// Where an object sits: under the site, or under another object.
@@ -441,6 +529,9 @@ pub struct Object {
     /// Kind and parameters.
     #[serde(flatten)]
     pub body: Body,
+    /// Property values (B0.11). Not written when empty, so older state hashes stay.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub properties: Props,
 }
 
 /// The whole model: project, site, objects by identity, and every identity ever used.
@@ -455,6 +546,10 @@ pub struct Model {
     pub objects: BTreeMap<Id, Object>,
     /// Every identity ever added, alive or not. Only grows, and is not undone.
     pub used: BTreeSet<Id>,
+    /// The project's own property definitions, by `prj.<name>` (B0.11, D-088). Not written
+    /// when empty.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub definitions: BTreeMap<String, ProjectDef>,
 }
 
 impl Model {
