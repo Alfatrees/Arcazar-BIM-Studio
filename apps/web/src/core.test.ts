@@ -41,7 +41,11 @@ test("a width change returns the block's and its zone's rows in WebAssembly", as
   const block = "0193c000000070008000000000000002";
   const author = { person: "0193d000000070008000000000000003" };
   const commands = [
-    { name: "zone.add", version: 1, args: { id: zone, parent: "site", name: "Z", use: "residential" } },
+    {
+      name: "zone.add",
+      version: 1,
+      args: { id: zone, parent: "site", name: "Z", use: "residential" },
+    },
     {
       name: "block.add",
       version: 1,
