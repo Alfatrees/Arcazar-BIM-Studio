@@ -37,6 +37,11 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         "uploads",
         "exports",
         "audit_log",
+        # B0.11 migration 0004 (D-092).
+        "elements",
+        "property_definitions",
+        "catalogue_layers",
+        "register_state",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 
@@ -92,3 +97,18 @@ def test_a_failing_migration_leaves_nothing_half_done(pg_cluster, tmp_path):
         pg_cluster.dsn(name), "SELECT count(*) AS n FROM pg_tables WHERE tablename = 'half'"
     )
     assert left[0]["n"] == 0
+
+
+def test_a_failing_migration_names_its_number_and_module_code(pg_cluster, tmp_path):
+    """B0.11 C1 (D-092 item 5): `infra.migrations.failed` "Migration 0004 did not apply:
+    <reason>." The reason names the file and the kind of fault, never the database's text."""
+    from api.migrate import MigrationError, migrate_sync
+
+    (tmp_path / "0004_broken.sql").write_text("SELECT * FROM app.no_such_table;\n", "utf-8")
+    name = new_database(pg_cluster, migrate=False)
+    with pytest.raises(MigrationError) as raised:
+        migrate_sync(pg_cluster.dsn(name, "arcazar_owner"), tmp_path)
+    assert raised.value.code == "infra.migrations.failed"
+    assert str(raised.value) == (
+        "Migration 0004 did not apply: 0004_broken.sql failed with UndefinedTableError."
+    )

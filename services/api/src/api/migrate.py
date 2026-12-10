@@ -20,7 +20,10 @@ FOLDER = Path(__file__).resolve().parents[4] / "infra" / "migrations"
 
 
 class MigrationError(Exception):
-    """A migration failed or does not match what was applied. The message names the file."""
+    """A migration failed or does not match what was applied. The message names the file;
+    `code` is the module's code (D-092 item 5)."""
+
+    code = "infra.migrations.failed"
 
 
 async def migrate(dsn: str, folder: Path = FOLDER) -> list[str]:
@@ -54,7 +57,11 @@ async def migrate(dsn: str, folder: Path = FOLDER) -> list[str]:
                         checksum,
                     )
             except Exception as error:
-                raise MigrationError(f"{path.name} failed: {type(error).__name__}") from error
+                number = path.name.split("_", 1)[0]
+                raise MigrationError(
+                    f"Migration {number} did not apply: {path.name} failed with"
+                    f" {type(error).__name__}."
+                ) from error
             applied.append(path.name)
     return applied
 

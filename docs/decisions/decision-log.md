@@ -1982,6 +1982,33 @@ The rewritten commit was made with the commit check skipped; its content was the
 
 **Compared with the industry.** Revit's schedules and Archicad's Interactive Schedule are views computed by the modelling engine itself, never a second copy kept by other code, which is the reason for item 1. Autodesk Platform Services' model properties are likewise served per element with a version stamp, as item 2 does with the register version. Item 4 follows the common web API practice (RFC 9457 problem details) of a stable broad type plus a specific code.
 
+## D-092: The register's tables are written only through guarded database functions; agents have no database login
+
+| | |
+| --- | --- |
+| Date | 2026-12-11 |
+| Status | accepted |
+| Raised in | B0.11 module C1 (`infra.migrations`; R10; V9) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+1. **Migration `0004`** adds four tables, each with `account_id` and `project_id` and a row-level security policy like those of D-033:
+   - `app.elements`: register version 1, one row per element per option, the columns of D-091 item 2.
+   - `app.property_definitions`: the project's own properties, per option.
+   - `app.catalogue_layers`: the office layer (no project) and each project's layer, kept as numbered versions, never changed in place.
+   - `app.register_state`: whether an option's register is out of date, with the reason and when it was marked. A small table of its own is used, not a column on `app.options`, because the server may update options and must not be able to clear the mark.
+2. **The server's role cannot write the register directly.** It may only read `app.elements`, `app.property_definitions` and `app.register_state`. Writes go through three functions that run with the owner's rights:
+   - `app.register_write`: the rows of one change.
+   - `app.register_mark_stale`: marks the register out of date, with a reason.
+   - `app.register_replace`: replaces an option's rows and clears the mark; used by a rebuild.
+
+   Each function writes only to the account and project the request has set, and only to an option of that project. Each refuses any login other than `arcazar_app` with `server.register.direct_write`. So the database itself refuses a direct `UPDATE` on `app.elements`, and refuses writes from the job worker, which logs in as `arcazar_worker`. The worker can only read.
+3. **Agents have no database login.** In this architecture agents never connect to the database. Their tools call the server's routes (B0.7), and `server.register` turns their edits into model commands (V31). An agent's token is refused by the rebuild route (D-079). The spec's "read-only agent role" is therefore met at the route, not by a login nobody uses. A database login for agents would be a new way in to guard, and would need the role script re-run on every database. If agents ever need direct reads, a read-only `arcazar_agent` role is added then, by its own decision.
+4. **Only `server.register` calls the three functions.** A repository test checks this: no other file under `services/` or `tools/` names them.
+5. **A migration fault** carries `infra.migrations.failed`, "Migration 0004 did not apply: <reason>.", and nothing of the migration remains (B0.4's transaction per file).
+
+**Compared with the industry.** Autodesk Platform Services and Bentley iTwin give integrations and AI tools scoped API access, never database logins. Writing a derived table only through definer functions that check the caller is the usual PostgreSQL way to give "insert, but only like this" rights, and keeps the rule in the database, where a bug in the server cannot get round it.
+
 ## D-094: The state hash costs what a change touches, not the model's size
 
 Date: 2026-12-11. Package: B0.11 (risk "storing a change slows by its rows", specification section 10). Decided by the session on the owner's standing instruction; the owner may overrule.
