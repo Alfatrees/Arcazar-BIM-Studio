@@ -141,7 +141,7 @@ export interface ShellState {
   setLayerScope: (scope: LayerScope) => void;
   chooseLayer: (layer: string) => void;
   /** Asks a window to fit its drawing to the space clear of the panels. */
-  fit: (window: WindowKind) => void;
+  fitView: (window: WindowKind) => void;
 }
 
 const READY = "Ready.";
@@ -470,7 +470,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           chooseLayer: (active) => {
             set((s) => ({ layers: { ...s.layers, active } }));
           },
-          fit: (window) => {
+          fitView: (window) => {
             set((s) => ({ fits: { ...s.fits, [window]: s.fits[window] + 1 } }));
           },
         };

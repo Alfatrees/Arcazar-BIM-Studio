@@ -240,7 +240,7 @@ export function View3D() {
     render();
   }, [orbit, render]);
 
-  const fit = useCallback(() => {
+  const fitModel = useCallback(() => {
     const t = three.current;
     if (t === null) return;
     const b = new Box3().setFromObject(t.model);
@@ -251,8 +251,8 @@ export function View3D() {
   useEffect(() => {
     if (fits.current === fitCount) return;
     fits.current = fitCount;
-    fit();
-  }, [fitCount, fit]);
+    fitModel();
+  }, [fitCount, fitModel]);
 
   // The test hooks (check V9): the scene's own geometry, and the camera.
   useEffect(() => {

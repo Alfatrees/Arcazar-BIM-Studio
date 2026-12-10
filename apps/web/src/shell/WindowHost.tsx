@@ -92,7 +92,7 @@ function Window(p: { view: ViewId; first: boolean; active: boolean; children: Re
           tone="quiet"
           label="Fit"
           onClick={() => {
-            s.fit(kind);
+            s.fitView(kind);
           }}
         >
           Fit

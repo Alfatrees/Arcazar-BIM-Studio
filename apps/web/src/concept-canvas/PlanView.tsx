@@ -312,7 +312,7 @@ export function PlanView() {
     return Number.isFinite(b.minX) ? b : null;
   }, [snapshot]);
 
-  const fit = useCallback(() => {
+  const fitView = useCallback(() => {
     const b = bounds();
     const el = root.current;
     if (b === null || el === null) return;
@@ -332,16 +332,16 @@ export function PlanView() {
     if (fitted.current || following || cam.current.width <= 1) return;
     if (snapshot?.objects.some((o) => o.kind === "plot") === true) {
       fitted.current = true;
-      fit();
+      fitView();
     }
-  }, [snapshot, following, fit]);
+  }, [snapshot, following, fitView]);
 
   const fits = useRef(fitCount);
   useEffect(() => {
     if (fits.current === fitCount) return;
     fits.current = fitCount;
-    fit();
-  }, [fitCount, fit]);
+    fitView();
+  }, [fitCount, fitView]);
 
   // The test hooks (D-045): where a point of the grid is on the page, and the camera.
   useEffect(() => {
