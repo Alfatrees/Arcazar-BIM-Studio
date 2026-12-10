@@ -10,6 +10,7 @@ export default defineConfig({
         workspace: "index.html",
         gallery: "gallery.html",
         "core-check": "core-check.html",
+        "worker-check": "worker-check.html",
       },
     },
   },

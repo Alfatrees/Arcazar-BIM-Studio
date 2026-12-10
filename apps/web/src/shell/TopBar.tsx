@@ -6,17 +6,29 @@ import { Brand, Icon, IconButton } from "../design/controls.js";
 import { Menu } from "../design/Menu.js";
 import { greyed } from "../design/Tooltip.js";
 import { control } from "./commands.js";
+import type { LinkView } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 const c = (name: string) => control(`top-bar.top-bar.${name}`);
 const use = (name: string) => () => {
   shellStore.getState().use(c(name));
 };
+/** The save state in a few words: saved, being sent, or kept here while offline. */
+function saveWords(link: LinkView): string {
+  if (link.unsent === 0) return "Saved";
+  if (link.connection === "signedOut") return "Sign in again to save";
+  if (link.connection === "online") return "Saving…";
+  return `Offline: ${String(link.unsent)} unsent`;
+}
+
 const THEME_NAMES = { dark: "Dark", light: "Light", wireframe: "Wireframe" } as const;
 
 export function TopBar({ onSettings }: { onSettings: () => void }) {
   const theme = useShell((s) => s.theme);
   const menu = useShell((s) => s.menu);
+  const project = useShell((s) => s.project);
+  const projects = useShell((s) => s.projects);
+  const link = useShell((s) => s.link);
   const close = () => {
     shellStore.getState().setMenu(null);
   };
@@ -35,7 +47,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
           data-control={c("project-switcher").id}
           onClick={use("project-switcher")}
         >
-          No project open
+          {project?.name ?? "No project open"}
           <Icon name="chevronDown" size="sm" />
         </button>
         {menu === "projects" && (
@@ -43,18 +55,21 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
             label="Projects"
             onClose={close}
             items={[
+              ...projects
+                .filter((p) => p.id !== project?.id)
+                .map((p) => ({
+                  id: p.id,
+                  label: p.name,
+                  onSelect: () => {
+                    shellStore.getState().editor?.switchTo(p.id);
+                  },
+                })),
               {
-                id: "open",
-                label: "Open project",
+                id: "all",
+                label: "All projects",
+                hint: "New project",
                 onSelect: () => {
-                  s.use(control("file.project.open-project"));
-                },
-              },
-              {
-                id: "new",
-                label: "New project",
-                onSelect: () => {
-                  s.use(control("file.project.new-project"));
+                  shellStore.getState().editor?.allProjects();
                 },
               },
             ]}
@@ -65,9 +80,11 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
         type="button"
         className="save-state"
         data-control={c("save-state").id}
+        data-connection={link.connection}
+        data-unsent={link.unsent}
         onClick={use("save-state")}
       >
-        Saved
+        {saveWords(link)}
       </button>
       <div className="top-center">
         <span

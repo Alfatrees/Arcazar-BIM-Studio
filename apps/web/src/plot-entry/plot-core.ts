@@ -4,9 +4,8 @@
  * Every number the site screens show comes through here: typed coordinates and angles, local
  * coordinates, traverses, misclosure, closures, areas, edge lengths and DXF outlines.
  * TypeScript only formats them.
- * The calls answer promises, so the same interface serves the core in a Web Worker (module C);
- * `local-core.ts` is the stand-in over `src/core.ts` until then. The application's entry gives
- * one to `SiteProvider` (`site.tsx`).
+ * The calls answer promises: the core runs in the project's Web Worker (module C), and
+ * `linked-core.ts` gives the open project's `PlotCore` to `SiteProvider` (`site.tsx`).
  */
 import type {
   CloseAnswer,
@@ -59,12 +58,16 @@ export interface PlotCore {
   site(): Promise<SiteAnswer>;
   /** The `site_totals` question: the plot area and the other site figures, by name. */
   siteTotals(): Promise<Record<string, number>>;
+  /** Calls back when the project's state may have changed, for example when the server put the
+   * model back to its own state. Returns how to stop. */
+  subscribe(listener: () => void): () => void;
 }
 
-/** An error answered by the core, with its code and its message for the person. */
+/** An error answered by the core, with its code and its message for the person. `WorkerClosed`:
+ * the project was closed while the call waited. */
 export class CoreError extends Error {
   constructor(
-    readonly code: ErrorCode,
+    readonly code: ErrorCode | "WorkerClosed",
     message: string,
   ) {
     super(message);

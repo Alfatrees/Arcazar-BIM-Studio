@@ -5,6 +5,7 @@
  * nothing leaves the page (D-044).
  */
 import { expect, test } from "@playwright/test";
+import { inStep } from "./session.js";
 import { GOMTI, openSite, storedPin, typePin, useSiteTool } from "./site.js";
 import { SCREENS } from "./workspace.js";
 
@@ -56,7 +57,9 @@ test("search, coordinates, a dropped pin, and the pin again after a reload", asy
   expect(Math.abs(pinBox.x + pinBox.width / 2 - click.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(pinBox.y + pinBox.height - click.y)).toBeLessThanOrEqual(1);
 
-  // 4. Reload: the pin comes back from the stored project at the same place.
+  // 4. Reload: the pin comes back from the stored project at the same place. The server has
+  // confirmed the change first, so the pin is the server's, not one waiting in the queue.
+  await inStep(page);
   await page.reload();
   await page.locator("[data-map][data-ready]").waitFor();
   expect(await storedPin(page)).toEqual(dropped);

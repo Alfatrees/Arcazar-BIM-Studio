@@ -4,6 +4,7 @@
  * phase.
  */
 import { useEffect, useState } from "react";
+import type { Session } from "../auth/signIn.js";
 import { Brand, SegmentedControl } from "../design/controls.js";
 import { greyed, TooltipLayer } from "../design/Tooltip.js";
 import { controls, type Control } from "./commands.js";
@@ -17,7 +18,13 @@ const SECTION_OF: Record<string, Section> = {
   "settings.account": "account",
 };
 
-export function Settings({ onBack }: { onBack: () => void }) {
+/** The signed-in account, for the Account section, and how to sign out. */
+export interface AccountInfo {
+  session: Session;
+  onSignOut: () => void;
+}
+
+export function Settings({ onBack, account }: { onBack: () => void; account?: AccountInfo }) {
   const focusRequest = useShell((s) => s.focusRequest);
   const [section, setSection] = useState<Section>("appearance");
   useEffect(() => {
@@ -75,7 +82,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
       <main className="settings-body">
         {section === "appearance" && <Appearance />}
         {section === "units" && <Units />}
-        {section === "account" && <Account />}
+        {section === "account" && <Account account={account} />}
       </main>
       <TooltipLayer />
     </div>
@@ -157,11 +164,31 @@ function Units() {
   );
 }
 
-function Account() {
+function Account({ account }: { account: AccountInfo | undefined }) {
+  if (account === undefined) {
+    return (
+      <>
+        <h1 className="settings-title">Account</h1>
+        <p className="settings-lead">Nobody is signed in.</p>
+      </>
+    );
+  }
+  const development = account.session.provider === "development";
   return (
     <>
       <h1 className="settings-title">Account</h1>
-      <p className="settings-lead">Your name and email show here once you sign in.</p>
+      <p className="settings-lead">
+        {development
+          ? "Signed in through the development sign-in of the test server. The real sign-in arrives with the deployment."
+          : "Signed in."}
+      </p>
+      <section className="settings-card" aria-labelledby="h-person">
+        <h2 id="h-person">Signed in as</h2>
+        <p>{account.session.person}</p>
+        <button type="button" className="button tone-chip" onClick={account.onSignOut}>
+          Sign out
+        </button>
+      </section>
     </>
   );
 }

@@ -3,13 +3,24 @@
  * Screenshots go to `test-results/screens/`, the folder the repository already ignores.
  */
 import type { Page } from "@playwright/test";
+import { createProject, signIn, signInPage } from "./session.js";
 
 export const SCREENS = "test-results/screens";
 
-/** Opens the workspace at the reference size, 1440 by 900, with nothing remembered. */
-export async function openWorkspace(page: Page, path = "/"): Promise<void> {
+/**
+ * Opens the workspace at the reference size, 1440 by 900, with nothing remembered. Since T9 the
+ * workspace belongs to a project: a new test person signs in and a new project is opened. With
+ * a `path`, that page is opened next, as a person would go there from the project.
+ */
+export async function openWorkspace(page: Page, path?: string): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(path);
+  const who = await signIn(page.request);
+  await signInPage(page, who);
+  await page.goto(`/projects/${await createProject(page.request, who, "Workspace")}`);
+  if (path !== undefined) {
+    await page.locator("[data-shell-ready]").waitFor();
+    await page.goto(path);
+  }
   await page.evaluate(() => {
     localStorage.clear();
   });

@@ -7,8 +7,7 @@ import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, test } from "vitest";
 import { loadCore } from "../core.js";
 import { dxfPlotCommand, readDrawing, UNIT_NAMES } from "./dxf.js";
-import { memoryStorage } from "./fake-core.js";
-import { localPlotCore } from "./local-core.js";
+import { testPlotCore } from "./test-link.js";
 import type { PlotCore } from "./plot-core.js";
 
 const wasm = new URL("../wasm/core_wasm_bg.wasm", import.meta.url);
@@ -17,7 +16,7 @@ const fixture = async (name: string) =>
 
 let core: PlotCore;
 beforeAll(async () => {
-  core = await localPlotCore(await loadCore(await readFile(wasm)), memoryStorage());
+  core = testPlotCore(await loadCore(await readFile(wasm)));
 });
 
 describe("reading a drawing", () => {

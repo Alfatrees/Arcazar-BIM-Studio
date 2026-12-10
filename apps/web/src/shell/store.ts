@@ -43,6 +43,29 @@ export const VIEWS: Record<ViewId, { label: string; kind: WindowKind }> = {
 /** Requests the shell passes on to other modules, such as the project list (T9). */
 export type ShellRequest = "project.new" | "project.open" | "project.recent" | "project.settings";
 
+/** A project as the top bar names it. */
+export interface ProjectName {
+  id: string;
+  name: string;
+}
+
+/** The link to the server, as the save state shows it (T11). */
+export interface LinkView {
+  connection: "connecting" | "online" | "offline" | "signedOut";
+  /** Changes made here and not yet confirmed by the server. */
+  unsent: number;
+}
+
+/** What the open project lets the shell do (T9 to T12). Absent while no project is open. */
+export interface Editor {
+  undo: () => void;
+  redo: () => void;
+  /** Leaves this project for another of the person's projects. */
+  switchTo: (project: string) => void;
+  /** Leaves this project for the project list. */
+  allProjects: () => void;
+}
+
 export interface ShellState {
   theme: Theme;
   styles: Record<WindowKind, VisualStyle>;
@@ -67,6 +90,13 @@ export interface ShellState {
   focusRequest: string | null;
   /** The last request for another module, such as opening the project list. */
   request: ShellRequest | null;
+  /** The open project, and the person's other projects for the switcher. */
+  project: ProjectName | null;
+  projects: ProjectName[];
+  link: LinkView;
+  editor: Editor | null;
+  /** The identity of the selected object, if any. */
+  selection: string | null;
 
   setTheme: (theme: Theme) => void;
   setStyle: (window: WindowKind, style: VisualStyle) => void;
@@ -95,6 +125,12 @@ export interface ShellState {
   use: (control: Control) => void;
   runScreenAction: (action: ScreenAction, from?: Control) => void;
   clearFocusRequest: () => void;
+  /** Set by the open project; `null` when it closes. */
+  setProject: (project: ProjectName | null, editor: Editor | null) => void;
+  setProjects: (projects: ProjectName[]) => void;
+  setLink: (link: LinkView) => void;
+  /** Selects an object by its identity. */
+  select: (id: string | null) => void;
 }
 
 const READY = "Ready.";
@@ -149,6 +185,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           status: READY,
           focusRequest: null,
           request: null,
+          project: null,
+          projects: [],
+          link: { connection: "connecting", unsent: 0 },
+          editor: null,
+          selection: null,
 
           setTheme: (theme) => {
             set(
@@ -264,7 +305,13 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               "core" in c.binding &&
               (c.binding.core === "undo" || c.binding.core === "redo")
             ) {
-              set({ status: c.binding.core === "undo" ? "Nothing to undo." : "Nothing to redo." });
+              const editor = get().editor;
+              if (editor === null) {
+                set({
+                  status: c.binding.core === "undo" ? "Nothing to undo." : "Nothing to redo.",
+                });
+              } else if (c.binding.core === "undo") editor.undo();
+              else editor.redo();
             } else if (c.prompt !== undefined) {
               arm(c, c.prompt);
             }
@@ -276,7 +323,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 s.setMenu("projects");
                 return;
               case "project.saveState":
-                s.setStatus("All changes are saved.");
+                s.setStatus(
+                  s.link.unsent === 0
+                    ? "All changes are saved."
+                    : `${String(s.link.unsent)} ${s.link.unsent === 1 ? "change waits" : "changes wait"} to be sent to the server.`,
+                );
                 return;
               case "theme.menu":
                 s.setMenu("theme");
@@ -291,10 +342,17 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "project.open":
               case "project.recent":
               case "project.settings":
-                set({ request: action, status: REQUEST_WORDS[action] });
+                set({
+                  request: action,
+                  status: REQUEST_WORDS[action],
+                  menu: action === "project.settings" ? s.menu : "projects",
+                });
                 return;
               case "project.close":
-                set({ status: "Close project: the project list opens when you sign in." });
+                set({
+                  menu: "projects",
+                  status: "Close project: choose All projects in the Projects menu.",
+                });
                 return;
               case "tool.select":
                 arm(
@@ -369,6 +427,18 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           clearFocusRequest: () => {
             set({ focusRequest: null });
           },
+          setProject: (project, editor) => {
+            set({ project, editor, selection: null });
+          },
+          setProjects: (projects) => {
+            set({ projects });
+          },
+          setLink: (link) => {
+            set({ link });
+          },
+          select: (selection) => {
+            set({ selection, status: selection === null ? READY : `Selected ${selection}.` });
+          },
         };
       },
       {
@@ -387,9 +457,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
 }
 
 const REQUEST_WORDS: Record<ShellRequest, string> = {
-  "project.new": "New project: the project list opens when you sign in.",
-  "project.open": "Open project: the project list opens when you sign in.",
-  "project.recent": "Recent projects: the project list opens when you sign in.",
+  "project.new": "New project: choose All projects in the Projects menu to make one.",
+  "project.open": "Open project: choose one in the Projects menu.",
+  "project.recent": "Recent projects: your projects are listed in the Projects menu.",
   "project.settings":
     "Project settings: the project's name, location and units open when you sign in.",
 };

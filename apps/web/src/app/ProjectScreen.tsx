@@ -1,0 +1,223 @@
+/**
+ * One project's workspace (B0.5 T9 to T12, T20a).
+ *
+ * The project is asked of the server first: a project of another account, or one that does not
+ * exist, is refused by the server, and its words are shown. While the server cannot be reached,
+ * the screen says how many changes are kept on this computer and tries again.
+ *
+ * Once open, the project has a core worker of its own and a state link to the server (T10, T11).
+ * Leaving it for another project stops the link, ends the worker and purges the project's queue
+ * first (T12): nothing of it is kept, and no later request names it.
+ *
+ * The map and the Site panel (module D) work on the same worker and link: their commands are
+ * queued and sent like any other, and what they show is asked of the worker.
+ */
+import { useEffect, useState } from "react";
+import type { Session } from "../auth/signIn.js";
+import { photonSearch } from "../map/address-search.js";
+import type { ActionLog } from "../panels/CommandLine.js";
+import { linkedPlotCore } from "../plot-entry/linked-core.js";
+import type { PlotCore } from "../plot-entry/plot-core.js";
+import { SiteProvider } from "../plot-entry/site.js";
+import { SiteMap } from "../plot-entry/SiteMap.js";
+import { SitePanel } from "../plot-entry/SitePanel.js";
+import { liveActionLog } from "../state/actionLog.js";
+import { openIdbQueue } from "../state/idbQueue.js";
+import { ProjectLink } from "../state/link.js";
+import { ServerError, type Me, type ServerClient } from "../state/server.js";
+import { CoreWorker } from "../state/worker/client.js";
+import { shellStore } from "../shell/useShell.js";
+import { Workspace } from "../shell/Workspace.js";
+import "./pageLink.js";
+
+interface ProjectScreenProps {
+  project: string;
+  server: ServerClient;
+  session: Session;
+  go: (path: string) => void;
+  onSignedOut: () => void;
+  onSettings: () => void;
+}
+
+type Screen =
+  | { state: "opening" }
+  | { state: "waiting"; unsent: number | null }
+  | { state: "refused"; message: string }
+  | { state: "open"; log: ActionLog; plot: PlotCore };
+
+const ME = "arcazar.me";
+const SEARCH = photonSearch();
+
+/** Who is signed in: from the server, kept for the session so a reload can count the queue
+ * while the server cannot be reached. */
+async function whoAmI(server: ServerClient, session: Session): Promise<Me> {
+  const kept = sessionStorage.getItem(ME);
+  if (kept !== null) {
+    const me = JSON.parse(kept) as Me & { person?: string };
+    if (me.person === session.person) return me;
+  }
+  const me = await server.me();
+  sessionStorage.setItem(ME, JSON.stringify({ ...me, person: session.person }));
+  return me;
+}
+
+const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export function ProjectScreen(props: ProjectScreenProps) {
+  const { project, server, session, go, onSignedOut, onSettings } = props;
+  const [screen, setScreen] = useState<Screen>({ state: "opening" });
+
+  useEffect(() => {
+    let live = true;
+    let link: ProjectLink | null = null;
+    let disposeLog: () => void = () => undefined;
+    let unsent: number | null = null;
+    const s = () => shellStore.getState();
+
+    /** Calls the server until it answers; a refusal or an ended sign-in is not retried. */
+    const untilAnswered = async <T,>(call: () => Promise<T>): Promise<T> => {
+      for (let wait = 500; ; wait = Math.min(wait * 2, 8000)) {
+        try {
+          return await call();
+        } catch (e) {
+          if (!(e instanceof ServerError) || e.refused || e.signedOut || !live) throw e;
+          setScreen({ state: "waiting", unsent });
+          await new Promise((r) => setTimeout(r, wait));
+        }
+      }
+    };
+
+    const open = async () => {
+      const me = await untilAnswered(() => whoAmI(server, session));
+      const queue = await openIdbQueue();
+      unsent = (await queue.list(me.account, project)).length;
+      const record = await untilAnswered(() => server.project(project));
+      void server.projects().then((all) => {
+        if (live) s().setProjects(all.map((p) => ({ id: p.id, name: p.name })));
+      });
+      if (!live) return;
+      const worker = CoreWorker.start();
+      const opened = new ProjectLink({
+        account: me.account,
+        person: me.user,
+        project,
+        worker,
+        server,
+        queue,
+        whenOnline: (callback) => {
+          window.addEventListener("online", callback);
+          return () => {
+            window.removeEventListener("online", callback);
+          };
+        },
+      });
+      link = opened;
+      let said: string | null = null;
+      opened.subscribe(() => {
+        const status = opened.status();
+        s().setLink({ connection: status.connection, unsent: status.unsent });
+        if (status.message !== null && status.message !== said) s().setStatus(status.message);
+        said = status.message;
+        if (status.connection === "signedOut") onSignedOut();
+      });
+      const tell = (e: unknown) => {
+        s().setStatus(failure(e));
+      };
+      const leaveFor = (path: string) => {
+        void opened.leave().then(({ left, message }) => {
+          if (left) go(path);
+          else if (message !== undefined) s().setStatus(message);
+        });
+      };
+      s().setProject(
+        { id: record.id, name: record.name },
+        {
+          undo: () => void opened.undo().catch(tell),
+          redo: () => void opened.redo().catch(tell),
+          switchTo: (id) => {
+            leaveFor(`/projects/${id}`);
+          },
+          allProjects: () => {
+            leaveFor("/");
+          },
+        },
+      );
+      const log = liveActionLog(opened, me.user);
+      disposeLog = log.dispose;
+      window.arcazar = {
+        project,
+        apply: (command) => opened.apply(command),
+        undo: () => opened.undo(),
+        redo: () => opened.redo(),
+        stateHash: () => opened.stateHash(),
+        worker: () => opened.held(),
+        selection: () => s().selection,
+      };
+      setScreen({ state: "open", log, plot: linkedPlotCore(opened, worker) });
+      void opened.start();
+    };
+
+    open().catch((e: unknown) => {
+      if (!live) return;
+      if (e instanceof ServerError && e.signedOut) onSignedOut();
+      else setScreen({ state: "refused", message: failure(e) });
+    });
+
+    return () => {
+      live = false;
+      void link?.close();
+      disposeLog();
+      delete window.arcazar;
+      s().setProject(null, null);
+      s().setProjects([]);
+      s().setLink({ connection: "connecting", unsent: 0 });
+    };
+  }, [project, server, session]);
+
+  if (screen.state === "refused") {
+    return (
+      <main className="entry" data-page="refused">
+        <section className="entry-card">
+          <p className="entry-alert" role="alert">
+            {screen.message}
+          </p>
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              go("/");
+            }}
+          >
+            Back to your projects
+          </a>
+        </section>
+      </main>
+    );
+  }
+  if (screen.state === "waiting") {
+    const kept =
+      screen.unsent === null || screen.unsent === 0
+        ? ""
+        : ` ${String(screen.unsent)} ${screen.unsent === 1 ? "change is" : "changes are"} kept on this computer and will be sent when it returns.`;
+    return (
+      <main className="entry" data-page="waiting">
+        <section className="entry-card">
+          <p className="entry-waiting" role="status">
+            The server cannot be reached. Trying again.{kept}
+          </p>
+        </section>
+      </main>
+    );
+  }
+  if (screen.state === "opening") return null;
+  return (
+    <SiteProvider core={screen.plot} search={SEARCH}>
+      <Workspace
+        slots={{ plan: <SiteMap /> }}
+        panels={<SitePanel />}
+        actionLog={screen.log}
+        onSettings={onSettings}
+      />
+    </SiteProvider>
+  );
+}

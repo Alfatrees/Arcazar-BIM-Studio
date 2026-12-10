@@ -984,3 +984,20 @@ What the earlier project showed:
 5. Check V15's "request log" is read as the browser's network log.
 6. Check V14 takes the connection away by refusing the server's requests inside the browser, because a page cannot be reloaded with no network at all.
 7. The test kit starts PostgreSQL with its output sent to nothing, because on Windows the server otherwise holds the test's output open and the tests hang. With this fix the B0.4 database tests ran on the development computer for the first time: 42 passed, plus the 7 harness tests.
+
+## D-052: Check V15 counts every worker that ran with the old project, not one worker in all
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes the test of check V15, `apps/web/tests/switch.spec.ts`. To be shown to the owner at acceptance. |
+| Raised in | B0.5, joining Module C with the map of Module D |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The V15 test said "one worker on the page". Once the map is on the page, the map library runs its own tile workers beside the core's worker. The map draws the plot outline, so its workers may hold part of the project. Narrowing the test to "one worker named core" would have hidden that.
+
+**Decision.** The test is made stricter, not looser.
+- Every worker that runs while project A1 is open, the core's and the map's alike, must have stopped after the switch to A2.
+- Exactly one core worker runs afterwards, a new one, and it holds A2 only.
+
+The map is already rebuilt on a switch, so its old workers stop, and the stricter test passes. No assertion was removed.

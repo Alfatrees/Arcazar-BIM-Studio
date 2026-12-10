@@ -1,0 +1,84 @@
+{
+  "source": "Written by hand in B0.5 (module C) from specification B0.5 table 8.4, steps 1 to 8, on the plot F2 (30 by 40 m). Each step is the one command its gesture makes. Angles in radians: 30 degrees = pi / 6 = 0.5235987755982988. The core has no one command for 4 floors of 3 m (step 4), so the box is added with its 3 m floor height and step 4 sets its 4 floors.",
+  "box": "0193b500000070008000000000000001",
+  "bubble": "0193b500000070008000000000000002",
+  "free": "0193b500000070008000000000000003",
+  "commands": [
+    {
+      "name": "site.set_plot",
+      "version": 1,
+      "args": {
+        "outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+        "edges": [{ "role": "front" }, { "role": "side" }, { "role": "rear" }, { "role": "side" }]
+      }
+    },
+    {
+      "name": "sketch.add",
+      "version": 1,
+      "args": {
+        "id": "0193b500000070008000000000000001",
+        "parent": "site",
+        "label": "Box",
+        "shape": { "box": { "centre": [15.0, 20.0], "width": 10.0, "depth": 20.0, "rotation": 0.0, "floor_height": 3.0 } }
+      }
+    },
+    {
+      "name": "object.transform",
+      "version": 1,
+      "args": { "id": "0193b500000070008000000000000001", "size": { "width": 12.0, "depth": 20.0 } }
+    },
+    {
+      "name": "object.transform",
+      "version": 1,
+      "args": { "id": "0193b500000070008000000000000001", "rotate": 0.5235987755982988 }
+    },
+    {
+      "name": "object.set_parameter",
+      "version": 1,
+      "args": { "id": "0193b500000070008000000000000001", "name": "floors", "value": 4 }
+    },
+    {
+      "name": "sketch.add",
+      "version": 1,
+      "args": {
+        "id": "0193b500000070008000000000000002",
+        "parent": "site",
+        "label": "Bubble",
+        "shape": { "bubble": { "centre": [5.0, 30.0], "area": 50.0 } }
+      }
+    },
+    {
+      "name": "sketch.add",
+      "version": 1,
+      "args": {
+        "id": "0193b500000070008000000000000003",
+        "parent": "site",
+        "label": "Free shape",
+        "shape": {
+          "free": {
+            "outline": [
+              [0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 5.0, 0.0],
+              [5.0, 5.0, 0.0], [5.0, 10.0, 0.0], [0.0, 10.0, 0.0]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "object.set_outline",
+      "version": 1,
+      "args": {
+        "id": "0193b500000070008000000000000003",
+        "outline": [
+          [0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 5.0, 0.0],
+          [6.0, 6.0, 0.0], [5.0, 10.0, 0.0], [0.0, 10.0, 0.0]
+        ]
+      }
+    },
+    {
+      "name": "sketch.promote",
+      "version": 1,
+      "args": { "id": "0193b500000070008000000000000001", "kind": "block" }
+    }
+  ]
+}
