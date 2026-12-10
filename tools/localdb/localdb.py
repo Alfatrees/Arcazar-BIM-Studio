@@ -1,0 +1,486 @@
+#!/usr/bin/env python3
+"""The permanent local database (B0.10, D-067): PostgreSQL 18 on this computer, set up as Cloud
+SQL will be, with data that lasts.
+
+    localdb.py init        set it up: server, roles, the database `arcazar`, migrations
+    localdb.py start       start it (harmless when it runs)
+    localdb.py stop        stop it (harmless when it is stopped)
+    localdb.py status      whether it runs, where, and which migrations are applied
+    localdb.py migrate     apply new migrations, as the cloud will, with `api.migrate`
+    localdb.py backup      a dated backup: the database (pg_dump custom format) and files.zip
+    localdb.py restore D   load the backup in folder D into a fresh database
+    localdb.py check       compare it with the cloud settings; names every difference
+
+Its home is the application folder's own `data/` folder (D-068), which git never takes in;
+`ARCAZAR_LOCAL_HOME` moves it, which the tests use. The home holds `pgdata/`, `files/`,
+`backups/` and `settings.json`, which keeps the port and the generated passwords. Passwords are
+never printed. PostgreSQL's programs are found through `ARCAZAR_PG_BIN`, then `data/postgresql/bin`,
+then `pg_config` or the PATH.
+"""
+
+import argparse
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+MIGRATIONS = ROOT / "infra" / "migrations"
+ROLES = ROOT / "infra" / "roles.sql"
+DATABASE = "arcazar"
+ROLE_NAMES = ("postgres", "arcazar_owner", "arcazar_app", "arcazar_worker")
+MAJOR = 18
+PREFERRED_PORT = 5433
+
+
+class LocalError(Exception):
+    """A request the local database cannot carry out, said in plain words."""
+
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+# PostgreSQL's programs kept with the application (D-068): bin, lib and share of PostgreSQL 18.
+BUNDLED_PG_BIN = REPOSITORY / "data" / "postgresql" / "bin"
+
+
+def default_home() -> Path:
+    """Where the database lives when `ARCAZAR_LOCAL_HOME` is not set: the application folder's
+    `data/` folder (D-068)."""
+    return REPOSITORY / "data"
+
+
+def home() -> Path:
+    named = os.environ.get("ARCAZAR_LOCAL_HOME")
+    return Path(named) if named else default_home()
+
+
+def _pg_bin() -> Path:
+    named = os.environ.get("ARCAZAR_PG_BIN")
+    if named:
+        return Path(named)
+    if BUNDLED_PG_BIN.is_dir():
+        return BUNDLED_PG_BIN
+    pg_config = shutil.which("pg_config")
+    if pg_config:
+        out = subprocess.run([pg_config, "--bindir"], capture_output=True, text=True, check=False)
+        if out.returncode == 0 and out.stdout.strip():
+            return Path(out.stdout.strip())
+    found = shutil.which("pg_ctl")
+    if found:
+        return Path(found).parent
+    raise LocalError("PostgreSQL's programs were not found: set ARCAZAR_PG_BIN to their folder")
+
+
+def _program(name: str) -> str:
+    return str(_pg_bin() / (name + (".exe" if sys.platform == "win32" else "")))
+
+
+def _free_port() -> int:
+    for port in (PREFERRED_PORT, 0):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            found: int = s.getsockname()[1]
+            return found
+    raise LocalError("no free port")
+
+
+def _sql(dsn: str, query: str, *args: Any) -> list[dict[str, Any]]:
+    """Runs SQL; a SELECT returns its rows, anything else runs as a script."""
+    import asyncio
+
+    import asyncpg  # noqa: TID251 - the local database tool talks to PostgreSQL directly
+
+    async def go() -> list[dict[str, Any]]:
+        conn = await asyncpg.connect(dsn)
+        try:
+            if args or query.lstrip().upper().startswith(("SELECT", "WITH", "SHOW")):
+                return [dict(r) for r in await conn.fetch(query, *args)]
+            await conn.execute(query)
+            return []
+        finally:
+            await conn.close()
+
+    return asyncio.run(go())
+
+
+def _set_password(admin_dsn: str, role: str, password: str) -> None:
+    """Gives `role` its password. The statement is kept out of the server's log even when it
+    fails: `log_min_error_statement` is raised for this one connection first (review of B0.10)."""
+    _sql(
+        admin_dsn,
+        f"SET log_min_error_statement = panic; ALTER ROLE {role} PASSWORD '{password}'",
+    )
+
+
+class Local:
+    """The permanent database in one home folder."""
+
+    def __init__(self, where: Path | None = None) -> None:
+        self.home = where if where is not None else home()
+        self.data = self.home / "pgdata"
+        self.files = self.home / "files"
+        self.backups = self.home / "backups"
+        self.settings_file = self.home / "settings.json"
+
+    # Settings and addresses.
+
+    def _settings(self) -> dict[str, Any]:
+        if not self.settings_file.exists():
+            raise LocalError(f"no local database at {self.home}: run `just db-init` first")
+        settings: dict[str, Any] = json.loads(self.settings_file.read_text(encoding="utf-8"))
+        return settings
+
+    def password(self, role: str) -> str:
+        found: str = self._settings()["passwords"][role]
+        return found
+
+    def dsn(self, role: str = "postgres", database: str = DATABASE) -> str:
+        port = self._settings()["port"]
+        return f"postgresql://{role}:{self.password(role)}@127.0.0.1:{port}/{database}"
+
+    def _bare_dsn(self) -> str:
+        """The administrator's address without the password, for PostgreSQL's own programs: the
+        password goes through their environment, never on a command line others can see."""
+        return f"postgresql://postgres@127.0.0.1:{self._settings()['port']}/{DATABASE}"
+
+    def _password_env(self) -> dict[str, str]:
+        return {**os.environ, "PGPASSWORD": self.password("postgres")}
+
+    def settings(self, issuer: str, audience: str, jwks_url: str = "") -> Any:
+        """The server's settings on this database and the permanent files folder."""
+        from api.config import Settings
+
+        return Settings(
+            database_url=self.dsn("arcazar_app"),
+            issuer=issuer,
+            audience=audience,
+            jwks_url=jwks_url,
+            storage=f"local:{self.files}",
+            secrets=tuple(self.password(r) for r in ROLE_NAMES[1:]),
+        )
+
+    # Set-up, start and stop.
+
+    def init(self) -> None:
+        if self.settings_file.exists() or self.data.exists():
+            raise LocalError(f"a local database is already set up at {self.home}")
+        # Owner-only: the settings file holds the passwords. On Windows the user's own data
+        # folder is already private to them.
+        self.home.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(self.home, 0o700)
+        self.files.mkdir(exist_ok=True)
+        passwords = {role: secrets.token_hex(16) for role in ROLE_NAMES}
+        port = _free_port()
+        with tempfile.TemporaryDirectory() as scratch:
+            pwfile = Path(scratch) / "pw"
+            pwfile.write_text(passwords["postgres"], encoding="utf-8")
+            done = subprocess.run(
+                [
+                    _program("initdb"),
+                    "-D",
+                    str(self.data),
+                    "-U",
+                    "postgres",
+                    "--auth=scram-sha-256",
+                    f"--pwfile={pwfile}",
+                    "-E",
+                    "UTF8",
+                    "--locale=C",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        if done.returncode != 0:
+            raise LocalError(f"initdb failed:\n{done.stdout}{done.stderr}")
+        with (self.data / "postgresql.conf").open("a", encoding="utf-8") as conf:
+            conf.write(
+                "\n# Arcazar local database (B0.10): this computer only.\n"
+                f"port = {port}\n"
+                "listen_addresses = '127.0.0.1'\n"
+                "unix_socket_directories = ''\n"
+            )
+        fd = os.open(self.settings_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            out.write(json.dumps({"port": port, "passwords": passwords}, indent=1))
+        try:
+            self.start()
+            admin = self.dsn("postgres", "postgres")
+            _sql(admin, ROLES.read_text(encoding="utf-8"))
+            for role in ROLE_NAMES[1:]:
+                _set_password(admin, role, passwords[role])
+            _sql(
+                admin,
+                f"CREATE DATABASE {DATABASE} OWNER arcazar_owner TEMPLATE template0"
+                " ENCODING 'UTF8' LOCALE 'C'",
+            )
+            self.migrate()
+        except Exception as e:
+            # A half-made database is taken away again, so `just db-init` can simply be rerun.
+            if self.running():
+                self.stop()
+            shutil.rmtree(self.data, ignore_errors=True)
+            self.settings_file.unlink(missing_ok=True)
+            raise LocalError(f"set-up failed and was undone; run it again: {e}") from e
+
+    def running(self) -> bool:
+        if not self.data.exists():
+            return False
+        done = subprocess.run(
+            [_program("pg_ctl"), "status", "-D", str(self.data)],
+            capture_output=True,
+            check=False,
+        )
+        return done.returncode == 0
+
+    def start(self) -> None:
+        self._settings()
+        if self.running():
+            return
+        done = subprocess.run(
+            [
+                _program("pg_ctl"),
+                "start",
+                "-w",
+                "-D",
+                str(self.data),
+                "-l",
+                str(self.home / "server.log"),
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        if done.returncode != 0:
+            raise LocalError(f"the database did not start; see {self.home / 'server.log'}")
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                _sql(self.dsn("postgres", "postgres"), "SELECT 1")
+                return
+            except Exception as e:
+                if time.monotonic() > deadline:
+                    raise LocalError(f"the database started but does not answer: {e}") from e
+                time.sleep(0.2)
+
+    def stop(self) -> None:
+        if not self.running():
+            return
+        done = subprocess.run(
+            [_program("pg_ctl"), "stop", "-w", "-m", "fast", "-D", str(self.data)],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if done.returncode != 0:
+            raise LocalError(f"the database did not stop:\n{done.stdout}{done.stderr}")
+
+    def status(self) -> dict[str, Any]:
+        running = self.running()
+        found: dict[str, Any] = {
+            "home": str(self.home),
+            "set_up": self.settings_file.exists(),
+            "running": running,
+        }
+        if found["set_up"]:
+            found["port"] = self._settings()["port"]
+        if running:
+            rows = _sql(self.dsn("arcazar_owner"), "SELECT name FROM migrations.applied")
+            found["migrations"] = sorted(r["name"] for r in rows)
+        return found
+
+    def migrate(self) -> list[str]:
+        """Applies new migrations as `arcazar_owner`; returns the names applied."""
+        from api.migrate import migrate_sync
+
+        applied: list[str] = migrate_sync(self.dsn("arcazar_owner"), MIGRATIONS)
+        return applied
+
+    # Backup and restore.
+
+    def backup(self) -> Path:
+        self.start()
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        folder = self.backups / stamp
+        n = 1
+        while folder.exists():
+            n += 1
+            folder = self.backups / f"{stamp}-{n}"
+        folder.mkdir(parents=True)
+        done = subprocess.run(
+            [_program("pg_dump"), "-Fc", "-f", str(folder / "arcazar.dump"), self._bare_dsn()],
+            env=self._password_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if done.returncode != 0:
+            raise LocalError(f"pg_dump failed:\n{done.stderr}")
+        # One archive, not a copied tree: nested project folders inside a backup folder can pass
+        # Windows' 260-character path limit.
+        with zipfile.ZipFile(folder / "files.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+            for path in sorted(self.files.rglob("*")):
+                if path.is_file():
+                    archive.write(path, path.relative_to(self.files).as_posix())
+        (folder / "backup.json").write_text(
+            json.dumps(
+                {"migrations": self.status().get("migrations", []), "postgres_major": MAJOR},
+                indent=1,
+            ),
+            encoding="utf-8",
+        )
+        return folder
+
+    def restore(self, backup: Path) -> None:
+        """Replaces the database and files with a backup's. Everything is checked and restored
+        beside the live copy first; the live copy is replaced only when that has worked, so a
+        failed restore leaves it as it was (review of B0.10)."""
+        dump, archive_file = backup / "arcazar.dump", backup / "files.zip"
+        for needed in (dump, archive_file):
+            if not needed.exists():
+                raise LocalError(f"{backup} is not a complete backup: {needed.name} is missing")
+        try:
+            with zipfile.ZipFile(archive_file) as archive:
+                bad = archive.testzip()
+        except zipfile.BadZipFile as e:
+            raise LocalError(f"{archive_file} cannot be read: {e}") from e
+        if bad is not None:
+            raise LocalError(f"{archive_file} is damaged at {bad}")
+        self.start()
+        admin = self.dsn("postgres", "postgres")
+        staging = f"{DATABASE}_restoring"
+        _sql(admin, f"DROP DATABASE IF EXISTS {staging} WITH (FORCE)")
+        _sql(
+            admin,
+            f"CREATE DATABASE {staging} OWNER arcazar_owner TEMPLATE template0"
+            " ENCODING 'UTF8' LOCALE 'C'",
+        )
+        staged_dsn = self._bare_dsn().rsplit("/", 1)[0] + f"/{staging}"
+        done = subprocess.run(
+            [_program("pg_restore"), "--exit-on-error", "-d", staged_dsn, str(dump)],
+            env=self._password_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if done.returncode != 0:
+            _sql(admin, f"DROP DATABASE IF EXISTS {staging} WITH (FORCE)")
+            raise LocalError(f"pg_restore failed; nothing was changed:\n{done.stderr}")
+        new_files = self.home / "files.restoring"
+        shutil.rmtree(new_files, ignore_errors=True)
+        new_files.mkdir(parents=True)
+        with zipfile.ZipFile(archive_file) as archive:
+            archive.extractall(new_files)
+        # The swap: the database, then the files.
+        _sql(admin, f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)")
+        _sql(admin, f"ALTER DATABASE {staging} RENAME TO {DATABASE}")
+        old_files = self.home / "files.replaced"
+        shutil.rmtree(old_files, ignore_errors=True)
+        try:
+            if self.files.exists():
+                self.files.rename(old_files)
+            new_files.rename(self.files)
+        except OSError as e:
+            raise LocalError(
+                f"the database is restored, but its files could not be put in place ({e}); "
+                f"they are in {new_files}. Close what holds {self.files} open and move them."
+            ) from e
+        shutil.rmtree(old_files, ignore_errors=True)
+
+    # The check against the cloud settings.
+
+    def check(self) -> list[str]:
+        """Every way the database differs from the cloud settings; empty when none."""
+        self.start()
+        problems = []
+        q = self.dsn()
+        major = int(_sql(q, "SHOW server_version_num")[0]["server_version_num"]) // 10000
+        if major != MAJOR:
+            problems.append(f"PostgreSQL {major}, not {MAJOR}")
+        db = _sql(
+            q,
+            "SELECT pg_encoding_to_char(encoding) AS e, datcollate, datctype FROM pg_database"
+            " WHERE datname = $1",
+            DATABASE,
+        )[0]
+        if db["e"] != "UTF8":
+            problems.append(f"encoding {db['e']}, not UTF8")
+        if (db["datcollate"], db["datctype"]) != ("C", "C"):
+            problems.append(f"locale {db['datcollate']}/{db['datctype']}, not C")
+        for r in _sql(
+            q,
+            "SELECT rolname FROM pg_roles WHERE (rolsuper OR rolbypassrls)"
+            " AND rolname <> 'postgres' AND rolname NOT LIKE 'pg\\_%'",
+        ):
+            problems.append(f"role {r['rolname']} has SUPERUSER or BYPASSRLS")
+        for r in _sql(
+            q,
+            "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+            " WHERE n.nspname = 'app' AND c.relkind = 'r' AND NOT c.relrowsecurity",
+        ):
+            problems.append(f"table app.{r['relname']} has row-level security switched off")
+        applied = {r["name"] for r in _sql(q, "SELECT name FROM migrations.applied")}
+        for name in sorted({p.name for p in MIGRATIONS.glob("*.sql")} - applied):
+            problems.append(f"migration {name} is not applied: run `just db-migrate`")
+        return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "command",
+        choices=["init", "start", "stop", "status", "migrate", "backup", "restore", "check"],
+    )
+    parser.add_argument("backup", nargs="?", type=Path, help="the backup folder, for restore")
+    args = parser.parse_args(argv)
+    db = Local()
+    try:
+        if args.command == "init":
+            db.init()
+            print(f"local database set up at {db.home}, port {db.status()['port']}")
+        elif args.command == "start":
+            db.start()
+            print("local database running")
+        elif args.command == "stop":
+            db.stop()
+            print("local database stopped")
+        elif args.command == "status":
+            print(json.dumps(db.status(), indent=1))
+        elif args.command == "migrate":
+            applied = db.migrate()
+            print("applied: " + (", ".join(applied) if applied else "nothing new"))
+        elif args.command == "backup":
+            print(f"backup written to {db.backup()}")
+        elif args.command == "restore":
+            if args.backup is None:
+                parser.error("give the backup folder")
+            db.restore(args.backup)
+            print(f"restored from {args.backup}")
+        else:
+            problems = db.check()
+            for p in problems:
+                print("differs from the cloud: " + p)
+            if problems:
+                return 1
+            print("the local database matches the cloud settings")
+    except LocalError as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

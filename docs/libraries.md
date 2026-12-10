@@ -109,7 +109,7 @@ These build and test the product. They are not shipped to users, but their licen
 | httpx | The test client's HTTP layer, for the server's tests (B0.4) | BSD-3-Clause | test only | 0.29.0 |
 | anyio | Runs the server's code in the tests (B0.4) | MIT | test only | 4.16.0 |
 | moto (`moto[s3]`) | An in-memory stand-in for S3, so storage is tested with no account or network (B0.4) | Apache-2.0 | test only | 5.2.7 |
-| PostgreSQL | The database. Its programs run a throwaway server for the database tests (B0.4, D-033); installed on the pipeline machine from the PostgreSQL project's own package archive. | PostgreSQL License | in use | 18 |
+| PostgreSQL | The database. Its programs run a throwaway server for the database tests (B0.4, D-033) and the permanent local database of `just run` (B0.10, D-067); installed on the pipeline machine from the PostgreSQL project's own package archive. | PostgreSQL License | in use | 18 |
 | pip-licenses | Lists the licences of Python packages for the licence check | MIT | in use | 6.0.1 |
 | gitleaks | Stops keys reaching the repository. It now receives security fixes only: see the backlog. | MIT | in use | 8.30.1 |
 | GitHub command-line tool | Pull requests, `just merge` and the main guard | MIT | in use | 2.106.1 |

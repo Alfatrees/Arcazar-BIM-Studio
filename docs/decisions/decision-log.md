@@ -1277,3 +1277,66 @@ The process documents still told a session to run `just check` at the start, to 
 - D-058.3: the slow geometry tests run when the geometry core changes.
 
 **Why.** Each small fix is now checked in minutes, where it was. The complete checks still guard every merge.
+
+## D-067: A permanent local PostgreSQL 18 database, set up as Cloud SQL will be (B0.10)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's request of 2026-12-10: build and test on the real database locally, ready to move to Google Cloud later |
+| Approved by | The owner directed it, 2026-12-10; the choices below were made on his standing instruction |
+
+**Context.**
+- Since B0.4 and B0.5 the application has used real PostgreSQL 18, never a fake. But every test and every `just try` made a throw-away database, so nothing lasted.
+- The owner asked for a database that lasts, built as the cloud one will be, so that the whole application is tested on real data and moves to the cloud without being rebuilt.
+
+**Decision.**
+1. **Real PostgreSQL 18, not PGlite.**
+   - PGlite is PostgreSQL compiled to run inside a browser or Node.js. It is meant for one program's private data, not for a server shared by a web application and its job worker.
+   - Cloud SQL runs ordinary PostgreSQL 18, so the closest local copy is ordinary PostgreSQL 18. It is already installed on this computer (D-048).
+2. **One permanent server and database (`arcazar`) in the user's data folder**, outside the repository: `%LOCALAPPDATA%\Arcazar\local`.
+   - It allows password sign-in only (scram-sha-256) and listens on this computer only.
+   - It uses UTF-8 and the C locale, so sorting is the same here, on the pipeline and on Cloud SQL. At go-live the cloud database is created with the C locale too.
+   - It has the same three roles as the cloud, and the same migrations applied by the same tool.
+   - Generated passwords stay in a settings file there and are never printed.
+3. **Commands:**
+   - `just db-init`, `db-start`, `db-stop`, `db-status` and `db-migrate`;
+   - `db-backup`, which writes a `pg_dump` custom-format file plus `files.zip`;
+   - `db-restore`;
+   - `db-check`, which names any difference from the cloud settings;
+   - `just run`, which starts the application on this database and applies new migrations at start, as a deployment would.
+4. **Tests keep their own throw-away databases, one per test, on the same PostgreSQL 18.** This is the usual practice: tests start clean and never disturb real work.
+5. **The route to the cloud at go-live (D-061):**
+   - create the Cloud SQL database with the same locale and roles;
+   - load the `db-backup` dump with `pg_restore`;
+   - upload `files.zip` to Cloud Storage;
+   - run `db-check`'s checks there.
+
+   B0.10 rehearses this locally: a backup restored into a fresh database gives the same state hash.
+
+**Why.**
+- The application is exercised end to end on lasting, real data.
+- Differences from the cloud are caught by a check, not found at go-live.
+- Moving to the cloud becomes a restore, not a rebuild.
+
+As in comparable design tools, the model is kept as a history of commands with snapshots (B0.3), and large files are kept in file storage, not in the database.
+
+## D-068: The local database lives inside the application folder (supersedes part of D-067)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's request of 2026-12-10: the application folder must be a complete package, with the database inside it, not scattered across the computer |
+| Approved by | The owner directed it, 2026-12-10 |
+
+**Decision.** This replaces D-067's point 2, which put the database in the user's data folder outside the repository.
+- The permanent local database, its project files, its backups and PostgreSQL 18's own programs (bin, lib and share, about 140 MB) live in the application folder's `data/` folder.
+- `just run` and the `just db-*` commands need no setting to find them. `ARCAZAR_LOCAL_HOME` and `ARCAZAR_PG_BIN` still override, and the tests and the pipeline use them.
+- Git never takes in `data/` (`.gitignore`). A test proves this for the database, the passwords file, the files, the backups and the programs, because the repository is public.
+
+**What it changes, and the care it needs.**
+- Copying the application folder copies the database. Copy it only while the database is stopped (`just db-stop`), or use `just db-backup`.
+- A command that deletes files git does not track, such as `git clean -x`, would delete the database. No tool of ours runs it, and the session rules forbid it.
+- Production is unchanged: there the database is Cloud SQL and the files are in Cloud Storage (D-037, D-061). `data/` is this computer's copy.
