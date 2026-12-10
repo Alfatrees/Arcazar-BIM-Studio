@@ -1,4 +1,5 @@
 dist
+dist-dev
 src/wasm
 test-results
 playwright-report

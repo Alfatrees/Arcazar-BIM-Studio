@@ -1156,3 +1156,22 @@ No test is weakened, skipped or removed. A test is run less often only when noth
 4. Checks that need the cloud stay open, unchanged, until that phase: B0.5 V17 (preview copies) and B0.4 V13 (sign-in on the test deployment). B0.4 and B0.5 close with these recorded as waiting for go-live, with the owner's approval given here.
 5. Outside feedback before then is given on this computer, beside the owner or by screen share (for example the trial by two architects, backlog 30).
 6. Billing stays linked. Nothing that costs money is created until the go-live phase. The planned ₹2,000 monthly budget alert is the owner's to confirm in the Billing console.
+
+## D-062: The project information form offers only what the screen applies
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, second independent review (findings 2, 3 and 5) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+1. The form starts from the project's own values.
+2. It offers the project's name and its digit grouping, the two things the screen applies now.
+3. It sends the stored units and decimals unchanged and does not offer them. The screen does not yet show lengths in feet or millimetres by choice, nor a chosen number of decimals (backlog row 34). Every error is shown in words.
+4. The form's control test now starts from a project with Indian grouping and three decimals, changes only the name, and expects both to be kept. It is stricter than before: it no longer chooses units, which the form no longer offers.
+
+**Why.** The form reset grouping and decimals to defaults whenever any value was changed, and it offered units and decimals that did nothing on screen. The rule is: show no control that does nothing.
+
+Also from that review, finding 4: builds that carry the test sign-in (the browser tests and `just try`) now go to `apps/web/dist-dev`, so the release build in `apps/web/dist` never holds it.

@@ -678,4 +678,29 @@ describe("the state link after the B0.5 review", () => {
     expect(l.status().opened).toBe(true);
     expect(l.status().failed).toBe(false);
   });
+
+  test("second review, finding 1: an undo queued offline survives a reload and reaches the server", async () => {
+    // The undo names the command it means by that command's client id. After a reload the new
+    // link knew no client ids, took the undo for one meant for another command, and dropped it.
+    const server = new StandInServer();
+    const queue = memoryQueue();
+    const first = link(server, queue);
+    await first.start();
+    await first.apply(table[0] as RawCommand);
+    await first.apply(table[1] as RawCommand);
+    await first.settled();
+    server.down = true;
+    await first.undo();
+    await first.close();
+    const second = link(server, queue);
+    const opening = second.start();
+    await until(() => second.status().connection === "offline", "offline after reload");
+    server.down = false;
+    await opening;
+    await second.settled();
+    expect(server.entries.map((e) => e.kind)).toEqual(["command", "command", "undo"]);
+    expect(second.status().message ?? "").not.toMatch(/changed the model first/i);
+    expect(await second.stateHash()).toBe(server.model.stateHash());
+    expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
+  });
 });

@@ -342,6 +342,25 @@ export class ProjectLink {
     return client === undefined ? { target: sequence } : { target_client: client };
   }
 
+  /** Learns from the server the client ids stored beside its entries, when a queued undo or
+   * redo names a command by a client id this link has not seen sent: one sent before a reload,
+   * or by another tab (second B0.5 review, finding 1). */
+  private async learnClients(waiting: QueuedChange[]): Promise<void> {
+    const known = new Set(this.serverClients.values());
+    const missing = waiting.some(
+      (q) => q.target_client !== undefined && !known.has(q.target_client),
+    );
+    if (!missing) return;
+    let after = 0;
+    for (;;) {
+      const page = await this.o.server.stored(this.o.project, after);
+      for (const c of page.clients) this.serverClients.set(c.sequence, c.client);
+      const last = page.entries.at(-1);
+      if (last === undefined || last.sequence <= after) return;
+      after = last.sequence;
+    }
+  }
+
   /** Whether a queued undo or redo still means the command the worker would act on now. */
   private async stillMeant(change: QueuedChange): Promise<boolean> {
     if (change.op === "apply") return true;
@@ -377,9 +396,12 @@ export class ProjectLink {
       });
       this.serverSequence = state.sequence;
       this.serverHash = state.state_hash;
+      const waiting = await this.o.queue.list(this.o.account, this.o.project);
+      await this.learnClients(waiting);
+      if (this.isClosed()) return;
       this.localClients.clear();
       for (const [sequence, client] of this.serverClients) this.localClients.set(sequence, client);
-      for (const queued of await this.o.queue.list(this.o.account, this.o.project)) {
+      for (const queued of waiting) {
         // Left while replaying: the queue is kept as it is, for the next time.
         if (this.isClosed()) return;
         if (!(await this.stillMeant(queued))) {

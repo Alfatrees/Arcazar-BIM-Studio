@@ -177,8 +177,8 @@ web: build-wasm
 # thrown away. Needs PostgreSQL's programs (ARCAZAR_PG_BIN, see infra/README.md).
 # Try the whole application on this computer, in your own browser
 try $VITE_SIGN_IN="development": build-wasm
-    pnpm --dir apps/web run build
-    uv run --no-sync python tests/web/server/harness.py --port 4173 --web apps/web/dist --open
+    pnpm --dir apps/web run build-dev
+    uv run --no-sync python tests/web/server/harness.py --port 4173 --web apps/web/dist-dev --open
 
 # Run the server locally. Until B0.4 it prints the state hash of an empty project from the core.
 server:

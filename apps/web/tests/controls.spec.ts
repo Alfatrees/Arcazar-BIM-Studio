@@ -613,16 +613,35 @@ const NOW: Record<string, Check> = {
     await keepInside(page);
     await openWorkspace(page);
     await linkReady(page);
+    // The project already writes its numbers the Indian way, with three decimals. Changing only
+    // its name must keep them (second B0.5 review, finding 2): the form starts from the
+    // project's own values.
+    await page.evaluate(() =>
+      window.arcazar?.apply({
+        name: "project.set_info",
+        version: 1,
+        args: {
+          name: "Before",
+          units: "m",
+          number_format: { decimals: 3, grouping: "indian" },
+        },
+      }),
+    );
+    await expect.poll(() => commandNames(page)).toContain("project.set_info");
     const before = await commandNames(page);
     await use(page, c);
     const panel = page.locator('[data-panel="site"]');
+    await expect(panel.getByLabel("Project name")).toHaveValue("Before");
+    await expect(panel.getByLabel("Digit grouping")).toHaveValue("indian");
+    // Only what the screen applies is offered (D-062): no units or decimals to choose yet.
+    await expect(panel.getByLabel("Units", { exact: true })).toHaveCount(0);
     await panel.getByLabel("Project name").fill("Riverside Housing");
-    await panel.getByLabel("Units", { exact: true }).selectOption("mm");
     await panel.getByRole("button", { name: "Apply" }).click();
-    await expectGained(page, before, "project.set_info");
-    expect((await lastCommand(page))?.args).toMatchObject({
+    await expect.poll(async () => (await commandNames(page)).length).toBe(before.length + 1);
+    expect((await lastCommand(page))?.args).toEqual({
       name: "Riverside Housing",
-      units: "mm",
+      units: "m",
+      number_format: { decimals: 3, grouping: "indian" },
     });
   },
   "manage.manage.location": coordinatesCheck,

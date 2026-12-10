@@ -29,7 +29,7 @@ const restrict = (allowed) => {
 };
 
 export default defineConfig(
-  globalIgnores(["dist", "src/wasm", "test-results", "playwright-report"]),
+  globalIgnores(["dist", "dist-dev", "src/wasm", "test-results", "playwright-report"]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {

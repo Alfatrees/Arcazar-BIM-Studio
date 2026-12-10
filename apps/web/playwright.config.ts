@@ -4,7 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
  * The browser tests run against the test harness (`tests/web/server/harness.py`, D-048): the real
  * server with a throw-away PostgreSQL and a development sign-in, serving the built application.
  * The application is built again before the server starts, so a run never serves an old build;
- * that build alone names the development sign-in (`VITE_SIGN_IN`).
+ * that build alone names the development sign-in (`VITE_SIGN_IN`), and it goes to `dist-dev`, so
+ * the release build in `dist` never holds it.
  * The core's WebAssembly is built by `just build`. `ARCAZAR_WEB_PORT` moves it off port 4173
  * when that is taken.
  *
@@ -38,7 +39,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm run build && uv run --no-sync python ../../tests/web/server/harness.py --port ${port} --web dist`,
+    command: `pnpm run build-dev && uv run --no-sync python ../../tests/web/server/harness.py --port ${port} --web dist-dev`,
     url: `http://localhost:${port}/api/v1/health`,
     env: { VITE_SIGN_IN: "development" },
     reuseExistingServer: false,
