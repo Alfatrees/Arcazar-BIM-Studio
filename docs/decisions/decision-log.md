@@ -1137,3 +1137,22 @@ No test is weakened, skipped or removed. A test is run less often only when noth
 3. In the pipeline, which has no graphics card, the large-model test still opens the project, checks memory and the return to full resolution, and records the frame times for the log without judging them.
 
 **Why.** Interactive 3D in a browser is always drawn by the person's own computer. Nearly every computer has a graphics card, even a built-in one, and the browser uses it by itself. A software-only browser is not a computer anyone works on, and making the view blurrier to satisfy it would harm the people who do.
+
+## D-061: Everything is built and tested locally; the cloud comes only at a phased go-live
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Supersedes the reassessment point of D-038 (B0.5 step 16). |
+| Raised in | B0.5, after the owner linked billing to `arcazar-test` |
+| Approved by | The owner, 2026-12-10 |
+
+**Context.** The owner linked billing to `arcazar-test` on 2026-12-10. Claude checked it, read-only, and switched on Cloud Run's service, which is free until something runs on it. Nothing paid exists in the project. Claude suggested short rehearsal deployments at milestones; the owner declined, so that work does not move back and forth between the cloud and this computer. Asked for an assessment, Claude agreed with the approach on the conditions below.
+
+**Decision.**
+1. The whole application is built and tested on this computer. Nothing is deployed during development. `just try` runs it locally.
+2. Going live starts when the application is useful enough to charge for. It is phased: the parts move to Google Cloud one by one (for example the database and files, then the server, then sign-in, then the web application). Each part is tested there before the next, and faults found then are fixed then. The phase starts a few weeks before paying users are needed, not on the day.
+3. The local set-up stays cloud-shaped: the same server, PostgreSQL, and file storage and sign-in only through our own interfaces, so going live swaps a part rather than rewriting one.
+4. Checks that need the cloud stay open, unchanged, until that phase: B0.5 V17 (preview copies) and B0.4 V13 (sign-in on the test deployment). B0.4 and B0.5 close with these recorded as waiting for go-live, with the owner's approval given here.
+5. Outside feedback before then is given on this computer, beside the owner or by screen share (for example the trial by two architects, backlog 30).
+6. Billing stays linked. Nothing that costs money is created until the go-live phase. The planned ₹2,000 monthly budget alert is the owner's to confirm in the Billing console.
