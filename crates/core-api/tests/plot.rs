@@ -247,7 +247,9 @@ fn plot_query_names_are_all_answered() {
             "site_totals",
             "history",
             "options",
-            "site"
+            "site",
+            "steps",
+            "project"
         ]
     );
     for name in QUERIES {

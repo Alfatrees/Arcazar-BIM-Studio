@@ -9,9 +9,17 @@ import { loadCore, type Core, type CoreProject } from "../core.js";
 import type { Answer, ApplyAnswer, Entry, RawCommand } from "./generated/core-api.js";
 import { ProjectLink, type LinkOptions } from "./link.js";
 import { memoryQueue, type ChangeQueue } from "./queue.js";
-import { ServerError, type ProjectServer, type ServerChange, type ServerState } from "./server.js";
-import { CoreWorker } from "./worker/client.js";
+import {
+  ServerError,
+  type HistoryPage,
+  type ProjectServer,
+  type ServerChange,
+  type ServerState,
+  type StepTarget,
+} from "./server.js";
+import { CoreWorker, type Port } from "./worker/client.js";
 import { inProcessPort } from "./worker/inProcess.js";
+import type { WorkerMessage } from "./worker/protocol.js";
 
 const wasm = new URL("../wasm/core_wasm_bg.wasm", import.meta.url);
 const tableFile = new URL("../../../../tests/web/table-8-4-commands.json", import.meta.url);
@@ -30,10 +38,19 @@ beforeAll(async () => {
   table = (JSON.parse(await readFile(tableFile, "utf8")) as { commands: RawCommand[] }).commands;
 });
 
-/** A server with a core of its own, which can be taken down, refuse, or sign a person out. */
+/** A server with a core of its own, which can be taken down, refuse, or sign a person out. Like
+ * the real server (B0.5 review), it keeps each change's client id beside its entry, refuses a
+ * second change with the same id, and applies an undo or a redo that names its entry only if
+ * that is the entry it would act on now. */
 class StandInServer implements ProjectServer {
   readonly model: CoreProject;
   readonly entries: Entry[] = [];
+  /** The client id stored with each entry, by sequence. */
+  readonly clients = new Map<number, string>();
+  /** The next call that changes the model fails with this error, as the real server may. */
+  failNext: ServerError | null = null;
+  /** The state's saved state is replaced by this once, so the core cannot open it. */
+  badStateOnce = false;
   private readonly saved: unknown;
   down = false;
   signedOut = false;
@@ -56,52 +73,96 @@ class StandInServer implements ProjectServer {
     if (this.signedOut) throw new ServerError(401, "not_signed_in", "Sign in to use this.");
   }
 
-  private change(text: string): ServerChange {
+  private change(text: string, client?: string): ServerChange {
     const answer = JSON.parse(text) as Answer<ApplyAnswer>;
     if ("error" in answer) throw new ServerError(422, answer.error.code, answer.error.message);
     this.entries.push(answer.ok.entry);
+    if (client !== undefined) this.clients.set(answer.ok.entry.sequence, client);
     return {
       sequence: answer.ok.entry.sequence,
       option: OPTION,
       entry: answer.ok.entry,
       state_hash: this.model.stateHash(),
+      ...(client === undefined ? {} : { client }),
     };
+  }
+
+  /** As the real server: a change whose client id is stored already is refused. */
+  private once(client: string | undefined) {
+    const failing = this.failNext;
+    if (failing !== null) {
+      this.failNext = null;
+      throw failing;
+    }
+    if (client !== undefined && [...this.clients.values()].includes(client)) {
+      throw new ServerError(409, "already_stored", "This change is already stored.");
+    }
+  }
+
+  /** As the real server: a named undo or redo must act on the entry it names. */
+  private check(op: "undo" | "redo", step: StepTarget | undefined) {
+    if (step?.target === undefined && step?.target_client === undefined) return;
+    let target = step.target;
+    if (step.target_client !== undefined) {
+      target = [...this.clients].find(([, c]) => c === step.target_client)?.[0];
+    }
+    const now = (
+      JSON.parse(this.model.query(JSON.stringify({ name: "steps" }))) as {
+        ok: { undo: number | null; redo: number | null };
+      }
+    ).ok[op];
+    if (target === undefined || now !== target) {
+      throw new ServerError(409, `${op}_conflict`, `The model changed before this ${op} arrived.`);
+    }
   }
 
   state(project: string): Promise<ServerState> {
     this.gate(`state ${project}`);
+    const bad = this.badStateOnce;
+    this.badStateOnce = false;
     return Promise.resolve({
       option: OPTION,
       sequence: this.entries.length,
       saved_sequence: 0,
-      saved_state: this.saved,
+      saved_state: bad ? { not: "a saved state" } : this.saved,
       entries: [...this.entries],
       state_hash: this.model.stateHash(),
     });
   }
 
-  command(project: string, command: RawCommand): Promise<ServerChange> {
+  command(project: string, command: RawCommand, client?: string): Promise<ServerChange> {
     this.gate(`command ${project}`);
+    this.once(client);
     if (this.refuseNext !== null) {
       const message = this.refuseNext;
       this.refuseNext = null;
-      return Promise.reject(new ServerError(422, "refused", message));
+      return Promise.reject(new ServerError(422, "InvalidArgument", message));
     }
     const request = { command, author: { person: ME }, time: 1 };
-    return this.answer(this.change(this.model.apply(JSON.stringify(request))));
+    return this.answer(this.change(this.model.apply(JSON.stringify(request)), client));
   }
 
-  undo(project: string): Promise<ServerChange> {
+  undo(project: string, step?: StepTarget): Promise<ServerChange> {
     this.gate(`undo ${project}`);
+    this.once(step?.client);
+    this.check("undo", step);
     return this.answer(
-      this.change(this.model.undo(JSON.stringify({ author: { person: ME }, time: 1 }))),
+      this.change(
+        this.model.undo(JSON.stringify({ author: { person: ME }, time: 1 })),
+        step?.client,
+      ),
     );
   }
 
-  redo(project: string): Promise<ServerChange> {
+  redo(project: string, step?: StepTarget): Promise<ServerChange> {
     this.gate(`redo ${project}`);
+    this.once(step?.client);
+    this.check("redo", step);
     return this.answer(
-      this.change(this.model.redo(JSON.stringify({ author: { person: ME }, time: 1 }))),
+      this.change(
+        this.model.redo(JSON.stringify({ author: { person: ME }, time: 1 })),
+        step?.client,
+      ),
     );
   }
 
@@ -116,6 +177,22 @@ class StandInServer implements ProjectServer {
     return Promise.resolve(this.entries.filter((e) => e.sequence > after));
   }
 
+  stored(project: string, after: number): Promise<HistoryPage> {
+    this.gate(`history ${project}`);
+    const entries = this.entries.filter((e) => e.sequence > after);
+    const clients = entries.flatMap((e) => {
+      const client = this.clients.get(e.sequence);
+      return client === undefined ? [] : [{ sequence: e.sequence, client }];
+    });
+    return Promise.resolve({ entries, clients });
+  }
+
+  /** The same person's command from another tab, straight to the server. */
+  direct(command: RawCommand): void {
+    const request = { command, author: { person: ME }, time: 1 };
+    this.change(this.model.apply(JSON.stringify(request)), "f".repeat(32));
+  }
+
   /** A command by a stand-in agent run of the same person (V25). */
   agent(command: RawCommand): void {
     const request = { command, author: { person: ME, agent_run: RUN }, time: 1 };
@@ -124,6 +201,46 @@ class StandInServer implements ProjectServer {
 }
 
 const links: ProjectLink[] = [];
+
+/** Web Locks as two tabs share them: jobs under one name run one at a time. */
+function memoryLocks(): NonNullable<LinkOptions["lock"]> {
+  const tails = new Map<string, Promise<unknown>>();
+  return <T>(name: string, job: () => Promise<T>): Promise<T> => {
+    const run = (tails.get(name) ?? Promise.resolve()).then(job, job);
+    tails.set(
+      name,
+      run.catch(() => undefined),
+    );
+    return run;
+  };
+}
+
+/** A worker port that holds back `apply` requests until let go, to catch a replay half-way. */
+function holdingPort() {
+  const inner = inProcessPort(core);
+  const held: (() => void)[] = [];
+  const port = {
+    terminated: false,
+    hold: true,
+    held,
+    onmessage: null as Port["onmessage"],
+    postMessage(message: WorkerMessage, transfer: Transferable[]) {
+      if (port.hold && message.op === "apply")
+        held.push(() => {
+          inner.postMessage(message, transfer);
+        });
+      else inner.postMessage(message, transfer);
+    },
+    terminate() {
+      port.terminated = true;
+      inner.terminate();
+    },
+  };
+  inner.onmessage = (event) => port.onmessage?.(event);
+  return port;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function link(server: StandInServer, queue: ChangeQueue, extra: Partial<LinkOptions> = {}) {
   const made = new ProjectLink({
@@ -360,11 +477,205 @@ describe("the state link", () => {
 
   test("the queue keeps each project's changes apart", async () => {
     const queue = memoryQueue();
-    await queue.add({ account: ACCOUNT, project: PROJECT, op: "undo", time: 1 });
-    await queue.add({ account: ACCOUNT, project: OPTION, op: "redo", time: 2 });
+    await queue.add({
+      account: ACCOUNT,
+      project: PROJECT,
+      op: "undo",
+      time: 1,
+      client: "a".repeat(32),
+    });
+    await queue.add({
+      account: ACCOUNT,
+      project: OPTION,
+      op: "redo",
+      time: 2,
+      client: "b".repeat(32),
+    });
     expect((await queue.list(ACCOUNT, PROJECT)).map((c) => c.op)).toEqual(["undo"]);
     await queue.purge(ACCOUNT, PROJECT);
     expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
     expect((await queue.list(ACCOUNT, OPTION)).map((c) => c.op)).toEqual(["redo"]);
+  });
+});
+
+describe("the state link after the B0.5 review", () => {
+  test("finding 1: leaving during a replay never drops the queued changes", async () => {
+    const server = new StandInServer();
+    const queue = memoryQueue();
+    const first = link(server, queue);
+    await first.start();
+    server.down = true;
+    await first.apply(table[0] as RawCommand);
+    await first.apply(table[1] as RawCommand);
+    await first.close();
+    server.down = false;
+    const port = holdingPort();
+    const second = link(server, queue, { worker: new CoreWorker(port) });
+    void second.start().catch(() => undefined);
+    await until(() => port.held.length > 0, "the replay to start");
+    await second.close();
+    await sleep(50);
+    expect(await queue.list(ACCOUNT, PROJECT)).toHaveLength(2);
+    expect(second.status().message ?? "").not.toMatch(/dropped/);
+  });
+
+  test("finding 2: two tabs on one project send each queued change once", async () => {
+    const server = new StandInServer();
+    const queue = memoryQueue();
+    const lock = memoryLocks();
+    const online = new Set<() => void>();
+    const whenOnline = (callback: () => void) => {
+      online.add(callback);
+      return () => online.delete(callback);
+    };
+    const extra = { lock, whenOnline, backoff: { firstMs: 5000, maxMs: 5000 } };
+    const tab1 = link(server, queue, extra);
+    const tab2 = link(server, queue, extra);
+    await Promise.all([tab1.start(), tab2.start()]);
+    server.down = true;
+    await tab1.apply(table[0] as RawCommand);
+    await tab1.apply(table[1] as RawCommand);
+    await until(
+      () => tab1.status().connection === "offline" && tab2.status().connection === "offline",
+      "both tabs offline",
+    );
+    // Count only what reaches the server once it is back.
+    server.requests.length = 0;
+    server.down = false;
+    for (const callback of online) callback();
+    await until(
+      async () => (await queue.list(ACCOUNT, PROJECT)).length === 0,
+      "the queue to be sent",
+    );
+    await sleep(50);
+    expect(server.requests.filter((r) => r.startsWith("command"))).toHaveLength(2);
+    expect(server.entries.map((e) => e.command?.name)).toEqual(
+      table.slice(0, 2).map((c) => c.name),
+    );
+  });
+
+  test("finding 2: a change is recognised as stored by its client id, not by its words", async () => {
+    // The same person stores the same command from another tab after this one was sent; it is
+    // not this change, so this change is still sent.
+    const server = new StandInServer();
+    const queue = memoryQueue();
+    const l = link(server, queue);
+    await l.start();
+    await l.apply(table[0] as RawCommand);
+    await l.settled();
+    server.down = true;
+    await l.apply(table[0] as RawCommand);
+    await until(() => l.status().connection === "offline", "offline");
+    server.direct(table[0] as RawCommand);
+    server.down = false;
+    await until(
+      async () => (await queue.list(ACCOUNT, PROJECT)).length === 0,
+      "the queue to be sent",
+    );
+    await l.settled();
+    expect(server.entries).toHaveLength(3);
+    expect(await l.stateHash()).toBe(server.model.stateHash());
+  });
+
+  test("findings 3 and 10: an undo never undoes another author's change", async () => {
+    const server = new StandInServer();
+    const l = link(server, memoryQueue(), { pollMs: 60_000 });
+    await l.start();
+    await l.apply(table[0] as RawCommand);
+    await l.settled();
+    // An agent's command reaches the server before this person's undo does.
+    server.agent(table[1] as RawCommand);
+    await l.undo();
+    await until(
+      () => /someone else changed the model first/i.test(l.status().message ?? ""),
+      "the plain message",
+    );
+    await until(
+      async () => (await l.stateHash()) === server.model.stateHash(),
+      "the server's model",
+    );
+    expect(server.entries.map((e) => e.kind)).toEqual(["command", "command"]);
+    expect(server.entries[1]?.author.agent_run).toBe(RUN);
+  });
+
+  test("finding 5: a 404, an unknown conflict or another 4xx keeps the change", async () => {
+    for (const [status, code] of [
+      [404, "not_found"],
+      [409, "conflict"],
+      [400, "http_error"],
+    ] as const) {
+      const server = new StandInServer();
+      const queue = memoryQueue();
+      const l = link(server, queue);
+      await l.start();
+      server.failNext = new ServerError(status, code, "The server could not answer.");
+      await l.apply(table[0] as RawCommand);
+      await until(() => /kept/.test(l.status().message ?? ""), `the message for ${String(status)}`);
+      expect(l.status().message).toContain("Set");
+      await until(
+        () => server.entries.length === 1,
+        `the change sent again after ${String(status)}`,
+      );
+      await l.settled();
+      expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
+      expect(await l.stateHash()).toBe(server.model.stateHash());
+    }
+  });
+
+  test("finding 6: a change made while leaving is never purged", async () => {
+    const server = new StandInServer();
+    const inner = memoryQueue();
+    let addCalled: () => void = () => undefined;
+    const added = new Promise<void>((r) => (addCalled = r));
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    let addDone: Promise<unknown> = Promise.resolve();
+    const queue: ChangeQueue = {
+      ...inner,
+      add: (change) => {
+        addCalled();
+        addDone = gate.then(() => inner.add(change));
+        return addDone as ReturnType<ChangeQueue["add"]>;
+      },
+      purge: async (account, project) => {
+        release();
+        await addDone;
+        return inner.purge(account, project);
+      },
+    };
+    const l = link(server, queue, { leaveWaitMs: 50 });
+    await l.start();
+    server.down = true;
+    const applying = l.apply(table[0] as RawCommand).then(
+      () => "applied",
+      () => "refused",
+    );
+    await added;
+    const leaving = l.leave();
+    setTimeout(release, 30);
+    const [applied, left] = await Promise.all([applying, leaving]);
+    const kept = (await inner.list(ACCOUNT, PROJECT)).length + server.entries.length;
+    if (applied === "applied") expect(kept).toBe(1);
+    expect(left.left).toBe(false);
+  });
+
+  test("finding 7: a project that cannot be opened says so, and opens on retry", async () => {
+    const server = new StandInServer();
+    server.badStateOnce = true;
+    const l = link(server, memoryQueue());
+    const outcome = await Promise.race([
+      l.start().then(
+        () => "opened",
+        () => "failed",
+      ),
+      sleep(1000).then(() => "still waiting"),
+    ]);
+    expect(outcome).toBe("failed");
+    expect(l.status().failed).toBe(true);
+    expect(l.status().message).toMatch(/could not be opened/i);
+    l.retry();
+    await l.start();
+    expect(l.status().opened).toBe(true);
+    expect(l.status().failed).toBe(false);
   });
 });

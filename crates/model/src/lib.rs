@@ -28,7 +28,7 @@ pub use geom::{COORDINATE_LIMIT, bubble_radius, object_shape, outline_shape};
 pub use id::{Author, Id};
 pub use object::{
     Body, BoxShape, EntryMethod, Footprint, Location, Model, Object, Parent, Plot, PlotClosing,
-    PlotEntry, SiteInfo, SketchShape, SourceUnits, VertexArr,
+    PlotEntry, ProjectInfo, SiteInfo, SketchShape, SourceUnits, Units, VertexArr,
 };
 #[cfg(feature = "schema")]
 pub use registry::argument_schemas;

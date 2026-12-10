@@ -150,6 +150,13 @@ pub fn angle(request: &str) -> String {
     core_api::angle(request)
 }
 
+/// A length or an area as typed in a field, in metres or square metres.
+#[wasm_bindgen(js_name = readQuantity)]
+#[must_use]
+pub fn read_quantity(request: &str) -> String {
+    core_api::read_quantity(request)
+}
+
 /// A traverse from sides and interior angles.
 #[wasm_bindgen(js_name = traverseSidesAngles)]
 #[must_use]

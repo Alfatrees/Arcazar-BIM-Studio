@@ -95,3 +95,56 @@ test("V15: after switching project, nothing of the first one remains", async ({
   expect(requests.length).toBeGreaterThan(0);
   expect(requests.filter((r) => r.includes(a1))).toEqual([]);
 });
+
+test("V15: A1's queued changes are in the browser's storage when switching; they are sent, then nothing of A1 remains in any store", async ({
+  page,
+  request,
+}) => {
+  // B0.5 review, finding 9: the test above switches with an empty queue, so the storage check
+  // would pass even if leaving kept A1's data. Here A1's changes are still queued in IndexedDB
+  // at the moment of switching, and the contents of every store are read, not only their names.
+  const table = JSON.parse(await readFile(tableFile, "utf8")) as { commands: RawCommand[] };
+  const who = await signIn(request);
+  const a1 = await createProject(request, who, "A1 queued");
+  const a2 = await createProject(request, who, "A2 next");
+  await signInPage(page, who);
+  await page.goto(`/projects/${a1}`);
+  await linkReady(page);
+  await inStep(page);
+  await page.route("**/api/v1/**", (route) => route.abort("internetdisconnected"));
+  for (const command of table.commands.slice(0, 3)) {
+    await page.evaluate(async (c) => {
+      await window.arcazar?.apply(c);
+    }, command);
+  }
+  const save = page.locator('[data-control="top-bar.top-bar.save-state"]');
+  await expect(save).toHaveAttribute("data-unsent", "3");
+  // A1's data is in the browser's storage now: the check below can see it.
+  const before = JSON.stringify(await page.evaluate(storedRecords));
+  expect(before).toContain(a1);
+  expect(before).toContain(table.commands[0]?.name ?? "no command");
+
+  await page.unroute("**/api/v1/**");
+  await page.getByRole("button", { name: "Switch project" }).click();
+  await page.getByRole("menuitem", { name: "A2 next" }).click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${a2}$`));
+  await linkReady(page);
+  await inStep(page);
+
+  // The queued changes reached the server before A1 was left: none was lost.
+  const state = await request.get(`/api/v1/projects/${a1}/state`, { headers: who.headers });
+  const server = (await state.json()) as { entries: { command: RawCommand | null }[] };
+  expect(server.entries.map((e) => e.command?.name)).toEqual(
+    table.commands.slice(0, 3).map((c) => c.name),
+  );
+  // Every record of every store of every database, and both storages, by content.
+  const after = await page.evaluate(storedRecords);
+  expect(JSON.stringify(after)).not.toContain(a1);
+  const storages = await page.evaluate(() =>
+    JSON.stringify([
+      Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]),
+      Object.keys(sessionStorage).map((k) => [k, sessionStorage.getItem(k)]),
+    ]),
+  );
+  expect(storages).not.toContain(a1);
+});

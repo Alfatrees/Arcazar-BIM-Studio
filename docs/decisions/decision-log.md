@@ -1053,3 +1053,20 @@ The map is already rebuilt on a switch, so its old workers stop, and the stricte
 4. **Display scaling stays in the formatter.** Showing a length in millimetres instead of metres is a power-of-ten shift, done by the screen's one shared formatter. A real conversion, such as to feet, is done by the core.
 5. **Sign-in default.** A build that does not name its sign-in uses the deployment's sign-in. Only the test harness uses the development sign-in.
 6. **Each fault gets a test first.** Every fault found gets a test that reproduces it before it is fixed (`.claude/rules/tests.md`).
+
+## D-056: Leaving a project sends every change first and purges nothing; showing lengths in feet waits
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, independent review (gate G5), findings 6 and "feet ignored" |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** T12 said a project switch "purges" the project's queue. The review found that a change made between counting the queue and purging it was lost. The review also found that a project set to feet is still shown in metres, and no screen offers feet.
+
+**Decision.**
+1. Leaving a project takes no new change once it starts, waits until every change already made is in the queue, and is refused while anything is left to send. It purges nothing: by then the queue is empty, and a purge could only remove changes another tab of the same project has just made. R17 and V15 are unchanged; V15's second test now proves both that nothing of A1 remains and that nothing was lost. T12's words in the log are read with this meaning.
+2. Indian number grouping is applied now. Showing lengths in feet is not built in B0.5; it goes to the backlog. Feet typed into a field are already read by the core (1 ft = 0.3048 m exactly).
+
+**Why.** Losing a person's work is worse than a refused switch, which says plainly what is left to send. Feet display needs the core to convert every shown length; building half of it would make a setting seem to work when it does not.

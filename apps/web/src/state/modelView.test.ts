@@ -6,6 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { loadCore } from "../core.js";
+import { formatArea, setGrouping } from "../format.js";
 import { testLink } from "../plot-entry/test-link.js";
 import { linkedModelSource, ModelView, type ModelSnapshot } from "./modelView.js";
 
@@ -93,4 +94,25 @@ test("after each change the screens get the core's display data, objects and fig
   const after = await next(view, (x) => x.objects.length === 1);
   expect(after.objects.map((o) => o.id)).toEqual(["site"]);
   stop();
+});
+
+test("the project's number format reaches the shared formatter (B0.5 review)", async () => {
+  const core = await loadCore(await readFile(wasm));
+  const { link } = testLink(core);
+  await link.start();
+  const view = new ModelView(linkedModelSource(link));
+  const stop = view.start();
+  try {
+    await link.apply({
+      name: "project.set_info",
+      version: 1,
+      args: { name: "Lakhs", units: "m", number_format: { decimals: 2, grouping: "indian" } },
+    });
+    await next(view, (s) => s.project?.number_format.grouping === "indian");
+    expect(formatArea(1234567)).toBe("12,34,567.00 m²");
+  } finally {
+    stop();
+    setGrouping("international");
+    await link.close();
+  }
 });

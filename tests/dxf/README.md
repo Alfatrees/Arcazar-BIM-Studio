@@ -11,6 +11,8 @@ The DXF drawings of B0.5 check V6, table 8.3 of `docs/specs/B0/B0.5-web-shell-ma
 | `no-units.dxf` | Written by hand. F1 with no `$INSUNITS`: the reader must ask for the unit. |
 | `hostile-text.dxf` | Written by hand. F1 with text that tries to give instructions, run a script or name system files. It must have no effect. |
 | `public-survey.dxf` | Parcel 303/14 taken unchanged from the public cadastral DXF file 600032 of ČÚZK, the Czech Office for Surveying, Mapping and Cadastre, under CC BY 4.0. The credit and source are in the file's 999 comments and in `docs/libraries.md`. |
+| `spline-fit.dxf` | Written in B0.5 (review, finding 8) from the vertices in `derive_spline_fit.py`. A closed spline-fit POLYLINE: six fit vertices (VERTEX flag 8) make the outline, four frame control points (flag 16) must be left out. |
+| `derive_spline_fit.py` | The fixture's vertices and its expected area, 196 m², by the shoelace formula, independently of the Rust code. `test_spline_fit.py` checks the file holds exactly these vertices with their flags. |
 | `derive_public_survey.py` | Computes the survey's edge lengths and area from its published coordinates, independently of the Rust code. Edge 4 (vertex 4 to vertex 0) is the known dimension: 92.6174 m. |
 | `test_public_survey.py` | Checks the known dimension, that the fixture holds the script's vertices, and that the credit is in the file. |
 

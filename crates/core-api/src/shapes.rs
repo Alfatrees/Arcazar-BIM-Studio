@@ -549,3 +549,49 @@ pub struct AngleAnswer {
     /// Radians, for commands.
     pub radians: f64,
 }
+
+/// What a typed quantity is: a length or an area.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum QuantityKind {
+    /// A length; answered in metres.
+    Length,
+    /// An area; answered in square metres.
+    Area,
+}
+
+/// `read_quantity`: a length or an area as the person typed it in a field.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct QuantityRequest {
+    /// The text, as typed: digits with an optional sign and decimal point, thousands
+    /// separated by commas (international or Indian grouping), and an optional unit:
+    /// `m`, `mm`, `cm`, `ft` or `'` for lengths; `m²`, `m2`, `mm²`, `ft²`, `sq m`, `sq ft`
+    /// for areas.
+    pub text: String,
+    /// A length or an area.
+    pub kind: QuantityKind,
+    /// The unit lengths are shown in, which a bare number is read in. A bare area is read
+    /// in square metres, or square feet when lengths are shown in feet.
+    pub display_units: model::Units,
+}
+
+/// The answer to `read_quantity`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct QuantityAnswer {
+    /// Metres for a length, square metres for an area.
+    pub value: f64,
+}
+
+/// The answer to the `steps` question: the command entries undo and redo would act on now.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct StepsAnswer {
+    /// The sequence of the command entry an undo would reverse, or null.
+    pub undo: Option<u64>,
+    /// The sequence of the command entry a redo would apply again, or null.
+    pub redo: Option<u64>,
+}

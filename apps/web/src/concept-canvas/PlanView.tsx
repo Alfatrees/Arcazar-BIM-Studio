@@ -18,7 +18,13 @@ import { Field } from "../design/controls.js";
 import { formatArea, formatLength } from "../format.js";
 import { usePin, useSite } from "../plot-entry/site.js";
 import { SiteMap } from "../plot-entry/SiteMap.js";
-import type { MeasureAnswer, Place, RawCommand } from "../state/generated/core-api.js";
+import type {
+  MeasureAnswer,
+  Place,
+  QuantityAnswer,
+  QuantityKind,
+  RawCommand,
+} from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import type { DrawnObject } from "../state/modelView.js";
 import { CoreRefusal } from "../state/worker/client.js";
@@ -162,6 +168,31 @@ export function PlanView() {
   const [hover, setHover] = useState<Point | null>(null);
   const [measure, setMeasure] = useState<{ points: Point[]; total?: number }>({ points: [] });
   const [options, setOptions] = useState({ width: 10, depth: 10, floorHeight: 3, area: 50 });
+  /** The options as last read, and the core's reading of a typed option still on its way:
+   * placing waits for it, so a value typed and entered just before placing is the one used. */
+  const optionsNow = useRef(options);
+  const optionRead = useRef<Promise<void>>(Promise.resolve());
+  /** A typed tool option, read by the core as the field shows it (B0.5 review); a value that
+   * is not more than nought is refused in words. */
+  const readOption = (
+    text: string,
+    kind: QuantityKind,
+    name: string,
+    next: (current: typeof options, value: number) => typeof options,
+  ) => {
+    if (tools === null) return;
+    optionRead.current = tools
+      .call<QuantityAnswer>("readQuantity", { text, kind, display_units: "m" })
+      .then((r) => {
+        if (r.value > 0) {
+          optionsNow.current = next(optionsNow.current, r.value);
+          setOptions(optionsNow.current);
+        } else shellStore.getState().setStatus(`${name}: type a value more than nought.`);
+      })
+      .catch((e: unknown) => {
+        shellStore.getState().setStatus(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+      });
+  };
   const east = useRef<{ origin: Place; east: Place } | null>(null);
   const [follow, setFollow] = useState(false);
   const fitted = useRef(false);
@@ -418,14 +449,18 @@ export function PlanView() {
 
   const place = (at: Point) => {
     const id = newId();
-    if (tool === "box")
-      void run(addBox(id, at, options), () => {
-        choose(id);
-      });
-    else if (tool === "bubble")
-      void run(addBubble(id, at, options.area), () => {
-        choose(id);
-      });
+    const kind = tool;
+    void optionRead.current.then(() => {
+      const o = optionsNow.current;
+      if (kind === "box")
+        void run(addBox(id, at, o), () => {
+          choose(id);
+        });
+      else if (kind === "bubble")
+        void run(addBubble(id, at, o.area), () => {
+          choose(id);
+        });
+    });
   };
 
   const measureClick = (p: Point) => {
@@ -454,9 +489,12 @@ export function PlanView() {
       setDrawing(c.state);
       if (c.closed !== null) {
         const id = newId();
-        void run(addFree(id, c.closed, options.floorHeight), () => {
-          choose(id);
-        });
+        const closed = c.closed;
+        void optionRead.current.then(() =>
+          run(addFree(id, closed, optionsNow.current.floorHeight), () => {
+            choose(id);
+          }),
+        );
       }
       return;
     }
@@ -634,9 +672,11 @@ export function PlanView() {
         const id = newId();
         const points = drawing.points;
         setDrawing(EMPTY_FREE);
-        void run(addFree(id, points, options.floorHeight), () => {
-          choose(id);
-        });
+        void optionRead.current.then(() =>
+          run(addFree(id, points, optionsNow.current.floorHeight), () => {
+            choose(id);
+          }),
+        );
       } else return;
     } else if (e.key === "Backspace" && tool === "free") {
       setDrawing({ points: drawing.points.slice(0, -1) });
@@ -850,36 +890,32 @@ export function PlanView() {
             <>
               <Field
                 label="Width"
-                value={String(options.width)}
+                value={formatLength(options.width, "m")}
                 onCommit={(t) => {
-                  const v = Number(t);
-                  if (v > 0) setOptions({ ...options, width: v });
+                  readOption(t, "length", "Width", (o, v) => ({ ...o, width: v }));
                 }}
               />
               <Field
                 label="Depth"
-                value={String(options.depth)}
+                value={formatLength(options.depth, "m")}
                 onCommit={(t) => {
-                  const v = Number(t);
-                  if (v > 0) setOptions({ ...options, depth: v });
+                  readOption(t, "length", "Depth", (o, v) => ({ ...o, depth: v }));
                 }}
               />
               <Field
                 label="Floor height"
-                value={String(options.floorHeight)}
+                value={formatLength(options.floorHeight, "m")}
                 onCommit={(t) => {
-                  const v = Number(t);
-                  if (v > 0) setOptions({ ...options, floorHeight: v });
+                  readOption(t, "length", "Floor height", (o, v) => ({ ...o, floorHeight: v }));
                 }}
               />
             </>
           ) : (
             <Field
               label="Area"
-              value={String(options.area)}
+              value={formatArea(options.area)}
               onCommit={(t) => {
-                const v = Number(t);
-                if (v > 0) setOptions({ ...options, area: v });
+                readOption(t, "area", "Area", (o, v) => ({ ...o, area: v }));
               }}
             />
           )}

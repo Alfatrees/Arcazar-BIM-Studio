@@ -1499,6 +1499,29 @@
       ],
       "type": "object"
     },
+    "ProjectInfo": {
+      "description": "The project's own parameters.",
+      "properties": {
+        "name": {
+          "description": "Name.",
+          "type": "string"
+        },
+        "number_format": {
+          "$ref": "#/$defs/NumberFormat",
+          "description": "Number format."
+        },
+        "units": {
+          "$ref": "#/$defs/Units",
+          "description": "Display units."
+        }
+      },
+      "required": [
+        "name",
+        "units",
+        "number_format"
+      ],
+      "type": "object"
+    },
     "Promote": {
       "additionalProperties": false,
       "description": "`sketch.promote`.",
@@ -1515,6 +1538,59 @@
       "required": [
         "id",
         "kind"
+      ],
+      "type": "object"
+    },
+    "QuantityAnswer": {
+      "description": "The answer to `read_quantity`.",
+      "properties": {
+        "value": {
+          "description": "Metres for a length, square metres for an area.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "QuantityKind": {
+      "description": "What a typed quantity is: a length or an area.",
+      "oneOf": [
+        {
+          "const": "length",
+          "description": "A length; answered in metres.",
+          "type": "string"
+        },
+        {
+          "const": "area",
+          "description": "An area; answered in square metres.",
+          "type": "string"
+        }
+      ]
+    },
+    "QuantityRequest": {
+      "additionalProperties": false,
+      "description": "`read_quantity`: a length or an area as the person typed it in a field.",
+      "properties": {
+        "display_units": {
+          "$ref": "#/$defs/Units",
+          "description": "The unit lengths are shown in, which a bare number is read in. A bare area is read\nin square metres, or square feet when lengths are shown in feet."
+        },
+        "kind": {
+          "$ref": "#/$defs/QuantityKind",
+          "description": "A length or an area."
+        },
+        "text": {
+          "description": "The text, as typed: digits with an optional sign and decimal point, thousands\nseparated by commas (international or Indian grouping), and an optional unit:\n`m`, `mm`, `cm`, `ft` or `'` for lengths; `m²`, `m2`, `mm²`, `ft²`, `sq m`, `sq ft`\nfor areas.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "kind",
+        "display_units"
       ],
       "type": "object"
     },
@@ -2255,6 +2331,30 @@
       ],
       "type": "object"
     },
+    "StepsAnswer": {
+      "description": "The answer to the `steps` question: the command entries undo and redo would act on now.",
+      "properties": {
+        "redo": {
+          "description": "The sequence of the command entry a redo would apply again, or null.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "undo": {
+          "description": "The sequence of the command entry an undo would reverse, or null.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "ToGeoAnswer": {
       "description": "The answer to `to_geo`.",
       "properties": {
@@ -2545,7 +2645,9 @@
     "site_totals",
     "history",
     "options",
-    "site"
+    "site",
+    "steps",
+    "project"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -2626,6 +2728,15 @@
     "OptionsAnswer": {
       "$ref": "#/$defs/OptionsAnswer"
     },
+    "ProjectInfo": {
+      "$ref": "#/$defs/ProjectInfo"
+    },
+    "QuantityAnswer": {
+      "$ref": "#/$defs/QuantityAnswer"
+    },
+    "QuantityRequest": {
+      "$ref": "#/$defs/QuantityRequest"
+    },
     "QueryRequest": {
       "$ref": "#/$defs/QueryRequest"
     },
@@ -2643,6 +2754,9 @@
     },
     "StepRequest": {
       "$ref": "#/$defs/StepRequest"
+    },
+    "StepsAnswer": {
+      "$ref": "#/$defs/StepsAnswer"
     },
     "ToGeoAnswer": {
       "$ref": "#/$defs/ToGeoAnswer"

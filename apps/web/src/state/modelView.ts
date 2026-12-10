@@ -8,8 +8,10 @@ import type {
   DisplayIndex,
   DisplayObjectAnswer,
   ObjectAnswer,
+  ProjectInfo,
   QueryName,
 } from "./generated/core-api.js";
+import { setGrouping } from "../format.js";
 import type { ProjectLink } from "./link.js";
 import { CoreRefusal } from "./worker/client.js";
 import type { DisplayPayload } from "./worker/protocol.js";
@@ -28,6 +30,8 @@ export interface ModelSnapshot {
   objects: DrawnObject[];
   /** The core's `site_totals`; empty before there is a plot. */
   totals: Record<string, number>;
+  /** The project's name, units and number format (the core's `project` answer). */
+  project?: ProjectInfo;
 }
 
 /** What the view asks of the open project. */
@@ -90,6 +94,8 @@ export class ModelView {
         this.again = false;
         const next = await this.read();
         if (next !== null && !this.stopped) {
+          // Numbers are shown as the project asks from this snapshot on (B0.5 review).
+          if (next.project !== undefined) setGrouping(next.project.number_format.grouping);
           this.snapshot = next;
           for (const l of [...this.listeners]) l();
         }
@@ -122,6 +128,15 @@ export class ModelView {
     }
     const hasPlot = objects.some((o) => o.kind === "plot");
     const totals = hasPlot ? await this.source.query<Record<string, number>>("site_totals") : {};
-    return { hash, positions: d.positions, indices: d.indices, lines: d.lines, objects, totals };
+    const project = await this.source.query<ProjectInfo>("project");
+    return {
+      hash,
+      positions: d.positions,
+      indices: d.indices,
+      lines: d.lines,
+      objects,
+      totals,
+      project,
+    };
   }
 }

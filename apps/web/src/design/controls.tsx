@@ -99,7 +99,8 @@ export function IconButton(p: IconButtonProps) {
 interface FieldProps {
   label: string;
   value: string;
-  /** Called with the typed text when the value is confirmed. Without it the box is read-only. */
+  /** Called with the typed text when the value is confirmed with a change. Without it the box
+   * is read-only. Enter on the value as shown sends nothing. */
   onCommit?: (text: string) => void;
 }
 
@@ -114,7 +115,9 @@ export function Field({ label, value, onCommit }: FieldProps) {
         key={value}
         readOnly={onCommit === undefined}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && onCommit) onCommit(e.currentTarget.value);
+          if (e.key === "Enter" && onCommit && e.currentTarget.value !== value) {
+            onCommit(e.currentTarget.value);
+          }
         }}
       />
     </label>

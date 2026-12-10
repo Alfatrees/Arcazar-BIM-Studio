@@ -9,6 +9,7 @@
 pub mod canvas;
 pub mod coordinate;
 pub mod plot;
+pub mod quantity;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod shapes;
@@ -19,6 +20,7 @@ pub use plot::{
     close_traverse, north_angle, read_dxf, to_geo, to_local, traverse_bearings,
     traverse_sides_angles,
 };
+pub use quantity::read_quantity;
 
 use model::{ErrorCode, ModelError, OptionRecord, SavedState, Session};
 use serde::Serialize;
@@ -28,7 +30,7 @@ use serde_json::{Value, json};
 use crate::shapes::{
     ApplyAnswer, ApplyRequest, BranchAnswer, BranchRequest, ChildInfo, HistoryArgs, IdArgs,
     LocationAnswer, ObjectAnswer, OpenAnswer, OpenRequest, OptionsAnswer, QueryRequest, Recomputed,
-    ScriptAnswer, ScriptRequest, ScriptStep, SiteAnswer, StepRequest,
+    ScriptAnswer, ScriptRequest, ScriptStep, SiteAnswer, StepRequest, StepsAnswer,
 };
 
 /// The names of the questions [`Project::query`] answers (B0.5: listed in the schema, so
@@ -40,6 +42,8 @@ pub const QUERIES: &[&str] = &[
     "history",
     "options",
     "site",
+    "steps",
+    "project",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
@@ -173,7 +177,9 @@ impl Project {
     }
 
     /// Answers a named question, from a [`QueryRequest`]: `object`, `children`,
-    /// `site_totals`, `history`, `options` or `site` (the location and the plot's outline).
+    /// `site_totals`, `history`, `options`, `site` (the location and the plot's outline),
+    /// `steps` (the entries undo and redo would act on) or `project` (name, units, number
+    /// format).
     /// Short answers only, never geometry in bulk.
     pub fn query(&self, request: &str) -> String {
         let answer = || -> Result<Value, ModelError> {
@@ -279,6 +285,14 @@ impl Project {
                         .collect();
                     to(serde_json::to_value(list))
                 }
+                // The command entries undo and redo would act on now (B0.5 review: the
+                // server applies an undo or a redo only if it acts on the entry named).
+                "steps" => to(serde_json::to_value(StepsAnswer {
+                    undo: self.session.undo_target(),
+                    redo: self.session.redo_target(),
+                })),
+                // The project's name, units and number format, for showing numbers.
+                "project" => to(serde_json::to_value(&self.session.model().project)),
                 "options" => to(serde_json::to_value(OptionsAnswer {
                     option: self.session.option().clone(),
                     branches: self.branches.clone(),

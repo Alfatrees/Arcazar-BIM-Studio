@@ -10,6 +10,7 @@ import init, {
   northAngle,
   Project,
   readCoordinate,
+  readQuantity,
   readDxf,
   readDxfText,
   runScript,
@@ -46,6 +47,8 @@ export interface Core {
   measure(request: string): string;
   /** An angle in degrees or radians, answered in both. */
   angle(request: string): string;
+  /** A length or an area as typed in a field, in metres or square metres. */
+  readQuantity(request: string): string;
   /** Places to local coordinates at a site pin. */
   toLocal(request: string): string;
   /** Local coordinates back to places. */
@@ -75,6 +78,7 @@ export async function loadCore(bytes?: BufferSource): Promise<Core> {
     northAngle,
     measure,
     angle,
+    readQuantity,
     toLocal,
     toGeo,
     traverseSidesAngles,

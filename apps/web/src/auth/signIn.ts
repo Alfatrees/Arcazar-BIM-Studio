@@ -63,11 +63,12 @@ export function identityPlatformSignIn(): SignIn {
   };
 }
 
-/** The provider this build uses: the development one unless the build names another. */
+/** The provider this build uses: the deployment's, unless the build names the development one
+ * (`VITE_SIGN_IN=development`). Only the test harness's build does (B0.5 review). */
 export function chosenSignIn(): SignIn {
-  return import.meta.env.VITE_SIGN_IN === "identity-platform"
-    ? identityPlatformSignIn()
-    : developmentSignIn();
+  return import.meta.env.VITE_SIGN_IN === "development"
+    ? developmentSignIn()
+    : identityPlatformSignIn();
 }
 
 const KEY = "arcazar.session";

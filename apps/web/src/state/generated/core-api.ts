@@ -246,8 +246,20 @@ export type PlotEntry = {
   source_units?: SourceUnits | null;
 };
 
+/** The project's own parameters. */
+export type ProjectInfo = { name: string; number_format: NumberFormat; units: Units };
+
 /** `sketch.promote`. */
 export type Promote = { id: Id; kind: string };
+
+/** The answer to `read_quantity`. */
+export type QuantityAnswer = { value: number };
+
+/** What a typed quantity is: a length or an area. */
+export type QuantityKind = "length" | "area";
+
+/** `read_quantity`: a length or an area as the person typed it in a field. */
+export type QuantityRequest = { display_units: Units; kind: QuantityKind; text: string };
 
 /** `query`: a named question with its arguments. */
 export type QueryRequest = { args?: unknown; name: string };
@@ -353,6 +365,9 @@ export type SpaceAdd = { id: Id; name: string; parent: Parent; target_area?: num
 /** `undo` and `redo`. */
 export type StepRequest = { author: Author; time: number };
 
+/** The answer to the `steps` question: the command entries undo and redo would act on now. */
+export type StepsAnswer = { redo?: number | null; undo?: number | null };
+
 /** The answer to `to_geo`. */
 export type ToGeoAnswer = { places: Place[] };
 
@@ -415,4 +430,5 @@ export interface CommandArgs {
 export type CommandName = keyof CommandArgs;
 
 /** The name of a question asked through query(). */
-export type QueryName = "object" | "children" | "site_totals" | "history" | "options" | "site";
+export type QueryName =
+  "object" | "children" | "site_totals" | "history" | "options" | "site" | "steps" | "project";

@@ -10,14 +10,19 @@
  * 4. When nothing is left to send, the worker's state hash must equal the server's. If it does
  *    not (another author changed the project), the model is opened again from the server. The
  *    server is asked now and then for changes by other authors.
- * 5. Leaving the project stops everything, ends the worker and purges the project's queue.
+ * 5. Leaving the project stops everything and ends the worker. It is refused while anything is
+ *    left to send; once leaving starts, no new change is taken, so nothing queued is ever lost.
+ * 6. Every change has a client id; the server stores it beside the entry and never stores two
+ *    changes with one id. Only one tab of a project sends at a time (a Web Lock per account and
+ *    project). An undo or a redo names the command it means; the server refuses it if that is
+ *    no longer the command it would act on (B0.5 review, findings 2, 3 and 10).
  *
  * The link never computes a model value: the worker's core and the server's core do.
  */
 import { wordsOf } from "./actionLog.js";
 import type { ApplyAnswer, Entry, QueryName, RawCommand } from "./generated/core-api.js";
 import type { ChangeQueue, NewChange, QueuedChange } from "./queue.js";
-import { ServerError, type ProjectServer, type ServerChange } from "./server.js";
+import { ServerError, type ProjectServer, type ServerChange, type StepTarget } from "./server.js";
 import { CoreRefusal, type CoreWorker } from "./worker/client.js";
 import type { DisplayPayload, Held } from "./worker/protocol.js";
 
@@ -31,6 +36,23 @@ export interface LinkStatus {
   unsent: number;
   /** The last thing the person should be told, in plain words, or null. */
   message: string | null;
+  /** Opening or bringing the model in step failed for a reason waiting will not mend; `retry`
+   * tries again. The message says what happened. */
+  failed: boolean;
+}
+
+/** Runs `job` holding the lock `name`; one holder at a time across the browser's tabs. */
+export type Lock = <T>(name: string, job: () => Promise<T>) => Promise<T>;
+
+/** The browser's Web Locks, or none where there are none (one tab only). */
+const webLock: Lock = (name, job) =>
+  typeof navigator !== "undefined" && "locks" in navigator
+    ? navigator.locks.request(name, job)
+    : job();
+
+/** A new client id: 32 hex digits. */
+function newClient(): string {
+  return crypto.randomUUID().replaceAll("-", "");
 }
 
 export interface LinkOptions {
@@ -49,6 +71,8 @@ export interface LinkOptions {
   leaveWaitMs?: number;
   /** Calls back when the browser says the network has returned. Returns how to stop. */
   whenOnline?: (callback: () => void) => () => void;
+  /** The lock that lets one tab only send a project's queue; Web Locks unless given. */
+  lock?: Lock;
   now?: () => number;
 }
 
@@ -61,6 +85,7 @@ export class ProjectLink {
     connection: "connecting",
     unsent: 0,
     message: null,
+    failed: false,
   };
   private readonly listeners = new Set<() => void>();
   /** Local model changes and reopening run one at a time, in order. */
@@ -77,32 +102,69 @@ export class ProjectLink {
   private serverHash: string | null = null;
   private opening: Promise<void> | null = null;
   private openedOnce: (() => void) | null = null;
+  private openFailed: ((error: Error) => void) | null = null;
+  private started = false;
+  private leaving = false;
+  /** The change being sent, named in the message if the server does not take it. */
+  private sending: QueuedChange | null = null;
+  /** The last message said that a change was kept after the server did not take it. */
+  private kept = false;
+  /** The client ids of the commands applied here since the model was last opened, by their
+   * sequence in the worker: an undo names one of these by its client id, since its sequence
+   * on the server is not known until it is stored. */
+  private readonly localClients = new Map<number, string>();
+  /** The client ids of this link's commands the server has stored, by their server sequence:
+   * after the model is opened again from the server, an undo still names them by client id. */
+  private readonly serverClients = new Map<number, string>();
 
   constructor(options: LinkOptions) {
     this.o = {
       backoff: { firstMs: 500, maxMs: 30_000 },
       pollMs: 3000,
       leaveWaitMs: 5000,
+      lock: webLock,
       now: () => Date.now(),
       ...options,
     };
   }
 
   /** Opens the project from the server, takes in the queue kept here, and starts sending. The
-   * promise settles once the model is open, however long the server takes to return. */
+   * promise resolves once the model is open, however long the server takes to return, and
+   * rejects if it cannot be opened (`failed`); calling it again then tries again. */
   start(): Promise<void> {
-    this.opening ??= new Promise<void>((resolve) => {
-      this.openedOnce = resolve;
+    if (!this.started) {
+      this.started = true;
       this.stopOnline =
         this.o.whenOnline?.(() => {
           this.retryNow();
         }) ?? null;
       this.pollTimer = setInterval(() => void this.poll(), this.o.pollMs);
+    }
+    if (this.opening === null) {
+      const opening = new Promise<void>((resolve, reject) => {
+        this.openedOnce = resolve;
+        this.openFailed = reject;
+      });
+      // Marked as handled here; whoever waits on it still sees the failure.
+      opening.catch(() => undefined);
+      this.opening = opening;
       void this.countUnsent().then(() => {
         void this.flush();
       });
-    });
+    }
     return this.opening;
+  }
+
+  /** Tries again after a failure the person was told of (`failed`). */
+  retry(): void {
+    if (this.closed) return;
+    this.update({ failed: false });
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    this.attempt = 0;
+    this.needsOpen = true;
+    void this.start();
+    void this.flush();
   }
 
   status(): LinkStatus {
@@ -167,24 +229,40 @@ export class ProjectLink {
     });
   }
 
-  /** Leaves the project: waits a little for unsent changes to be confirmed; if they are, ends
-   * the worker and purges the project's queue. If not, stays open and says why. */
+  /** Leaves the project: takes no new change from now on, waits a little for unsent changes to
+   * be confirmed; if they are, ends the worker. If not, stays open, takes changes again and
+   * says why. The count is made after every change taken before it has reached the queue, so
+   * nothing queued is ever left behind or removed (B0.5 review, finding 6). The queue is then
+   * empty for this project; nothing is purged, since a purge could only remove changes another
+   * tab of the project has just made. */
   async leave(): Promise<{ left: boolean; message?: string }> {
-    if (this.current.unsent > 0) {
-      void this.flush();
-      await Promise.race([this.settled(), new Promise((r) => setTimeout(r, this.o.leaveWaitMs))]);
+    this.leaving = true;
+    try {
+      const waiting = (await this.inOrder(() => this.o.queue.list(this.o.account, this.o.project)))
+        .length;
+      if (waiting > 0) {
+        void this.flush();
+        await Promise.race([this.settled(), new Promise((r) => setTimeout(r, this.o.leaveWaitMs))]);
+      }
+      const message = await this.inOrder(async () => {
+        const unsent = (await this.o.queue.list(this.o.account, this.o.project)).length;
+        if (unsent > 0) {
+          return (
+            `${plural(unsent, "change", "changes")} could not be sent to the server yet. ` +
+            "Stay in this project until the connection returns, so nothing is lost."
+          );
+        }
+        await this.close();
+        return null;
+      });
+      if (message !== null) {
+        this.update({ message });
+        return { left: false, message };
+      }
+      return { left: true };
+    } finally {
+      if (!this.isClosed()) this.leaving = false;
     }
-    const unsent = (await this.o.queue.list(this.o.account, this.o.project)).length;
-    if (unsent > 0) {
-      const message =
-        `${plural(unsent, "change", "changes")} could not be sent to the server yet. ` +
-        "Stay in this project until the connection returns, so nothing is lost.";
-      this.update({ message });
-      return { left: false, message };
-    }
-    await this.close();
-    await this.o.queue.purge(this.o.account, this.o.project);
-    return { left: true };
   }
 
   /** Stops sending, asking and retrying, and ends the worker. The queue is kept. */
@@ -231,10 +309,18 @@ export class ProjectLink {
       if (!this.current.opened) {
         throw new CoreRefusal("InvalidArgument", "The project is still opening.");
       }
+      if (this.leaving || this.closed) {
+        throw new CoreRefusal("InvalidArgument", "The project is being closed.");
+      }
       const time = this.o.now();
+      const client = newClient();
+      const target = change.op === "apply" ? {} : await this.targetOf(change.op);
       const made = await this.applyLocally({ ...change, time });
+      if (change.op === "apply") this.localClients.set(made.entry.sequence, client);
       await this.o.queue.add({
         ...change,
+        ...target,
+        client,
         account: this.o.account,
         project: this.o.project,
         time,
@@ -244,6 +330,26 @@ export class ProjectLink {
     await this.countUnsent();
     void this.flush();
     return answer;
+  }
+
+  /** The command an undo or a redo would act on now in the worker: by the client id of a
+   * command made here, or by its sequence, which is the server's for a command the server sent. */
+  private async targetOf(op: "undo" | "redo"): Promise<Omit<StepTarget, "client">> {
+    const steps = await this.o.worker.query<{ undo: number | null; redo: number | null }>("steps");
+    const sequence = steps[op];
+    if (sequence === null) return {};
+    const client = this.localClients.get(sequence);
+    return client === undefined ? { target: sequence } : { target_client: client };
+  }
+
+  /** Whether a queued undo or redo still means the command the worker would act on now. */
+  private async stillMeant(change: QueuedChange): Promise<boolean> {
+    if (change.op === "apply") return true;
+    if (change.target === undefined && change.target_client === undefined) return true;
+    const now = await this.targetOf(change.op);
+    return change.target_client !== undefined
+      ? now.target_client === change.target_client
+      : now.target === change.target && now.target_client === undefined;
   }
 
   private applyLocally(change: Pick<QueuedChange, "op" | "command" | "time">) {
@@ -271,11 +377,25 @@ export class ProjectLink {
       });
       this.serverSequence = state.sequence;
       this.serverHash = state.state_hash;
+      this.localClients.clear();
+      for (const [sequence, client] of this.serverClients) this.localClients.set(sequence, client);
       for (const queued of await this.o.queue.list(this.o.account, this.o.project)) {
+        // Left while replaying: the queue is kept as it is, for the next time.
+        if (this.isClosed()) return;
+        if (!(await this.stillMeant(queued))) {
+          await this.o.queue.remove(queued.key);
+          this.update({ message: changedFirst(queued) });
+          continue;
+        }
         try {
-          await this.applyLocally(queued);
+          const made = await this.applyLocally(queued);
+          if (queued.op === "apply") this.localClients.set(made.entry.sequence, queued.client);
         } catch (error) {
-          if (!(error instanceof CoreRefusal)) throw error;
+          // Only the core's own refusal of this change drops it (B0.5 review, finding 1); a
+          // worker closed under it, or the link closed, keeps the queue.
+          const genuine =
+            error instanceof CoreRefusal && error.code !== "WorkerClosed" && !this.closed;
+          if (!genuine) throw error;
           await this.o.queue.remove(queued.key);
           this.update({
             message: `"${describe(queued)}" no longer fits the project and was dropped: ${error.message}`,
@@ -283,23 +403,23 @@ export class ProjectLink {
         }
       }
       this.needsOpen = false;
-      this.update({ opened: true });
+      this.update({ opened: true, failed: false });
       this.openedOnce?.();
       this.openedOnce = null;
+      this.openFailed = null;
     });
   }
 
   /** The change at the head of the queue may have been stored by the server with its answer
-   * lost. It is the only one that can be: changes are sent one at a time. If the server holds an
-   * entry of this person's after the sequence it was sent after, that entry is it. */
+   * lost. It is the only one that can be: changes are sent one at a time. The server holds it
+   * if it holds an entry with its client id after the sequence it was sent after. */
   private async dropIfStored(): Promise<void> {
     const [head] = await this.o.queue.list(this.o.account, this.o.project);
     if (head?.sentAfter === undefined) return;
-    const stored = await this.o.server.history(this.o.project, head.sentAfter);
-    const mine = stored.find(
-      (e) => e.author.person === this.o.person && typeof e.author.agent_run !== "string",
-    );
-    if (mine !== undefined && sameChange(mine, head)) {
+    const page = await this.o.server.stored(this.o.project, head.sentAfter);
+    const found = page.clients.find((c) => c.client === head.client);
+    if (found !== undefined) {
+      if (head.op === "apply") this.serverClients.set(found.sequence, head.client);
       await this.o.queue.remove(head.key);
       await this.countUnsent();
     }
@@ -307,10 +427,18 @@ export class ProjectLink {
 
   private send(change: QueuedChange): Promise<ServerChange> {
     const { project } = this.o;
-    if (change.op === "undo") return this.o.server.undo(project);
-    if (change.op === "redo") return this.o.server.redo(project);
+    if (change.op !== "apply") {
+      const step: StepTarget = {
+        client: change.client,
+        ...(change.target === undefined ? {} : { target: change.target }),
+        ...(change.target_client === undefined ? {} : { target_client: change.target_client }),
+      };
+      return change.op === "undo"
+        ? this.o.server.undo(project, step)
+        : this.o.server.redo(project, step);
+    }
     if (change.command === undefined) throw new Error("A queued command has no command.");
-    return this.o.server.command(project, change.command);
+    return this.o.server.command(project, change.command, change.client);
   }
 
   /** Sends the queue in order until it is empty, the server cannot be reached, or the link is
@@ -323,10 +451,13 @@ export class ProjectLink {
     if (this.closed || this.current.connection === "signedOut") return;
     this.flushing = true;
     try {
-      do {
-        this.flushAgain = false;
-        await this.flushOnce();
-      } while (this.lookAgain());
+      // One tab of the project sends at a time: the queue is shared by every tab.
+      await this.o.lock(`arcazar-send:${this.o.account}:${this.o.project}`, async () => {
+        do {
+          this.flushAgain = false;
+          await this.flushOnce();
+        } while (this.lookAgain());
+      });
     } catch (error) {
       this.failed(error);
     } finally {
@@ -343,10 +474,31 @@ export class ProjectLink {
       if (next === undefined) break;
       let confirmed: ServerChange;
       await this.o.queue.markSent(next.key, this.serverSequence);
+      this.sending = next;
       try {
         confirmed = await this.send(next);
       } catch (error) {
-        if (!(error instanceof ServerError) || !error.refused) throw error;
+        if (!(error instanceof ServerError)) throw error;
+        if (error.stored) {
+          // Stored before, its answer lost: it is done. The model is read back from the server.
+          const page = await this.o.server.stored(this.o.project, this.serverSequence);
+          const found = page.clients.find((c) => c.client === next.client);
+          if (found !== undefined && next.op === "apply") {
+            this.serverClients.set(found.sequence, next.client);
+          }
+          await this.o.queue.remove(next.key);
+          await this.countUnsent();
+          await this.reopen();
+          continue;
+        }
+        if (error.conflict) {
+          await this.o.queue.remove(next.key);
+          await this.countUnsent();
+          this.update({ message: changedFirst(next) });
+          await this.reopen();
+          continue;
+        }
+        if (!error.refused) throw error;
         await this.o.queue.remove(next.key);
         await this.countUnsent();
         this.update({
@@ -355,12 +507,18 @@ export class ProjectLink {
         await this.reopen();
         continue;
       }
+      this.sending = null;
+      if (next.op === "apply") this.serverClients.set(confirmed.sequence, next.client);
       await this.o.queue.remove(next.key);
       this.serverSequence = confirmed.sequence;
       this.serverHash = confirmed.state_hash;
       this.attempt = 0;
       await this.countUnsent();
       this.update({ connection: "online" });
+      if (this.kept) {
+        this.kept = false;
+        this.update({ message: null });
+      }
     }
     if (this.current.connection !== "online") this.update({ connection: "online", message: null });
     this.attempt = 0;
@@ -378,19 +536,60 @@ export class ProjectLink {
       });
       return;
     }
+    const said = error instanceof Error ? error.message : String(error);
+    const what = /[.!?]$/.test(said) ? said : `${said}.`;
     if (!(error instanceof ServerError)) {
-      // A fault of our own, not of the connection: say so rather than retry for ever.
-      this.update({ message: `Something went wrong in the browser: ${String(error)}` });
+      // A fault of our own, not of the connection: say so, and offer to try again, rather than
+      // retry for ever or leave the screens waiting (B0.5 review, finding 7).
+      this.needsOpen = true;
+      this.failedOpen(
+        this.current.opened
+          ? `Something went wrong in the browser: ${what} Try again.`
+          : `The project could not be opened: ${what} Try again.`,
+      );
       return;
     }
-    if (error.refused) {
-      // The server will not open the project for this person: trying again cannot help.
-      this.update({ message: error.message });
+    if (error.clientError && !this.current.opened) {
+      // The server will not open the project for this person: waiting cannot help.
+      this.failedOpen(error.message);
+      return;
+    }
+    if (error.clientError) {
+      // The server did not take a change, and did not say it is invalid (a project or option
+      // not found, a conflict of another kind, an answer not known here). The change is kept
+      // and tried again later (B0.5 review, finding 5).
+      this.needsOpen = true;
+      const change = this.sending;
+      this.kept = true;
+      this.update({
+        message:
+          `The server did not take ${change === null ? "a change" : `"${describe(change)}"`} ` +
+          `yet: ${error.message} It is kept on this computer and will be sent again.`,
+      });
+      this.later();
       return;
     }
     // The answer to a change may have been lost: look at the server before sending again.
     this.needsOpen = true;
     this.update({ connection: "offline", message: offline(this.current.unsent) });
+    this.later();
+  }
+
+  /** Opening failed for a reason waiting will not mend: the person is told, and `retry`
+   * tries again. Whoever waits on `start` is answered with the failure. */
+  private failedOpen(message: string) {
+    this.update({ failed: true, message });
+    const reject = this.openFailed;
+    if (reject !== null && !this.current.opened) {
+      this.opening = null;
+      this.openFailed = null;
+      this.openedOnce = null;
+      reject(new Error(message));
+    }
+  }
+
+  /** Tries the server again after a growing wait. */
+  private later() {
     const { firstMs, maxMs } = this.o.backoff;
     const wait = Math.min(maxMs, firstMs * 2 ** this.attempt);
     this.attempt++;
@@ -432,22 +631,12 @@ function offline(unsent: number): string {
     : `No connection to the server. ${plural(unsent, "change is", "changes are")} kept on this computer and will be sent when it returns.`;
 }
 
-/** JSON text with the keys of every object in order: the core writes commands that way. */
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, v]) => v !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
-
-/** Whether a stored entry is this queued change. */
-function sameChange(entry: Entry, change: QueuedChange): boolean {
-  if (change.op === "undo" || change.op === "redo") return entry.kind === change.op;
-  return entry.kind === "command" && canonical(entry.command) === canonical(change.command);
+/** What the person is told when an undo or a redo no longer means the change they saw. */
+function changedFirst(change: QueuedChange): string {
+  return (
+    `Someone else changed the model first, so your ${describe(change).toLowerCase()} was not ` +
+    "applied. Your model now shows the server's version."
+  );
 }
 
 function describe(change: QueuedChange): string {

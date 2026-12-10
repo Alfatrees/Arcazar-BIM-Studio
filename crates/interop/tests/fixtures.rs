@@ -117,6 +117,27 @@ fn dxf_f7_with_an_arc_edge() {
 }
 
 #[test]
+fn dxf_spline_fit_polyline_keeps_its_fit_vertices_only() {
+    // B0.5 review, finding 8. Expected from tests/dxf/derive_spline_fit.py: the six fit
+    // vertices (VERTEX flag 8), area 20 x 10 - 2 x (2 x 2 / 2) = 196 m2; the four frame
+    // control points (flag 16) are not on the outline.
+    let r = read("spline-fit.dxf", None);
+    assert_eq!(r.outlines.len(), 1, "skipped: {:?}", r.skipped);
+    let o = &r.outlines[0];
+    println!("spline-fit: area {} m², expected 196", o.area);
+    assert!((o.area - 196.0).abs() <= AREA, "area {}", o.area);
+    let expected = [
+        (0.0, 0.0),
+        (18.0, 0.0),
+        (20.0, 2.0),
+        (20.0, 8.0),
+        (18.0, 10.0),
+        (0.0, 10.0),
+    ];
+    assert_points(&absolute(&o.outline, o.centre), &expected, LENGTH);
+}
+
+#[test]
 fn dxf_two_outlines_with_layers_and_loose_lines_ignored() {
     let r = read("two-outlines.dxf", None);
     let listed: Vec<(&str, f64)> = r

@@ -10,6 +10,7 @@ export const FREE_FUNCTIONS = [
   "northAngle",
   "measure",
   "angle",
+  "readQuantity",
   "toLocal",
   "toGeo",
   "traverseSidesAngles",

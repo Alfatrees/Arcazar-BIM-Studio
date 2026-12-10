@@ -6,14 +6,17 @@
  * the screen says how many changes are kept on this computer and tries again.
  *
  * Once open, the project has a core worker of its own and a state link to the server (T10, T11).
- * Leaving it for another project stops the link, ends the worker and purges the project's queue
- * first (T12): nothing of it is kept, and no later request names it.
+ * Leaving it for another project first sends what is queued, then stops the link and ends the
+ * worker (T12): nothing of it is kept, and no later request names it. If the model cannot be
+ * opened or brought in step for a reason waiting will not mend, the screen says so and offers
+ * to try again (B0.5 review, finding 7).
  *
  * The map and the Site panel (module D) work on the same worker and link: their commands are
  * queued and sent like any other, and what they show is asked of the worker.
  */
 import { useEffect, useState } from "react";
 import type { Session } from "../auth/signIn.js";
+import { setGrouping } from "../format.js";
 import { photonSearch } from "../map/address-search.js";
 import type { ActionLog } from "../panels/CommandLine.js";
 import { linkedPlotCore } from "../plot-entry/linked-core.js";
@@ -69,6 +72,7 @@ const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function ProjectScreen(props: ProjectScreenProps) {
   const { project, server, session, go, onSignedOut, onSettings } = props;
   const [screen, setScreen] = useState<Screen>({ state: "opening" });
+  const [failed, setFailed] = useState<{ message: string; retry: () => void } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -84,7 +88,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
         try {
           return await call();
         } catch (e) {
-          if (!(e instanceof ServerError) || e.refused || e.signedOut || !live) throw e;
+          if (!(e instanceof ServerError) || e.clientError || e.signedOut || !live) throw e;
           setScreen({ state: "waiting", unsent });
           await new Promise((r) => setTimeout(r, wait));
         }
@@ -122,6 +126,18 @@ export function ProjectScreen(props: ProjectScreenProps) {
         s().setLink({ connection: status.connection, unsent: status.unsent });
         if (status.message !== null && status.message !== said) s().setStatus(status.message);
         said = status.message;
+        if (live) {
+          setFailed(
+            status.failed
+              ? {
+                  message: status.message ?? "The project could not be opened.",
+                  retry: () => {
+                    opened.retry();
+                  },
+                }
+              : null,
+          );
+        }
         if (status.connection === "signedOut") onSignedOut();
       });
       const tell = (e: unknown) => {
@@ -162,16 +178,30 @@ export function ProjectScreen(props: ProjectScreenProps) {
         },
       };
       const view = new ModelView(linkedModelSource(opened));
-      void opened.start().then(() => {
-        if (live) stopModel = view.start();
-      });
+      const startView = () => {
+        opened.start().then(
+          () => {
+            if (live) stopModel = view.start();
+          },
+          // Said on screen through the link's status, with a way to try again; the view starts
+          // once the project opens.
+          () => {
+            const stop = opened.subscribe(() => {
+              if (opened.status().opened) {
+                stop();
+                startView();
+              }
+            });
+          },
+        );
+      };
+      startView();
       const model: ModelTools = {
         view,
         apply: (command) => opened.apply(command),
         call: (fn, request) => worker.call(fn, request),
       };
       setScreen({ state: "open", log, plot: linkedPlotCore(opened, worker), model });
-      void opened.start();
     };
 
     open().catch((e: unknown) => {
@@ -189,6 +219,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       s().setProject(null, null);
       s().setProjects([]);
       s().setLink({ connection: "connecting", unsent: 0 });
+      setGrouping("international");
     };
   }, [project, server, session]);
 
@@ -228,6 +259,20 @@ export function ProjectScreen(props: ProjectScreenProps) {
     );
   }
   if (screen.state === "opening") return null;
+  if (failed !== null) {
+    return (
+      <main className="entry" data-page="failed">
+        <section className="entry-card">
+          <p className="entry-alert" role="alert">
+            {failed.message}
+          </p>
+          <button type="button" className="button tone-chip" onClick={failed.retry}>
+            Try again
+          </button>
+        </section>
+      </main>
+    );
+  }
   return (
     <ModelProvider tools={screen.model}>
       <SiteProvider core={screen.plot} search={SEARCH}>
