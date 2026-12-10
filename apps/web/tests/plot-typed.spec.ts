@@ -108,8 +108,10 @@ test.describe("V5: table 8.2", () => {
     const closing = panel.getByRole("radiogroup", { name: "How to close the plot" });
 
     await closing.getByRole("radio", { name: "Straight edge" }).click();
+    // As typed, this plot also has 1200 m² (the open gap is along a side), so first wait for the outline
+    // itself: the straight edge adds the fifth corner. Then its area.
+    await expect.poll(async () => (await preview(page)).outline.length).toBe(5);
     await expect.poll(async () => Math.abs((await preview(page)).area - 1200)).toBeLessThan(0.01);
-    expect((await preview(page)).outline).toHaveLength(5);
 
     await closing.getByRole("radio", { name: "Spread the error" }).click();
     await expect
