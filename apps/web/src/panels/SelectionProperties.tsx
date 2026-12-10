@@ -3,14 +3,14 @@
  * parameters and values from the `object` question, its height from the display index, and its
  * rotation in degrees from the core's `angle` function. A typed value becomes one command.
  */
-import { useEffect, useState } from "react";
-import { propertyCommand } from "../concept-canvas/properties.js";
+import { useEffect, useMemo, useState } from "react";
 import { shapeOf } from "../concept-canvas/gestures.js";
 import { formatAngle, formatArea, formatLength, formatNumber } from "../format.js";
 import type { AngleAnswer, QuantityAnswer, QuantityKind } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { Properties, type PropertyValue } from "./Properties.js";
+import { committer } from "./propertyCommits.js";
 
 const KIND_NAMES: Record<string, string> = {
   box: "Box",
@@ -47,6 +47,8 @@ export function SelectionProperties() {
   const shape = o?.answer === undefined ? null : shapeOf(o.answer.parameters);
   const rotation = shape?.type === "box" ? shape.rotation : null;
   const [degrees, setDegrees] = useState<{ radians: number; degrees: number } | null>(null);
+  /** Typed values go to the core one at a time, each built from the object as it then is. */
+  const commitInOrder = useMemo(() => (tools === null ? null : committer(tools)), [tools]);
 
   useEffect(() => {
     if (rotation === null || tools === null) return;
@@ -109,47 +111,30 @@ export function SelectionProperties() {
 
   const commit = (label: string, text: string) => {
     const name = NAMES[label];
-    const say = (m: string) => {
-      shellStore.getState().setStatus(m);
-    };
-    if (name === undefined || tools === null) return;
-    const send = (v: number) => {
-      try {
-        tools.apply(propertyCommand(o.id, shape, name, v)).catch((e: unknown) => {
-          say(failure(e));
-        });
-      } catch (e) {
-        say(failure(e));
-      }
-    };
+    if (name === undefined || tools === null || commitInOrder === null) return;
     const kind = QUANTITIES[label];
-    if (kind !== undefined) {
-      // A length or an area is read by the core, as the field shows it (units, commas).
-      tools
-        .call<QuantityAnswer>("readQuantity", { text, kind, display_units: "m" })
-        .then((r) => {
-          send(r.value);
-        })
-        .catch((e: unknown) => {
-          say(`${label}: ${failure(e)}`);
-        });
-      return;
-    }
-    const value = Number.parseFloat(text);
-    if (!Number.isFinite(value)) {
-      say(`${label}: type a number.`);
-      return;
-    }
-    if (name === "rotation") {
-      tools
-        .call<AngleAnswer>("angle", { degrees: value })
-        .then((r) => {
-          send(r.radians);
-        })
-        .catch((e: unknown) => {
-          say(failure(e));
-        });
-    } else send(value);
+    const read = async (): Promise<number> => {
+      if (kind !== undefined) {
+        // A length or an area is read by the core, as the field shows it (units, commas).
+        try {
+          const r = await tools.call<QuantityAnswer>("readQuantity", {
+            text,
+            kind,
+            display_units: "m",
+          });
+          return r.value;
+        } catch (e) {
+          throw new Error(`${label}: ${failure(e)}`, { cause: e });
+        }
+      }
+      const value = Number.parseFloat(text);
+      if (!Number.isFinite(value)) throw new Error(`${label}: type a number.`);
+      if (name !== "rotation") return value;
+      return (await tools.call<AngleAnswer>("angle", { degrees: value })).radians;
+    };
+    commitInOrder(o.id, name, read).catch((e: unknown) => {
+      shellStore.getState().setStatus(failure(e));
+    });
   };
 
   return <Properties values={values} onCommit={commit} />;

@@ -3,7 +3,7 @@
  * outside a project (the design gallery), where they show their empty state.
  */
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
-import type { RawCommand } from "./generated/core-api.js";
+import type { QueryName, RawCommand } from "./generated/core-api.js";
 import type { ModelSnapshot, ModelView } from "./modelView.js";
 import type { FreeFunction } from "./worker/protocol.js";
 
@@ -11,6 +11,8 @@ export interface ModelTools {
   view: ModelView;
   /** Applies one command through the state link. Rejects with the core's refusal. */
   apply: (command: RawCommand) => Promise<unknown>;
+  /** One of the core's named questions, asked in order with the commands applied. */
+  query: <A>(name: QueryName, args: unknown) => Promise<A>;
   /** One of the core's free functions, such as `measure` or `angle`. */
   call: <A>(fn: FreeFunction, request: unknown) => Promise<A>;
 }

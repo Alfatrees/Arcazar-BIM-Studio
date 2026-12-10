@@ -199,6 +199,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       const model: ModelTools = {
         view,
         apply: (command) => opened.apply(command),
+        query: (name, args) => opened.query(name, args),
         call: (fn, request) => worker.call(fn, request),
       };
       setScreen({ state: "open", log, plot: linkedPlotCore(opened, worker), model });
