@@ -5,6 +5,7 @@ Every test works in a temporary home (`ARCAZAR_LOCAL_HOME`), never in the owner'
 
 import importlib.util
 import json
+import os
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -199,6 +200,13 @@ def test_the_settings_file_holds_the_passwords_and_is_not_in_the_repository(loca
         "arcazar_worker",
     }
     assert not str(local.home.resolve()).startswith(str(ROOT.resolve()))
+    if os.name == "posix":
+        # Only the owner may read the passwords.
+        assert local.settings_file.stat().st_mode & 0o077 == 0
+        assert local.home.stat().st_mode & 0o077 == 0
+    else:
+        # On Windows the default home is in the user's own, private data folder.
+        assert str(localdb.default_home()).startswith(os.environ["LOCALAPPDATA"])
 
 
 # V5 (the part a test can run): `just run` opens the permanent database through the harness.

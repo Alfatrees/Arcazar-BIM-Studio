@@ -152,7 +152,10 @@ class Local:
     def init(self) -> None:
         if self.settings_file.exists() or self.data.exists():
             raise LocalError(f"a local database is already set up at {self.home}")
-        self.home.mkdir(parents=True, exist_ok=True)
+        # Owner-only: the settings file holds the passwords. On Windows the user's own data
+        # folder is already private to them.
+        self.home.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(self.home, 0o700)
         self.files.mkdir(exist_ok=True)
         passwords = {role: secrets.token_hex(16) for role in ROLE_NAMES}
         port = _free_port()
@@ -185,9 +188,9 @@ class Local:
                 "listen_addresses = '127.0.0.1'\n"
                 "unix_socket_directories = ''\n"
             )
-        self.settings_file.write_text(
-            json.dumps({"port": port, "passwords": passwords}, indent=1), encoding="utf-8"
-        )
+        fd = os.open(self.settings_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            out.write(json.dumps({"port": port, "passwords": passwords}, indent=1))
         self.start()
         admin = self.dsn("postgres", "postgres")
         _sql(admin, ROLES.read_text(encoding="utf-8"))
