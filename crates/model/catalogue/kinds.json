@@ -1,0 +1,1597 @@
+[
+ {
+  "kind": "project",
+  "label": "Project",
+  "modelled": true,
+  "levels": true,
+  "ifc_class": "IfcProject",
+  "ifc_common_set": "Pset_ProjectCommon",
+  "layer": null,
+  "properties": [
+   {
+    "id": "arc.name",
+    "maps_to": "project.name",
+    "required_from": "brief"
+   },
+   {
+    "id": "arc.project.units",
+    "maps_to": "project.units",
+    "required_from": "brief"
+   },
+   {
+    "id": "arc.project.milestone",
+    "required_from": "brief"
+   },
+   {
+    "id": "arc.project.principal_use",
+    "required_from": "brief"
+   },
+   {
+    "id": "arc.project.kind_of_work",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.project.client",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.project.number",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.comments"
+   }
+  ]
+ },
+ {
+  "kind": "site",
+  "label": "Site",
+  "modelled": true,
+  "levels": true,
+  "ifc_class": "IfcSite",
+  "ifc_common_set": "Pset_SiteCommon",
+  "layer": "Site and landscape/Boundary and survey/Plot boundary",
+  "properties": [
+   {
+    "id": "arc.site.latitude",
+    "maps_to": "site.location.latitude",
+    "required_from": "brief"
+   },
+   {
+    "id": "arc.site.longitude",
+    "maps_to": "site.location.longitude",
+    "required_from": "brief"
+   },
+   {
+    "id": "arc.site.address",
+    "required_from": "brief"
+   },
+   {
+    "id": "arc.site.authority",
+    "required_from": "brief"
+   },
+   {
+    "id": "arc.site.road_width",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.site.land_use",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.site.corner_plot",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.site.survey_reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.site.datum_level",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.site.soil_bearing_capacity",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.site.plot_area",
+    "maps_to": "measure:plot_area"
+   },
+   {
+    "id": "arc.perimeter",
+    "maps_to": "measure:plot_perimeter"
+   },
+   {
+    "id": "arc.built_up_area",
+    "maps_to": "measure:built_up_area"
+   },
+   {
+    "id": "arc.site.ground_coverage",
+    "maps_to": "measure:ground_coverage"
+   },
+   {
+    "id": "arc.site.far_achieved",
+    "maps_to": "measure:far_achieved"
+   },
+   {
+    "id": "arc.site.greatest_height",
+    "maps_to": "measure:greatest_height"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "zone",
+  "label": "Zone",
+  "modelled": true,
+  "levels": true,
+  "ifc_class": "IfcZone",
+  "ifc_common_set": "Pset_ZoneCommon",
+  "layer": "Architecture/Rooms and areas/Area schemes",
+  "properties": [
+   {
+    "id": "arc.name",
+    "maps_to": "name",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.zone.use",
+    "maps_to": "use",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.target_area",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.zone.phase",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.area",
+    "maps_to": "measure:area_total"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "block",
+  "label": "Block (building)",
+  "modelled": true,
+  "levels": true,
+  "ifc_class": "IfcBuilding",
+  "ifc_common_set": "Pset_BuildingCommon",
+  "layer": "Architecture",
+  "properties": [
+   {
+    "id": "arc.name",
+    "maps_to": "name",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.block.floors",
+    "maps_to": "floors",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.block.floor_height",
+    "maps_to": "floor_height",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.block.base_level",
+    "maps_to": "base_level",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.width",
+    "maps_to": "footprint.box.width"
+   },
+   {
+    "id": "arc.depth",
+    "maps_to": "footprint.box.depth"
+   },
+   {
+    "id": "arc.block.occupancy_group",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.block.structural_system",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.block.basements",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.block.sprinklered",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.footprint_area",
+    "maps_to": "measure:footprint_area"
+   },
+   {
+    "id": "arc.built_up_area",
+    "maps_to": "measure:built_up_area"
+   },
+   {
+    "id": "arc.overall_height",
+    "maps_to": "measure:height"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "level",
+  "label": "Level (storey)",
+  "modelled": true,
+  "levels": true,
+  "ifc_class": "IfcBuildingStorey",
+  "ifc_common_set": "Pset_BuildingStoreyCommon",
+  "layer": "Structure/Grid and levels/Level datums",
+  "properties": [
+   {
+    "id": "arc.name",
+    "maps_to": "name",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.level.elevation",
+    "maps_to": "elevation",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.level.use",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.level.above_ground",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.level.entrance_level",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "space",
+  "label": "Space (room)",
+  "modelled": true,
+  "levels": true,
+  "ifc_class": "IfcSpace",
+  "ifc_common_set": "Pset_SpaceCommon",
+  "layer": "Architecture/Rooms and areas/Room boundaries",
+  "properties": [
+   {
+    "id": "arc.name",
+    "maps_to": "name",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.target_area",
+    "maps_to": "target_area",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.space.use",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.space.occupants",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.space.clear_height",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.is_external",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.accessible",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.space.floor_finish",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.space.wall_finish",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.space.ceiling_finish",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "sketch",
+  "label": "Sketch object",
+  "modelled": true,
+  "levels": false,
+  "ifc_class": "IfcBuildingElementProxy",
+  "ifc_common_set": "Pset_BuildingElementProxyCommon",
+  "layer": "Annotation and sketches/Sketch objects/Bubbles and boxes",
+  "properties": [
+   {
+    "id": "arc.name",
+    "maps_to": "label"
+   },
+   {
+    "id": "arc.target_area",
+    "maps_to": "target_area"
+   },
+   {
+    "id": "arc.area",
+    "maps_to": "measure:area"
+   },
+   {
+    "id": "arc.sketch.radius",
+    "maps_to": "measure:radius"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.comments"
+   }
+  ]
+ },
+ {
+  "kind": "wall",
+  "label": "Wall",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcWall",
+  "ifc_common_set": "Pset_WallCommon",
+  "layer": "Architecture/Walls/External walls",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.thickness",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.is_external",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.load_bearing",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.thermal_transmittance",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.acoustic_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.combustible",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.height"
+   },
+   {
+    "id": "arc.length"
+   },
+   {
+    "id": "arc.area"
+   },
+   {
+    "id": "arc.volume"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "slab",
+  "label": "Slab or floor",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcSlab",
+  "ifc_common_set": "Pset_SlabCommon",
+  "layer": "Structure/Slabs and decks/Slabs",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.thickness",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.load_bearing",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.is_external",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.concrete_grade",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.area"
+   },
+   {
+    "id": "arc.perimeter"
+   },
+   {
+    "id": "arc.volume"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "roof",
+  "label": "Roof",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcRoof",
+  "ifc_common_set": "Pset_RoofCommon",
+  "layer": "Architecture/Roofs/Roof covering",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.roof.form",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.slope",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.thermal_transmittance",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.area"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "door",
+  "label": "Door",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcDoor",
+  "ifc_common_set": "Pset_DoorCommon",
+  "layer": "Architecture/Openings/Doors",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.width",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.height",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.is_external",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.opening.operation",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.fire_exit",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.accessible",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.opening.frame_material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.opening.self_closing",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.opening.smoke_stop",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.acoustic_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.area"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "window",
+  "label": "Window",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcWindow",
+  "ifc_common_set": "Pset_WindowCommon",
+  "layer": "Architecture/Openings/Windows",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.width",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.height",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.is_external",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.opening.sill_height",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.opening.operation",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.opening.glazing",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.opening.frame_material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.thermal_transmittance",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.opening.solar_heat_gain",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.area"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "column",
+  "label": "Column",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcColumn",
+  "ifc_common_set": "Pset_ColumnCommon",
+  "layer": "Structure/Columns/Concrete columns",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.section_shape",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.width",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.depth",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.load_bearing",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.concrete_grade",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.length"
+   },
+   {
+    "id": "arc.volume"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "beam",
+  "label": "Beam or lintel",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcBeam",
+  "ifc_common_set": "Pset_BeamCommon",
+  "layer": "Structure/Beams and framing/Primary beams",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.section_shape",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.width",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.depth",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.load_bearing",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.concrete_grade",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.length"
+   },
+   {
+    "id": "arc.volume"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "foundation",
+  "label": "Foundation",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcFooting",
+  "ifc_common_set": "Pset_FootingCommon",
+  "layer": "Structure/Foundations/Footings",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.foundation.form",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.depth",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.concrete_grade",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.volume"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "stair",
+  "label": "Stair",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcStair",
+  "ifc_common_set": "Pset_StairCommon",
+  "layer": "Architecture/Stairs and circulation/Stairs",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.width",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.stair.riser_height",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.stair.tread_length",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.fire_exit",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.stair.headroom",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.non_skid",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.stair.risers"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "ramp",
+  "label": "Ramp",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcRamp",
+  "ifc_common_set": "Pset_RampCommon",
+  "layer": "Architecture/Stairs and circulation/Ramps",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.width",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.slope",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.accessible",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.fire_exit",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.non_skid",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.length"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "lift",
+  "label": "Lift",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcTransportElement",
+  "ifc_common_set": "Pset_TransportElementCommon",
+  "layer": "Architecture/Stairs and circulation/Lifts and escalators",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.lift.persons",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.lift.load",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.lift.fire_lift",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.lift.speed",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "railing",
+  "label": "Railing",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcRailing",
+  "ifc_common_set": "Pset_RailingCommon",
+  "layer": "Architecture/Stairs and circulation/Railings",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.height",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.is_external",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.length"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "curtain_wall",
+  "label": "Curtain wall",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcCurtainWall",
+  "ifc_common_set": "Pset_CurtainWallCommon",
+  "layer": "Architecture/Facade/Curtain panels",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.opening.glazing",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.thermal_transmittance",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.opening.solar_heat_gain",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.acoustic_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.area"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "covering",
+  "label": "Covering or finish",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcCovering",
+  "ifc_common_set": "Pset_CoveringCommon",
+  "layer": "Architecture/Floors/Floor finishes",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.covering.role",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.thickness",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.area"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "furniture",
+  "label": "Furniture or fitting",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcFurniture",
+  "ifc_common_set": "Pset_FurnitureTypeCommon",
+  "layer": "Architecture/Furniture and fittings/Furniture",
+  "properties": [
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.width",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.depth",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.height",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.furniture.built_in",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "opening",
+  "label": "Opening",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcOpeningElement",
+  "ifc_common_set": "Pset_OpeningElementCommon",
+  "layer": "Structure/Slabs and decks/Slab openings",
+  "properties": [
+   {
+    "id": "arc.width",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.height",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.opening.purpose",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.opening.protected",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.fire_rating",
+    "required_from": "lod350"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "service",
+  "label": "Building service element",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcDistributionElement",
+  "ifc_common_set": null,
+  "layer": "Services: Mechanical/Equipment/Fans",
+  "properties": [
+   {
+    "id": "arc.service.system",
+    "required_from": "lod100"
+   },
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.service.capacity",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ },
+ {
+  "kind": "site_work",
+  "label": "Site work",
+  "modelled": false,
+  "levels": true,
+  "ifc_class": "IfcGeographicElement",
+  "ifc_common_set": null,
+  "layer": "Site and landscape/Hard landscape/Paving",
+  "properties": [
+   {
+    "id": "arc.site_work.form",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.type_name",
+    "required_from": "lod200"
+   },
+   {
+    "id": "arc.material",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.area"
+   },
+   {
+    "id": "arc.reference",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.status",
+    "required_from": "lod300"
+   },
+   {
+    "id": "arc.description"
+   },
+   {
+    "id": "arc.layer"
+   },
+   {
+    "id": "arc.classification"
+   },
+   {
+    "id": "arc.comments"
+   },
+   {
+    "id": "arc.target_lod"
+   }
+  ]
+ }
+]

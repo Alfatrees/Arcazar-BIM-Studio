@@ -1,0 +1,1291 @@
+[
+ {
+  "id": "arc.name",
+  "label": "Name",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "attribute",
+   "name": "Name"
+  }
+ },
+ {
+  "id": "arc.reference",
+  "label": "Reference (mark)",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "Reference"
+  },
+  "help": "The mark shown on drawings and schedules, such as W-12 or D3."
+ },
+ {
+  "id": "arc.description",
+  "label": "Description",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "attribute",
+   "name": "Description"
+  }
+ },
+ {
+  "id": "arc.status",
+  "label": "Status",
+  "type": "choice",
+  "values": [
+   "new",
+   "existing",
+   "demolish",
+   "temporary"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "Status"
+  },
+  "suggestion": "new"
+ },
+ {
+  "id": "arc.layer",
+  "label": "Layer",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Presentation",
+   "name": "Layer"
+  },
+  "help": "The layer of the plan's layer tree; each kind has a default."
+ },
+ {
+  "id": "arc.classification",
+  "label": "Classification code",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Classification",
+   "name": "Code"
+  }
+ },
+ {
+  "id": "arc.comments",
+  "label": "Comments",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Identity",
+   "name": "Comments"
+  }
+ },
+ {
+  "id": "arc.target_lod",
+  "label": "Target level of development",
+  "type": "choice",
+  "values": [
+   "brief",
+   "lod100",
+   "lod200",
+   "lod300",
+   "lod350"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_LOD",
+   "name": "TargetLOD"
+  },
+  "help": "Set only to differ from the project milestone's target for this kind."
+ },
+ {
+  "id": "arc.type_name",
+  "label": "Type",
+  "type": "text",
+  "binding": "type",
+  "source": "entered",
+  "ifc": {
+   "set": "type",
+   "name": "Name"
+  },
+  "help": "The element type, such as 230 mm brick wall, plastered both faces."
+ },
+ {
+  "id": "arc.is_external",
+  "label": "External",
+  "type": "bool",
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "IsExternal"
+  }
+ },
+ {
+  "id": "arc.load_bearing",
+  "label": "Load-bearing",
+  "type": "bool",
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "LoadBearing"
+  }
+ },
+ {
+  "id": "arc.fire_rating",
+  "label": "Fire resistance",
+  "type": "number",
+  "unit": "min",
+  "min": 0,
+  "max": 480,
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "FireRating"
+  },
+  "help": "Fire resistance in minutes."
+ },
+ {
+  "id": "arc.thermal_transmittance",
+  "label": "Thermal transmittance (U-value)",
+  "type": "number",
+  "unit": "W/m2K",
+  "min": 0,
+  "max": 10,
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "ThermalTransmittance"
+  }
+ },
+ {
+  "id": "arc.acoustic_rating",
+  "label": "Sound reduction (Rw)",
+  "type": "number",
+  "unit": "dB",
+  "min": 0,
+  "max": 100,
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "AcousticRating"
+  },
+  "help": "Weighted sound reduction index Rw (ISO 717-1)."
+ },
+ {
+  "id": "arc.combustible",
+  "label": "Combustible",
+  "type": "bool",
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "Combustible"
+  }
+ },
+ {
+  "id": "arc.material",
+  "label": "Main material",
+  "type": "text",
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Material",
+   "name": "Material"
+  }
+ },
+ {
+  "id": "arc.fire_exit",
+  "label": "Fire exit",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "FireExit"
+  }
+ },
+ {
+  "id": "arc.accessible",
+  "label": "Accessible to persons with disabilities",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "HandicapAccessible"
+  }
+ },
+ {
+  "id": "arc.width",
+  "label": "Width",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 1000,
+  "binding": "instance",
+  "source": "entered"
+ },
+ {
+  "id": "arc.height",
+  "label": "Height",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 1000,
+  "binding": "instance",
+  "source": "entered"
+ },
+ {
+  "id": "arc.depth",
+  "label": "Depth",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 1000,
+  "binding": "instance",
+  "source": "entered"
+ },
+ {
+  "id": "arc.thickness",
+  "label": "Thickness",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 10,
+  "binding": "type_override",
+  "source": "entered"
+ },
+ {
+  "id": "arc.target_area",
+  "label": "Target area",
+  "type": "number",
+  "unit": "m2",
+  "min": 0,
+  "max": 10000000000.0,
+  "binding": "instance",
+  "source": "entered"
+ },
+ {
+  "id": "arc.area",
+  "label": "Area",
+  "type": "number",
+  "unit": "m2",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "quantity",
+   "name": "GrossArea"
+  }
+ },
+ {
+  "id": "arc.footprint_area",
+  "label": "Footprint area",
+  "type": "number",
+  "unit": "m2",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "quantity",
+   "name": "FootprintArea"
+  }
+ },
+ {
+  "id": "arc.built_up_area",
+  "label": "Built-up area",
+  "type": "number",
+  "unit": "m2",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "quantity",
+   "name": "GrossFloorArea"
+  }
+ },
+ {
+  "id": "arc.overall_height",
+  "label": "Overall height",
+  "type": "number",
+  "unit": "m",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "quantity",
+   "name": "Height"
+  }
+ },
+ {
+  "id": "arc.length",
+  "label": "Length",
+  "type": "number",
+  "unit": "m",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "quantity",
+   "name": "Length"
+  }
+ },
+ {
+  "id": "arc.volume",
+  "label": "Volume",
+  "type": "number",
+  "unit": "m3",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "quantity",
+   "name": "GrossVolume"
+  }
+ },
+ {
+  "id": "arc.perimeter",
+  "label": "Perimeter",
+  "type": "number",
+  "unit": "m",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "quantity",
+   "name": "GrossPerimeter"
+  }
+ },
+ {
+  "id": "arc.project.number",
+  "label": "Project number",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Project",
+   "name": "ProjectNumber"
+  }
+ },
+ {
+  "id": "arc.project.client",
+  "label": "Client",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Project",
+   "name": "ClientName"
+  }
+ },
+ {
+  "id": "arc.project.kind_of_work",
+  "label": "Kind of work",
+  "type": "choice",
+  "values": [
+   "new_build",
+   "modification",
+   "renovation",
+   "repair"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "ProjectType"
+  },
+  "suggestion": "new_build"
+ },
+ {
+  "id": "arc.project.units",
+  "label": "Display units",
+  "type": "choice",
+  "values": [
+   "metres",
+   "feet"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Project",
+   "name": "Units"
+  },
+  "suggestion": "metres"
+ },
+ {
+  "id": "arc.project.milestone",
+  "label": "Design phase (milestone)",
+  "type": "choice",
+  "values": [
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5",
+   "D6"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_LOD",
+   "name": "Milestone"
+  },
+  "suggestion": "D1",
+  "help": "Sets the default target level of every kind (D-070)."
+ },
+ {
+  "id": "arc.project.principal_use",
+  "label": "Principal use (NBC group)",
+  "type": "choice",
+  "values": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F",
+   "G",
+   "H",
+   "J"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_IN_Project",
+   "name": "OccupancyType"
+  },
+  "help": "National Building Code 2016 Part 4 occupancy group: A residential, B educational, C institutional, D assembly, E business, F mercantile, G industrial, H storage, J hazardous."
+ },
+ {
+  "id": "arc.site.address",
+  "label": "Address",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Site",
+   "name": "Address"
+  }
+ },
+ {
+  "id": "arc.site.latitude",
+  "label": "Latitude",
+  "type": "number",
+  "unit": "deg",
+  "min": -90,
+  "max": 90,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "attribute",
+   "name": "RefLatitude"
+  }
+ },
+ {
+  "id": "arc.site.longitude",
+  "label": "Longitude",
+  "type": "number",
+  "unit": "deg",
+  "min": -180,
+  "max": 180,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "attribute",
+   "name": "RefLongitude"
+  }
+ },
+ {
+  "id": "arc.site.authority",
+  "label": "Development authority",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_IN_Site",
+   "name": "Authority"
+  },
+  "help": "The authority whose bye-laws apply, such as LDA or DDA."
+ },
+ {
+  "id": "arc.site.land_use",
+  "label": "Land use in the master plan",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_IN_Site",
+   "name": "LandUse"
+  }
+ },
+ {
+  "id": "arc.site.road_width",
+  "label": "Width of the road in front",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 200,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_IN_Site",
+   "name": "FrontRoadWidth"
+  },
+  "help": "Bye-laws set floor area ratio and setbacks by road width."
+ },
+ {
+  "id": "arc.site.corner_plot",
+  "label": "Corner plot",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_IN_Site",
+   "name": "CornerPlot"
+  }
+ },
+ {
+  "id": "arc.site.survey_reference",
+  "label": "Survey drawing or khasra number",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_IN_Site",
+   "name": "SurveyReference"
+  }
+ },
+ {
+  "id": "arc.site.datum_level",
+  "label": "Site datum level",
+  "type": "number",
+  "unit": "m",
+  "min": -500,
+  "max": 9000,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Site",
+   "name": "Datum"
+  }
+ },
+ {
+  "id": "arc.site.soil_bearing_capacity",
+  "label": "Safe bearing capacity of soil",
+  "type": "number",
+  "unit": "kN/m2",
+  "min": 0,
+  "max": 5000,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Site",
+   "name": "SafeBearingCapacity"
+  }
+ },
+ {
+  "id": "arc.site.plot_area",
+  "label": "Plot area",
+  "type": "number",
+  "unit": "m2",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "quantity",
+   "name": "GrossArea"
+  }
+ },
+ {
+  "id": "arc.site.ground_coverage",
+  "label": "Ground coverage achieved",
+  "type": "number",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "Arcazar_Site_Achieved",
+   "name": "SiteCoverageRatio"
+  }
+ },
+ {
+  "id": "arc.site.far_achieved",
+  "label": "Floor area ratio achieved",
+  "type": "number",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "Arcazar_Site_Achieved",
+   "name": "FloorAreaRatio"
+  }
+ },
+ {
+  "id": "arc.site.greatest_height",
+  "label": "Greatest building height",
+  "type": "number",
+  "unit": "m",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "Arcazar_Site_Achieved",
+   "name": "GreatestHeight"
+  }
+ },
+ {
+  "id": "arc.zone.use",
+  "label": "Use",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Zone",
+   "name": "Use"
+  }
+ },
+ {
+  "id": "arc.zone.phase",
+  "label": "Construction phase",
+  "type": "int",
+  "min": 1,
+  "max": 99,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Zone",
+   "name": "Phase"
+  }
+ },
+ {
+  "id": "arc.block.floors",
+  "label": "Floors above ground",
+  "type": "int",
+  "min": 1,
+  "max": 1000,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "NumberOfStoreys"
+  }
+ },
+ {
+  "id": "arc.block.floor_height",
+  "label": "Floor-to-floor height",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 100,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Block",
+   "name": "FloorToFloorHeight"
+  }
+ },
+ {
+  "id": "arc.block.base_level",
+  "label": "Ground floor level above site datum",
+  "type": "number",
+  "unit": "m",
+  "min": -100,
+  "max": 1000,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Block",
+   "name": "BaseLevel"
+  }
+ },
+ {
+  "id": "arc.block.occupancy_group",
+  "label": "Occupancy (NBC group)",
+  "type": "choice",
+  "values": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F",
+   "G",
+   "H",
+   "J"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "OccupancyType"
+  }
+ },
+ {
+  "id": "arc.block.basements",
+  "label": "Basements",
+  "type": "int",
+  "min": 0,
+  "max": 20,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Block",
+   "name": "Basements"
+  }
+ },
+ {
+  "id": "arc.block.structural_system",
+  "label": "Structural system",
+  "type": "choice",
+  "values": [
+   "rcc_frame",
+   "load_bearing_masonry",
+   "steel_frame",
+   "composite",
+   "timber",
+   "other"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "ConstructionMethod"
+  }
+ },
+ {
+  "id": "arc.block.sprinklered",
+  "label": "Sprinkler protection",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "SprinklerProtection"
+  }
+ },
+ {
+  "id": "arc.level.elevation",
+  "label": "Elevation",
+  "type": "number",
+  "unit": "m",
+  "min": -1000,
+  "max": 10000,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "attribute",
+   "name": "Elevation"
+  }
+ },
+ {
+  "id": "arc.level.use",
+  "label": "Use",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Level",
+   "name": "Use"
+  }
+ },
+ {
+  "id": "arc.level.entrance_level",
+  "label": "Entrance level",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "EntranceLevel"
+  }
+ },
+ {
+  "id": "arc.level.above_ground",
+  "label": "Above ground",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "AboveGround"
+  }
+ },
+ {
+  "id": "arc.space.use",
+  "label": "Use",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Space",
+   "name": "Use"
+  }
+ },
+ {
+  "id": "arc.space.occupants",
+  "label": "Number of occupants",
+  "type": "int",
+  "min": 0,
+  "max": 100000,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Pset_SpaceOccupancyRequirements",
+   "name": "OccupancyNumber"
+  }
+ },
+ {
+  "id": "arc.space.floor_finish",
+  "label": "Floor finish",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Pset_SpaceCoveringRequirements",
+   "name": "FloorCovering"
+  }
+ },
+ {
+  "id": "arc.space.wall_finish",
+  "label": "Wall finish",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Pset_SpaceCoveringRequirements",
+   "name": "WallCovering"
+  }
+ },
+ {
+  "id": "arc.space.ceiling_finish",
+  "label": "Ceiling finish",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Pset_SpaceCoveringRequirements",
+   "name": "CeilingCovering"
+  }
+ },
+ {
+  "id": "arc.space.clear_height",
+  "label": "Clear height",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 100,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Pset_SpaceOccupancyRequirements",
+   "name": "MinimumHeadroom"
+  }
+ },
+ {
+  "id": "arc.sketch.radius",
+  "label": "Radius",
+  "type": "number",
+  "unit": "m",
+  "binding": "instance",
+  "source": "computed"
+ },
+ {
+  "id": "arc.roof.form",
+  "label": "Roof form",
+  "type": "choice",
+  "values": [
+   "flat",
+   "pitched",
+   "hipped",
+   "gable",
+   "mono_pitch",
+   "curved",
+   "other"
+  ],
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Roof",
+   "name": "Form"
+  }
+ },
+ {
+  "id": "arc.slope",
+  "label": "Slope",
+  "type": "number",
+  "unit": "deg",
+  "min": 0,
+  "max": 90,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "PitchAngle"
+  }
+ },
+ {
+  "id": "arc.opening.operation",
+  "label": "Operation",
+  "type": "choice",
+  "values": [
+   "fixed",
+   "single_swing",
+   "double_swing",
+   "sliding",
+   "folding",
+   "revolving",
+   "rolling_shutter",
+   "casement",
+   "top_hung",
+   "bottom_hung",
+   "pivot",
+   "louvre",
+   "other"
+  ],
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Opening",
+   "name": "OperationType"
+  }
+ },
+ {
+  "id": "arc.opening.sill_height",
+  "label": "Sill height",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 100,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Opening",
+   "name": "SillHeight"
+  }
+ },
+ {
+  "id": "arc.opening.frame_material",
+  "label": "Frame material",
+  "type": "text",
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Opening",
+   "name": "FrameMaterial"
+  }
+ },
+ {
+  "id": "arc.opening.glazing",
+  "label": "Glazing",
+  "type": "text",
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Opening",
+   "name": "Glazing"
+  }
+ },
+ {
+  "id": "arc.opening.solar_heat_gain",
+  "label": "Solar heat gain coefficient",
+  "type": "number",
+  "min": 0,
+  "max": 1,
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "Pset_DoorWindowGlazingType",
+   "name": "SolarHeatGainTransmittance"
+  }
+ },
+ {
+  "id": "arc.opening.self_closing",
+  "label": "Self-closing",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "SelfClosing"
+  }
+ },
+ {
+  "id": "arc.opening.smoke_stop",
+  "label": "Smoke stop",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "SmokeStop"
+  }
+ },
+ {
+  "id": "arc.opening.purpose",
+  "label": "Purpose",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "Purpose"
+  }
+ },
+ {
+  "id": "arc.opening.protected",
+  "label": "Protected opening",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "ProtectedOpening"
+  }
+ },
+ {
+  "id": "arc.section_shape",
+  "label": "Section shape",
+  "type": "choice",
+  "values": [
+   "rectangular",
+   "circular",
+   "i_section",
+   "hollow",
+   "other"
+  ],
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Structure",
+   "name": "SectionShape"
+  }
+ },
+ {
+  "id": "arc.concrete_grade",
+  "label": "Concrete grade",
+  "type": "text",
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Structure",
+   "name": "ConcreteGrade"
+  },
+  "help": "As IS 456, such as M25."
+ },
+ {
+  "id": "arc.foundation.form",
+  "label": "Foundation form",
+  "type": "choice",
+  "values": [
+   "isolated_footing",
+   "combined_footing",
+   "strip",
+   "raft",
+   "pile",
+   "other"
+  ],
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Foundation",
+   "name": "Form"
+  }
+ },
+ {
+  "id": "arc.stair.riser_height",
+  "label": "Riser height",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 1,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "RiserHeight"
+  }
+ },
+ {
+  "id": "arc.stair.tread_length",
+  "label": "Tread",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 2,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "TreadLength"
+  }
+ },
+ {
+  "id": "arc.stair.headroom",
+  "label": "Headroom",
+  "type": "number",
+  "unit": "m",
+  "min": 0,
+  "max": 10,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "RequiredHeadroom"
+  }
+ },
+ {
+  "id": "arc.stair.risers",
+  "label": "Number of risers",
+  "type": "int",
+  "binding": "instance",
+  "source": "computed",
+  "ifc": {
+   "set": "common",
+   "name": "NumberOfRiser"
+  }
+ },
+ {
+  "id": "arc.non_skid",
+  "label": "Non-skid surface",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "HasNonSkidSurface"
+  }
+ },
+ {
+  "id": "arc.lift.persons",
+  "label": "Capacity, persons",
+  "type": "int",
+  "min": 1,
+  "max": 100,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Lift",
+   "name": "CapacityPersons"
+  }
+ },
+ {
+  "id": "arc.lift.load",
+  "label": "Rated load",
+  "type": "number",
+  "unit": "kg",
+  "min": 0,
+  "max": 20000,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Lift",
+   "name": "RatedLoad"
+  }
+ },
+ {
+  "id": "arc.lift.speed",
+  "label": "Rated speed",
+  "type": "number",
+  "unit": "m/s",
+  "min": 0,
+  "max": 20,
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Lift",
+   "name": "RatedSpeed"
+  }
+ },
+ {
+  "id": "arc.lift.fire_lift",
+  "label": "Fire lift",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Lift",
+   "name": "FireLift"
+  }
+ },
+ {
+  "id": "arc.covering.role",
+  "label": "Covering",
+  "type": "choice",
+  "values": [
+   "flooring",
+   "ceiling",
+   "cladding",
+   "skirting",
+   "wall_finish",
+   "roofing",
+   "membrane",
+   "insulation"
+  ],
+  "binding": "type_override",
+  "source": "entered",
+  "ifc": {
+   "set": "attribute",
+   "name": "PredefinedType"
+  }
+ },
+ {
+  "id": "arc.furniture.built_in",
+  "label": "Built in",
+  "type": "bool",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "common",
+   "name": "IsBuiltIn"
+  }
+ },
+ {
+  "id": "arc.service.system",
+  "label": "Service",
+  "type": "choice",
+  "values": [
+   "mechanical",
+   "electrical",
+   "plumbing",
+   "fire"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Service",
+   "name": "System"
+  }
+ },
+ {
+  "id": "arc.service.capacity",
+  "label": "Capacity or rating",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Service",
+   "name": "Capacity"
+  }
+ },
+ {
+  "id": "arc.site_work.form",
+  "label": "Site work",
+  "type": "choice",
+  "values": [
+   "paving",
+   "compound_wall",
+   "gate",
+   "landscape",
+   "drain",
+   "parking",
+   "road",
+   "other"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_SiteWork",
+   "name": "Form"
+  }
+ }
+]

@@ -1,0 +1,150 @@
+{
+ "catalogue_version": "1.0.0",
+ "about": "Arcazar's own property catalogue (B0.11, D-070). Property set and property names of the form Pset_* and Qto_* are taken from IFC 4.3 by buildingSMART International, used with attribution under CC BY-ND 4.0. No text or table of the BIMForum LOD Specification is copied.",
+ "stages": [
+  "brief",
+  "lod100",
+  "lod200",
+  "lod300",
+  "lod350"
+ ],
+ "units": [
+  "m",
+  "m2",
+  "m3",
+  "deg",
+  "min",
+  "W/m2K",
+  "dB",
+  "kN/m2",
+  "kg",
+  "m/s"
+ ],
+ "milestones": {
+  "D1": {
+   "label": "Brief and feasibility",
+   "targets": {
+    "project": "brief",
+    "site": "brief",
+    "zone": "lod100",
+    "block": "lod100"
+   }
+  },
+  "D2": {
+   "label": "Concept",
+   "targets": {
+    "project": "lod100",
+    "site": "lod100",
+    "zone": "lod200",
+    "block": "lod200",
+    "level": "lod200",
+    "space": "lod100"
+   }
+  },
+  "D3": {
+   "label": "Schematic design and approval drawings",
+   "targets": {
+    "project": "lod200",
+    "site": "lod300",
+    "zone": "lod200",
+    "block": "lod300",
+    "level": "lod300",
+    "space": "lod300",
+    "wall": "lod200",
+    "slab": "lod200",
+    "roof": "lod200",
+    "door": "lod200",
+    "window": "lod200",
+    "stair": "lod200",
+    "ramp": "lod200",
+    "lift": "lod200"
+   }
+  },
+  "D4": {
+   "label": "Design development",
+   "targets": {
+    "project": "lod300",
+    "site": "lod300",
+    "zone": "lod200",
+    "block": "lod300",
+    "level": "lod300",
+    "space": "lod300",
+    "wall": "lod300",
+    "slab": "lod300",
+    "roof": "lod300",
+    "door": "lod300",
+    "window": "lod300",
+    "column": "lod200",
+    "beam": "lod200",
+    "foundation": "lod200",
+    "stair": "lod300",
+    "ramp": "lod300",
+    "lift": "lod300",
+    "railing": "lod300",
+    "curtain_wall": "lod300",
+    "covering": "lod300",
+    "furniture": "lod200",
+    "service": "lod200",
+    "site_work": "lod200"
+   }
+  },
+  "D5": {
+   "label": "Technical coordination",
+   "targets": {
+    "project": "lod300",
+    "site": "lod350",
+    "zone": "lod200",
+    "block": "lod350",
+    "level": "lod300",
+    "space": "lod300",
+    "wall": "lod350",
+    "slab": "lod350",
+    "roof": "lod350",
+    "door": "lod350",
+    "window": "lod350",
+    "column": "lod350",
+    "beam": "lod350",
+    "foundation": "lod350",
+    "stair": "lod350",
+    "ramp": "lod350",
+    "lift": "lod350",
+    "railing": "lod300",
+    "curtain_wall": "lod350",
+    "covering": "lod300",
+    "furniture": "lod300",
+    "service": "lod300",
+    "site_work": "lod300",
+    "opening": "lod350"
+   }
+  },
+  "D6": {
+   "label": "Documentation and tender",
+   "targets": {
+    "project": "lod300",
+    "site": "lod350",
+    "zone": "lod200",
+    "block": "lod350",
+    "level": "lod300",
+    "space": "lod300",
+    "wall": "lod350",
+    "slab": "lod350",
+    "roof": "lod350",
+    "door": "lod350",
+    "window": "lod350",
+    "column": "lod350",
+    "beam": "lod350",
+    "foundation": "lod350",
+    "stair": "lod350",
+    "ramp": "lod350",
+    "lift": "lod350",
+    "railing": "lod350",
+    "curtain_wall": "lod350",
+    "covering": "lod350",
+    "furniture": "lod300",
+    "service": "lod300",
+    "site_work": "lod300",
+    "opening": "lod350"
+   }
+  }
+ }
+}
