@@ -622,6 +622,29 @@ describe("the state link after the B0.5 review", () => {
     }
   });
 
+  test("T26 (V15 on the pipeline): once leaving has begun, the project is not asked about again", async () => {
+    // Pipeline run 48520863952: after the switch was clicked, the old project's three-second
+    // check for others' changes still fired once, while leaving read the queue.
+    const server = new StandInServer();
+    const inner = memoryQueue();
+    let slow = false;
+    const queue: ChangeQueue = {
+      ...inner,
+      list: async (account, project) => {
+        if (slow) await sleep(80);
+        return inner.list(account, project);
+      },
+    };
+    const l = link(server, queue);
+    await l.start();
+    await until(() => server.requests.some((r) => r.startsWith("history")), "the first check");
+    slow = true;
+    const from = server.requests.length;
+    const left = await l.leave();
+    expect(left).toEqual({ left: true });
+    expect(server.requests.slice(from)).toEqual([]);
+  });
+
   test("finding 6: a change made while leaving is never purged", async () => {
     const server = new StandInServer();
     const inner = memoryQueue();

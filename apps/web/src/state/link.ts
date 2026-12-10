@@ -632,7 +632,10 @@ export class ProjectLink {
 
   /** Asks the server whether another author changed the project; if so, opens it again. */
   private async poll() {
-    if (this.closed || this.flushing || this.current.connection !== "online") return;
+    // Once leaving has begun, the project is not asked about again (B0.5 T26, V15).
+    if (this.closed || this.leaving || this.flushing || this.current.connection !== "online") {
+      return;
+    }
     if (this.current.unsent > 0 || !this.current.opened) return;
     try {
       const newer = await this.o.server.history(this.o.project, this.serverSequence);
