@@ -32,7 +32,11 @@ test("V15: after switching project, nothing of the first one remains", async ({
   expect(await page.evaluate(() => window.arcazar?.worker())).toEqual(
     expect.objectContaining({ project: a1 }),
   );
-  expect(page.workers()).toHaveLength(1);
+  // Every worker of the page while A1 is open: the core's, and the map's tile workers (D-052).
+  const withA1 = page.workers();
+  const namesA1 = await Promise.all(withA1.map((w) => w.evaluate(() => self.name)));
+  expect(namesA1.filter((n) => n === "core")).toHaveLength(1);
+  const stopped = withA1.map((w) => new Promise<void>((done) => w.once("close", () => done())));
 
   // From here on every request is recorded.
   const requests: string[] = [];
@@ -47,13 +51,16 @@ test("V15: after switching project, nothing of the first one remains", async ({
   await inStep(page);
   await expect(page.getByRole("button", { name: "Switch project" })).toContainText("A2 second");
 
-  // The worker: one worker, holding A2 only. The one that held A1 was stopped.
-  await expect.poll(() => page.workers().length).toBe(1);
+  // The workers: every worker that ran while A1 was open was stopped, the core's and the map's
+  // alike (D-052). Exactly one core worker runs now, a new one, holding A2 only.
+  await Promise.all(stopped);
+  expect(page.workers().filter((w) => withA1.includes(w))).toHaveLength(0);
+  const names = await Promise.all(page.workers().map((w) => w.evaluate(() => self.name)));
+  expect(names.filter((n) => n === "core")).toHaveLength(1);
   expect(await page.evaluate(() => window.arcazar?.project)).toBe(a2);
   expect(await page.evaluate(() => window.arcazar?.worker())).toEqual(
     expect.objectContaining({ project: a2 }),
   );
-  expect(await page.workers()[0]?.evaluate(() => self.name)).toBe("core");
 
   // The screen's caches: the command line, still open from A1 (it is part of the screen, not of
   // the project), shows A2's history, which is empty.

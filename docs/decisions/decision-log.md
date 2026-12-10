@@ -966,3 +966,20 @@ What the earlier project showed:
 1. The core's entry point gains a `site` query (the stored location and plot) and `edge_lengths` in every outline answer. The screen only formats these numbers.
 2. Typed coordinates in degrees, minutes and seconds, and the conversion of the DXF rotation between degrees and radians, are worked out by the core, not by the screen. The screen briefly did both, and that was withdrawn the same day.
 3. V7 is run at map zoom 19. That is the closest zoom the development map tiles serve. One screen pixel is then about 13 cm on the ground at Lucknow's latitude.
+
+## D-052: Check V15 counts every worker that ran with the old project, not one worker in all
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes the test of check V15, `apps/web/tests/switch.spec.ts`. To be shown to the owner at acceptance. |
+| Raised in | B0.5, joining Module C with the map of Module D |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The V15 test said "one worker on the page". Once the map is on the page, the map library runs its own tile workers beside the core's worker. The map draws the plot outline, so its workers may hold part of the project. Narrowing the test to "one worker named core" would have hidden that.
+
+**Decision.** The test is made stricter, not looser.
+- Every worker that runs while project A1 is open, the core's and the map's alike, must have stopped after the switch to A2.
+- Exactly one core worker runs afterwards, a new one, and it holds A2 only.
+
+The map is already rebuilt on a switch, so its old workers stop, and the stricter test passes. No assertion was removed.
