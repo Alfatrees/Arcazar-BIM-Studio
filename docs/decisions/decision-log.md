@@ -1219,3 +1219,61 @@ Also from that review, finding 4: builds that carry the test sign-in (the browse
 **Context.** Run 24 times side by side, the test worked out its click positions 4 times while the map still showed its opening view (zoom 4), before it jumped to the pin at zoom 19. The clicks then fell on other ground. The application behaved correctly: the map jumps once the pin is stored, and a person clicks what they see.
 
 **Decision.** The test waits until the map shows zoom 19, as the test beside it already does, and only then works out the positions. The corners, the area and its 2% tolerance are unchanged. After the change, 48 of 48 runs passed under the same load.
+
+## D-066: Work is tested by module and by area; the complete suite runs once per package; packages merge module by module
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Extends D-058. Changes `development-workflow.md`, `quality-gates.md`, `session-protocol.md`, the `wp-start` and `wp-verify` skills, `CLAUDE.md`, the commit check, the pipeline and `just check`. |
+| Raised in | The owner's review of B0.5, 2026-12-10: hours were lost re-running everything after small fixes |
+| Approved by | The owner directed it, 2026-12-10: "every small change can be fixed within that module and that module can be run and tested without having to run and test the whole work" |
+
+**Context.** In B0.5:
+- the complete local suite and the full pipeline were run again after each small fix;
+- every commit ran a minute of tests, even for a note;
+- every push ran all thirteen pipeline jobs, with one 21-minute test job in a single row;
+- `just check` stopped at its first failure and was started again from the beginning;
+- tests that measure time failed when other work ran beside them;
+- modules built side by side clashed when merged late.
+
+The process documents still told a session to run `just check` at the start, to run "the whole table again from the top" after a failed check, and to run `just check` again before the pipeline.
+
+**Decision.**
+1. **Tests by area.** `tools/changes/changes.py` sorts changed files into areas: documents, core, server, screens and tooling. Tooling, an unknown path, or no list at all means everything.
+   - **The commit check** runs only for a real `git commit`, in the folder being committed. It runs the tests of the areas touched: none for documents alone, all quick tests for the core or tooling. It scans for secrets every time.
+   - **A push** runs the cheap checks and the heavy jobs its changes need. A push to main, a push to a branch with an open pull request, the opening of a pull request, and the nightly run run every job. Merging still needs every required check green. The merge tool now reads a check that ran twice on one commit, and refuses if any run of it failed.
+2. **The pipeline in parallel parts.** The single test job is split into:
+   - unit tests;
+   - database tests;
+   - slow geometry, model and tooling tests;
+   - browser tests in three parts;
+   - timing tests.
+
+   "Tests" gathers them, and fails if a part failed or was skipped when it was needed.
+3. **Timing tests alone.** The tests that measure time (V10, V11, V19) run in their own browser project, one at a time, never beside other heavy work: `just e2e-timing`.
+4. **Module commands:** `just test-crate`, `just test-py`, `just test-web`, `just e2e <files>`, and `just affected`, which lists the checks a branch's changes need.
+5. **`just check` goes on after a failure** and ends with a table. `just check --failed` runs again only what did not pass.
+6. **How a package is verified.**
+   - After a fix, run the failed check and the tests of the touched area (tiers 1 and 2), never the whole table.
+   - The complete local suite runs once, at the end of the package, before the pull request.
+   - A green pipeline run on the exact commit, recorded by its run number, is evidence for the suite-wide checks.
+   - The session start runs the quick tests, not `just check`.
+7. **Intermittent failures.** A test that fails only sometimes is reproduced alone with repeats, for example `--repeat-each=20` with several workers. It is fixed at its cause and shown passing in repeats. A test is never just re-run until it passes.
+8. **Modules merge on their own.**
+   - A specification divides the package into modules, each with its own files, tests and checks.
+   - Each module is built on its own branch (`wp/<id>-<module>`) and merges into main through its own pull request once its checks and the pipeline are green.
+   - The package closes when every module is merged and the package-level checks pass.
+   - Shared files (migrations, route cases, the library register) are claimed by one module.
+   - A branch is brought up to date with main before its pull request.
+
+**Unchanged:**
+- no test or check is weakened, skipped or deleted;
+- tests come first and are seen to fail;
+- evidence is command output;
+- stop after three failed fixes;
+- a merge needs a green pipeline;
+- a library upgrade runs the complete suite;
+- D-058.3: the slow geometry tests run when the geometry core changes.
+
+**Why.** Each small fix is now checked in minutes, where it was. The complete checks still guard every merge.

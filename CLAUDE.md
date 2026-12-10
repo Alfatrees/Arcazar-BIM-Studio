@@ -13,7 +13,7 @@ A web application for architects that takes a building project from a first sket
 
 ## How work is done here
 
-1. Work happens in **work packages**. One work package per session, one branch per work package.
+1. Work happens in **work packages**. One work package per session. A package is built module by module: one branch and one pull request per module (D-066).
 2. The order of work, and what is done, is in `docs/status/`. Read the status file of the current phase first, every session.
 3. Each work package has one specification in `docs/specs/<phase>/`. It is the contract. Follow `docs/process/development-workflow.md` step by step. No step is skipped, shortened or reordered.
 4. A work package is done only when every acceptance check in its specification passes and the evidence is recorded in its log. "It should work" is not evidence. Command output is.
@@ -65,12 +65,13 @@ Needed on the computer before `just setup`: git, just, rustup, uv, Node 24.21.0,
 | `just build` | Builds the core (native and WebAssembly), the web application, the server and the notices file |
 | `just fmt`, `just fmt-check` | Formats all three languages, or fails if formatting would change anything |
 | `just lint` | Lints and type-checks all three languages |
-| `just test` | Quick tests, tiers 1 and 2. Run after every task. |
+| `just test` | Quick tests, tiers 1 and 2. The commit check runs the part a change needs. |
+| `just test-crate`, `just test-py`, `just test-web`, `just e2e <files>`, `just e2e-timing`, `just affected` | One module's tests; the timing tests alone; which checks a branch's changes need (D-066) |
 | `just test-all` | Everything, with browser tests and the slow fault tests |
 | `just licences`, `just forbidden`, `just secrets`, `just register`, `just skipped` | The licence check, forbidden source scan, secrets scan, register check and skipped-test check |
 | `just size` | Compressed size of the core's WebAssembly file |
 | `just pack-check`, `just next-package`, `just status-report` | The pack scripts |
-| `just check` | Everything the pipeline runs. Must pass before `/wp-verify`. |
+| `just check` | Everything the pipeline runs, once per package; goes on after a failure. `just check --failed` runs only what failed. |
 | `just merge <number>` | The only way to merge a pull request. Refuses one that is not green. Never push to main. |
 | `just web`, `just server` | Run the web application and the server locally |
 
