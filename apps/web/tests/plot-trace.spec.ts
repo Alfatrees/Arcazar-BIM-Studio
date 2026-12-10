@@ -77,10 +77,18 @@ test("F2 traced at its corners lands within a pixel, 1200 m² within 2%", async 
   const zoom = 19;
   const pixel = groundOfPixel(PIN.latitude, zoom);
 
-  // The panel says how far one pixel reaches on the ground, as the core measures it.
+  // The panel says how far one pixel reaches on the ground, as the core measures it. The core
+  // measures after each move, so the figure reaches zoom 19 a moment after the map does: wait
+  // for it, with the same 1% limit (D-085).
   const panel = page.locator('[data-panel="site"]');
-  const said = Number(await panel.locator("[data-ground-pixel]").getAttribute("data-ground-pixel"));
-  expect(Math.abs(said - pixel) / pixel).toBeLessThan(0.01);
+  await expect
+    .poll(async () => {
+      const said = Number(
+        await panel.locator("[data-ground-pixel]").getAttribute("data-ground-pixel"),
+      );
+      return Math.abs(said - pixel) / pixel;
+    })
+    .toBeLessThan(0.01);
 
   const points = [];
   for (const corner of F2) points.push(await screenOf(page, corner));
