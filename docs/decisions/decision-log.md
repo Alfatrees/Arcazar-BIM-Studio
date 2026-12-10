@@ -1340,3 +1340,73 @@ As in comparable design tools, the model is kept as a history of commands with s
 - Copying the application folder copies the database. Copy it only while the database is stopped (`just db-stop`), or use `just db-backup`.
 - A command that deletes files git does not track, such as `git clean -x`, would delete the database. No tool of ours runs it, and the session rules forbid it.
 - Production is unchanged: there the database is Cloud SQL and the files are in Cloud Storage (D-037, D-061). `data/` is this computer's copy.
+
+## D-069: The element register is a read model of the history, updated at every change (B0.11)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Extends plan 11.5, whose reporting tables were written "per revision". |
+| Raised in | The owner's request of 2026-12-10 for each element's properties in the database, linked both ways with the model |
+| Approved by | The owner, 2026-12-10: "Approved, build B0.11 before B0.6" |
+
+**Decision.**
+- Every element of every project and option has one row in `app.elements`. Each row holds its properties with who gave each, its computed quantities and its level of development.
+- The row is written by the server in the same transaction as each command, undo or redo, from values the core returns.
+- An edit to a row, by a person or an agent, becomes one model command checked by the core.
+- No role but the register module may write the rows.
+- `db-check` compares the register with a rebuild from the history.
+
+**Why.**
+- Revit schedules and Archicad's Interactive Schedule edit the live model and never disagree with it.
+- Revit DB Link copies data out and back, and is known to lose and clash data.
+- Event-sourcing practice (Microsoft, Marten) keeps rebuildable read models, and turns edits into commands.
+- B0.6 to B0.9 then read one tested register, instead of each reading the model its own way. So B0.11 is built before B0.6.
+
+## D-070: Element properties are staged by level of development, from our own catalogue; nothing blocks design (B0.11)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's direction of 2026-12-10: a fixed, pre-built set of properties for every kind, required from stated levels of development, with the missing ones asked as questions so work flows on |
+| Approved by | The owner, 2026-12-10, directed it. The details below were researched and chosen on his instruction ("research and decide"). They are his to review at the B0.11 close. |
+
+**Decision.**
+
+1. **One catalogue, our own, written as data in the core and versioned.** It covers every kind of plan 5.1 and 5.2.
+   - Each property is defined once with:
+     - identifier, label and data type;
+     - SI unit and range;
+     - binding (instance, type, or type with instance override);
+     - source (entered or computed);
+     - the stage it is required from;
+     - an optional suggestion;
+     - its IFC name.
+   - Shared properties are defined once: reference, status, external, load-bearing, fire rating, U-value, acoustic rating, layer, classification and comments.
+   - Kinds not yet modelled are defined now.
+2. **Stages:** `brief`, `lod100`, `lod200`, `lod300` and `lod350`. They are cumulative.
+   - LOD 400 (fabrication) and 500 (as built) are left out until construction work is planned.
+   - Each element has a **target** level and a **reached** level, as the BIMForum specification describes. Levels are per element, never "an LOD 300 model".
+3. **Milestones** map plan 2's design phases D1 to D6 to a default target per kind. D3 includes India's approval drawings: site, blocks, levels and spaces at `lod300` for areas, floor area ratio, setbacks and heights.
+4. **Nothing blocks design** (plan 2.5).
+   - Missing properties are shown as plain questions, with any suggestion.
+   - An answer is an ordinary command.
+   - A suggestion is never filled in silently.
+5. **Who gave each value is recorded.**
+   - An agent's value counts as filled but stays *proposed* until a person confirms it.
+   - Only a person's own command confirms a value.
+6. **Strict checks.** Unknown properties, wrong types, values out of range, computed properties and properties that do not apply to the kind are refused, never ignored.
+7. **IDS 1.0 files**, one per stage, are written from the catalogue, so other tools can check our exports.
+
+**Sources and licences.**
+- **BIMForum LOD Specification 2025:**
+  - level definitions;
+  - current and target levels per element;
+  - its 2025 edition has no property tables;
+  - CC BY-NC-ND, so nothing is copied.
+- **ISO 7817-1:2024**, level of information need.
+- **IFC 4.3 property and quantity sets** (buildingSMART): names used with attribution, CC BY-ND 4.0.
+- **IDS 1.0** (buildingSMART, 2024).
+- **NBC 2016 Part 4** occupancy groups.
+- **The earlier "Alfatrees Desktop" project** was read as data only, and none of its values are used. Its recorded faults became rule 6 and the confirmation rule in 5.
