@@ -146,6 +146,88 @@ impl KindDef {
     }
 }
 
+/// A reference minimum for a space: area, width and height, with its source. The project's
+/// authority rule sheet governs; these are the reference (D-073).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpaceMinimum {
+    /// Identifier, such as `habitable_main`.
+    pub id: String,
+    /// What it applies to, in plain words.
+    pub label: String,
+    /// Smallest area, m².
+    pub area: Option<f64>,
+    /// Smallest width, m.
+    pub width: Option<f64>,
+    /// Smallest clear height, m.
+    pub height: Option<f64>,
+    /// The clause it comes from.
+    pub source: String,
+}
+
+/// One type of space for planning, such as a master bedroom.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpaceType {
+    /// Identifier, such as `master_bedroom`.
+    pub id: String,
+    /// English label.
+    pub label: String,
+    /// The kind of project it belongs to: `residential`, `common`, `office`, `education`,
+    /// `healthcare`, `hospitality` or `retail`.
+    #[serde(rename = "use")]
+    pub use_: String,
+    /// `public`, `semi_private`, `private`, `service`, `circulation` or `outdoor`.
+    pub zone: String,
+    /// Its colour on plans, as `#RRGGBB`.
+    pub colour: String,
+    /// A wet room, to be stacked over wet rooms and kept near a shaft.
+    pub wet: bool,
+    /// Daylight: `required`, `preferred` or `none`.
+    pub daylight: String,
+    /// Columns inside it: `required` free, `preferred` free, or `allowed`.
+    pub column_free: String,
+    /// Its default area category (`arc.space.area_category`).
+    pub area_category: String,
+    /// Whether it counts towards floor area ratio by default.
+    pub far_counted: bool,
+    /// Clear internal width and depth in metres, for the sizes `S`, `M` and `L`.
+    pub presets: BTreeMap<String, [f64; 2]>,
+    /// The reference minimum it must meet.
+    pub minimum: Option<String>,
+    /// Area for each person, m², where it is planned by occupants.
+    pub area_per_person: Option<f64>,
+    /// A note for the designer.
+    pub note: Option<String>,
+}
+
+/// A usual relationship between two space types.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Adjacency {
+    /// One space type.
+    pub a: String,
+    /// The other.
+    pub b: String,
+    /// `adjacent` (a shared wall and door), `near`, `apart`, or `not_from` (`a` must not open
+    /// off `b`).
+    pub relation: String,
+}
+
+/// The space-type library: reference minimums, types and their usual relationships.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Spaces {
+    /// Where it comes from.
+    pub about: String,
+    /// Reference minimums.
+    pub minimums: Vec<SpaceMinimum>,
+    /// Space types.
+    pub types: Vec<SpaceType>,
+    /// Usual relationships, each adjustable per project.
+    pub adjacency: Vec<Adjacency>,
+}
+
 /// One design phase: the default target stage of each kind.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -183,11 +265,14 @@ pub struct Catalogue {
     pub properties: Vec<PropertyDef>,
     /// Every kind.
     pub kinds: Vec<KindDef>,
+    /// The space-type library for planning.
+    pub spaces: Spaces,
 }
 
 const HEAD: &str = include_str!("../catalogue/catalogue.json");
 const PROPERTIES: &str = include_str!("../catalogue/properties.json");
 const KINDS: &str = include_str!("../catalogue/kinds.json");
+const SPACES: &str = include_str!("../catalogue/spaces.json");
 
 /// The catalogue built into the core. Its own tests prove the data reads and is consistent.
 ///
@@ -202,6 +287,8 @@ pub fn catalogue() -> &'static Catalogue {
         let properties = serde_json::from_str(PROPERTIES).expect("properties.json reads");
         #[allow(clippy::expect_used)]
         let kinds = serde_json::from_str(KINDS).expect("kinds.json reads");
+        #[allow(clippy::expect_used)]
+        let spaces = serde_json::from_str(SPACES).expect("spaces.json reads");
         Catalogue {
             catalogue_version: head.catalogue_version,
             about: head.about,
@@ -210,6 +297,7 @@ pub fn catalogue() -> &'static Catalogue {
             milestones: head.milestones,
             properties,
             kinds,
+            spaces,
         }
     })
 }
@@ -229,6 +317,12 @@ impl Catalogue {
     #[must_use]
     pub fn kind(&self, kind: &str) -> Option<&KindDef> {
         self.kinds.iter().find(|k| k.kind == kind)
+    }
+
+    /// The space type `id`.
+    #[must_use]
+    pub fn space_type(&self, id: &str) -> Option<&SpaceType> {
+        self.spaces.types.iter().find(|t| t.id == id)
     }
 
     /// The position of `stage`, lowest first.
@@ -323,6 +417,7 @@ impl Catalogue {
                         })
                     })
             }),
+            "space_type" => v.as_str().is_some_and(|s| self.space_type(s).is_some()),
             "date" => v.as_str().is_some_and(is_date),
             _ => false,
         };
@@ -344,6 +439,7 @@ impl Catalogue {
                         .collect::<Vec<_>>()
                         .join(", ")
                 ),
+                "space_type" => "a space type of the library".to_string(),
                 "number_list" => format!(
                     "a list of numbers from {} to {}",
                     fmt(def.min),
@@ -381,6 +477,7 @@ impl Catalogue {
             "text",
             "choice",
             "family",
+            "space_type",
             "date",
             "ref",
         ];
@@ -546,6 +643,7 @@ impl Catalogue {
                 out.push(format!("{} is defined but no kind uses it", p.id));
             }
         }
+        self.space_problems(&mut out);
         for (name, m) in &self.milestones {
             for (k, s) in &m.targets {
                 if self.kind(k).is_none_or(|k| !k.levels) {
@@ -557,6 +655,96 @@ impl Catalogue {
             }
         }
         out
+    }
+}
+
+impl Catalogue {
+    fn space_problems(&self, out: &mut Vec<String>) {
+        let zones = [
+            "public",
+            "semi_private",
+            "private",
+            "service",
+            "circulation",
+            "outdoor",
+        ];
+        let categories = self
+            .property("arc.space.area_category")
+            .and_then(|d| d.values.clone())
+            .unwrap_or_default();
+        let mut ids = BTreeSet::new();
+        for t in &self.spaces.types {
+            let id = &t.id;
+            if !ids.insert(id.as_str()) {
+                out.push(format!("space type {id} is defined twice"));
+            }
+            if !zones.contains(&t.zone.as_str()) {
+                out.push(format!("space type {id}: unknown zone {}", t.zone));
+            }
+            if !["required", "preferred", "none"].contains(&t.daylight.as_str()) {
+                out.push(format!("space type {id}: unknown daylight {}", t.daylight));
+            }
+            if !["required", "preferred", "allowed"].contains(&t.column_free.as_str()) {
+                out.push(format!(
+                    "space type {id}: unknown column_free {}",
+                    t.column_free
+                ));
+            }
+            if !categories.contains(&t.area_category) {
+                out.push(format!(
+                    "space type {id}: unknown area category {}",
+                    t.area_category
+                ));
+            }
+            let hex = t.colour.strip_prefix('#').unwrap_or_default();
+            if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+                out.push(format!(
+                    "space type {id}: colour {} is not #RRGGBB",
+                    t.colour
+                ));
+            }
+            let sizes: Vec<&str> = t.presets.keys().map(String::as_str).collect();
+            if sizes != ["L", "M", "S"] {
+                out.push(format!("space type {id}: sizes {sizes:?}, not S, M and L"));
+            }
+            let min = t.minimum.as_ref().map(|m| {
+                let found = self.spaces.minimums.iter().find(|x| &x.id == m);
+                if found.is_none() {
+                    out.push(format!("space type {id}: unknown minimum {m}"));
+                }
+                found
+            });
+            for (size, [w, d]) in &t.presets {
+                if !(w.is_finite() && d.is_finite() && *w > 0.0 && *d > 0.0) {
+                    out.push(format!("space type {id} {size}: {w} by {d}"));
+                    continue;
+                }
+                if let Some(Some(m)) = min {
+                    let short = w.min(*d);
+                    if m.area.is_some_and(|a| w * d < a - 1e-9)
+                        || m.width.is_some_and(|x| short < x - 1e-9)
+                    {
+                        out.push(format!(
+                            "space type {id} {size}: {w} m by {d} m is under its minimum {}",
+                            m.id
+                        ));
+                    }
+                }
+            }
+        }
+        for r in &self.spaces.adjacency {
+            for x in [&r.a, &r.b] {
+                if self.space_type(x).is_none() {
+                    out.push(format!("adjacency names {x}, which is not a space type"));
+                }
+            }
+            if !["adjacent", "near", "apart", "not_from"].contains(&r.relation.as_str()) {
+                out.push(format!(
+                    "adjacency {} and {}: unknown relation {}",
+                    r.a, r.b, r.relation
+                ));
+            }
+        }
     }
 }
 

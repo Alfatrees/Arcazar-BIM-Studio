@@ -378,8 +378,17 @@
     "required_from": "lod100"
    },
    {
-    "id": "arc.space.use",
+    "id": "arc.space.type",
     "required_from": "lod100"
+   },
+   {
+    "id": "arc.space.size_preset"
+   },
+   {
+    "id": "arc.space.colour"
+   },
+   {
+    "id": "arc.space.use"
    },
    {
     "id": "arc.space.area_category",
@@ -478,6 +487,12 @@
    {
     "id": "arc.target_area",
     "maps_to": "target_area"
+   },
+   {
+    "id": "arc.space.type"
+   },
+   {
+    "id": "arc.space.colour"
    },
    {
     "id": "arc.area",

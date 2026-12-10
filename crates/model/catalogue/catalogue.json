@@ -1,5 +1,5 @@
 {
- "catalogue_version": "2.0.0",
+ "catalogue_version": "2.1.0",
  "about": "Arcazar's own property catalogue (B0.11, D-070). Property set and property names of the form Pset_* and Qto_* are taken from IFC 4.3 by buildingSMART International, used with attribution under CC BY-ND 4.0. No text or table of the BIMForum LOD Specification is copied.",
  "stages": [
   "brief",

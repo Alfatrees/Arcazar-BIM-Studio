@@ -1505,3 +1505,44 @@ As in comparable design tools, the model is kept as a history of commands with s
    - Every earlier assertion stands.
 
 **Why.** The owner asked for a catalogue that leaves the least work for later and compares with the leading BIM applications. Splitting families and disciplines now means each one has its exact requirements when it is built, instead of one vague "service" tag.
+
+## D-073: Space planning comes before the rule engine: a space-type library in B0.11, and a new package B0.12 for programme, adjacency and grid-aligned room layout
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's review of the B0.11 catalogue, 2026-12-10 |
+| Approved by | The owner directed it, 2026-12-10 ("the key element of the planning stage… completely missed"). The details below were decided on his standing instruction; the B0.12 specification waits for his approval (gate G1). |
+
+**Context.**
+- The plan has the programme, the adjacency matrix and the bubble and stacking diagrams in stages S1 and S3 (built in B1). It has the grid and the room layout in S5 (built in B2).
+- The owner asked for room types, standard sizes, colours, the links between rooms and grid alignment now, at the planning stage. Walls, columns and beams can then follow a sound layout, with no columns inside rooms, washrooms or lobbies.
+- Research found that NBC 2016 was withdrawn on 30 April 2026. SP 7:2026, the National Building Construction Standards, replaces it and is voluntary. The binding minimums are each authority's bye-laws, and they differ: UP 2025 allows a 1.5 m² bathroom against NBC's 1.8 m².
+
+**Decision.**
+1. **The catalogue gains a space-type library** (B0.11 module A3):
+   - 70 types in residential, common, office, education, healthcare, hospitality and retail use.
+   - Each has a zone (public, semi-private, private, service, circulation or outdoor) and a colour.
+   - Each states whether it is a wet room, its daylight need, and whether columns are kept out of it (required, preferred or allowed).
+   - Each has a default area category and whether it counts towards floor area ratio.
+   - Each has small, medium and large sizes as clear width by depth.
+   - Each names a reference minimum.
+   - 50 usual relationships link the types: adjacent, near, apart, or must not open off.
+2. **Minimums.** The catalogue carries NBC 2016 Part 3 clause 12 and the other sources only as a reference, each with its clause. The project's authority rule sheet (B0.6) governs: the B0.6 rework adds room minimums per authority. The UP 2025 differences found are kept in the B0.11 log.
+3. **Our own standard.** The size presets, the colours and the relationships are Arcazar's own professional standard: no free published table or colour convention exists. All are adjustable per project. Every preset meets its reference minimum, and a test proves it.
+4. **Spaces carry their type.** A space needs its type from LOD 100. A sketch may carry one, so bubbles and boxes take the type's colour.
+5. **A new package, B0.12 "Space planning on the grid".** It is built after B0.11 and before B0.6, and covers:
+   - the programme from templates per project type;
+   - the adjacency matrix and its score;
+   - spaces as flat outlines on a level, with no thickness;
+   - the grid of a block, and column conflicts computed in the core;
+   - grid proposals from the programme;
+   - wet-room stacking and circulation checks;
+   - the screens.
+
+   Its commands become agent tools when B0.7 publishes the command language. This brings forward parts of plan stages S1, S3 and S5. The plan itself is not edited (docs rule); this record is the change.
+
+**Why.**
+- A grid set before the rooms are known puts columns in rooms. Rooms planned without a grid put columns in rooms too.
+- Planning both together from the programme gives a layout that walls, columns and beams can follow. Doing it before the rule engine means the rule sheet's room minimums have a programme to check.

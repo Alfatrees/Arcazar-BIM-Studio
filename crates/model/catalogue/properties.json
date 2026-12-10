@@ -1910,6 +1910,48 @@
   }
  },
  {
+  "id": "arc.space.type",
+  "label": "Space type",
+  "type": "space_type",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Space",
+   "name": "SpaceType"
+  },
+  "help": "From the space-type library: sets the colour, the size presets, the minimums to check and the usual neighbours."
+ },
+ {
+  "id": "arc.space.size_preset",
+  "label": "Size",
+  "type": "choice",
+  "values": [
+   "S",
+   "M",
+   "L",
+   "custom"
+  ],
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Space",
+   "name": "SizePreset"
+  },
+  "suggestion": "M"
+ },
+ {
+  "id": "arc.space.colour",
+  "label": "Colour",
+  "type": "text",
+  "binding": "instance",
+  "source": "entered",
+  "ifc": {
+   "set": "Arcazar_Presentation",
+   "name": "Colour"
+  },
+  "help": "Only to differ from the space type's colour, as #RRGGBB."
+ },
+ {
   "id": "arc.space.area_category",
   "label": "Area category",
   "type": "choice",
