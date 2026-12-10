@@ -16,6 +16,9 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const port = process.env.ARCAZAR_WEB_PORT ?? "4173";
 
+/** The tests that measure time: V10, V11 and V19. */
+const TIMING = ["smooth.spec.ts", "worker.spec.ts", "large.spec.ts"];
+
 export default defineConfig({
   testDir: "tests",
   forbidOnly: true,
@@ -25,7 +28,11 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: { baseURL: `http://localhost:${port}` },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // Every browser test but the timing ones, which run on their own (D-066).
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: TIMING },
+    // Frame times and main-thread task lengths: they depend on what else the computer is doing,
+    // so they run alone, one at a time, never beside other heavy work (D-066).
+    { name: "timing", use: { ...devices["Desktop Chrome"] }, testMatch: TIMING },
     {
       name: "firefox",
       use: { ...devices["Desktop Firefox"] },

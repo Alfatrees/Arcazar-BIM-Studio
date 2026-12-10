@@ -77,12 +77,37 @@ bench-server:
     uv run pytest -m speed -s
 
 # Tier 3: everything, including browser tests and the slow fault tests
-test-all: test test-db geometry-same same-hash
+test-all: test test-db test-slow
+    pnpm --dir apps/web run build
+    pnpm --dir apps/web run e2e
+
+# The slow geometry, model and tooling tests (part of tier 3)
+test-slow: geometry-same same-hash
     cargo test --locked -p geom2d --features crosscheck,slow --test crosscheck --test fuzz -- --nocapture
     cargo test --locked -p model --features slow --test fuzz -- --nocapture
     uv run pytest -m slow
-    pnpm --dir apps/web run build
-    pnpm --dir apps/web run e2e
+
+# One module's tests (D-066). Examples: `just test-crate model`, `just test-py tests/model`,
+# `just test-web src/state`, `just e2e tests/plan.spec.ts`, `just e2e --shard=1/3`
+test-crate crate:
+    cargo test --locked -p {{ crate }}
+
+test-py *paths:
+    uv run pytest -q {{ paths }}
+
+test-web *paths:
+    pnpm --dir apps/web exec vitest run {{ paths }}
+
+e2e *args: build-wasm
+    pnpm --dir apps/web exec playwright test --project=chromium {{ args }}
+
+# The browser tests that measure time (V10, V11, V19), alone and one at a time (D-066)
+e2e-timing: build-wasm
+    pnpm --dir apps/web run e2e-timing
+
+# Which checks the changes since main need, from `tools/changes/changes.py` (D-066)
+affected base="origin/main":
+    uv run python tools/changes/changes.py --base {{ base }}
 
 # B0.5 check V20: the smoke test of the main flow in Firefox and WebKit (Safari's engine)
 browsers: build-wasm
@@ -161,8 +186,9 @@ next-package:
 status-report:
     uv run python tools/status-report/status_report.py
 
-# Everything the pipeline runs, in the same order
-check: fmt-check lint build test-all browsers types-check skipped licences forbidden secrets register size pack-check
+# Everything the pipeline runs, on to the end with a table; `just check --failed` redoes the failed (D-066)
+check *args:
+    uv run python tools/check/check.py {{ args }}
 
 # Merge a pull request. Refuses one whose checks are not all green (D-017).
 merge number:

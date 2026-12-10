@@ -1,10 +1,14 @@
 # The pipeline. One job per check, so a failure names its check.
-# It runs on every push to any branch. A pull request shows the run of its newest commit,
-# so the same checks cover every pull request without running twice.
+# It runs on every push to any branch, and when a pull request is opened. A push runs the cheap
+# checks and the heavy jobs its changed files need (D-066); a push to main, a push to a branch
+# with an open pull request, and the opening of a pull request run every job. Merging needs
+# every required check green (`just merge`).
 name: checks
 
 on:
   push:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
   workflow_call:
 
 permissions:
@@ -30,8 +34,51 @@ jobs:
           node: true
       - run: just fmt-check
 
+  changes:
+    # D-066: which heavy jobs this push needs, from the files it changed.
+    name: What changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      lint: ${{ steps.sort.outputs.lint }}
+      build: ${{ steps.sort.outputs.build }}
+      unit: ${{ steps.sort.outputs.unit }}
+      database: ${{ steps.sort.outputs.database }}
+      slow: ${{ steps.sort.outputs.slow }}
+      browser: ${{ steps.sort.outputs.browser }}
+      timing: ${{ steps.sort.outputs.timing }}
+      other_browsers: ${{ steps.sort.outputs.other_browsers }}
+      image: ${{ steps.sort.outputs.image }}
+      speed: ${{ steps.sort.outputs.speed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - id: sort
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          full=no
+          if [ "$EVENT" != "push" ] || [ "$GITHUB_REF" = "refs/heads/main" ]; then full=yes; fi
+          if [ "$full" = no ] && [ -n "$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq '.[].number')" ]; then full=yes; fi
+          if [ "$full" = yes ]; then
+            python3 tools/changes/changes.py --full --files --github-output "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The files changed since the last push, or since main for a new branch.
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            BEFORE=$(git merge-base origin/main HEAD)
+          fi
+          python3 tools/changes/changes.py --base "$BEFORE" --github-output "$GITHUB_OUTPUT"
+
   lint:
     name: Lint and types
+    needs: changes
+    if: needs.changes.outputs.lint == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -46,6 +93,8 @@ jobs:
 
   build:
     name: Build, size and notices
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -63,8 +112,85 @@ jobs:
           path: dist/THIRD-PARTY-NOTICES.txt
           if-no-files-found: error
 
-  test:
-    name: Tests
+  # The tests, in parts that run side by side (D-066). "Tests" below gathers them.
+  unit:
+    name: Unit tests
+    needs: changes
+    if: needs.changes.outputs.unit == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130,cargo-deny@0.22.3
+          node: true
+          python-workspace: true
+          gitleaks: true
+          postgres: true
+      - run: just test
+
+  database:
+    name: Database tests
+    needs: changes
+    if: needs.changes.outputs.database == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130,cargo-deny@0.22.3
+          node: true
+          python-workspace: true
+          gitleaks: true
+          postgres: true
+      - run: just test-db
+
+  slow:
+    name: Slow geometry, model and tooling tests
+    needs: changes
+    if: needs.changes.outputs.slow == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130,cargo-deny@0.22.3
+          node: true
+          python-workspace: true
+          gitleaks: true
+          postgres: true
+      - run: just test-slow
+
+  browser:
+    name: Browser tests ${{ matrix.shard }} of 3
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130,cargo-deny@0.22.3
+          node: true
+          python-workspace: true
+          gitleaks: true
+          postgres: true
+      - run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      - run: just e2e --shard=${{ matrix.shard }}/3
+
+  timing:
+    # V10, V11 and V19 measure time, so they run alone, one at a time (D-066).
+    name: Timing tests
+    needs: changes
+    if: needs.changes.outputs.timing == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -77,12 +203,42 @@ jobs:
           gitleaks: true
           postgres: true
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
-      - run: just test-all
+      - run: just e2e-timing
+
+  test:
+    # Green when every part passed, or was skipped because this push did not need it.
+    name: Tests
+    needs: [changes, unit, database, slow, browser, timing]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 -c '
+          import json, os, sys
+          needs = json.loads(os.environ["NEEDS"])
+          changes = needs["changes"]
+          if changes["result"] != "success":
+              sys.exit("the change sorter did not succeed")
+          bad = []
+          for part in ("unit", "database", "slow", "browser", "timing"):
+              result = needs[part]["result"]
+              wanted = changes["outputs"].get(part) == "true"
+              if result == "success" or (result == "skipped" and not wanted):
+                  continue
+              bad.append(part + " is " + result)
+          if bad:
+              sys.exit("; ".join(bad))
+          print("every part of the tests passed or was not needed")
+          '
 
   browsers:
     # B0.5 check V20 (D-039): the smoke test of the main flow in Firefox and WebKit. Every other
-    # browser test runs in Chromium, in the Tests job.
+    # browser test runs in Chromium, in the browser test parts.
     name: Firefox and WebKit
+    needs: changes
+    if: needs.changes.outputs.other_browsers == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -103,6 +259,8 @@ jobs:
   image:
     # B0.4 D10 (D-035, D-037): the deployment image builds, and the server and worker start in it.
     name: Deployment image
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -113,6 +271,8 @@ jobs:
   speed:
     # B0.2 check V15, B0.3 check V12 and B0.4 check V14: the speed budgets on the pipeline machine.
     name: Speed
+    needs: changes
+    if: needs.changes.outputs.speed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
