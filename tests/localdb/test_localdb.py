@@ -356,3 +356,82 @@ def test_v5_run_sets_up_on_first_use_then_reuses(tmp_path: Path) -> None:
         assert db.status()["running"]
     finally:
         db.stop()
+
+
+# B0.11 module C5 (D-096), V10: the register's check and rebuild on the local database.
+
+
+def _register_project(db: Any, issuer: Any) -> tuple[str, str, str]:
+    """A project with a zone and a block, made through the server: their rows are stored."""
+    zone, block = "0193e000000070008000000000000a01", "0193e000000070008000000000000a02"
+    with _server(db, issuer) as client:
+        a = Caller(client, issuer.token("owner", email="owner@example.org"))
+        project = create_project(a, "Register")
+        for command in (
+            {
+                "name": "zone.add",
+                "version": 1,
+                "args": {"id": zone, "parent": "site", "name": "Z", "use": "residential"},
+            },
+            {
+                "name": "block.add",
+                "version": 1,
+                "args": {
+                    "id": block,
+                    "parent": zone,
+                    "name": "Block A",
+                    "footprint": {
+                        "box": {
+                            "centre": [10.0, 10.0],
+                            "width": 10.0,
+                            "depth": 12.5,
+                            "rotation": 0.0,
+                        }
+                    },
+                    "floors": 2,
+                    "floor_height": 3.0,
+                    "base_level": 0.0,
+                },
+            },
+        ):
+            a.ok("POST", f"/projects/{project}/commands", json={"command": command})
+    return project, zone, block
+
+
+def test_v10_the_check_names_a_corrupt_row_and_a_rebuild_repairs_it(
+    local: Any, issuer: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project, zone, block = _register_project(local, issuer)
+    assert local.register_drift() == []
+    # One row changed behind the register's back, another removed.
+    sql(local, f"UPDATE app.elements SET name = 'Tampered' WHERE element = '{block}'")
+    sql(local, f"DELETE FROM app.elements WHERE element = '{zone}'")
+    assert local.register_drift() == sorted(
+        [
+            f"infra.localdb.drift: Project {project}, element {block}: the register differs in name.",
+            f"infra.localdb.drift: Project {project}, element {zone}: the register differs in row.",
+        ]
+    )
+    # `db-check` names them and fails.
+    monkeypatch.setenv("ARCAZAR_LOCAL_HOME", str(local.home))
+    assert localdb.main(["check"]) == 1
+    out = capsys.readouterr().out
+    assert f"element {block}: the register differs in name." in out
+    # A rebuild needs a person's approval (D-079): without it nothing changes.
+    with pytest.raises(localdb.LocalError, match="needs your approval"):
+        local.rebuild_elements(approved=False)
+    assert len(local.register_drift()) == 2
+    assert local.rebuild_elements(approved=True) == 1  # one option rebuilt
+    assert local.register_drift() == []
+    assert localdb.main(["check"]) == 0
+
+
+def test_v10_rebuild_asks_the_person_at_the_keyboard(
+    local: Any, issuer: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _register_project(local, issuer)
+    monkeypatch.setenv("ARCAZAR_LOCAL_HOME", str(local.home))
+    monkeypatch.setattr("builtins.input", lambda prompt: "no")
+    assert localdb.main(["rebuild-elements"]) == 1
+    monkeypatch.setattr("builtins.input", lambda prompt: "yes")
+    assert localdb.main(["rebuild-elements"]) == 0

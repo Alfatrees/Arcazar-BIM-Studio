@@ -9,7 +9,9 @@ SQL will be, with data that lasts.
     localdb.py migrate     apply new migrations, as the cloud will, with `api.migrate`
     localdb.py backup      a dated backup: the database (pg_dump custom format) and files.zip
     localdb.py restore D   load the backup in folder D into a fresh database
-    localdb.py check       compare it with the cloud settings; names every difference
+    localdb.py check       compare it with the cloud settings, and every option's elements
+                           table with a rebuild by the core; names every difference
+    localdb.py rebuild-elements   rebuild every option's elements table, once you approve
 
 Its home is the application folder's own `data/` folder (D-068), which git never takes in;
 `ARCAZAR_LOCAL_HOME` moves it, which the tests use. The home holds `pgdata/`, `files/`,
@@ -169,6 +171,94 @@ class Local:
             storage=f"local:{self.files}",
             secrets=tuple(self.password(r) for r in ROLE_NAMES[1:]),
         )
+
+    # The elements register (B0.11 module C5, D-096).
+
+    def _options(self) -> list[dict[str, Any]]:
+        """Every option of every project, with its account and last sequence."""
+        return _sql(
+            self.dsn(),
+            "SELECT p.account_id::text AS account, p.project_id::text AS project,"
+            " o.option_id::text AS option, o.last_sequence AS last FROM app.options o"
+            " JOIN app.projects p USING (project_id) ORDER BY p.project_id, o.option_id",
+        )
+
+    def register_drift(self) -> list[str]:
+        """`infra.localdb.drift` for every element whose stored row is not the row the core
+        builds from the option's history: "Project <p>, element <e>: the register differs in
+        <field>." (`row` when the row is missing or extra). Empty when every table is right."""
+        import asyncio
+
+        self.start()
+        return sorted(asyncio.run(self._drift(self._options())))
+
+    async def _each(self, work: Any, options: list[dict[str, Any]]) -> list[Any]:
+        """Runs `work(c, storage, option)` on every option, as the server's own login, inside
+        that option's account and project."""
+        from api.db import Database
+        from api.storage import make_storage
+
+        settings = self.settings(issuer="local", audience="local")
+        db = Database(settings.database_url)
+        await db.open()
+        storage = make_storage(settings.storage, settings.s3_region)
+        out = []
+        try:
+            for o in options:
+                async with db.tx(o["account"], o["project"]) as c:
+                    out.append(await work(c, storage, o))
+        finally:
+            await db.close()
+        return out
+
+    async def _drift(self, options: list[dict[str, Any]]) -> list[str]:
+        from api import register
+
+        async def compare(c: Any, storage: Any, o: dict[str, Any]) -> list[str]:
+            p, opt = o["project"].replace("-", ""), o["option"].replace("-", "")
+            model = await register.fresh(c, storage, p, opt, o["last"])
+            want = {r["element"]: r for r in model.elements()}
+            have = {r["element"]: r for r in await register.stored_rows(c, p, opt)}
+            if _digest(want) == _digest(have):
+                return []
+            found = []
+            for element in sorted(want.keys() | have.keys()):
+                a, b = want.get(element), have.get(element)
+                if a is None or b is None:
+                    field = "row"
+                else:
+                    field = next(
+                        (k for k in sorted(a.keys() | b.keys()) if a.get(k) != b.get(k)), ""
+                    )
+                if field:
+                    found.append(
+                        f"infra.localdb.drift: Project {p}, element {element}:"
+                        f" the register differs in {field}."
+                    )
+            return found
+
+        return [m for found in await self._each(compare, options) for m in found]
+
+    def rebuild_elements(self, approved: bool) -> int:
+        """Rebuilds every option's elements table from its history; returns the number of
+        options. Only with a person's approval (D-079): refused otherwise."""
+        import asyncio
+
+        if not approved:
+            raise LocalError(
+                "Rebuilding the elements tables needs your approval: run"
+                " `just db-rebuild-elements` and answer yes."
+            )
+        from api import register
+
+        self.start()
+
+        async def rebuild(c: Any, storage: Any, o: dict[str, Any]) -> int:
+            who = register.Requester("person", approved=True)
+            p, opt = o["project"].replace("-", ""), o["option"].replace("-", "")
+            return await register.rebuild(c, storage, who, p, opt, o["last"])
+
+        return len(asyncio.run(self._each(rebuild, self._options())))
 
     # Set-up, start and stop.
 
@@ -438,11 +528,29 @@ class Local:
         return problems
 
 
+def _digest(rows: dict[str, Any]) -> str:
+    """A fingerprint of an option's rows, to compare a whole table at once."""
+    import hashlib
+
+    text = json.dumps(rows, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "command",
-        choices=["init", "start", "stop", "status", "migrate", "backup", "restore", "check"],
+        choices=[
+            "init",
+            "start",
+            "stop",
+            "status",
+            "migrate",
+            "backup",
+            "restore",
+            "check",
+            "rebuild-elements",
+        ],
     )
     parser.add_argument("backup", nargs="?", type=Path, help="the backup folder, for restore")
     args = parser.parse_args(argv)
@@ -469,13 +577,26 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error("give the backup folder")
             db.restore(args.backup)
             print(f"restored from {args.backup}")
+        elif args.command == "rebuild-elements":
+            n = len(db._options())
+            answer = input(
+                f"Rebuild the elements table of {n} options from their history? yes/no: "
+            )
+            if answer.strip().lower() != "yes":
+                print("nothing rebuilt")
+                return 1
+            print(f"rebuilt {db.rebuild_elements(approved=True)} options")
         else:
             problems = db.check()
             for p in problems:
                 print("differs from the cloud: " + p)
-            if problems:
+            drift = [] if problems else db.register_drift()
+            for d in drift:
+                print(d)
+            if problems or drift:
                 return 1
             print("the local database matches the cloud settings")
+            print("every elements table matches a rebuild by the core")
     except LocalError as e:
         print(str(e), file=sys.stderr)
         return 1
