@@ -72,17 +72,17 @@ test("T17: pan, zoom and fit", async ({ page }) => {
   await page.locator("[data-plan]").focus();
   const k = await screenOf(page, [0, 0]);
   await page.keyboard.press("ArrowLeft");
-  expect((await screenOf(page, [0, 0])).x).not.toBeCloseTo(k.x, 0);
+  await expect.poll(async () => (await screenOf(page, [0, 0])).x).not.toBeCloseTo(k.x, 0);
   const z = await pixelsPerMetre(page);
   await page.keyboard.press("-");
-  expect(await pixelsPerMetre(page)).toBeLessThan(z);
+  await expect.poll(() => pixelsPerMetre(page)).toBeLessThan(z);
 
   // Fit, from the window's control bar, puts it back as it opened.
   await page
     .getByRole("toolbar", { name: "Plan view controls" })
     .getByRole("button", { name: "Fit" })
     .click();
-  expect(await pixelsPerMetre(page)).toBeCloseTo(ppm, 6);
+  await expect.poll(() => pixelsPerMetre(page)).toBeCloseTo(ppm, 6);
   const back = await screenOf(page, [0, 0]);
   expect(back.x).toBeCloseTo(origin.x, 3);
   expect(back.y).toBeCloseTo(origin.y, 3);
@@ -96,7 +96,7 @@ test("T17: select by click, clear by Escape; snap on and off", async ({ page }) 
   await expect(page.locator(`[data-plan] [data-selection="${BOX}"]`)).toBeVisible();
   await expect(page.locator("[data-status-message]")).toContainText("Box");
   await page.keyboard.press("Escape");
-  expect(await page.evaluate(() => window.arcazar?.selection())).toBeNull();
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBeNull();
   await expect(page.locator("[data-plan] [data-selection]")).toHaveCount(0);
 
   // Snap off: a box placed between grid points stays where it was clicked.

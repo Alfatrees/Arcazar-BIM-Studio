@@ -45,7 +45,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
 }) => {
   test.setTimeout(120_000);
   await openPlan(page);
-  expect(await commandCount(page)).toBe(1);
+  await expect.poll(() => commandCount(page)).toBe(1);
   await expectFiguresEqualCore(page);
   await expect(page.locator('[data-figure="plot_area"]')).toHaveText("1,200.00 m²");
 
@@ -56,7 +56,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
   await clickAt(page, [15, 20]);
   const box = await selected(page);
   await expect(label(page, box)).toHaveText("200.00 m²");
-  expect(await commandCount(page)).toBe(2);
+  await expect.poll(() => commandCount(page)).toBe(2);
   await inStep(page);
   await expectFiguresEqualCore(page);
 
@@ -68,7 +68,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
   await expect(label(page, box)).toHaveText("240.00 m²");
   await expect(property(page, "Width")).toHaveValue("12.000 m");
   await expect(property(page, "Depth")).toHaveValue("20.000 m");
-  expect(await commandCount(page)).toBe(3);
+  await expect.poll(() => commandCount(page)).toBe(3);
   await inStep(page);
   await expectFiguresEqualCore(page);
 
@@ -87,7 +87,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
   });
   await expect(label(page, box)).toHaveText("240.00 m²");
   await expect(property(page, "Rotation")).toHaveValue("30.0000°");
-  expect(await commandCount(page)).toBe(4);
+  await expect.poll(() => commandCount(page)).toBe(4);
   await inStep(page);
   await expectFiguresEqualCore(page);
 
@@ -98,7 +98,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
   await expect(property(page, "Height")).toHaveValue("12.000 m");
   await expect(page.locator('[data-figure="ground_coverage"]')).toHaveText("0.20");
   await expect(page.locator('[data-figure="far_achieved"]')).toHaveText("0.80");
-  expect(await commandCount(page)).toBe(5);
+  await expect.poll(() => commandCount(page)).toBe(5);
   await inStep(page);
   await expectFiguresEqualCore(page);
 
@@ -110,7 +110,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
   expect(bubble).not.toBe(box);
   await expect(property(page, "Radius")).toHaveValue("3.989 m");
   await expect(label(page, bubble)).toHaveText("50.00 m²");
-  expect(await commandCount(page)).toBe(6);
+  await expect.poll(() => commandCount(page)).toBe(6);
   await inStep(page);
   await expectFiguresEqualCore(page);
 
@@ -129,7 +129,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
   }
   const free = await selected(page, bubble);
   await expect(label(page, free)).toHaveText("75.00 m²");
-  expect(await commandCount(page)).toBe(7);
+  await expect.poll(() => commandCount(page)).toBe(7);
   await inStep(page);
   await expectFiguresEqualCore(page);
 
@@ -140,7 +140,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
   expect(Math.abs(corner.y - from.y)).toBeLessThan(1.5);
   await drag(page, corner, await screenOf(page, [6, 6]));
   await expect(label(page, free)).toHaveText("80.00 m²");
-  expect(await commandCount(page)).toBe(8);
+  await expect.poll(() => commandCount(page)).toBe(8);
   await inStep(page);
   await expectFiguresEqualCore(page);
 
@@ -158,7 +158,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
     .toBe("block");
   await expect(property(page, "Kind")).toHaveValue("Block");
   await expect(label(page, box)).toHaveText("240.00 m²");
-  expect(await commandCount(page)).toBe(9);
+  await expect.poll(() => commandCount(page)).toBe(9);
   await inStep(page);
   await expectFiguresEqualCore(page);
   await page.screenshot({ path: `${SCREENS}/sketch-table-8-4-dark.png` });
@@ -188,30 +188,30 @@ test("V8: the keyboard reaches the same tools: place, stretch, turn, move and de
   await page.keyboard.press("Enter");
   const box = await selected(page);
   await expect(label(page, box)).toHaveText("60.00 m²");
-  expect(await commandCount(page)).toBe(2);
+  await expect.poll(() => commandCount(page)).toBe(2);
 
   // A side handle takes the arrow keys: one grid step per press, one command per press.
   // Width 6 + 1 = 7 m; 7 × 10 = 70 m².
   await page.locator('[data-plan] [data-handle="edge+x"]').focus();
   await page.keyboard.press("ArrowRight");
   await expect(label(page, box)).toHaveText("70.00 m²");
-  expect(await commandCount(page)).toBe(3);
+  await expect.poll(() => commandCount(page)).toBe(3);
 
   // The turning handle: 15° per press.
   await page.locator('[data-plan] [data-handle="rotate"]').focus();
   await page.keyboard.press("ArrowLeft");
   await expect(property(page, "Rotation")).toHaveValue("15.0000°");
-  expect(await commandCount(page)).toBe(4);
+  await expect.poll(() => commandCount(page)).toBe(4);
 
   // With the plan focused, arrows move the selection by one grid step.
   await page.locator("[data-plan]").focus();
   await page.keyboard.press("ArrowUp");
-  expect(await commandCount(page)).toBe(5);
+  await expect.poll(() => commandCount(page)).toBe(5);
 
   // Delete removes it: one command; undo brings it back.
   await page.keyboard.press("Delete");
   await expect(label(page, box)).toHaveCount(0);
-  expect(await commandCount(page)).toBe(6);
+  await expect.poll(() => commandCount(page)).toBe(6);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(label(page, box)).toHaveText("70.00 m²");
 });
