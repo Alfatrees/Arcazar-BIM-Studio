@@ -2009,6 +2009,27 @@ The rewritten commit was made with the commit check skipped; its content was the
 
 **Compared with the industry.** Autodesk Platform Services and Bentley iTwin give integrations and AI tools scoped API access, never database logins. Writing a derived table only through definer functions that check the caller is the usual PostgreSQL way to give "insert, but only like this" rights, and keeps the rule in the database, where a bug in the server cannot get round it.
 
+## D-093: How the server keeps the register: in the command's transaction, behind a savepoint; modules C2 and C3 built together
+
+| | |
+| --- | --- |
+| Date | 2026-12-11 |
+| Status | accepted. A small change to the order of work of B0.11 section 9 (item 1). |
+| Raised in | B0.11 modules C2 (`server.register`) and C3 (`server.projects`); R6, R7, R8, R21, R22; V2, V3, V4, V23, V24 |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10, which allows small changes to the plan when absolutely required |
+
+**Decision.**
+1. **C2 and C3 are built on one branch and merged in one pull request**, each with its own register entry, tests and evidence. The register's writer (C2) is useful only when every command, undo and redo calls it (C3), and C3 has nothing to call without C2. Merged apart, main would hold routes whose rows do not follow an undo, or a store with no writer. Checks V3 and V4 need both.
+2. **One transaction, with a savepoint around the register.** Each change stores its history entry first. Then, inside a savepoint of the same transaction, it writes the rows the core returned (D-091), through `app.register_write` (D-092). If that write fails, only the savepoint is rolled back: the command is kept, the option is marked out of date with the reason, and the fault is logged with identifiers only. Editing never stops (D-079).
+3. **Approval of a rebuild.** `register.rebuild` takes who asks. Only a person who approved it (`"approved": true` from the route) may rebuild. Anyone else, an agent (B0.7) or the self-audit (B0.9), is refused with `server.register.needs_approval`. Nothing in the server rebuilds by itself. A rebuild opens the option afresh from its saved state and entries, so it also proves that a saved state plus the remaining commands gives the same rows. Until B0.7, every signed caller is a person, and the route asks the person for `approved`. **B0.7 must take the requester's kind from the token** (an agent's token gives `agent`), and add a route test that an agent's `{"approved": true}` is refused (independent review of C2, finding 5).
+4. **Drift** compares each stored row with the row the core computes from a fresh open, and names every element that is missing, extra or different. The health route reports `ok`, `stale` or `off`; with `check=true` it also lists the drift. `db-check` (module C5) uses the same function.
+5. **The switch.** Until B0.6 brings the general switch of every module, `ARCAZAR_REGISTER=off` turns the register off for everyone and `ARCAZAR_REGISTER_OFF_ACCOUNTS` lists the accounts it is off for. When it is off, commands are still stored, the option is marked out of date (so turning it on again asks for a rebuild), and the register's routes answer `server.register.unavailable` (503). Every other route answers as before.
+6. **Edits through the register.** `PATCH …/elements` turns its lines into one `object.set_properties` command, with each line's `changed_at` as the position seen. The command then goes through the same path as any other change. A refusal is the core's, with its module code, and the problem response lists the current value of every line, so the screen can show what changed.
+8. **Every way an option's model comes into being writes its rows.** That covers project creation and a new option. A format upgrade appended on open changes how the model is stored, not any value, so it changes no row; the drift check would name it if it ever did. The exception is an imported project: import runs as a background job under the worker's login, which may not write the register (D-092). An imported option therefore starts with no rows. The health route reports it as out of date ("never built"), and a person approves its first build, the same way as any rebuild.
+9. **Reading the table** gives the stored rows. While the register is out of date, the answer also carries the problem `server.register.stale`, so the screen can say so and still show what it has.
+7. **Problem responses** gain an optional `details` object beside the code, message and request identifier, used here for the current values. The register's own errors are `server.register.stale`, `.unavailable`, `.needs_approval` and `.direct_write` (from the database, D-092).
+
+**Compared with the industry.** Autodesk's Revit Server and BIM 360 Design Collaboration keep derived views (schedules, the model browser) in step by recomputing them inside the same save, and recover by rebuilding from the central model, never by editing the derived copy; Archicad's BIMcloud does the same. A savepoint is the standard PostgreSQL way to let a secondary write fail without losing the primary one.
 ## D-094: The state hash costs what a change touches, not the model's size
 
 Date: 2026-12-11. Package: B0.11 (risk "storing a change slows by its rows", specification section 10). Decided by the session on the owner's standing instruction; the owner may overrule.

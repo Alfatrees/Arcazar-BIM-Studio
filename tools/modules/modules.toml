@@ -103,13 +103,22 @@ paths = [
     "services/api/src/api/routes/projects.py",
     "services/api/src/api/routes/history.py",
 ]
-depends_on = ["server.app", "server.accounts"]
+depends_on = ["server.app", "server.accounts", "server.register"]
 pytest = [
     "tests/server/test_projects.py",
     "tests/server/test_reopen.py",
     "tests/server/test_sequences.py",
     "tests/server/test_undo_target.py",
+    "tests/server/test_register.py",
 ]
+
+[modules."server.register"]
+group = "server"
+# The elements register: stores the core's rows, edits through commands, rebuilds on a
+# person's approval (B0.11 C2, D-092, D-093).
+paths = ["services/api/src/api/register.py", "services/api/src/api/routes/elements.py"]
+depends_on = ["server.app", "server.accounts", "core.api", "infra.migrations"]
+pytest = ["tests/server/test_register.py", "tests/server/test_register_tables.py"]
 
 [modules."server.files"]
 group = "server"

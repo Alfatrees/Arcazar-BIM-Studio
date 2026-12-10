@@ -16,6 +16,11 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 schemars = { workspace = true, optional = true }
 
+[dev-dependencies]
+# The test command `test.label`, for the upgraded-history test of the register (B0.11).
+# Tests only: a product build never has it.
+model = { path = "../model", features = ["testkit"] }
+
 [features]
 # JSON Schema of every request and answer (check V10). Used only by `core-cli schema`.
 schema = ["dep:schemars", "model/schema"]

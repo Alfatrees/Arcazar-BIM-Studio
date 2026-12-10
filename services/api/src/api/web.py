@@ -52,9 +52,18 @@ def services(request: Request) -> Services:
     return found
 
 
-def error_answer(status: int, code: str, message: str, request_id: str) -> JSONResponse:
+def error_answer(
+    status: int,
+    code: str,
+    message: str,
+    request_id: str,
+    details: dict[str, Any] | None = None,
+) -> JSONResponse:
+    error: dict[str, Any] = {"code": code, "message": message, "request_id": request_id}
+    if details is not None:
+        error["details"] = details
     return JSONResponse(
-        {"error": {"code": code, "message": message, "request_id": request_id}},
+        {"error": error},
         status_code=status,
         headers={"X-Request-Id": request_id},
     )
@@ -130,7 +139,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, error: ApiError) -> Response:
-        return error_answer(error.status, error.code, error.message, _rid(request))
+        return error_answer(error.status, error.code, error.message, _rid(request), error.details)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, error: RequestValidationError) -> Response:
@@ -155,9 +164,9 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
             )
         return error_answer(error.status_code, "http_error", "The request failed.", _rid(request))
 
-    from api.routes import account, files, history, jobs, projects
+    from api.routes import account, elements, files, history, jobs, projects
 
-    for module in (account, projects, history, files, jobs):
+    for module in (account, projects, history, elements, files, jobs):
         app.include_router(module.router, prefix=PREFIX)
     return app
 

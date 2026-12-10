@@ -9,6 +9,8 @@ import json
 import uuid
 from typing import Any
 
+from api import register
+from api.config import Settings
 from api.core import Model
 from api.db import Conn, Database
 from api.errors import Invalid, NotFound
@@ -44,7 +46,12 @@ async def audit(
 
 
 async def create(
-    db: Database, storage: Storage, account: str, name: str, location_summary: str
+    db: Database,
+    storage: Storage,
+    settings: Settings,
+    account: str,
+    name: str,
+    location_summary: str,
 ) -> dict[str, Any]:
     project, option = uuid.uuid4().hex, uuid.uuid4().hex
     async with db.tx(account, None) as c:
@@ -65,7 +72,9 @@ async def create(
             project,
             option,
         )
-        await store_state(c, storage, account, project, option, 0, Model.open(project, option))
+        model = Model.open(project, option)
+        await store_state(c, storage, account, project, option, 0, model)
+        await register.write_all(c, settings, account, option, model)
         await audit(c, account, project, "project_created")
         row = await c.fetchrow(
             f"SELECT {COLUMNS} FROM app.projects WHERE project_id = $1::uuid", project

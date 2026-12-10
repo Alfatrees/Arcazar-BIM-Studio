@@ -105,6 +105,22 @@ def test_export_then_import_gives_equal_hashes_and_checksums(
     assert checksums(copy) == checksums(source)
     assert len(checksums(source)) == 2
 
+    # B0.11 D-093 item 8 (review of C2, finding 6): an imported option's elements table starts
+    # unbuilt and says so; a person's approved rebuild makes it the source's, with no drift.
+    for option in a.ok("GET", f"/projects/{copy}/options")["options"]:
+        q = f"?option={option['id']}"
+        assert a.ok("GET", f"/projects/{copy}/elements/health{q}") == {
+            "state": "stale",
+            "reason": "The elements table of this option was never built.",
+        }
+        a.ok(
+            "POST",
+            f"/projects/{copy}/elements/rebuild",
+            json={"option": option["id"], "approved": True},
+        )
+        h = a.ok("GET", f"/projects/{copy}/elements/health{q}&check=true")
+        assert h == {"state": "ok", "reason": "", "drift": []}
+
 
 def test_import_refuses_an_archive_with_a_wrong_checksum(
     person, server_env, tool, tmp_path, monkeypatch
