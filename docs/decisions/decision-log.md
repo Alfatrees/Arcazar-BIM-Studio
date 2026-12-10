@@ -1206,3 +1206,16 @@ Also from that review, finding 4: builds that carry the test sign-in (the browse
 3. WebKit and Chromium are unchanged: both draw the box in 3D in the pipeline.
 
 **Why.** The fault is in the test machine, not in the product. Sign-in, the model and the "cannot draw" message stay checked on every push, and the drawing is checked where a person would use it.
+
+## D-065: The tracing test waits for the map to show the pin before working out where to click
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. A test is corrected; nothing it checks is changed. |
+| Raised in | B0.5, T26: `plot-trace.spec.ts` "Backspace removes the last corner…" failed in 2 of 5 complete runs |
+| Approved by | The owner asked for the tracing fault to be fixed, 2026-12-10; this correction decided on his standing instruction |
+
+**Context.** Run 24 times side by side, the test worked out its click positions 4 times while the map still showed its opening view (zoom 4), before it jumped to the pin at zoom 19. The clicks then fell on other ground. The application behaved correctly: the map jumps once the pin is stored, and a person clicks what they see.
+
+**Decision.** The test waits until the map shows zoom 19, as the test beside it already does, and only then works out the positions. The corners, the area and its 2% tolerance are unchanged. After the change, 48 of 48 runs passed under the same load.

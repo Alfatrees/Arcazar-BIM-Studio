@@ -118,6 +118,9 @@ test("Backspace removes the last corner, Escape cancels, Enter closes", async ({
   await openSite(page);
   await typePin(page, String(PIN.latitude), String(PIN.longitude));
   await useSiteTool(page, "Trace on the map");
+  // The positions are worked out only once the map shows the pin at zoom 19, as in the test
+  // above. Before that the map can still be at its opening view (D-065).
+  await expect(page.locator("[data-map]")).toHaveAttribute("data-zoom", "19");
   const corners = [];
   for (const corner of F2) corners.push(await screenOf(page, corner));
   const panel = page.locator('[data-panel="site"]');
