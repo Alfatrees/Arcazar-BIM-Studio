@@ -3335,7 +3335,8 @@
     "steps",
     "project",
     "elements",
-    "readiness"
+    "readiness",
+    "definitions"
   ],
   "shapes": {
     "AngleAnswer": {

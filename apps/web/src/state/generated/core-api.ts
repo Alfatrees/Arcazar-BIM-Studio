@@ -566,4 +566,5 @@ export type QueryName =
   | "steps"
   | "project"
   | "elements"
-  | "readiness";
+  | "readiness"
+  | "definitions";

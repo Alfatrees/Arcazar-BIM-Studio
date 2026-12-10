@@ -47,6 +47,7 @@ pub const QUERIES: &[&str] = &[
     "project",
     "elements",
     "readiness",
+    "definitions",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
@@ -327,6 +328,8 @@ impl Project {
                     )?;
                     to(serde_json::to_value(list))
                 }
+                // The project's own property definitions, retired ones included (D-088).
+                "definitions" => to(serde_json::to_value(&self.session.model().definitions)),
                 // The project's name, units and number format, for showing numbers.
                 "project" => to(serde_json::to_value(&self.session.model().project)),
                 "options" => to(serde_json::to_value(OptionsAnswer {
