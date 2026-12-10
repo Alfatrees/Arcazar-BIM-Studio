@@ -134,6 +134,14 @@ class Local:
         port = self._settings()["port"]
         return f"postgresql://{role}:{self.password(role)}@127.0.0.1:{port}/{database}"
 
+    def _bare_dsn(self) -> str:
+        """The administrator's address without the password, for PostgreSQL's own programs: the
+        password goes through their environment, never on a command line others can see."""
+        return f"postgresql://postgres@127.0.0.1:{self._settings()['port']}/{DATABASE}"
+
+    def _password_env(self) -> dict[str, str]:
+        return {**os.environ, "PGPASSWORD": self.password("postgres")}
+
     def settings(self, issuer: str, audience: str, jwks_url: str = "") -> Any:
         """The server's settings on this database and the permanent files folder."""
         from api.config import Settings
@@ -283,7 +291,8 @@ class Local:
         folder = self.backups / datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         folder.mkdir(parents=True)
         done = subprocess.run(
-            [_program("pg_dump"), "-Fc", "-f", str(folder / "arcazar.dump"), self.dsn()],
+            [_program("pg_dump"), "-Fc", "-f", str(folder / "arcazar.dump"), self._bare_dsn()],
+            env=self._password_env(),
             capture_output=True,
             text=True,
             check=False,
@@ -318,7 +327,8 @@ class Local:
             " ENCODING 'UTF8' LOCALE 'C'",
         )
         done = subprocess.run(
-            [_program("pg_restore"), "--exit-on-error", "-d", self.dsn(), str(dump)],
+            [_program("pg_restore"), "--exit-on-error", "-d", self._bare_dsn(), str(dump)],
+            env=self._password_env(),
             capture_output=True,
             text=True,
             check=False,
