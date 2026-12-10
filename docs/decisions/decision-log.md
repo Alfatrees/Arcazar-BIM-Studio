@@ -1001,3 +1001,32 @@ What the earlier project showed:
 - Exactly one core worker runs afterwards, a new one, and it holds A2 only.
 
 The map is already rebuilt on a switch, so its old workers stop, and the stricter test passes. No assertion was removed.
+
+## D-053: The core measures for the plan view, and works out the footprint total when asked
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, Module E (T17 to T20) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+- The core's entry point gains `measure` (the distance between two points) and `angle`, so the plan view's measuring tool shows the core's numbers.
+- The site totals gain `footprint_area`. It is computed when asked, not stored, so the hashes of old histories do not change.
+
+## D-054: A drag on the screen becomes the values of one command; the core computes everything from them
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, Module E (T18) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The rules say TypeScript never calculates geometry, and that a gesture previews on the screen and becomes one command on release. A drag must preview at full speed, without asking the core on every frame.
+
+**Decision.**
+1. During a drag, the screen moves what is already drawn and reads the pointer. On release, it turns the pointer into the values of one command: how far to move, the new width or depth, a turn in 15° steps, or a corner's new position.
+2. That is choosing values, as a person typing a number in Properties does, or as an agent does through a tool. Everything that follows from those values is computed by the core: the outline, its area, the floors, the totals and the 3D. These are what the screen then shows.
+3. Nothing the screen works out during a drag is stored or shown as a figure.
