@@ -1,0 +1,295 @@
+{
+ "use": "common",
+ "types": [
+  {
+   "id": "entrance_lobby",
+   "label": "Entrance lobby",
+   "use": "common",
+   "zone": "public",
+   "colour": "#BFBFBF",
+   "wet": false,
+   "daylight": "preferred",
+   "column_free": "required",
+   "area_category": "common_circulation",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     3.0,
+     4.5
+    ],
+    "M": [
+     4.5,
+     6.0
+    ],
+    "L": [
+     6.0,
+     9.0
+    ]
+   }
+  },
+  {
+   "id": "lift_lobby",
+   "label": "Lift lobby",
+   "use": "common",
+   "zone": "circulation",
+   "colour": "#D9D9D9",
+   "wet": false,
+   "daylight": "preferred",
+   "column_free": "required",
+   "area_category": "common_circulation",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     2.0,
+     3.0
+    ],
+    "M": [
+     2.4,
+     4.5
+    ],
+    "L": [
+     3.0,
+     6.0
+    ]
+   }
+  },
+  {
+   "id": "corridor",
+   "label": "Corridor",
+   "use": "common",
+   "zone": "circulation",
+   "colour": "#E6E6E6",
+   "wet": false,
+   "daylight": "preferred",
+   "column_free": "required",
+   "area_category": "common_circulation",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     1.5,
+     6.0
+    ],
+    "M": [
+     1.8,
+     9.0
+    ],
+    "L": [
+     2.4,
+     12.0
+    ]
+   },
+   "minimum": "corridor_other"
+  },
+  {
+   "id": "staircase",
+   "label": "Staircase",
+   "use": "common",
+   "zone": "circulation",
+   "colour": "#CCCCCC",
+   "wet": false,
+   "daylight": "preferred",
+   "column_free": "required",
+   "area_category": "staircase",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     2.7,
+     5.4
+    ],
+    "M": [
+     3.0,
+     6.0
+    ],
+    "L": [
+     3.6,
+     6.6
+    ]
+   }
+  },
+  {
+   "id": "service_shaft",
+   "label": "Service shaft",
+   "use": "common",
+   "zone": "service",
+   "colour": "#BFBFBF",
+   "wet": false,
+   "daylight": "none",
+   "column_free": "required",
+   "area_category": "shaft",
+   "far_counted": false,
+   "presets": {
+    "S": [
+     0.6,
+     0.9
+    ],
+    "M": [
+     0.9,
+     1.5
+    ],
+    "L": [
+     1.5,
+     2.4
+    ]
+   }
+  },
+  {
+   "id": "electrical_room",
+   "label": "Electrical room",
+   "use": "common",
+   "zone": "service",
+   "colour": "#D9A6A6",
+   "wet": false,
+   "daylight": "none",
+   "column_free": "required",
+   "area_category": "service",
+   "far_counted": false,
+   "presets": {
+    "S": [
+     2.4,
+     3.0
+    ],
+    "M": [
+     3.0,
+     4.5
+    ],
+    "L": [
+     4.5,
+     6.0
+    ]
+   }
+  },
+  {
+   "id": "plant_room",
+   "label": "Plant room (pumps, air handling)",
+   "use": "common",
+   "zone": "service",
+   "colour": "#E3BABA",
+   "wet": false,
+   "daylight": "none",
+   "column_free": "allowed",
+   "area_category": "service",
+   "far_counted": false,
+   "presets": {
+    "S": [
+     3.0,
+     4.5
+    ],
+    "M": [
+     4.5,
+     6.0
+    ],
+    "L": [
+     6.0,
+     9.0
+    ]
+   }
+  },
+  {
+   "id": "security_cabin",
+   "label": "Security cabin",
+   "use": "common",
+   "zone": "service",
+   "colour": "#CF9393",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     1.8,
+     2.4
+    ],
+    "M": [
+     2.4,
+     3.0
+    ],
+    "L": [
+     3.0,
+     3.6
+    ]
+   },
+   "minimum": "cabin"
+  },
+  {
+   "id": "refuse_room",
+   "label": "Refuse room",
+   "use": "common",
+   "zone": "service",
+   "colour": "#D9A6A6",
+   "wet": false,
+   "daylight": "none",
+   "column_free": "required",
+   "area_category": "service",
+   "far_counted": false,
+   "presets": {
+    "S": [
+     1.8,
+     2.4
+    ],
+    "M": [
+     2.4,
+     3.0
+    ],
+    "L": [
+     3.0,
+     4.5
+    ]
+   }
+  },
+  {
+   "id": "accessible_toilet",
+   "label": "Accessible toilet",
+   "use": "common",
+   "zone": "public",
+   "colour": "#7FD1D6",
+   "wet": true,
+   "daylight": "preferred",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     2.0,
+     2.2
+    ],
+    "M": [
+     2.2,
+     2.3
+    ],
+    "L": [
+     2.4,
+     2.7
+    ]
+   },
+   "minimum": "accessible_toilet"
+  },
+  {
+   "id": "parking_area",
+   "label": "Parking area",
+   "use": "common",
+   "zone": "service",
+   "colour": "#A6A6A6",
+   "wet": false,
+   "daylight": "none",
+   "column_free": "allowed",
+   "area_category": "parking",
+   "far_counted": false,
+   "presets": {
+    "S": [
+     7.5,
+     15.0
+    ],
+    "M": [
+     15.0,
+     30.0
+    ],
+    "L": [
+     30.0,
+     45.0
+    ]
+   },
+   "note": "Columns stand between groups of bays (D-073)."
+  }
+ ]
+}

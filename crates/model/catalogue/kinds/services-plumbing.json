@@ -1,0 +1,771 @@
+{
+ "module": "services-plumbing",
+ "label": "Services: plumbing and drainage",
+ "kinds": [
+  {
+   "kind": "pipe",
+   "label": "Pipe",
+   "modelled": false,
+   "levels": true,
+   "placement": "path",
+   "ifc_class": "IfcPipeSegment",
+   "ifc_common_set": "Pset_PipeSegmentTypeCommon",
+   "layer": "Services: Plumbing/Water supply/Domestic cold water",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.elevation_offset",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.length"
+    },
+    {
+     "id": "arc.diameter",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.flow_rate",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.pressure",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.insulation",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "water_supply_pipe",
+     "label": "Water supply pipe: CPVC, PPR, GI, copper",
+     "group": "Plumbing"
+    },
+    {
+     "id": "swv_pipe",
+     "label": "Soil, waste and vent pipe: uPVC, cast iron",
+     "group": "Plumbing"
+    },
+    {
+     "id": "rainwater_pipe",
+     "label": "Rainwater system and harvesting",
+     "group": "Plumbing"
+    },
+    {
+     "id": "chilled_refrigerant_pipe",
+     "label": "Chilled water and refrigerant piping",
+     "group": "HVAC"
+    },
+    {
+     "id": "fire_pipe",
+     "label": "Hydrant and sprinkler pipe",
+     "group": "Fire protection"
+    },
+    {
+     "id": "gas_pipe",
+     "label": "Gas piping",
+     "group": "Plumbing"
+    }
+   ]
+  },
+  {
+   "kind": "pipe_fitting",
+   "label": "Pipe fitting",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcPipeFitting",
+   "ifc_common_set": "Pset_PipeFittingTypeCommon",
+   "layer": "Services: Plumbing/Water supply/Valves and meters",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.diameter",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "pipe_bend_tee",
+     "label": "Bend, tee, reducer and coupling",
+     "group": "Plumbing"
+    }
+   ]
+  },
+  {
+   "kind": "valve",
+   "label": "Valve and meter",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcValve",
+   "ifc_common_set": "Pset_ValveTypeCommon",
+   "layer": "Services: Plumbing/Water supply/Valves and meters",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.diameter",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.pressure",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "isolating_valve",
+     "label": "Isolating valve",
+     "group": "Plumbing"
+    },
+    {
+     "id": "check_valve",
+     "label": "Non-return valve",
+     "group": "Plumbing"
+    },
+    {
+     "id": "prv",
+     "label": "Pressure reducing valve",
+     "group": "Plumbing"
+    },
+    {
+     "id": "water_meter",
+     "label": "Water meter",
+     "group": "Plumbing"
+    }
+   ]
+  },
+  {
+   "kind": "pump",
+   "label": "Pump",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcPump",
+   "ifc_common_set": "Pset_PumpTypeCommon",
+   "layer": "Services: Plumbing/Tanks and equipment/Pumps",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.flow_rate",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.pressure",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.power",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "transfer_pump",
+     "label": "Transfer pump",
+     "group": "Plumbing"
+    },
+    {
+     "id": "booster_pump",
+     "label": "Booster pump",
+     "group": "Plumbing"
+    },
+    {
+     "id": "sump_pump",
+     "label": "Sump and drainage pump",
+     "group": "Plumbing"
+    },
+    {
+     "id": "fire_pump",
+     "label": "Fire pump",
+     "group": "Fire protection"
+    }
+   ]
+  },
+  {
+   "kind": "tank",
+   "label": "Tank",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcTank",
+   "ifc_common_set": "Pset_TankTypeCommon",
+   "layer": "Services: Plumbing/Tanks and equipment/Overhead tanks",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.capacity_volume",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.width",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.depth",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.height",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "overhead_tank",
+     "label": "Overhead tank",
+     "group": "Plumbing"
+    },
+    {
+     "id": "underground_tank",
+     "label": "Underground tank",
+     "group": "Plumbing"
+    },
+    {
+     "id": "fire_tank",
+     "label": "Fire water tank",
+     "group": "Fire protection"
+    }
+   ]
+  },
+  {
+   "kind": "water_treatment",
+   "label": "Water heater and treatment plant",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcUnitaryEquipment",
+   "ifc_common_set": "Pset_UnitaryEquipmentTypeCommon",
+   "layer": "Services: Plumbing/Tanks and equipment/Treatment plants",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.capacity_volume",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.power",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "water_heater",
+     "label": "Water heater",
+     "group": "Plumbing"
+    },
+    {
+     "id": "wtp",
+     "label": "Water treatment plant",
+     "group": "Plumbing"
+    },
+    {
+     "id": "stp",
+     "label": "Sewage treatment plant",
+     "group": "Plumbing"
+    }
+   ]
+  },
+  {
+   "kind": "sanitary_fixture",
+   "label": "Sanitary fixture",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcSanitaryTerminal",
+   "ifc_common_set": "Pset_SanitaryTerminalTypeCommon",
+   "layer": "Services: Plumbing/Fixtures/Water closets and urinals",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.accessible",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.fixture.count_units",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "wc_urinal",
+     "label": "Water closet and urinal",
+     "group": "Plumbing"
+    },
+    {
+     "id": "basin_sink",
+     "label": "Basin and sink",
+     "group": "Plumbing"
+    },
+    {
+     "id": "shower_tap",
+     "label": "Shower and tap",
+     "group": "Plumbing"
+    },
+    {
+     "id": "kitchen_fixture",
+     "label": "Kitchen fixture",
+     "group": "Plumbing"
+    }
+   ]
+  },
+  {
+   "kind": "floor_drain",
+   "label": "Floor trap, gully and cleanout",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcWasteTerminal",
+   "ifc_common_set": "Pset_WasteTerminalTypeCommon",
+   "layer": "Services: Plumbing/Soil, waste and vent/Floor traps and cleanouts",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.diameter",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "floor_trap",
+     "label": "Floor trap",
+     "group": "Plumbing"
+    },
+    {
+     "id": "gully_trap",
+     "label": "Gully trap",
+     "group": "Plumbing"
+    },
+    {
+     "id": "cleanout",
+     "label": "Cleanout",
+     "group": "Plumbing"
+    },
+    {
+     "id": "rainwater_outlet",
+     "label": "Rainwater outlet",
+     "group": "Plumbing"
+    }
+   ]
+  },
+  {
+   "kind": "manhole",
+   "label": "Manhole and chamber",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcDistributionChamberElement",
+   "ifc_common_set": "Pset_DistributionChamberElementTypeCommon",
+   "layer": "Services: Plumbing/External drainage/Manholes and chambers",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.depth",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.width",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "manhole",
+     "label": "Manhole",
+     "group": "Plumbing"
+    },
+    {
+     "id": "inspection_chamber",
+     "label": "Inspection chamber",
+     "group": "Plumbing"
+    },
+    {
+     "id": "recharge_pit",
+     "label": "Rainwater recharge pit",
+     "group": "Plumbing"
+    },
+    {
+     "id": "septic_soak",
+     "label": "Septic tank and soak pit",
+     "group": "Plumbing"
+    }
+   ]
+  }
+ ]
+}

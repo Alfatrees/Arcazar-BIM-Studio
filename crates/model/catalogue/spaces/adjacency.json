@@ -1,0 +1,254 @@
+{
+ "adjacency": [
+  {
+   "a": "kitchen",
+   "b": "dining",
+   "relation": "adjacent"
+  },
+  {
+   "a": "kitchen",
+   "b": "utility",
+   "relation": "adjacent"
+  },
+  {
+   "a": "kitchen",
+   "b": "store",
+   "relation": "near"
+  },
+  {
+   "a": "dining",
+   "b": "living_room",
+   "relation": "adjacent"
+  },
+  {
+   "a": "foyer",
+   "b": "living_room",
+   "relation": "adjacent"
+  },
+  {
+   "a": "foyer",
+   "b": "drawing_room",
+   "relation": "adjacent"
+  },
+  {
+   "a": "master_bedroom",
+   "b": "attached_toilet",
+   "relation": "adjacent"
+  },
+  {
+   "a": "master_bedroom",
+   "b": "dressing",
+   "relation": "adjacent"
+  },
+  {
+   "a": "dressing",
+   "b": "attached_toilet",
+   "relation": "near"
+  },
+  {
+   "a": "bedroom",
+   "b": "passage",
+   "relation": "adjacent"
+  },
+  {
+   "a": "kids_bedroom",
+   "b": "passage",
+   "relation": "adjacent"
+  },
+  {
+   "a": "guest_bedroom",
+   "b": "passage",
+   "relation": "adjacent"
+  },
+  {
+   "a": "common_toilet",
+   "b": "passage",
+   "relation": "adjacent"
+  },
+  {
+   "a": "powder_room",
+   "b": "foyer",
+   "relation": "near"
+  },
+  {
+   "a": "common_toilet",
+   "b": "kitchen",
+   "relation": "not_from"
+  },
+  {
+   "a": "common_toilet",
+   "b": "dining",
+   "relation": "not_from"
+  },
+  {
+   "a": "common_toilet",
+   "b": "living_room",
+   "relation": "not_from"
+  },
+  {
+   "a": "attached_toilet",
+   "b": "kitchen",
+   "relation": "not_from"
+  },
+  {
+   "a": "powder_room",
+   "b": "kitchen",
+   "relation": "not_from"
+  },
+  {
+   "a": "puja_room",
+   "b": "attached_toilet",
+   "relation": "apart"
+  },
+  {
+   "a": "puja_room",
+   "b": "common_toilet",
+   "relation": "apart"
+  },
+  {
+   "a": "puja_room",
+   "b": "living_room",
+   "relation": "near"
+  },
+  {
+   "a": "master_bedroom",
+   "b": "foyer",
+   "relation": "apart"
+  },
+  {
+   "a": "staff_room",
+   "b": "kitchen",
+   "relation": "near"
+  },
+  {
+   "a": "staff_room",
+   "b": "staff_toilet",
+   "relation": "adjacent"
+  },
+  {
+   "a": "garage",
+   "b": "foyer",
+   "relation": "near"
+  },
+  {
+   "a": "staircase_hall",
+   "b": "foyer",
+   "relation": "near"
+  },
+  {
+   "a": "courtyard",
+   "b": "living_room",
+   "relation": "near"
+  },
+  {
+   "a": "family_lounge",
+   "b": "bedroom",
+   "relation": "near"
+  },
+  {
+   "a": "kitchen_dining",
+   "b": "living_room",
+   "relation": "adjacent"
+  },
+  {
+   "a": "entrance_lobby",
+   "b": "lift_lobby",
+   "relation": "adjacent"
+  },
+  {
+   "a": "lift_lobby",
+   "b": "staircase",
+   "relation": "near"
+  },
+  {
+   "a": "lift_lobby",
+   "b": "corridor",
+   "relation": "adjacent"
+  },
+  {
+   "a": "reception",
+   "b": "entrance_lobby",
+   "relation": "adjacent"
+  },
+  {
+   "a": "reception",
+   "b": "waiting",
+   "relation": "adjacent"
+  },
+  {
+   "a": "conference_room",
+   "b": "reception",
+   "relation": "near"
+  },
+  {
+   "a": "boardroom",
+   "b": "manager_cabin",
+   "relation": "near"
+  },
+  {
+   "a": "manager_cabin",
+   "b": "open_office",
+   "relation": "near"
+  },
+  {
+   "a": "pantry",
+   "b": "open_office",
+   "relation": "near"
+  },
+  {
+   "a": "server_room",
+   "b": "pantry",
+   "relation": "apart"
+  },
+  {
+   "a": "server_room",
+   "b": "toilet_block",
+   "relation": "apart"
+  },
+  {
+   "a": "toilet_block",
+   "b": "lift_lobby",
+   "relation": "near"
+  },
+  {
+   "a": "toilet_block",
+   "b": "pantry",
+   "relation": "not_from"
+  },
+  {
+   "a": "classroom",
+   "b": "corridor",
+   "relation": "adjacent"
+  },
+  {
+   "a": "science_lab",
+   "b": "library",
+   "relation": "apart"
+  },
+  {
+   "a": "consultation_room",
+   "b": "waiting",
+   "relation": "adjacent"
+  },
+  {
+   "a": "nurse_station",
+   "b": "ward",
+   "relation": "adjacent"
+  },
+  {
+   "a": "treatment_room",
+   "b": "nurse_station",
+   "relation": "near"
+  },
+  {
+   "a": "commercial_kitchen",
+   "b": "restaurant",
+   "relation": "adjacent"
+  },
+  {
+   "a": "refuse_room",
+   "b": "commercial_kitchen",
+   "relation": "near"
+  }
+ ]
+}

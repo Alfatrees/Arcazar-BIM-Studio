@@ -1,0 +1,254 @@
+{
+ "module": "site",
+ "label": "Site and landscape",
+ "kinds": [
+  {
+   "kind": "site_work",
+   "label": "Site work",
+   "modelled": false,
+   "levels": true,
+   "placement": "path",
+   "ifc_class": "IfcGeographicElement",
+   "ifc_common_set": null,
+   "layer": "Site and landscape/Hard landscape/Paving",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.thickness",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.area"
+    },
+    {
+     "id": "arc.length"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "clearing_cut_fill",
+     "label": "Site clearing, cut and fill, pads",
+     "group": "Earthwork"
+    },
+    {
+     "id": "bituminous_road",
+     "label": "Bituminous road",
+     "group": "Roads and paving"
+    },
+    {
+     "id": "concrete_road_pavers",
+     "label": "Concrete road and paver blocks",
+     "group": "Roads and paving"
+    },
+    {
+     "id": "kerbs_footpaths",
+     "label": "Kerbs, footpaths and parking",
+     "group": "Roads and paving"
+    },
+    {
+     "id": "storm_drain",
+     "label": "Storm water drain",
+     "group": "Drainage and services"
+    },
+    {
+     "id": "external_services",
+     "label": "External water, sewer and power",
+     "group": "Drainage and services"
+    },
+    {
+     "id": "gates_fencing",
+     "label": "Gates and fencing",
+     "group": "Boundaries and landscape"
+    },
+    {
+     "id": "soft_landscape",
+     "label": "Soft landscape",
+     "group": "Boundaries and landscape"
+    },
+    {
+     "id": "hard_landscape",
+     "label": "Hard landscape and furniture",
+     "group": "Boundaries and landscape"
+    }
+   ]
+  },
+  {
+   "kind": "parking_bay",
+   "label": "Parking bay",
+   "modelled": false,
+   "levels": true,
+   "placement": "outline",
+   "ifc_class": "IfcSpace",
+   "ifc_common_set": "Pset_SpaceCommon",
+   "layer": "Site and landscape/Roads and parking/Parking bays",
+   "properties": [
+    {
+     "id": "arc.parking.bay_type",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.width",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.depth",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.accessible",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  },
+  {
+   "kind": "planting",
+   "label": "Tree or planting",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcGeographicElement",
+   "ifc_common_set": null,
+   "layer": "Site and landscape/Soft landscape/Trees",
+   "properties": [
+    {
+     "id": "arc.planting.existing_tree",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.planting.species",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.height",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.diameter",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  },
+  {
+   "kind": "terrain",
+   "label": "Terrain surface",
+   "modelled": false,
+   "levels": true,
+   "placement": "outline",
+   "ifc_class": "IfcGeographicElement",
+   "ifc_common_set": null,
+   "layer": "Context/Terrain/Ground surface",
+   "properties": [
+    {
+     "id": "arc.terrain.source",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.area"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  }
+ ]
+}

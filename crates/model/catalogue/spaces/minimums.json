@@ -1,0 +1,130 @@
+{
+ "about": "Space types for planning (B0.11 module A3, D-073). Minimums are NBC 2016 Part 3 clause 12 and the other sources named, as a reference only: NBC 2016 was withdrawn on 30 April 2026 (SP 7:2026 replaces it, and is voluntary), so the project's authority rule sheet governs. Presets are clear internal width by depth in metres, colours and adjacency rules are Arcazar's own professional standard, and all are adjustable per project.",
+ "minimums": [
+  {
+   "id": "habitable_main",
+   "label": "Habitable room, the first or only one",
+   "area": 9.5,
+   "width": 2.4,
+   "height": 2.75,
+   "source": "NBC 2016 Part 3, 12.2.1 and 12.2.2"
+  },
+  {
+   "id": "habitable_other",
+   "label": "Habitable room, each further one",
+   "area": 7.5,
+   "width": 2.1,
+   "height": 2.75,
+   "source": "NBC 2016 Part 3, 12.2.1 and 12.2.2"
+  },
+  {
+   "id": "kitchen",
+   "label": "Kitchen with a separate dining area",
+   "area": 5.0,
+   "width": 1.8,
+   "height": 2.75,
+   "source": "NBC 2016 Part 3, 12.3.1 and 12.3.2"
+  },
+  {
+   "id": "kitchen_dining",
+   "label": "Kitchen used also for dining",
+   "area": 7.5,
+   "width": 2.1,
+   "height": 2.75,
+   "source": "NBC 2016 Part 3, 12.3.2"
+  },
+  {
+   "id": "bathroom",
+   "label": "Bathroom",
+   "area": 1.8,
+   "width": 1.2,
+   "height": 2.1,
+   "source": "NBC 2016 Part 3, 12.4.1 and 12.4.2"
+  },
+  {
+   "id": "wc",
+   "label": "Water closet",
+   "area": 1.1,
+   "width": 0.9,
+   "height": 2.1,
+   "source": "NBC 2016 Part 3, 12.4.2"
+  },
+  {
+   "id": "bath_wc",
+   "label": "Bathroom and water closet combined",
+   "area": 2.8,
+   "width": 1.2,
+   "height": 2.1,
+   "source": "NBC 2016 Part 3, 12.4.2"
+  },
+  {
+   "id": "store",
+   "label": "Store room",
+   "area": 3.0,
+   "height": 2.2,
+   "source": "NBC 2016 Part 3, 12.7"
+  },
+  {
+   "id": "garage",
+   "label": "Private garage",
+   "area": 18.0,
+   "width": 3.0,
+   "height": 2.4,
+   "source": "NBC 2016 Part 3, 12.8 (3.0 m by 6.0 m)"
+  },
+  {
+   "id": "cabin",
+   "label": "Cabin",
+   "area": 3.0,
+   "width": 1.0,
+   "source": "NBC 2016 Part 3, 12.12"
+  },
+  {
+   "id": "corridor_dwelling",
+   "label": "Passage within a dwelling",
+   "width": 1.0,
+   "source": "Model Building Bye-Laws 2016, 4.24.7 and 5.4.8"
+  },
+  {
+   "id": "corridor_other",
+   "label": "Corridor in other buildings",
+   "width": 1.5,
+   "source": "Model Building Bye-Laws 2016, 5.4.8"
+  },
+  {
+   "id": "corridor_hospital",
+   "label": "Hospital corridor where patients are moved",
+   "width": 2.4,
+   "source": "NBC 2016 Part 4, 6.3.2"
+  },
+  {
+   "id": "accessible_toilet",
+   "label": "Accessible toilet",
+   "area": 4.4,
+   "width": 2.0,
+   "source": "Harmonised Guidelines 2021, 4.9.4 (2200 mm by 2000 mm)"
+  },
+  {
+   "id": "classroom",
+   "label": "School classroom",
+   "area": 48.0,
+   "width": 6.0,
+   "height": 3.6,
+   "source": "CBSE affiliation norms (8 m by 6 m); NBC 2016 Part 3, 12.2.1.1 (height)"
+  },
+  {
+   "id": "science_lab",
+   "label": "School science laboratory",
+   "area": 54.0,
+   "width": 6.0,
+   "height": 3.6,
+   "source": "CBSE affiliation norms (9 m by 6 m)"
+  },
+  {
+   "id": "consultation",
+   "label": "Consultation room",
+   "area": 12.0,
+   "source": "IPHS 2022, Volume 1"
+  }
+ ]
+}

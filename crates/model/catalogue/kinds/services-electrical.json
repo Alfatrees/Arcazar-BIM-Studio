@@ -1,0 +1,794 @@
+{
+ "module": "services-electrical",
+ "label": "Services: electrical and low-voltage",
+ "kinds": [
+  {
+   "kind": "cable_tray",
+   "label": "Cable tray, ladder and trunking",
+   "modelled": false,
+   "levels": true,
+   "placement": "path",
+   "ifc_class": "IfcCableCarrierSegment",
+   "ifc_common_set": "Pset_CableCarrierSegmentTypeCommon",
+   "layer": "Services: Electrical/Containment/Cable trays",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.elevation_offset",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.length"
+    },
+    {
+     "id": "arc.width",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.height",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "cable_tray",
+     "label": "Cable tray",
+     "group": "Electrical"
+    },
+    {
+     "id": "cable_ladder",
+     "label": "Cable ladder",
+     "group": "Electrical"
+    },
+    {
+     "id": "trunking",
+     "label": "Trunking",
+     "group": "Electrical"
+    }
+   ]
+  },
+  {
+   "kind": "conduit",
+   "label": "Conduit",
+   "modelled": false,
+   "levels": true,
+   "placement": "path",
+   "ifc_class": "IfcCableCarrierSegment",
+   "ifc_common_set": "Pset_CableCarrierSegmentTypeCommon",
+   "layer": "Services: Electrical/Containment/Conduits",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.elevation_offset",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.length"
+    },
+    {
+     "id": "arc.diameter",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "pvc_conduit",
+     "label": "PVC conduit",
+     "group": "Electrical"
+    },
+    {
+     "id": "steel_conduit",
+     "label": "Steel conduit",
+     "group": "Electrical"
+    }
+   ]
+  },
+  {
+   "kind": "cable",
+   "label": "Cable and bus duct",
+   "modelled": false,
+   "levels": true,
+   "placement": "path",
+   "ifc_class": "IfcCableSegment",
+   "ifc_common_set": "Pset_CableSegmentTypeCommon",
+   "layer": "Services: Electrical/Wiring and circuits/Sub-main cables",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.elevation_offset",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.length"
+    },
+    {
+     "id": "arc.current",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.voltage",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "power_cable",
+     "label": "Power cable",
+     "group": "Electrical"
+    },
+    {
+     "id": "bus_duct",
+     "label": "Bus duct",
+     "group": "Electrical"
+    }
+   ]
+  },
+  {
+   "kind": "electrical_panel",
+   "label": "Panel and distribution board",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcElectricDistributionBoard",
+   "ifc_common_set": "Pset_ElectricDistributionBoardTypeCommon",
+   "layer": "Services: Electrical/Power distribution/Distribution boards",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.current",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.voltage",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.ip_rating",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "main_panel",
+     "label": "Main panel",
+     "group": "Electrical"
+    },
+    {
+     "id": "distribution_board",
+     "label": "Distribution board",
+     "group": "Electrical"
+    },
+    {
+     "id": "meter_board",
+     "label": "Meter board",
+     "group": "Electrical"
+    }
+   ]
+  },
+  {
+   "kind": "power_source",
+   "label": "Transformer, generator and UPS",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcTransformer",
+   "ifc_common_set": null,
+   "layer": "Services: Electrical/Power distribution/Transformers and substation",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.apparent_power",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.voltage",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "transformer",
+     "label": "Transformer",
+     "group": "Electrical"
+    },
+    {
+     "id": "generator",
+     "label": "Generator set",
+     "group": "Electrical"
+    },
+    {
+     "id": "ups",
+     "label": "UPS",
+     "group": "Electrical"
+    }
+   ]
+  },
+  {
+   "kind": "light_fixture",
+   "label": "Light fixture",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcLightFixture",
+   "ifc_common_set": "Pset_LightFixtureTypeCommon",
+   "layer": "Services: Electrical/Lighting/Lighting fixtures",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.power",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.ip_rating",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "luminaire",
+     "label": "Luminaire",
+     "group": "Electrical"
+    },
+    {
+     "id": "emergency_exit_light",
+     "label": "Emergency and exit light",
+     "group": "Electrical"
+    },
+    {
+     "id": "external_light",
+     "label": "External and street light",
+     "group": "Electrical"
+    }
+   ]
+  },
+  {
+   "kind": "electrical_device",
+   "label": "Switch, socket and point",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcOutlet",
+   "ifc_common_set": "Pset_OutletTypeCommon",
+   "layer": "Services: Electrical/Power outlets/Socket outlets",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.current",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "switch",
+     "label": "Switch and sensor",
+     "group": "Electrical"
+    },
+    {
+     "id": "socket",
+     "label": "Socket outlet",
+     "group": "Electrical"
+    },
+    {
+     "id": "equipment_connection",
+     "label": "Equipment connection",
+     "group": "Electrical"
+    }
+   ]
+  },
+  {
+   "kind": "lv_device",
+   "label": "Low-voltage device",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcCommunicationsAppliance",
+   "ifc_common_set": "Pset_CommunicationsApplianceTypeCommon",
+   "layer": "Services: Electrical/Data and communication/Data devices",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "data_point",
+     "label": "Data and telephone point",
+     "group": "Low-voltage"
+    },
+    {
+     "id": "cctv",
+     "label": "CCTV camera",
+     "group": "Low-voltage"
+    },
+    {
+     "id": "access_control",
+     "label": "Access control",
+     "group": "Low-voltage"
+    },
+    {
+     "id": "public_address",
+     "label": "Public address speaker",
+     "group": "Low-voltage"
+    },
+    {
+     "id": "nurse_call",
+     "label": "Nurse call",
+     "group": "Low-voltage"
+    }
+   ]
+  },
+  {
+   "kind": "solar_pv",
+   "label": "Solar photovoltaic",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcSolarDevice",
+   "ifc_common_set": "Pset_SolarDeviceTypeCommon",
+   "layer": "Services: Electrical/Solar/Photovoltaic modules",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.power",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.slope",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "pv_module",
+     "label": "Photovoltaic module",
+     "group": "Electrical"
+    },
+    {
+     "id": "inverter",
+     "label": "Inverter",
+     "group": "Electrical"
+    }
+   ]
+  },
+  {
+   "kind": "earthing",
+   "label": "Earthing and lightning protection",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcProtectiveDevice",
+   "ifc_common_set": null,
+   "layer": "Services: Electrical/Earthing and lightning protection/Earth pits",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.depth",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "earth_pit",
+     "label": "Earth pit",
+     "group": "Electrical"
+    },
+    {
+     "id": "earth_strip",
+     "label": "Earthing conductor",
+     "group": "Electrical"
+    },
+    {
+     "id": "lightning_air_terminal",
+     "label": "Lightning air terminal and down conductor",
+     "group": "Electrical"
+    }
+   ]
+  }
+ ]
+}

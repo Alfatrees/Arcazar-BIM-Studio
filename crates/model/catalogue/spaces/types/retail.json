@@ -1,0 +1,31 @@
+{
+ "use": "retail",
+ "types": [
+  {
+   "id": "shop",
+   "label": "Shop",
+   "use": "retail",
+   "zone": "public",
+   "colour": "#F2E29B",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "preferred",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     3.0,
+     6.0
+    ],
+    "M": [
+     4.5,
+     9.0
+    ],
+    "L": [
+     6.0,
+     12.0
+    ]
+   }
+  }
+ ]
+}

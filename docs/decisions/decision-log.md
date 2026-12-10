@@ -1546,3 +1546,47 @@ As in comparable design tools, the model is kept as a history of commands with s
 **Why.**
 - A grid set before the rooms are known puts columns in rooms. Rooms planned without a grid put columns in rooms too.
 - Planning both together from the programme gives a layout that walls, columns and beams can follow. Doing it before the rule engine means the rule sheet's room minimums have a programme to check.
+
+## D-074: The catalogue is modular and layered; the process and the remaining specifications are reworked before more is built
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's direction after reviewing the catalogue page, 2026-12-10 |
+| Approved by | The owner directed it, 2026-12-10. The structure below was decided on his standing instruction. |
+
+**Context.** The owner found the catalogue good but very detailed. He asked for it to be organised so it can be managed professionally across projects. He also set the order of work:
+1. finish B0.11's work in progress;
+2. update the plan and the B0.12 specification;
+3. fix the pipeline and rework every remaining specification;
+4. only then build, so that B0.11's remaining parts and B0.12 are not built the old, inefficient way.
+
+**Decision.**
+
+1. **Modules.** The catalogue is kept in modules under `crates/model/catalogue/`. Each module can be reviewed, versioned and extended on its own.
+   - `catalogue.json`: stages, units and milestones.
+   - `properties.json`: every property, defined once.
+   - Nine kind modules, one per discipline: `kinds/model`, `grids-and-cores`, `structure`, `architecture`, `site`, `services-hvac`, `services-plumbing`, `services-electrical` and `services-fire`.
+   - `spaces/minimums.json` and `spaces/adjacency.json`.
+   - One room-type file per use: residential, common, office, education, healthcare, hospitality and retail.
+
+   Every kind knows its module. A test proves that every file in the folder is loaded. The JSON files are now the source; the scripts that first wrote them are retired.
+2. **Layers across projects.** What a project uses is resolved in three layers:
+   - **Arcazar standard.** Built in, versioned and read-only.
+   - **Office.** The practice's own library, per account: its room sizes, colours, relationships, the stage a property is required from, and its own types.
+   - **Project.** Changes for one project only.
+
+   The project layer wins, then the office layer, then the standard. Each project records the catalogue version it was made with, and moving to a newer version is an explicit, reviewed step. Nothing changes under an open project. The office and project layers are built with the database link (B0.11 module C) and the screens. They are written into the reworked specifications under point 3.
+3. **Order of work.**
+   1. Finish B0.11 module A: done in this change.
+   2. Update the plan and the B0.12 specification.
+   3. Return to the process work (Part C, widened) and rework B0.6 to B0.9, B0.11's remaining modules (B to F) and B0.12 in the lean, modular form.
+   4. Build.
+
+   B0.5 and B0.10 wait only for the owner's try-outs and are merged when he has tried them.
+
+**Why.**
+- Modules keep each discipline's list short enough to review, and let a practice change one part without forking the whole catalogue.
+- Layers are how professional tools keep office standards and project changes apart: Revit templates and Archicad attribute sets.
+- Building the remaining parts under the reworked process avoids repeating the inefficiencies the owner has seen.

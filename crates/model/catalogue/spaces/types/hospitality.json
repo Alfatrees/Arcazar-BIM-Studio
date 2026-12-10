@@ -1,0 +1,85 @@
+{
+ "use": "hospitality",
+ "types": [
+  {
+   "id": "hotel_room",
+   "label": "Hotel room",
+   "use": "hospitality",
+   "zone": "private",
+   "colour": "#E6C3A1",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     3.6,
+     6.0
+    ],
+    "M": [
+     4.2,
+     7.2
+    ],
+    "L": [
+     4.5,
+     8.4
+    ]
+   },
+   "note": "With its own toilet."
+  },
+  {
+   "id": "restaurant",
+   "label": "Restaurant",
+   "use": "hospitality",
+   "zone": "public",
+   "colour": "#ECD1B6",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "preferred",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     6.0,
+     9.0
+    ],
+    "M": [
+     9.0,
+     12.0
+    ],
+    "L": [
+     12.0,
+     18.0
+    ]
+   },
+   "area_per_person": 1.4
+  },
+  {
+   "id": "commercial_kitchen",
+   "label": "Commercial kitchen",
+   "use": "hospitality",
+   "zone": "service",
+   "colour": "#B5DFBA",
+   "wet": true,
+   "daylight": "required",
+   "column_free": "preferred",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     4.5,
+     6.0
+    ],
+    "M": [
+     6.0,
+     9.0
+    ],
+    "L": [
+     9.0,
+     12.0
+    ]
+   }
+  }
+ ]
+}

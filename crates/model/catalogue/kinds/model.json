@@ -1,0 +1,517 @@
+{
+ "module": "model",
+ "label": "The model: project, site, zones, blocks, levels, spaces, sketches",
+ "kinds": [
+  {
+   "kind": "project",
+   "label": "Project",
+   "modelled": true,
+   "levels": true,
+   "placement": "none",
+   "ifc_class": "IfcProject",
+   "ifc_common_set": "Pset_ProjectCommon",
+   "layer": null,
+   "properties": [
+    {
+     "id": "arc.name",
+     "maps_to": "project.name",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.project.unit_system",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.project.length_unit",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.project.area_unit",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.project.plot_area_unit",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.project.inch_fraction"
+    },
+    {
+     "id": "arc.project.milestone",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.project.principal_use",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.project.kind_of_work",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.project.client",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.project.number",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.comments"
+    }
+   ]
+  },
+  {
+   "kind": "site",
+   "label": "Site",
+   "modelled": true,
+   "levels": true,
+   "placement": "outline",
+   "ifc_class": "IfcSite",
+   "ifc_common_set": "Pset_SiteCommon",
+   "layer": "Site and landscape/Boundary and survey/Plot boundary",
+   "properties": [
+    {
+     "id": "arc.site.latitude",
+     "maps_to": "site.location.latitude",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.site.longitude",
+     "maps_to": "site.location.longitude",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.site.address",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.site.authority",
+     "required_from": "brief"
+    },
+    {
+     "id": "arc.site.road_width",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.site.land_use",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.site.corner_plot",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.site.survey_reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.site.datum_level",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.site.soil_bearing_capacity",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.site.plot_area",
+     "maps_to": "measure:plot_area"
+    },
+    {
+     "id": "arc.perimeter",
+     "maps_to": "measure:plot_perimeter"
+    },
+    {
+     "id": "arc.built_up_area",
+     "maps_to": "measure:built_up_area"
+    },
+    {
+     "id": "arc.site.ground_coverage",
+     "maps_to": "measure:ground_coverage"
+    },
+    {
+     "id": "arc.site.far_achieved",
+     "maps_to": "measure:far_achieved"
+    },
+    {
+     "id": "arc.site.greatest_height",
+     "maps_to": "measure:greatest_height"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  },
+  {
+   "kind": "zone",
+   "label": "Zone",
+   "modelled": true,
+   "levels": true,
+   "placement": "outline",
+   "ifc_class": "IfcZone",
+   "ifc_common_set": "Pset_ZoneCommon",
+   "layer": "Architecture/Rooms and areas/Area schemes",
+   "properties": [
+    {
+     "id": "arc.name",
+     "maps_to": "name",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.zone.use",
+     "maps_to": "use",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.target_area",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.zone.phase",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.area",
+     "maps_to": "measure:area_total"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  },
+  {
+   "kind": "block",
+   "label": "Block (building)",
+   "modelled": true,
+   "levels": true,
+   "placement": "outline",
+   "ifc_class": "IfcBuilding",
+   "ifc_common_set": "Pset_BuildingCommon",
+   "layer": "Architecture",
+   "properties": [
+    {
+     "id": "arc.name",
+     "maps_to": "name",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.block.floors",
+     "maps_to": "floors",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.block.floor_height",
+     "maps_to": "floor_height",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.block.base_level",
+     "maps_to": "base_level",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.width",
+     "maps_to": "footprint.box.width"
+    },
+    {
+     "id": "arc.depth",
+     "maps_to": "footprint.box.depth"
+    },
+    {
+     "id": "arc.block.occupancy_group",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.block.structural_system",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.block.basements",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.block.sprinklered",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.fire_rating",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.footprint_area",
+     "maps_to": "measure:footprint_area"
+    },
+    {
+     "id": "arc.built_up_area",
+     "maps_to": "measure:built_up_area"
+    },
+    {
+     "id": "arc.overall_height",
+     "maps_to": "measure:height"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  },
+  {
+   "kind": "level",
+   "label": "Level (storey)",
+   "modelled": true,
+   "levels": true,
+   "placement": "datum",
+   "ifc_class": "IfcBuildingStorey",
+   "ifc_common_set": "Pset_BuildingStoreyCommon",
+   "layer": "Structure/Grid and levels/Level datums",
+   "properties": [
+    {
+     "id": "arc.name",
+     "maps_to": "name",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.level.elevation",
+     "maps_to": "elevation",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.level.use",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.level.above_ground",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.level.entrance_level",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  },
+  {
+   "kind": "space",
+   "label": "Space (room)",
+   "modelled": true,
+   "levels": true,
+   "placement": "outline",
+   "ifc_class": "IfcSpace",
+   "ifc_common_set": "Pset_SpaceCommon",
+   "layer": "Architecture/Rooms and areas/Room boundaries",
+   "properties": [
+    {
+     "id": "arc.name",
+     "maps_to": "name",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.target_area",
+     "maps_to": "target_area",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.space.type",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.space.size_preset"
+    },
+    {
+     "id": "arc.space.colour"
+    },
+    {
+     "id": "arc.space.use"
+    },
+    {
+     "id": "arc.space.area_category",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.space.far_counted",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.space.number",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.space.occupants",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.space.clear_height",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.is_external",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.accessible",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.space.ventilation",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.space.floor_finish",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.space.wall_finish",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.space.ceiling_finish",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.space.skirting",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.illuminance",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.space.department"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  },
+  {
+   "kind": "sketch",
+   "label": "Sketch object",
+   "modelled": true,
+   "levels": false,
+   "placement": "outline",
+   "ifc_class": "IfcBuildingElementProxy",
+   "ifc_common_set": "Pset_BuildingElementProxyCommon",
+   "layer": "Annotation and sketches/Sketch objects/Bubbles and boxes",
+   "properties": [
+    {
+     "id": "arc.name",
+     "maps_to": "label"
+    },
+    {
+     "id": "arc.target_area",
+     "maps_to": "target_area"
+    },
+    {
+     "id": "arc.space.type"
+    },
+    {
+     "id": "arc.space.colour"
+    },
+    {
+     "id": "arc.area",
+     "maps_to": "measure:area"
+    },
+    {
+     "id": "arc.sketch.radius",
+     "maps_to": "measure:radius"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.comments"
+    }
+   ]
+  }
+ ]
+}

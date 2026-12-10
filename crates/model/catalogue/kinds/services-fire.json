@@ -1,0 +1,302 @@
+{
+ "module": "services-fire",
+ "label": "Services: fire protection",
+ "kinds": [
+  {
+   "kind": "sprinkler",
+   "label": "Sprinkler head",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcFireSuppressionTerminal",
+   "ifc_common_set": "Pset_FireSuppressionTerminalTypeCommon",
+   "layer": "Services: Fire/Wet systems/Sprinklers",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.flow_rate",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "pendent",
+     "label": "Pendent sprinkler",
+     "group": "Fire protection"
+    },
+    {
+     "id": "upright",
+     "label": "Upright sprinkler",
+     "group": "Fire protection"
+    },
+    {
+     "id": "sidewall",
+     "label": "Sidewall sprinkler",
+     "group": "Fire protection"
+    }
+   ]
+  },
+  {
+   "kind": "fire_hydrant",
+   "label": "Hydrant, hose reel and landing valve",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcFireSuppressionTerminal",
+   "ifc_common_set": "Pset_FireSuppressionTerminalTypeCommon",
+   "layer": "Services: Fire/Wet systems/Hydrants and hose reels",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.diameter",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "yard_hydrant",
+     "label": "Yard hydrant",
+     "group": "Fire protection"
+    },
+    {
+     "id": "hose_reel",
+     "label": "Hose reel",
+     "group": "Fire protection"
+    },
+    {
+     "id": "landing_valve",
+     "label": "Landing valve on riser",
+     "group": "Fire protection"
+    }
+   ]
+  },
+  {
+   "kind": "fire_alarm_device",
+   "label": "Fire detection and alarm device",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcAlarm",
+   "ifc_common_set": "Pset_AlarmTypeCommon",
+   "layer": "Services: Fire/Detection and alarm/Detectors",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "smoke_heat_detector",
+     "label": "Smoke and heat detector",
+     "group": "Fire protection"
+    },
+    {
+     "id": "manual_call_point",
+     "label": "Manual call point",
+     "group": "Fire protection"
+    },
+    {
+     "id": "sounder",
+     "label": "Sounder and strobe",
+     "group": "Fire protection"
+    },
+    {
+     "id": "fire_alarm_panel",
+     "label": "Fire alarm panel",
+     "group": "Fire protection"
+    }
+   ]
+  },
+  {
+   "kind": "fire_extinguisher",
+   "label": "Fire extinguisher",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcFireSuppressionTerminal",
+   "ifc_common_set": "Pset_FireSuppressionTerminalTypeCommon",
+   "layer": "Services: Fire/Dry and special systems/Extinguishers",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "extinguisher",
+     "label": "Portable extinguisher",
+     "group": "Fire protection"
+    },
+    {
+     "id": "gas_suppression",
+     "label": "Gas suppression unit",
+     "group": "Fire protection"
+    }
+   ]
+  }
+ ]
+}

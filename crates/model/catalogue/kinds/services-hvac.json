@@ -1,0 +1,423 @@
+{
+ "module": "services-hvac",
+ "label": "Services: HVAC",
+ "kinds": [
+  {
+   "kind": "duct",
+   "label": "Duct",
+   "modelled": false,
+   "levels": true,
+   "placement": "path",
+   "ifc_class": "IfcDuctSegment",
+   "ifc_common_set": "Pset_DuctSegmentTypeCommon",
+   "layer": "Services: Mechanical/Supply air/Ducts",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.elevation_offset",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.length"
+    },
+    {
+     "id": "arc.air_flow",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.width",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.height",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.diameter",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.insulation",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.insulation_thickness",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "rect_round_duct",
+     "label": "Rectangular and round sheet-metal duct",
+     "group": "HVAC"
+    },
+    {
+     "id": "flexible_duct",
+     "label": "Flexible duct",
+     "group": "HVAC"
+    }
+   ]
+  },
+  {
+   "kind": "duct_fitting",
+   "label": "Duct fitting",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcDuctFitting",
+   "ifc_common_set": "Pset_DuctFittingTypeCommon",
+   "layer": "Services: Mechanical/Supply air/Duct fittings",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.width",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.height",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "duct_bend_tee",
+     "label": "Bend, tee, transition and offset",
+     "group": "HVAC"
+    }
+   ]
+  },
+  {
+   "kind": "duct_accessory",
+   "label": "Duct accessory (damper)",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcDamper",
+   "ifc_common_set": "Pset_DamperTypeCommon",
+   "layer": "Services: Mechanical/Supply air/Duct accessories",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.fire_rating",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "volume_damper",
+     "label": "Volume control damper",
+     "group": "HVAC"
+    },
+    {
+     "id": "fire_damper",
+     "label": "Fire and smoke damper",
+     "group": "HVAC"
+    }
+   ]
+  },
+  {
+   "kind": "air_terminal",
+   "label": "Air terminal (grille, diffuser)",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcAirTerminal",
+   "ifc_common_set": "Pset_AirTerminalTypeCommon",
+   "layer": "Services: Mechanical/Supply air/Air terminals",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.air_flow",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.width",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.height",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "grille_diffuser",
+     "label": "Grilles and diffusers",
+     "group": "HVAC"
+    },
+    {
+     "id": "plenum_box",
+     "label": "Plenum box",
+     "group": "HVAC"
+    }
+   ]
+  },
+  {
+   "kind": "mechanical_equipment",
+   "label": "Mechanical equipment",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcUnitaryEquipment",
+   "ifc_common_set": "Pset_UnitaryEquipmentTypeCommon",
+   "layer": "Services: Mechanical/Equipment/Air handling and fan coil units",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.service.connected_system",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.mounting",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.cooling_capacity",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.air_flow",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.power",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.voltage",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "ahu",
+     "label": "Air handling unit",
+     "group": "HVAC"
+    },
+    {
+     "id": "fcu",
+     "label": "Fan coil unit",
+     "group": "HVAC"
+    },
+    {
+     "id": "chiller_heat_pump",
+     "label": "Chiller and heat pump",
+     "group": "HVAC"
+    },
+    {
+     "id": "cooling_tower",
+     "label": "Cooling tower",
+     "group": "HVAC"
+    },
+    {
+     "id": "split_vrf",
+     "label": "Split and VRF unit",
+     "group": "HVAC"
+    },
+    {
+     "id": "fan",
+     "label": "Fan",
+     "group": "HVAC"
+    }
+   ]
+  }
+ ]
+}

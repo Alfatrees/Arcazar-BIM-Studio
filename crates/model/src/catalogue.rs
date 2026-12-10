@@ -126,6 +126,9 @@ pub struct KindDef {
     pub layer: Option<String>,
     /// The properties it uses.
     pub properties: Vec<PropertyUse>,
+    /// The module (discipline) it belongs to, from the file it is kept in.
+    #[serde(skip)]
+    pub module: String,
     /// Its families, when the element library has them.
     #[serde(default)]
     pub families: Vec<Family>,
@@ -215,8 +218,7 @@ pub struct Adjacency {
 }
 
 /// The space-type library: reference minimums, types and their usual relationships.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct Spaces {
     /// Where it comes from.
     pub about: String,
@@ -263,16 +265,152 @@ pub struct Catalogue {
     pub milestones: BTreeMap<String, Milestone>,
     /// Every property, once.
     pub properties: Vec<PropertyDef>,
+    /// The kind modules, one per discipline, in the order shown to people.
+    pub modules: Vec<Module>,
     /// Every kind.
     pub kinds: Vec<KindDef>,
     /// The space-type library for planning.
     pub spaces: Spaces,
 }
 
-const HEAD: &str = include_str!("../catalogue/catalogue.json");
-const PROPERTIES: &str = include_str!("../catalogue/properties.json");
-const KINDS: &str = include_str!("../catalogue/kinds.json");
-const SPACES: &str = include_str!("../catalogue/spaces.json");
+macro_rules! source {
+    ($name:literal) => {
+        ($name, include_str!(concat!("../catalogue/", $name)))
+    };
+}
+
+/// Every file of the catalogue, by its path under `crates/model/catalogue/` (D-074). Kind modules
+/// are listed in the order shown to people. A test proves no file in the folder is left out.
+pub const SOURCES: &[(&str, &str)] = &[
+    source!("catalogue.json"),
+    source!("properties.json"),
+    source!("kinds/model.json"),
+    source!("kinds/grids-and-cores.json"),
+    source!("kinds/structure.json"),
+    source!("kinds/architecture.json"),
+    source!("kinds/site.json"),
+    source!("kinds/services-hvac.json"),
+    source!("kinds/services-plumbing.json"),
+    source!("kinds/services-electrical.json"),
+    source!("kinds/services-fire.json"),
+    source!("spaces/minimums.json"),
+    source!("spaces/adjacency.json"),
+    source!("spaces/types/residential.json"),
+    source!("spaces/types/common.json"),
+    source!("spaces/types/office.json"),
+    source!("spaces/types/education.json"),
+    source!("spaces/types/healthcare.json"),
+    source!("spaces/types/hospitality.json"),
+    source!("spaces/types/retail.json"),
+];
+
+/// A module of kinds: one discipline, kept in one file.
+#[derive(Debug, Clone)]
+pub struct Module {
+    /// Identifier, such as `structure`; the file is `kinds/<id>.json`.
+    pub id: String,
+    /// English label.
+    pub label: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KindFile {
+    module: String,
+    label: String,
+    kinds: Vec<KindDef>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MinimumsFile {
+    about: String,
+    minimums: Vec<SpaceMinimum>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AdjacencyFile {
+    adjacency: Vec<Adjacency>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TypesFile {
+    #[serde(rename = "use")]
+    use_: String,
+    types: Vec<SpaceType>,
+}
+
+/// Reads the catalogue from its sources. An error names the file and what is wrong in it.
+///
+/// # Errors
+/// A file that does not read, or a kind module or type file whose own name disagrees with its
+/// contents.
+pub fn read(sources: &[(&str, &str)]) -> Result<Catalogue, String> {
+    fn parse<T: serde::de::DeserializeOwned>(name: &str, text: &str) -> Result<T, String> {
+        serde_json::from_str(text).map_err(|e| format!("{name}: {e}"))
+    }
+    let mut head: Option<Head> = None;
+    let mut properties = Vec::new();
+    let (mut modules, mut kinds) = (Vec::new(), Vec::new());
+    let (mut about, mut minimums, mut adjacency, mut types) =
+        (String::new(), Vec::new(), Vec::new(), Vec::new());
+    for (name, text) in sources {
+        match *name {
+            "catalogue.json" => head = Some(parse(name, text)?),
+            "properties.json" => properties = parse(name, text)?,
+            "spaces/minimums.json" => {
+                let f: MinimumsFile = parse(name, text)?;
+                about = f.about;
+                minimums = f.minimums;
+            }
+            "spaces/adjacency.json" => adjacency = parse::<AdjacencyFile>(name, text)?.adjacency,
+            _ if name.starts_with("kinds/") => {
+                let f: KindFile = parse(name, text)?;
+                if *name != format!("kinds/{}.json", f.module) {
+                    return Err(format!("{name}: holds module {}", f.module));
+                }
+                for mut k in f.kinds {
+                    k.module.clone_from(&f.module);
+                    kinds.push(k);
+                }
+                modules.push(Module {
+                    id: f.module,
+                    label: f.label,
+                });
+            }
+            _ if name.starts_with("spaces/types/") => {
+                let f: TypesFile = parse(name, text)?;
+                if *name != format!("spaces/types/{}.json", f.use_) {
+                    return Err(format!("{name}: holds use {}", f.use_));
+                }
+                if let Some(t) = f.types.iter().find(|t| t.use_ != f.use_) {
+                    return Err(format!("{name}: {} is of use {}", t.id, t.use_));
+                }
+                types.extend(f.types);
+            }
+            _ => return Err(format!("{name}: not a catalogue file")),
+        }
+    }
+    let head = head.ok_or("catalogue.json is missing")?;
+    Ok(Catalogue {
+        catalogue_version: head.catalogue_version,
+        about: head.about,
+        stages: head.stages,
+        units: head.units,
+        milestones: head.milestones,
+        properties,
+        modules,
+        kinds,
+        spaces: Spaces {
+            about,
+            minimums,
+            types,
+            adjacency,
+        },
+    })
+}
 
 /// The catalogue built into the core. Its own tests prove the data reads and is consistent.
 ///
@@ -280,26 +418,8 @@ const SPACES: &str = include_str!("../catalogue/spaces.json");
 /// Only if the built-in data does not read, which the catalogue's tests rule out.
 pub fn catalogue() -> &'static Catalogue {
     static C: OnceLock<Catalogue> = OnceLock::new();
-    C.get_or_init(|| {
-        #[allow(clippy::expect_used)]
-        let head: Head = serde_json::from_str(HEAD).expect("catalogue.json reads");
-        #[allow(clippy::expect_used)]
-        let properties = serde_json::from_str(PROPERTIES).expect("properties.json reads");
-        #[allow(clippy::expect_used)]
-        let kinds = serde_json::from_str(KINDS).expect("kinds.json reads");
-        #[allow(clippy::expect_used)]
-        let spaces = serde_json::from_str(SPACES).expect("spaces.json reads");
-        Catalogue {
-            catalogue_version: head.catalogue_version,
-            about: head.about,
-            stages: head.stages,
-            units: head.units,
-            milestones: head.milestones,
-            properties,
-            kinds,
-            spaces,
-        }
-    })
+    #[allow(clippy::expect_used)]
+    C.get_or_init(|| read(SOURCES).expect("the built-in catalogue reads"))
 }
 
 fn invalid(message: String) -> ModelError {

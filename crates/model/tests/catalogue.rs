@@ -695,3 +695,67 @@ fn v14_units_are_asked_at_the_brief() {
         assert!(brief.contains(id), "{id}");
     }
 }
+
+// --- V16: the catalogue is modular (D-074). ---
+
+#[test]
+fn v16_every_file_in_the_catalogue_folder_is_loaded() {
+    fn walk(dir: &std::path::Path, base: &std::path::Path, out: &mut Vec<String>) {
+        for e in std::fs::read_dir(dir).expect("folder") {
+            let p = e.expect("entry").path();
+            if p.is_dir() {
+                walk(&p, base, out);
+            } else {
+                let rel = p.strip_prefix(base).expect("inside");
+                out.push(rel.to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("catalogue");
+    let mut on_disk = Vec::new();
+    walk(&base, &base, &mut on_disk);
+    on_disk.sort();
+    let mut loaded: Vec<String> = model::catalogue::SOURCES
+        .iter()
+        .map(|(name, _)| (*name).to_string())
+        .collect();
+    loaded.sort();
+    assert_eq!(loaded, on_disk);
+}
+
+#[test]
+fn v16_every_kind_belongs_to_one_module_of_its_discipline() {
+    // The modules, written out by hand (D-074).
+    let modules = [
+        "model",
+        "grids-and-cores",
+        "structure",
+        "architecture",
+        "site",
+        "services-hvac",
+        "services-plumbing",
+        "services-electrical",
+        "services-fire",
+    ];
+    let ids: Vec<&str> = c().modules.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(ids, modules);
+    for k in &c().kinds {
+        assert!(
+            modules.contains(&k.module.as_str()),
+            "{}: {}",
+            k.kind,
+            k.module
+        );
+        let layer = k.layer.as_deref().unwrap_or_default();
+        if layer.starts_with("Services:") {
+            assert!(k.module.starts_with("services-"), "{}", k.kind);
+        }
+    }
+    assert_eq!(c().kind("space").expect("space").module, "model");
+    assert_eq!(
+        c().kind("foundation").expect("foundation").module,
+        "structure"
+    );
+    assert_eq!(c().kind("grid").expect("grid").module, "grids-and-cores");
+    assert_eq!(c().kind("duct").expect("duct").module, "services-hvac");
+}
