@@ -536,7 +536,8 @@ export class ProjectLink {
       });
       return;
     }
-    const what = error instanceof Error ? error.message : String(error);
+    const said = error instanceof Error ? error.message : String(error);
+    const what = /[.!?]$/.test(said) ? said : `${said}.`;
     if (!(error instanceof ServerError)) {
       // A fault of our own, not of the connection: say so, and offer to try again, rather than
       // retry for ever or leave the screens waiting (B0.5 review, finding 7).
