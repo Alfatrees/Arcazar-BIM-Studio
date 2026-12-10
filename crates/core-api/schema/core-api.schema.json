@@ -64,6 +64,20 @@
           },
           "type": "array"
         },
+        "removed": {
+          "description": "The elements whose rows go: they no longer exist.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rows": {
+          "description": "The register rows that change, one per element (B0.11, D-091).",
+          "items": {
+            "$ref": "#/$defs/Row"
+          },
+          "type": "array"
+        },
         "save_state_due": {
           "description": "True when a saved state is due: call `save_state` and store it.",
           "type": "boolean"
@@ -73,7 +87,9 @@
         "entry",
         "changed",
         "recomputed",
-        "save_state_due"
+        "save_state_due",
+        "rows",
+        "removed"
       ],
       "type": "object"
     },
@@ -856,6 +872,26 @@
       ],
       "type": "object"
     },
+    "ElementsArgs": {
+      "additionalProperties": false,
+      "description": "The arguments of `elements` (B0.11, D-091).",
+      "properties": {
+        "kind": {
+          "default": null,
+          "description": "Only elements of this kind, such as `block`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "needs_input": {
+          "default": false,
+          "description": "Only elements with a question open.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "Entry": {
       "additionalProperties": false,
       "description": "One history entry (specification section 5).",
@@ -1353,6 +1389,37 @@
       ],
       "type": "object"
     },
+    "Missing": {
+      "description": "One missing property, with its question.",
+      "properties": {
+        "label": {
+          "description": "Its English label.",
+          "type": "string"
+        },
+        "property": {
+          "description": "The property, such as `arc.fire_rating`.",
+          "type": "string"
+        },
+        "question": {
+          "description": "The question, such as \"What is the fire resistance of Block A, in minutes? (needed\nfor LOD 350)\".",
+          "type": "string"
+        },
+        "stage": {
+          "description": "The stage it is required from, such as `lod300`.",
+          "type": "string"
+        },
+        "suggestion": {
+          "description": "A value offered in the question; never filled in by itself."
+        }
+      },
+      "required": [
+        "property",
+        "label",
+        "stage",
+        "question"
+      ],
+      "type": "object"
+    },
     "NorthAngleAnswer": {
       "description": "The answer to `north_angle`.",
       "properties": {
@@ -1687,6 +1754,24 @@
       ],
       "type": "object"
     },
+    "Problem": {
+      "description": "Why an element could not be assessed.",
+      "properties": {
+        "code": {
+          "description": "The module code, such as `core.lod.unknown_kind`.",
+          "type": "string"
+        },
+        "message": {
+          "description": "What is wrong, in plain words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
     "ProjectInfo": {
       "description": "The project's own parameters.",
       "properties": {
@@ -1890,6 +1975,101 @@
       ],
       "type": "object"
     },
+    "Readiness": {
+      "description": "One element's levels and questions.",
+      "properties": {
+        "assessed": {
+          "description": "False for a kind without levels (a sketch) or one the catalogue lacks.",
+          "type": "boolean"
+        },
+        "element": {
+          "description": "`project`, `site` or the object's identity.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Its kind.",
+          "type": "string"
+        },
+        "missing": {
+          "description": "What the target still needs, in the catalogue's order, then the project's own.",
+          "items": {
+            "$ref": "#/$defs/Missing"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Its name as a person reads it.",
+          "type": "string"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Problem"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when the element cannot be assessed (R18); every other element still is."
+        },
+        "proposed": {
+          "description": "Properties holding an agent's value no person has confirmed.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reached": {
+          "description": "The highest stage reached; `None` below the first stage.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "description": "The target stage, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target_from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TargetFrom"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the target comes from."
+        }
+      },
+      "required": [
+        "element",
+        "kind",
+        "name",
+        "assessed",
+        "missing",
+        "proposed"
+      ],
+      "type": "object"
+    },
+    "ReadinessArgs": {
+      "additionalProperties": false,
+      "description": "The arguments of `readiness`: one element, or all when absent.",
+      "properties": {
+        "element": {
+          "default": null,
+          "description": "`project`, `site` or an object's identity.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Recomputed": {
       "description": "One recomputed derived value.",
       "properties": {
@@ -1960,6 +2140,158 @@
           "type": "string"
         }
       ]
+    },
+    "Row": {
+      "description": "One element's register row, register version 1.",
+      "properties": {
+        "catalogue_version": {
+          "description": "The catalogue version the row was assessed against.",
+          "type": "string"
+        },
+        "changed_at": {
+          "description": "The history position of the last entry that changed the row.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "element": {
+          "description": "`project`, `site` or the object's identity.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Its kind, such as `block`.",
+          "type": "string"
+        },
+        "layer": {
+          "description": "Its place in the layer tree, from the catalogue, such as `Architecture`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "missing": {
+          "description": "What the target still needs, each with its question.",
+          "items": {
+            "$ref": "#/$defs/Missing"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Its name as a person reads it.",
+          "type": "string"
+        },
+        "option": {
+          "description": "The option's identity.",
+          "type": "string"
+        },
+        "parent": {
+          "description": "The parent's identity, or `site`; absent for the project and the site.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Problem"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when the element cannot be assessed."
+        },
+        "project": {
+          "description": "The project's identity.",
+          "type": "string"
+        },
+        "properties": {
+          "additionalProperties": {
+            "$ref": "#/$defs/RowValue"
+          },
+          "description": "Every property by identifier.",
+          "type": "object"
+        },
+        "proposed": {
+          "description": "Properties holding an agent's value no person has confirmed.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "quantities": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "The derived values, metres and square metres, by name.",
+          "type": "object"
+        },
+        "reached_lod": {
+          "description": "The highest stage reached.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "register_version": {
+          "description": "Always [`REGISTER_VERSION`].",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "target_lod": {
+          "description": "The target stage, such as `lod100`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "register_version",
+        "project",
+        "option",
+        "element",
+        "kind",
+        "name",
+        "missing",
+        "proposed",
+        "properties",
+        "quantities",
+        "changed_at",
+        "catalogue_version"
+      ],
+      "type": "object"
+    },
+    "RowValue": {
+      "description": "One property of a row.",
+      "properties": {
+        "computed": {
+          "description": "True when the core computes it.",
+          "type": "boolean"
+        },
+        "given": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Given"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who gave it; absent for an empty, computed or design-command value."
+        },
+        "value": {
+          "description": "The value in SI units, `null` when empty."
+        }
+      },
+      "required": [
+        "value",
+        "computed"
+      ],
+      "type": "object"
     },
     "ScriptAnswer": {
       "description": "The answer to `run_script`.",
@@ -2660,6 +2992,26 @@
       },
       "type": "object"
     },
+    "TargetFrom": {
+      "description": "Where an element's target level comes from.",
+      "oneOf": [
+        {
+          "const": "own",
+          "description": "The element's own target, `arc.target_lod`.",
+          "type": "string"
+        },
+        {
+          "const": "phase",
+          "description": "Its kind's target at the project's design phase.",
+          "type": "string"
+        },
+        {
+          "const": "assumed_phase",
+          "description": "Its kind's target at the assumed phase D1: the project names none yet.",
+          "type": "string"
+        }
+      ]
+    },
     "ToGeoAnswer": {
       "description": "The answer to `to_geo`.",
       "properties": {
@@ -2961,6 +3313,10 @@
       },
       "message": {
         "type": "string"
+      },
+      "module": {
+        "description": "The module's own code, such as core.model.stale_value or core.api.bad_request, when there is one (D-091).",
+        "type": "string"
       }
     },
     "required": [
@@ -2977,7 +3333,9 @@
     "options",
     "site",
     "steps",
-    "project"
+    "project",
+    "elements",
+    "readiness"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -3025,6 +3383,9 @@
     "DxfRequest": {
       "$ref": "#/$defs/DxfRequest"
     },
+    "ElementsArgs": {
+      "$ref": "#/$defs/ElementsArgs"
+    },
     "ErrorCode": {
       "$ref": "#/$defs/ErrorCode"
     },
@@ -3069,6 +3430,15 @@
     },
     "QueryRequest": {
       "$ref": "#/$defs/QueryRequest"
+    },
+    "Readiness": {
+      "$ref": "#/$defs/Readiness"
+    },
+    "ReadinessArgs": {
+      "$ref": "#/$defs/ReadinessArgs"
+    },
+    "Row": {
+      "$ref": "#/$defs/Row"
     },
     "ScriptAnswer": {
       "$ref": "#/$defs/ScriptAnswer"

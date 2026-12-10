@@ -11,6 +11,8 @@ export type ApplyAnswer = {
   changed: string[];
   entry: Entry;
   recomputed: Recomputed[];
+  removed: string[];
+  rows: Row[];
   save_state_due: boolean;
 };
 
@@ -140,6 +142,9 @@ export type DxfSkippedAnswer = { layer: string; reason: string };
 /** One plot edge's data: the edge from vertex `i` to vertex `i + 1`. */
 export type EdgeData = { road_width?: number | null; role: Role };
 
+/** The arguments of `elements` (B0.11, D-091). */
+export type ElementsArgs = { kind?: string | null; needs_input?: boolean };
+
 /** One history entry (specification section 5). */
 export type Entry = {
   author: Author;
@@ -225,6 +230,15 @@ export type MeasureRequest = { points: [number, number][] };
 /** How far a traverse ends from its start. */
 export type MisclosureAnswer = { dx: number; dy: number; length: number };
 
+/** One missing property, with its question. */
+export type Missing = {
+  label: string;
+  property: string;
+  question: string;
+  stage: string;
+  suggestion?: unknown;
+};
+
 /** The answer to `north_angle`. */
 export type NorthAngleAnswer = { north_angle: number };
 
@@ -280,6 +294,9 @@ export type PlotEntry = {
   source_units?: SourceUnits | null;
 };
 
+/** Why an element could not be assessed. */
+export type Problem = { code: string; message: string };
+
 /** The project's own parameters. */
 export type ProjectInfo = {
   name: string;
@@ -318,6 +335,23 @@ export type QueryRequest = { args?: unknown; name: string };
 /** A command as it crosses the boundary and is stored: name, format version, arguments. */
 export type RawCommand = { args: unknown; name: string; version: number };
 
+/** One element's levels and questions. */
+export type Readiness = {
+  assessed: boolean;
+  element: string;
+  kind: string;
+  missing: Missing[];
+  name: string;
+  problem?: Problem | null;
+  proposed: string[];
+  reached?: string | null;
+  target?: string | null;
+  target_from?: TargetFrom | null;
+};
+
+/** The arguments of `readiness`: one element, or all when absent. */
+export type ReadinessArgs = { element?: string | null };
+
 /** One recomputed derived value. */
 export type Recomputed = { target: string; value: string };
 
@@ -329,6 +363,30 @@ export type Retire = { id: string };
 
 /** The role of a plot edge. */
 export type Role = "front" | "rear" | "side";
+
+/** One element's register row, register version 1. */
+export type Row = {
+  catalogue_version: string;
+  changed_at: number;
+  element: string;
+  kind: string;
+  layer?: string | null;
+  missing: Missing[];
+  name: string;
+  option: string;
+  parent?: string | null;
+  problem?: Problem | null;
+  project: string;
+  properties: Record<string, RowValue>;
+  proposed: string[];
+  quantities: Record<string, number>;
+  reached_lod?: string | null;
+  register_version: number;
+  target_lod?: string | null;
+};
+
+/** One property of a row. */
+export type RowValue = { computed: boolean; given?: Given | null; value: unknown };
 
 /** The answer to `run_script`. */
 export type ScriptAnswer = { state_hash: string; steps: number };
@@ -428,6 +486,9 @@ export type StepRequest = { author: Author; time: number };
 /** The answer to the `steps` question: the command entries undo and redo would act on now. */
 export type StepsAnswer = { redo?: number | null; undo?: number | null };
 
+/** Where an element's target level comes from. */
+export type TargetFrom = "own" | "phase" | "assumed_phase";
+
 /** The answer to `to_geo`. */
 export type ToGeoAnswer = { places: Place[] };
 
@@ -462,7 +523,7 @@ export type Units = "m" | "mm" | "ft" | "cm" | "ft_in";
 export type ZoneAdd = { id: Id; name: string; parent: Parent; use: string };
 
 /** The error answer of every call. */
-export type ErrorAnswer = { code: ErrorCode; message: string };
+export type ErrorAnswer = { code: ErrorCode; message: string; module?: string };
 
 /** Every call answers this. */
 export type Answer<T> = { ok: T } | { error: ErrorAnswer };
@@ -496,4 +557,13 @@ export type CommandName = keyof CommandArgs;
 
 /** The name of a question asked through query(). */
 export type QueryName =
-  "object" | "children" | "site_totals" | "history" | "options" | "site" | "steps" | "project";
+  | "object"
+  | "children"
+  | "site_totals"
+  | "history"
+  | "options"
+  | "site"
+  | "steps"
+  | "project"
+  | "elements"
+  | "readiness";

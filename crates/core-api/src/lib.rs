@@ -10,6 +10,7 @@ pub mod canvas;
 pub mod coordinate;
 pub mod plot;
 pub mod quantity;
+pub mod register;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod shapes;
@@ -44,6 +45,8 @@ pub const QUERIES: &[&str] = &[
     "site",
     "steps",
     "project",
+    "elements",
+    "readiness",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
@@ -62,10 +65,18 @@ pub struct DisplayData {
 /// The most history entries one `history` query returns.
 pub const HISTORY_LIMIT: u64 = 1000;
 
-/// An error as it crosses the boundary.
+/// An error as it crosses the boundary: its code, its message and, when there is one, the
+/// module's own code (D-091 item 4).
 fn error_json(e: &ModelError) -> String {
-    model::canonical(&json!({"error": {"code": e.code.as_str(), "message": e.message}}))
+    let mut error = json!({"code": e.code.as_str(), "message": e.message});
+    if let Some(m) = e.module_code {
+        error["module"] = json!(m);
+    }
+    model::canonical(&json!({ "error": error }))
 }
+
+/// The module code of a request that cannot be read (D-091 item 4).
+pub const BAD_REQUEST: &str = "core.api.bad_request";
 
 fn ok_json<T: Serialize>(answer: &T) -> String {
     match serde_json::to_value(answer) {
@@ -85,12 +96,23 @@ fn respond<T: Serialize>(r: Result<T, ModelError>) -> String {
 }
 
 fn read<T: DeserializeOwned>(what: &str, text: &str) -> Result<T, ModelError> {
-    serde_json::from_str(text)
-        .map_err(|e| ModelError::new(ErrorCode::InvalidArgument, format!("{what}: {e}")))
+    serde_json::from_str(text).map_err(|e| {
+        ModelError::new(ErrorCode::InvalidArgument, format!("{what}: {e}"))
+            .with_module_code(BAD_REQUEST)
+    })
 }
 
-fn applied(a: model::Applied) -> ApplyAnswer {
-    ApplyAnswer {
+/// The arguments of a question, read; a fault is a bad request.
+fn read_args<T: DeserializeOwned>(name: &str, v: &Value) -> Result<T, ModelError> {
+    serde_json::from_value(v.clone()).map_err(|e| {
+        ModelError::new(ErrorCode::InvalidArgument, format!("{name}: {e}"))
+            .with_module_code(BAD_REQUEST)
+    })
+}
+
+fn applied(s: &Session, a: model::Applied) -> Result<ApplyAnswer, ModelError> {
+    let (rows, removed) = register::rows(s, model::catalogue::catalogue(), &a.elements)?;
+    Ok(ApplyAnswer {
         entry: a.entry,
         changed: a.changed,
         recomputed: a
@@ -99,7 +121,9 @@ fn applied(a: model::Applied) -> ApplyAnswer {
             .map(|(target, value)| Recomputed { target, value })
             .collect(),
         save_state_due: a.save_state_due,
-    }
+        rows,
+        removed,
+    })
 }
 
 /// One open project option: a handle on the model.
@@ -154,26 +178,23 @@ impl Project {
 
     /// Applies one command, from an [`ApplyRequest`]. Answer: [`ApplyAnswer`].
     pub fn apply(&mut self, request: &str) -> String {
-        respond(
-            read::<ApplyRequest>("apply", request)
-                .and_then(|r| self.session.apply(r.command, r.author, r.time).map(applied)),
-        )
+        let r = read::<ApplyRequest>("apply", request)
+            .and_then(|r| self.session.apply(r.command, r.author, r.time));
+        respond(r.and_then(|a| applied(&self.session, a)))
     }
 
     /// Undoes the last command still in effect, from a [`StepRequest`]. Answer: [`ApplyAnswer`].
     pub fn undo(&mut self, request: &str) -> String {
-        respond(
-            read::<StepRequest>("undo", request)
-                .and_then(|r| self.session.undo(r.author, r.time).map(applied)),
-        )
+        let r =
+            read::<StepRequest>("undo", request).and_then(|r| self.session.undo(r.author, r.time));
+        respond(r.and_then(|a| applied(&self.session, a)))
     }
 
     /// Redoes the last undone command, from a [`StepRequest`]. Answer: [`ApplyAnswer`].
     pub fn redo(&mut self, request: &str) -> String {
-        respond(
-            read::<StepRequest>("redo", request)
-                .and_then(|r| self.session.redo(r.author, r.time).map(applied)),
-        )
+        let r =
+            read::<StepRequest>("redo", request).and_then(|r| self.session.redo(r.author, r.time));
+        respond(r.and_then(|a| applied(&self.session, a)))
     }
 
     /// Answers a named question, from a [`QueryRequest`]: `object`, `children`,
@@ -192,11 +213,7 @@ impl Project {
             let to = |v: Result<Value, serde_json::Error>| {
                 v.map_err(|e| ModelError::new(ErrorCode::InvalidArgument, format!("answer: {e}")))
             };
-            let parse = |v: &Value| -> Result<IdArgs, ModelError> {
-                serde_json::from_value(v.clone()).map_err(|e| {
-                    ModelError::new(ErrorCode::InvalidArgument, format!("{}: {e}", r.name))
-                })
-            };
+            let parse = |v: &Value| -> Result<IdArgs, ModelError> { read_args(&r.name, v) };
             match r.name.as_str() {
                 "object" => {
                     let id = parse(&args)?.id;
@@ -271,9 +288,7 @@ impl Project {
                     to(serde_json::to_value(totals))
                 }
                 "history" => {
-                    let h: HistoryArgs = serde_json::from_value(args.clone()).map_err(|e| {
-                        ModelError::new(ErrorCode::InvalidArgument, format!("history: {e}"))
-                    })?;
+                    let h: HistoryArgs = read_args("history", &args)?;
                     let limit = h.limit.unwrap_or(100).min(HISTORY_LIMIT);
                     let from = h.from.unwrap_or(1);
                     let list: Vec<&model::Entry> = self
@@ -291,6 +306,27 @@ impl Project {
                     undo: self.session.undo_target(),
                     redo: self.session.redo_target(),
                 })),
+                // Register rows of every element, or of one kind, or of those with a question
+                // open (B0.11, D-091).
+                "elements" => {
+                    let a: shapes::ElementsArgs = read_args("elements", &args)?;
+                    let rows = register::all(&self.session, model::catalogue::catalogue())?
+                        .into_iter()
+                        .filter(|r| a.kind.as_ref().is_none_or(|k| &r.kind == k))
+                        .filter(|r| !a.needs_input || !r.missing.is_empty())
+                        .collect::<Vec<_>>();
+                    to(serde_json::to_value(rows))
+                }
+                // Levels and questions of one element or of all (B0.11 module B2).
+                "readiness" => {
+                    let a: shapes::ReadinessArgs = read_args("readiness", &args)?;
+                    let list = model::lod::readiness(
+                        &self.session,
+                        model::catalogue::catalogue(),
+                        a.element.as_deref(),
+                    )?;
+                    to(serde_json::to_value(list))
+                }
                 // The project's name, units and number format, for showing numbers.
                 "project" => to(serde_json::to_value(&self.session.model().project)),
                 "options" => to(serde_json::to_value(OptionsAnswer {

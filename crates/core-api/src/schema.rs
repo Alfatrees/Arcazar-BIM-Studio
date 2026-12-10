@@ -71,6 +71,10 @@ pub fn schema() -> Result<String, String> {
     add::<QuantityRequest>(&mut g, &mut shapes);
     add::<QuantityAnswer>(&mut g, &mut shapes);
     add::<StepsAnswer>(&mut g, &mut shapes);
+    add::<crate::shapes::ElementsArgs>(&mut g, &mut shapes);
+    add::<crate::shapes::ReadinessArgs>(&mut g, &mut shapes);
+    add::<crate::register::Row>(&mut g, &mut shapes);
+    add::<model::lod::Readiness>(&mut g, &mut shapes);
     add::<model::ProjectInfo>(&mut g, &mut shapes);
     add::<model::ErrorCode>(&mut g, &mut shapes);
     let commands = model::argument_schemas(&mut g);
@@ -86,7 +90,8 @@ pub fn schema() -> Result<String, String> {
             "type": "object",
             "properties": {
                 "code": {"$ref": "#/$defs/ErrorCode"},
-                "message": {"type": "string"}
+                "message": {"type": "string"},
+                "module": {"type": "string", "description": "The module's own code, such as core.model.stale_value or core.api.bad_request, when there is one (D-091)."}
             },
             "required": ["code", "message"],
             "additionalProperties": false

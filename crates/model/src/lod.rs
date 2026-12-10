@@ -7,7 +7,7 @@
 //! filled, cumulatively; computed values and agents' proposed values count, and proposed ones
 //! are listed. A level never refuses a command: this module only reads.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::catalogue::Catalogue;
@@ -20,7 +20,8 @@ use crate::session::Session;
 pub const ASSUMED_PHASE: &str = "D1";
 
 /// Where an element's target level comes from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum TargetFrom {
     /// The element's own target, `arc.target_lod`.
@@ -32,7 +33,8 @@ pub enum TargetFrom {
 }
 
 /// One missing property, with its question.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Missing {
     /// The property, such as `arc.fire_rating`.
     pub property: String,
@@ -48,7 +50,8 @@ pub struct Missing {
 }
 
 /// Why an element could not be assessed.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Problem {
     /// The module code, such as `core.lod.unknown_kind`.
     pub code: String,
@@ -57,7 +60,8 @@ pub struct Problem {
 }
 
 /// One element's levels and questions.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Readiness {
     /// `project`, `site` or the object's identity.
     pub element: String,

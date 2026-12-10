@@ -1958,3 +1958,20 @@ The rewritten commit was made with the commit check skipped; its content was the
 5. **Acres are shown as "ac"**, the usual short form on Indian survey and sale plans, and read as ac, acre or acres.
 
 **Compared with the industry.** Revit and Archicad both store internal units and format at the edge through one project-wide units setting with per-quantity precision ("Project Units" and "Working Units"); Revit rounds feet and inches to a chosen fraction, as here. Neither lets a plot be measured in acres while rooms are in square feet; Indian practice needs it, so the plot area is chosen separately (D-071).
+
+## D-091: The register row is built by the core; the boundary carries module codes
+
+| | |
+| --- | --- |
+| Date | 2026-12-11 |
+| Status | accepted |
+| Raised in | B0.11 module B3 (`core.api`; R28; V30) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+1. **The core builds every register row** (`crates/core-api/src/register.rs`), so the server computes nothing (D-069): `apply`, `undo` and `redo` answer with `rows`, one for each element whose row changes (the list of D-088 item 9), and `removed`, the elements of that list that no longer exist. The two new questions are `elements` (every row, optionally of one kind, or only those that need input) and `readiness` (B2's levels and questions, of one element or all).
+2. **A row is register version 1**, the spec's columns: project, option, element, kind, parent, name, layer, `target_lod`, `reached_lod`, `missing` (each with its stage and question), `proposed`, `problem`, `properties` (value, who gave it, whether computed), `quantities` (the derived values, SI), `changed_at` and `catalogue_version`. The layer is the kind's place in the layer tree, from the catalogue.
+3. **The account is not in the core's row.** The core has never known accounts. It is told the project and the option when a model is opened, and accounts are the server's concern (B0.4). `server.register` (module C2) stamps the signed-in account on every row it writes, and the database refuses a row without one (module C1). The rule "every record carries its account and its project" holds where rows are stored.
+4. **Module codes cross the boundary.** Until now, an error crossing the boundary carried only its broad code (`InvalidArgument`), and codes such as `core.model.stale_value` were lost. The error now also carries `module`, the module's own code, whenever there is one. `code` is unchanged, so every existing caller works as before. A request that cannot be read (bad JSON, missing or unknown fields, a question with wrong arguments) carries `core.api.bad_request`.
+
+**Compared with the industry.** Revit's schedules and Archicad's Interactive Schedule are views computed by the modelling engine itself, never a second copy kept by other code, which is the reason for item 1. Autodesk Platform Services' model properties are likewise served per element with a version stamp, as item 2 does with the register version. Item 4 follows the common web API practice (RFC 9457 problem details) of a stable broad type plus a specific code.
