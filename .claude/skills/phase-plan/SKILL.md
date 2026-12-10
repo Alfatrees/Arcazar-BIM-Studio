@@ -39,7 +39,7 @@ For each work package, write `docs/specs/$ARGUMENTS/<id>-<short-name>.md` from t
 1. Requirements that are single testable statements, each naming its check.
 2. Acceptance checks with how each is run and an exact pass criterion.
 3. Test data whose expected values come from a formula, shown, or from the owner. Compute every expected value with a script and keep the script. Never write a real bye-law value, rate or code clause from memory.
-4. Interfaces written against the code that exists, naming real modules.
+4. `modules`, naming the modules of `docs/plan/14-modules.md` the package builds or changes, each with a full contract card under Interfaces, written against the code that exists (D-076). A module the map lacks is added to the map first, with the owner's approval.
 5. `plan_refs` as the smallest set of plan sections that covers the package.
 6. `depends_on`, `blocks` and `parallel_with` that form no cycle.
 7. A package sized for a few sessions. Split one that has more than about fifteen steps.

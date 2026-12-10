@@ -4,7 +4,7 @@ title: "Engineering rules"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-10
 summary: "The rules every change obeys: architecture, the three languages, libraries and licences, data and isolation, testing, security and performance budgets."
 read_when: "Before any design choice in a work package, and during the independent review."
 ---
@@ -85,6 +85,14 @@ Rules marked **[checked]** are enforced by the pipeline once work package B0.1 i
 ## 6. Code
 
 1. **Small modules.** A Rust crate, a React feature folder or a Python package does one thing and can be built and tested alone.
+   - Every module is in the plan's map (`docs/plan/14-modules.md`), with a contract card in the specification that builds it. Every source file belongs to one module in `tools/modules/modules.toml`. **[checked]** by `just modules` and the pack check.
+   - A module uses another only through its interface, and never writes another module's data.
+   - **Faults stay inside their module** (plan 14.2):
+     - an error carries the module's code (`<module>.<error>`);
+     - a faulty data file is refused alone, and the last good one stays in use;
+     - a server module's failure is a structured error naming the module, never a crash of the server;
+     - each panel and view sits in its own error boundary, so one failing panel never blanks the screen;
+     - a failed agent run leaves the project as it was.
 2. **Public interfaces are documented** where they are declared: what it does, units, errors.
 3. **Errors are values with a code and a message a person can act on.** The Rust core does not panic on bad input. No silent fallbacks.
 4. **No dead code, no commented-out code, no unexplained "to do" notes.** A deferred item goes to the backlog in the status file.
