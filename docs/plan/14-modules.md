@@ -23,7 +23,7 @@ Every module has a **contract card**. The card is written in the specification o
 
 | Field | What it states |
 | --- | --- |
-| **Id** | A lasting name, such as `core.rules`. The first part is its layer: `core`, `data`, `server`, `agents`, `web` or `infra`. |
+| **Id** | A lasting name, such as `core.rules`. The first part is its layer: `core`, `data`, `server`, `agents`, `web`, `addin` (code that runs inside another program) or `infra`. |
 | **Job** | One sentence. If it needs two, it is two modules. |
 | **Interface** | What other modules may call: functions, commands, routes, events or files. Nothing else is public. |
 | **Owns** | The data only it writes: tables, files, or parts of the model. |
@@ -74,11 +74,15 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `core.units` | Every value shown or typed, in the project's units | B0.11 |
 | `core.planning` | Programme, adjacency score, column conflicts, grid proposals, layout checks | B0.12 |
 | `core.rules` | The rule engine: envelope, FAR, coverage, height, room minimums | B0.6 |
+| `core.site` | Location analysis: road width per edge, sun and shadow, indicative overlays | B1, grows in B3 |
+| `core.layout` | Site layout generators for block forms, parking counts, open space | B1 |
+| `core.cost` | Cost from quantities and rates: rough cost first, then the cost plan and 4D programme | B1, grows in B5 |
 | `core.interop` | DXF in, then IFC and DXF out (`crates/interop/`) | B0.5, grows in B2 and B3 |
 | `core.api` | The one interface the server and the browser call (`crates/core-api/`, with `core-py` and `core-wasm`) | B0.3 |
 | `core.topology` | Walls joined into a graph, and rooms and openings found | B2 |
 | `core.drawings` | Plans, sections and elevations as vectors, with dimensions | B2 |
 | `core.quantities` | Take-off by measurement rule | B2 |
+| `core.compositions` | The composition schema and the expression engine that sizes and measures components (5.3) | B2 |
 | `core.solids` | 3D solids with openings, over a proven solid-modelling library | B3 |
 | `core.structure` | Members, reinforcement data, the analytical model | B4 |
 | `core.clash` | Clash detection | B4 |
@@ -92,7 +96,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `data.templates` | Programme templates by project type | B0.12 |
 | `data.rule_sheets` | One rule sheet per authority and building category | B0.6 |
 | `data.library` | Families, types and compositions on the three shelves | B3 |
-| `data.rates` | Schedules of rates and rate books | B5 |
+| `data.rates` | Your own rate book, then published schedules of rates | B1, grows in B5 |
 
 **Server (Python)**
 
@@ -106,6 +110,9 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `server.register` | The elements table, following the model (D-069) | B0.11 |
 | `server.library` | The office and project layers of the catalogue, then the shared library | B0.11, grows in B3 |
 | `server.research` | AI research that fills a rule sheet | B0.6 |
+| `server.context` | Roads, neighbours and terrain fetched for a site and stored as its context model | B1 |
+| `server.approvals` | Gates: provisional and approved status, and who approved what | B2 |
+| `server.share` | Read-only share links for clients | B3 |
 | `server.reports` | Feasibility report, then the full project report | B0.8, grows in B5 |
 | `server.audit` | Self-audit, issues and repair | B0.9 |
 | `server.gateway` | The AI model gateway | B0.7, grows in B4 |
@@ -120,6 +127,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `agents.runtime` | Agent runs, tools from the command language, the context pack | B0.7 |
 | `agents.profiles` | One profile per stage: brief, rules, planning, structure and the others | B0.7, grows each phase |
 | `agents.evals` | The evaluation suites | B0.7 |
+| `agents.tool_server` | The tool server that outside assistants connect to through the person's own subscription (D-046) | B1 |
 
 **Web**
 
@@ -138,6 +146,10 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `web.planning` | Rooms on the plan, the grid, conflict markers, the checks panel | B0.12 |
 | `web.rules` | The rule sheet panel and the envelope | B0.6 |
 | `web.chat` | The agent chat card | B0.7 |
+| `web.voice` | Voice input and hands-free runs | B1, grows in B6 |
+| `web.onboarding` | Sample projects and guided tours | B1 |
+| `web.agent_studio` | Agent Studio and skill sharing | B4 |
+| `web.services` | Services layers: routing tools, fittings, risers and shafts | B5 |
 | `web.reports` | Report preview and export | B0.8 |
 | `web.issues` | The issues list | B0.9 |
 | `web.plan_editor` | The full plan editor | B2 |
@@ -145,8 +157,14 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `web.quantities` | Quantities and the bill of quantities | B2 |
 | `web.library` | The library shelves | B3 |
 | `web.render_studio` | The render studio | B3 |
-| `web.review` | Review and mark-up | B4 |
+| `web.review` | Mark-up, then the review workflow | B2, grows in B4 |
 | `web.mobile` | Phone and tablet layouts | B6 |
+
+**Add-ins**
+
+| Id | Job | Arrives |
+| --- | --- | --- |
+| `addin.revit` | The Revit add-in | B5 |
 
 **Infrastructure**
 
@@ -157,7 +175,21 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `infra.migrations` | Database changes, one module's tables at a time | B0.4 |
 | `infra.deploy` | Cloud deployment, part by part (D-061) | At go-live |
 
-## 14.4 How work follows the modules
+## 14.4 Modules by phase
+
+Each phase is specified as packages over these modules. A phase plan checks that every capability of its row in 12.2 falls inside a module listed here. Where one does not, the map is amended first.
+
+| Phase | New modules | Modules extended |
+| --- | --- | --- |
+| **B0** | Every module marked B0 above | None |
+| **B1** | `core.site`, `core.layout`, `core.cost`, `data.rates`, `server.context`, `server.billing`, `agents.tool_server`, `web.voice`, `web.onboarding` | `data.rule_sheets` (eleven cities, five categories), `web.canvas` (full concept canvas, options side by side), `web.programme` (charter), `server.reports` (detailed report, Word), `server.library` (community sheets), `server.gateway` (a second model), `server.audit` (content and application repair), `agents.profiles`, `web.chat`, `web.rules` |
+| **B2** | `core.topology`, `core.drawings`, `core.quantities`, `core.compositions`, `server.approvals`, `web.plan_editor`, `web.drawings`, `web.quantities` | `core.interop` (DXF and PDF out), `web.review` (mark-up), `web.shell` (command palette, four windows, layer tree), `data.library` (wall, floor, opening and finish families) |
+| **B3** | `core.solids`, `data.library`, `server.share`, `server.renders`, `web.library`, `web.render_studio` | `core.interop` (IFC out and in), `core.site` (computed sun and shadow), `web.view3d`, `server.library` (shared library) |
+| **B4** | `core.structure`, `core.clash`, `server.collab`, `web.agent_studio` | `core.interop` (consultants' files, analysis export), `web.review` (review workflow), `server.gateway` (further models) |
+| **B5** | `core.services`, `web.services`, `addin.revit` | `core.cost` (cost plan, 4D), `data.rates` (published schedules), `core.drawings` and `web.drawings` (sheets), `server.reports` (full project report), `server.renders` (films) |
+| **B6** | `web.mobile` | `web.voice` (voice first), `web.state` (local cache), `web.review` (on site) |
+
+## 14.5 How work follows the modules
 
 1. **Specifications.**
    - A package's specification lists the modules it builds or changes, each with its contract card and its own acceptance checks.
