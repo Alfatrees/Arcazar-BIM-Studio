@@ -29,6 +29,7 @@ import {
 import type { ModelSnapshot } from "../state/modelView.js";
 import {
   batches,
+  drawingBytes,
   objectAt,
   objectGeometry,
   positionsOf,
@@ -217,6 +218,11 @@ export class PlanScene {
     if (d === undefined) return null;
     if (d.batch === null) return d.id;
     return objectAt(d.batch, hit.faceIndex ?? -1) ?? null;
+  }
+
+  /** Bytes of drawing data the scene gave the graphics library. */
+  drawingBytes(): number {
+    return drawingBytes(this.drawn.flatMap((d) => [d.mesh.geometry, d.lines.geometry]));
   }
 
   get wireframe(): boolean {

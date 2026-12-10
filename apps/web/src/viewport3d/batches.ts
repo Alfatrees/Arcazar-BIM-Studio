@@ -111,6 +111,22 @@ export function reportOf(b: Batch, id: string): { triangles: number[]; lines: nu
   return { triangles, lines };
 }
 
+/** The bytes of drawing data the geometries hand to the graphics library, each array counted
+ * once however many geometries share it (check V19). */
+export function drawingBytes(geometries: BufferGeometry[]): number {
+  const arrays = new Set<ArrayBufferLike | ArrayLike<number>>();
+  let bytes = 0;
+  for (const g of geometries) {
+    const index = g.getIndex();
+    for (const a of [...Object.values(g.attributes), ...(index === null ? [] : [index])]) {
+      if (!("array" in a) || arrays.has(a.array)) continue;
+      arrays.add(a.array);
+      bytes += (a.array as ArrayBufferView).byteLength;
+    }
+  }
+  return bytes;
+}
+
 /** One object on its own, or nothing if the snapshot has no such object. */
 export function objectGeometry(s: ModelSnapshot, id: string): ObjectGeometry | undefined {
   const o = s.objects.find((x) => x.id === id);

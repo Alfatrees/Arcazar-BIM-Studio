@@ -37,7 +37,14 @@ import { shellStore, useShell } from "../shell/useShell.js";
 import { useSnapshot } from "../state/modelContext.js";
 import { cameraBus } from "./cameraBus.js";
 import { dolly, eye, frame, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
-import { batches, objectAt, objectGeometry, reportOf, type Batch } from "./batches.js";
+import {
+  batches,
+  drawingBytes,
+  objectAt,
+  objectGeometry,
+  reportOf,
+  type Batch,
+} from "./batches.js";
 import { KIND_TOKEN, tokenColour, tokenNumber } from "./sceneData.js";
 import { ViewCube } from "./ViewCube.js";
 import "./view3d.css";
@@ -249,6 +256,8 @@ export function View3D() {
         drawn.current.flatMap((d) =>
           d.batch.ids.map((id) => ({ id, kind: d.batch.kind, ...reportOf(d.batch, id) })),
         ),
+      objectCount: () => drawn.current.reduce((n, d) => n + d.batch.ids.length, 0),
+      drawingBytes: () => drawingBytes(drawn.current.flatMap((d) => [d.batch.fill, d.batch.lines])),
       camera: () => ({
         azimuth: orbitRef.current.azimuth,
         elevation: orbitRef.current.elevation,
