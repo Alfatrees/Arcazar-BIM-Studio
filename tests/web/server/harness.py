@@ -306,6 +306,28 @@ def open_when_ready(
             time.sleep(0.2)
 
 
+def open_local(local: Any) -> Any:
+    """The server's settings on the permanent local database (B0.10): set up on first use,
+    otherwise started, with any new migrations applied, as a deployment would."""
+    if not local.status()["set_up"]:
+        local.init()
+    else:
+        local.start()
+        local.migrate()
+    return local.settings(ISSUER, AUDIENCE)
+
+
+def _localdb() -> Any:
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[3] / "tools" / "localdb" / "localdb.py"
+    spec = importlib.util.spec_from_file_location("localdb", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def main() -> int:
     import uvicorn
     from api.auth.local_issuer import LocalIssuer
@@ -316,15 +338,21 @@ def main() -> int:
     parser.add_argument(
         "--open", action="store_true", help="open the application in the default browser"
     )
+    parser.add_argument(
+        "--local",
+        action="store_true",
+        help="the permanent local database (B0.10, `just run`) instead of a throw-away one",
+    )
     options = parser.parse_args()
     if options.web is not None and not (options.web / "index.html").is_file():
         print(
             f"no web build at {options.web}: run `pnpm --dir apps/web run build`", file=sys.stderr
         )
         return 2
-    database = Database()
+    database = None if options.local else Database()
     try:
-        app = build(database.settings(), LocalIssuer(ISSUER, AUDIENCE), options.web)
+        settings = database.settings() if database else open_local(_localdb().Local())
+        app = build(settings, LocalIssuer(ISSUER, AUDIENCE), options.web)
         print(f"harness: http://127.0.0.1:{options.port}", flush=True)
         if options.open:
             url = f"http://localhost:{options.port}"
@@ -336,7 +364,9 @@ def main() -> int:
             cast(Any, app), host="127.0.0.1", port=options.port, access_log=False, log_config=None
         )
     finally:
-        database.stop()
+        # The permanent database keeps running, with its data; `just db-stop` stops it.
+        if database is not None:
+            database.stop()
     return 0
 
 

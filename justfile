@@ -206,6 +206,39 @@ try $VITE_SIGN_IN="development": build-wasm
     pnpm --dir apps/web run build-dev
     uv run --no-sync python tests/web/server/harness.py --port 4173 --web apps/web/dist-dev --open
 
+# B0.10: the whole application on the permanent local database (D-067). Your projects stay
+# between runs. Sign-in is a named test person, as in `just try`, until the sign-in service is
+# deployed. Ctrl+C stops the application; the database keeps running until `just db-stop`.
+run $VITE_SIGN_IN="development": build-wasm
+    pnpm --dir apps/web run build-dev
+    uv run --no-sync python tests/web/server/harness.py --port 4173 --web apps/web/dist-dev --open --local
+
+# B0.10: the permanent local database: set up, start, stop, state, migrations, backup, restore,
+# and a check against the cloud settings (D-067)
+db-init:
+    uv run --no-sync python tools/localdb/localdb.py init
+
+db-start:
+    uv run --no-sync python tools/localdb/localdb.py start
+
+db-stop:
+    uv run --no-sync python tools/localdb/localdb.py stop
+
+db-status:
+    uv run --no-sync python tools/localdb/localdb.py status
+
+db-migrate:
+    uv run --no-sync python tools/localdb/localdb.py migrate
+
+db-backup:
+    uv run --no-sync python tools/localdb/localdb.py backup
+
+db-restore folder:
+    uv run --no-sync python tools/localdb/localdb.py restore {{ folder }}
+
+db-check:
+    uv run --no-sync python tools/localdb/localdb.py check
+
 # Run the server locally. Until B0.4 it prints the state hash of an empty project from the core.
 server:
     uv run python -m hello
