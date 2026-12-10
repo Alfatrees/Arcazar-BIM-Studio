@@ -1964,3 +1964,23 @@ The rewritten commit was made with the commit check skipped; its content was the
 7. **An agent's proposed unit is not used until a person confirms it.** A proposed area unit, plot-area unit or inch fraction would change how every value is shown and read, so the unit choice reads only values that no agent proposed, or that a person has confirmed (D-088 item 3).
 
 **Compared with the industry.** Revit and Archicad both store internal units and format at the edge through one project-wide units setting with per-quantity precision ("Project Units" and "Working Units"); Revit rounds feet and inches to a chosen fraction, as here. Neither lets a plot be measured in acres while rooms are in square feet; Indian practice needs it, so the plot area is chosen separately (D-071).
+
+## D-094: The state hash costs what a change touches, not the model's size
+
+Date: 2026-12-11. Package: B0.11 (risk "storing a change slows by its rows", specification section 10). Decided by the session on the owner's standing instruction; the owner may overrule.
+
+**What was found.** The B0.11 speed marker (one change on a project of 5,000 elements, first goal 50 ms at the 95th percentile) read 69 ms on this computer. Measured: with the register switched off the same change took 62.5 ms median, with it on 63.8 ms, so the register adds about 1 ms. Profiled: 53 ms of each change went into the core's `state_hash`, which turned the whole model into a JSON tree and wrote 1.5 MB of canonical text after every change (B0.3's design, R1). At 1,000 elements this never showed; at 5,000 it did.
+
+**Decided.**
+1. The canonical text is unchanged, byte for byte, and so is every state hash: the format of D5 stays. Only how it is made changes.
+2. The session keeps each object's canonical text. Opening an option makes them all; a change remakes only the objects it touched, and only when it succeeds (a change taken back leaves the model, and so its texts, as before). The model changes in no other place.
+3. The derived values are written straight from their table, which is in key order already, instead of through a JSON tree. Keys and scalars are written into one buffer.
+4. The hash is fed the text in pieces, without joining it into one string. `canonical()` and `state_hash()` use the one writer, so they cannot differ.
+5. A new budget in the core's speed check: one change and its state hash on 5,000 blocks under 5 ms (the server measured about 13 ms of its own besides the core, against 50 ms).
+6. The B0.5 switch test V15 failed once on the pipeline (a poll sent while the project menu was open was counted). It is a timing fault of the test, not of the application, and passed on re-run; the check is not changed without the owner (rules: tests). Put to him in the report.
+
+**Proof.** The same 500-step script gives the same hash as before in the native, WebAssembly and Python builds; a 5,000-element model gives the same hash before and after (0333a385...d59037). A new random test (200 cases of 60 steps, with refused changes, undos and redos) checks after every step that the kept text equals the text made afresh, and that the hash is SHA-256 of the text.
+
+**Compared with the industry.** Version-control systems and BIM servers (Git's trees, Speckle's object hashes, IFC model servers) hash each object once and combine, so a change costs what it touches. This keeps that cost profile without changing the hash format; a per-object hash tree would change every saved hash and is not needed at this size.
+
+**Effect.** At 5,000 elements the state hash goes from 47.9 ms to 2.9 ms through the Python server (core alone: one change and its hash 34.7 ms before, 2.8 ms after).

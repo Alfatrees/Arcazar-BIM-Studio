@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::canon::{canonical, sha256_hex};
+use crate::canon::{canonical, canonical_table, sha256_hex_of};
 use crate::change::Change;
 use crate::command::Command;
 use crate::derived::{Counters, Derived, SITE};
@@ -135,6 +135,19 @@ pub struct Session {
     redo: Vec<Step>,
     changed: ChangedAt,
     property_changed: PropertyChangedAt,
+    /// The canonical text of each object, kept with the model: made whole on open, then
+    /// remade only for the objects a change touches, so the state hash after a change costs
+    /// what the change touched, not the model's size (D-094).
+    texts: BTreeMap<Id, String>,
+}
+
+/// The canonical text of every object of `model`.
+fn texts_of(model: &Model) -> BTreeMap<Id, String> {
+    model
+        .objects
+        .iter()
+        .map(|(id, o)| (id.clone(), canonical(&json!(o))))
+        .collect()
 }
 
 impl Session {
@@ -156,6 +169,7 @@ impl Session {
             redo: Vec::new(),
             changed: ChangedAt::new(),
             property_changed: PropertyChangedAt::new(),
+            texts: BTreeMap::new(),
         }
     }
 
@@ -205,6 +219,7 @@ impl Session {
                 ));
             }
             s.derived = Derived::rebuild(&st.model)?;
+            s.texts = texts_of(&st.model);
             s.model = st.model;
             s.sequence = st.sequence;
             s.before = st.sequence;
@@ -307,6 +322,17 @@ impl Session {
             *before.entry(k).or_insert(0) += n;
         }
         self.derived.counters = before;
+        // Only on success: a change taken back leaves the model, and so its texts, as before.
+        for c in &change.objects {
+            match self.model.objects.get(&c.id) {
+                Some(o) => {
+                    self.texts.insert(c.id.clone(), canonical(&json!(o)));
+                }
+                None => {
+                    self.texts.remove(&c.id);
+                }
+            }
+        }
         Ok(self.note_changes(change, forward, seq, targets))
     }
 
@@ -569,29 +595,47 @@ impl Session {
     /// used identities and the undo stacks are not part of it.
     #[must_use]
     pub fn canonical(&self) -> String {
-        let derived: serde_json::Map<String, Value> = self
-            .derived
-            .values
-            .iter()
-            .map(|(k, v)| (k.clone(), json!(v)))
-            .collect();
-        let mut v = json!({
-            "project": self.model.project,
-            "site": self.model.site,
-            "objects": self.model.objects,
-            "derived": derived,
-        });
-        // Only once a project defines a property, so older state hashes stay (D-088 item 1).
+        let mut out = Vec::new();
+        self.write_canonical(&mut |piece| out.extend_from_slice(piece));
+        String::from_utf8(out).unwrap_or_default()
+    }
+
+    /// Writes the canonical form in pieces, in order: the same text as the canonical form of
+    /// the whole model taken as one value, with each object's text as kept (D-094). The
+    /// members in key order: `definitions` (only once a project defines a property, so older
+    /// state hashes stay; D-088 item 1), `derived`, `objects`, `project`, `site`.
+    fn write_canonical(&self, put: &mut dyn FnMut(&[u8])) {
+        put(b"{");
         if !self.model.definitions.is_empty() {
-            v["definitions"] = json!(self.model.definitions);
+            put(b"\"definitions\":");
+            put(canonical(&json!(self.model.definitions)).as_bytes());
+            put(b",");
         }
-        canonical(&v)
+        put(b"\"derived\":");
+        put(canonical_table(&self.derived.values).as_bytes());
+        put(b",\"objects\":{");
+        // In identity order, which is the order of the text: an identity is 32 lower-case
+        // hex digits, written as it is.
+        for (i, (id, text)) in self.texts.iter().enumerate() {
+            if i > 0 {
+                put(b",");
+            }
+            put(b"\"");
+            put(id.as_str().as_bytes());
+            put(b"\":");
+            put(text.as_bytes());
+        }
+        put(b"},\"project\":");
+        put(canonical(&json!(self.model.project)).as_bytes());
+        put(b",\"site\":");
+        put(canonical(&json!(self.model.site)).as_bytes());
+        put(b"}");
     }
 
     /// SHA-256 of the canonical form of the model, as 64 hex digits (R1).
     #[must_use]
     pub fn state_hash(&self) -> String {
-        sha256_hex(&self.canonical())
+        sha256_hex_of(|put| self.write_canonical(put))
     }
 
     /// A saved state of the present model (R2).
