@@ -1175,3 +1175,16 @@ No test is weakened, skipped or removed. A test is run less often only when noth
 **Why.** The form reset grouping and decimals to defaults whenever any value was changed, and it offered units and decimals that did nothing on screen. The rule is: show no control that does nothing.
 
 Also from that review, finding 4: builds that carry the test sign-in (the browser tests and `just try`) now go to `apps/web/dist-dev`, so the release build in `apps/web/dist` never holds it.
+
+## D-063: A frame budget is read in whole screen frames: 16.7 ms is one, 33 ms is two (corrects D-059)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Corrects D-059's reading of "within 33 ms". |
+| Raised in | B0.5, T26: the pipeline measured V10 slowed four times at 90.6% within 33 ms, with every late frame at 33.3 ms |
+| Approved by | The owner, 2026-12-10 |
+
+**Context.** A 60 Hz screen shows frames every 16.7 ms, so a frame takes one screen frame (16.7 ms), two (33.3 ms) or more. D-059 counted a frame of 33.3 ms as outside "33 ms". That made the slowed budget of R12 and V19 the same as the unslowed one, which cannot have been meant.
+
+**Decision.** A budget is read as the nearest whole number of screen frames: 16.7 ms is one screen frame (60 frames a second), and 33 ms is two (30 frames a second). The shares (95%), the budgets and the slowdown are unchanged. D-059's rounding of each measured frame to whole screen frames stays.

@@ -1,0 +1,15 @@
+.no-graphics {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--inset-left, var(--none)) + var(--space-9));
+  right: calc(var(--inset-right, var(--none)) + var(--space-9));
+  transform: translateY(-50%);
+  margin: 0;
+  padding: var(--space-7) var(--space-9);
+  border-radius: var(--radius-xs);
+  background: var(--glass);
+  color: var(--text);
+  font-size: var(--font-sm);
+  line-height: var(--line-body);
+  text-align: center;
+}

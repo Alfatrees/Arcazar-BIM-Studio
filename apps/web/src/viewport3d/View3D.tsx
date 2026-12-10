@@ -47,6 +47,7 @@ import {
   type Batch,
 } from "./batches.js";
 import { KIND_TOKEN, tokenColour, tokenNumber } from "./sceneData.js";
+import { NoGraphics } from "./NoGraphics.js";
 import { ViewCube } from "./ViewCube.js";
 import "./view3d.css";
 
@@ -104,11 +105,19 @@ export function View3D() {
     });
   }, []);
 
+  const [noGraphics, setNoGraphics] = useState(false);
   // The renderer, scene and lights, made once.
   useEffect(() => {
     const c = canvas.current;
     if (c === null) return;
-    const renderer = new WebGLRenderer({ canvas: c, antialias: true, alpha: true });
+    let renderer: WebGLRenderer;
+    try {
+      renderer = new WebGLRenderer({ canvas: c, antialias: true, alpha: true });
+    } catch {
+      // No 3D graphics in this browser: the window says so (B0.5 T26).
+      setNoGraphics(true);
+      return;
+    }
     renderer.setClearAlpha(0);
     const scene = new Scene();
     const camera = new PerspectiveCamera(FOV, 1, 0.5, 50_000);
@@ -380,6 +389,7 @@ export function View3D() {
       onKeyDown={onKeyDown}
     >
       <canvas ref={canvas} className="view3d-canvas" />
+      {noGraphics && <NoGraphics what="3D view" />}
       <ViewCube
         orbit={orbit}
         onChoose={(azimuth, elevation) => {

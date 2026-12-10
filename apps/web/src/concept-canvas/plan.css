@@ -199,3 +199,7 @@
   backdrop-filter: var(--blur);
   box-shadow: var(--shadow);
 }
+/* Without 3D graphics the plan's own message is enough; the map under it says the same. */
+.plan .map-view .no-graphics {
+  display: none;
+}

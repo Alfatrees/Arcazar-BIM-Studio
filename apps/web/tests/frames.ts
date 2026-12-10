@@ -8,9 +8,10 @@
  * takes a whole number of screen frames: 16.667 ms when it is on time, 33.333 ms when it missed
  * one, and so on. The browser's clock is blurred on purpose to steps of 0.1 ms, so an on-time
  * frame reads anywhere from 16.6 to 16.8 ms. Each reading is therefore taken as the nearest whole
- * number of screen frames; that frame time is what is compared with a budget. Nothing is
- * loosened: 16.7 ms admits one screen frame, and 33 ms also admits only one, since two take
- * 33.333 ms. The test checks the screen really runs at 60 Hz before it uses this.
+ * number of screen frames, and a budget is read as the nearest whole number of screen frames:
+ * 16.7 ms is one screen frame (60 frames a second), 33 ms is two (30 frames a second), as the
+ * owner decided (D-063, correcting D-059). The test checks the screen really runs at 60 Hz
+ * before it uses this.
  */
 import type { Page } from "@playwright/test";
 
@@ -85,7 +86,8 @@ export function percentile(values: number[], share: number): number {
 
 /** The share of frames whose frame time is no longer than `budget` ms. */
 export function shareWithin(f: Frames, budget: number): number {
-  return frameTimes(f).filter((d) => d <= budget).length / f.intervals.length;
+  const allowed = Math.max(1, Math.round(budget / SCREEN_FRAME));
+  return f.intervals.filter((i) => screenFrames(i) <= allowed).length / f.intervals.length;
 }
 
 /** The median measured interval, ms: on a 60 Hz screen, 16.7. */

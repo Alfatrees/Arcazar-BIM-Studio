@@ -26,7 +26,16 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${port}` },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] }, testMatch: "smoke.spec.ts" },
+    {
+      name: "firefox",
+      // Firefox refuses to draw 3D in software on a machine without a graphics card, such as
+      // the pipeline's, unless told it may (B0.5 T26).
+      use: {
+        ...devices["Desktop Firefox"],
+        launchOptions: { firefoxUserPrefs: { "webgl.force-enabled": true } },
+      },
+      testMatch: "smoke.spec.ts",
+    },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testMatch: "smoke.spec.ts" },
     // V19's frame threshold, judged with the graphics card, headless (D-060). Not in the pipeline.
     {

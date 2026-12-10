@@ -21,7 +21,8 @@ import {
   type MapMouseEvent,
 } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { NoGraphics } from "../viewport3d/NoGraphics.js";
 import type { Place } from "../state/generated/core-api.js";
 
 // MapLibre draws tiles in its own worker; the build copies the worker file beside the page.
@@ -120,21 +121,29 @@ export function MapView(props: MapViewProps) {
   const ready = useRef(onReady);
   ready.current = onReady;
 
+  const [noGraphics, setNoGraphics] = useState(false);
   useEffect(() => {
     const element = box.current;
     if (element === null) return;
     const shapes = new Map<ShapeId, { places: Place[]; closed: boolean } | null>();
-    const m = new MapLibreMap({
-      container: element,
-      style: MAP_STYLES[theme],
-      center: START.centre,
-      zoom: START.zoom,
-      maxZoom: MAX_ZOOM,
-      doubleClickZoom: false,
-      dragRotate: false,
-      pitchWithRotate: false,
-      attributionControl: { compact: false, customAttribution: CREDIT },
-    });
+    let m: MapLibreMap;
+    try {
+      m = new MapLibreMap({
+        container: element,
+        style: MAP_STYLES[theme],
+        center: START.centre,
+        zoom: START.zoom,
+        maxZoom: MAX_ZOOM,
+        doubleClickZoom: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        attributionControl: { compact: false, customAttribution: CREDIT },
+      });
+    } catch {
+      // No 3D graphics (WebGL 2) in this browser: the map says so (B0.5 T26).
+      setNoGraphics(true);
+      return;
+    }
     m.touchZoomRotate.disableRotation();
     m.keyboard.disableRotation();
     m.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
@@ -298,7 +307,9 @@ export function MapView(props: MapViewProps) {
       data-map
       role="region"
       aria-label={label}
-    />
+    >
+      {noGraphics && <NoGraphics what="map" />}
+    </div>
   );
 }
 

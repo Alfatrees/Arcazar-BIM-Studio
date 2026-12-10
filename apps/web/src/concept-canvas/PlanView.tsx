@@ -18,6 +18,7 @@ import { Field } from "../design/controls.js";
 import { formatArea, formatLength } from "../format.js";
 import { usePin, useSite } from "../plot-entry/site.js";
 import { SiteMap } from "../plot-entry/SiteMap.js";
+import { NoGraphics } from "../viewport3d/NoGraphics.js";
 import type {
   MeasureAnswer,
   Place,
@@ -224,10 +225,18 @@ export function PlanView() {
     setTick((t) => t + 1);
   }, []);
 
+  const [noGraphics, setNoGraphics] = useState(false);
   // The Three.js scene, made once.
   useEffect(() => {
     if (canvas.current === null) return;
-    const sc = new PlanScene(canvas.current);
+    let sc: PlanScene;
+    try {
+      sc = new PlanScene(canvas.current);
+    } catch {
+      // No 3D graphics in this browser: the window says so (B0.5 T26).
+      setNoGraphics(true);
+      return;
+    }
     scene.current = sc;
     return () => {
       sc.dispose();
@@ -759,6 +768,7 @@ export function PlanView() {
         }}
       />
       <canvas ref={canvas} className="plan-canvas" />
+      {noGraphics && <NoGraphics what="plan" />}
       <svg className="plan-overlay" aria-hidden="true">
         {selected !== undefined && selectedShape !== null && shown(selected.kind) && (
           <g data-selection={selected.id}>
