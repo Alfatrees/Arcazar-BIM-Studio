@@ -95,6 +95,14 @@ paths = ["services/api/src/api/accounts.py", "services/api/src/api/auth/", "serv
 depends_on = ["server.app"]
 pytest = ["tests/server/test_signin.py", "tests/isolation"]
 
+[modules."server.library"]
+group = "server"
+# The catalogue's office and project layers: versioned, checked by the core before they are
+# stored, seen only by their account and project (B0.11 C4, D-074, D-095).
+paths = ["services/api/src/api/library.py", "services/api/src/api/routes/library.py"]
+depends_on = ["server.app", "server.accounts", "core.api", "infra.migrations"]
+pytest = ["tests/server/test_library.py"]
+
 [modules."server.projects"]
 group = "server"
 paths = [

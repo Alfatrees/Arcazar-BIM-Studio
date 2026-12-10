@@ -207,6 +207,22 @@ export type Id = string;
 /** Arguments naming one object, or `site`. */
 export type IdArgs = { id: string };
 
+/** One layer refused, with its module code and `<file>, line <n>: <fault>`. */
+export type LayerRefusal = { code: string; message: string };
+
+/** One catalogue layer file: its name, for messages, and its text (D-074). */
+export type LayerText = { file: string; text: string };
+
+/** The answer to `check_layers`. */
+export type LayersAnswer = {
+  catalogue_version: string;
+  refused: LayerRefusal[];
+  standard_version: string;
+};
+
+/** The layers to check over the standard built into the core (B0.11 module C4, D-095). */
+export type LayersRequest = { office?: LayerText | null; project?: LayerText | null };
+
 /** `level.add`. */
 export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent };
 

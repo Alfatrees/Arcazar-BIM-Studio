@@ -30,8 +30,9 @@ use serde_json::{Value, json};
 
 use crate::shapes::{
     ApplyAnswer, ApplyRequest, BranchAnswer, BranchRequest, ChildInfo, HistoryArgs, IdArgs,
-    LocationAnswer, ObjectAnswer, OpenAnswer, OpenRequest, OptionsAnswer, QueryRequest, Recomputed,
-    ScriptAnswer, ScriptRequest, ScriptStep, SiteAnswer, StepRequest, StepsAnswer,
+    LayerRefusal, LayerText, LayersAnswer, LayersRequest, LocationAnswer, ObjectAnswer, OpenAnswer,
+    OpenRequest, OptionsAnswer, QueryRequest, Recomputed, ScriptAnswer, ScriptRequest, ScriptStep,
+    SiteAnswer, StepRequest, StepsAnswer,
 };
 
 /// The names of the questions [`Project::query`] answers (B0.5: listed in the schema, so
@@ -415,6 +416,37 @@ impl Project {
             Err(e) => error_json(&e),
         }
     }
+}
+
+/// Checks a catalogue's office and project layers over the standard built into the core
+/// (B0.11 module C4, D-095), from a [`LayersRequest`]. Answer: [`LayersAnswer`], with each
+/// layer refused and why; the layers below a refused one stay in use. Holds no project: the
+/// server asks it before it stores a layer.
+#[must_use]
+pub fn check_layers(request: &str) -> String {
+    let check = || -> Result<LayersAnswer, ModelError> {
+        let r: LayersRequest = read("check_layers", request)?;
+        let pair = |l: &Option<LayerText>| l.as_ref().map(|l| (l.file.clone(), l.text.clone()));
+        let (office, project) = (pair(&r.office), pair(&r.project));
+        let resolved = model::catalogue::resolve(
+            model::catalogue::catalogue(),
+            office.as_ref().map(|(f, t)| (f.as_str(), t.as_str())),
+            project.as_ref().map(|(f, t)| (f.as_str(), t.as_str())),
+        );
+        Ok(LayersAnswer {
+            catalogue_version: resolved.recorded_version,
+            standard_version: resolved.standard_version,
+            refused: resolved
+                .refused
+                .iter()
+                .map(|e| LayerRefusal {
+                    code: e.code().to_string(),
+                    message: e.message.clone(),
+                })
+                .collect(),
+        })
+    };
+    respond(check())
 }
 
 /// Runs a command script ([`ScriptRequest`], the form of `tests/model/script-500.json`) on an

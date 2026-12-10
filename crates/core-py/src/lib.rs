@@ -70,10 +70,17 @@ mod python {
         core_api::run_script(request)
     }
 
+    /// Checks a catalogue's office and project layers over the standard (B0.11, D-095).
+    #[pyfunction]
+    fn check_layers(request: &str) -> String {
+        core_api::check_layers(request)
+    }
+
     /// The Python module `core_py`.
     #[pymodule]
     fn core_py(module: &Bound<'_, PyModule>) -> PyResult<()> {
         module.add_class::<Project>()?;
-        module.add_function(wrap_pyfunction!(run_script, module)?)
+        module.add_function(wrap_pyfunction!(run_script, module)?)?;
+        module.add_function(wrap_pyfunction!(check_layers, module)?)
     }
 }

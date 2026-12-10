@@ -13,11 +13,11 @@ use crate::QUERIES;
 use crate::shapes::{
     AngleAnswer, AngleRequest, ApplyAnswer, ApplyRequest, BearingsRequest, BranchAnswer,
     BranchRequest, ChildInfo, CloseAnswer, CloseRequest, CoordinateAnswer, CoordinateRequest,
-    DisplayIndex, DxfAnswer, DxfRequest, HistoryArgs, IdArgs, MeasureAnswer, MeasureRequest,
-    NorthAngleAnswer, NorthAngleRequest, ObjectAnswer, OpenAnswer, OpenRequest, OptionsAnswer,
-    QuantityAnswer, QuantityRequest, QueryRequest, ScriptAnswer, ScriptRequest, SidesAnglesRequest,
-    SiteAnswer, StepRequest, StepsAnswer, ToGeoAnswer, ToGeoRequest, ToLocalAnswer, ToLocalRequest,
-    TraverseAnswer,
+    DisplayIndex, DxfAnswer, DxfRequest, HistoryArgs, IdArgs, LayersAnswer, LayersRequest,
+    MeasureAnswer, MeasureRequest, NorthAngleAnswer, NorthAngleRequest, ObjectAnswer, OpenAnswer,
+    OpenRequest, OptionsAnswer, QuantityAnswer, QuantityRequest, QueryRequest, ScriptAnswer,
+    ScriptRequest, SidesAnglesRequest, SiteAnswer, StepRequest, StepsAnswer, ToGeoAnswer,
+    ToGeoRequest, ToLocalAnswer, ToLocalRequest, TraverseAnswer,
 };
 
 fn add<T: JsonSchema>(g: &mut SchemaGenerator, shapes: &mut BTreeMap<String, Schema>) {
@@ -45,6 +45,8 @@ pub fn schema() -> Result<String, String> {
     add::<OptionsAnswer>(&mut g, &mut shapes);
     add::<BranchRequest>(&mut g, &mut shapes);
     add::<BranchAnswer>(&mut g, &mut shapes);
+    add::<LayersRequest>(&mut g, &mut shapes);
+    add::<LayersAnswer>(&mut g, &mut shapes);
     add::<ScriptRequest>(&mut g, &mut shapes);
     add::<ScriptAnswer>(&mut g, &mut shapes);
     add::<ToLocalRequest>(&mut g, &mut shapes);
