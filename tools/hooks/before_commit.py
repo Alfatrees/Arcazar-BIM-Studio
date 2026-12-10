@@ -6,7 +6,7 @@ Claude Code passes the command and its folder as JSON on standard input. Only a 
 `git commit` is checked; any other command passes at once. The change is read from the folder
 the commit runs in (a worktree has its own), as every changed, staged or new file, since a
 command such as `git add -A && git commit` stages only after this hook has run. What runs:
-- documents alone: no tests;
+- documents alone: the pack check, no tests (D-082);
 - files inside known modules (`tools/modules/modules.toml`): the module register check, then the
   quick tests of those modules, of every module that depends on them, and of their group (D-080);
 - tooling, a file no module owns, or nothing at all: the register check and all quick tests.
@@ -34,6 +34,7 @@ modules = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(modules)
 
 QUICK = ("the quick tests", ["just", "test"])
+PACK = ("the pack check", ["uv", "run", "python", "tools/pack-check/pack_check.py"])
 REGISTER = ("the module register", ["uv", "run", "python", "tools/modules/modules.py", "check"])
 QUICK_MARKER = "not slow and not database and not speed"
 # pytest's code when every test of a file is filtered out by the marker: not a failure.
@@ -71,7 +72,7 @@ def steps(files: list[str]) -> list[tuple[str, list[str]]]:
     no module owns, or no files at all: the register check and every quick test."""
     code = [f for f in files if changes.area(f) != "docs"]
     if files and not code:
-        return [SECRETS]
+        return [PACK, SECRETS]
     mods = modules.load(modules.REGISTER)
     owners = {modules.owner(mods, f) for f in code}
     if not code or None in owners or "infra.pipeline" in owners:

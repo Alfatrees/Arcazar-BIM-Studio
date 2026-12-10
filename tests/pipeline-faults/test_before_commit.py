@@ -49,8 +49,12 @@ def names(steps):
     return [name for name, _ in steps]
 
 
-def test_documents_alone_are_only_scanned_for_secrets(hook):
-    assert names(hook.steps(["docs/status/B0.md", "README.md"])) == ["the secrets scan"]
+def test_documents_alone_run_the_pack_check_and_the_secrets_scan(hook):
+    # D-082: a document commit once went in with a pack check error; the check takes a second.
+    assert names(hook.steps(["docs/status/B0.md", "README.md"])) == [
+        "the pack check",
+        "the secrets scan",
+    ]
 
 
 # D-077, corrected by D-080: a change inside known modules runs the quick tests of those modules,

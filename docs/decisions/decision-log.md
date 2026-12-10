@@ -1790,3 +1790,16 @@ As in comparable design tools, the model is kept as a history of commands with s
 4. **B0.5 V18** is accepted on the browser tests that cover steps 1 to 8 of section 8.5: 109 passed, run on 2026-12-10. Step 9, what feels wrong, cannot be done for him. It stays open as his ongoing feedback, which goes to the backlog, and it no longer holds up the merge.
 
 **Why.** The owner asked for the recommended approach. The checks are factual where a machine can make them. The one judgement only he can make is kept open, not claimed.
+
+## D-082: A commit of documents alone runs the pack check
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes `tools/hooks/before_commit.py` and its test. |
+| Raised in | Commit 9195366 went in with a pack check error (a status cell the check could not read), because a commit of documents alone ran only the secrets scan |
+| Approved by | Decided on the owner's behalf; it adds a check and removes none |
+
+**Decision.** A commit of documents alone now runs the pack check, which takes about a second, before the secrets scan. The test "documents alone are only scanned for secrets" is replaced by "documents alone run the pack check and the secrets scan".
+
+**Why.** The documents are the contract. A broken one must be refused at the commit, not found later.
