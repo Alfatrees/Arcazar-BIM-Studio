@@ -8,7 +8,7 @@ the commit runs in (a worktree has its own), as every changed, staged or new fil
 command such as `git add -A && git commit` stages only after this hook has run. What runs:
 - documents alone: no tests;
 - files inside known modules (`tools/modules/modules.toml`): the module register check, then the
-  quick tests of those modules and of the modules that depend on them directly;
+  quick tests of those modules, of every module that depends on them, and of their group (D-080);
 - tooling, a file no module owns, or nothing at all: the register check and all quick tests.
 The secrets scan runs on every commit. If a step fails, the commit is refused and the end of its
 output is shown. Exit code 2 refuses.
@@ -88,8 +88,17 @@ def changed(folder: Path) -> list[str]:
         encoding="utf-8",
         check=False,
     )
-    # "XY path" or "XY old -> new"; the new path counts.
-    return [line[3:].split(" -> ")[-1].strip('"') for line in done.stdout.splitlines() if line]
+    return parse_status(done.stdout.splitlines())
+
+
+def parse_status(lines: list[str]) -> list[str]:
+    """The paths of `git status --porcelain` lines. A rename "XY old -> new" counts both paths, so a
+    file moved out of a module still runs that module's tests (D-080)."""
+    out: list[str] = []
+    for line in lines:
+        if line:
+            out += [part.strip('"') for part in line[3:].split(" -> ")]
+    return out
 
 
 def top(folder: Path) -> Path:

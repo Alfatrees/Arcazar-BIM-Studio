@@ -1714,3 +1714,59 @@ As in comparable design tools, the model is kept as a history of commands with s
 - B0.7: V9, V11 and V13 need a paid model provider switched on, which is a money decision.
 
 **Why.** It completes the owner's direction that every part of the application be contained, testable and fixable alone, before more is built.
+
+## D-079: The owner's answers to the five open points of D-078
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes B0.6, B0.7, B0.11, B0.12 and `docs/plan/14-modules.md`. Changes check B0.11 V2 and B0.6 V14 with the owner's approval. |
+| Raised in | D-078 |
+| Approved by | The owner, 2026-12-10 |
+
+**Decision.**
+1. **A register fault (B0.11).**
+   - The command is stored and the elements table is marked out of date, so editing goes on.
+   - The table is rebuilt only after a person approves it. The server, the audit and the agents may not rebuild it on their own; a request from them is refused with `server.register.needs_approval`.
+   - In the owner's words, an automatic rebuild "will keep rebuilding the table without users permission".
+   - V2, R21 and V23 are changed to match. This supersedes the "always agrees" part of D-069: the table may now be out of date, but it is marked as such and checked.
+2. **Smoothness (B0.6 V14).** The limit is one screen frame, 16.7 ms, as in D-063.
+3. **The Delhi rule sheet (B0.6).**
+   - It is built in B0.6 from Claude's research, against the criteria already set.
+   - Every value carries its clause, source link and quotation.
+   - Values stay unverified until the owner confirms them.
+4. **Which tools come first (B0.12).**
+   - Decided by research into how Revit and AutoCAD order their tools.
+   - The tools that draw and change flat 2D shapes come first.
+   - Every tool also works for AI agents as a command.
+   - The research is the first step of B0.12, and the result amends plan table 9.9 and the ribbon.
+5. **AI provider (B0.7).**
+   - The owner agrees to a paid provider. He supplies its key and spending limit.
+   - The application also connects by API, to Claude directly or through a router.
+   - Outside assistants can connect by MCP. `agents.tool_server` therefore comes forward from B1 to B0.7: one project per connection, with a token that a person creates and revokes (R22, V23).
+
+## D-080: The commit check follows every dependent and tests modules that import each other together (corrects D-077)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Corrects D-077, item 3. Changes `tools/modules/`, `tools/hooks/before_commit.py` and their tests. |
+| Raised in | The independent review of D-077's tooling, 2026-12-10 |
+| Approved by | Decided on the owner's behalf. He asked for this session's work to be rechecked before the next phase. |
+
+**Context.** The review found that a commit could skip tests it needed:
+- The register lacked real dependencies. The server's modules import each other in loops: the frame imports every route, and jobs and files import each other. So a change to file storage would not have run the projects or sign-in tests.
+- Some server modules have only database tests, so their commit ran no test at all.
+- The web application's settings files belonged to `web.shell`, so a `package.json` change ran only the shell's tests.
+- A renamed file counted only under its new name.
+- The catalogue file is compiled into the model crate, but a change to it ran only the catalogue tests.
+
+**Decision.**
+1. **Every dependent, at any distance.** A change runs the quick tests of the modules it touches and of every module that depends on them, directly or through others. This replaces D-077's direct dependents only.
+2. **Groups.** Modules whose code still imports each other in a loop share a `group` and are tested together. The server's six modules, `infra.migrations` included, form the group "server", which restores the coverage the server had before D-077. Breaking those loops, so that each server module can be tested alone, is in the backlog. Then the group goes.
+3. **Real dependencies are declared.** `web.shell` depends on the panels and views it docks. `core.model` depends on `core.catalogue`.
+4. **Web settings run everything.** The web application's settings, build files and browser test helpers belong to `infra.pipeline`, so a change to them runs every quick test.
+5. **Renames count both paths.**
+6. **Tests changed.** The D-077 tests for a screen, a server and a core module asserted the narrower rule. They now assert the wider one. New tests cover groups, the catalogue, web settings and renames.
+
+**Why.** A commit must never pass while skipping a test it needed. Isolation is earned by real boundaries, not declared ahead of them.

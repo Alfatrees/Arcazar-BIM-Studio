@@ -66,6 +66,8 @@ def test_a_module_runs_its_own_tests_and_the_quick_tests_of_its_dependents():
     assert "cargo test --locked -p model --lib --test catalogue --test spaces" in lines
     # data.catalogue depends on core.catalogue: its quick tests run too, never its browser tests.
     assert any("data.catalogue" in line for line in lines if line.startswith("#"))
+    # D-080: the catalogue lives in the model crate, so the model and everything after it run too.
+    assert any("core.model" in line for line in lines if line.startswith("#"))
     assert not any("playwright" in line for line in lines)
 
 

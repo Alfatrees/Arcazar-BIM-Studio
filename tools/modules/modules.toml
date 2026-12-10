@@ -8,6 +8,8 @@
 # pytest  test files or folders
 # vitest  paths inside apps/web for the unit tests of the screens
 # e2e     browser test files inside apps/web; run by the module itself, never for a dependent
+# group   modules whose code still imports each other in a loop: a change to one tests them all
+#         (D-080). Breaking the server's loops is in the backlog; then the group goes.
 
 # Core ----------------------------------------------------------------------------------
 
@@ -28,7 +30,8 @@ cargo = ["-p tessellate"]
 
 [modules."core.model"]
 paths = ["crates/model/"]
-depends_on = ["core.geometry", "core.spatial"]
+# The catalogue is compiled into the model crate: a change to it tests the whole crate.
+depends_on = ["core.geometry", "core.spatial", "core.catalogue"]
 cargo = ["-p model"]
 pytest = ["tests/model"]
 
@@ -58,6 +61,7 @@ cargo = ["-p model --test catalogue --test spaces"]
 # Server --------------------------------------------------------------------------------
 
 [modules."server.app"]
+group = "server"
 paths = [
     "services/api/",
     "services/api/src/api/__init__.py",
@@ -74,11 +78,13 @@ depends_on = ["core.api"]
 pytest = ["tests/server/test_faults.py", "tests/server/test_no_secrets.py", "tests/server/test_speed.py"]
 
 [modules."server.accounts"]
+group = "server"
 paths = ["services/api/src/api/accounts.py", "services/api/src/api/auth/", "services/api/src/api/routes/account.py"]
 depends_on = ["server.app"]
 pytest = ["tests/server/test_signin.py", "tests/isolation"]
 
 [modules."server.projects"]
+group = "server"
 paths = [
     "services/api/src/api/projects.py",
     "services/api/src/api/history/",
@@ -94,6 +100,7 @@ pytest = [
 ]
 
 [modules."server.files"]
+group = "server"
 paths = ["services/api/src/api/storage/", "services/api/src/api/export/", "services/api/src/api/routes/files.py"]
 depends_on = ["server.app", "server.accounts", "server.projects"]
 pytest = [
@@ -104,6 +111,7 @@ pytest = [
 ]
 
 [modules."server.jobs"]
+group = "server"
 paths = ["services/api/src/api/jobs/", "services/api/src/api/routes/jobs.py"]
 depends_on = ["server.app", "server.accounts"]
 pytest = ["tests/server/test_jobs.py"]
@@ -128,8 +136,8 @@ vitest = ["src/state", "src/core.test.ts"]
 e2e = ["tests/offline.spec.ts", "tests/worker.spec.ts", "tests/switch.spec.ts", "tests/hello.spec.ts"]
 
 [modules."web.shell"]
-paths = ["apps/web/", "apps/web/src/main.tsx", "apps/web/src/app/", "apps/web/src/auth/", "apps/web/src/shell/", "apps/web/src/panels/"]
-depends_on = ["web.design", "web.state", "server.accounts"]
+paths = ["apps/web/src/main.tsx", "apps/web/src/app/", "apps/web/src/auth/", "apps/web/src/shell/", "apps/web/src/panels/"]
+depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d"]
 vitest = ["src/shell", "src/auth"]
 e2e = [
     "tests/layout.spec.ts",
@@ -175,7 +183,9 @@ e2e = ["tests/massing.spec.ts", "tests/no-graphics.spec.ts", "tests/large.spec.t
 # Infrastructure ------------------------------------------------------------------------
 
 [modules."infra.pipeline"]
-paths = ["tools/", "crates/README.md", "services/README.md"]
+# The web application's settings and build files (package.json, tsconfig.json, vite and lint
+# settings) and its browser test helpers: a change to them runs every quick test.
+paths = ["tools/", "crates/README.md", "services/README.md", "apps/web/"]
 pytest = ["tests/pipeline-faults", "tests/tools", "tests/web/server"]
 
 [modules."infra.localdb"]
@@ -183,6 +193,7 @@ paths = ["tools/localdb/"]
 pytest = ["tests/localdb"]
 
 [modules."infra.migrations"]
+group = "server"
 paths = ["infra/", "infra/migrations/", "services/api/src/api/migrate.py"]
 depends_on = ["server.app"]
 pytest = ["tests/server/test_migrations.py"]

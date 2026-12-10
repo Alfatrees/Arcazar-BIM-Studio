@@ -127,7 +127,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `agents.runtime` | Agent runs, tools from the command language, the context pack | B0.7 |
 | `agents.profiles` | One profile per stage: brief, rules, planning, structure and the others | B0.7, grows each phase |
 | `agents.evals` | The evaluation suites | B0.7 |
-| `agents.tool_server` | The tool server that outside assistants connect to through the person's own subscription (D-046) | B1 |
+| `agents.tool_server` | The tool server that outside assistants connect to through the person's own subscription (D-046) | B0.7 (one project per connection, D-079), grows in B1 |
 
 **Web**
 
@@ -182,7 +182,7 @@ Each phase is specified as packages over these modules. A phase plan checks that
 | Phase | New modules | Modules extended |
 | --- | --- | --- |
 | **B0** | Every module marked B0 above | None |
-| **B1** | `core.site`, `core.layout`, `core.cost`, `data.rates`, `server.context`, `server.billing`, `agents.tool_server`, `web.voice`, `web.onboarding` | `data.rule_sheets` (eleven cities, five categories), `web.canvas` (full concept canvas, options side by side), `web.programme` (charter), `server.reports` (detailed report, Word), `server.library` (community sheets), `server.gateway` (a second model), `server.audit` (content and application repair), `agents.profiles`, `web.chat`, `web.rules` |
+| **B1** | `core.site`, `core.layout`, `core.cost`, `data.rates`, `server.context`, `server.billing`, `web.voice`, `web.onboarding` | `data.rule_sheets` (eleven cities, five categories), `web.canvas` (full concept canvas, options side by side), `web.programme` (charter), `server.reports` (detailed report, Word), `server.library` (community sheets), `server.gateway` (a second model), `server.audit` (content and application repair), `agents.profiles`, `agents.tool_server` (shared skills, several assistants), `web.chat`, `web.rules` |
 | **B2** | `core.topology`, `core.drawings`, `core.quantities`, `core.compositions`, `server.approvals`, `web.plan_editor`, `web.drawings`, `web.quantities` | `core.interop` (DXF and PDF out), `web.review` (mark-up), `web.shell` (command palette, four windows, layer tree), `data.library` (wall, floor, opening and finish families) |
 | **B3** | `core.solids`, `data.library`, `server.share`, `server.renders`, `web.library`, `web.render_studio` | `core.interop` (IFC out and in), `core.site` (computed sun and shadow), `web.view3d`, `server.library` (shared library) |
 | **B4** | `core.structure`, `core.clash`, `server.collab`, `web.agent_studio` | `core.interop` (consultants' files, analysis export), `web.review` (review workflow), `server.gateway` (further models) |

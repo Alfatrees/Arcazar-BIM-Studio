@@ -3,7 +3,7 @@
 
     modules.py check [--register <file>]        every file owned, ids in the plan, tests exist, no loops
     modules.py owner <file> ...                 JSON: the module that owns each file
-    modules.py test <id> [--dry-run]            the module's tests, then the quick tests of its dependents
+    modules.py test <id> [--dry-run]            the module's tests, then the quick tests of every module it affects
 
 A module's own tests are its cargo, pytest, vitest and browser (e2e) tests. A module that
 depends on it runs its quick tests only (cargo, pytest, vitest), so a change to one module
@@ -143,15 +143,26 @@ def commands(mod: Module, quick: bool) -> list[str]:
     return out
 
 
+def affected(mods: dict[str, Module], idents: set[str]) -> list[str]:
+    """These modules, then every module that depends on them directly or through others, and every
+    module sharing a `group` with any of them (code that still imports each other), each once."""
+    found = set(idents)
+    while True:
+        more = {o for o, m in mods.items() if found & set(m.get("depends_on", []))}
+        groups = {mods[i].get("group") for i in found} - {None}
+        more |= {o for o, m in mods.items() if m.get("group") in groups}
+        if more <= found:
+            break
+        found |= more
+    return sorted(idents) + sorted(found - idents)
+
+
 def quick_steps(
     mods: dict[str, Module], idents: set[str], marker: str
 ) -> list[tuple[str, list[str]]]:
-    """The quick tests of these modules, then of the modules that depend on them directly, each
-    test once. `marker` filters the Python tests (for example "not slow and not database")."""
-    order = sorted(idents)
-    order += sorted(
-        {o for o, m in mods.items() for d in m.get("depends_on", []) if d in idents} - idents
-    )
+    """The quick tests of these modules and of every module `affected` by them, each test once.
+    `marker` filters the Python tests (for example "not slow and not database")."""
+    order = affected(mods, idents)
     out: list[tuple[str, list[str]]] = []
     seen: set[tuple[str, ...]] = set()
     for ident in order:
@@ -180,9 +191,9 @@ def quick_steps(
 
 def plan_tests(mods: dict[str, Module], ident: str) -> list[str]:
     lines = [f"# {ident}: its own tests", *commands(mods[ident], quick=False)]
-    for other, mod in mods.items():
-        if ident in mod.get("depends_on", []):
-            lines += [f"# {other}: depends on {ident}, quick tests", *commands(mod, quick=True)]
+    for other in affected(mods, {ident})[1:]:
+        lines += [f"# {other}: depends on {ident} or shares its group, quick tests"]
+        lines += commands(mods[other], quick=True)
     return lines
 
 
