@@ -19,7 +19,9 @@ export default defineConfig({
   testDir: "tests",
   forbidOnly: true,
   retries: 0,
-  reporter: "list",
+  // The list in the terminal, and a report page to open in any browser (`pnpm exec playwright
+  // show-report`), with each test's steps and screenshots.
+  reporter: [["list"], ["html", { open: "never" }]],
   use: { baseURL: `http://localhost:${port}` },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

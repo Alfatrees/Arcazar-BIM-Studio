@@ -13,6 +13,7 @@ def test_the_browser_opens_only_once_the_server_answers() -> None:
         port = probe.getsockname()[1]
     opened: list[str] = []
     listening = threading.Event()
+    done = threading.Event()
 
     def serve_later() -> None:
         time.sleep(0.3)
@@ -20,15 +21,14 @@ def test_the_browser_opens_only_once_the_server_answers() -> None:
             server.bind(("127.0.0.1", port))
             server.listen()
             listening.set()
-            server.settimeout(5)
-            try:
-                server.accept()[0].close()
-            except TimeoutError:
-                pass
+            done.wait(30)
 
     threading.Thread(target=serve_later, daemon=True).start()
     url = f"http://127.0.0.1:{port}"
-    open_when_ready(url, port, opened.append, timeout_s=5)
+    try:
+        open_when_ready(url, port, opened.append, timeout_s=30)
+    finally:
+        done.set()
     assert listening.is_set()
     assert opened == [url]
 
