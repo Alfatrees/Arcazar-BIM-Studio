@@ -156,9 +156,89 @@ def test_v3_backup_and_restore_give_the_same_project(
         again, files = _read(other, issuer, project)
         assert again == state
         assert files == sorted(p.read_bytes() for p in local.files.rglob("*") if p.is_file())
+        # Each file is back at its own place, not only its bytes (review finding 5).
+        assert _tree(other.files) == _tree(local.files)
         assert data in files
     finally:
         other.stop()
+
+
+def _tree(folder: Path) -> list[tuple[str, bytes]]:
+    return sorted(
+        (p.relative_to(folder).as_posix(), p.read_bytes()) for p in folder.rglob("*") if p.is_file()
+    )
+
+
+# Review of B0.10 (gate G5): restore, set-up, the password statement, stop and backup names.
+
+
+def test_restore_refuses_a_backup_without_its_files_and_keeps_the_database(
+    local: Any, issuer: Any
+) -> None:
+    project, state, _ = _made(local, issuer)
+    backup = local.backup()
+    (backup / "files.zip").unlink()
+    with pytest.raises(localdb.LocalError, match="files.zip"):
+        local.restore(backup)
+    again, files = _read(local, issuer, project)
+    assert again == state
+    assert b"data" in files
+
+
+def test_restore_keeps_the_database_and_files_when_the_dump_is_broken(
+    local: Any, issuer: Any
+) -> None:
+    project, state, _ = _made(local, issuer)
+    backup = local.backup()
+    (backup / "arcazar.dump").write_bytes(b"not a dump")
+    before = _tree(local.files)
+    with pytest.raises(localdb.LocalError, match="pg_restore"):
+        local.restore(backup)
+    again, _ = _read(local, issuer, project)
+    assert again == state
+    assert _tree(local.files) == before
+
+
+def test_a_failed_setup_can_be_run_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(self: Any) -> list[str]:
+        raise RuntimeError("planted migration fault")
+
+    db = localdb.Local(tmp_path / "home")
+    with monkeypatch.context() as m:
+        m.setattr(localdb.Local, "migrate", broken)
+        with pytest.raises(localdb.LocalError, match="planted migration fault"):
+            db.init()
+    assert not db.running()
+    db.init()
+    try:
+        assert db.check() == []
+    finally:
+        db.stop()
+
+
+def test_a_failing_password_statement_never_reaches_the_server_log(local: Any) -> None:
+    marker = "f00dfeedcafe0123456789abcdef4242"
+    with pytest.raises(Exception):  # noqa: B017, PT011 - any refusal; the log is what is checked
+        localdb._set_password(local.dsn("postgres", "postgres"), "no_such_role", marker)
+    assert marker not in (local.home / "server.log").read_text(encoding="utf-8", errors="replace")
+
+
+def test_a_stop_that_fails_says_so_in_plain_words(
+    local: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sys
+
+    monkeypatch.setattr(localdb, "_program", lambda name: sys.executable)
+    monkeypatch.setattr(localdb.Local, "running", lambda self: True)
+    with pytest.raises(localdb.LocalError, match="did not stop"):
+        local.stop()
+
+
+def test_two_backups_in_one_second_are_both_kept(local: Any) -> None:
+    first = local.backup()
+    second = local.backup()
+    assert first != second
+    assert (first / "arcazar.dump").exists() and (second / "arcazar.dump").exists()
 
 
 # V4: the check against the cloud settings.
@@ -185,6 +265,15 @@ def test_v6_no_test_reads_the_owners_home() -> None:
     default = str(localdb.default_home())
     for path in (ROOT / "tests").rglob("*.py"):
         assert default not in path.read_text(encoding="utf-8"), path
+
+
+def test_v6_every_test_runs_away_from_the_owners_home() -> None:
+    # The test session moves the home to a temporary folder before any test runs
+    # (`tests/conftest.py`), so no test can reach `data/` by leaving the setting out
+    # (review finding 4).
+    assert os.environ.get("ARCAZAR_LOCAL_HOME")
+    assert localdb.home() != localdb.default_home()
+    assert not localdb.home().resolve().is_relative_to(localdb.default_home().resolve())
 
 
 def test_v6_the_home_follows_the_setting(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
