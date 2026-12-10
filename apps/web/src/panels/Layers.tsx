@@ -1,14 +1,14 @@
 /**
  * Layers: the layer tree three deep, with show and hide, solo, set and all (plan 9.9, D-043).
  * The layers that hold something in B0 can be shown and hidden; the rest are greyed with their
- * phase. Drawing follows the choice from T20, when the plan and 3D views read it.
+ * phase. The plan, the 3D view and the map follow the choice (T20); the model is not changed.
  */
 import { useState } from "react";
 import { IconButton, SegmentedControl } from "../design/controls.js";
 import { Tree, type TreeRow } from "../design/Tree.js";
 import { control } from "../shell/commands.js";
-
-type Scope = "solo" | "set" | "all";
+import type { LayerScope } from "../shell/layers.js";
+import { shellStore, useShell } from "../shell/useShell.js";
 
 const TREE: (Omit<TreeRow, "open" | "visible"> & { parent?: string; branch?: boolean })[] = [
   { id: "site", label: "Site and landscape", depth: 0, branch: true },
@@ -26,16 +26,10 @@ const TREE: (Omit<TreeRow, "open" | "visible"> & { parent?: string; branch?: boo
 ];
 
 export function Layers() {
-  const [scope, setScope] = useState<Scope>("all");
-  const [hiddenLayers, setHidden] = useState<Set<string>>(new Set());
+  const { scope, hidden, active } = useShell((s) => s.layers);
   const [shut, setShut] = useState<Set<string>>(new Set());
+  const s = shellStore.getState();
   const add = control("panels.layers.adding-renaming-and-moving-layers");
-  const toggle = (set: Set<string>, id: string) => {
-    const next = new Set(set);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  };
   const collapsed = (id: string | undefined): boolean => {
     if (id === undefined) return false;
     const row = TREE.find((r) => r.id === id);
@@ -49,16 +43,19 @@ export function Layers() {
       ...(later === undefined ? {} : { later }),
       ...(branch === true && later === undefined ? { open: !shut.has(id) } : {}),
       ...(branch === true && later !== undefined ? { open: false, note: later } : {}),
-      visible: !hiddenLayers.has(id),
+      ...(id === active ? { chosen: true } : {}),
+      visible: !hidden.includes(id),
     }),
   );
   return (
     <>
       <div className="layers-tools">
-        <SegmentedControl
+        <SegmentedControl<LayerScope>
           label="What is visible"
           value={scope}
-          onChange={setScope}
+          onChange={(v) => {
+            s.setLayerScope(v);
+          }}
           segments={[
             { value: "solo", label: "Solo" },
             { value: "set", label: "Set" },
@@ -71,10 +68,16 @@ export function Layers() {
         label="Layers"
         rows={rows}
         onToggle={(id) => {
-          setShut(toggle(shut, id));
+          const next = new Set(shut);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          setShut(next);
+        }}
+        onChoose={(id) => {
+          s.chooseLayer(id);
         }}
         onVisible={(id) => {
-          setHidden(toggle(hiddenLayers, id));
+          s.toggleLayer(id);
         }}
       />
     </>
