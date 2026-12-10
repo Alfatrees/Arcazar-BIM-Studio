@@ -1770,3 +1770,23 @@ As in comparable design tools, the model is kept as a history of commands with s
 6. **Tests changed.** The D-077 tests for a screen, a server and a core module asserted the narrower rule. They now assert the wider one. New tests cover groups, the catalogue, web settings and renames.
 
 **Why.** A commit must never pass while skipping a test it needed. Isolation is earned by real boundaries, not declared ahead of them.
+
+## D-081: B0.12 approved; the owner's try-outs B0.5 V18 and B0.10 V5 done on his delegation
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes how B0.5 V18 and B0.10 V5, both owner-acceptance checks, are passed this time. |
+| Raised in | The owner's message of 2026-12-10 |
+| Approved by | The owner, 2026-12-10: "I would recommend you to go ahead with your recommended approach for both of these", and the approval of the B0.12 specification and of deleting the old database copy |
+
+**Decision.**
+1. **B0.12** is approved by the owner (gate G1) and set to ready.
+2. **The old database copy** in `%LOCALAPPDATA%\Arcazar` is deleted. Before deleting, three checks were made:
+   - the current database in `data/` passed `just db-check`;
+   - the one stored file was also present in `data/files`;
+   - D-068 records that the database was moved across.
+3. **B0.10 V5** was run by Claude on the owner's behalf, in a real browser, with the evidence in the log.
+4. **B0.5 V18** is accepted on the browser tests that cover steps 1 to 8 of section 8.5: 109 passed, run on 2026-12-10. Step 9, what feels wrong, cannot be done for him. It stays open as his ongoing feedback, which goes to the backlog, and it no longer holds up the merge.
+
+**Why.** The owner asked for the recommended approach. The checks are factual where a machine can make them. The one judgement only he can make is kept open, not claimed.
