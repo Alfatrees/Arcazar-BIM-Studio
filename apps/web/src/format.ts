@@ -49,16 +49,3 @@ export function formatPlace(place: Place): string {
     `${formatNumber(Math.abs(v), 6)}° ${v < 0 ? minus : plus}`;
   return `${part(place.latitude, "N", "S")}, ${part(place.longitude, "E", "W")}`;
 }
-
-/**
- * Typed degrees to the radians the core stores (engineering rules 2.8). Used only where a
- * command takes radians: the north angle and a DXF drawing's rotation.
- */
-export function radiansFromDegrees(degrees: number): number {
-  return (degrees * Math.PI) / 180;
-}
-
-/** Stored radians to degrees, for showing an angle the core holds. */
-export function degreesFromRadians(radians: number): number {
-  return (radians * 180) / Math.PI;
-}

@@ -122,6 +122,20 @@ pub fn to_geo(request: &str) -> String {
     core_api::to_geo(request)
 }
 
+/// A typed latitude or longitude read as degrees, or the plain-words problem with it.
+#[wasm_bindgen(js_name = readCoordinate)]
+#[must_use]
+pub fn read_coordinate(request: &str) -> String {
+    core_api::read_coordinate(request)
+}
+
+/// A north angle typed in degrees, as the radians `site.set_location` stores.
+#[wasm_bindgen(js_name = northAngle)]
+#[must_use]
+pub fn north_angle(request: &str) -> String {
+    core_api::north_angle(request)
+}
+
 /// A traverse from sides and interior angles.
 #[wasm_bindgen(js_name = traverseSidesAngles)]
 #[must_use]

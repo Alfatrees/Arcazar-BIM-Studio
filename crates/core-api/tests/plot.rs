@@ -4,7 +4,7 @@
 //! must carry them across the boundary unchanged.
 
 use core_api::{
-    Project, QUERIES, close_traverse, read_dxf, to_geo, to_local, traverse_bearings,
+    Project, QUERIES, close_traverse, north_angle, read_dxf, to_geo, to_local, traverse_bearings,
     traverse_sides_angles,
 };
 use serde_json::{Value, json};
@@ -146,16 +146,42 @@ fn plot_calls_read_dxf() {
     ));
     assert!(m["file_units"].is_null());
     assert!((m["outlines"][0]["area"].as_f64().unwrap() - 891.0).abs() < 1e-6);
-    // A quarter turn: (−18, −16) → (16, −18).
+    // No turn asked: the answer's rotation is 0 radians.
+    assert_eq!(r["rotation"], 0.0);
+    // A quarter turn, typed as 90 degrees: (−18, −16) → (16, −18). The answer gives the
+    // turn in radians for `site.set_plot`: 90 × π / 180 = π / 2.
     let turned = ok(&read_dxf(
         &dxf("f5-metres.dxf"),
-        &json!({"rotation": std::f64::consts::FRAC_PI_2}).to_string(),
+        &json!({"rotation_deg": 90.0}).to_string(),
     ));
     let v = &turned["outlines"][0]["outline"][0];
     assert!(
         (v[0].as_f64().unwrap() - 16.0).abs() < 1e-9
             && (v[1].as_f64().unwrap() + 18.0).abs() < 1e-9,
         "{v}"
+    );
+    let rotation = turned["rotation"].as_f64().unwrap();
+    assert!(
+        (rotation - std::f64::consts::FRAC_PI_2).abs() < 1e-12,
+        "{rotation}"
+    );
+    // 30 degrees is π / 6 radians.
+    let thirty = ok(&read_dxf(
+        &dxf("f5-metres.dxf"),
+        &json!({"rotation_deg": 30.0}).to_string(),
+    ));
+    let rotation = thirty["rotation"].as_f64().unwrap();
+    assert!(
+        (rotation - std::f64::consts::FRAC_PI_6).abs() < 1e-12,
+        "{rotation}"
+    );
+    // Radians are no longer taken: the old field is refused, not silently ignored.
+    assert_eq!(
+        code(&read_dxf(
+            &dxf("f5-metres.dxf"),
+            &json!({"rotation": 1.0}).to_string()
+        )),
+        "InvalidArgument"
     );
 
     assert_eq!(
@@ -296,6 +322,7 @@ fn plot_site_question_answers_location_and_plot() {
     assert_eq!(site["location"]["latitude"], 26.8467);
     assert_eq!(site["location"]["longitude"], 80.9462);
     assert_eq!(site["location"]["north_angle"], 0.0);
+    assert_eq!(site["location"]["north_angle_deg"], 0.0);
     assert_eq!(site["plot"]["outline"], commands[1]["args"]["outline"]);
     assert_eq!(site["plot"]["entry"]["method"], "trace");
 }
@@ -331,4 +358,34 @@ fn plot_calls_answer_edge_lengths() {
     ));
     let e4 = survey["outlines"][0]["edge_lengths"][4].as_f64().unwrap();
     assert!((e4 - 92.6174).abs() < 0.001, "{e4}");
+}
+
+/// B0.5 T13: the north angle is typed in degrees and stored in radians; the `site` question
+/// gives it back in both, so the screen converts nothing.
+#[test]
+fn plot_north_angle_typed_in_degrees_stored_in_radians() {
+    // 90 × π / 180 = π / 2.
+    let a = ok(&north_angle(&json!({"north_angle_deg": 90.0}).to_string()));
+    let r = a["north_angle"].as_f64().unwrap();
+    assert!((r - std::f64::consts::FRAC_PI_2).abs() < 1e-12, "{r}");
+    // −180 degrees is −π.
+    let a = ok(&north_angle(
+        &json!({"north_angle_deg": -180.0}).to_string(),
+    ));
+    let r = a["north_angle"].as_f64().unwrap();
+    assert!((r + std::f64::consts::PI).abs() < 1e-12, "{r}");
+    assert_eq!(
+        code(&north_angle(&json!({"north_angle": 1.0}).to_string())),
+        "InvalidArgument"
+    );
+
+    // Stored as π / 6, shown as 30 degrees: π / 6 × 180 / π = 30.
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    let c = json!({"name": "site.set_location", "version": 1, "args": {"latitude": 26.8467,
+        "longitude": 80.9462, "north_angle": std::f64::consts::FRAC_PI_6}});
+    ok(&p.apply(&json!({"command": c, "author": {"person": A}, "time": 0}).to_string()));
+    let site = ok(&p.query(&json!({"name": "site"}).to_string()));
+    let d = site["location"]["north_angle_deg"].as_f64().unwrap();
+    assert!((d - 30.0).abs() < 1e-12, "{d}");
+    assert_eq!(site["location"]["north_angle"], std::f64::consts::FRAC_PI_6);
 }

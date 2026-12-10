@@ -19,6 +19,8 @@ export function fakePlotCore(failures: Partial<Record<Call | "apply", ErrorAnswe
     );
   };
   return {
+    readCoordinate: fail("readCoordinate"),
+    northAngle: fail("northAngle"),
     toLocal: fail("toLocal"),
     toGeo: fail("toGeo"),
     traverseSidesAngles: fail("traverseSidesAngles"),

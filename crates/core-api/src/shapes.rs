@@ -229,6 +229,78 @@ pub struct Place {
     pub longitude: f64,
 }
 
+/// Which coordinate a typed text is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum Axis {
+    /// North or south: N or S, −90 to 90.
+    Latitude,
+    /// East or west: E or W, −180 to 180.
+    Longitude,
+}
+
+/// `read_coordinate`: a latitude or longitude as the person typed it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct CoordinateRequest {
+    /// The text: decimal degrees, or degrees, minutes and seconds, with a sign or a
+    /// hemisphere letter.
+    pub text: String,
+    /// Latitude or longitude.
+    pub axis: Axis,
+}
+
+/// The answer to `read_coordinate`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct CoordinateAnswer {
+    /// Degrees, negative south or west.
+    pub degrees: f64,
+}
+
+/// `north_angle`: the angle of north as the person typed it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct NorthAngleRequest {
+    /// Degrees, counter-clockwise from the plan's up direction.
+    pub north_angle_deg: f64,
+}
+
+/// The answer to `north_angle`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct NorthAngleAnswer {
+    /// Radians, counter-clockwise: `north_angle` of `site.set_location`.
+    pub north_angle: f64,
+}
+
+/// The site's location as the `site` question answers it.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct LocationAnswer {
+    /// Degrees north, −90 to 90.
+    pub latitude: f64,
+    /// Degrees east, −180 to 180.
+    pub longitude: f64,
+    /// Angle of north from the model's y axis, radians, counter-clockwise, as stored.
+    pub north_angle: f64,
+    /// The same angle in degrees, for showing.
+    pub north_angle_deg: f64,
+}
+
+/// The answer to the `site` question: the stored location and plot.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SiteAnswer {
+    /// Where it is.
+    pub location: Option<LocationAnswer>,
+    /// The plot.
+    pub plot: Option<model::Plot>,
+}
+
 /// `to_local`: places to the site's local grid, x east and y north in metres from the pin.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -354,9 +426,10 @@ pub struct DxfRequest {
     /// The drawing's unit, when the person sets it; else the file's header is used.
     #[serde(default)]
     pub units: Option<model::SourceUnits>,
-    /// Turn applied to every outline about its centre, radians counter-clockwise; default 0.
+    /// Turn applied to every outline about its centre, degrees counter-clockwise, as typed;
+    /// default 0.
     #[serde(default)]
-    pub rotation: Option<f64>,
+    pub rotation_deg: Option<f64>,
 }
 
 /// One closed outline of a DXF drawing.
@@ -399,6 +472,8 @@ pub struct DxfAnswer {
     pub file_units: Option<model::SourceUnits>,
     /// The unit used.
     pub units: model::SourceUnits,
+    /// The turn applied, radians counter-clockwise: `entry.rotation` of `site.set_plot`.
+    pub rotation: f64,
     /// The closed outlines, in the file's order.
     pub outlines: Vec<DxfOutlineAnswer>,
     /// Closed polylines left out, with the reason.

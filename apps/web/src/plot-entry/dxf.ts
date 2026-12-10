@@ -4,7 +4,6 @@
  * rotation chosen. Text in the drawing is never read into the screen and never acted on.
  * When the drawing does not state its units, the person is asked; nothing is guessed.
  */
-import { radiansFromDegrees } from "../format.js";
 import type {
   DxfAnswer,
   DxfOutlineAnswer,
@@ -42,7 +41,7 @@ export async function readDrawing(
   rotationDeg: number,
 ): Promise<DrawingRead> {
   try {
-    const answer = await core.readDxf(bytes, { units, rotation: radiansFromDegrees(rotationDeg) });
+    const answer = await core.readDxf(bytes, { units, rotation_deg: rotationDeg });
     return { kind: "outlines", answer };
   } catch (e) {
     if (e instanceof CoreError && e.code === "UnitsNeeded") {
@@ -53,12 +52,11 @@ export async function readDrawing(
   }
 }
 
-/** `site.set_plot` for the chosen outline: the unit confirmed and the rotation, in radians. */
-export function dxfPlotCommand(
-  outline: DxfOutlineAnswer,
-  units: SourceUnits,
-  rotationDeg: number,
-): SetPlot {
+/**
+ * `site.set_plot` for the chosen outline of a drawing the core has read: the unit confirmed
+ * and the rotation, in radians, both copied from the core's answer.
+ */
+export function dxfPlotCommand(outline: DxfOutlineAnswer, drawing: DxfAnswer): SetPlot {
   return {
     outline: outline.outline,
     edges: outline.outline.map(() => ({ role: "side" })),
@@ -66,8 +64,8 @@ export function dxfPlotCommand(
       method: "dxf",
       misclosure: 0,
       closing: "none",
-      source_units: units,
-      rotation: radiansFromDegrees(rotationDeg),
+      source_units: drawing.units,
+      rotation: drawing.rotation,
     },
   };
 }

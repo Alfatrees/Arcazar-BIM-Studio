@@ -27,6 +27,10 @@ class Author(TypedDict):
     person: Id
 
 
+# Which coordinate a typed text is.
+type Axis = Literal["latitude"] | Literal["longitude"]
+
+
 class BearingsRequest(TypedDict):
     """`traverse_bearings`: a plot typed as bearings and distances."""
 
@@ -102,6 +106,19 @@ class CloseRequest(TypedDict):
     points: list[list[float]]
 
 
+class CoordinateAnswer(TypedDict):
+    """The answer to `read_coordinate`."""
+
+    degrees: float
+
+
+class CoordinateRequest(TypedDict):
+    """`read_coordinate`: a latitude or longitude as the person typed it."""
+
+    axis: Axis
+    text: str
+
+
 class Delete(TypedDict):
     """`object.delete`."""
 
@@ -132,6 +149,7 @@ class DxfAnswer(TypedDict):
 
     file_units: NotRequired[SourceUnits | None]
     outlines: list[DxfOutlineAnswer]
+    rotation: float
     skipped: list[DxfSkippedAnswer]
     units: SourceUnits
 
@@ -151,7 +169,7 @@ class DxfOutlineAnswer(TypedDict):
 class DxfRequest(TypedDict):
     """`read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it."""
 
-    rotation: NotRequired[float | None]
+    rotation_deg: NotRequired[float | None]
     units: NotRequired[SourceUnits | None]
 
 
@@ -261,12 +279,13 @@ class LevelAdd(TypedDict):
     parent: Parent
 
 
-class Location(TypedDict):
-    """The site's location."""
+class LocationAnswer(TypedDict):
+    """The site's location as the `site` question answers it."""
 
     latitude: float
     longitude: float
     north_angle: float
+    north_angle_deg: float
 
 
 class MisclosureAnswer(TypedDict):
@@ -275,6 +294,18 @@ class MisclosureAnswer(TypedDict):
     dx: float
     dy: float
     length: float
+
+
+class NorthAngleAnswer(TypedDict):
+    """The answer to `north_angle`."""
+
+    north_angle: float
+
+
+class NorthAngleRequest(TypedDict):
+    """`north_angle`: the angle of north as the person typed it."""
+
+    north_angle_deg: float
 
 
 class NumberFormat(TypedDict):
@@ -495,10 +526,10 @@ class SidesAnglesRequest(TypedDict):
     start: list[float]
 
 
-class SiteInfo(TypedDict):
-    """The site's own parameters."""
+class SiteAnswer(TypedDict):
+    """The answer to the `site` question: the stored location and plot."""
 
-    location: NotRequired[Location | None]
+    location: NotRequired[LocationAnswer | None]
     plot: NotRequired[Plot | None]
 
 

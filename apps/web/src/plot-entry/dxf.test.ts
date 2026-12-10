@@ -76,7 +76,7 @@ describe("the command", () => {
     if (r.kind !== "outlines") throw new Error(r.kind);
     const outline = r.answer.outlines[0];
     if (outline === undefined) throw new Error("no outline");
-    const c = dxfPlotCommand(outline, r.answer.units, 90);
+    const c = dxfPlotCommand(outline, r.answer);
     expect(c.outline).toEqual(outline.outline);
     expect(c.edges).toHaveLength(outline.outline.length);
     expect(c.entry).toEqual({

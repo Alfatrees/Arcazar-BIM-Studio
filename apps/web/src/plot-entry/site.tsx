@@ -14,7 +14,7 @@ import {
 } from "react";
 import type { AddressSearch } from "../map/address-search.js";
 import type { MapHandle } from "../map/MapView.js";
-import type { Place, SetPlot, SiteInfo } from "../state/generated/core-api.js";
+import type { Place, SetPlot, SiteAnswer } from "../state/generated/core-api.js";
 import type { VertexArr } from "./plot-core.js";
 import { CoreError, type PlotCore } from "./plot-core.js";
 import { EMPTY_TRACE, type TraceState } from "./trace.js";
@@ -28,7 +28,7 @@ export interface Site {
   core: PlotCore;
   search: AddressSearch;
   /** The stored location and plot, as the core's `site` question answered last. */
-  info: SiteInfo | null;
+  info: SiteAnswer | null;
   /** The core's site figures, such as `plot_area`. */
   totals: Record<string, number>;
   map: MapHandle | null;
@@ -70,7 +70,7 @@ const problemOf = (e: unknown) => {
 
 export function SiteProvider(p: { core: PlotCore; search: AddressSearch; children: ReactNode }) {
   const { core, search } = p;
-  const [info, setInfo] = useState<SiteInfo | null>(null);
+  const [info, setInfo] = useState<SiteAnswer | null>(null);
   const [totals, setTotals] = useState<Record<string, number>>({});
   const [map, setMap] = useState<MapHandle | null>(null);
   const [preview, setPreview] = useState<Outline | null>(null);

@@ -7,7 +7,7 @@
  * worker's implementation of `PlotCore` in place of this one; nothing else changes.
  */
 import type { Core, CoreProject } from "../core.js";
-import type { ApplyAnswer, Entry, OpenAnswer, SiteInfo } from "../state/generated/core-api.js";
+import type { ApplyAnswer, Entry, OpenAnswer, SiteAnswer } from "../state/generated/core-api.js";
 import { unwrap, type PlotCore } from "./plot-core.js";
 
 /** The development project and option, until sign-in and the project list (T9). */
@@ -28,6 +28,8 @@ export function localPlotCore(core: Core, storage: Storage): Promise<PlotCore> {
     Promise.resolve().then(() => unwrap<A>(text()));
   const json = (request: unknown) => JSON.stringify(request);
   return Promise.resolve({
+    readCoordinate: (r) => later(() => p.readCoordinate(json(r))),
+    northAngle: (r) => later(() => p.northAngle(json(r))),
     toLocal: (r) => later(() => p.toLocal(json(r))),
     toGeo: (r) => later(() => p.toGeo(json(r))),
     traverseSidesAngles: (r) => later(() => p.traverseSidesAngles(json(r))),
@@ -48,7 +50,7 @@ export function localPlotCore(core: Core, storage: Storage): Promise<PlotCore> {
         entries.push(answer.entry);
         storage.setItem(KEY, JSON.stringify(entries));
       }),
-    site: () => later<SiteInfo>(() => project.query(json({ name: "site" }))),
+    site: () => later<SiteAnswer>(() => project.query(json({ name: "site" }))),
     siteTotals: () => later(() => project.query(json({ name: "site_totals" }))),
   });
 }

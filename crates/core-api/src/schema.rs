@@ -12,10 +12,11 @@ use serde_json::{Value, json};
 use crate::QUERIES;
 use crate::shapes::{
     ApplyAnswer, ApplyRequest, BearingsRequest, BranchAnswer, BranchRequest, ChildInfo,
-    CloseAnswer, CloseRequest, DisplayIndex, DxfAnswer, DxfRequest, HistoryArgs, IdArgs,
-    ObjectAnswer, OpenAnswer, OpenRequest, OptionsAnswer, QueryRequest, ScriptAnswer,
-    ScriptRequest, SidesAnglesRequest, StepRequest, ToGeoAnswer, ToGeoRequest, ToLocalAnswer,
-    ToLocalRequest, TraverseAnswer,
+    CloseAnswer, CloseRequest, CoordinateAnswer, CoordinateRequest, DisplayIndex, DxfAnswer,
+    DxfRequest, HistoryArgs, IdArgs, NorthAngleAnswer, NorthAngleRequest, ObjectAnswer, OpenAnswer,
+    OpenRequest, OptionsAnswer, QueryRequest, ScriptAnswer, ScriptRequest, SidesAnglesRequest,
+    SiteAnswer, StepRequest, ToGeoAnswer, ToGeoRequest, ToLocalAnswer, ToLocalRequest,
+    TraverseAnswer,
 };
 
 fn add<T: JsonSchema>(g: &mut SchemaGenerator, shapes: &mut BTreeMap<String, Schema>) {
@@ -57,7 +58,11 @@ pub fn schema() -> Result<String, String> {
     add::<DxfRequest>(&mut g, &mut shapes);
     add::<DxfAnswer>(&mut g, &mut shapes);
     add::<DisplayIndex>(&mut g, &mut shapes);
-    add::<model::SiteInfo>(&mut g, &mut shapes);
+    add::<CoordinateRequest>(&mut g, &mut shapes);
+    add::<CoordinateAnswer>(&mut g, &mut shapes);
+    add::<NorthAngleRequest>(&mut g, &mut shapes);
+    add::<NorthAngleAnswer>(&mut g, &mut shapes);
+    add::<SiteAnswer>(&mut g, &mut shapes);
     add::<model::ErrorCode>(&mut g, &mut shapes);
     let commands = model::argument_schemas(&mut g);
     let defs: BTreeMap<String, Value> = g.take_definitions(true).into_iter().collect();
