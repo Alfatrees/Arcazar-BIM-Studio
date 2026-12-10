@@ -53,8 +53,10 @@ test.describe("V4: table 8.1", () => {
       TABLE_8_1.sides,
       TABLE_8_1.angles,
     );
+    // With four of five sides typed, the outline is closed by the missing fifth side and already
+    // shows 891 m², so first wait for the misclosure, which is small only once every row is in.
+    await expect.poll(async () => (await preview(page)).misclosure).toBeLessThan(0.001);
     await expect.poll(async () => Math.abs((await preview(page)).area - 891)).toBeLessThan(0.01);
-    expect((await preview(page)).misclosure).toBeLessThan(0.001);
     await expect(panel).toContainText("891.00 m²");
     await expect(panel).toContainText("The last side ends");
     await page.screenshot({ path: `${SCREENS}/plot-sides-angles-dark.png` });
@@ -77,8 +79,10 @@ test.describe("V4: table 8.1", () => {
       TABLE_8_1.sides,
       TABLE_8_1.bearings,
     );
+    // With four of five sides typed, the outline is closed by the missing fifth side and already
+    // shows 891 m², so first wait for the misclosure, which is small only once every row is in.
+    await expect.poll(async () => (await preview(page)).misclosure).toBeLessThan(0.001);
     await expect.poll(async () => Math.abs((await preview(page)).area - 891)).toBeLessThan(0.01);
-    expect((await preview(page)).misclosure).toBeLessThan(0.001);
     await page.screenshot({ path: `${SCREENS}/plot-bearings-dark.png` });
 
     await panel.getByRole("button", { name: "Apply" }).click();
