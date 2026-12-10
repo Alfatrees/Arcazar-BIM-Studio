@@ -11,6 +11,16 @@ import pytest
 # The B0.4 test kit: PostgreSQL, the server and the test issuer (tests/server_kit.py).
 pytest_plugins = ["server_kit"]
 
+
+def pytest_configure(config: pytest.Config) -> None:
+    """No test may reach the owner's permanent database in `data/` (B0.10 V6): the session's
+    local-database home is a fresh temporary folder unless a test sets its own."""
+    import os
+    import tempfile
+
+    os.environ["ARCAZAR_LOCAL_HOME"] = tempfile.mkdtemp(prefix="arcazar-local-home-")
+
+
 ROOT = Path(__file__).resolve().parents[1]
 
 Run = Callable[..., subprocess.CompletedProcess[str]]
