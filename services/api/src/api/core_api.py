@@ -3,6 +3,20 @@
 from typing import Literal, NotRequired, TypedDict
 
 
+class AngleAnswer(TypedDict):
+    """The answer to `angle`: the same angle both ways."""
+
+    degrees: float
+    radians: float
+
+
+class AngleRequest(TypedDict):
+    """`angle`: one angle, in degrees or in radians (exactly one of the two)."""
+
+    degrees: NotRequired[float | None]
+    radians: NotRequired[float | None]
+
+
 class ApplyAnswer(TypedDict):
     """The answer to `apply`, `undo` and `redo`."""
 
@@ -286,6 +300,19 @@ class LocationAnswer(TypedDict):
     longitude: float
     north_angle: float
     north_angle_deg: float
+
+
+class MeasureAnswer(TypedDict):
+    """The answer to `measure`."""
+
+    lengths: list[float]
+    total: float
+
+
+class MeasureRequest(TypedDict):
+    """`measure`: points clicked with the Measure tool (B0.5 T17)."""
+
+    points: list[list[float]]
 
 
 class MisclosureAnswer(TypedDict):

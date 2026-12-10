@@ -218,3 +218,25 @@ describe("the open project (T9 to T12)", () => {
     }
   });
 });
+
+describe("layers and fit (B0.5 T17, T20)", () => {
+  test("ticking a layer switches the panel to the ticked set; solo and all keep the ticks", () => {
+    const store = createShellStore(memoryStorage());
+    expect(store.getState().layers).toEqual({ scope: "all", hidden: [], active: null });
+    store.getState().toggleLayer("boxes");
+    expect(store.getState().layers).toEqual({ scope: "set", hidden: ["boxes"], active: null });
+    store.getState().chooseLayer("free");
+    store.getState().setLayerScope("solo");
+    expect(store.getState().layers).toEqual({ scope: "solo", hidden: ["boxes"], active: "free" });
+    store.getState().toggleLayer("boxes");
+    expect(store.getState().layers.hidden).toEqual([]);
+  });
+
+  test("Fit is asked of one window at a time", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().fit("plan");
+    store.getState().fit("plan");
+    store.getState().fit("3d");
+    expect(store.getState().fits).toEqual({ plan: 2, "3d": 1 });
+  });
+});

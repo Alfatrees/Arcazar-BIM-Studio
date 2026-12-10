@@ -19,7 +19,7 @@ import type { ApplyAnswer, Entry, QueryName, RawCommand } from "./generated/core
 import type { ChangeQueue, NewChange, QueuedChange } from "./queue.js";
 import { ServerError, type ProjectServer, type ServerChange } from "./server.js";
 import { CoreRefusal, type CoreWorker } from "./worker/client.js";
-import type { Held } from "./worker/protocol.js";
+import type { DisplayPayload, Held } from "./worker/protocol.js";
 
 export type Connection = "connecting" | "online" | "offline" | "signedOut";
 
@@ -140,6 +140,11 @@ export class ProjectLink {
   /** A named question of the model in the worker, after every change made before it. */
   query<T>(name: QueryName, args?: unknown): Promise<T> {
     return this.inOrder(() => this.o.worker.query<T>(name, args));
+  }
+
+  /** The model's display data, after every change made before it. */
+  display(): Promise<DisplayPayload> {
+    return this.inOrder(() => this.o.worker.display());
   }
 
   /** Which project the worker holds. */

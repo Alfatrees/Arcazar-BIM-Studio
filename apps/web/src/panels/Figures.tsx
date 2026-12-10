@@ -1,29 +1,36 @@
 /**
  * Figures: plot area, footprint, built-up area, coverage and floor area ratio achieved
- * (plan 9.9). Every number comes from the core's `site_totals` query through the state link
- * (T20) and is formatted by the shared function; until a project is open each shows a dash.
+ * (plan 9.9, R10). Every number comes from the core's `site_totals` question, asked after each
+ * change (T20), and is formatted by the shared function; until there is a plot each shows a
+ * dash.
  */
 import { IconButton } from "../design/controls.js";
+import { formatArea, formatNumber } from "../format.js";
 import { control } from "../shell/commands.js";
+import { useSnapshot } from "../state/modelContext.js";
 
-export interface Figure {
-  label: string;
-  /** Already formatted by the shared number function, or undefined while there is none. */
-  value?: string;
-}
+/** The five figures: the core's name for each, its label, and how it is shown. */
+const FIGURES: [name: string, label: string, show: (v: number) => string][] = [
+  ["plot_area", "Plot area", formatArea],
+  ["footprint_area", "Footprint", formatArea],
+  ["built_up_area", "Built-up area", formatArea],
+  ["ground_coverage", "Coverage", (v) => formatNumber(v, 2)],
+  ["far_achieved", "Floor area ratio", (v) => formatNumber(v, 2)],
+];
 
-const LABELS = ["Plot area", "Footprint", "Built-up area", "Coverage", "Floor area ratio"];
-
-export function Figures({ figures }: { figures?: Figure[] }) {
-  const rows: Figure[] = figures ?? LABELS.map((label) => ({ label }));
+export function Figures() {
+  const totals = useSnapshot()?.totals ?? {};
   return (
     <dl className="figures">
-      {rows.map((f) => (
-        <div key={f.label} className="figure-row">
-          <dt>{f.label}</dt>
-          <dd>{f.value ?? "–"}</dd>
-        </div>
-      ))}
+      {FIGURES.map(([name, label, show]) => {
+        const v = totals[name];
+        return (
+          <div key={name} className="figure-row">
+            <dt>{label}</dt>
+            <dd data-figure={name}>{v === undefined ? "–" : show(v)}</dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }

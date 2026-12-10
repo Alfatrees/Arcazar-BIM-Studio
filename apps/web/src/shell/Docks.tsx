@@ -9,7 +9,7 @@ import { CommandLine, type ActionLog } from "../panels/CommandLine.js";
 import { FigureLimits, Figures } from "../panels/Figures.js";
 import { Layers } from "../panels/Layers.js";
 import { ProjectBrowser } from "../panels/ProjectBrowser.js";
-import { Properties } from "../panels/Properties.js";
+import { SelectionProperties } from "../panels/SelectionProperties.js";
 import type { PanelId } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
@@ -78,7 +78,7 @@ export function Docks({ actionLog }: { actionLog: ActionLog }) {
       )}
       {panels.properties.open && (
         <Panel {...frame("properties", TITLES.properties, "bottom-left")}>
-          <Properties />
+          <SelectionProperties />
         </Panel>
       )}
       {panels.ai.open && (

@@ -6,12 +6,14 @@
 //! Nothing here reads a clock, a file or the network: callers supply the time and the
 //! saved state, and store what is returned.
 
+pub mod canvas;
 pub mod coordinate;
 pub mod plot;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod shapes;
 
+pub use canvas::{angle, measure};
 pub use coordinate::read_coordinate;
 pub use plot::{
     close_traverse, north_angle, read_dxf, to_geo, to_local, traverse_bearings,
@@ -245,12 +247,23 @@ impl Project {
                         plot: site.plot.clone(),
                     }))
                 }
-                "site_totals" => to(serde_json::to_value(
-                    self.session
+                // The site's derived values, and the footprint they imply: the area the
+                // counted objects cover on the plot, coverage × plot area (B0.5 Figures). It
+                // is worked out here, not stored, so the model and its state hash are as before.
+                "site_totals" => {
+                    let mut totals = self
+                        .session
                         .values(model::SITE)
                         .into_iter()
-                        .collect::<std::collections::BTreeMap<_, _>>(),
-                )),
+                        .collect::<std::collections::BTreeMap<_, _>>();
+                    if let (Some(c), Some(a)) =
+                        (totals.get("ground_coverage"), totals.get("plot_area"))
+                    {
+                        let footprint = c * a;
+                        totals.insert("footprint_area".into(), footprint);
+                    }
+                    to(serde_json::to_value(totals))
+                }
                 "history" => {
                     let h: HistoryArgs = serde_json::from_value(args.clone()).map_err(|e| {
                         ModelError::new(ErrorCode::InvalidArgument, format!("history: {e}"))

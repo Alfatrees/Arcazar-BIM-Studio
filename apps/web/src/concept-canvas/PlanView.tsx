@@ -1,0 +1,907 @@
+/**
+ * B0.5 T17 and T18: the plan window. The map lies beneath when the site has a pin; over it the
+ * model is drawn by Three.js with a flat camera, north up, and the selection, handles, labels,
+ * the north arrow and the 3D camera's marker are drawn over that.
+ *
+ * Pan, zoom, fit, snap, select and measure; the sketch tools add, move, stretch, turn and
+ * reshape. A drag previews as a screen-only transform and becomes ONE command on release; the
+ * worker is not called while the pointer moves (V10, V11). Every number shown is the core's,
+ * formatted by the shared function.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  WheelEvent as ReactWheelEvent,
+} from "react";
+import { Field } from "../design/controls.js";
+import { formatArea, formatLength } from "../format.js";
+import { usePin, useSite } from "../plot-entry/site.js";
+import { SiteMap } from "../plot-entry/SiteMap.js";
+import type { MeasureAnswer, Place, RawCommand } from "../state/generated/core-api.js";
+import { useModelTools, useSnapshot } from "../state/modelContext.js";
+import type { DrawnObject } from "../state/modelView.js";
+import { CoreRefusal } from "../state/worker/client.js";
+import { control } from "../shell/commands.js";
+import { panelInsets } from "../shell/insets.js";
+import { layerOf, layerShown } from "../shell/layers.js";
+import { shellStore, useShell } from "../shell/useShell.js";
+import { cameraBus } from "../viewport3d/cameraBus.js";
+import { eye } from "../viewport3d/orbit.js";
+import { fitTo, panBy, toScreen, toWorld, zoomAt, type Bounds, type PlanCamera } from "./camera.js";
+import {
+  applyAffine,
+  dragResult,
+  handlesOf,
+  shapeOf,
+  type Affine,
+  type GestureResult,
+  type Handle,
+  type Shape,
+} from "./gestures.js";
+import { PlanScene } from "./planScene.js";
+import { gridStep, snapPoint, type Point, type SnapTargets } from "./snap.js";
+import {
+  addBox,
+  addBubble,
+  addFree,
+  EMPTY_FREE,
+  freeClick,
+  newId,
+  promote,
+  remove,
+  toolOf,
+  type FreeDrawing,
+  type Tool,
+} from "./tools.js";
+import "./plan.css";
+
+/** Pixels a press must travel before it is a drag rather than a click. */
+const DRAG_PX = 3;
+/** Margin round a fitted drawing, px. */
+const FIT_MARGIN = 24;
+/** How far an arrow key pans, px. */
+const KEY_PAN = 48;
+const WHEEL_STEP = 1.0015;
+const EDIT_TOOLS: Tool[] = ["select", "move", "rotate", "stretch", "corner"];
+
+type Drag =
+  | { kind: "pan"; id: number; last: Point; start: Point; moved: boolean }
+  | {
+      kind: "shape";
+      id: number;
+      object: string;
+      shape: Shape;
+      handle: string;
+      start: Point;
+      from: Point;
+      moved: boolean;
+      result: GestureResult | null;
+    };
+
+interface Preview {
+  object: string;
+  affine: Affine;
+  outline?: Point[];
+}
+
+const message = (e: unknown) =>
+  e instanceof CoreRefusal || e instanceof Error ? e.message : String(e);
+
+const labelOf = (o: DrawnObject | undefined): string => {
+  const p = o?.answer?.parameters as { label?: string; name?: string } | undefined;
+  return p?.label ?? p?.name ?? "object";
+};
+
+/** Where an object's label sits: the box's or bubble's centre, the middle of a free outline. */
+function labelAt(shape: Shape): Point {
+  if (shape.type !== "free") return shape.centre;
+  const xs = shape.outline.map((v) => v[0]);
+  const ys = shape.outline.map((v) => v[1]);
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+}
+
+/** The corners of a shape's outline as drawn on screen, for the selection and the preview. */
+function outlineOf(shape: Shape, ppm: number): Point[] {
+  if (shape.type === "free") return shape.outline.map((v): Point => [v[0], v[1]]);
+  if (shape.type === "bubble") return [];
+  const h = handlesOf(shape, ppm);
+  return ["corner++", "corner-+", "corner--", "corner+-"].map(
+    (id) => h.find((x) => x.id === id)?.at ?? [0, 0],
+  );
+}
+
+/** Where to snap: the plot's corners and sides, and the other shapes' corners and sides. */
+function targetsOf(
+  objects: DrawnObject[],
+  plot: Point[] | null,
+  except: string | null,
+  ppm: number,
+) {
+  const t: SnapTargets = { vertices: [], edges: [] };
+  const ring = (points: Point[]) => {
+    points.forEach((p, i) => {
+      t.vertices.push(p);
+      t.edges.push([p, points[(i + 1) % points.length] ?? p]);
+    });
+  };
+  if (plot !== null) ring(plot);
+  for (const o of objects) {
+    if (o.id === except || o.answer === undefined) continue;
+    const s = shapeOf(o.answer.parameters);
+    if (s !== null && s.type !== "bubble") ring(outlineOf(s, ppm));
+  }
+  return t;
+}
+
+export function PlanView() {
+  const snapshot = useSnapshot();
+  const tools = useModelTools();
+  const site = useSite();
+  const pin = usePin();
+  const map = site.map;
+  const activeTool = useShell((s) => s.activeTool);
+  const selection = useShell((s) => s.selection);
+  const snapOn = useShell((s) => s.snap);
+  const layers = useShell((s) => s.layers);
+  const fitCount = useShell((s) => s.fits.plan);
+  const style = useShell((s) => s.styles.plan);
+  const theme = useShell((s) => s.theme);
+  const tool = toolOf(activeTool);
+  const s = shellStore.getState;
+
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<PlanScene | null>(null);
+  const cam = useRef<PlanCamera>({ cx: 15, cy: 20, ppm: 12, width: 1, height: 1 });
+  const [, setTick] = useState(0);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const pending = useRef<string | null>(null);
+  const drag = useRef<Drag | null>(null);
+  const [drawing, setDrawing] = useState<FreeDrawing>(EMPTY_FREE);
+  const [hover, setHover] = useState<Point | null>(null);
+  const [measure, setMeasure] = useState<{ points: Point[]; total?: number }>({ points: [] });
+  const [options, setOptions] = useState({ width: 10, depth: 10, floorHeight: 3, area: 50 });
+  const east = useRef<{ origin: Place; east: Place } | null>(null);
+  const [follow, setFollow] = useState(false);
+  const fitted = useRef(false);
+  const camera3d = useSyncExternalStore(cameraBus.subscribe, cameraBus.get);
+
+  const ready = snapshot !== null;
+  const objects = useMemo(() => snapshot?.objects ?? [], [snapshot]);
+  const shown = useCallback((kind: string) => layerShown(layers, layerOf(kind)), [layers]);
+  const mapShown = layerShown(layers, "map");
+  const passive = tool === null;
+  const following = follow && pin !== null && map !== null;
+  const ppm = cam.current.ppm;
+  const step = snapOn ? gridStep(ppm) : null;
+
+  const setCamera = useCallback((c: PlanCamera) => {
+    cam.current = c;
+    scene.current?.setCamera(c);
+    setTick((t) => t + 1);
+  }, []);
+
+  // The Three.js scene, made once.
+  useEffect(() => {
+    if (canvas.current === null) return;
+    const sc = new PlanScene(canvas.current);
+    scene.current = sc;
+    return () => {
+      sc.dispose();
+      scene.current = null;
+    };
+  }, []);
+
+  // The window's size.
+  useEffect(() => {
+    const el = root.current;
+    if (el === null) return;
+    const observe = new ResizeObserver(() => {
+      const { width, height } = el.getBoundingClientRect();
+      if (width === 0 || height === 0) return;
+      scene.current?.setSize(width, height);
+      setCamera({ ...cam.current, width, height });
+    });
+    observe.observe(el);
+    return () => {
+      observe.disconnect();
+    };
+  }, [setCamera]);
+
+  // The model, after each change; and in the theme's colours.
+  useEffect(() => {
+    if (snapshot === null) return;
+    scene.current?.setModel(snapshot, style === "wireframe");
+    if (pending.current !== null && pending.current !== snapshot.hash) {
+      pending.current = null;
+      setPreview(null);
+      scene.current?.setPreview(null, null);
+    }
+  }, [snapshot, style, theme]);
+
+  useEffect(() => {
+    scene.current?.setShown((_id, kind) => shown(kind));
+  }, [shown]);
+
+  // With a pin, the plan follows the map: the pin is the grid's origin, and the map's scale is
+  // read from where the core places a point 100 m east of it.
+  useEffect(() => {
+    east.current = null;
+    setFollow(false);
+    if (pin === null || map === null) return;
+    let live = true;
+    void site.core
+      .toGeo({
+        pin,
+        points: [
+          [0, 0],
+          [100, 0],
+        ],
+      })
+      .then((a) => {
+        const [origin, far] = a.places;
+        if (!live || origin === undefined || far === undefined) return;
+        east.current = { origin, east: far };
+        setFollow(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [pin, map, site.core]);
+
+  useEffect(() => {
+    if (!following) return;
+    const read = () => {
+      const e = east.current;
+      if (e === null) return;
+      const p0 = map.project(e.origin);
+      const p1 = map.project(e.east);
+      const k = (p1.x - p0.x) / 100;
+      if (!(k > 0)) return;
+      const c = cam.current;
+      setCamera({ ...c, ppm: k, cx: (c.width / 2 - p0.x) / k, cy: (p0.y - c.height / 2) / k });
+    };
+    read();
+    return map.onMove(read);
+  }, [following, map, setCamera]);
+
+  const pan = useCallback(
+    (dx: number, dy: number) => {
+      if (following) map.panBy(dx, dy);
+      else setCamera(panBy(cam.current, dx, dy));
+    },
+    [following, map, setCamera],
+  );
+  const zoom = useCallback(
+    (at: Point, factor: number) => {
+      if (following) map.zoomAround({ x: at[0], y: at[1] }, factor);
+      else setCamera(zoomAt(cam.current, at, factor));
+    },
+    [following, map, setCamera],
+  );
+
+  const bounds = useCallback((): Bounds | null => {
+    if (snapshot === null) return null;
+    const plot = snapshot.objects.find((o) => o.kind === "plot");
+    const ranges = plot === undefined ? snapshot.objects : [plot];
+    const b = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    for (const o of ranges) {
+      const [v0, vn] = o.vertices;
+      for (let i = v0; i < v0 + vn; i++) {
+        const x = snapshot.positions[i * 3] ?? 0;
+        const y = snapshot.positions[i * 3 + 1] ?? 0;
+        b.minX = Math.min(b.minX, x);
+        b.minY = Math.min(b.minY, y);
+        b.maxX = Math.max(b.maxX, x);
+        b.maxY = Math.max(b.maxY, y);
+      }
+    }
+    return Number.isFinite(b.minX) ? b : null;
+  }, [snapshot]);
+
+  const fit = useCallback(() => {
+    const b = bounds();
+    const el = root.current;
+    if (b === null || el === null) return;
+    const target = fitTo(cam.current, b, panelInsets(el), FIT_MARGIN);
+    if (!following) {
+      setCamera(target);
+      return;
+    }
+    const c = cam.current;
+    map.zoomAround({ x: c.width / 2, y: c.height / 2 }, target.ppm / c.ppm);
+    const [px, py] = toScreen(cam.current, [target.cx, target.cy]);
+    map.panBy(c.width / 2 - px, c.height / 2 - py);
+  }, [bounds, following, map, setCamera]);
+
+  // The plot opens fitted, when there is no map to follow.
+  useEffect(() => {
+    if (fitted.current || following || cam.current.width <= 1) return;
+    if (snapshot?.objects.some((o) => o.kind === "plot") === true) {
+      fitted.current = true;
+      fit();
+    }
+  }, [snapshot, following, fit]);
+
+  const fits = useRef(fitCount);
+  useEffect(() => {
+    if (fits.current === fitCount) return;
+    fits.current = fitCount;
+    fit();
+  }, [fitCount, fit]);
+
+  // The test hooks (D-045): where a point of the grid is on the page, and the camera.
+  useEffect(() => {
+    const link = window.arcazar;
+    if (link === undefined) return;
+    link.plan = {
+      toScreen: (x, y) => {
+        const r = root.current?.getBoundingClientRect();
+        const [sx, sy] = toScreen(cam.current, [x, y]);
+        return { x: (r?.left ?? 0) + sx, y: (r?.top ?? 0) + sy };
+      },
+      camera: () => ({ cx: cam.current.cx, cy: cam.current.cy, ppm: cam.current.ppm }),
+    };
+    return () => {
+      delete link.plan;
+    };
+  }, []);
+
+  const selected = objects.find((o) => o.id === selection);
+  const selectedShape = selected?.answer === undefined ? null : shapeOf(selected.answer.parameters);
+  const plotOutline: Point[] | null =
+    site.info?.plot?.outline.map((v): Point => [v[0], v[1]]) ?? null;
+
+  const run = useCallback(
+    (command: RawCommand, after?: () => void) => {
+      if (tools === null) return Promise.resolve(false);
+      return tools
+        .apply(command)
+        .then(() => {
+          after?.();
+          return true;
+        })
+        .catch((e: unknown) => {
+          pending.current = null;
+          setPreview(null);
+          scene.current?.setPreview(null, null);
+          s().setStatus(message(e));
+          return false;
+        });
+    },
+    [tools, s],
+  );
+
+  const choose = useCallback(
+    (id: string | null) => {
+      s().select(id);
+      if (id !== null) {
+        const o = objects.find((x) => x.id === id);
+        s().setStatus(`Selected ${labelOf(o)}: drag it or its handles, or type in Properties.`);
+      }
+    },
+    [objects, s],
+  );
+
+  // Delete and Promote act on the selection at once when it is chosen; else on the next pick.
+  useEffect(() => {
+    if ((tool !== "delete" && tool !== "promote") || selection === null) return;
+    const id = selection;
+    s().use(control("concept.edit.select"));
+    if (tool === "delete")
+      void run(remove(id), () => {
+        s().select(null);
+      });
+    else
+      void run(promote(id), () => {
+        choose(id);
+      });
+  }, [tool, selection, run, choose, s]);
+
+  // Leaving a tool drops what it was drawing.
+  useEffect(() => {
+    setDrawing(EMPTY_FREE);
+    setMeasure({ points: [] });
+  }, [tool]);
+
+  const worldAt = (e: { clientX: number; clientY: number }): Point => {
+    const r = root.current?.getBoundingClientRect();
+    return toWorld(cam.current, [e.clientX - (r?.left ?? 0), e.clientY - (r?.top ?? 0)]);
+  };
+  const screenAt = (e: { clientX: number; clientY: number }): Point => {
+    const r = root.current?.getBoundingClientRect();
+    return [e.clientX - (r?.left ?? 0), e.clientY - (r?.top ?? 0)];
+  };
+  const snapped = (p: Point, except: string | null = null): Point =>
+    snapPoint(p, targetsOf(objects, plotOutline, except, ppm), ppm, snapOn).point;
+
+  const place = (at: Point) => {
+    const id = newId();
+    if (tool === "box")
+      void run(addBox(id, at, options), () => {
+        choose(id);
+      });
+    else if (tool === "bubble")
+      void run(addBubble(id, at, options.area), () => {
+        choose(id);
+      });
+  };
+
+  const measureClick = (p: Point) => {
+    const points = measure.points.length >= 2 ? [p] : [...measure.points, p];
+    setMeasure({ points });
+    if (points.length === 2 && tools !== null) {
+      void tools
+        .call<MeasureAnswer>("measure", { points })
+        .then((a) => {
+          setMeasure((m) => (m.points === points ? { points, total: a.total } : m));
+        })
+        .catch((e: unknown) => {
+          s().setStatus(message(e));
+        });
+    }
+  };
+
+  const click = (e: ReactPointerEvent) => {
+    const p = snapped(worldAt(e));
+    if (tool === "box" || tool === "bubble") {
+      place(p);
+      return;
+    }
+    if (tool === "free") {
+      const c = freeClick(drawing, p, 10 / ppm);
+      setDrawing(c.state);
+      if (c.closed !== null) {
+        const id = newId();
+        void run(addFree(id, c.closed, options.floorHeight), () => {
+          choose(id);
+        });
+      }
+      return;
+    }
+    if (tool === "measure") {
+      measureClick(p);
+      return;
+    }
+    const [sx, sy] = screenAt(e);
+    const hit = scene.current?.pick(sx, sy, cam.current.width, cam.current.height) ?? null;
+    if (tool === "delete" && hit !== null) {
+      s().use(control("concept.edit.select"));
+      void run(remove(hit), () => {
+        s().select(null);
+      });
+    } else if (tool === "promote" && hit !== null) {
+      s().use(control("concept.edit.select"));
+      void run(promote(hit), () => {
+        choose(hit);
+      });
+    } else choose(hit);
+  };
+
+  const startShapeDrag = (e: ReactPointerEvent, object: string, shape: Shape, handle: string) => {
+    const start = screenAt(e);
+    drag.current = {
+      kind: "shape",
+      id: e.pointerId,
+      object,
+      shape,
+      handle,
+      start,
+      from: worldAt(e),
+      moved: false,
+      result: null,
+    };
+    root.current?.setPointerCapture(e.pointerId);
+  };
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (passive) return;
+    if (e.target instanceof Element && e.target.closest("[data-tool-options]") !== null) return;
+    root.current?.focus();
+    const at = screenAt(e);
+    if (e.button === 1) {
+      drag.current = { kind: "pan", id: e.pointerId, last: at, start: at, moved: false };
+      root.current?.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      return;
+    }
+    if (e.button !== 0) return;
+    if (EDIT_TOOLS.includes(tool)) {
+      const hit = scene.current?.pick(at[0], at[1], cam.current.width, cam.current.height) ?? null;
+      const o = objects.find((x) => x.id === hit);
+      const shape = o?.answer === undefined ? null : shapeOf(o.answer.parameters);
+      if (hit !== null && shape !== null) {
+        if (hit !== selection) choose(hit);
+        startShapeDrag(e, hit, shape, "move");
+        return;
+      }
+    }
+    drag.current = { kind: "pan", id: e.pointerId, last: at, start: at, moved: false };
+    root.current?.setPointerCapture(e.pointerId);
+  };
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (tool === "free" || tool === "measure") setHover(snapped(worldAt(e)));
+    if (d === null || d.id !== e.pointerId) return;
+    const at = screenAt(e);
+    if (d.kind === "pan") {
+      if (!d.moved && Math.hypot(at[0] - d.start[0], at[1] - d.start[1]) < DRAG_PX) return;
+      d.moved = true;
+      pan(at[0] - d.last[0], at[1] - d.last[1]);
+      d.last = at;
+      return;
+    }
+    if (!d.moved && Math.hypot(at[0] - d.start[0], at[1] - d.start[1]) < DRAG_PX) return;
+    d.moved = true;
+    const r = dragResult(d.object, d.shape, d.handle, d.from, worldAt(e), {
+      step,
+      snap: (p) => snapped(p, d.object),
+    });
+    d.result = r;
+    const outline = r.preview.outline;
+    setPreview({
+      object: d.object,
+      affine: r.preview.affine,
+      ...(outline === undefined ? {} : { outline }),
+    });
+    scene.current?.setPreview(d.object, r.preview.affine, outline !== undefined);
+  };
+
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (d === null || d.id !== e.pointerId) {
+      return;
+    }
+    drag.current = null;
+    if (!d.moved) {
+      if (d.kind === "pan" && e.button === 0) click(e);
+      return;
+    }
+    if (d.kind !== "shape") return;
+    const command = d.result?.command ?? null;
+    if (command === null || snapshot === null) {
+      setPreview(null);
+      scene.current?.setPreview(null, null);
+      return;
+    }
+    pending.current = snapshot.hash;
+    void run(command);
+  };
+
+  const onWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
+    if (passive) return;
+    zoom(screenAt(e), WHEEL_STEP ** -e.deltaY);
+  };
+
+  // One grid step per arrow press on a handle: one command each.
+  const nudgeHandle = (h: Handle, key: string) => {
+    if (selected === undefined || selectedShape === null) return false;
+    const unit = step ?? 0.1;
+    if (h.kind === "rotate") {
+      const turn = key === "ArrowLeft" || key === "ArrowUp" ? Math.PI / 12 : -Math.PI / 12;
+      void run({ name: "object.transform", version: 1, args: { id: selected.id, rotate: turn } });
+      return true;
+    }
+    const move: Record<string, Point> = {
+      ArrowRight: [unit, 0],
+      ArrowLeft: [-unit, 0],
+      ArrowUp: [0, unit],
+      ArrowDown: [0, -unit],
+    };
+    const by = move[key];
+    if (by === undefined) return false;
+    const r = dragResult(
+      selected.id,
+      selectedShape,
+      h.id,
+      h.at,
+      [h.at[0] + by[0], h.at[1] + by[1]],
+      {
+        step,
+      },
+    );
+    if (r.command !== null) void run(r.command);
+    return true;
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== root.current) return;
+    const c = cam.current;
+    const arrows: Record<string, Point> = {
+      ArrowRight: [1, 0],
+      ArrowLeft: [-1, 0],
+      ArrowUp: [0, 1],
+      ArrowDown: [0, -1],
+    };
+    const dir = arrows[e.key];
+    if (dir !== undefined) {
+      if (selected !== undefined && selectedShape !== null) {
+        const unit = step ?? 0.1;
+        void run({
+          name: "object.transform",
+          version: 1,
+          args: { id: selected.id, move: [dir[0] * unit, dir[1] * unit] },
+        });
+      } else pan(-dir[0] * KEY_PAN, dir[1] * KEY_PAN);
+    } else if (e.key === "+" || e.key === "=") zoom([c.width / 2, c.height / 2], 1.25);
+    else if (e.key === "-") zoom([c.width / 2, c.height / 2], 0.8);
+    else if (e.key === "Enter") {
+      if (tool === "box" || tool === "bubble")
+        place(snapped(toWorld(c, [c.width / 2, c.height / 2])));
+      else if (tool === "free" && drawing.points.length >= 3) {
+        const id = newId();
+        const points = drawing.points;
+        setDrawing(EMPTY_FREE);
+        void run(addFree(id, points, options.floorHeight), () => {
+          choose(id);
+        });
+      } else return;
+    } else if (e.key === "Backspace" && tool === "free") {
+      setDrawing({ points: drawing.points.slice(0, -1) });
+    } else if ((e.key === "Delete" || e.key === "Backspace") && selection !== null) {
+      const id = selection;
+      void run(remove(id), () => {
+        s().select(null);
+      });
+    } else if (e.key === "Escape") {
+      if (drawing.points.length > 0) setDrawing(EMPTY_FREE);
+      else if (measure.points.length > 0) setMeasure({ points: [] });
+      else s().select(null);
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  // What is drawn over the model, in screen pixels.
+  const c = cam.current;
+  const sp = (p: Point) => toScreen(c, p);
+  const through = (id: string, p: Point): Point =>
+    preview?.object === id && preview.outline === undefined ? applyAffine(preview.affine, p) : p;
+  const shownLayers = [
+    ...new Set(objects.filter((o) => shown(o.kind)).map((o) => layerOf(o.kind))),
+  ].sort();
+  const editing = tool !== null;
+  const handles =
+    editing && selected !== undefined && selectedShape !== null && shown(selected.kind)
+      ? handlesOf(selectedShape, ppm)
+      : [];
+  const origin = sp([0, 0]);
+  const grid = (step ?? gridStep(ppm)) * ppm;
+  const marker = camera3d === null ? null : { at: eye(camera3d), target: camera3d.target };
+
+  return (
+    <div
+      ref={root}
+      className={`plan${passive ? " is-passive" : ""}${following && mapShown ? "" : " is-ground"}`}
+      data-plan
+      data-tool={tool ?? "site"}
+      data-shown={JSON.stringify(shownLayers)}
+      {...(snapshot === null ? {} : { "data-hash": snapshot.hash })}
+      {...(ready ? { "data-ready": "" } : {})}
+      tabIndex={0}
+      role="application"
+      aria-label="Plan drawing"
+      aria-roledescription="plan"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => {
+        drag.current = null;
+        setPreview(null);
+        scene.current?.setPreview(null, null);
+      }}
+      onWheel={onWheel}
+      onKeyDown={onKeyDown}
+    >
+      <div className={`plan-map${mapShown ? "" : " is-hidden"}`}>
+        <SiteMap />
+      </div>
+      <div
+        className="plan-grid"
+        style={{
+          backgroundSize: `${String(grid)}px ${String(grid)}px`,
+          backgroundPosition: `${String(origin[0])}px ${String(origin[1])}px`,
+        }}
+      />
+      <canvas ref={canvas} className="plan-canvas" />
+      <svg className="plan-overlay" aria-hidden="true">
+        {selected !== undefined && selectedShape !== null && shown(selected.kind) && (
+          <g data-selection={selected.id}>
+            {selectedShape.type === "bubble" ? (
+              <circle
+                className="plan-select"
+                cx={sp(through(selected.id, selectedShape.centre))[0]}
+                cy={sp(through(selected.id, selectedShape.centre))[1]}
+                r={(selected.answer?.values.radius ?? 0) * ppm}
+              />
+            ) : (
+              <polygon
+                className="plan-select"
+                points={(preview?.object === selected.id && preview.outline !== undefined
+                  ? preview.outline
+                  : outlineOf(selectedShape, ppm).map((p) => through(selected.id, p))
+                )
+                  .map((p) => sp(p).join(","))
+                  .join(" ")}
+              />
+            )}
+            {selectedShape.type === "box" && handles.length > 0 && (
+              <line
+                className="plan-stem"
+                x1={sp(through(selected.id, handles[2]?.at ?? [0, 0]))[0]}
+                y1={sp(through(selected.id, handles[2]?.at ?? [0, 0]))[1]}
+                x2={sp(through(selected.id, handles[8]?.at ?? [0, 0]))[0]}
+                y2={sp(through(selected.id, handles[8]?.at ?? [0, 0]))[1]}
+              />
+            )}
+          </g>
+        )}
+        {drawing.points.length > 0 && (
+          <polyline
+            className="plan-drawing"
+            points={[...drawing.points, ...(hover === null ? [] : [hover])]
+              .map((p) => sp(p).join(","))
+              .join(" ")}
+          />
+        )}
+        {measure.points.length > 0 && (
+          <polyline
+            className="plan-measure"
+            points={[
+              ...measure.points,
+              ...(measure.points.length === 1 && hover !== null ? [hover] : []),
+            ]
+              .map((p) => sp(p).join(","))
+              .join(" ")}
+          />
+        )}
+        {marker !== null && (
+          <g
+            data-camera-marker
+            className="plan-camera"
+            transform={`translate(${sp([marker.at[0], marker.at[1]]).join(",")}) rotate(${String(
+              (Math.atan2(-(marker.target[1] - marker.at[1]), marker.target[0] - marker.at[0]) *
+                180) /
+                Math.PI,
+            )})`}
+          >
+            <path d="M0 0 L22 -9 L22 9 Z" className="plan-camera-cone" />
+            <circle r="4" className="plan-camera-eye" />
+          </g>
+        )}
+      </svg>
+      <div className="plan-labels">
+        {objects.map((o) => {
+          if (o.answer === undefined || !shown(o.kind)) return null;
+          const shape = shapeOf(o.answer.parameters);
+          const area = o.answer.values.area ?? o.answer.values.footprint_area;
+          if (shape === null || area === undefined) return null;
+          const at =
+            preview?.object === o.id && preview.outline !== undefined
+              ? labelAt({ type: "free", outline: preview.outline.map(([x, y]) => [x, y, 0]) })
+              : through(o.id, labelAt(shape));
+          const [x, y] = sp(at);
+          return (
+            <span
+              key={o.id}
+              className="plan-label"
+              data-label-for={o.id}
+              style={{ left: x, top: y }}
+            >
+              {formatArea(area)}
+            </span>
+          );
+        })}
+        {measure.total !== undefined && measure.points.length === 2 && (
+          <span
+            className="plan-label is-measure"
+            data-measure
+            style={{
+              left: (sp(measure.points[0] ?? [0, 0])[0] + sp(measure.points[1] ?? [0, 0])[0]) / 2,
+              top: (sp(measure.points[0] ?? [0, 0])[1] + sp(measure.points[1] ?? [0, 0])[1]) / 2,
+            }}
+          >
+            {formatLength(measure.total)}
+          </span>
+        )}
+      </div>
+      {selected !== undefined &&
+        handles.map((h) => {
+          const [x, y] = sp(through(selected.id, h.at));
+          return (
+            <button
+              key={h.id}
+              type="button"
+              className={`plan-handle is-${h.kind}`}
+              data-handle={h.id}
+              aria-label={HANDLE_NAMES[h.kind](h.id)}
+              style={{ left: x, top: y }}
+              onPointerDown={(e) => {
+                if (e.button !== 0 || selectedShape === null) return;
+                e.stopPropagation();
+                startShapeDrag(e, selected.id, selectedShape, h.id);
+              }}
+              onKeyDown={(e) => {
+                if (nudgeHandle(h, e.key)) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }
+              }}
+            />
+          );
+        })}
+      <div className="plan-north" aria-label="North" role="img">
+        <svg
+          viewBox="-12 -12 24 24"
+          style={{
+            transform: `rotate(${String(-(site.info?.location?.north_angle_deg ?? 0))}deg)`,
+          }}
+        >
+          <path d="M0 -10 L5 6 L0 3 L-5 6 Z" />
+        </svg>
+        <span>N</span>
+      </div>
+      {(tool === "box" || tool === "bubble") && (
+        <div className="plan-options" data-tool-options role="group" aria-label="Tool options">
+          {tool === "box" ? (
+            <>
+              <Field
+                label="Width"
+                value={String(options.width)}
+                onCommit={(t) => {
+                  const v = Number(t);
+                  if (v > 0) setOptions({ ...options, width: v });
+                }}
+              />
+              <Field
+                label="Depth"
+                value={String(options.depth)}
+                onCommit={(t) => {
+                  const v = Number(t);
+                  if (v > 0) setOptions({ ...options, depth: v });
+                }}
+              />
+              <Field
+                label="Floor height"
+                value={String(options.floorHeight)}
+                onCommit={(t) => {
+                  const v = Number(t);
+                  if (v > 0) setOptions({ ...options, floorHeight: v });
+                }}
+              />
+            </>
+          ) : (
+            <Field
+              label="Area"
+              value={String(options.area)}
+              onCommit={(t) => {
+                const v = Number(t);
+                if (v > 0) setOptions({ ...options, area: v });
+              }}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const SIDE_NAMES: Record<string, string> = {
+  "edge+x": "east side",
+  "edge-x": "west side",
+  "edge+y": "north side",
+  "edge-y": "south side",
+  "corner++": "north-east corner",
+  "corner+-": "south-east corner",
+  "corner-+": "north-west corner",
+  "corner--": "south-west corner",
+};
+
+const HANDLE_NAMES: Record<Handle["kind"], (id: string) => string> = {
+  edge: (id) => `Stretch the ${SIDE_NAMES[id] ?? "side"}: arrow keys`,
+  corner: (id) => `Stretch from the ${SIDE_NAMES[id] ?? "corner"}: arrow keys`,
+  rotate: () => "Turn: left and right arrow keys, 15° a press",
+  vertex: (id) => `Move corner ${String(Number(id.slice(6)) + 1)}: arrow keys`,
+};

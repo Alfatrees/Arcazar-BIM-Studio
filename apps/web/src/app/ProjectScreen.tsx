@@ -19,9 +19,11 @@ import type { ActionLog } from "../panels/CommandLine.js";
 import { linkedPlotCore } from "../plot-entry/linked-core.js";
 import type { PlotCore } from "../plot-entry/plot-core.js";
 import { SiteProvider } from "../plot-entry/site.js";
-import { SiteMap } from "../plot-entry/SiteMap.js";
+import { PlanView } from "../concept-canvas/PlanView.js";
 import { SitePanel } from "../plot-entry/SitePanel.js";
 import { liveActionLog } from "../state/actionLog.js";
+import { ModelProvider, type ModelTools } from "../state/modelContext.js";
+import { linkedModelSource, ModelView } from "../state/modelView.js";
 import { openIdbQueue } from "../state/idbQueue.js";
 import { ProjectLink } from "../state/link.js";
 import { ServerError, type Me, type ServerClient } from "../state/server.js";
@@ -43,7 +45,7 @@ type Screen =
   | { state: "opening" }
   | { state: "waiting"; unsent: number | null }
   | { state: "refused"; message: string }
-  | { state: "open"; log: ActionLog; plot: PlotCore };
+  | { state: "open"; log: ActionLog; plot: PlotCore; model: ModelTools };
 
 const ME = "arcazar.me";
 const SEARCH = photonSearch();
@@ -71,6 +73,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
     let live = true;
     let link: ProjectLink | null = null;
     let disposeLog: () => void = () => undefined;
+    let stopModel: () => void = () => undefined;
     let unsent: number | null = null;
     const s = () => shellStore.getState();
 
@@ -149,11 +152,24 @@ export function ProjectScreen(props: ProjectScreenProps) {
         apply: (command) => opened.apply(command),
         undo: () => opened.undo(),
         redo: () => opened.redo(),
+        query: (name, args) => opened.query(name, args),
         stateHash: () => opened.stateHash(),
         worker: () => opened.held(),
         selection: () => s().selection,
+        select: (id) => {
+          s().select(id);
+        },
       };
-      setScreen({ state: "open", log, plot: linkedPlotCore(opened, worker) });
+      const view = new ModelView(linkedModelSource(opened));
+      void opened.start().then(() => {
+        if (live) stopModel = view.start();
+      });
+      const model: ModelTools = {
+        view,
+        apply: (command) => opened.apply(command),
+        call: (fn, request) => worker.call(fn, request),
+      };
+      setScreen({ state: "open", log, plot: linkedPlotCore(opened, worker), model });
       void opened.start();
     };
 
@@ -167,6 +183,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       live = false;
       void link?.close();
       disposeLog();
+      stopModel();
       delete window.arcazar;
       s().setProject(null, null);
       s().setProjects([]);
@@ -211,13 +228,15 @@ export function ProjectScreen(props: ProjectScreenProps) {
   }
   if (screen.state === "opening") return null;
   return (
-    <SiteProvider core={screen.plot} search={SEARCH}>
-      <Workspace
-        slots={{ plan: <SiteMap /> }}
-        panels={<SitePanel />}
-        actionLog={screen.log}
-        onSettings={onSettings}
-      />
-    </SiteProvider>
+    <ModelProvider tools={screen.model}>
+      <SiteProvider core={screen.plot} search={SEARCH}>
+        <Workspace
+          slots={{ plan: <PlanView /> }}
+          panels={<SitePanel />}
+          actionLog={screen.log}
+          onSettings={onSettings}
+        />
+      </SiteProvider>
+    </ModelProvider>
   );
 }

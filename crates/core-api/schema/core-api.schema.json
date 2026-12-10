@@ -1,5 +1,48 @@
 {
   "$defs": {
+    "AngleAnswer": {
+      "description": "The answer to `angle`: the same angle both ways.",
+      "properties": {
+        "degrees": {
+          "description": "Degrees, for showing.",
+          "format": "double",
+          "type": "number"
+        },
+        "radians": {
+          "description": "Radians, for commands.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "degrees",
+        "radians"
+      ],
+      "type": "object"
+    },
+    "AngleRequest": {
+      "additionalProperties": false,
+      "description": "`angle`: one angle, in degrees or in radians (exactly one of the two).",
+      "properties": {
+        "degrees": {
+          "description": "Degrees, as a person types them.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "radians": {
+          "description": "Radians, as the model stores them.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "ApplyAnswer": {
       "description": "The answer to `apply`, `undo` and `redo`.",
       "properties": {
@@ -1047,6 +1090,52 @@
         "longitude",
         "north_angle",
         "north_angle_deg"
+      ],
+      "type": "object"
+    },
+    "MeasureAnswer": {
+      "description": "The answer to `measure`.",
+      "properties": {
+        "lengths": {
+          "description": "The straight length from each point to the next, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "total": {
+          "description": "The sum of the lengths, metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lengths",
+        "total"
+      ],
+      "type": "object"
+    },
+    "MeasureRequest": {
+      "additionalProperties": false,
+      "description": "`measure`: points clicked with the Measure tool (B0.5 T17).",
+      "properties": {
+        "points": {
+          "description": "`[x, y]` points in the site's local grid, metres; at least two.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "points"
       ],
       "type": "object"
     },
@@ -2459,6 +2548,12 @@
     "site"
   ],
   "shapes": {
+    "AngleAnswer": {
+      "$ref": "#/$defs/AngleAnswer"
+    },
+    "AngleRequest": {
+      "$ref": "#/$defs/AngleRequest"
+    },
     "ApplyAnswer": {
       "$ref": "#/$defs/ApplyAnswer"
     },
@@ -2506,6 +2601,12 @@
     },
     "IdArgs": {
       "$ref": "#/$defs/IdArgs"
+    },
+    "MeasureAnswer": {
+      "$ref": "#/$defs/MeasureAnswer"
+    },
+    "MeasureRequest": {
+      "$ref": "#/$defs/MeasureRequest"
     },
     "NorthAngleAnswer": {
       "$ref": "#/$defs/NorthAngleAnswer"

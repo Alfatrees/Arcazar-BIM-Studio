@@ -215,7 +215,7 @@ export const controls: readonly Control[] = [
         "Stretch",
         "stretch",
         "now",
-        cmd("object.set_parameter"),
+        cmd("object.transform"),
         { prompt: "Stretch: drag a side handle, or type a width or depth." },
       ],
       DELETE,

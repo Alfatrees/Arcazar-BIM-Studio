@@ -76,6 +76,16 @@ export class MemoryServer implements ProjectServer {
 
 /** Opens the project of `server` (a new one if not given) and answers its `PlotCore`. */
 export function testPlotCore(core: Core, server: MemoryServer = new MemoryServer(core)): PlotCore {
+  const { link, worker } = testLink(core, server);
+  return linkedPlotCore(link, worker);
+}
+
+/** The state link of the project of `server` (a new one if not given), with its worker in this
+ * thread. Used by the canvas tests of module E as well. */
+export function testLink(
+  core: Core,
+  server: MemoryServer = new MemoryServer(core),
+): { link: ProjectLink; worker: CoreWorker } {
   const worker = new CoreWorker(inProcessPort(core));
   const link = new ProjectLink({
     account: ACCOUNT,
@@ -86,5 +96,5 @@ export function testPlotCore(core: Core, server: MemoryServer = new MemoryServer
     queue: memoryQueue(),
     pollMs: 60_000,
   });
-  return linkedPlotCore(link, worker);
+  return { link, worker };
 }

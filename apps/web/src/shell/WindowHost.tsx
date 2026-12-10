@@ -76,6 +76,15 @@ function Window(p: { view: ViewId; first: boolean; active: boolean; children: Re
         >
           {STYLE_NAMES[style]}
         </Button>
+        <Button
+          tone="quiet"
+          label="Fit"
+          onClick={() => {
+            s.fit(kind);
+          }}
+        >
+          Fit
+        </Button>
         {kind === "plan" && (
           <Button
             tone="quiet"

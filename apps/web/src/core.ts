@@ -4,7 +4,9 @@
  * takes and returns JSON text; the shapes are in `state/generated/core-api.ts`.
  */
 import init, {
+  angle,
   closeTraverse,
+  measure,
   northAngle,
   Project,
   readCoordinate,
@@ -40,6 +42,10 @@ export interface Core {
   readCoordinate(request: string): string;
   /** A north angle typed in degrees, as the radians `site.set_location` stores. */
   northAngle(request: string): string;
+  /** The lengths between measured points, and their total (Measure tool). */
+  measure(request: string): string;
+  /** An angle in degrees or radians, answered in both. */
+  angle(request: string): string;
   /** Places to local coordinates at a site pin. */
   toLocal(request: string): string;
   /** Local coordinates back to places. */
@@ -67,6 +73,8 @@ export async function loadCore(bytes?: BufferSource): Promise<Core> {
     runScript,
     readCoordinate,
     northAngle,
+    measure,
+    angle,
     toLocal,
     toGeo,
     traverseSidesAngles,

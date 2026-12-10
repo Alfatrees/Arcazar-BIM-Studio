@@ -509,3 +509,43 @@ pub struct DisplayIndex {
     /// The objects, the plot first, then in identity order.
     pub objects: Vec<DisplayObjectAnswer>,
 }
+
+/// `measure`: points clicked with the Measure tool (B0.5 T17).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct MeasureRequest {
+    /// `[x, y]` points in the site's local grid, metres; at least two.
+    pub points: Vec<[f64; 2]>,
+}
+
+/// The answer to `measure`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct MeasureAnswer {
+    /// The straight length from each point to the next, metres.
+    pub lengths: Vec<f64>,
+    /// The sum of the lengths, metres.
+    pub total: f64,
+}
+
+/// `angle`: one angle, in degrees or in radians (exactly one of the two).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct AngleRequest {
+    /// Degrees, as a person types them.
+    pub degrees: Option<f64>,
+    /// Radians, as the model stores them.
+    pub radians: Option<f64>,
+}
+
+/// The answer to `angle`: the same angle both ways.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct AngleAnswer {
+    /// Degrees, for showing.
+    pub degrees: f64,
+    /// Radians, for commands.
+    pub radians: f64,
+}

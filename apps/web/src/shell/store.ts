@@ -10,6 +10,7 @@ import { createStore, type StoreApi } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { ScreenAction } from "./actions.js";
 import { control, type Control } from "./commands.js";
+import type { LayerChoice, LayerScope } from "./layers.js";
 
 export type Theme = "dark" | "light" | "wireframe";
 export type VisualStyle = "shaded" | "wireframe";
@@ -97,6 +98,10 @@ export interface ShellState {
   editor: Editor | null;
   /** The identity of the selected object, if any. */
   selection: string | null;
+  /** What the Layers panel lets the windows draw (display only, D-043). */
+  layers: LayerChoice;
+  /** Counts the Fit requests of each window: a window fits its drawing when its count changes. */
+  fits: Record<WindowKind, number>;
 
   setTheme: (theme: Theme) => void;
   setStyle: (window: WindowKind, style: VisualStyle) => void;
@@ -131,6 +136,12 @@ export interface ShellState {
   setLink: (link: LinkView) => void;
   /** Selects an object by its identity. */
   select: (id: string | null) => void;
+  /** Ticks or unticks a layer; the panel then shows the ticked set. */
+  toggleLayer: (layer: string) => void;
+  setLayerScope: (scope: LayerScope) => void;
+  chooseLayer: (layer: string) => void;
+  /** Asks a window to fit its drawing to the space clear of the panels. */
+  fit: (window: WindowKind) => void;
 }
 
 const READY = "Ready.";
@@ -190,6 +201,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           link: { connection: "connecting", unsent: 0 },
           editor: null,
           selection: null,
+          layers: { scope: "all", hidden: [], active: null },
+          fits: { plan: 0, "3d": 0 },
 
           setTheme: (theme) => {
             set(
@@ -438,6 +451,27 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           },
           select: (selection) => {
             set({ selection, status: selection === null ? READY : `Selected ${selection}.` });
+          },
+          toggleLayer: (layer) => {
+            const hidden = get().layers.hidden;
+            set((s) => ({
+              layers: {
+                ...s.layers,
+                scope: "set",
+                hidden: hidden.includes(layer)
+                  ? hidden.filter((l) => l !== layer)
+                  : [...hidden, layer],
+              },
+            }));
+          },
+          setLayerScope: (scope) => {
+            set((s) => ({ layers: { ...s.layers, scope } }));
+          },
+          chooseLayer: (active) => {
+            set((s) => ({ layers: { ...s.layers, active } }));
+          },
+          fit: (window) => {
+            set((s) => ({ fits: { ...s.fits, [window]: s.fits[window] + 1 } }));
           },
         };
       },

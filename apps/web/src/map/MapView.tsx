@@ -59,6 +59,10 @@ export interface MapHandle {
   setCorners(places: Place[]): void;
   /** Called whenever the map has moved or zoomed; answers a function that stops it. */
   onMove(listener: () => void): () => void;
+  /** Moves what the map shows by (dx, dy) px, at once: the plan's pan (B0.5 T17). */
+  panBy(dx: number, dy: number): void;
+  /** Scales by `factor` about a screen point, which stays still, at once: the plan's zoom. */
+  zoomAround(point: ScreenPoint, factor: number): void;
 }
 
 /** Map styles by theme: OpenFreeMap's dark and Positron styles. */
@@ -72,6 +76,9 @@ const CREDIT =
   '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' +
   'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+
+/** The closest the map comes: about 120 px to the metre in India, for the plan's sketching. */
+const MAX_ZOOM = 24;
 
 /** Where the map starts before a site is set: India. */
 const START = { centre: [79, 22.5] as [number, number], zoom: 4 };
@@ -122,7 +129,7 @@ export function MapView(props: MapViewProps) {
       style: MAP_STYLES[theme],
       center: START.centre,
       zoom: START.zoom,
-      maxZoom: 22,
+      maxZoom: MAX_ZOOM,
       doubleClickZoom: false,
       dragRotate: false,
       pitchWithRotate: false,
@@ -256,6 +263,15 @@ export function MapView(props: MapViewProps) {
       onMove: (listener) => {
         m.on("move", listener);
         return () => m.off("move", listener);
+      },
+      panBy: (dx, dy) => {
+        m.panBy([-dx, -dy], { animate: false });
+      },
+      zoomAround: (point, factor) => {
+        m.zoomTo(m.getZoom() + Math.log2(factor), {
+          around: m.unproject([point.x, point.y]),
+          animate: false,
+        });
       },
     };
     styleUrl.current = MAP_STYLES[theme];

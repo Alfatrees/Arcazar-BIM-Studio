@@ -60,6 +60,17 @@
 
   --none: 0px;
 
+  /* The plan and the 3D view (B0.5 module E). Opacities are plain numbers for Three.js. */
+  --handle-size: 8px;
+  --rotate-handle: 10px;
+  --handle-target: 24px;
+  --view-cube: 64px;
+  --camera-marker: 14px;
+  --plan-fill: 0.55;
+  --plan-plot-fill: 0.06;
+  --wire-fill: 0.08;
+  --bubble-dash: 4 3;
+
   /* Controls */
   --tool-width: 30px;
   --tool-height: 28px;
@@ -146,6 +157,9 @@
   --free: #b9a6c9;
   --bubble: #a9c1de;
   --edge: #d9d9d9;
+  --block: #a69271;
+  --floor-line: #6e6048;
+  --handle: #1a1a1a;
   --map-icon-filter: invert(1);
   color-scheme: dark;
 }
@@ -186,6 +200,9 @@
   --free: #a592bc;
   --bubble: #93b1d6;
   --edge: #3a3a3a;
+  --block: #a69271;
+  --floor-line: #6e6048;
+  --handle: #ffffff;
   --map-icon-filter: none;
   color-scheme: light;
 }

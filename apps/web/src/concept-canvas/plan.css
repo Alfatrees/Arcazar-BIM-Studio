@@ -1,0 +1,197 @@
+/*
+ * The plan window (B0.5 module E). Tokens only. Layers, bottom to top: the map, the ground
+ * and grid (when there is no map to show), the model, the selection, labels and handles.
+ */
+
+.plan {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  outline: none;
+  touch-action: none;
+  cursor: default;
+}
+.plan:focus-visible {
+  box-shadow: inset 0 0 0 var(--focus-width) var(--sel);
+}
+.plan[data-tool="box"],
+.plan[data-tool="bubble"],
+.plan[data-tool="free"],
+.plan[data-tool="measure"] {
+  cursor: crosshair;
+}
+
+/* While a Site tool waits for map clicks, the map takes them. */
+.plan.is-passive {
+  pointer-events: none;
+}
+.plan.is-passive .plan-map {
+  pointer-events: auto;
+}
+
+.plan-map {
+  position: absolute;
+  inset: 0;
+}
+.plan-map.is-hidden {
+  visibility: hidden;
+}
+
+.plan-grid {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+  background-color: var(--win);
+  background-image:
+    linear-gradient(to right, var(--grid) var(--hairline), transparent var(--hairline)),
+    linear-gradient(to bottom, var(--grid) var(--hairline), transparent var(--hairline));
+}
+.plan.is-ground:not(.is-passive) .plan-grid {
+  display: block;
+}
+
+.plan-canvas,
+.plan-overlay,
+.plan-labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* The drawing takes the pointer, so the map beneath does not pan or take focus by itself. */
+.plan-canvas {
+  pointer-events: auto;
+}
+.plan.is-passive .plan-canvas {
+  pointer-events: none;
+}
+.plan.is-passive .plan-canvas,
+.plan.is-passive .plan-overlay,
+.plan.is-passive .plan-labels {
+  opacity: var(--later-opacity);
+}
+
+/* The site summary of the map stays readable above the drawing. */
+.plan .site-chip {
+  z-index: 3;
+}
+
+.plan-select {
+  fill: none;
+  stroke: var(--sel);
+  stroke-width: var(--underline);
+}
+.plan-stem {
+  stroke: var(--sel);
+  stroke-width: var(--hairline);
+}
+.plan-drawing,
+.plan-measure {
+  fill: none;
+  stroke: var(--sel);
+  stroke-width: var(--underline);
+  stroke-dasharray: var(--bubble-dash);
+}
+
+.plan-camera-cone {
+  fill: var(--sel-soft);
+  stroke: var(--sel);
+  stroke-width: var(--hairline);
+}
+.plan-camera-eye {
+  fill: var(--sel);
+}
+
+.plan-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-xs);
+  background: var(--glass);
+  color: var(--text);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.plan-label.is-measure {
+  background: var(--sel);
+  color: var(--sel-ink);
+}
+
+/* Handles: small squares, a round turning knob; each has a larger invisible target. */
+.plan-handle {
+  position: absolute;
+  z-index: 2;
+  width: var(--handle-target);
+  height: var(--handle-target);
+  margin: calc(var(--handle-target) / -2) 0 0 calc(var(--handle-target) / -2);
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: grab;
+}
+.plan-handle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--handle-size);
+  height: var(--handle-size);
+  transform: translate(-50%, -50%);
+  background: var(--handle);
+  box-shadow: 0 0 0 var(--underline) var(--sel);
+}
+.plan-handle.is-rotate::after {
+  width: var(--rotate-handle);
+  height: var(--rotate-handle);
+  border-radius: var(--radius-round);
+}
+.plan-handle.is-vertex::after {
+  border-radius: var(--radius-round);
+}
+.plan-handle:focus-visible {
+  outline: var(--focus-width) solid var(--sel);
+  border-radius: var(--radius-sm);
+}
+
+.plan-north {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-7);
+  right: var(--space-7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  color: var(--text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-strong);
+  pointer-events: none;
+}
+.plan-north svg {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  fill: var(--text);
+}
+
+.plan-options {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-7);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-7);
+  border-radius: var(--radius-panel);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow);
+}

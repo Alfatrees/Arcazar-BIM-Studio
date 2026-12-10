@@ -136,6 +136,20 @@ pub fn north_angle(request: &str) -> String {
     core_api::north_angle(request)
 }
 
+/// The lengths between points clicked with the Measure tool, and their total.
+#[wasm_bindgen]
+#[must_use]
+pub fn measure(request: &str) -> String {
+    core_api::measure(request)
+}
+
+/// An angle given in degrees or radians, answered in both.
+#[wasm_bindgen]
+#[must_use]
+pub fn angle(request: &str) -> String {
+    core_api::angle(request)
+}
+
 /// A traverse from sides and interior angles.
 #[wasm_bindgen(js_name = traverseSidesAngles)]
 #[must_use]
