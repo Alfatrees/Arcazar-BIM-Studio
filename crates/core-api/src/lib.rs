@@ -6,13 +6,16 @@
 //! Nothing here reads a clock, a file or the network: callers supply the time and the
 //! saved state, and store what is returned.
 
+pub mod coordinate;
 pub mod plot;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod shapes;
 
+pub use coordinate::read_coordinate;
 pub use plot::{
-    close_traverse, read_dxf, to_geo, to_local, traverse_bearings, traverse_sides_angles,
+    close_traverse, north_angle, read_dxf, to_geo, to_local, traverse_bearings,
+    traverse_sides_angles,
 };
 
 use model::{ErrorCode, ModelError, OptionRecord, SavedState, Session};
@@ -22,8 +25,8 @@ use serde_json::{Value, json};
 
 use crate::shapes::{
     ApplyAnswer, ApplyRequest, BranchAnswer, BranchRequest, ChildInfo, HistoryArgs, IdArgs,
-    ObjectAnswer, OpenAnswer, OpenRequest, OptionsAnswer, QueryRequest, Recomputed, ScriptAnswer,
-    ScriptRequest, ScriptStep, StepRequest,
+    LocationAnswer, ObjectAnswer, OpenAnswer, OpenRequest, OptionsAnswer, QueryRequest, Recomputed,
+    ScriptAnswer, ScriptRequest, ScriptStep, SiteAnswer, StepRequest,
 };
 
 /// The names of the questions [`Project::query`] answers (B0.5: listed in the schema, so
@@ -229,8 +232,19 @@ impl Project {
                     to(serde_json::to_value(kids))
                 }
                 // The site's location and plot as stored ([`model::SiteInfo`]), so a reopened
-                // project shows its pin and plot again.
-                "site" => to(serde_json::to_value(&self.session.model().site)),
+                // project shows its pin and plot again; the north angle also in degrees.
+                "site" => {
+                    let site = &self.session.model().site;
+                    to(serde_json::to_value(SiteAnswer {
+                        location: site.location.map(|l| LocationAnswer {
+                            latitude: l.latitude,
+                            longitude: l.longitude,
+                            north_angle: l.north_angle,
+                            north_angle_deg: l.north_angle.to_degrees(),
+                        }),
+                        plot: site.plot.clone(),
+                    }))
+                }
                 "site_totals" => to(serde_json::to_value(
                     self.session
                         .values(model::SITE)

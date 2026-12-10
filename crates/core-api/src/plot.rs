@@ -13,8 +13,8 @@ use model::{ErrorCode, ModelError, PlotClosing, SourceUnits, VertexArr};
 
 use crate::shapes::{
     BearingsRequest, CloseAnswer, CloseRequest, DxfAnswer, DxfOutlineAnswer, DxfRequest,
-    DxfSkippedAnswer, MisclosureAnswer, Place, SidesAnglesRequest, ToGeoAnswer, ToGeoRequest,
-    ToLocalAnswer, ToLocalRequest, TraverseAnswer,
+    DxfSkippedAnswer, MisclosureAnswer, NorthAngleAnswer, NorthAngleRequest, Place,
+    SidesAnglesRequest, ToGeoAnswer, ToGeoRequest, ToLocalAnswer, ToLocalRequest, TraverseAnswer,
 };
 use crate::{read, respond};
 
@@ -171,18 +171,31 @@ pub fn close_traverse(request: &str) -> String {
     )
 }
 
+/// `north_angle`: [`crate::shapes::NorthAngleRequest`] → [`crate::shapes::NorthAngleAnswer`]:
+/// the typed degrees as the radians `site.set_location` stores. Errors `InvalidArgument` for
+/// a request that cannot be read.
+#[must_use]
+pub fn north_angle(request: &str) -> String {
+    respond(
+        read::<NorthAngleRequest>("north_angle", request).map(|r| NorthAngleAnswer {
+            north_angle: r.north_angle_deg.to_radians(),
+        }),
+    )
+}
+
 /// `read_dxf`: the drawing's bytes and a [`crate::shapes::DxfRequest`] →
 /// [`crate::shapes::DxfAnswer`]. Errors `UnitsNeeded` and `UnreadableFile` as in
 /// `interop::read_dxf_outlines`; `InvalidArgument` for a request that cannot be read or a
-/// rotation that is not finite.
+/// rotation that is not finite. The rotation is typed in degrees; the answer gives it in
+/// radians, for `site.set_plot`.
 #[must_use]
 pub fn read_dxf(bytes: &[u8], request: &str) -> String {
     respond(read::<DxfRequest>("read_dxf", request).and_then(|r| {
-        let rotation = r.rotation.unwrap_or(0.0);
+        let rotation = r.rotation_deg.unwrap_or(0.0).to_radians();
         if !rotation.is_finite() {
             return Err(ModelError::new(
                 ErrorCode::InvalidArgument,
-                "read_dxf: the rotation must be a finite number of radians",
+                "read_dxf: the rotation must be a finite number of degrees",
             ));
         }
         let d = interop::read_dxf_outlines(bytes, r.units.map(|u| u.0)).map_err(|e| {
@@ -195,6 +208,7 @@ pub fn read_dxf(bytes: &[u8], request: &str) -> String {
         Ok(DxfAnswer {
             file_units: d.file_units.map(SourceUnits),
             units: SourceUnits(d.units),
+            rotation,
             outlines: d
                 .outlines
                 .iter()

@@ -23,6 +23,7 @@ test("the location is stored, and shown again when the project is reopened", asy
     latitude: 26.8467,
     longitude: 80.9462,
     north_angle: 0,
+    north_angle_deg: 0,
   });
 });
 
@@ -54,4 +55,11 @@ test("the plot area comes from the core's site totals", async () => {
     entry: { method: "trace", misclosure: 0, closing: "none" },
   });
   expect((await plot.siteTotals()).plot_area).toBe(1200);
+});
+
+test("typed degrees become the radians the core stores, in the core", async () => {
+  // Moved from format.test.ts: 90 × π / 180 = π / 2, and −180 × π / 180 = −π.
+  const plot = await localPlotCore(await loadCore(await readFile(wasm)), memoryStorage());
+  expect((await plot.northAngle({ north_angle_deg: 90 })).north_angle).toBe(Math.PI / 2);
+  expect((await plot.northAngle({ north_angle_deg: -180 })).north_angle).toBe(-Math.PI);
 });

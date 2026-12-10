@@ -160,7 +160,7 @@ export function DxfForm() {
         ready={outline !== undefined && outlines !== null}
         onApply={() => {
           if (outline === undefined || outlines === null) return;
-          void site.setPlot(dxfPlotCommand(outline, outlines.units, rotation)).then(setProblem);
+          void site.setPlot(dxfPlotCommand(outline, outlines)).then(setProblem);
         }}
       />
     </div>

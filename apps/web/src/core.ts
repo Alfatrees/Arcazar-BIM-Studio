@@ -5,7 +5,9 @@
  */
 import init, {
   closeTraverse,
+  northAngle,
   Project,
+  readCoordinate,
   readDxf,
   runScript,
   toGeo,
@@ -33,12 +35,17 @@ export interface Core {
   openProject(request: string): CoreProject;
   /** Runs a command script on an empty model; answers with the step count and state hash. */
   runScript(request: string): string;
-  /** The site and plot arithmetic (B0.5 T5): local coordinates, traverses, closing, DXF. */
+  /**
+   * The site and plot arithmetic (B0.5 T5): typed coordinates and north angle, local
+   * coordinates, traverses, closing, DXF.
+   */
   plot: PlotFunctions;
 }
 
 /** The core's free functions for finding the site and entering the plot. JSON text in and out. */
 export interface PlotFunctions {
+  readCoordinate(request: string): string;
+  northAngle(request: string): string;
   toLocal(request: string): string;
   toGeo(request: string): string;
   traverseSidesAngles(request: string): string;
@@ -57,6 +64,15 @@ export async function loadCore(bytes?: BufferSource): Promise<Core> {
   return {
     openProject: (request) => Project.open(request),
     runScript,
-    plot: { toLocal, toGeo, traverseSidesAngles, traverseBearings, closeTraverse, readDxf },
+    plot: {
+      readCoordinate,
+      northAngle,
+      toLocal,
+      toGeo,
+      traverseSidesAngles,
+      traverseBearings,
+      closeTraverse,
+      readDxf,
+    },
   };
 }

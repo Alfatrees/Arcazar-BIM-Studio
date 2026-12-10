@@ -84,6 +84,21 @@
       ],
       "type": "object"
     },
+    "Axis": {
+      "description": "Which coordinate a typed text is.",
+      "oneOf": [
+        {
+          "const": "latitude",
+          "description": "North or south: N or S, −90 to 90.",
+          "type": "string"
+        },
+        {
+          "const": "longitude",
+          "description": "East or west: E or W, −180 to 180.",
+          "type": "string"
+        }
+      ]
+    },
     "BearingsRequest": {
       "additionalProperties": false,
       "description": "`traverse_bearings`: a plot typed as bearings and distances.",
@@ -371,6 +386,39 @@
       ],
       "type": "object"
     },
+    "CoordinateAnswer": {
+      "description": "The answer to `read_coordinate`.",
+      "properties": {
+        "degrees": {
+          "description": "Degrees, negative south or west.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "degrees"
+      ],
+      "type": "object"
+    },
+    "CoordinateRequest": {
+      "additionalProperties": false,
+      "description": "`read_coordinate`: a latitude or longitude as the person typed it.",
+      "properties": {
+        "axis": {
+          "$ref": "#/$defs/Axis",
+          "description": "Latitude or longitude."
+        },
+        "text": {
+          "description": "The text: decimal degrees, or degrees, minutes and seconds, with a sign or a\nhemisphere letter.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "axis"
+      ],
+      "type": "object"
+    },
     "Delete": {
       "additionalProperties": false,
       "description": "`object.delete`.",
@@ -495,6 +543,11 @@
           },
           "type": "array"
         },
+        "rotation": {
+          "description": "The turn applied, radians counter-clockwise: `entry.rotation` of `site.set_plot`.",
+          "format": "double",
+          "type": "number"
+        },
         "skipped": {
           "description": "Closed polylines left out, with the reason.",
           "items": {
@@ -509,6 +562,7 @@
       },
       "required": [
         "units",
+        "rotation",
         "outlines",
         "skipped"
       ],
@@ -582,9 +636,9 @@
       "additionalProperties": false,
       "description": "`read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it.",
       "properties": {
-        "rotation": {
+        "rotation_deg": {
           "default": null,
-          "description": "Turn applied to every outline about its centre, radians counter-clockwise; default 0.",
+          "description": "Turn applied to every outline about its centre, degrees counter-clockwise, as typed;\ndefault 0.",
           "format": "double",
           "type": [
             "number",
@@ -964,8 +1018,8 @@
       ],
       "type": "object"
     },
-    "Location": {
-      "description": "The site's location.",
+    "LocationAnswer": {
+      "description": "The site's location as the `site` question answers it.",
       "properties": {
         "latitude": {
           "description": "Degrees north, −90 to 90.",
@@ -978,7 +1032,12 @@
           "type": "number"
         },
         "north_angle": {
-          "description": "Angle of north from the model's y axis, radians, counter-clockwise.",
+          "description": "Angle of north from the model's y axis, radians, counter-clockwise, as stored.",
+          "format": "double",
+          "type": "number"
+        },
+        "north_angle_deg": {
+          "description": "The same angle in degrees, for showing.",
           "format": "double",
           "type": "number"
         }
@@ -986,7 +1045,8 @@
       "required": [
         "latitude",
         "longitude",
-        "north_angle"
+        "north_angle",
+        "north_angle_deg"
       ],
       "type": "object"
     },
@@ -1013,6 +1073,35 @@
         "dx",
         "dy",
         "length"
+      ],
+      "type": "object"
+    },
+    "NorthAngleAnswer": {
+      "description": "The answer to `north_angle`.",
+      "properties": {
+        "north_angle": {
+          "description": "Radians, counter-clockwise: `north_angle` of `site.set_location`.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "north_angle"
+      ],
+      "type": "object"
+    },
+    "NorthAngleRequest": {
+      "additionalProperties": false,
+      "description": "`north_angle`: the angle of north as the person typed it.",
+      "properties": {
+        "north_angle_deg": {
+          "description": "Degrees, counter-clockwise from the plan's up direction.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "north_angle_deg"
       ],
       "type": "object"
     },
@@ -1759,13 +1848,13 @@
       ],
       "type": "object"
     },
-    "SiteInfo": {
-      "description": "The site's own parameters.",
+    "SiteAnswer": {
+      "description": "The answer to the `site` question: the stored location and plot.",
       "properties": {
         "location": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Location"
+              "$ref": "#/$defs/LocationAnswer"
             },
             {
               "type": "null"
@@ -2394,6 +2483,12 @@
     "CloseRequest": {
       "$ref": "#/$defs/CloseRequest"
     },
+    "CoordinateAnswer": {
+      "$ref": "#/$defs/CoordinateAnswer"
+    },
+    "CoordinateRequest": {
+      "$ref": "#/$defs/CoordinateRequest"
+    },
     "DisplayIndex": {
       "$ref": "#/$defs/DisplayIndex"
     },
@@ -2411,6 +2506,12 @@
     },
     "IdArgs": {
       "$ref": "#/$defs/IdArgs"
+    },
+    "NorthAngleAnswer": {
+      "$ref": "#/$defs/NorthAngleAnswer"
+    },
+    "NorthAngleRequest": {
+      "$ref": "#/$defs/NorthAngleRequest"
     },
     "ObjectAnswer": {
       "$ref": "#/$defs/ObjectAnswer"
@@ -2436,8 +2537,8 @@
     "SidesAnglesRequest": {
       "$ref": "#/$defs/SidesAnglesRequest"
     },
-    "SiteInfo": {
-      "$ref": "#/$defs/SiteInfo"
+    "SiteAnswer": {
+      "$ref": "#/$defs/SiteAnswer"
     },
     "StepRequest": {
       "$ref": "#/$defs/StepRequest"

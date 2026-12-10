@@ -14,6 +14,9 @@ export type ApplyRequest = { author: Author; command: RawCommand; time: number }
 /** Who made a change: a person, or an agent run started by a person. */
 export type Author = { agent_run?: Id | null; person: Id };
 
+/** Which coordinate a typed text is. */
+export type Axis = "latitude" | "longitude";
+
 /** `traverse_bearings`: a plot typed as bearings and distances. */
 export type BearingsRequest = {
   bearings_deg: number[];
@@ -59,6 +62,12 @@ export type CloseAnswer = {
 /** `close_traverse`: a traverse made into an outline as the person chose. */
 export type CloseRequest = { closing: PlotClosing; points: [number, number][] };
 
+/** The answer to `read_coordinate`. */
+export type CoordinateAnswer = { degrees: number };
+
+/** `read_coordinate`: a latitude or longitude as the person typed it. */
+export type CoordinateRequest = { axis: Axis; text: string };
+
 /** `object.delete`. */
 export type Delete = { id: Id };
 
@@ -81,6 +90,7 @@ export type DisplayObjectAnswer = {
 export type DxfAnswer = {
   file_units?: SourceUnits | null;
   outlines: DxfOutlineAnswer[];
+  rotation: number;
   skipped: DxfSkippedAnswer[];
   units: SourceUnits;
 };
@@ -97,7 +107,7 @@ export type DxfOutlineAnswer = {
 };
 
 /** `read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it. */
-export type DxfRequest = { rotation?: number | null; units?: SourceUnits | null };
+export type DxfRequest = { rotation_deg?: number | null; units?: SourceUnits | null };
 
 /** A closed polyline that is not a valid outline. */
 export type DxfSkippedAnswer = { layer: string; reason: string };
@@ -158,11 +168,22 @@ export type IdArgs = { id: string };
 /** `level.add`. */
 export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent };
 
-/** The site's location. */
-export type Location = { latitude: number; longitude: number; north_angle: number };
+/** The site's location as the `site` question answers it. */
+export type LocationAnswer = {
+  latitude: number;
+  longitude: number;
+  north_angle: number;
+  north_angle_deg: number;
+};
 
 /** How far a traverse ends from its start. */
 export type MisclosureAnswer = { dx: number; dy: number; length: number };
+
+/** The answer to `north_angle`. */
+export type NorthAngleAnswer = { north_angle: number };
+
+/** `north_angle`: the angle of north as the person typed it. */
+export type NorthAngleRequest = { north_angle_deg: number };
 
 /** How numbers are shown. */
 export type NumberFormat = { decimals: number; grouping: Grouping };
@@ -275,8 +296,8 @@ export type SidesAnglesRequest = {
   start: [number, number];
 };
 
-/** The site's own parameters. */
-export type SiteInfo = { location?: Location | null; plot?: Plot | null };
+/** The answer to the `site` question: the stored location and plot. */
+export type SiteAnswer = { location?: LocationAnswer | null; plot?: Plot | null };
 
 /** New width and depth of a box. */
 export type Size = { depth: number; width: number };

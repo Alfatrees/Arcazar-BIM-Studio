@@ -3,7 +3,7 @@
  * the pin, and set north. Each stores the site pin with `site.set_location`.
  */
 import { useEffect, useMemo, useState } from "react";
-import { degreesFromRadians, formatAngle, formatPlace, radiansFromDegrees } from "../format.js";
+import { formatAngle, formatPlace } from "../format.js";
 import { createSearcher, type AddressResult } from "../map/address-search.js";
 import { parseCoordinate } from "../map/coordinates.js";
 import { ApplyButton, Note, Problem, TextBox } from "./parts.js";
@@ -100,8 +100,8 @@ export function CoordinatesForm() {
   const [problem, setProblem] = useState<string | null>(null);
 
   const apply = async () => {
-    const la = parseCoordinate(lat, "latitude");
-    const lo = parseCoordinate(lng, "longitude");
+    const la = await parseCoordinate(site.core, lat, "latitude");
+    const lo = await parseCoordinate(site.core, lng, "longitude");
     if ("problem" in la || "problem" in lo) {
       setProblem("problem" in la ? la.problem : "problem" in lo ? lo.problem : null);
       return;
@@ -138,9 +138,7 @@ export function PinForm() {
 export function NorthForm() {
   const site = useSite();
   const here = site.info?.location;
-  const [text, setText] = useState(
-    here == null ? "0" : String(degreesFromRadians(here.north_angle)),
-  );
+  const [text, setText] = useState(here == null ? "0" : String(here.north_angle_deg));
   const [problem, setProblem] = useState<string | null>(null);
   if (here == null) {
     return (
@@ -155,13 +153,14 @@ export function NorthForm() {
       setProblem("Type the angle of north in degrees.");
       return;
     }
-    setProblem(await site.setLocation(here, false, radiansFromDegrees(degrees)));
+    const { north_angle } = await site.core.northAngle({ north_angle_deg: degrees });
+    setProblem(await site.setLocation(here, false, north_angle));
   };
   return (
     <div className="site-form">
       <Note>
         The angle from the plan&apos;s up direction to true north, counter-clockwise. Now{" "}
-        {formatAngle(degreesFromRadians(here.north_angle))}.
+        {formatAngle(here.north_angle_deg)}.
       </Note>
       <TextBox label="North angle" value={text} onChange={setText} unit="°" />
       <Problem text={problem} />

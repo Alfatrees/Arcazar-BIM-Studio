@@ -1,8 +1,9 @@
 /**
  * `PlotCore`: exactly the calls of the core that the map and plot entry need (B0.5 module D).
  *
- * Every number the site screens show comes through here: local coordinates, traverses,
- * misclosure, closures, areas, edge lengths and DXF outlines. TypeScript only formats them.
+ * Every number the site screens show comes through here: typed coordinates and angles, local
+ * coordinates, traverses, misclosure, closures, areas, edge lengths and DXF outlines.
+ * TypeScript only formats them.
  * The calls answer promises, so the same interface serves the core in a Web Worker (module C);
  * `local-core.ts` is the stand-in over `src/core.ts` until then. The application's entry gives
  * one to `SiteProvider` (`site.tsx`).
@@ -11,13 +12,17 @@ import type {
   CloseAnswer,
   CloseRequest,
   CommandArgs,
+  CoordinateAnswer,
+  CoordinateRequest,
   DxfAnswer,
   DxfRequest,
   ErrorCode,
   BearingsRequest,
+  NorthAngleAnswer,
+  NorthAngleRequest,
   SetPlot,
   SidesAnglesRequest,
-  SiteInfo,
+  SiteAnswer,
   ToGeoAnswer,
   ToGeoRequest,
   ToLocalAnswer,
@@ -32,6 +37,10 @@ export type VertexArr = SetPlot["outline"][number];
 export type SiteCommand = "site.set_location" | "site.set_plot";
 
 export interface PlotCore {
+  /** A typed latitude or longitude in degrees. Errors `InvalidArgument` with the problem. */
+  readCoordinate(request: CoordinateRequest): Promise<CoordinateAnswer>;
+  /** A north angle typed in degrees, as the radians `site.set_location` stores. */
+  northAngle(request: NorthAngleRequest): Promise<NorthAngleAnswer>;
   /** Places to the site's local grid: x east, y north, metres from the pin. */
   toLocal(request: ToLocalRequest): Promise<ToLocalAnswer>;
   /** Local grid points back to places. */
@@ -47,7 +56,7 @@ export interface PlotCore {
   /** Applies one command to the open project. */
   apply<N extends SiteCommand>(name: N, args: CommandArgs[N]): Promise<void>;
   /** The `site` question: the stored location and plot. */
-  site(): Promise<SiteInfo>;
+  site(): Promise<SiteAnswer>;
   /** The `site_totals` question: the plot area and the other site figures, by name. */
   siteTotals(): Promise<Record<string, number>>;
 }
