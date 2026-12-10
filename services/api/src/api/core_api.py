@@ -334,6 +334,35 @@ class IdArgs(TypedDict):
     id: str
 
 
+class LayerRefusal(TypedDict):
+    """One layer refused, with its module code and `<file>, line <n>: <fault>`."""
+
+    code: str
+    message: str
+
+
+class LayerText(TypedDict):
+    """One catalogue layer file: its name, for messages, and its text (D-074)."""
+
+    file: str
+    text: str
+
+
+class LayersAnswer(TypedDict):
+    """The answer to `check_layers`."""
+
+    catalogue_version: str
+    refused: list[LayerRefusal]
+    standard_version: str
+
+
+class LayersRequest(TypedDict):
+    """The layers to check over the standard built into the core (B0.11 module C4, D-095)."""
+
+    office: NotRequired[LayerText | None]
+    project: NotRequired[LayerText | None]
+
+
 class LevelAdd(TypedDict):
     """`level.add`."""
 

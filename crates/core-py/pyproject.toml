@@ -17,6 +17,7 @@ module-name = "core_py"
 cache-keys = [
     { file = "pyproject.toml" },
     { file = "Cargo.toml" },
+    { file = "core_py.pyi" },
     { file = "src/**/*.rs" },
     { file = "../core-api/src/**/*.rs" },
     { file = "../model/src/**/*.rs" },

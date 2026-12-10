@@ -28,6 +28,10 @@ def _set_info(name: str) -> dict[str, Any]:
     }
 
 
+# The smallest good catalogue layer (B0.11 module C4), of the kind given.
+_LAYER = '{"layer": "%s", "layer_version": 1}'
+
+
 def _opt(i: Ids, first: str = "?") -> str:
     return f"{first}option={i['option']}" if "option" in i else ""
 
@@ -52,11 +56,26 @@ ACCOUNT_ROUTES = {
     "GET /api/v1/me",
     "GET /api/v1/projects",
     "POST /api/v1/projects",
+    # B0.11 module C4: the account's own office layer.
+    "GET /api/v1/library/office",
+    "PUT /api/v1/library/office",
 }
 
 CASES: dict[str, Case] = {
     "GET /api/v1/health": lambda c, i: c("GET", "/health"),
     "GET /api/v1/me": lambda c, i: c("GET", "/me"),
+    "GET /api/v1/library/office": lambda c, i: c("GET", "/library/office"),
+    "PUT /api/v1/library/office": lambda c, i: c(
+        "PUT", "/library/office", json={"file": "office.json", "text": _LAYER % "office"}
+    ),
+    "GET /api/v1/projects/{project}/library": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/library"
+    ),
+    "PUT /api/v1/projects/{project}/library": lambda c, i: c(
+        "PUT",
+        f"/projects/{i['project']}/library",
+        json={"file": "project.json", "text": _LAYER % "project"},
+    ),
     "GET /api/v1/projects": lambda c, i: c("GET", "/projects"),
     "POST /api/v1/projects": lambda c, i: c("POST", "/projects", json={"name": "Probe"}),
     "GET /api/v1/projects/{project}": lambda c, i: c("GET", f"/projects/{i['project']}"),

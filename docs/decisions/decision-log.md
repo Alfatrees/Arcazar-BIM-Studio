@@ -2028,3 +2028,16 @@ Date: 2026-12-11. Package: B0.11 (risk "storing a change slows by its rows", spe
 **Compared with the industry.** Version-control systems and BIM servers (Git's trees, Speckle's object hashes, IFC model servers) hash each object once and combine, so a change costs what it touches. This keeps that cost profile without changing the hash format; a per-object hash tree would change every saved hash and is not needed at this size.
 
 **Effect.** At 5,000 elements the state hash goes from 47.9 ms to 2.9 ms through the Python server (core alone: one change and its hash 34.7 ms before, 2.8 ms after).
+
+## D-095: The catalogue library: layers checked by the core before they are stored, kept in versions
+
+Date: 2026-12-11. Package: B0.11, module C4 (`server.library`). Decided by the session on the owner's standing instruction; the owner may overrule.
+
+1. **The core checks, the server stores.** The core's layer check (module A5's `resolve`) is offered at the boundary as `check_layers`, with no project open. The server asks it before storing a layer, so a refused layer is never stored. The newest stored version is therefore always the last good one, and "the last good version stays" needs no extra bookkeeping.
+2. **Every save is a new version.** Nothing is overwritten; versions follow 1, 2, 3 for each account's office layer and each project's layer, one save at a time (a lock per layer). The text is stored as written, with its file name, so a later check names the same file and line.
+3. **A project layer is checked over the office layer in use.** If the core no longer reads an older office layer, that layer is not in use and the project layer is checked over the standard.
+4. **The switch and faults.** `ARCAZAR_LIBRARY=off` (default `on`), or the layer table unreadable: reads answer with the standard alone and the problem `server.library.unavailable` ("Office and project settings are unavailable; the Arcazar standard is in use."); saves answer 503 with the same; editing goes on. Logs carry identifiers and the error's type only.
+5. **Size.** A layer file is at most 200,000 characters: a layer holds changes over the standard, a few kilobytes.
+6. **Not yet.** The model and the register still use the standard catalogue; using a project's resolved catalogue in the model is a later step, and moving a project to a newer catalogue version stays an explicit, reviewed step (D-074).
+
+**Compared with the industry.** Revit keeps office standards in templates and project parameters in the project, with no version history; Archicad's attribute manager likewise. Library servers (Autodesk Docs, Speckle) keep every version and check content on upload. This follows the second: every save a version, checked on the way in.
