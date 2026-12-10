@@ -233,3 +233,28 @@ test("V8: typed dimensions in Properties are exact, and a refused value is expla
   await expect(page.locator("[data-status-message]")).toContainText(/width/i);
   await expect(label(page, box)).toHaveText("100.00 m²");
 });
+
+test("V8: what is typed in Properties is kept when another change lands before Enter", async ({
+  page,
+}) => {
+  // B0.5 T26 defect: a field was rebuilt whenever its value changed, so text typed but not yet
+  // confirmed was thrown away when an earlier change landed first (pipeline run 48515018877:
+  // "0" was typed, the width shown changed, and Enter sent nothing).
+  await openPlan(page);
+  await useTool(page, "Box");
+  await clickAt(page, [15, 20]);
+  const box = await selected(page);
+  await typeProperty(page, "Width", "12.5");
+  // The default box is 10 × 10 m: 125 m², then the width typed is 0.
+  await expect(label(page, box)).toHaveText("125.00 m²");
+  const width = property(page, "Width");
+  await width.fill("0");
+  // An earlier change lands while the person is typing: the width goes back to 10 m.
+  await page.evaluate(() => window.arcazar?.undo());
+  await expect(label(page, box)).toHaveText("100.00 m²");
+  // What the person typed is still there, and Enter sends it: the core refuses a width of 0.
+  await expect(width).toHaveValue("0");
+  await width.press("Enter");
+  await expect(page.locator("[data-status-message]")).toContainText(/width 0/i);
+  await expect(label(page, box)).toHaveText("100.00 m²");
+});

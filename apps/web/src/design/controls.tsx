@@ -3,7 +3,7 @@
  * SegmentedControl. A control of a later phase ("greyed") is marked disabled for assistive
  * technology, says its phase on hover and focus, and does nothing when used (D-040).
  */
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ICONS, type IconName } from "./icons.js";
 import { greyed } from "./Tooltip.js";
 
@@ -104,20 +104,30 @@ interface FieldProps {
   onCommit?: (text: string) => void;
 }
 
-/** A labelled value in a small box, editable where the core allows. */
+/** A labelled value in a small box, editable where the core allows. What the person types is
+ * kept until Enter sends it, or Escape or leaving the box drops it, even when the value shown
+ * changes meanwhile (B0.5 T26). Otherwise the box follows the value. */
 export function Field({ label, value, onCommit }: FieldProps) {
+  const [typed, setTyped] = useState<string | null>(null);
   return (
     <label className="field">
       <span className="field-label">{label}</span>
       <input
         className={onCommit === undefined ? "field-value is-readonly" : "field-value"}
-        defaultValue={value}
-        key={value}
+        value={typed ?? value}
         readOnly={onCommit === undefined}
+        onChange={(e) => {
+          setTyped(e.currentTarget.value);
+        }}
+        onBlur={() => {
+          setTyped(null);
+        }}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && onCommit && e.currentTarget.value !== value) {
-            onCommit(e.currentTarget.value);
-          }
+          if (e.key === "Escape") setTyped(null);
+          if (e.key !== "Enter") return;
+          const text = e.currentTarget.value;
+          setTyped(null);
+          if (onCommit && text !== value) onCommit(text);
         }}
       />
     </label>
