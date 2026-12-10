@@ -97,3 +97,28 @@ fn the_unit_choice_comes_from_the_project() {
     set(&mut s, "arc.project.area_unit", json!("m2"));
     assert_eq!(s.unit_choice().area, AreaUnit::M2);
 }
+
+#[test]
+fn review_9_an_agents_unconfirmed_unit_is_not_used_until_a_person_confirms_it() {
+    // A proposal changes how every area is shown and read, so it waits for a person.
+    let mut s = empty();
+    let seen = s.sequence();
+    s.apply(
+        raw(
+            &json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
+            {"element": "project", "property": "arc.project.area_unit", "value": "ft2",
+             "seen_at": seen}]}}),
+        ),
+        common::agent(),
+        1,
+    )
+    .unwrap();
+    assert_eq!(s.unit_choice().area, AreaUnit::M2);
+    apply(
+        &mut s,
+        &json!({"name": "property.confirm", "version": 1, "args": {"lines": [
+            {"element": "project", "property": "arc.project.area_unit"}]}}),
+        2,
+    );
+    assert_eq!(s.unit_choice().area, AreaUnit::Ft2);
+}

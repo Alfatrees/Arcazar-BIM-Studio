@@ -479,7 +479,7 @@ fn write_field(r: &mut Rec, def: &PropertyDef, field: &str, v: &Value) -> Result
 // Units ----------------------------------------------------------------------------------
 
 /// The project's choice of units for `core.units` (D-090): the length unit from the core's
-/// own field; the area, plot area and inch fraction from their properties, else the length
+/// own field; the area, plot area and inch fraction from their confirmed properties, else the length
 /// unit's system (square feet for feet, square metres otherwise), the area unit, and 1/8 in.
 pub(crate) fn unit_choice(m: &Model) -> units::UnitChoice {
     use units::{AreaUnit, LengthUnit};
@@ -491,7 +491,14 @@ pub(crate) fn unit_choice(m: &Model) -> units::UnitChoice {
         crate::object::Units::Feet => LengthUnit::Ft,
         crate::object::Units::FeetInches => LengthUnit::FtIn,
     };
-    let text = |id: &str| p.properties.get(id).and_then(|r| r.value.as_str());
+    // An agent's proposal waits for a person: it would change how every value is shown
+    // (early review of F, finding 9).
+    let text = |id: &str| {
+        p.properties
+            .get(id)
+            .filter(|r| !r.given.proposed)
+            .and_then(|r| r.value.as_str())
+    };
     let imperial = matches!(length, LengthUnit::Ft | LengthUnit::FtIn);
     let area = text("arc.project.area_unit")
         .and_then(AreaUnit::from_name)

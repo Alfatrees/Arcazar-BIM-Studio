@@ -214,30 +214,114 @@ fn areas_are_read_in_any_unit() {
 
 #[test]
 fn a_shown_value_reads_back() {
-    // Formatting then reading gives the value within the shown precision: half the last
-    // digit of a field (0.0005 m, 1/32 in = 0.000 793 75 m, 0.005 m²).
+    // Formatting then reading gives the value within half the last digit a field shows
+    // (fields show one decimal more than drawings): length per unit, in metres; area 3
+    // decimals of the area unit, so 0.0005 × its factor in m² (ft²: 0.0005 × 0.09290304).
     let cases = [0.0, 0.3, 1.0, 2.75, 12.5, 37.123, 104.999, 999.0];
-    for u in [
-        metric(),
-        feet_inches(),
-        choice(LengthUnit::Mm, AreaUnit::M2),
-        choice(LengthUnit::Cm, AreaUnit::M2),
-        choice(LengthUnit::Ft, AreaUnit::Ft2),
+    let half_inch_32 = 0.0254 / 32.0; // 1/32 in = 0.000 793 75 m
+    for (u, length_tol, area_tol) in [
+        (metric(), 0.0005, 0.0005),
+        (feet_inches(), half_inch_32, 0.0005 * 0.092_903_04),
+        (choice(LengthUnit::Mm, AreaUnit::M2), 0.000_05, 0.0005),
+        (choice(LengthUnit::Cm, AreaUnit::M2), 0.000_05, 0.0005),
+        (
+            choice(LengthUnit::Ft, AreaUnit::Ft2),
+            0.0005 * 0.3048,
+            0.0005 * 0.092_903_04,
+        ),
     ] {
         for v in cases {
             let shown = format(v, Quantity::Length, &u, Context::Field).unwrap();
             let back = parse(&shown, Quantity::Length, &u).unwrap();
             assert!(
-                (back - v).abs() <= 0.000_793_75 + 1e-12,
-                "{v} m shown {shown} read {back}"
+                (back - v).abs() <= length_tol + 1e-12,
+                "{v} m shown {shown} read {back}, tolerance {length_tol}"
             );
             let shown = format(v * 10.0, Quantity::Area, &u, Context::Field).unwrap();
             let back = parse(&shown, Quantity::Area, &u).unwrap();
             assert!(
-                (back - v * 10.0).abs() <= 0.005 * 0.092_903_04_f64.max(1.0),
-                "{shown} read {back}"
+                (back - v * 10.0).abs() <= area_tol + 1e-12,
+                "{shown} read {back}, tolerance {area_tol}"
             );
         }
+    }
+}
+
+// The early review of modules B2 and F (log, section 8) ---------------------------------
+
+#[test]
+fn review_1_a_comma_after_the_point_is_refused_not_a_crash() {
+    for t in ["12.5,", "1.234,5", "0.5,1", "12.50, m"] {
+        for q in [Quantity::Length, Quantity::Area] {
+            let e = parse(t, q, &metric()).unwrap_err();
+            assert_eq!(e.code, "core.units.unreadable", "{t:?}");
+        }
+    }
+}
+
+#[test]
+fn review_2_a_length_too_large_for_inches_is_not_shown_wrong() {
+    // 1e20 m is 3.9e21 inches: beyond 2^53, so no exact inch count exists.
+    for v in [1e20, 1e300] {
+        let e = format(v, Quantity::Length, &feet_inches(), Context::Drawing).unwrap_err();
+        assert_eq!(e.code, "core.units.not_a_number");
+    }
+    // A large real length still shows. 10 km: 10,000 / 0.0254 = 393,700.787 in; × 8 =
+    // 3,149,606.30, rounded to 3,149,606 eighths; 32,808 ft × 96 eighths = 3,149,568; the
+    // remaining 38 eighths are 4 in and 6/8 = 4 3/4 in.
+    assert_eq!(
+        format(10_000.0, Quantity::Length, &feet_inches(), Context::Drawing).unwrap(),
+        "32,808′ 4 3/4″"
+    );
+}
+
+#[test]
+fn review_3_feet_and_two_inches_typed_together_read_as_a_length() {
+    // 12 ft 2 in = 146 in × 0.0254 = 3.7084 m; 5 ft 2 in = 62 in = 1.5748 m.
+    reads("12ft2in", Quantity::Length, &feet_inches(), 3.7084);
+    reads("5ft2", Quantity::Length, &feet_inches(), 1.5748);
+    // In an area field the 2 still belongs to the unit: 5 ft² = 0.464 515 2 m².
+    reads("5ft2", Quantity::Area, &metric(), 0.464_515_2);
+    // And a length field still names an area typed into it.
+    let e = parse("12 m2", Quantity::Length, &metric()).unwrap_err();
+    assert_eq!(
+        e.message,
+        "12 m2 is an area; this field takes a length, such as 12.5 m."
+    );
+}
+
+#[test]
+fn review_4_inches_of_twelve_or_more_after_feet_are_refused() {
+    for t in ["12' 15\"", "12' 12\"", "12ft 12.5in"] {
+        let e = parse(t, Quantity::Length, &feet_inches()).unwrap_err();
+        assert_eq!(e.code, "core.units.unreadable", "{t}");
+    }
+    // Inches alone may be any number: 150″ = 3.81 m.
+    reads("150\"", Quantity::Length, &feet_inches(), 3.81);
+    // 11 7/8 in after feet is fine: 12 ft 11 7/8 in = 155.875 in = 3.959 225 m.
+    reads("12' 11 7/8\"", Quantity::Length, &feet_inches(), 3.959_225);
+}
+
+#[test]
+fn review_5_feet_and_inches_in_an_area_field_are_named_a_length() {
+    let e = parse("12' 6\"", Quantity::Area, &metric()).unwrap_err();
+    assert_eq!(
+        e.message,
+        "12' 6\" is a length; this field takes an area, such as 200 m²."
+    );
+}
+
+#[test]
+fn review_6_an_unknown_inch_fraction_falls_back_to_an_eighth() {
+    // 12 ft 6 1/4 in = 3.816 35 m shows to 1/8 in whatever odd fraction is asked.
+    for f in [0, 3, 5, u32::MAX] {
+        let mut u = feet_inches();
+        u.inch_fraction = f;
+        assert_eq!(
+            drawing(3.81635, Quantity::Length, &u),
+            "12′ 6 1/4″",
+            "fraction {f}"
+        );
     }
 }
 

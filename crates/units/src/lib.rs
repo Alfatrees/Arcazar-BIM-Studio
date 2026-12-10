@@ -172,18 +172,20 @@ fn unreadable(message: impl Into<String>) -> UnitsError {
 ///
 /// # Errors
 ///
-/// `core.units.not_a_number` "This value cannot be shown." for NaN or an infinity.
+/// `core.units.not_a_number` "This value cannot be shown." for NaN, an infinity, or a length
+/// too large to count in inches exactly; the caller shows it in SI, marked.
 pub fn format(
     value_si: f64,
     q: Quantity,
     u: &UnitChoice,
     c: Context,
 ) -> Result<String, UnitsError> {
+    let cannot = || UnitsError {
+        code: "core.units.not_a_number",
+        message: "This value cannot be shown.".into(),
+    };
     if !value_si.is_finite() {
-        return Err(UnitsError {
-            code: "core.units.not_a_number",
-            message: "This value cannot be shown.".into(),
-        });
+        return Err(cannot());
     }
     let field = c == Context::Field;
     let d = |drawing: usize| if field { drawing + 1 } else { drawing };
@@ -196,7 +198,7 @@ pub fn format(
             LengthUnit::Ft => format!("{} ft", number(value_si / FOOT, d(2), g)),
             LengthUnit::FtIn => {
                 let den = if field { 16 } else { u.inch_fraction };
-                feet_inches(value_si, den, g)
+                feet_inches(value_si, den, g).ok_or_else(cannot)?
             }
         },
         Quantity::Area | Quantity::PlotArea => {
@@ -252,23 +254,36 @@ fn gcd(a: u64, b: u64) -> u64 {
     if b == 0 { a } else { gcd(b, a % b) }
 }
 
-/// Metres as feet and inches rounded to 1/`den` inch: 12′ 6 1/2″.
-fn feet_inches(metres: f64, den: u32, g: Grouping) -> String {
-    let den = u64::from(den.max(1));
-    // Saturating: a value beyond u64 is shown wrong, never a panic; no plan is that big.
+/// The largest count of inch fractions held exactly: 2^53.
+const EXACT: f64 = 9_007_199_254_740_992.0;
+
+/// Metres as feet and inches rounded to 1/`den` inch: 12′ 6 1/2″. `None` when the count of
+/// fractions is too large to be exact (review of F, finding 2).
+fn feet_inches(metres: f64, den: u32, g: Grouping) -> Option<String> {
+    // Only 1, 1/2, 1/4, 1/8 and 1/16 inch are offered; anything else is 1/8 (D-090 item 6).
+    let den: u64 = if matches!(den, 1 | 2 | 4 | 8 | 16) {
+        u64::from(den)
+    } else {
+        8
+    };
+    #[allow(clippy::cast_precision_loss)]
+    let count = (metres.abs() / INCH * den as f64).round();
+    if count >= EXACT {
+        return None;
+    }
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let n = (metres.abs() / INCH * den as f64).round() as u64;
+    let n = count as u64;
     let per_foot = 12 * den;
     let (feet, rest) = (n / per_foot, n % per_foot);
     let (inches, part) = (rest / den, rest % den);
     let sign = if metres < 0.0 && n > 0 { "−" } else { "" };
     let feet = group(&feet.to_string(), g);
-    if part == 0 {
+    Some(if part == 0 {
         format!("{sign}{feet}′ {inches}″")
     } else {
         let k = gcd(part, den);
         format!("{sign}{feet}′ {inches} {}/{}″", part / k, den / k)
-    }
+    })
 }
 
 // Reading --------------------------------------------------------------------------------
@@ -325,6 +340,10 @@ fn without_commas(number: &str) -> Option<String> {
     }
     let (whole, fraction) = number.split_once('.').unwrap_or((number, ""));
     let groups: Vec<&str> = whole.split(',').collect();
+    // A comma after the point (12.5, or 1.234,5) is no grouping (review of F, finding 1).
+    if fraction.contains(',') || groups.len() < 2 {
+        return None;
+    }
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     let last = groups.len() - 1;
     let international =
@@ -395,8 +414,10 @@ fn read_number(s: &[u8], at: &mut usize) -> Option<f64> {
     Some(value)
 }
 
-/// The text split into parts, or `None` when it does not read.
-fn parts(text: &str) -> Option<(f64, Vec<Part>)> {
+/// The text split into parts, or `None` when it does not read. With `squared`, a 2 right
+/// after a unit's letters belongs to the unit (m2, ft2); without, it starts a number, so
+/// 12ft2in reads as feet and inches (review of F, finding 3).
+fn parts(text: &str, squared: bool) -> Option<(f64, Vec<Part>)> {
     let s = text.as_bytes();
     let mut at = 0;
     let sign = match s.first() {
@@ -431,7 +452,8 @@ fn parts(text: &str) -> Option<(f64, Vec<Part>)> {
                 at += 1;
             }
             // The 2 of m2, ft2 or yd2 belongs to the unit, not to a next number.
-            if at < s.len()
+            if squared
+                && at < s.len()
                 && s[at] == b'2'
                 && at > unit_start
                 && s[at - 1].is_ascii_alphabetic()
@@ -482,7 +504,29 @@ pub fn parse(text: &str, q: Quantity, u: &UnitChoice) -> Result<f64, UnitsError>
             ))
         }
     };
-    let (sign, ps) = parts(&plain(shown)).ok_or_else(fail)?;
+    let text = plain(shown);
+    let is_area = |p: &Part| matches!(p.unit, Typed::Area(_));
+    let is_length = |p: &Part| matches!(p.unit, Typed::Length(_) | Typed::Feet | Typed::Inches);
+    // A length field reads a 2 after a unit as a number first; if that does not read, a
+    // squared unit is named as an area typed in the wrong field.
+    let area_in_length = || {
+        unreadable(format!(
+            "{shown} is an area; this field takes a length, such as 12.5 m."
+        ))
+    };
+    let squared_area = || parts(&text, true).is_some_and(|(_, ps)| ps.iter().any(is_area));
+    let Some((sign, ps)) = parts(&text, !length) else {
+        return Err(if length && squared_area() {
+            area_in_length()
+        } else {
+            fail()
+        });
+    };
+    if !length && ps.iter().any(is_length) {
+        return Err(unreadable(format!(
+            "{shown} is a length; this field takes an area, such as 200 m²."
+        )));
+    }
     let value = if length {
         let default = match u.length {
             LengthUnit::M => Typed::Length(1.0),
@@ -494,9 +538,7 @@ pub fn parse(text: &str, q: Quantity, u: &UnitChoice) -> Result<f64, UnitsError>
             Typed::Length(f) => Ok(p.value * f),
             Typed::Feet => Ok(p.value * FOOT),
             Typed::Inches => Ok(p.value * INCH),
-            Typed::Area(_) => Err(unreadable(format!(
-                "{shown} is an area; this field takes a length, such as 12.5 m."
-            ))),
+            Typed::Area(_) => Err(area_in_length()),
             Typed::None => Err(fail()),
         };
         match ps.as_slice() {
@@ -508,10 +550,22 @@ pub fn parse(text: &str, q: Quantity, u: &UnitChoice) -> Result<f64, UnitsError>
                     p.unit
                 },
             )?,
-            [f, i] if f.unit == Typed::Feet && matches!(i.unit, Typed::Inches | Typed::None) => {
+            // Inches after feet are under 12: 12′ 15″ is more likely a slip than 13′ 3″
+            // (D-090 item 4).
+            [f, i]
+                if f.unit == Typed::Feet
+                    && matches!(i.unit, Typed::Inches | Typed::None)
+                    && i.value < 12.0 =>
+            {
                 f.value * FOOT + i.value * INCH
             }
-            _ => return Err(fail()),
+            _ => {
+                return Err(if squared_area() {
+                    area_in_length()
+                } else {
+                    fail()
+                });
+            }
         }
     } else {
         let [p] = ps.as_slice() else {

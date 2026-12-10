@@ -122,12 +122,11 @@ fn kind_and_name(s: &Session, e: &str, readings: &[PropertyReading]) -> (String,
         "project" => ("project".into(), "the project".into()),
         "site" => ("site".into(), "the site".into()),
         _ => {
-            let body: Option<&Body> = s
-                .model()
-                .objects
-                .iter()
-                .find(|(id, _)| id.as_str() == e)
-                .map(|(_, o)| &o.body);
+            // Looked up by key, not searched: every row asks (early review of F, finding 8).
+            let body: Option<&Body> = crate::Id::parse(e)
+                .ok()
+                .and_then(|id| s.model().objects.get(&id))
+                .map(|o| &o.body);
             let kind = body.map_or("object", Body::kind).to_string();
             let name = readings
                 .iter()
