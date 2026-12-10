@@ -32,7 +32,9 @@ pub struct PropertyDef {
     pub id: String,
     /// English label.
     pub label: String,
-    /// `bool`, `int`, `number`, `text`, `choice`, `date` or `ref`.
+    /// `bool`, `int`, `number`, `number_list`, `text`, `choice`, `family`, `date` or `ref`.
+    /// A `family` is the identifier of one of the kind's families; a `number_list` is a
+    /// non-empty list of numbers, each within the range.
     #[serde(rename = "type")]
     pub data_type: String,
     /// SI unit, when it has one.
@@ -68,6 +70,38 @@ pub struct PropertyUse {
     pub maps_to: Option<String>,
 }
 
+/// One family of a kind, from the element library (plan 5.2).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Family {
+    /// Lasting identifier within the kind, such as `bored_pile`.
+    pub id: String,
+    /// The plan's name for it.
+    pub label: String,
+    /// The plan's group, such as `Deep`.
+    pub group: String,
+}
+
+/// When a variant applies: a property of the element has one of the listed values.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct When {
+    /// A `choice` or `family` property the kind uses.
+    pub property: String,
+    /// The values that select the variant.
+    pub values: Vec<String>,
+}
+
+/// Properties a kind needs only for some families or forms, such as a pile's diameter.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Variant {
+    /// When it applies.
+    pub when: When,
+    /// The properties it adds, or brings to an earlier stage.
+    pub properties: Vec<PropertyUse>,
+}
+
 /// One kind of element.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -80,6 +114,10 @@ pub struct KindDef {
     pub modelled: bool,
     /// Whether levels of development apply to it. Sketch objects have none.
     pub levels: bool,
+    /// How it is placed: `none`, `point`, `path` (a line of points at a set height, such as a
+    /// wall or a duct), `outline`, `hosted` (set into a host, such as a door), `system` (such as
+    /// a grid) or `datum` (such as a level).
+    pub placement: String,
     /// The IFC class.
     pub ifc_class: String,
     /// The kind's standard common property set, when IFC has one.
@@ -88,6 +126,24 @@ pub struct KindDef {
     pub layer: Option<String>,
     /// The properties it uses.
     pub properties: Vec<PropertyUse>,
+    /// Its families, when the element library has them.
+    #[serde(default)]
+    pub families: Vec<Family>,
+    /// Properties needed only for some families or forms.
+    #[serde(default)]
+    pub variants: Vec<Variant>,
+}
+
+impl KindDef {
+    /// Whether the kind uses property `id`, directly or through a variant.
+    #[must_use]
+    pub fn uses(&self, id: &str) -> bool {
+        self.properties.iter().any(|u| u.id == id)
+            || self
+                .variants
+                .iter()
+                .any(|v| v.properties.iter().any(|u| u.id == id))
+    }
 }
 
 /// One design phase: the default target stage of each kind.
@@ -181,19 +237,38 @@ impl Catalogue {
         self.stages.iter().position(|s| s == stage)
     }
 
-    /// The properties of `kind` required at `stage`: those required from it or any lower stage.
+    /// The properties of `kind` required at `stage`, without any variant: those required from
+    /// it or any lower stage.
     pub fn required<'a>(&'a self, kind: &str, stage: &str) -> impl Iterator<Item = &'a str> {
-        let at = self.stage_index(stage);
-        self.kind(kind)
-            .into_iter()
-            .flat_map(|k| k.properties.iter())
-            .filter(move |u| {
-                matches!(
-                    (u.required_from.as_deref().and_then(|s| self.stage_index(s)), at),
-                    (Some(from), Some(at)) if from <= at
-                )
-            })
-            .map(|u| u.id.as_str())
+        self.required_for(kind, stage, |_| None).into_iter()
+    }
+
+    /// The properties of `kind` required at `stage`, given the element's values: `value_of`
+    /// returns the value of a `choice` or `family` property, such as `arc.family`. A variant
+    /// whose condition holds adds its properties, or brings one to an earlier stage.
+    pub fn required_for<'a>(
+        &'a self,
+        kind: &str,
+        stage: &str,
+        value_of: impl Fn(&str) -> Option<String>,
+    ) -> Vec<&'a str> {
+        let (Some(k), Some(at)) = (self.kind(kind), self.stage_index(stage)) else {
+            return Vec::new();
+        };
+        let mut uses: Vec<&PropertyUse> = k.properties.iter().collect();
+        for v in &k.variants {
+            if value_of(&v.when.property).is_some_and(|x| v.when.values.contains(&x)) {
+                uses.extend(&v.properties);
+            }
+        }
+        let mut out: Vec<&str> = Vec::new();
+        for u in uses {
+            let from = u.required_from.as_deref().and_then(|s| self.stage_index(s));
+            if from.is_some_and(|f| f <= at) && !out.contains(&u.id.as_str()) {
+                out.push(&u.id);
+            }
+        }
+        out
     }
 
     /// Checks one value for property `id` of `kind`. `null` clears it. Refused: an unknown
@@ -209,7 +284,7 @@ impl Catalogue {
         let k = self
             .kind(kind)
             .ok_or_else(|| invalid(format!("{kind} is not a kind in the catalogue")))?;
-        if !k.properties.iter().any(|u| u.id == id) {
+        if !k.uses(id) {
             return Err(invalid(format!("{id} does not apply to a {kind}")));
         }
         if def.source == "computed" {
@@ -234,6 +309,20 @@ impl Catalogue {
                     .as_ref()
                     .is_some_and(|vs| vs.iter().any(|x| x == s))
             }),
+            "family" => v
+                .as_str()
+                .is_some_and(|s| k.families.iter().any(|f| f.id == s)),
+            "number_list" => v.as_array().is_some_and(|xs| {
+                !xs.is_empty()
+                    && xs.len() <= 500
+                    && xs.iter().all(|x| {
+                        x.as_f64().is_some_and(|x| {
+                            x.is_finite()
+                                && def.min.is_none_or(|m| x >= m)
+                                && def.max.is_none_or(|m| x <= m)
+                        })
+                    })
+            }),
             "date" => v.as_str().is_some_and(is_date),
             _ => false,
         };
@@ -247,6 +336,19 @@ impl Catalogue {
                     def.values.clone().unwrap_or_default().join(", ")
                 ),
                 "date" => "a date as YYYY-MM-DD".to_string(),
+                "family" => format!(
+                    "one of the {kind} families: {}",
+                    k.families
+                        .iter()
+                        .map(|f| f.id.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+                "number_list" => format!(
+                    "a list of numbers from {} to {}",
+                    fmt(def.min),
+                    fmt(def.max)
+                ),
                 _ => "some text".to_string(),
             };
             return Err(invalid(format!("{label} ({id}) must be {want}, not {v}")));
@@ -271,7 +373,17 @@ impl Catalogue {
     #[must_use]
     pub fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
-        let types = ["bool", "int", "number", "text", "choice", "date", "ref"];
+        let types = [
+            "bool",
+            "int",
+            "number",
+            "number_list",
+            "text",
+            "choice",
+            "family",
+            "date",
+            "ref",
+        ];
         let mut ids = BTreeSet::new();
         for p in &self.properties {
             if !ids.insert(p.id.as_str()) {
@@ -290,7 +402,7 @@ impl Catalogue {
                 if !self.units.contains(u) {
                     out.push(format!("{}: {u} is not an SI unit of the catalogue", p.id));
                 }
-                if !["int", "number"].contains(&p.data_type.as_str()) {
+                if !["int", "number", "number_list"].contains(&p.data_type.as_str()) {
                     out.push(format!("{}: a unit on a {}", p.id, p.data_type));
                 }
             }
@@ -305,10 +417,7 @@ impl Catalogue {
             if let Some(s) = &p.suggestion {
                 if p.source == "computed" {
                     out.push(format!("{}: a suggestion on a computed property", p.id));
-                } else if let Some(k) = self
-                    .kinds
-                    .iter()
-                    .find(|k| k.properties.iter().any(|u| u.id == p.id))
+                } else if let Some(k) = self.kinds.iter().find(|k| k.uses(&p.id))
                     && let Err(e) = self.check_value(&k.kind, &p.id, s)
                 {
                     out.push(format!(
@@ -338,6 +447,62 @@ impl Catalogue {
                 && !set.starts_with("Pset_")
             {
                 out.push(format!("{}: common set {set}", k.kind));
+            }
+            let placements = [
+                "none", "point", "path", "outline", "hosted", "system", "datum",
+            ];
+            if !placements.contains(&k.placement.as_str()) {
+                out.push(format!("{}: unknown placement {}", k.kind, k.placement));
+            }
+            let mut fams = BTreeSet::new();
+            for f in &k.families {
+                if !fams.insert(f.id.as_str()) {
+                    out.push(format!("{}: family {} twice", k.kind, f.id));
+                }
+            }
+            if !k.families.is_empty() && !k.properties.iter().any(|u| u.id == "arc.family") {
+                out.push(format!("{}: families without arc.family", k.kind));
+            }
+            for v in &k.variants {
+                let when = &v.when;
+                let allowed: Vec<&str> = match self.property(&when.property) {
+                    Some(d) if d.data_type == "family" => fams.iter().copied().collect(),
+                    Some(d) if d.data_type == "choice" => {
+                        d.values.iter().flatten().map(String::as_str).collect()
+                    }
+                    _ => Vec::new(),
+                };
+                if !k.properties.iter().any(|u| u.id == when.property) || allowed.is_empty() {
+                    out.push(format!(
+                        "{}: a variant on {}, which is not a choice or family of the kind",
+                        k.kind, when.property
+                    ));
+                }
+                for x in &when.values {
+                    if !allowed.contains(&x.as_str()) {
+                        out.push(format!(
+                            "{}: a variant on {} = {x}, not one of its values",
+                            k.kind, when.property
+                        ));
+                    }
+                }
+                for u in &v.properties {
+                    used.insert(u.id.as_str());
+                    if self.property(&u.id).is_none() {
+                        out.push(format!("{} uses {}, which is not defined", k.kind, u.id));
+                    }
+                    match u.required_from.as_deref() {
+                        Some(s) if self.stage_index(s).is_some() => {}
+                        Some(s) => out.push(format!("{}.{}: unknown stage {s}", k.kind, u.id)),
+                        None => out.push(format!(
+                            "{}.{}: a variant property without a stage",
+                            k.kind, u.id
+                        )),
+                    }
+                    if u.maps_to.is_some() {
+                        out.push(format!("{}.{}: maps_to in a variant", k.kind, u.id));
+                    }
+                }
             }
             let mut mine = BTreeSet::new();
             for u in &k.properties {

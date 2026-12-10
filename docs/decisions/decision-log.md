@@ -1410,3 +1410,98 @@ As in comparable design tools, the model is kept as a history of commands with s
 - **IDS 1.0** (buildingSMART, 2024).
 - **NBC 2016 Part 4** occupancy groups.
 - **The earlier "Alfatrees Desktop" project** was read as data only, and none of its values are used. Its recorded faults became rule 6 and the confirmation rule in 5.
+
+## D-071: Units are chosen when a project is set up; drawings show metres to two decimals and feet and inches with their marks (supersedes D-056 point 2)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's review of the B0.11 catalogue, 2026-12-10 |
+| Approved by | The owner directed it, 2026-12-10. The details below were decided on his standing instruction. |
+
+**Decision.**
+
+1. **The unit system is asked when a project is created, never assumed:**
+   - **metric:** lengths in metres (default), millimetres or centimetres; areas in square metres;
+   - **imperial:** lengths in feet and inches, or decimal feet; areas in square feet;
+   - **plot area**, chosen separately: square metres, square feet, square yards, acres or hectares.
+2. **The core stores every value in SI**, as Revit and Archicad do inside. Every value shown or typed goes through one shared formatting and reading function in the core, so the display and the stored figure never disagree.
+3. **Drawing precision:**
+   - metres to two decimals (12.50 m);
+   - millimetres whole;
+   - centimetres to one decimal;
+   - feet and inches as 12′ 6 1/2″, rounded to a fraction chosen per project (1″, 1/2″, 1/4″, 1/8″ by default, or 1/16″);
+   - decimal feet to two decimals;
+   - areas to two decimals.
+
+   Fields being edited may show more digits than drawings.
+4. **Conversion factors are exact by definition:**
+   - 1 ft = 0.3048 m;
+   - 1 yd² = 0.83612736 m²;
+   - 1 acre = 4046.8564224 m²;
+   - 1 ha = 10,000 m².
+
+**Why.**
+- Indian practice uses both systems: feet and inches on many residential plans, square yards and square feet for plots, metres on public works.
+- Storing in SI keeps every rule and quantity calculation the same whatever is shown.
+
+## D-072: Catalogue version 2: every family of the element library, family-specific requirements, grids, shafts and cores, and building services by discipline
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's review of the B0.11 catalogue, 2026-12-10 |
+| Approved by | The owner directed it, 2026-12-10. The details below were decided on his standing instruction. |
+
+**Decision.**
+
+1. **Families.** The catalogue holds all 183 families of plan 5.2, each once.
+   - Most are families of one kind.
+   - A few are properties of a kind instead, such as the stair layouts and a window's frame material.
+   - The services families are spread over the services kinds.
+   - A test reads plan 5.2 itself and proves every family is covered exactly once.
+2. **Family requirements.** A kind's requirements may depend on its family or form, through variants:
+   - a bored pile needs its diameter, length, cut-off level and safe load;
+   - a raft needs its thickness and waterproofing;
+   - a radial grid needs its ring radii and ray angles.
+
+   A variant may bring a requirement earlier: a fire-rated door needs its fire rating from LOD 200. Until the family is chosen, the family is the question asked.
+3. **Placement.** Every kind states how it is placed:
+   - a point;
+   - a path of points at a set height (walls, beams, ducts, pipes, trays, cables);
+   - an outline;
+   - set into a host;
+   - a system (a grid);
+   - a datum (a level).
+
+   Service runs carry their height above the level.
+4. **Grids.**
+   - A grid is rectangular, radial, skewed or irregular.
+   - Its labels are numbers or letters each way, from a chosen first label, with an optional prefix, and skip I and O.
+   - It has bubbles at either end, a bubble shape, a line style, an extension past the building, and optional bay dimensions.
+   - A grid is required from LOD 200, so it is set up when the bubble diagram becomes a plan.
+5. **Shafts and cores.** Both are kinds. A shaft states:
+   - what it carries;
+   - the levels it runs from and to;
+   - that it cuts every slab it crosses;
+   - from LOD 300, its fire rating and access;
+   - from LOD 350, whether it is pressurised.
+6. **Building services.** The one "service" kind is replaced by 28 kinds in four disciplines:
+   - HVAC: 5;
+   - plumbing and drainage: 9;
+   - electrical and low-voltage: 10;
+   - fire: 4.
+
+   Each has families, its own ratings (air flow, flow rate, kW, kVA, A, V, litres, Pa, lux), and a system name. They are defined now and modelled in a later phase.
+7. **More kinds and properties.**
+   - New kinds: truss, bracing, balcony or sunshade, ceiling, escalator, casework, specialty equipment, parking bay, tree, and terrain.
+   - Spaces gain India's area categories and whether each counts towards floor area ratio.
+   - The project gains the unit settings of D-071.
+8. **Tests.** Two tests of module A change, and neither is weakened: each covers more than before.
+   - The list of kinds grows from 25 to 66.
+   - The list of allowed units grows by ten units for the services: kN, kW, kVA, A, V, l, l/s, m³/h, Pa and lx. Each is SI or accepted for use with SI.
+   - Every earlier assertion stands.
+
+**Why.** The owner asked for a catalogue that leaves the least work for later and compares with the leading BIM applications. Splitting families and disciplines now means each one has its exact requirements when it is built, instead of one vague "service" tag.

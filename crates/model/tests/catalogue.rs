@@ -9,9 +9,11 @@ use model::catalogue::{Catalogue, catalogue};
 use model::{ErrorCode, ModelError};
 use serde_json::json;
 
-/// Every kind of plan 5.1 (the model's levels) and 5.2 (the element library), plus sketch
-/// objects, which plan 5.1 lists among the objects that cut across the hierarchy.
-const PLAN_KINDS: [&str; 25] = [
+/// Every kind: plan 5.1 (the model's levels), every category of plan 5.2 (the element library),
+/// sketch objects, and the owner's review of 2026-12-10 (grids, shafts, cores, and building
+/// services by discipline). Written out by hand from the specification (R13, D-072).
+const PLAN_KINDS: &[&str] = &[
+    // Plan 5.1 and sketch objects.
     "project",
     "site",
     "zone",
@@ -19,24 +21,72 @@ const PLAN_KINDS: [&str; 25] = [
     "level",
     "space",
     "sketch",
+    // Grids, shafts and cores (owner's review).
+    "grid",
+    "grid_line",
+    "shaft",
+    "core",
+    // Architecture and structure (plan 5.2).
     "wall",
-    "slab",
-    "roof",
-    "door",
-    "window",
+    "curtain_wall",
     "column",
     "beam",
+    "truss",
+    "bracing",
+    "slab",
+    "projection",
+    "roof",
+    "ceiling",
     "foundation",
     "stair",
     "ramp",
     "lift",
+    "escalator",
     "railing",
-    "curtain_wall",
+    "door",
+    "window",
+    "opening",
     "covering",
     "furniture",
-    "opening",
-    "service",
+    "casework",
+    "specialty_equipment",
+    // Site (plan 5.2).
     "site_work",
+    "parking_bay",
+    "planting",
+    "terrain",
+    // HVAC.
+    "duct",
+    "duct_fitting",
+    "duct_accessory",
+    "air_terminal",
+    "mechanical_equipment",
+    // Plumbing and drainage.
+    "pipe",
+    "pipe_fitting",
+    "valve",
+    "pump",
+    "tank",
+    "water_treatment",
+    "sanitary_fixture",
+    "floor_drain",
+    "manhole",
+    // Electrical and low-voltage.
+    "cable_tray",
+    "conduit",
+    "cable",
+    "electrical_panel",
+    "power_source",
+    "light_fixture",
+    "electrical_device",
+    "lv_device",
+    "solar_pv",
+    "earthing",
+    // Fire protection.
+    "sprinkler",
+    "fire_hydrant",
+    "fire_alarm_device",
+    "fire_extinguisher",
 ];
 
 /// The kinds the B0 core models today.
@@ -51,7 +101,7 @@ fn c() -> &'static Catalogue {
 #[test]
 fn v1_every_kind_of_the_plan_is_defined_and_only_those() {
     let kinds: BTreeSet<&str> = c().kinds.iter().map(|k| k.kind.as_str()).collect();
-    assert_eq!(kinds, PLAN_KINDS.into_iter().collect());
+    assert_eq!(kinds, PLAN_KINDS.iter().copied().collect());
     let modelled: BTreeSet<&str> = c()
         .kinds
         .iter()
@@ -86,6 +136,8 @@ fn v1_the_stages_are_the_five_of_d070_in_order() {
 fn v1_units_are_si_only() {
     let si: BTreeSet<&str> = [
         "m", "m2", "m3", "deg", "min", "W/m2K", "dB", "kN/m2", "kg", "m/s",
+        // Added with the building services (D-072): SI, or accepted for use with SI.
+        "kN", "kW", "kVA", "A", "V", "l", "l/s", "m3/h", "Pa", "lx",
     ]
     .into_iter()
     .collect();
@@ -312,4 +364,334 @@ fn v1_the_self_check_finds_an_unknown_stage_and_a_reserved_prefix() {
         "{p:?}"
     );
     assert!(p.iter().any(|m| m.contains("Ours_Presentation")), "{p:?}");
+}
+
+// --- V13: completeness against plan 5.2, family variants, grids, shafts and services. ---
+
+/// Plan 5.2's families, read from the plan itself: each table row whose first cell is bold and
+/// whose second cell (where it is used) is filled. Group rows have their other cells empty.
+fn plan_families() -> Vec<String> {
+    let plan = include_str!("../../../docs/plan/05-model-and-library.md");
+    let start = plan.find("## 5.2 Element library").expect("5.2");
+    let end = plan.find("## 5.3").expect("5.3");
+    plan[start..end]
+        .lines()
+        .filter_map(|line| {
+            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+            let name = cells.get(1)?.strip_prefix("**")?.strip_suffix("**")?;
+            (!cells.get(2)?.is_empty()).then(|| name.to_string())
+        })
+        .collect()
+}
+
+/// Families of plan 5.2 that the catalogue holds as a property of a kind, or spreads over
+/// several kinds, rather than as one family. Written by hand: (family, kinds, property).
+const OTHERWISE: &[(&str, &[&str], &str)] = &[
+    (
+        "Straight, dog-leg and open-well",
+        &["stair"],
+        "arc.stair.layout",
+    ),
+    (
+        "Quarter-turn, half-turn and winder",
+        &["stair"],
+        "arc.stair.layout",
+    ),
+    ("Spiral and helical", &["stair"], "arc.stair.layout"),
+    ("Timber", &["window"], "arc.opening.frame_material"),
+    ("Steel section", &["window"], "arc.opening.frame_material"),
+    ("Aluminium", &["window"], "arc.opening.frame_material"),
+    ("uPVC", &["window"], "arc.opening.frame_material"),
+    (
+        "Fibreglass and composite",
+        &["window"],
+        "arc.opening.frame_material",
+    ),
+    ("Glazing", &["window"], "arc.opening.glazing"),
+    ("Sill and reveals", &["window"], "arc.window.sill"),
+    ("Safety grille", &["window"], "arc.window.grille"),
+    ("Insect mesh shutter", &["window"], "arc.window.mesh"),
+    (
+        "Flashing, sill pan and trim",
+        &["window"],
+        "arc.window.flashing",
+    ),
+    (
+        "Flexible duct, grilles and diffusers",
+        &["duct", "air_terminal"],
+        "arc.family",
+    ),
+    ("Equipment", &["mechanical_equipment"], "arc.family"),
+    (
+        "Sanitary fixtures",
+        &["sanitary_fixture", "floor_drain"],
+        "arc.family",
+    ),
+    (
+        "Tanks, pumps and treatment",
+        &["tank", "pump", "water_treatment"],
+        "arc.family",
+    ),
+    (
+        "Conduit and wiring",
+        &["conduit", "cable", "electrical_device"],
+        "arc.family",
+    ),
+    (
+        "Cable tray, ladder and trunking",
+        &["cable_tray"],
+        "arc.family",
+    ),
+    ("Cables and bus ducts", &["cable"], "arc.family"),
+    (
+        "Panels, transformers and generators",
+        &["electrical_panel", "power_source"],
+        "arc.family",
+    ),
+    ("Lighting", &["light_fixture"], "arc.family"),
+    ("Low-voltage systems", &["lv_device"], "arc.family"),
+    (
+        "Earthing and lightning protection",
+        &["earthing"],
+        "arc.family",
+    ),
+    (
+        "Hydrant and sprinkler system",
+        &["pipe", "sprinkler", "fire_hydrant"],
+        "arc.family",
+    ),
+    ("Detection and alarm", &["fire_alarm_device"], "arc.family"),
+];
+
+#[test]
+fn v13_every_family_of_plan_5_2_is_covered_once() {
+    let families = plan_families();
+    // Plan 5.2 states its counts: 28 + 13 + 13 + 14 + 10 + 10 + 12 + 15 + 22 + 19 + 18 + 9 = 183.
+    assert_eq!(families.len(), 183);
+    for name in &families {
+        let holders: Vec<&str> = c()
+            .kinds
+            .iter()
+            .filter(|k| k.families.iter().any(|f| &f.label == name))
+            .map(|k| k.kind.as_str())
+            .collect();
+        let other = OTHERWISE.iter().find(|(n, _, _)| n == name);
+        match (holders.len(), other) {
+            (1, None) => {}
+            (0, Some((_, kinds, property))) => {
+                for k in *kinds {
+                    let kd = c().kind(k).unwrap_or_else(|| panic!("{name}: kind {k}"));
+                    assert!(
+                        kd.properties.iter().any(|u| u.id == *property),
+                        "{name}: {k} does not use {property}"
+                    );
+                }
+            }
+            _ => panic!("{name}: held by {holders:?} and listed otherwise: {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn v13_every_kind_states_how_it_is_placed() {
+    let placements = [
+        "none", "point", "path", "outline", "hosted", "system", "datum",
+    ];
+    for k in &c().kinds {
+        assert!(
+            placements.contains(&k.placement.as_str()),
+            "{}: {}",
+            k.kind,
+            k.placement
+        );
+    }
+    for k in [
+        "wall",
+        "beam",
+        "duct",
+        "pipe",
+        "cable_tray",
+        "conduit",
+        "cable",
+        "grid_line",
+    ] {
+        assert_eq!(c().kind(k).expect(k).placement, "path", "{k}");
+    }
+}
+
+#[test]
+fn v13_service_runs_are_drawn_as_a_path_at_a_set_height() {
+    for k in c().kinds.iter().filter(|k| {
+        k.placement == "path"
+            && k.layer
+                .as_deref()
+                .is_some_and(|l| l.starts_with("Services:"))
+    }) {
+        assert!(
+            k.properties.iter().any(|u| u.id == "arc.elevation_offset"),
+            "{}",
+            k.kind
+        );
+    }
+}
+
+/// The plan's layer tree (plan 7.1): every kind's layer, to its last part, is in it.
+#[test]
+fn v13_every_layer_is_in_the_plans_layer_tree() {
+    let tree = include_str!("../../../docs/plan/07-layers-and-review.md");
+    for k in &c().kinds {
+        if let Some(layer) = &k.layer {
+            let last = layer.rsplit('/').next().unwrap_or_default();
+            assert!(tree.contains(last), "{}: {layer}", k.kind);
+        }
+    }
+}
+
+fn need(kind: &str, stage: &str, family: Option<&str>) -> BTreeSet<String> {
+    c().required_for(kind, stage, |id| {
+        (id == "arc.family")
+            .then(|| family.map(str::to_string))
+            .flatten()
+    })
+    .into_iter()
+    .map(str::to_string)
+    .collect()
+}
+
+#[test]
+fn v13_a_pile_needs_its_own_properties_and_a_raft_does_not() {
+    // Written from IS 2911 practice: a pile is described by diameter, length, cut-off level.
+    let pile = need("foundation", "lod300", Some("bored_pile"));
+    for id in [
+        "arc.pile.diameter",
+        "arc.pile.length",
+        "arc.pile.cut_off_level",
+    ] {
+        assert!(pile.contains(id), "{id}");
+    }
+    let raft = need("foundation", "lod300", Some("raft"));
+    assert!(raft.contains("arc.thickness"));
+    assert!(
+        raft.iter().all(|id| !id.starts_with("arc.pile.")),
+        "{raft:?}"
+    );
+    let reamed = need("foundation", "lod300", Some("under_reamed_pile"));
+    assert!(reamed.contains("arc.pile.bulbs") && reamed.contains("arc.pile.diameter"));
+    // Without a family chosen, only the shared requirements apply, and the family is asked.
+    let none = need("foundation", "lod300", None);
+    assert!(none.contains("arc.family"));
+    assert!(none.iter().all(|id| !id.starts_with("arc.pile.")));
+}
+
+#[test]
+fn v13_a_variant_may_bring_a_requirement_earlier() {
+    // A fire door needs its fire rating from LOD 200; other doors list it without a stage.
+    let fire = need("door", "lod200", Some("fire_door"));
+    assert!(fire.contains("arc.fire_rating"));
+    assert!(!need("door", "lod350", Some("flush_door")).contains("arc.fire_rating"));
+}
+
+#[test]
+fn v13_the_grid_asks_for_what_its_form_needs() {
+    let grid = |form: &str| -> BTreeSet<String> {
+        c().required_for("grid", "lod200", |id| {
+            (id == "arc.grid.form").then(|| form.to_string())
+        })
+        .into_iter()
+        .map(str::to_string)
+        .collect()
+    };
+    let rect = grid("rectangular");
+    assert!(rect.contains("arc.grid.spacing_across") && rect.contains("arc.grid.spacing_along"));
+    assert!(!rect.contains("arc.grid.ring_radii"));
+    let radial = grid("radial");
+    assert!(radial.contains("arc.grid.ring_radii") && radial.contains("arc.grid.ray_angles"));
+    assert!(grid("skewed").contains("arc.grid.skew_angle"));
+    for id in [
+        "arc.grid.labels_across",
+        "arc.grid.labels_along",
+        "arc.grid.first_along",
+    ] {
+        assert!(rect.contains(id), "{id}");
+    }
+}
+
+#[test]
+fn v13_shafts_cut_slabs_and_carry_something() {
+    let shaft = need("shaft", "lod200", None);
+    for id in [
+        "arc.shaft.carries",
+        "arc.from_level",
+        "arc.to_level",
+        "arc.shaft.cuts_slabs",
+    ] {
+        assert!(shaft.contains(id), "{id}");
+    }
+}
+
+#[test]
+fn v13_each_services_discipline_has_its_kinds() {
+    let discipline = |top: &str| {
+        c().kinds
+            .iter()
+            .filter(|k| k.layer.as_deref().is_some_and(|l| l.starts_with(top)))
+            .count()
+    };
+    assert!(discipline("Services: Mechanical") >= 5);
+    assert!(discipline("Services: Plumbing") >= 9);
+    assert!(discipline("Services: Electrical") >= 10);
+    assert!(discipline("Services: Fire") >= 4);
+}
+
+#[test]
+fn v13_family_and_list_values_are_checked() {
+    assert!(
+        c().check_value("foundation", "arc.family", &json!("bored_pile"))
+            .is_ok()
+    );
+    let m = refused(c().check_value("foundation", "arc.family", &json!("flush_door")));
+    assert!(m.contains("flush_door"), "{m}");
+    assert!(
+        c().check_value("grid", "arc.grid.spacing_across", &json!([6.0, 7.5, 6.0]))
+            .is_ok()
+    );
+    for bad in [
+        json!([]),
+        json!([6.0, -1.0]),
+        json!("6, 7"),
+        json!([6.0, "x"]),
+    ] {
+        refused(c().check_value("grid", "arc.grid.spacing_across", &bad));
+    }
+    // A variant's property belongs to the kind.
+    assert!(
+        c().check_value("foundation", "arc.pile.diameter", &json!(0.45))
+            .is_ok()
+    );
+}
+
+#[test]
+fn v13_the_self_check_finds_a_variant_on_an_unknown_value() {
+    let p = broken(|c| {
+        let k = c
+            .kinds
+            .iter_mut()
+            .find(|k| k.kind == "foundation")
+            .expect("foundation");
+        k.variants[0].when.values.push("not_a_family".to_string());
+    });
+    assert!(p.iter().any(|m| m.contains("not_a_family")), "{p:?}");
+}
+
+#[test]
+fn v14_units_are_asked_at_the_brief() {
+    let brief: BTreeSet<&str> = c().required("project", "brief").collect();
+    for id in [
+        "arc.project.unit_system",
+        "arc.project.length_unit",
+        "arc.project.area_unit",
+        "arc.project.plot_area_unit",
+    ] {
+        assert!(brief.contains(id), "{id}");
+    }
 }
