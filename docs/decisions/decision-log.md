@@ -1610,3 +1610,32 @@ As in comparable design tools, the model is kept as a history of commands with s
   - the rule that every specification from B0.6 onwards, and every later phase, is reworked into self-contained modules before it is built.
 
 **Why.** The owner asked for the plan to match what has been decided, so that later sessions plan from one current source.
+
+## D-076: The application is built from isolated modules, each with a contract card; the whole plan is reworked into them
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Adds `docs/plan/14-modules.md`. Changes the work-package template and the pack check. |
+| Raised in | The owner's direction, 2026-12-10 |
+| Approved by | The owner directed it, 2026-12-10: "anything and everything that we are building should be within this modular specification and everything is well contained… if anything breaks it is easily manageable and easily fixable… and it does not affect the other parts of the application" |
+
+**Decision.**
+1. **The module map.** `docs/plan/14-modules.md` lists every module of the whole application, in every phase from B0 to B6, by layer: core, data, server, agents, web and infrastructure. Each module has one job.
+2. **Contract cards.** Every module has one, stating its job, interface, the data it owns, what it depends on, its errors, what the rest of the application does if it fails, and its checks.
+3. **Fault isolation in every layer:**
+   - **Core:** no panics, and a command is applied whole or not at all.
+   - **Data:** a faulty file is refused alone, and the last good version stays in use.
+   - **Server:** each module has its own routes, jobs and health check, and its errors carry the module's code.
+   - **Agents:** an agent acts only through the published commands, and a failed run leaves the project as it was.
+   - **Web:** each panel sits in its own error boundary.
+   - **Switches:** any module a person can see can be switched off.
+   - **Audit:** the audit compares modules with each other.
+4. **Specifications.** Every package lists its modules in `modules`, with a card for each. The pack check refuses:
+   - a module that is not in the map;
+   - a card that misses a field.
+
+   A package not yet done and without `modules` is reported as "not yet in modular form". The six packages to rework are B0.6, B0.7, B0.8, B0.9, B0.11 (modules B to F) and B0.12. B0.4, B0.5 and B0.10 are exempt, with the reason recorded: they were built before this decision and wait only for the owner's checks or for go-live. When the six are reworked, the warning becomes an error.
+5. **Later phases.** B1 to B6 are specified, when each phase is planned, as sets of modules from the map. The map grows by amendment, never by a package reaching into another module's data.
+
+**Why.** The application has many parts. Contracts and fault isolation let one part be fixed and tested alone, without breaking or re-testing the rest. This is how professional applications stay manageable as they grow.

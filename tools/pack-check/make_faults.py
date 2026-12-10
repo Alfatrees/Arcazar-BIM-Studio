@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes three copies of the pack, each with one planted fault, to test the pack check.
+"""Makes copies of the pack, each with one planted fault, to test the pack check.
 
     make_faults.py <repository root> <output folder>
 
@@ -41,10 +41,43 @@ def dangling_depends_on(copy: Path) -> None:
     )
 
 
+CARD = """
+### Module `{id}`
+
+- **Job**: A planted module.
+- **Interface**: None.
+- **Owns**: Nothing.
+- **Depends on**: Nothing.
+- **Errors**: None.
+{fails}- **Checks**: `just test-module {id}`.
+"""
+
+
+def with_module(copy: Path, ident: str, fails: bool) -> None:
+    """Gives the spec a module list and a contract card, after its Interfaces heading (D-076)."""
+    path = copy / SPEC
+    text = path.read_text(encoding="utf-8")
+    text = text.replace("depends_on: [B0.1]", f"modules: [{ident}]\ndepends_on: [B0.1]", 1)
+    fails_line = "- **If it fails**: Nothing else stops.\n" if fails else ""
+    card = CARD.format(id=ident, fails=fails_line)
+    text = text.replace("## 5. Interfaces\n", "## 5. Interfaces\n" + card, 1)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def unknown_module(copy: Path) -> None:
+    with_module(copy, "core.nowhere", fails=True)
+
+
+def card_missing_a_field(copy: Path) -> None:
+    with_module(copy, "core.geometry", fails=False)
+
+
 FAULTS = [
     ("no-front-matter", no_front_matter, GLOSSARY, "no front matter"),
     ("broken-path", broken_path, GLOSSARY, "docs/does-not-exist.md"),
     ("dangling-depends-on", dangling_depends_on, SPEC, "depends_on"),
+    ("unknown-module", unknown_module, SPEC, "core.nowhere"),
+    ("card-missing-a-field", card_missing_a_field, SPEC, "If it fails"),
 ]
 
 

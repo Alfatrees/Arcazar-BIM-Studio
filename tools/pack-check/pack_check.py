@@ -89,6 +89,10 @@ OTHER_TYPES = (
 errors: list[str] = []
 warnings: list[str] = []
 
+# D-076: the plan's module map, and the fields every contract card carries.
+MODULE_MAP = "docs/plan/14-modules.md"
+CARD_FIELDS = ("Job", "Interface", "Owns", "Depends on", "Errors", "If it fails", "Checks")
+
 
 def load() -> Pack:
     out: Pack = {}
@@ -150,6 +154,35 @@ def has_pass(log_body: str, check: str) -> bool:
     return bool(re.search(rf"^\| {check} \|[^|\n]*\|\s*pass\b", log_body, re.M))
 
 
+def module_ids(pack: Pack) -> set[str]:
+    """The module ids of the plan's module map: the first cell of its table rows."""
+    body = pack.get(MODULE_MAP, ({}, ""))[1]
+    return set(re.findall(r"^\| `([a-z0-9_]+\.[a-z0-9_]+)` \|", body, re.M))
+
+
+def check_modules(pack: Pack, rel: str, m: dict[str, Any], body: str) -> None:
+    """D-076: a package names its modules, each in the map and each with a full contract card."""
+    mods = m.get("modules")
+    if not mods:
+        if m.get("status") != "done" and not m.get("modules_exempt"):
+            warnings.append(f"{rel}: not yet in modular form: no modules list (D-076)")
+        return
+    known = module_ids(pack)
+    for mod in mods:
+        if mod not in known:
+            errors.append(f"{rel}: names module {mod}, which is not in {MODULE_MAP}")
+        head = f"### Module `{mod}`"
+        if head not in body:
+            errors.append(f"{rel}: no contract card for module {mod}")
+            continue
+        card = body[body.index(head) + len(head) :]
+        ends = [i for i in (card.find("\n### "), card.find("\n## ")) if i >= 0]
+        card = card[: min(ends)] if ends else card
+        for field in CARD_FIELDS:
+            if f"**{field}**" not in card:
+                errors.append(f"{rel}: the card of module {mod} has no '{field}'")
+
+
 def check_packages(pack: Pack) -> None:
     wp = {
         m["id"]: (rel, m, body)
@@ -175,6 +208,7 @@ def check_packages(pack: Pack) -> None:
         for sec in SECTIONS:
             if sec not in body:
                 errors.append(f"{rel}: missing section '{sec}'")
+        check_modules(pack, rel, m, body)
         reqs = re.findall(r"^\| (R\d+) \|(.*)\|\s*$", body, re.M)
         checks = set(re.findall(r"^\| (V\d+) \|", body, re.M))
         used = set()

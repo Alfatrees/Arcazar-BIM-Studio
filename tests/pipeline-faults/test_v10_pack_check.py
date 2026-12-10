@@ -22,7 +22,17 @@ def faults(root, run, tmp_path_factory):
     return {f["name"]: f for f in json.loads(made.stdout)}
 
 
-@pytest.mark.parametrize("name", ["no-front-matter", "broken-path", "dangling-depends-on"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "no-front-matter",
+        "broken-path",
+        "dangling-depends-on",
+        # D-076: a spec's modules must be in the plan's module map, each with a full card.
+        "unknown-module",
+        "card-missing-a-field",
+    ],
+)
 def test_pack_check_fails_on_a_planted_fault(tool, faults, name):
     fault = faults[name]
     result = tool("pack-check", fault["root"])
