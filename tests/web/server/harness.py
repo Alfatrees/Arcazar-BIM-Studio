@@ -24,11 +24,14 @@ import mimetypes
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
+import webbrowser
 from collections.abc import Awaitable, Callable, MutableMapping
 from pathlib import Path
 from typing import Any, cast
@@ -286,6 +289,23 @@ def _remove_stale_folders() -> None:
             shutil.rmtree(old, ignore_errors=True)
 
 
+def open_when_ready(
+    url: str, port: int, opener: Callable[[str], object], timeout_s: float = 120
+) -> None:
+    """Open `url` with `opener` once something answers on `port`; give up after `timeout_s`.
+
+    Used by `just try` (B0.5 T26) to open the application in the person's own browser.
+    """
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+                opener(url)
+                return
+        except OSError:
+            time.sleep(0.2)
+
+
 def main() -> int:
     import uvicorn
     from api.auth.local_issuer import LocalIssuer
@@ -293,6 +313,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=4173)
     parser.add_argument("--web", type=Path, default=None, help="the built web application")
+    parser.add_argument(
+        "--open", action="store_true", help="open the application in the default browser"
+    )
     options = parser.parse_args()
     if options.web is not None and not (options.web / "index.html").is_file():
         print(
@@ -303,6 +326,12 @@ def main() -> int:
     try:
         app = build(database.settings(), LocalIssuer(ISSUER, AUDIENCE), options.web)
         print(f"harness: http://127.0.0.1:{options.port}", flush=True)
+        if options.open:
+            url = f"http://localhost:{options.port}"
+            print(f"Opening {url} in your browser. Press Ctrl+C here to stop.", flush=True)
+            threading.Thread(
+                target=open_when_ready, args=(url, options.port, webbrowser.open), daemon=True
+            ).start()
         uvicorn.run(
             cast(Any, app), host="127.0.0.1", port=options.port, access_log=False, log_config=None
         )
