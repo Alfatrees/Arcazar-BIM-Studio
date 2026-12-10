@@ -1,0 +1,122 @@
+/**
+ * The application's pages (B0.5 T9): sign-in at `/sign-in`, the person's projects at `/`, a
+ * project's workspace at `/projects/<id>`, and settings at `/settings`. Every page but sign-in
+ * needs a session; without one the person is sent to sign in.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { chosenSignIn, SessionKeeper, type Session } from "../auth/signIn.js";
+import { ServerClient } from "../state/server.js";
+import { Settings } from "../shell/Settings.js";
+import { useShell } from "../shell/useShell.js";
+import { ProjectList } from "./ProjectList.js";
+import { ProjectScreen } from "./ProjectScreen.js";
+import { SignInScreen } from "./SignInScreen.js";
+
+const keeper = new SessionKeeper(sessionStorage);
+const LAST = "arcazar.lastProject";
+const PROJECT_PATH = /^\/projects\/([^/]+)$/;
+
+export function App() {
+  const [path, setPath] = useState(location.pathname);
+  const [session, setSession] = useState<Session | null>(() => keeper.current());
+  const [notice, setNotice] = useState<string | null>(null);
+  const focusRequest = useShell((s) => s.focusRequest);
+  const server = useMemo(
+    () => (session === null ? null : new ServerClient(session.token)),
+    [session],
+  );
+  const go = (to: string, replace = false) => {
+    if (replace) history.replaceState(null, "", to);
+    else history.pushState(null, "", to);
+    setPath(to);
+  };
+  const signOut = (why: string | null = null) => {
+    keeper.end();
+    sessionStorage.removeItem(LAST);
+    setSession(null);
+    setNotice(why);
+    go("/sign-in");
+  };
+  useEffect(() => {
+    const back = () => {
+      setPath(location.pathname);
+    };
+    window.addEventListener("popstate", back);
+    return () => {
+      window.removeEventListener("popstate", back);
+    };
+  }, []);
+  useEffect(() => {
+    if (focusRequest?.startsWith("settings.") === true && path !== "/settings") go("/settings");
+  }, [focusRequest, path]);
+  const needsSession = path !== "/sign-in";
+  useEffect(() => {
+    if (needsSession && session === null) go("/sign-in", true);
+    if (!needsSession && session !== null) go("/", true);
+  }, [needsSession, session]);
+
+  if (session === null) {
+    if (needsSession) return null;
+    return (
+      <SignInScreen
+        provider={chosenSignIn()}
+        notice={notice}
+        onSignedIn={(s) => {
+          keeper.keep(s);
+          setNotice(null);
+          setSession(s);
+        }}
+      />
+    );
+  }
+  if (!needsSession || server === null) return null;
+  const ended = () => {
+    signOut("Your sign-in has ended. Sign in again.");
+  };
+  if (path === "/settings") {
+    return (
+      <Settings
+        account={{
+          session,
+          onSignOut: () => {
+            signOut();
+          },
+        }}
+        onBack={() => {
+          const last = sessionStorage.getItem(LAST);
+          go(last === null ? "/" : `/projects/${last}`);
+        }}
+      />
+    );
+  }
+  const project = PROJECT_PATH.exec(path)?.[1];
+  if (project !== undefined) {
+    sessionStorage.setItem(LAST, project);
+    return (
+      <ProjectScreen
+        key={project}
+        project={project}
+        server={server}
+        session={session}
+        go={go}
+        onSignedOut={ended}
+        onSettings={() => {
+          go("/settings");
+        }}
+      />
+    );
+  }
+  return (
+    <ProjectList
+      server={server}
+      session={session}
+      open={(id) => {
+        go(`/projects/${id}`);
+      }}
+      onSignOut={() => {
+        signOut();
+      }}
+      onSignedOut={ended}
+    />
+  );
+}

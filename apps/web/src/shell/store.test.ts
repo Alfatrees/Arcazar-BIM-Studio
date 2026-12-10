@@ -164,3 +164,57 @@ describe("greyed controls do nothing (V16)", () => {
     expect(store.getState().status).toMatch(/^Box/);
   });
 });
+
+describe("the open project (T9 to T12)", () => {
+  const undo = () => {
+    const c = controls.find((x) => x.id === "top-bar.top-bar.undo");
+    if (c === undefined) throw new Error("no undo control");
+    return c;
+  };
+
+  test("undo and redo go to the open project; with none open, nothing happens", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().use(undo());
+    expect(store.getState().status).toBe("Nothing to undo.");
+    const calls: string[] = [];
+    store.getState().setProject(
+      { id: "p", name: "A1" },
+      {
+        undo: () => calls.push("undo"),
+        redo: () => calls.push("redo"),
+        switchTo: () => undefined,
+        allProjects: () => undefined,
+      },
+    );
+    store.getState().use(undo());
+    expect(calls).toEqual(["undo"]);
+  });
+
+  test("selecting an object names it, and a new project starts with nothing selected", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().select("0193b500000070008000000000000001");
+    expect(store.getState().selection).toBe("0193b500000070008000000000000001");
+    expect(store.getState().status).toBe("Selected 0193b500000070008000000000000001.");
+    store.getState().setProject({ id: "q", name: "A2" }, null);
+    expect(store.getState().selection).toBeNull();
+  });
+
+  test("the save state says how many changes wait to be sent", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().setLink({ connection: "offline", unsent: 3 });
+    store.getState().runScreenAction("project.saveState");
+    expect(store.getState().status).toBe("3 changes wait to be sent to the server.");
+    store.getState().setLink({ connection: "online", unsent: 0 });
+    store.getState().runScreenAction("project.saveState");
+    expect(store.getState().status).toBe("All changes are saved.");
+  });
+
+  test("open, new and recent project open the Projects menu", () => {
+    const store = createShellStore(memoryStorage());
+    for (const action of ["project.open", "project.new", "project.recent"] as const) {
+      store.getState().setMenu(null);
+      store.getState().runScreenAction(action);
+      expect(store.getState().menu).toBe("projects");
+    }
+  });
+});

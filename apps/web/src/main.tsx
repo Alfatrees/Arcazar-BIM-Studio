@@ -1,6 +1,6 @@
 /**
- * The web application's entry: the workspace at "/", the settings page at "/settings".
- * The B0.3 core check page has its own entry, `core-check.html`.
+ * The web application's entry. The pages are in `app/App.tsx`. The B0.3 core check page and the
+ * worker check page have their own entries, `core-check.html` and `worker-check.html`.
  */
 import "@fontsource/geist-sans/400.css";
 import "@fontsource/geist-sans/500.css";
@@ -8,53 +8,11 @@ import "@fontsource/geist-sans/600.css";
 import "./design/tokens.css";
 import "./design/components.css";
 import "./shell/shell.css";
-import { StrictMode, useEffect, useState } from "react";
+import "./app/app.css";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { fixedActionLog } from "./panels/CommandLine.js";
-import { Settings } from "./shell/Settings.js";
-import { applyAppearance, shellStore, useShell } from "./shell/useShell.js";
-import { Workspace } from "./shell/Workspace.js";
-
-const EMPTY_LOG = fixedActionLog();
-
-function App() {
-  const [path, setPath] = useState(location.pathname);
-  const focusRequest = useShell((s) => s.focusRequest);
-  const go = (to: string) => {
-    history.pushState(null, "", to);
-    setPath(to);
-  };
-  useEffect(() => {
-    const back = () => {
-      setPath(location.pathname);
-    };
-    window.addEventListener("popstate", back);
-    return () => {
-      window.removeEventListener("popstate", back);
-    };
-  }, []);
-  useEffect(() => {
-    if (focusRequest?.startsWith("settings.") === true && path !== "/settings") go("/settings");
-  }, [focusRequest, path]);
-  if (path === "/settings") {
-    return (
-      <Settings
-        onBack={() => {
-          go("/");
-        }}
-      />
-    );
-  }
-  return (
-    <Workspace
-      slots={{}}
-      actionLog={EMPTY_LOG}
-      onSettings={() => {
-        go("/settings");
-      }}
-    />
-  );
-}
+import { App } from "./app/App.js";
+import { applyAppearance, shellStore } from "./shell/useShell.js";
 
 applyAppearance(shellStore.getState());
 shellStore.subscribe(applyAppearance);
