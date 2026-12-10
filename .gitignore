@@ -18,6 +18,8 @@ __pycache__/
 .pytest_cache/
 
 # Local settings and secrets
+# The local database, its files, backups and PostgreSQL's programs (D-068); passwords inside
+/data/
 .env
 .env.*
 .claude/settings.local.json
