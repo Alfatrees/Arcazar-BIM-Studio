@@ -84,8 +84,14 @@ export function SiteProvider(p: { core: PlotCore; search: AddressSearch; childre
   }, [core]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    /** The project closing while a question waits is not a fault: nothing is left to show. */
+    const update = () =>
+      void refresh().catch((e: unknown) => {
+        if (!(e instanceof CoreError && e.code === "WorkerClosed")) throw e;
+      });
+    update();
+    return core.subscribe(update);
+  }, [core, refresh]);
 
   const setLocation = useCallback(
     async (place: Place, centre: boolean, northAngle?: number) => {

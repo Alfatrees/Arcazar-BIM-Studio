@@ -185,6 +185,8 @@ async function toolArmed(p: Page) {
 }
 
 test("every control bound to a screen action shows its effect", async ({ page }) => {
+  // Each control opens a new project, signed in, with its map: over thirty openings in one test.
+  test.setTimeout(180_000);
   const bound = controls.filter(
     (c) => c.binding !== undefined && "screen" in c.binding && !["Settings"].includes(c.tab),
   );

@@ -7,8 +7,8 @@
 import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, test } from "vitest";
 import { loadCore } from "../core.js";
-import { fakePlotCore, memoryStorage } from "./fake-core.js";
-import { localPlotCore } from "./local-core.js";
+import { fakePlotCore } from "./fake-core.js";
+import { testPlotCore } from "./test-link.js";
 import type { PlotCore } from "./plot-core.js";
 import {
   misclosureWords,
@@ -23,7 +23,7 @@ const misclosureFile = new URL("../../../../tests/core/misclosure.json", import.
 
 let core: PlotCore;
 beforeAll(async () => {
-  core = await localPlotCore(await loadCore(await readFile(wasm)), memoryStorage());
+  core = testPlotCore(await loadCore(await readFile(wasm)));
 });
 
 const rows = (lengths: string[], angles: string[]) =>

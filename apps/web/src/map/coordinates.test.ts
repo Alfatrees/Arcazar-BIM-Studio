@@ -7,15 +7,15 @@
 import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, test } from "vitest";
 import { loadCore } from "../core.js";
-import { fakePlotCore, memoryStorage } from "../plot-entry/fake-core.js";
-import { localPlotCore } from "../plot-entry/local-core.js";
+import { fakePlotCore } from "../plot-entry/fake-core.js";
+import { testPlotCore } from "../plot-entry/test-link.js";
 import type { PlotCore } from "../plot-entry/plot-core.js";
 import { parseCoordinate } from "./coordinates.js";
 
 const wasm = new URL("../wasm/core_wasm_bg.wasm", import.meta.url);
 let core: PlotCore;
 beforeAll(async () => {
-  core = await localPlotCore(await loadCore(await readFile(wasm)), memoryStorage());
+  core = testPlotCore(await loadCore(await readFile(wasm)));
 });
 
 const value = async (text: string, axis: "latitude" | "longitude") => {

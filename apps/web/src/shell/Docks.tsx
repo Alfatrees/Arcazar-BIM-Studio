@@ -91,7 +91,7 @@ export function Docks({ actionLog }: { actionLog: ActionLog }) {
           <CommandLine
             log={actionLog}
             onSelect={(id) => {
-              s.setStatus(`Selected ${id}.`);
+              s.select(id);
             }}
           />
         </Panel>

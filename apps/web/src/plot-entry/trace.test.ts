@@ -6,8 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, test } from "vitest";
 import { loadCore } from "../core.js";
-import { memoryStorage } from "./fake-core.js";
-import { localPlotCore } from "./local-core.js";
+import { testPlotCore } from "./test-link.js";
 import type { PlotCore } from "./plot-core.js";
 import {
   closeTrace,
@@ -21,7 +20,7 @@ import {
 const wasm = new URL("../wasm/core_wasm_bg.wasm", import.meta.url);
 let core: PlotCore;
 beforeAll(async () => {
-  core = await localPlotCore(await loadCore(await readFile(wasm)), memoryStorage());
+  core = testPlotCore(await loadCore(await readFile(wasm)));
 });
 
 const PIN = { latitude: 26.8467, longitude: 80.9462 };
