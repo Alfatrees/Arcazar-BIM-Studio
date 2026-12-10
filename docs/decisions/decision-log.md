@@ -2050,9 +2050,21 @@ Date: 2026-12-11. Package: B0.11 (risk "storing a change slows by its rows", spe
 
 **Effect.** At 5,000 elements the state hash goes from 47.9 ms to 2.9 ms through the Python server (core alone: one change and its hash 34.7 ms before, 2.8 ms after).
 
+## D-095: The catalogue library: layers checked by the core before they are stored, kept in versions
+
+Date: 2026-12-11. Package: B0.11, module C4 (`server.library`). Decided by the session on the owner's standing instruction; the owner may overrule.
+
+1. **The core checks, the server stores.** The core's layer check (module A5's `resolve`) is offered at the boundary as `check_layers`, with no project open. The server asks it before storing a layer, so a refused layer is never stored. The newest stored version is therefore always the last good one, and "the last good version stays" needs no extra bookkeeping.
+2. **Every save is a new version.** Nothing is overwritten; versions follow 1, 2, 3 for each account's office layer and each project's layer, one save at a time (a lock per layer). The text is stored as written, with its file name, so a later check names the same file and line.
+3. **A project layer is checked over the office layer in use.** If the core no longer reads an older office layer, that layer is not in use and the project layer is checked over the standard.
+4. **The switch and faults.** `ARCAZAR_LIBRARY=off` (default `on`), or the layer table unreadable: reads answer with the standard alone and the problem `server.library.unavailable` ("Office and project settings are unavailable; the Arcazar standard is in use."); saves answer 503 with the same; editing goes on. Logs carry identifiers and the error's type only.
+5. **Size.** A layer file is at most 200,000 characters: a layer holds changes over the standard, a few kilobytes.
+6. **Not yet.** The model and the register still use the standard catalogue; using a project's resolved catalogue in the model is a later step, and moving a project to a newer catalogue version stays an explicit, reviewed step (D-074).
+
+**Compared with the industry.** Revit keeps office standards in templates and project parameters in the project, with no version history; Archicad's attribute manager likewise. Library servers (Autodesk Docs, Speckle) keep every version and check content on upload. This follows the second: every save a version, checked on the way in.
 ## D-096: The local register check and rebuild
 
-Date: 2026-12-11. Package: B0.11, module C5 (`infra.localdb`). Decided by the session on the owner's standing instruction; the owner may overrule. Number D-096 is taken here; module C4's D-095 is in its own pull request.
+Date: 2026-12-11. Package: B0.11, module C5 (`infra.localdb`). Decided by the session on the owner's standing instruction; the owner may overrule.
 
 1. **`just db-check` checks the register too.** After the cloud-settings check passes, every option of every project is opened afresh from its saved state and entries, and its rows from the core are compared with the stored rows: first by a fingerprint of each whole table, then, where they differ, element by element. Each difference is named as `infra.localdb.drift`, "Project <p>, element <e>: the register differs in <field>." The field is the first column that differs, or `row` when the row is missing or extra. The check exits 1 on any difference.
 2. **`just db-rebuild-elements` asks the person first.** It says how many options it will rebuild and rebuilds only on "yes" (D-079: a person approves every rebuild). The tool's function refuses without approval, so nothing else can call it to rebuild silently. It runs as the server's own login, inside each option's account and project, through the register's guarded functions.

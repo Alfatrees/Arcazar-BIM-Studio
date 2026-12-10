@@ -49,6 +49,9 @@ class Settings:
     # the accounts listed.
     register_off: bool = False
     register_off_accounts: tuple[str, ...] = ()
+    # The catalogue's office and project layers switched off: projects use the standard and
+    # say so (B0.11 module C4, D-095).
+    library_off: bool = False
 
     def __repr__(self) -> str:
         return f"Settings(issuer={self.issuer!r}, storage={self.storage!r})"
@@ -85,7 +88,16 @@ class Settings:
                 for a in env.get("ARCAZAR_REGISTER_OFF_ACCOUNTS", "").split(",")
                 if a.strip()
             ),
+            library_off=_library_off(env),
         )
+
+
+def _library_off(env: Mapping[str, str]) -> bool:
+    """`ARCAZAR_LIBRARY`: `on` (the default) or `off` (D-095)."""
+    value = env.get("ARCAZAR_LIBRARY", "") or "on"
+    if value not in ("on", "off"):
+        raise ConfigError("the setting ARCAZAR_LIBRARY must be on or off")
+    return value == "off"
 
 
 def _secret_parts(database_url: str) -> tuple[str, ...]:

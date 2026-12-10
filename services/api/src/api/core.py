@@ -36,6 +36,20 @@ def entry_text(entry: Entry) -> str:
     return json.dumps(entry, separators=(",", ":"), ensure_ascii=False)
 
 
+def check_layers(
+    office: tuple[str, str] | None = None, project: tuple[str, str] | None = None
+) -> dict[str, Any]:
+    """The core's check of a catalogue's office and project layers, each given as its file
+    name and text (B0.11 module C4, D-095): the project's catalogue version, the standard's,
+    and each layer refused with `<file>, line <n>: <fault>`."""
+    request: dict[str, Any] = {}
+    if office is not None:
+        request["office"] = {"file": office[0], "text": office[1]}
+    if project is not None:
+        request["project"] = {"file": project[0], "text": project[1]}
+    return cast(dict[str, Any], _answer(core_py.check_layers(json.dumps(request))))
+
+
 class Model:
     """One open project option in the core."""
 

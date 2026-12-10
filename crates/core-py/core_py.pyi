@@ -32,3 +32,6 @@ class Project:
 
 def run_script(request: str) -> str:
     """Run a command script on an empty model; answer with the step count and state hash."""
+
+def check_layers(request: str) -> str:
+    """Check a catalogue's office and project layers over the standard (B0.11, D-095)."""

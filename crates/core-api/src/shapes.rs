@@ -221,6 +221,52 @@ pub enum ScriptStep {
     Redo,
 }
 
+/// One catalogue layer file: its name, for messages, and its text (D-074).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LayerText {
+    /// The file's name, as a person knows it: messages say `<file>, line <n>`.
+    pub file: String,
+    /// The layer file's JSON text.
+    pub text: String,
+}
+
+/// The layers to check over the standard built into the core (B0.11 module C4, D-095).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LayersRequest {
+    /// The office's layer, if any.
+    #[serde(default)]
+    pub office: Option<LayerText>,
+    /// The project's layer, if any.
+    #[serde(default)]
+    pub project: Option<LayerText>,
+}
+
+/// One layer refused, with its module code and `<file>, line <n>: <fault>`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct LayerRefusal {
+    /// The code, such as `core.catalogue.unreadable_file`.
+    pub code: String,
+    /// What is wrong and where.
+    pub message: String,
+}
+
+/// The answer to `check_layers`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct LayersAnswer {
+    /// The catalogue version the project records: its layer's, or the standard's.
+    pub catalogue_version: String,
+    /// The version of the standard built into this core.
+    pub standard_version: String,
+    /// The layers refused. Empty when every layer given was used.
+    pub refused: Vec<LayerRefusal>,
+}
+
 /// A command script, the form of `tests/model/script-500.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
