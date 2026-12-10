@@ -24,7 +24,8 @@ test("a project that cannot be opened says so and opens on Try again", async ({
   const failed = page.locator('[data-page="failed"]');
   await expect(failed.getByRole("alert")).toContainText(/could not be opened/i);
   await page.screenshot({ path: "test-results/screens/review-open-failed.png" });
-  await page.unroute(`**/api/v1/projects/${project}/state`);
+  // Wait for any damaged answer still on its way before taking the route away.
+  await page.unrouteAll({ behavior: "wait" });
   await failed.getByRole("button", { name: "Try again" }).click();
   await expect(failed).toHaveCount(0);
   await linkReady(page);

@@ -62,9 +62,9 @@ fn split(text: &str) -> (&str, String) {
                 .is_some_and(|n| n.is_ascii_digit() || *n == b'+' || *n == b'-');
         let sign_after_e =
             (c == b'+' || c == b'-') && end > 0 && matches!(bytes[end - 1], b'e' | b'E');
-        if c.is_ascii_digit() || c == b',' || c == b'.' || exponent || sign_after_e {
-            end += 1;
-        } else if (c == b'+' || c == b'-') && end == 0 {
+        let leading_sign = (c == b'+' || c == b'-') && end == 0;
+        if c.is_ascii_digit() || c == b',' || c == b'.' || exponent || sign_after_e || leading_sign
+        {
             end += 1;
         } else {
             break;

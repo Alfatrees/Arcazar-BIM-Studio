@@ -1030,3 +1030,20 @@ The map is already rebuilt on a switch, so its old workers stop, and the stricte
 1. During a drag, the screen moves what is already drawn and reads the pointer. On release, it turns the pointer into the values of one command: how far to move, the new width or depth, a turn in 15° steps, or a corner's new position.
 2. That is choosing values, as a person typing a number in Properties does, or as an agent does through a tool. Everything that follows from those values is computed by the core: the outline, its area, the floors, the totals and the 3D. These are what the screen then shows.
 3. Nothing the screen works out during a drag is stored or shown as a figure.
+
+## D-056: Leaving a project sends every change first and purges nothing; showing lengths in feet waits
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, independent review (gate G5), findings 6 and "feet ignored" |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** T12 said a project switch "purges" the project's queue. The review found that a change made between counting the queue and purging it was lost. The review also found that a project set to feet is still shown in metres, and no screen offers feet.
+
+**Decision.**
+1. Leaving a project takes no new change once it starts, waits until every change already made is in the queue, and is refused while anything is left to send. It purges nothing: by then the queue is empty, and a purge could only remove changes another tab of the same project has just made. R17 and V15 are unchanged; V15's second test now proves both that nothing of A1 remains and that nothing was lost. T12's words in the log are read with this meaning.
+2. Indian number grouping is applied now. Showing lengths in feet is not built in B0.5; it goes to the backlog. Feet typed into a field are already read by the core (1 ft = 0.3048 m exactly).
+
+**Why.** Losing a person's work is worse than a refused switch, which says plainly what is left to send. Feet display needs the core to convert every shown length; building half of it would make a setting seem to work when it does not.
