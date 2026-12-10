@@ -45,6 +45,10 @@ class Settings:
     lease_seconds: int = 60
     job_seconds: int = 600
     secrets: tuple[str, ...] = field(default=(), repr=False)
+    # The register's switch until B0.6's switches (D-093 item 5): off for everyone, or for
+    # the accounts listed.
+    register_off: bool = False
+    register_off_accounts: tuple[str, ...] = ()
     # The catalogue's office and project layers switched off: projects use the standard and
     # say so (B0.11 module C4, D-095).
     library_off: bool = False
@@ -78,6 +82,12 @@ class Settings:
             sign_in=sign_in,
             job_waker=job_waker,
             secrets=_secret_parts(database_url),
+            register_off=_register_off(env),
+            register_off_accounts=tuple(
+                a.strip().replace("-", "").lower()
+                for a in env.get("ARCAZAR_REGISTER_OFF_ACCOUNTS", "").split(",")
+                if a.strip()
+            ),
             library_off=_library_off(env),
         )
 
@@ -96,3 +106,11 @@ def _secret_parts(database_url: str) -> tuple[str, ...]:
     credentials = rest.rsplit("@", 1)[0] if "@" in rest else ""
     password = credentials.split(":", 1)[1] if ":" in credentials else ""
     return (password,) if password else ()
+
+
+def _register_off(env: Mapping[str, str]) -> bool:
+    """`ARCAZAR_REGISTER`: `on` (the default) or `off` (D-093 item 5)."""
+    value = env.get("ARCAZAR_REGISTER", "") or "on"
+    if value not in ("on", "off"):
+        raise ConfigError("the setting ARCAZAR_REGISTER must be on or off")
+    return value == "off"

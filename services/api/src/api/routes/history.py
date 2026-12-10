@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from api import register
 from api.core import CoreError, Model
 from api.errors import Invalid, NotFound, identity
 from api.history.store import append, open_model, option_row, saved_and_after, store_state
@@ -47,7 +48,7 @@ def _option(value: str | None) -> str | None:
     return None if value is None else identity(value, "option")
 
 
-async def _change(
+async def change(
     request: Request,
     account: Any,
     project: str,
@@ -71,7 +72,11 @@ async def _change(
             command,
             **named,
         )
+        # The rows of the change, in the same transaction (D-093 item 2, module C3).
+        await register.write(c, svc.settings, account.account, answer["option"], answer, model)
     svc.models.put((account.account, project, answer["option"]), model, answer["sequence"])
+    answer.pop("rows")
+    answer.pop("removed")
     return answer
 
 
@@ -80,14 +85,14 @@ async def command(
     request: Request, account: Signed, project: str, body: CommandBody
 ) -> dict[str, Any]:
     """Validates one command through the core, appends it, and returns its sequence."""
-    return await _change(
+    return await change(
         request, account, project, body.option, "apply", body.command, client=body.client
     )
 
 
 @router.post("/projects/{project}/undo")
 async def undo(request: Request, account: Signed, project: str, body: StepBody) -> dict[str, Any]:
-    return await _change(
+    return await change(
         request,
         account,
         project,
@@ -101,7 +106,7 @@ async def undo(request: Request, account: Signed, project: str, body: StepBody) 
 
 @router.post("/projects/{project}/redo")
 async def redo(request: Request, account: Signed, project: str, body: StepBody) -> dict[str, Any]:
-    return await _change(
+    return await change(
         request,
         account,
         project,
@@ -229,5 +234,6 @@ async def branch(
         await store_state(
             c, svc.storage, account.account, project, new, 0, opened, made["saved_state"]
         )
+        await register.write_all(c, svc.settings, account.account, new, opened)
         created = await option_row(c, project, new, lock=False)
     return {"option": _shown(created)}

@@ -195,7 +195,7 @@ async def append(
             else model.step(op, person, now_ms())
         )
     except CoreError as error:
-        raise Invalid(error.code, error.message) from None
+        raise Invalid(error.code, error.message, error.module) from None
     entry = answer["entry"]
     await store_entry(c, account, project, entry, client)
     await c.execute(
@@ -211,6 +211,9 @@ async def append(
         "entry": entry,
         "changed": answer["changed"],
         "recomputed": answer["recomputed"],
+        # The register's rows (D-091): written by the route, not sent back.
+        "rows": answer["rows"],
+        "removed": answer["removed"],
         "state_hash": model.state_hash(),
         **({} if client is None else {"client": client}),
     }, model

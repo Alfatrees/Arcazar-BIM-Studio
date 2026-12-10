@@ -13,18 +13,21 @@ from api.core_api import ApplyAnswer, BranchAnswer, Entry, OpenAnswer
 
 
 class CoreError(Exception):
-    """The core refused: `code` is the core's error code, `message` its explanation."""
+    """The core refused: `code` is the core's error code, `message` its explanation, `module`
+    the module's own code when it gives one (D-091 item 4)."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, module: str | None = None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        self.module = module
 
 
 def _answer(text: str) -> Any:
     answer = json.loads(text)
     if "error" in answer:
-        raise CoreError(answer["error"]["code"], answer["error"]["message"])
+        error = answer["error"]
+        raise CoreError(error["code"], error["message"], error.get("module"))
     return answer["ok"]
 
 
@@ -80,6 +83,24 @@ class Model:
         request = json.dumps({"author": {"person": person}, "time": time_ms})
         method = self._inner.undo if kind == "undo" else self._inner.redo
         return cast(ApplyAnswer, _answer(method(request)))
+
+    def _query(self, name: str, args: Any = None) -> Any:
+        request: dict[str, Any] = {"name": name}
+        if args is not None:
+            request["args"] = args
+        return _answer(self._inner.query(json.dumps(request)))
+
+    def elements(self) -> list[Any]:
+        """Every element's register row, as the core builds it (D-091)."""
+        return cast(list[Any], self._query("elements"))
+
+    def readiness(self, element: str | None = None) -> list[Any]:
+        """Levels and questions of one element, or of all."""
+        return cast(list[Any], self._query("readiness", {"element": element} if element else None))
+
+    def definitions(self) -> dict[str, Any]:
+        """The project's own property definitions."""
+        return cast(dict[str, Any], self._query("definitions"))
 
     def steps(self) -> dict[str, int | None]:
         """The sequences of the command entries undo and redo would act on now, or None."""

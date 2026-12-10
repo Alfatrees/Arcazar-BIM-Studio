@@ -48,6 +48,12 @@ OPTION_ROUTES = {
     "POST /api/v1/projects/{project}/redo",
     "GET /api/v1/projects/{project}/history",
     "POST /api/v1/projects/{project}/options",
+    # B0.11 module C2: the elements register.
+    "GET /api/v1/projects/{project}/elements",
+    "PATCH /api/v1/projects/{project}/elements",
+    "GET /api/v1/projects/{project}/elements/readiness",
+    "GET /api/v1/projects/{project}/elements/health",
+    "POST /api/v1/projects/{project}/elements/rebuild",
 }
 
 # Routes that do not take a project: answered for the caller's own account only.
@@ -109,6 +115,35 @@ CASES: dict[str, Case] = {
         "POST",
         f"/projects/{i['project']}/options",
         json={"name": "Taken over", **_body(i, "from_option")},
+    ),
+    "GET /api/v1/projects/{project}/elements": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/elements{_opt(i)}"
+    ),
+    "PATCH /api/v1/projects/{project}/elements": lambda c, i: c(
+        "PATCH",
+        f"/projects/{i['project']}/elements",
+        json={
+            "lines": [
+                {
+                    "element": "project",
+                    "property": "arc.name",
+                    "value": "Taken over",
+                    "changed_at": 0,
+                }
+            ],
+            **_body(i),
+        },
+    ),
+    "GET /api/v1/projects/{project}/elements/readiness": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/elements/readiness{_opt(i)}"
+    ),
+    "GET /api/v1/projects/{project}/elements/health": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/elements/health?check=true{_opt(i, '&')}"
+    ),
+    "POST /api/v1/projects/{project}/elements/rebuild": lambda c, i: c(
+        "POST",
+        f"/projects/{i['project']}/elements/rebuild",
+        json={"approved": True, **_body(i)},
     ),
     "POST /api/v1/projects/{project}/uploads": lambda c, i: c(
         "POST", f"/projects/{i['project']}/uploads?name=probe.txt", content=b"probe"
