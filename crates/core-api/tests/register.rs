@@ -269,3 +269,37 @@ fn the_definitions_question_lists_the_projects_own_properties() {
     assert_eq!(d["prj.fire_zone"]["label"], "Fire zone");
     assert_eq!(d["prj.fire_zone"]["kinds"], json!(["block"]));
 }
+
+#[test]
+fn an_upgraded_history_gives_the_same_rows() {
+    // B0.11 specification section 10, "V3 covers upgraded states"; independent review of C2,
+    // finding 3. An `upgrade` entry rewrites how a stored command is written, not what it
+    // did, so every row is the same whether the history opens as it is or through its
+    // upgrade: the server need not rewrite the register when it stores upgrade entries.
+    use model::{Entry, Id, Registry, Session};
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/model/v1-history.json");
+    let f: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let project = Id::parse(f["project"].as_str().unwrap()).unwrap();
+    let option = Id::parse(f["option"].as_str().unwrap()).unwrap();
+    let entries: Vec<Entry> = serde_json::from_value(f["entries"].clone()).unwrap();
+    let open = |version| {
+        Session::open_with(
+            Registry::standard().with_test_label(version),
+            project.clone(),
+            option.clone(),
+            None,
+            entries.clone(),
+        )
+        .unwrap()
+    };
+    let (as_is, none) = open(1);
+    let (upgraded, upgrades) = open(2);
+    assert!(none.is_empty());
+    assert_eq!(upgrades.len(), 1, "the history is upgraded on open");
+    let c = model::catalogue::catalogue();
+    let before = core_api::register::all(&as_is, c).unwrap();
+    let after = core_api::register::all(&upgraded, c).unwrap();
+    assert!(!before.is_empty());
+    assert_eq!(before, after);
+}

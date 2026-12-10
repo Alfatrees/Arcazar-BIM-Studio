@@ -81,7 +81,7 @@ class Settings:
             secrets=_secret_parts(database_url),
             register_off=_register_off(env),
             register_off_accounts=tuple(
-                a.strip().replace("-", "")
+                a.strip().replace("-", "").lower()
                 for a in env.get("ARCAZAR_REGISTER_OFF_ACCOUNTS", "").split(",")
                 if a.strip()
             ),

@@ -24,6 +24,8 @@ STALE = "server.register.stale"
 STALE_MESSAGE = "The elements table is out of date. Editing goes on. Rebuild it when you are ready."
 OFF = "server.register.unavailable"
 OFF_MESSAGE = "The elements table is off. Editing goes on."
+FAILED = "server.register.failed"
+FAILED_MESSAGE = "The elements table cannot be read now. Editing goes on."
 NEVER_BUILT = "The elements table of this option was never built."
 
 # The columns of register version 1, as the core names them (D-091 item 2).
@@ -71,13 +73,21 @@ def unavailable() -> ApiError:
     return ApiError(503, OFF, OFF_MESSAGE)
 
 
+def failed(what: str, option: str, error: BaseException) -> ApiError:
+    """A fault of the register's own tables, answered as the register's problem (R22). Logged
+    by identifier and the error's type only: a database message can quote a row's content."""
+    log.error("register %s failed: option %s (%s)", what, option, type(error).__name__)
+    return ApiError(503, FAILED, FAILED_MESSAGE)
+
+
 async def mark_stale(c: Conn, option: str, reason: str) -> None:
     """Marks the option's register out of date. A fault here is logged, never raised."""
     try:
         async with c.savepoint():
             await c.execute("SELECT app.register_mark_stale($1::uuid, $2)", option, reason)
-    except Exception:
-        log.exception("register mark failed: option %s", option)
+    except Exception as error:
+        # Identifiers and the error's type only: a database message can quote content.
+        log.error("register mark failed: option %s (%s)", option, type(error).__name__)
 
 
 async def write(
@@ -93,10 +103,11 @@ async def write(
     if is_off(settings, account):
         await mark_stale(c, option, "switched off")
         return
-    definitions = (
-        json.dumps(model.definitions()) if "project" in answer.get("changed", ()) else None
-    )
     try:
+        # Inside the boundary too: a fault of the core's answer never stops the edit (R21).
+        definitions = (
+            json.dumps(model.definitions()) if "project" in answer.get("changed", ()) else None
+        )
         async with c.savepoint():
             await c.execute(
                 "SELECT app.register_write($1::uuid, $2::jsonb, $3::text[], $4::jsonb)",
@@ -105,13 +116,14 @@ async def write(
                 list(answer["removed"]),
                 definitions,
             )
-    except Exception:
-        log.exception("register write failed: option %s", option)
+    except Exception as error:
+        log.error("register write failed: option %s (%s)", option, type(error).__name__)
         await mark_stale(c, option, "a register write failed")
 
 
 async def write_all(c: Conn, settings: Settings, account: str, option: str, model: Model) -> None:
-    """Stores every row of an option: a new project, a new option, a format upgrade."""
+    """Stores every row of an option: a new project or a new option. (A format upgrade
+    changes no row; `tests/register.rs` of the core shows it.)"""
     answer = {"rows": model.elements(), "removed": [], "changed": ["project"]}
     await write(c, settings, account, option, answer, model)
 

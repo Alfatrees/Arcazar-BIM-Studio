@@ -10,7 +10,7 @@ import uuid
 from typing import Any
 
 import pytest
-from server_kit import create_project
+from server_kit import create_project, set_info
 
 pytestmark = pytest.mark.database
 
@@ -135,6 +135,77 @@ def test_v2_v23_a_failed_register_write_keeps_the_command_and_marks_the_table(si
     assert row_of(a, p, b2)["name"] == "Block B"
 
 
+def test_a_register_fault_is_logged_by_identifiers_only(site, server_env, caplog):
+    # Independent review of C2, finding 1: the database's message can quote the failing row
+    # (names, property values). Logs carry identifiers, not content (python-services rule).
+    a, p, z, b = site
+    option = rows(a, p)["option"]
+    server_env.admin(f"REVOKE EXECUTE ON FUNCTION {WRITE_FN} FROM arcazar_app")
+    caplog.set_level("INFO", logger="api.register")
+    apply(a, p, block(ident(), z, name="Secret Name"))
+    logged = [r for r in caplog.records if r.name == "api.register"]
+    assert logged, "the fault is logged"
+    for r in logged:
+        assert r.exc_info is None and r.exc_text is None, "no traceback with the error's text"
+        text = r.getMessage()
+        assert option in text
+        assert "Secret Name" not in text and "permission denied" not in text
+
+
+def test_a_fault_in_the_definitions_question_does_not_stop_the_edit(site, monkeypatch):
+    # Finding 2: everything the write does, including asking the core for the project's
+    # definitions, is inside the fault boundary; the edit is kept (R21).
+    from api.core import CoreError, Model
+
+    a, p, z, b = site
+
+    def refuse(self):
+        raise CoreError("core.api.bad_request", "refused for the test")
+
+    monkeypatch.setattr(Model, "definitions", refuse)
+    stored = a("POST", f"/projects/{p}/commands", json={"command": set_info("Renamed")})
+    assert stored.status_code == 200, stored.text
+    h = health(a, p, check=False)
+    assert h == {"state": "stale", "reason": "a register write failed"}
+
+
+def test_the_register_routes_never_write_history():
+    # Finding 4: the elements routes read; they never store entries (an upgrade stored by a
+    # read, without the option's lock, could race a command). They open the model afresh
+    # through the reading function only.
+    from pathlib import Path
+
+    text = Path(__file__).resolve().parents[2] / "services/api/src/api/routes/elements.py"
+    source = text.read_text("utf-8")
+    for name in ("open_model", "store_entry", "store_state"):
+        assert name not in source, name
+
+
+def test_a_database_fault_in_a_register_route_is_a_register_problem(site, server_env):
+    # Finding 7 (R22): a register route that cannot reach its tables answers with the
+    # register's own problem, and editing goes on.
+    a, p, z, b = site
+    server_env.admin("REVOKE SELECT ON app.elements FROM arcazar_app")
+    for method, path, body in [
+        ("GET", f"/projects/{p}/elements", None),
+        ("GET", f"/projects/{p}/elements/health?check=true", None),
+    ]:
+        answer = a(method, path, json=body)
+        assert answer.status_code == 503, (path, answer.text)
+        assert answer.json()["error"]["code"] == "server.register.failed"
+        assert answer.json()["error"]["message"] == (
+            "The elements table cannot be read now. Editing goes on."
+        )
+    server_env.admin(
+        "REVOKE EXECUTE ON FUNCTION app.register_replace(uuid, jsonb, jsonb) FROM arcazar_app"
+    )
+    answer = a("POST", f"/projects/{p}/elements/rebuild", json={"approved": True})
+    assert answer.status_code == 503, answer.text
+    assert answer.json()["error"]["code"] == "server.register.failed"
+    # Editing goes on.
+    apply(a, p, block(ident(), z, name="Block C"))
+
+
 def test_v23_only_a_person_who_approves_may_rebuild():
     """An agent's (B0.7) or the self-audit's (B0.9) request is refused before anything is
     read (D-079, D-093 item 3)."""
@@ -250,6 +321,11 @@ def test_the_switch_is_read_from_the_environment():
         True,
         ("0000000a000000000000000000000000", "b"),
     )
+    # Finding 9: an account written in capitals is the same account.
+    s = Settings.from_env(
+        {**base, "ARCAZAR_REGISTER_OFF_ACCOUNTS": "0000000A-0000-0000-0000-00000000000B"}
+    )
+    assert s.register_off_accounts == ("0000000a00000000000000000000000b",)
     with pytest.raises(ConfigError, match="ARCAZAR_REGISTER must be on or off"):
         Settings.from_env({**base, "ARCAZAR_REGISTER": "maybe"})
 

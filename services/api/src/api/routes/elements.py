@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from api import register
 from api.errors import ApiError, Invalid, identity
-from api.history.store import open_model, option_row
+from api.history.store import option_row
 from api.routes import Signed
 from api.routes.history import change
 from api.web import services
@@ -48,15 +48,12 @@ def _on(request: Request, account: Any) -> None:
         raise register.unavailable()
 
 
-async def _model(request: Request, c: Any, account: Any, project: str, row: Any) -> Any:
-    svc = services(request)
-    key = (account.account, project, row["option_id"])
-    model = svc.models.get(key, row["last_sequence"])
-    if model is None:
-        model, _ = await open_model(
-            c, svc.storage, account.account, project, row["option_id"], row["last_sequence"]
-        )
-    return model
+async def _model(request: Request, c: Any, project: str, row: Any) -> Any:
+    """The option opened afresh for reading: never the cache, which a change in progress may
+    hold, and never storing anything, so a read needs no lock (review of C2, findings 4, 8)."""
+    return await register.fresh(
+        c, services(request).storage, project, row["option_id"], row["last_sequence"]
+    )
 
 
 @router.get("/projects/{project}/elements")
@@ -75,8 +72,11 @@ async def elements(
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(option), lock=False)
-        stored = await register.stored_rows(c, project, row["option_id"])
-        mark = await register.state(c, svc.settings, account.account, row["option_id"])
+        try:
+            stored = await register.stored_rows(c, project, row["option_id"])
+            mark = await register.state(c, svc.settings, account.account, row["option_id"])
+        except Exception as error:
+            raise register.failed("read", row["option_id"], error) from None
     rows = [
         r
         for r in stored
@@ -127,7 +127,7 @@ async def _current(request: Request, account: Any, project: str, body: Edit) -> 
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(body.option), lock=False)
-        model = await _model(request, c, account, project, row)
+        model = await _model(request, c, project, row)
     rows = {r["element"]: r for r in model.elements()}
     out = []
     for line in body.lines:
@@ -159,7 +159,7 @@ async def readiness(
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(option), lock=False)
-        model = await _model(request, c, account, project, row)
+        model = await _model(request, c, project, row)
     return {"option": row["option_id"], "readiness": model.readiness(element)}
 
 
@@ -172,31 +172,35 @@ async def health(
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(option), lock=False)
-        answer: dict[str, Any] = await register.state(
-            c, svc.settings, account.account, row["option_id"]
-        )
-        if check and answer["state"] != "off":
-            answer["drift"] = await register.drift(
-                c, svc.storage, project, row["option_id"], row["last_sequence"]
+        try:
+            answer: dict[str, Any] = await register.state(
+                c, svc.settings, account.account, row["option_id"]
             )
+            if check and answer["state"] != "off":
+                answer["drift"] = await register.drift(
+                    c, svc.storage, project, row["option_id"], row["last_sequence"]
+                )
+        except Exception as error:
+            raise register.failed("health check", row["option_id"], error) from None
     return answer
 
 
 @router.post("/projects/{project}/elements/rebuild")
 async def rebuild(request: Request, account: Signed, project: str, body: Rebuild) -> dict[str, Any]:
-    """Rebuilds the option's table from its history, on a person's approval (D-079)."""
+    """Rebuilds the option's table from its history, on a person's approval (D-079). Every
+    signed caller is a person until B0.7 brings agents' tokens; B0.7 takes the requester's
+    kind from the token (D-093 item 3)."""
     _on(request, account)
-    register.approve_rebuild(register.Requester("person", approved=body.approved))
     project = identity(project)
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(body.option), lock=True)
-        n = await register.rebuild(
-            c,
-            svc.storage,
-            register.Requester("person", approved=body.approved),
-            project,
-            row["option_id"],
-            row["last_sequence"],
-        )
+        who = register.Requester("person", approved=body.approved)
+        register.approve_rebuild(who)
+        try:
+            n = await register.rebuild(
+                c, svc.storage, who, project, row["option_id"], row["last_sequence"]
+            )
+        except Exception as error:
+            raise register.failed("rebuild", row["option_id"], error) from None
     return {"option": row["option_id"], "rows": n}
