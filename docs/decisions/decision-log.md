@@ -1070,3 +1070,39 @@ The map is already rebuilt on a switch, so its old workers stop, and the stricte
 2. Indian number grouping is applied now. Showing lengths in feet is not built in B0.5; it goes to the backlog. Feet typed into a field are already read by the core (1 ft = 0.3048 m exactly).
 
 **Why.** Losing a person's work is worse than a refused switch, which says plainly what is left to send. Feet display needs the core to convert every shown length; building half of it would make a setting seem to work when it does not.
+
+## D-057: The 3D and plan views lower their resolution while moving, only when frames are slow (V19)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, T22 (check V19) |
+| Approved by | The owner, 2026-12-10, in answer to V19's stop-and-report |
+
+**Context.** V19 turns a project of 5,000 boxes over 20 levels for ten seconds and needs 95% of frames within 33 ms. In the test browser, which has no graphics card and draws every pixel in software (as GitHub's machines do), 21% were. On the owner's laptop with its graphics card, 97.9% were, using 757 MB of memory. The time goes to filling pixels: drawing a quarter of the pixels gave 97% in software.
+
+**Decision.**
+1. While a view moves, its frame times are watched. If they are slow, the view draws at a lower resolution, in steps, down to a quarter of the pixels at most. If they are fast, it returns to full resolution. As soon as the movement stops, the view is drawn once at full resolution.
+2. A computer with a graphics card draws fast enough, so it keeps full resolution throughout. The browser uses the graphics card by itself; nothing else is needed for that.
+3. V19's thresholds are unchanged. Its test also checks that both views are back at full resolution once the turn stops.
+
+**Why.** The owner wants the application to depend as little as possible on the person's computer. A slightly softer view while it moves, and sharp at rest, is the balance he chose. Weak computers stay smooth, and strong ones lose nothing.
+
+## D-058: How tests are re-run during a work package
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, the owner's question about time lost re-running tests |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Context.** The quality gates already set test tiers: the tests of the code just changed after every task, and the complete suite once before a merge. During B0.5 the complete suite, with the slow geometry tests, was often re-run after a small fix to one browser test. That cost hours and checked nothing new.
+
+**Decision.**
+1. After a fix, run only the test that failed and the tests of the same screen or module (tiers 1 and 2).
+2. Run the complete suite once before each merge into the work-package branch, and once at the end of the package. The pipeline runs it on every push as well.
+3. The slow geometry tests (the cross-check and the fuzz tests) are part of that complete run. They are not re-run for a change that does not touch the core's geometry.
+
+No test is weakened, skipped or removed. A test is run less often only when nothing it covers has changed.
