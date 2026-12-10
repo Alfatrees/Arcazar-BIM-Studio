@@ -36,6 +36,7 @@ import { layerOf, layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { useSnapshot } from "../state/modelContext.js";
 import { cameraBus } from "./cameraBus.js";
+import { AdaptiveResolution } from "./resolution.js";
 import { dolly, eye, frame, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
 import {
   batches,
@@ -77,6 +78,7 @@ export function View3D() {
     camera: PerspectiveCamera;
     model: Group;
     frame: number;
+    resolution: AdaptiveResolution;
   } | null>(null);
   const drawn = useRef<Drawn[]>([]);
   /** The selected object's lines, drawn over its batch in the selection colour. */
@@ -94,9 +96,11 @@ export function View3D() {
   const render = useCallback(() => {
     const t = three.current;
     if (t === null || t.frame !== 0) return;
-    t.frame = requestAnimationFrame(() => {
+    t.frame = requestAnimationFrame((time) => {
       t.frame = 0;
+      t.resolution.drawing();
       t.renderer.render(t.scene, t.camera);
+      t.resolution.drawn(time);
     });
   }, []);
 
@@ -105,7 +109,6 @@ export function View3D() {
     const c = canvas.current;
     if (c === null) return;
     const renderer = new WebGLRenderer({ canvas: c, antialias: true, alpha: true });
-    renderer.setPixelRatio(window.devicePixelRatio);
     renderer.setClearAlpha(0);
     const scene = new Scene();
     const camera = new PerspectiveCamera(FOV, 1, 0.5, 50_000);
@@ -115,9 +118,13 @@ export function View3D() {
     scene.add(new AmbientLight(0xffffff, 1.1), sun);
     const model = new Group();
     scene.add(model);
-    three.current = { renderer, scene, camera, model, frame: 0 };
+    const resolution = new AdaptiveResolution(renderer, () => {
+      renderer.render(scene, camera);
+    });
+    three.current = { renderer, scene, camera, model, frame: 0, resolution };
     return () => {
       cancelAnimationFrame(three.current?.frame ?? 0);
+      resolution.dispose();
       renderer.dispose();
       three.current = null;
       cameraBus.set(null);

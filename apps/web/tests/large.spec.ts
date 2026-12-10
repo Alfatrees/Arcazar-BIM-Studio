@@ -90,6 +90,28 @@ async function send(page: Page, who: Person, project: string, commands: RawComma
   }
 }
 
+const CANVASES = [".plan-canvas", ".view3d-canvas"];
+
+/** The pixels across each view's canvas now. */
+async function canvasWidths(page: Page): Promise<number[]> {
+  return page.evaluate(
+    (selectors) => selectors.map((s) => document.querySelector<HTMLCanvasElement>(s)?.width ?? -1),
+    CANVASES,
+  );
+}
+
+/** The pixels across each view's canvas at the device's full pixel ratio. */
+async function fullWidths(page: Page): Promise<number[]> {
+  return page.evaluate(
+    (selectors) =>
+      selectors.map((s) => {
+        const c = document.querySelector<HTMLCanvasElement>(s);
+        return c === null ? -1 : Math.floor(c.getBoundingClientRect().width * devicePixelRatio);
+      }),
+    CANVASES,
+  );
+}
+
 /** Turns the 3D view for ten seconds by dragging across it with real pointer moves. */
 async function turnTenSeconds(
   page: Page,
@@ -150,6 +172,9 @@ test("V19: 5,000 boxes over 20 levels open, and the 3D view turns within the thr
   console.log(`V19: opened and drawn in ${String(Date.now() - opened)} ms`);
 
   const { frames, footprint } = await turnTenSeconds(page);
+  // Once the turn stops, both views are drawn again at the device's full pixel ratio (D-057):
+  // each canvas holds its width on screen × the ratio, rounded down, as Three.js sizes it.
+  await expect.poll(() => canvasWidths(page)).toEqual(await fullWidths(page));
   console.log(summary("V19 turning the 3D view", frames, 33));
   console.log(
     `V19 memory: page process ${(footprint.renderer / 2 ** 20).toFixed(0)} MB, graphics process ` +
