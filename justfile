@@ -242,7 +242,7 @@ db-backup:
     uv run --no-sync python tools/localdb/localdb.py backup
 
 db-restore folder:
-    uv run --no-sync python tools/localdb/localdb.py restore {{ folder }}
+    uv run --no-sync python tools/localdb/localdb.py restore "{{ folder }}"
 
 db-check:
     uv run --no-sync python tools/localdb/localdb.py check

@@ -114,6 +114,15 @@ def _sql(dsn: str, query: str, *args: Any) -> list[dict[str, Any]]:
     return asyncio.run(go())
 
 
+def _set_password(admin_dsn: str, role: str, password: str) -> None:
+    """Gives `role` its password. The statement is kept out of the server's log even when it
+    fails: `log_min_error_statement` is raised for this one connection first (review of B0.10)."""
+    _sql(
+        admin_dsn,
+        f"SET log_min_error_statement = panic; ALTER ROLE {role} PASSWORD '{password}'",
+    )
+
+
 class Local:
     """The permanent database in one home folder."""
 
@@ -205,17 +214,25 @@ class Local:
         fd = os.open(self.settings_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as out:
             out.write(json.dumps({"port": port, "passwords": passwords}, indent=1))
-        self.start()
-        admin = self.dsn("postgres", "postgres")
-        _sql(admin, ROLES.read_text(encoding="utf-8"))
-        for role in ROLE_NAMES[1:]:
-            _sql(admin, f"ALTER ROLE {role} PASSWORD '{passwords[role]}'")
-        _sql(
-            admin,
-            f"CREATE DATABASE {DATABASE} OWNER arcazar_owner TEMPLATE template0"
-            " ENCODING 'UTF8' LOCALE 'C'",
-        )
-        self.migrate()
+        try:
+            self.start()
+            admin = self.dsn("postgres", "postgres")
+            _sql(admin, ROLES.read_text(encoding="utf-8"))
+            for role in ROLE_NAMES[1:]:
+                _set_password(admin, role, passwords[role])
+            _sql(
+                admin,
+                f"CREATE DATABASE {DATABASE} OWNER arcazar_owner TEMPLATE template0"
+                " ENCODING 'UTF8' LOCALE 'C'",
+            )
+            self.migrate()
+        except Exception as e:
+            # A half-made database is taken away again, so `just db-init` can simply be rerun.
+            if self.running():
+                self.stop()
+            shutil.rmtree(self.data, ignore_errors=True)
+            self.settings_file.unlink(missing_ok=True)
+            raise LocalError(f"set-up failed and was undone; run it again: {e}") from e
 
     def running(self) -> bool:
         if not self.data.exists():
@@ -253,21 +270,23 @@ class Local:
             try:
                 _sql(self.dsn("postgres", "postgres"), "SELECT 1")
                 return
-            except Exception:
+            except Exception as e:
                 if time.monotonic() > deadline:
-                    raise LocalError("the database started but does not answer") from None
+                    raise LocalError(f"the database started but does not answer: {e}") from e
                 time.sleep(0.2)
 
     def stop(self) -> None:
         if not self.running():
             return
-        subprocess.run(
+        done = subprocess.run(
             [_program("pg_ctl"), "stop", "-w", "-m", "fast", "-D", str(self.data)],
             stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=True,
+            capture_output=True,
+            text=True,
+            check=False,
         )
+        if done.returncode != 0:
+            raise LocalError(f"the database did not stop:\n{done.stdout}{done.stderr}")
 
     def status(self) -> dict[str, Any]:
         running = self.running()
@@ -294,7 +313,12 @@ class Local:
 
     def backup(self) -> Path:
         self.start()
-        folder = self.backups / datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        folder = self.backups / stamp
+        n = 1
+        while folder.exists():
+            n += 1
+            folder = self.backups / f"{stamp}-{n}"
         folder.mkdir(parents=True)
         done = subprocess.run(
             [_program("pg_dump"), "-Fc", "-f", str(folder / "arcazar.dump"), self._bare_dsn()],
@@ -321,30 +345,60 @@ class Local:
         return folder
 
     def restore(self, backup: Path) -> None:
-        dump = backup / "arcazar.dump"
-        if not dump.exists():
-            raise LocalError(f"no backup in {backup}")
+        """Replaces the database and files with a backup's. Everything is checked and restored
+        beside the live copy first; the live copy is replaced only when that has worked, so a
+        failed restore leaves it as it was (review of B0.10)."""
+        dump, archive_file = backup / "arcazar.dump", backup / "files.zip"
+        for needed in (dump, archive_file):
+            if not needed.exists():
+                raise LocalError(f"{backup} is not a complete backup: {needed.name} is missing")
+        try:
+            with zipfile.ZipFile(archive_file) as archive:
+                bad = archive.testzip()
+        except zipfile.BadZipFile as e:
+            raise LocalError(f"{archive_file} cannot be read: {e}") from e
+        if bad is not None:
+            raise LocalError(f"{archive_file} is damaged at {bad}")
         self.start()
         admin = self.dsn("postgres", "postgres")
-        _sql(admin, f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)")
+        staging = f"{DATABASE}_restoring"
+        _sql(admin, f"DROP DATABASE IF EXISTS {staging} WITH (FORCE)")
         _sql(
             admin,
-            f"CREATE DATABASE {DATABASE} OWNER arcazar_owner TEMPLATE template0"
+            f"CREATE DATABASE {staging} OWNER arcazar_owner TEMPLATE template0"
             " ENCODING 'UTF8' LOCALE 'C'",
         )
+        staged_dsn = self._bare_dsn().rsplit("/", 1)[0] + f"/{staging}"
         done = subprocess.run(
-            [_program("pg_restore"), "--exit-on-error", "-d", self._bare_dsn(), str(dump)],
+            [_program("pg_restore"), "--exit-on-error", "-d", staged_dsn, str(dump)],
             env=self._password_env(),
             capture_output=True,
             text=True,
             check=False,
         )
         if done.returncode != 0:
-            raise LocalError(f"pg_restore failed:\n{done.stderr}")
-        shutil.rmtree(self.files, ignore_errors=True)
-        self.files.mkdir(parents=True)
-        with zipfile.ZipFile(backup / "files.zip") as archive:
-            archive.extractall(self.files)
+            _sql(admin, f"DROP DATABASE IF EXISTS {staging} WITH (FORCE)")
+            raise LocalError(f"pg_restore failed; nothing was changed:\n{done.stderr}")
+        new_files = self.home / "files.restoring"
+        shutil.rmtree(new_files, ignore_errors=True)
+        new_files.mkdir(parents=True)
+        with zipfile.ZipFile(archive_file) as archive:
+            archive.extractall(new_files)
+        # The swap: the database, then the files.
+        _sql(admin, f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)")
+        _sql(admin, f"ALTER DATABASE {staging} RENAME TO {DATABASE}")
+        old_files = self.home / "files.replaced"
+        shutil.rmtree(old_files, ignore_errors=True)
+        try:
+            if self.files.exists():
+                self.files.rename(old_files)
+            new_files.rename(self.files)
+        except OSError as e:
+            raise LocalError(
+                f"the database is restored, but its files could not be put in place ({e}); "
+                f"they are in {new_files}. Close what holds {self.files} open and move them."
+            ) from e
+        shutil.rmtree(old_files, ignore_errors=True)
 
     # The check against the cloud settings.
 
