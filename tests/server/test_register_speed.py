@@ -2,7 +2,7 @@
 project of 5,000 elements, stored with its register rows, first goal 50 ms at the 95th
 percentile on the pipeline machine. Run by `just bench-server` in the Speed job.
 
-The project is a zone and 4,998 blocks, with the project and the site: 5,000 elements. Then 50
+The project is the project, the site, a zone and 4,997 blocks: 5,000 elements. Then 50
 width changes are timed one by one around the whole request, so each time includes the test
 client's cost and is an upper bound on the server's. The 95th percentile is the 48th of 50.
 """
@@ -35,7 +35,7 @@ def test_one_change_on_5000_elements_is_stored_with_its_rows_under_50_ms_at_p95(
         },
     )
     blocks = []
-    for n in range(4_998):
+    for n in range(4_997):
         b = uuid.uuid4().hex
         blocks.append(b)
         a.ok(
