@@ -966,3 +966,21 @@ What the earlier project showed:
 1. The core's entry point gains a `site` query (the stored location and plot) and `edge_lengths` in every outline answer. The screen only formats these numbers.
 2. Typed coordinates in degrees, minutes and seconds, and the conversion of the DXF rotation between degrees and radians, are worked out by the core, not by the screen. The screen briefly did both, and that was withdrawn the same day.
 3. V7 is run at map zoom 19. That is the closest zoom the development map tiles serve. One screen pixel is then about 13 cm on the ground at Lucknow's latitude.
+
+## D-051: Module C choices: browser tests, test sign-in, automation surface, unsent work
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, Module C (T9 to T12, T20a) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+1. Browser tests live in `apps/web/tests/`, beside the web application they test. The harness server lives in `tests/web/server/`. The B0.5 log's plan named `tests/web/` for both.
+2. The development sign-in asks only for a person's name. In B0 each person has their own account. It is kept only for the open browser tab, and it exists only in the test harness (D-048).
+3. The open project offers one programmatic surface in the page, which browser tests and, from B0.7, agents use to drive it. It runs the same commands as the buttons, and they are recorded the same way (D-045).
+4. Leaving a project while changes are still waiting to reach the server is refused, with a plain message. No work is lost silently.
+5. Check V15's "request log" is read as the browser's network log.
+6. Check V14 takes the connection away by refusing the server's requests inside the browser, because a page cannot be reloaded with no network at all.
+7. The test kit starts PostgreSQL with its output sent to nothing, because on Windows the server otherwise holds the test's output open and the tests hang. With this fix the B0.4 database tests ran on the development computer for the first time: 42 passed, plus the 7 harness tests.
