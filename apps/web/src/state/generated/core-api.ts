@@ -456,7 +456,7 @@ export type TraverseAnswer = {
 };
 
 /** Display units of the project. */
-export type Units = "m" | "mm" | "ft";
+export type Units = "m" | "mm" | "ft" | "cm" | "ft_in";
 
 /** `zone.add`. */
 export type ZoneAdd = { id: Id; name: string; parent: Parent; use: string };

@@ -763,6 +763,13 @@ impl Session {
             .unwrap_or(0)
     }
 
+    /// The project's choice of units, for showing and reading values (`core.units`,
+    /// D-090).
+    #[must_use]
+    pub fn unit_choice(&self) -> units::UnitChoice {
+        property::unit_choice(&self.model)
+    }
+
     /// The site's name as a target: `site`.
     #[must_use]
     pub fn site_target() -> &'static str {

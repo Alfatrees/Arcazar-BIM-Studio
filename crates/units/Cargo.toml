@@ -1,0 +1,19 @@
+[package]
+name = "units"
+description = "Showing and reading every length and area in the project's units (B0.11 module F, core.units)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# The JSON Schema of the unit choice, for the boundary's generated types.
+schema = ["dep:schemars"]
+
+[dependencies]
+serde = { workspace = true }
+schemars = { workspace = true, optional = true }
+
+[lints]
+workspace = true

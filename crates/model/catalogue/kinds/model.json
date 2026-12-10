@@ -23,6 +23,7 @@
     },
     {
      "id": "arc.project.length_unit",
+     "maps_to": "project.units",
      "required_from": "brief"
     },
     {

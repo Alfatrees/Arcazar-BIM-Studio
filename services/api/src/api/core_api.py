@@ -807,7 +807,7 @@ class TraverseAnswer(TypedDict):
 
 
 # Display units of the project.
-type Units = Literal["m"] | Literal["mm"] | Literal["ft"]
+type Units = Literal["m"] | Literal["mm"] | Literal["ft"] | Literal["cm"] | Literal["ft_in"]
 
 
 class ZoneAdd(TypedDict):
