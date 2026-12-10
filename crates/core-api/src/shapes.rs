@@ -82,6 +82,33 @@ pub struct ApplyAnswer {
     pub recomputed: Vec<Recomputed>,
     /// True when a saved state is due: call `save_state` and store it.
     pub save_state_due: bool,
+    /// The register rows that change, one per element (B0.11, D-091).
+    pub rows: Vec<crate::register::Row>,
+    /// The elements whose rows go: they no longer exist.
+    pub removed: Vec<String>,
+}
+
+/// The arguments of `elements` (B0.11, D-091).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ElementsArgs {
+    /// Only elements of this kind, such as `block`.
+    #[serde(default)]
+    pub kind: Option<String>,
+    /// Only elements with a question open.
+    #[serde(default)]
+    pub needs_input: bool,
+}
+
+/// The arguments of `readiness`: one element, or all when absent.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ReadinessArgs {
+    /// `project`, `site` or an object's identity.
+    #[serde(default)]
+    pub element: Option<String>,
 }
 
 /// `query`: a named question with its arguments.

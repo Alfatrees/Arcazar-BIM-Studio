@@ -249,7 +249,11 @@ fn plot_query_names_are_all_answered() {
             "options",
             "site",
             "steps",
-            "project"
+            "project",
+            // B0.11 module B3 (D-091): the register rows and the levels.
+            "elements",
+            "readiness",
+            "definitions"
         ]
     );
     for name in QUERIES {

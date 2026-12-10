@@ -23,6 +23,8 @@ class ApplyAnswer(TypedDict):
     changed: list[str]
     entry: Entry
     recomputed: list[Recomputed]
+    removed: list[str]
+    rows: list[Row]
     save_state_due: bool
 
 
@@ -228,6 +230,13 @@ class EdgeData(TypedDict):
     role: Role
 
 
+class ElementsArgs(TypedDict):
+    """The arguments of `elements` (B0.11, D-091)."""
+
+    kind: NotRequired[str | None]
+    needs_input: NotRequired[bool]
+
+
 class Entry(TypedDict):
     """One history entry (specification section 5)."""
 
@@ -368,6 +377,16 @@ class MisclosureAnswer(TypedDict):
     length: float
 
 
+class Missing(TypedDict):
+    """One missing property, with its question."""
+
+    label: str
+    property: str
+    question: str
+    stage: str
+    suggestion: NotRequired[object]
+
+
 class NorthAngleAnswer(TypedDict):
     """The answer to `north_angle`."""
 
@@ -463,6 +482,13 @@ class PlotEntry(TypedDict):
     source_units: NotRequired[SourceUnits | None]
 
 
+class Problem(TypedDict):
+    """Why an element could not be assessed."""
+
+    code: str
+    message: str
+
+
 class ProjectInfo(TypedDict):
     """The project's own parameters."""
 
@@ -529,6 +555,27 @@ class RawCommand(TypedDict):
     version: int
 
 
+class Readiness(TypedDict):
+    """One element's levels and questions."""
+
+    assessed: bool
+    element: str
+    kind: str
+    missing: list[Missing]
+    name: str
+    problem: NotRequired[Problem | None]
+    proposed: list[str]
+    reached: NotRequired[str | None]
+    target: NotRequired[str | None]
+    target_from: NotRequired[TargetFrom | None]
+
+
+class ReadinessArgs(TypedDict):
+    """The arguments of `readiness`: one element, or all when absent."""
+
+    element: NotRequired[str | None]
+
+
 class Recomputed(TypedDict):
     """One recomputed derived value."""
 
@@ -551,6 +598,36 @@ class Retire(TypedDict):
 
 # The role of a plot edge.
 type Role = Literal["front"] | Literal["rear"] | Literal["side"]
+
+
+class Row(TypedDict):
+    """One element's register row, register version 1."""
+
+    catalogue_version: str
+    changed_at: int
+    element: str
+    kind: str
+    layer: NotRequired[str | None]
+    missing: list[Missing]
+    name: str
+    option: str
+    parent: NotRequired[str | None]
+    problem: NotRequired[Problem | None]
+    project: str
+    properties: dict[str, RowValue]
+    proposed: list[str]
+    quantities: dict[str, float]
+    reached_lod: NotRequired[str | None]
+    register_version: int
+    target_lod: NotRequired[str | None]
+
+
+class RowValue(TypedDict):
+    """One property of a row."""
+
+    computed: bool
+    given: NotRequired[Given | None]
+    value: object
 
 
 class ScriptAnswer(TypedDict):
@@ -763,6 +840,10 @@ class StepsAnswer(TypedDict):
     undo: NotRequired[int | None]
 
 
+# Where an element's target level comes from.
+type TargetFrom = Literal["own"] | Literal["phase"] | Literal["assumed_phase"]
+
+
 class ToGeoAnswer(TypedDict):
     """The answer to `to_geo`."""
 
@@ -824,6 +905,7 @@ class ErrorAnswer(TypedDict):
 
     code: ErrorCode
     message: str
+    module: NotRequired[str]
 
 
 # The arguments of each command, by command name.
