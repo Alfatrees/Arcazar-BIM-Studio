@@ -87,6 +87,26 @@ def test_agent_command_is_authored_by_a_run_of_the_person(harness: Any) -> None:
     assert after["sequence"] == body["sequence"] + 1
 
 
+def test_a_late_undo_never_undoes_the_agents_change(harness: Any) -> None:
+    # B0.5 review, finding 3: the person's undo names their own command; an agent's command
+    # came after it, so the server refuses and the agent's change stays in effect.
+    ada = sign_in(harness, "ada")
+    project = harness.post("/api/v1/projects", headers=ada, json={"name": "A1"}).json()["project"]
+    base = f"/api/v1/projects/{project['id']}"
+    mine = harness.post(f"{base}/commands", headers=ada, json={"command": set_info("mine")}).json()
+    agent = harness.post(
+        "/dev/agent-command",
+        headers=ada,
+        json={"project": project["id"], "command": set_info("by the agent")},
+    ).json()
+    undo = harness.post(f"{base}/undo", headers=ada, json={"target": mine["sequence"]})
+    assert undo.status_code == 409, undo.text
+    assert undo.json()["error"]["code"] == "undo_conflict"
+    state = harness.get(f"{base}/state", headers=ada).json()
+    assert state["sequence"] == agent["sequence"]
+    assert state["state_hash"] == agent["state_hash"]
+
+
 def test_agent_command_needs_sign_in_and_the_right_account(harness: Any) -> None:
     ada, bo = sign_in(harness, "ada"), sign_in(harness, "bo")
     project = harness.post("/api/v1/projects", headers=ada, json={"name": "A1"}).json()["project"]

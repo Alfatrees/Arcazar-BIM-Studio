@@ -22,14 +22,17 @@ def now_ms() -> int:
     return int(time.time() * 1000)
 
 
-async def store_entry(c: Conn, account: str, project: str, entry: Entry) -> None:
+async def store_entry(
+    c: Conn, account: str, project: str, entry: Entry, client: str | None = None
+) -> None:
+    """Stores one entry as the core returned it, with the browser's client id beside it."""
     command: Any = entry.get("command") or {}
     author: Any = entry["author"]
     await c.execute(
         "INSERT INTO app.commands (account_id, project_id, option_id, sequence, author_person,"
-        " author_agent_run, kind, command, format_version, arguments, entry, time_ms)"
+        " author_agent_run, kind, command, format_version, arguments, entry, time_ms, client_id)"
         " VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::uuid, $6::uuid, $7, $8, $9, $10::jsonb,"
-        " $11, $12)",
+        " $11, $12, $13)",
         account,
         project,
         entry["option"],
@@ -42,6 +45,7 @@ async def store_entry(c: Conn, account: str, project: str, entry: Entry) -> None
         json.dumps(command["args"]) if "args" in command else None,
         entry_text(entry),
         entry["time"],
+        client,
     )
 
 
@@ -144,16 +148,45 @@ async def append(
     person: str,
     op: str,
     command: Any = None,
+    *,
+    client: str | None = None,
+    target: int | None = None,
+    target_client: str | None = None,
 ) -> tuple[dict[str, Any], Model]:
     """Validates one change in the core and appends its entry: `op` is `apply`, `undo` or
     `redo`. The core's refusal is answered with its own code and message, and nothing is
-    stored."""
+    stored.
+
+    `client` is the browser's id of the change: a second change with the same id is refused
+    as `already_stored` (B0.5 review, finding 2). An undo or a redo may name the command entry
+    it means, by sequence (`target`) or by that command's client id (`target_client`); it is
+    applied only if that entry is the one it would act on now, otherwise refused as
+    `undo_conflict` or `redo_conflict` (findings 3 and 10). The option's row is locked first,
+    so both checks hold until the entry is stored."""
     row = await option_row(c, project, option, lock=True)
     option_id = row["option_id"]
+    if client is not None and await c.fetchval(
+        "SELECT count(*) FROM app.commands WHERE option_id = $1::uuid AND client_id = $2",
+        option_id,
+        client,
+    ):
+        raise ApiError(409, "already_stored", "This change is already stored.")
+    named = op in ("undo", "redo") and (target is not None or target_client is not None)
+    if op in ("undo", "redo") and target_client is not None:
+        target = await c.fetchval(
+            "SELECT sequence FROM app.commands WHERE option_id = $1::uuid AND client_id = $2"
+            " AND kind = 'command'",
+            option_id,
+            target_client,
+        )
+        if target is None:
+            raise _conflict(op)
     key = (account, project, option_id)
     model = models.get(key, row["last_sequence"])
     if model is None:
         model, _ = await open_model(c, storage, account, project, option_id, row["last_sequence"])
+    if named and model.steps()[op] != target:
+        raise _conflict(op)
     models.drop(key)  # put back only once the change is stored
     try:
         answer = (
@@ -164,7 +197,7 @@ async def append(
     except CoreError as error:
         raise Invalid(error.code, error.message) from None
     entry = answer["entry"]
-    await store_entry(c, account, project, entry)
+    await store_entry(c, account, project, entry, client)
     await c.execute(
         "UPDATE app.options SET last_sequence = $2 WHERE option_id = $1::uuid",
         option_id,
@@ -179,4 +212,16 @@ async def append(
         "changed": answer["changed"],
         "recomputed": answer["recomputed"],
         "state_hash": model.state_hash(),
+        **({} if client is None else {"client": client}),
     }, model
+
+
+def _conflict(op: str) -> ApiError:
+    """The model changed before this undo or redo arrived: it would act on another entry."""
+    done = "undone" if op == "undo" else "redone"
+    return ApiError(
+        409,
+        f"{op}_conflict",
+        f"The model changed before this {op} arrived: it would no longer {op} the change you"
+        f" saw. Nothing was {done}.",
+    )
