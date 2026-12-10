@@ -6,6 +6,9 @@
 //!   the ground coverage: under 1 ms.
 //! - Opening a history of 10,000 commands from a saved state and the 200 entries after it
 //!   (the most ever replayed, since a state is due every 200 entries): under 200 ms.
+//! - One change and its state hash on a model of 5,000 blocks: under 5 ms (B0.11, D-094). The
+//!   server stores a change in 50 ms on such a model (the B0.11 speed marker), and measured
+//!   about 13 ms of its own besides the core; 5 ms leaves the rest as margin.
 //!
 //! The 1,000 blocks stand in 25 terraced rows of 40, each block overlapping its neighbours,
 //! so a change to one block recomputes the joined footprint of its whole row.
@@ -168,10 +171,34 @@ fn main() -> ExitCode {
         black_box(opened);
     });
 
+    // 5,000 blocks apart from each other, in 70 columns 20 m apart.
+    let mut big = Session::new(project.clone(), option.clone());
+    for n in 0..5_000 {
+        let c = json!({"name": "block.add", "version": 1, "args": {
+            "id": id(0x0193_c000, n), "parent": "site", "name": format!("B{n}"),
+            "footprint": {"box": {"centre": [20.0 * (n % 70) as f64, 20.0 * (n / 70) as f64],
+                                   "width": 10.0, "depth": 12.5, "rotation": 0.0}},
+            "floors": 2, "floor_height": 3.0, "base_level": 0.0
+        }});
+        big.apply(raw(&c), author.clone(), time).expect("a block");
+    }
+    let change_and_hash = median_ms(201, |k| {
+        let c = json!({"name": "object.transform", "version": 1, "args": {
+            "id": id(0x0193_c000, (k * 97) % 5_000),
+            "size": {"width": 10.0 + (k % 3) as f64 * 0.5, "depth": 12.5}}});
+        big.apply(raw(&c), author.clone(), time).expect("width");
+        black_box(big.state_hash());
+    });
+
     let ok = [
         report("set_parameter (floors), 1,000 blocks", set_parameter, 1.0),
         report("transform (width), 1,000 blocks", transform, 1.0),
         report("open 10,000 commands with saved states", open, 200.0),
+        report(
+            "one change and its state hash, 5,000 blocks",
+            change_and_hash,
+            5.0,
+        ),
     ];
     if ok.iter().all(|&x| x) {
         ExitCode::SUCCESS
