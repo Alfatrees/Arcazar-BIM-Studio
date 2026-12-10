@@ -1,0 +1,379 @@
+{
+ "use": "office",
+ "types": [
+  {
+   "id": "open_office",
+   "label": "Open office",
+   "use": "office",
+   "zone": "semi_private",
+   "colour": "#C5B3E6",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "preferred",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     6.0,
+     9.0
+    ],
+    "M": [
+     9.0,
+     12.0
+    ],
+    "L": [
+     12.0,
+     18.0
+    ]
+   },
+   "area_per_person": 10.0,
+   "note": "10 m² a person, the BCO 2023 standard."
+  },
+  {
+   "id": "private_cabin",
+   "label": "Private cabin",
+   "use": "office",
+   "zone": "private",
+   "colour": "#D4C6EC",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     3.0,
+     3.3
+    ],
+    "M": [
+     3.3,
+     3.6
+    ],
+    "L": [
+     3.6,
+     4.2
+    ]
+   },
+   "minimum": "cabin"
+  },
+  {
+   "id": "manager_cabin",
+   "label": "Manager's cabin",
+   "use": "office",
+   "zone": "private",
+   "colour": "#B7A1DF",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     3.6,
+     4.2
+    ],
+    "M": [
+     4.2,
+     4.8
+    ],
+    "L": [
+     4.8,
+     5.4
+    ]
+   },
+   "minimum": "cabin"
+  },
+  {
+   "id": "meeting_room",
+   "label": "Meeting room",
+   "use": "office",
+   "zone": "semi_private",
+   "colour": "#E0D6F1",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     3.0,
+     3.6
+    ],
+    "M": [
+     3.6,
+     4.8
+    ],
+    "L": [
+     4.2,
+     6.0
+    ]
+   },
+   "area_per_person": 2.0
+  },
+  {
+   "id": "conference_room",
+   "label": "Conference room",
+   "use": "office",
+   "zone": "semi_private",
+   "colour": "#C5B3E6",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     4.2,
+     6.0
+    ],
+    "M": [
+     5.4,
+     7.2
+    ],
+    "L": [
+     6.0,
+     9.0
+    ]
+   },
+   "area_per_person": 2.0
+  },
+  {
+   "id": "boardroom",
+   "label": "Boardroom",
+   "use": "office",
+   "zone": "private",
+   "colour": "#D4C6EC",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     5.4,
+     7.2
+    ],
+    "M": [
+     6.0,
+     9.0
+    ],
+    "L": [
+     7.2,
+     10.8
+    ]
+   },
+   "area_per_person": 2.5
+  },
+  {
+   "id": "reception",
+   "label": "Reception",
+   "use": "office",
+   "zone": "public",
+   "colour": "#F3B54F",
+   "wet": false,
+   "daylight": "preferred",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     3.0,
+     4.2
+    ],
+    "M": [
+     4.2,
+     6.0
+    ],
+    "L": [
+     6.0,
+     7.2
+    ]
+   }
+  },
+  {
+   "id": "waiting",
+   "label": "Waiting area",
+   "use": "office",
+   "zone": "public",
+   "colour": "#FADBA6",
+   "wet": false,
+   "daylight": "preferred",
+   "column_free": "preferred",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     2.4,
+     3.6
+    ],
+    "M": [
+     3.0,
+     4.5
+    ],
+    "L": [
+     4.2,
+     6.0
+    ]
+   }
+  },
+  {
+   "id": "pantry",
+   "label": "Pantry",
+   "use": "office",
+   "zone": "service",
+   "colour": "#9BD3A3",
+   "wet": true,
+   "daylight": "preferred",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     2.1,
+     2.7
+    ],
+    "M": [
+     2.7,
+     3.6
+    ],
+    "L": [
+     3.6,
+     4.5
+    ]
+   }
+  },
+  {
+   "id": "server_room",
+   "label": "Server room",
+   "use": "office",
+   "zone": "service",
+   "colour": "#E3BABA",
+   "wet": false,
+   "daylight": "none",
+   "column_free": "required",
+   "area_category": "service",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     2.4,
+     3.0
+    ],
+    "M": [
+     3.0,
+     4.5
+    ],
+    "L": [
+     4.5,
+     6.0
+    ]
+   }
+  },
+  {
+   "id": "print_room",
+   "label": "Print and copy",
+   "use": "office",
+   "zone": "service",
+   "colour": "#C9C2A6",
+   "wet": false,
+   "daylight": "none",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     1.8,
+     2.4
+    ],
+    "M": [
+     2.4,
+     3.0
+    ],
+    "L": [
+     3.0,
+     3.6
+    ]
+   }
+  },
+  {
+   "id": "office_store",
+   "label": "Office store",
+   "use": "office",
+   "zone": "service",
+   "colour": "#D8D2BB",
+   "wet": false,
+   "daylight": "none",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     1.8,
+     2.4
+    ],
+    "M": [
+     2.4,
+     3.0
+    ],
+    "L": [
+     3.0,
+     4.5
+    ]
+   },
+   "minimum": "store"
+  },
+  {
+   "id": "breakout",
+   "label": "Breakout and cafe",
+   "use": "office",
+   "zone": "semi_private",
+   "colour": "#B7A1DF",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "preferred",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     3.0,
+     4.5
+    ],
+    "M": [
+     4.5,
+     6.0
+    ],
+    "L": [
+     6.0,
+     9.0
+    ]
+   }
+  },
+  {
+   "id": "toilet_block",
+   "label": "Toilet block",
+   "use": "office",
+   "zone": "service",
+   "colour": "#9EDCE0",
+   "wet": true,
+   "daylight": "preferred",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     3.0,
+     4.5
+    ],
+    "M": [
+     4.5,
+     6.0
+    ],
+    "L": [
+     6.0,
+     7.5
+    ]
+   },
+   "minimum": "wc",
+   "note": "WCs, urinals and basins counted from NBC Part 9 tables for the occupants."
+  }
+ ]
+}

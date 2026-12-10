@@ -58,8 +58,10 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 4. Build
 
-- Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the tests of the areas touched.
-- Build module by module, as the specification divides the package. Each module has its own branch (`wp/<id>-<module>`), its own tests and checks, and merges into main through its own pull request when they and the pipeline are green. Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
+- Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the quick tests of the modules touched and of the modules that depend on them (D-077).
+- Build module by module, as the specification divides the package into the modules of `docs/plan/14-modules.md`, each with its contract card (D-076). A module's code stays inside the paths the module register gives it (`tools/modules/modules.toml`); a new file is added to the register in the same commit. A module reaches another only through that module's interface, never into its data.
+- Fixing a fault: reproduce it with a test in the module where it lies, fix it there, and run `just test-module <id>`. If the fix changes the module's interface, update its contract card and run `just test-module` for each module that depends on it.
+- Each module has its own branch (`wp/<id>-<module>`), its own tests and checks, and merges into main through its own pull request when they and the pipeline are green. Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
 - Keep to the scope. An idea outside it goes to the backlog section of the phase status file.
 - Follow `engineering-rules.md` and the path rules in `.claude/rules/`.
 - If a task turns out to need a change to the specification, stop and go to "When the specification is wrong" below.

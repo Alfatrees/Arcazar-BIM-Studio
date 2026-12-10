@@ -30,6 +30,8 @@ def test_the_steps_are_those_the_pipeline_runs(check):
         "register",
         "size",
         "pack-check",
+        # D-076: the module register, run in the pipeline's pack check job.
+        "modules",
     ]
 
 

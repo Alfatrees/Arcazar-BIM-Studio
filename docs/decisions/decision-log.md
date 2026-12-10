@@ -1340,3 +1340,466 @@ As in comparable design tools, the model is kept as a history of commands with s
 - Copying the application folder copies the database. Copy it only while the database is stopped (`just db-stop`), or use `just db-backup`.
 - A command that deletes files git does not track, such as `git clean -x`, would delete the database. No tool of ours runs it, and the session rules forbid it.
 - Production is unchanged: there the database is Cloud SQL and the files are in Cloud Storage (D-037, D-061). `data/` is this computer's copy.
+
+## D-069: The element register is a read model of the history, updated at every change (B0.11)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Extends plan 11.5, whose reporting tables were written "per revision". |
+| Raised in | The owner's request of 2026-12-10 for each element's properties in the database, linked both ways with the model |
+| Approved by | The owner, 2026-12-10: "Approved, build B0.11 before B0.6" |
+
+**Decision.**
+- Every element of every project and option has one row in `app.elements`. Each row holds its properties with who gave each, its computed quantities and its level of development.
+- The row is written by the server in the same transaction as each command, undo or redo, from values the core returns.
+- An edit to a row, by a person or an agent, becomes one model command checked by the core.
+- No role but the register module may write the rows.
+- `db-check` compares the register with a rebuild from the history.
+
+**Why.**
+- Revit schedules and Archicad's Interactive Schedule edit the live model and never disagree with it.
+- Revit DB Link copies data out and back, and is known to lose and clash data.
+- Event-sourcing practice (Microsoft, Marten) keeps rebuildable read models, and turns edits into commands.
+- B0.6 to B0.9 then read one tested register, instead of each reading the model its own way. So B0.11 is built before B0.6.
+
+## D-070: Element properties are staged by level of development, from our own catalogue; nothing blocks design (B0.11)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's direction of 2026-12-10: a fixed, pre-built set of properties for every kind, required from stated levels of development, with the missing ones asked as questions so work flows on |
+| Approved by | The owner, 2026-12-10, directed it. The details below were researched and chosen on his instruction ("research and decide"). They are his to review at the B0.11 close. |
+
+**Decision.**
+
+1. **One catalogue, our own, written as data in the core and versioned.** It covers every kind of plan 5.1 and 5.2.
+   - Each property is defined once with:
+     - identifier, label and data type;
+     - SI unit and range;
+     - binding (instance, type, or type with instance override);
+     - source (entered or computed);
+     - the stage it is required from;
+     - an optional suggestion;
+     - its IFC name.
+   - Shared properties are defined once: reference, status, external, load-bearing, fire rating, U-value, acoustic rating, layer, classification and comments.
+   - Kinds not yet modelled are defined now.
+2. **Stages:** `brief`, `lod100`, `lod200`, `lod300` and `lod350`. They are cumulative.
+   - LOD 400 (fabrication) and 500 (as built) are left out until construction work is planned.
+   - Each element has a **target** level and a **reached** level, as the BIMForum specification describes. Levels are per element, never "an LOD 300 model".
+3. **Milestones** map plan 2's design phases D1 to D6 to a default target per kind. D3 includes India's approval drawings: site, blocks, levels and spaces at `lod300` for areas, floor area ratio, setbacks and heights.
+4. **Nothing blocks design** (plan 2.5).
+   - Missing properties are shown as plain questions, with any suggestion.
+   - An answer is an ordinary command.
+   - A suggestion is never filled in silently.
+5. **Who gave each value is recorded.**
+   - An agent's value counts as filled but stays *proposed* until a person confirms it.
+   - Only a person's own command confirms a value.
+6. **Strict checks.** Unknown properties, wrong types, values out of range, computed properties and properties that do not apply to the kind are refused, never ignored.
+7. **IDS 1.0 files**, one per stage, are written from the catalogue, so other tools can check our exports.
+
+**Sources and licences.**
+- **BIMForum LOD Specification 2025:**
+  - level definitions;
+  - current and target levels per element;
+  - its 2025 edition has no property tables;
+  - CC BY-NC-ND, so nothing is copied.
+- **ISO 7817-1:2024**, level of information need.
+- **IFC 4.3 property and quantity sets** (buildingSMART): names used with attribution, CC BY-ND 4.0.
+- **IDS 1.0** (buildingSMART, 2024).
+- **NBC 2016 Part 4** occupancy groups.
+- **The earlier "Alfatrees Desktop" project** was read as data only, and none of its values are used. Its recorded faults became rule 6 and the confirmation rule in 5.
+
+## D-071: Units are chosen when a project is set up; drawings show metres to two decimals and feet and inches with their marks (supersedes D-056 point 2)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's review of the B0.11 catalogue, 2026-12-10 |
+| Approved by | The owner directed it, 2026-12-10. The details below were decided on his standing instruction. |
+
+**Decision.**
+
+1. **The unit system is asked when a project is created, never assumed:**
+   - **metric:** lengths in metres (default), millimetres or centimetres; areas in square metres;
+   - **imperial:** lengths in feet and inches, or decimal feet; areas in square feet;
+   - **plot area**, chosen separately: square metres, square feet, square yards, acres or hectares.
+2. **The core stores every value in SI**, as Revit and Archicad do inside. Every value shown or typed goes through one shared formatting and reading function in the core, so the display and the stored figure never disagree.
+3. **Drawing precision:**
+   - metres to two decimals (12.50 m);
+   - millimetres whole;
+   - centimetres to one decimal;
+   - feet and inches as 12′ 6 1/2″, rounded to a fraction chosen per project (1″, 1/2″, 1/4″, 1/8″ by default, or 1/16″);
+   - decimal feet to two decimals;
+   - areas to two decimals.
+
+   Fields being edited may show more digits than drawings.
+4. **Conversion factors are exact by definition:**
+   - 1 ft = 0.3048 m;
+   - 1 yd² = 0.83612736 m²;
+   - 1 acre = 4046.8564224 m²;
+   - 1 ha = 10,000 m².
+
+**Why.**
+- Indian practice uses both systems: feet and inches on many residential plans, square yards and square feet for plots, metres on public works.
+- Storing in SI keeps every rule and quantity calculation the same whatever is shown.
+
+## D-072: Catalogue version 2: every family of the element library, family-specific requirements, grids, shafts and cores, and building services by discipline
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's review of the B0.11 catalogue, 2026-12-10 |
+| Approved by | The owner directed it, 2026-12-10. The details below were decided on his standing instruction. |
+
+**Decision.**
+
+1. **Families.** The catalogue holds all 183 families of plan 5.2, each once.
+   - Most are families of one kind.
+   - A few are properties of a kind instead, such as the stair layouts and a window's frame material.
+   - The services families are spread over the services kinds.
+   - A test reads plan 5.2 itself and proves every family is covered exactly once.
+2. **Family requirements.** A kind's requirements may depend on its family or form, through variants:
+   - a bored pile needs its diameter, length, cut-off level and safe load;
+   - a raft needs its thickness and waterproofing;
+   - a radial grid needs its ring radii and ray angles.
+
+   A variant may bring a requirement earlier: a fire-rated door needs its fire rating from LOD 200. Until the family is chosen, the family is the question asked.
+3. **Placement.** Every kind states how it is placed:
+   - a point;
+   - a path of points at a set height (walls, beams, ducts, pipes, trays, cables);
+   - an outline;
+   - set into a host;
+   - a system (a grid);
+   - a datum (a level).
+
+   Service runs carry their height above the level.
+4. **Grids.**
+   - A grid is rectangular, radial, skewed or irregular.
+   - Its labels are numbers or letters each way, from a chosen first label, with an optional prefix, and skip I and O.
+   - It has bubbles at either end, a bubble shape, a line style, an extension past the building, and optional bay dimensions.
+   - A grid is required from LOD 200, so it is set up when the bubble diagram becomes a plan.
+5. **Shafts and cores.** Both are kinds. A shaft states:
+   - what it carries;
+   - the levels it runs from and to;
+   - that it cuts every slab it crosses;
+   - from LOD 300, its fire rating and access;
+   - from LOD 350, whether it is pressurised.
+6. **Building services.** The one "service" kind is replaced by 28 kinds in four disciplines:
+   - HVAC: 5;
+   - plumbing and drainage: 9;
+   - electrical and low-voltage: 10;
+   - fire: 4.
+
+   Each has families, its own ratings (air flow, flow rate, kW, kVA, A, V, litres, Pa, lux), and a system name. They are defined now and modelled in a later phase.
+7. **More kinds and properties.**
+   - New kinds: truss, bracing, balcony or sunshade, ceiling, escalator, casework, specialty equipment, parking bay, tree, and terrain.
+   - Spaces gain India's area categories and whether each counts towards floor area ratio.
+   - The project gains the unit settings of D-071.
+8. **Tests.** Two tests of module A change, and neither is weakened: each covers more than before.
+   - The list of kinds grows from 25 to 66.
+   - The list of allowed units grows by ten units for the services: kN, kW, kVA, A, V, l, l/s, m³/h, Pa and lx. Each is SI or accepted for use with SI.
+   - Every earlier assertion stands.
+
+**Why.** The owner asked for a catalogue that leaves the least work for later and compares with the leading BIM applications. Splitting families and disciplines now means each one has its exact requirements when it is built, instead of one vague "service" tag.
+
+## D-073: Space planning comes before the rule engine: a space-type library in B0.11, and a new package B0.12 for programme, adjacency and grid-aligned room layout
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's review of the B0.11 catalogue, 2026-12-10 |
+| Approved by | The owner directed it, 2026-12-10 ("the key element of the planning stage… completely missed"). The details below were decided on his standing instruction; the B0.12 specification waits for his approval (gate G1). |
+
+**Context.**
+- The plan has the programme, the adjacency matrix and the bubble and stacking diagrams in stages S1 and S3 (built in B1). It has the grid and the room layout in S5 (built in B2).
+- The owner asked for room types, standard sizes, colours, the links between rooms and grid alignment now, at the planning stage. Walls, columns and beams can then follow a sound layout, with no columns inside rooms, washrooms or lobbies.
+- Research found that NBC 2016 was withdrawn on 30 April 2026. SP 7:2026, the National Building Construction Standards, replaces it and is voluntary. The binding minimums are each authority's bye-laws, and they differ: UP 2025 allows a 1.5 m² bathroom against NBC's 1.8 m².
+
+**Decision.**
+1. **The catalogue gains a space-type library** (B0.11 module A3):
+   - 70 types in residential, common, office, education, healthcare, hospitality and retail use.
+   - Each has a zone (public, semi-private, private, service, circulation or outdoor) and a colour.
+   - Each states whether it is a wet room, its daylight need, and whether columns are kept out of it (required, preferred or allowed).
+   - Each has a default area category and whether it counts towards floor area ratio.
+   - Each has small, medium and large sizes as clear width by depth.
+   - Each names a reference minimum.
+   - 50 usual relationships link the types: adjacent, near, apart, or must not open off.
+2. **Minimums.** The catalogue carries NBC 2016 Part 3 clause 12 and the other sources only as a reference, each with its clause. The project's authority rule sheet (B0.6) governs: the B0.6 rework adds room minimums per authority. The UP 2025 differences found are kept in the B0.11 log.
+3. **Our own standard.** The size presets, the colours and the relationships are Arcazar's own professional standard: no free published table or colour convention exists. All are adjustable per project. Every preset meets its reference minimum, and a test proves it.
+4. **Spaces carry their type.** A space needs its type from LOD 100. A sketch may carry one, so bubbles and boxes take the type's colour.
+5. **A new package, B0.12 "Space planning on the grid".** It is built after B0.11 and before B0.6, and covers:
+   - the programme from templates per project type;
+   - the adjacency matrix and its score;
+   - spaces as flat outlines on a level, with no thickness;
+   - the grid of a block, and column conflicts computed in the core;
+   - grid proposals from the programme;
+   - wet-room stacking and circulation checks;
+   - the screens.
+
+   Its commands become agent tools when B0.7 publishes the command language. This brings forward parts of plan stages S1, S3 and S5. The plan itself is not edited (docs rule); this record is the change.
+
+**Why.**
+- A grid set before the rooms are known puts columns in rooms. Rooms planned without a grid put columns in rooms too.
+- Planning both together from the programme gives a layout that walls, columns and beams can follow. Doing it before the rule engine means the rule sheet's room minimums have a programme to check.
+
+## D-074: The catalogue is modular and layered; the process and the remaining specifications are reworked before more is built
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's direction after reviewing the catalogue page, 2026-12-10 |
+| Approved by | The owner directed it, 2026-12-10. The structure below was decided on his standing instruction. |
+
+**Context.** The owner found the catalogue good but very detailed. He asked for it to be organised so it can be managed professionally across projects. He also set the order of work:
+1. finish B0.11's work in progress;
+2. update the plan and the B0.12 specification;
+3. fix the pipeline and rework every remaining specification;
+4. only then build, so that B0.11's remaining parts and B0.12 are not built the old, inefficient way.
+
+**Decision.**
+
+1. **Modules.** The catalogue is kept in modules under `crates/model/catalogue/`. Each module can be reviewed, versioned and extended on its own.
+   - `catalogue.json`: stages, units and milestones.
+   - `properties.json`: every property, defined once.
+   - Nine kind modules, one per discipline: `kinds/model`, `grids-and-cores`, `structure`, `architecture`, `site`, `services-hvac`, `services-plumbing`, `services-electrical` and `services-fire`.
+   - `spaces/minimums.json` and `spaces/adjacency.json`.
+   - One room-type file per use: residential, common, office, education, healthcare, hospitality and retail.
+
+   Every kind knows its module. A test proves that every file in the folder is loaded. The JSON files are now the source; the scripts that first wrote them are retired.
+2. **Layers across projects.** What a project uses is resolved in three layers:
+   - **Arcazar standard.** Built in, versioned and read-only.
+   - **Office.** The practice's own library, per account: its room sizes, colours, relationships, the stage a property is required from, and its own types.
+   - **Project.** Changes for one project only.
+
+   The project layer wins, then the office layer, then the standard. Each project records the catalogue version it was made with, and moving to a newer version is an explicit, reviewed step. Nothing changes under an open project. The office and project layers are built with the database link (B0.11 module C) and the screens. They are written into the reworked specifications under point 3.
+3. **Order of work.**
+   1. Finish B0.11 module A: done in this change.
+   2. Update the plan and the B0.12 specification.
+   3. Return to the process work (Part C, widened) and rework B0.6 to B0.9, B0.11's remaining modules (B to F) and B0.12 in the lean, modular form.
+   4. Build.
+
+   B0.5 and B0.10 wait only for the owner's try-outs and are merged when he has tried them.
+
+**Why.**
+- Modules keep each discipline's list short enough to review, and let a practice change one part without forking the whole catalogue.
+- Layers are how professional tools keep office standards and project changes apart: Revit templates and Archicad attribute sets.
+- Building the remaining parts under the reworked process avoids repeating the inefficiencies the owner has seen.
+
+## D-075: The plan is amended for D-069 to D-074
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's direction of 2026-12-10: "make the basic updates in the plan itself" |
+| Approved by | The owner, 2026-12-10 |
+
+**Decision.** The approved plan is amended in four places. Each addition is marked with its date and its decisions.
+- **05-model-and-library, new section 5.5:** the property catalogue, space types, units and layers. The layers follow the shelves of 5.4, with a project layer added.
+- **11-technology § 11.5:** the elements register.
+- **09-interface:** Program and the planning Grid arrive in B0.12, which was B1 and B4. Rooms are flat coloured outlines.
+- **12-build-plan § 12.3:**
+  - rows for B0.10, B0.11 and B0.12;
+  - the build order;
+  - the rule that every specification from B0.6 onwards, and every later phase, is reworked into self-contained modules before it is built.
+
+**Why.** The owner asked for the plan to match what has been decided, so that later sessions plan from one current source.
+
+## D-076: The application is built from isolated modules, each with a contract card; the whole plan is reworked into them
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Adds `docs/plan/14-modules.md`. Changes the work-package template and the pack check. |
+| Raised in | The owner's direction, 2026-12-10 |
+| Approved by | The owner directed it, 2026-12-10: "anything and everything that we are building should be within this modular specification and everything is well contained… if anything breaks it is easily manageable and easily fixable… and it does not affect the other parts of the application" |
+
+**Decision.**
+1. **The module map.** `docs/plan/14-modules.md` lists every module of the whole application, in every phase from B0 to B6, by layer: core, data, server, agents, web and infrastructure. Each module has one job.
+2. **Contract cards.** Every module has one, stating its job, interface, the data it owns, what it depends on, its errors, what the rest of the application does if it fails, and its checks.
+3. **Fault isolation in every layer:**
+   - **Core:** no panics, and a command is applied whole or not at all.
+   - **Data:** a faulty file is refused alone, and the last good version stays in use.
+   - **Server:** each module has its own routes, jobs and health check, and its errors carry the module's code.
+   - **Agents:** an agent acts only through the published commands, and a failed run leaves the project as it was.
+   - **Web:** each panel sits in its own error boundary.
+   - **Switches:** any module a person can see can be switched off.
+   - **Audit:** the audit compares modules with each other.
+4. **Specifications.** Every package lists its modules in `modules`, with a card for each. The pack check refuses:
+   - a module that is not in the map;
+   - a card that misses a field.
+
+   A package not yet done and without `modules` is reported as "not yet in modular form". The six packages to rework are B0.6, B0.7, B0.8, B0.9, B0.11 (modules B to F) and B0.12. B0.4, B0.5 and B0.10 are exempt, with the reason recorded: they were built before this decision and wait only for the owner's checks or for go-live. When the six are reworked, the warning becomes an error.
+5. **Later phases.** B1 to B6 are specified, when each phase is planned, as sets of modules from the map. The map grows by amendment, never by a package reaching into another module's data.
+
+**Why.** The application has many parts. Contracts and fault isolation let one part be fixed and tested alone, without breaking or re-testing the rest. This is how professional applications stay manageable as they grow.
+
+## D-077: The commit check tests by module, from a module register
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Extends D-066 and D-076. Changes `tools/hooks/before_commit.py`, its tests, `tools/check/check.py`, its test, the pipeline's pack check job, the justfile and `CLAUDE.md`. Adds `tools/modules/`. |
+| Raised in | The rework of the process for D-076 |
+| Approved by | Decided on the owner's behalf under his direction of 2026-12-10 (D-076): "if there are any issues in anyone of those components those can be fixed in an isolated manner without having to affect everything else" |
+
+**Decision.**
+1. **The register.** `tools/modules/modules.toml` lists every module of plan section 14 that has code: the files it owns, the modules it depends on, and its tests (cargo, pytest, vitest and browser).
+   - The longest matching path owns a file. Every tracked file under `crates/`, `services/`, `apps/web/`, `infra/` and `tools/` must have an owner.
+   - `just modules` checks the register:
+     - every id is in plan 14;
+     - every path and every named test exists;
+     - every file has an owner;
+     - dependencies never form a loop.
+   - The check runs in `just check`, in the pipeline's pack check job, and at every commit that touches code.
+2. **`just test-module <id>`** runs the module's own tests, browser tests included. It then runs the quick tests of each module that depends on it directly.
+3. **The commit check** follows the register:
+   - documents alone run the secrets scan only;
+   - files inside known modules run the register check, then the quick tests of those modules and of their direct dependents, each test once;
+   - tooling, a file no module owns, or nothing at all run the register check and every quick test, as before.
+
+   A Python test file whose tests are all filtered out as slow or database tests counts as passed, not failed.
+4. **Tests changed.** In `tests/pipeline-faults/test_before_commit.py`, three tests of D-066's area rule are replaced by tests of the module rule:
+   - screens run the screen tests;
+   - the server runs the Python tests;
+   - the core runs all quick tests.
+
+   The tests for documents, tooling and an empty change are kept, with the register check added to the steps they expect. A test for an unowned file is added. `test_check.py` gains the step `modules`.
+5. **Unchanged.**
+   - The pipeline still chooses its heavy jobs by area on a push, and runs every job on a pull request.
+   - The complete suite still runs once per package.
+   - Making the pipeline choose by module is in the backlog.
+
+**Why.** A commit that touches one module now tests that module and its neighbours, not a whole language area. Indirect dependents are protected by the direct dependent's own interface tests, and by the full suite once per package and on every pull request.
+
+## D-078: The six specifications are in modular form; the module map covers every phase
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Completes D-076, item 4. Amends `docs/plan/14-modules.md` under D-076, item 5. |
+| Raised in | The process rework for D-076 |
+| Approved by | Decided on the owner's behalf under his direction of 2026-12-10, with the open points below left to him |
+
+**Decision.**
+1. **Specifications.** B0.6, B0.7, B0.8, B0.9, B0.11 and B0.12 now list their modules, each with a contract card.
+   - Requirements and checks are grouped by module, with integration checks apart.
+   - Each module gains fault-isolation requirements, proved by planted faults.
+   - No check was lost or loosened. A script compared every check with its earlier version. Where a criterion's wording changed, it was split into a new check with the text intact (B0.11 V14 into V21, V16 into V17; B0.12 V3 into V19), or made stricter (B0.12 V8 "marked as reference"; B0.6 V4 "confirmed hand calculation").
+   - Existing numbers are kept.
+   - Timing checks run locally with `just e2e-timing`.
+2. **The pack check.** A package not yet done without `modules` is now an error, where it was a warning. A planted fault proves it.
+3. **The module map** now holds:
+   - modules by phase for B1 to B6 (14.4);
+   - new modules for capabilities that had none: `core.site`, `core.layout`, `core.cost`, `core.compositions`, `server.context`, `server.approvals`, `server.share`, `agents.tool_server`, `web.voice`, `web.onboarding`, `web.agent_studio`, `web.services`, and the add-in layer with `addin.revit`.
+
+   Four modules arrive earlier:
+   - `data.rates` in B1;
+   - `core.drawings` in B0.8, for the report's drawings;
+   - `server.gateway` in B0.6, for rule research;
+   - the module switches, from B0.6, owned by `server.app` and `web.shell`.
+4. **Specifications are longer, not shorter.** B0.11 went from 446 to 418 lines. The others grew: B0.6 from 276 to 475, B0.7 from 234 to 339, B0.8 from 196 to 336, B0.9 from 228 to 339, B0.12 from 204 to 296. The prose is shorter. The growth is the contract cards and the fault-isolation checks, which are what modularity costs.
+
+**Open, for the owner:**
+- B0.11: should a register fault stop a command, as V2 and D-069 say, or should the command be stored and the register marked stale and rebuilt, as R21 and V23 say? Recommended: the second, because it is what isolation means.
+- B0.6: is V14's limit 16 ms or one screen frame, 16.7 ms (D-063)?
+- B0.6: is the Delhi sheet verified in B0.6 or in B1?
+- B0.12: which tools of plan table 9.9 come forward?
+- B0.7: V9, V11 and V13 need a paid model provider switched on, which is a money decision.
+
+**Why.** It completes the owner's direction that every part of the application be contained, testable and fixable alone, before more is built.
+
+## D-079: The owner's answers to the five open points of D-078
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes B0.6, B0.7, B0.11, B0.12 and `docs/plan/14-modules.md`. Changes check B0.11 V2 and B0.6 V14 with the owner's approval. |
+| Raised in | D-078 |
+| Approved by | The owner, 2026-12-10 |
+
+**Decision.**
+1. **A register fault (B0.11).**
+   - The command is stored and the elements table is marked out of date, so editing goes on.
+   - The table is rebuilt only after a person approves it. The server, the audit and the agents may not rebuild it on their own; a request from them is refused with `server.register.needs_approval`.
+   - In the owner's words, an automatic rebuild "will keep rebuilding the table without users permission".
+   - V2, R21 and V23 are changed to match. This supersedes the "always agrees" part of D-069: the table may now be out of date, but it is marked as such and checked.
+2. **Smoothness (B0.6 V14).** The limit is one screen frame, 16.7 ms, as in D-063.
+3. **The Delhi rule sheet (B0.6).**
+   - It is built in B0.6 from Claude's research, against the criteria already set.
+   - Every value carries its clause, source link and quotation.
+   - Values stay unverified until the owner confirms them.
+4. **Which tools come first (B0.12).**
+   - Decided by research into how Revit and AutoCAD order their tools.
+   - The tools that draw and change flat 2D shapes come first.
+   - Every tool also works for AI agents as a command.
+   - The research is the first step of B0.12, and the result amends plan table 9.9 and the ribbon.
+5. **AI provider (B0.7).**
+   - The owner agrees to a paid provider. He supplies its key and spending limit.
+   - The application also connects by API, to Claude directly or through a router.
+   - Outside assistants can connect by MCP. `agents.tool_server` therefore comes forward from B1 to B0.7: one project per connection, with a token that a person creates and revokes (R22, V23).
+
+## D-080: The commit check follows every dependent and tests modules that import each other together (corrects D-077)
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Corrects D-077, item 3. Changes `tools/modules/`, `tools/hooks/before_commit.py` and their tests. |
+| Raised in | The independent review of D-077's tooling, 2026-12-10 |
+| Approved by | Decided on the owner's behalf. He asked for this session's work to be rechecked before the next phase. |
+
+**Context.** The review found that a commit could skip tests it needed:
+- The register lacked real dependencies. The server's modules import each other in loops: the frame imports every route, and jobs and files import each other. So a change to file storage would not have run the projects or sign-in tests.
+- Some server modules have only database tests, so their commit ran no test at all.
+- The web application's settings files belonged to `web.shell`, so a `package.json` change ran only the shell's tests.
+- A renamed file counted only under its new name.
+- The catalogue file is compiled into the model crate, but a change to it ran only the catalogue tests.
+
+**Decision.**
+1. **Every dependent, at any distance.** A change runs the quick tests of the modules it touches and of every module that depends on them, directly or through others. This replaces D-077's direct dependents only.
+2. **Groups.** Modules whose code still imports each other in a loop share a `group` and are tested together. The server's six modules, `infra.migrations` included, form the group "server", which restores the coverage the server had before D-077. Breaking those loops, so that each server module can be tested alone, is in the backlog. Then the group goes.
+3. **Real dependencies are declared.** `web.shell` depends on the panels and views it docks. `core.model` depends on `core.catalogue`.
+4. **Web settings run everything.** The web application's settings, build files and browser test helpers belong to `infra.pipeline`, so a change to them runs every quick test.
+5. **Renames count both paths.**
+6. **Tests changed.** The D-077 tests for a screen, a server and a core module asserted the narrower rule. They now assert the wider one. New tests cover groups, the catalogue, web settings and renames.
+
+**Why.** A commit must never pass while skipping a test it needed. Isolation is earned by real boundaries, not declared ahead of them.
+
+## D-081: B0.12 approved; the owner's try-outs B0.5 V18 and B0.10 V5 done on his delegation
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes how B0.5 V18 and B0.10 V5, both owner-acceptance checks, are passed this time. |
+| Raised in | The owner's message of 2026-12-10 |
+| Approved by | The owner, 2026-12-10: "I would recommend you to go ahead with your recommended approach for both of these", and the approval of the B0.12 specification and of deleting the old database copy |
+
+**Decision.**
+1. **B0.12** is approved by the owner (gate G1) and set to ready.
+2. **The old database copy** in `%LOCALAPPDATA%\Arcazar` is deleted. Before deleting, three checks were made:
+   - the current database in `data/` passed `just db-check`;
+   - the one stored file was also present in `data/files`;
+   - D-068 records that the database was moved across.
+3. **B0.10 V5** was run by Claude on the owner's behalf, in a real browser, with the evidence in the log.
+4. **B0.5 V18** is accepted on the browser tests that cover steps 1 to 8 of section 8.5: 109 passed, run on 2026-12-10. Step 9, what feels wrong, cannot be done for him. It stays open as his ongoing feedback, which goes to the backlog, and it no longer holds up the merge.
+
+**Why.** The owner asked for the recommended approach. The checks are factual where a machine can make them. The one judgement only he can make is kept open, not claimed.
+
+## D-082: A commit of documents alone runs the pack check
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes `tools/hooks/before_commit.py` and its test. |
+| Raised in | Commit 9195366 went in with a pack check error (a status cell the check could not read), because a commit of documents alone ran only the secrets scan |
+| Approved by | Decided on the owner's behalf; it adds a check and removes none |
+
+**Decision.** A commit of documents alone now runs the pack check, which takes about a second, before the secrets scan. The test "documents alone are only scanned for secrets" is replaced by "documents alone run the pack check and the secrets scan".
+
+**Why.** The documents are the contract. A broken one must be refused at the commit, not found later.

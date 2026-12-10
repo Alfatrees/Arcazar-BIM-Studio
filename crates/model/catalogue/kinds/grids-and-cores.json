@@ -1,0 +1,292 @@
+{
+ "module": "grids-and-cores",
+ "label": "Grids, shafts and cores",
+ "kinds": [
+  {
+   "kind": "grid",
+   "label": "Grid system",
+   "modelled": false,
+   "levels": true,
+   "placement": "system",
+   "ifc_class": "IfcGrid",
+   "ifc_common_set": null,
+   "layer": "Structure/Grid and levels/Grid lines",
+   "properties": [
+    {
+     "id": "arc.name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.grid.form",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.grid.labels_across",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.grid.labels_along",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.grid.first_across",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.grid.first_along",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.grid.skip_letters"
+    },
+    {
+     "id": "arc.grid.prefix"
+    },
+    {
+     "id": "arc.grid.rotation"
+    },
+    {
+     "id": "arc.grid.bubble_ends"
+    },
+    {
+     "id": "arc.grid.bubble_shape"
+    },
+    {
+     "id": "arc.grid.line_style"
+    },
+    {
+     "id": "arc.grid.extension"
+    },
+    {
+     "id": "arc.grid.dimensioned"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "variants": [
+    {
+     "when": {
+      "property": "arc.grid.form",
+      "values": [
+       "rectangular",
+       "skewed"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.grid.spacing_across",
+       "required_from": "lod200"
+      },
+      {
+       "id": "arc.grid.spacing_along",
+       "required_from": "lod200"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.grid.form",
+      "values": [
+       "skewed"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.grid.skew_angle",
+       "required_from": "lod200"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.grid.form",
+      "values": [
+       "radial"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.grid.ring_radii",
+       "required_from": "lod200"
+      },
+      {
+       "id": "arc.grid.ray_angles",
+       "required_from": "lod200"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "grid_line",
+   "label": "Grid line",
+   "modelled": false,
+   "levels": false,
+   "placement": "path",
+   "ifc_class": "IfcGridAxis",
+   "ifc_common_set": null,
+   "layer": "Structure/Grid and levels/Grid lines",
+   "properties": [
+    {
+     "id": "arc.grid_line.label"
+    },
+    {
+     "id": "arc.grid_line.offset"
+    },
+    {
+     "id": "arc.comments"
+    }
+   ]
+  },
+  {
+   "kind": "shaft",
+   "label": "Shaft",
+   "modelled": false,
+   "levels": true,
+   "placement": "outline",
+   "ifc_class": "IfcOpeningElement",
+   "ifc_common_set": "Pset_OpeningElementCommon",
+   "layer": "Structure/Slabs and decks/Slab openings",
+   "properties": [
+    {
+     "id": "arc.name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.shaft.carries",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.from_level",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.to_level",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.width",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.depth",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.shaft.cuts_slabs",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.fire_rating",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.shaft.access",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.shaft.pressurised",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  },
+  {
+   "kind": "core",
+   "label": "Core",
+   "modelled": false,
+   "levels": true,
+   "placement": "outline",
+   "ifc_class": "IfcBuildingElementProxy",
+   "ifc_common_set": "Pset_BuildingElementProxyCommon",
+   "layer": "Structure/Walls and cores/Core walls",
+   "properties": [
+    {
+     "id": "arc.name",
+     "required_from": "lod100"
+    },
+    {
+     "id": "arc.from_level",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.to_level",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.fire_rating",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.area"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1064 @@
+{
+ "module": "structure",
+ "label": "Structure",
+ "kinds": [
+  {
+   "kind": "column",
+   "label": "Column",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcColumn",
+   "ifc_common_set": "Pset_ColumnCommon",
+   "layer": "Structure/Columns/Concrete columns",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.section_shape",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.width",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.depth",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.load_bearing",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.fire_rating",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.length"
+    },
+    {
+     "id": "arc.volume"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "rcc_rect",
+     "label": "Rectangular and square, tied",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "rcc_circular",
+     "label": "Circular, with ties or spiral",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "rcc_shaped",
+     "label": "Shaped: L, T and cross",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "precast_column",
+     "label": "Precast",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "stub_pedestal",
+     "label": "Stub column and pedestal",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "steel_rolled",
+     "label": "Rolled I and H sections",
+     "group": "Steel"
+    },
+    {
+     "id": "steel_hollow",
+     "label": "Hollow sections: square, rectangular, circular",
+     "group": "Steel"
+    },
+    {
+     "id": "steel_built_up",
+     "label": "Built-up, box, laced and battened",
+     "group": "Steel"
+    },
+    {
+     "id": "cfst",
+     "label": "Concrete-filled steel tube",
+     "group": "Composite"
+    },
+    {
+     "id": "encased_steel",
+     "label": "Concrete-encased steel",
+     "group": "Composite"
+    },
+    {
+     "id": "timber_post",
+     "label": "Solid timber post and glulam",
+     "group": "Timber and masonry"
+    },
+    {
+     "id": "masonry_pier",
+     "label": "Brick and stone pier",
+     "group": "Timber and masonry"
+    },
+    {
+     "id": "carved_stone",
+     "label": "Carved stone column",
+     "group": "Timber and masonry"
+    }
+   ],
+   "variants": [
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "rcc_rect",
+       "rcc_circular",
+       "rcc_shaped",
+       "precast_column",
+       "stub_pedestal",
+       "encased_steel",
+       "cfst"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.concrete_grade",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.rebar.grade",
+       "required_from": "lod350"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "steel_rolled",
+       "steel_hollow",
+       "steel_built_up",
+       "cfst",
+       "encased_steel"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.steel.section",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.steel.grade",
+       "required_from": "lod300"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "timber_post"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.timber.species",
+       "required_from": "lod300"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "masonry_pier",
+       "carved_stone"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.masonry.unit",
+       "required_from": "lod300"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "beam",
+   "label": "Beam or lintel",
+   "modelled": false,
+   "levels": true,
+   "placement": "path",
+   "ifc_class": "IfcBeam",
+   "ifc_common_set": "Pset_BeamCommon",
+   "layer": "Structure/Beams and framing/Primary beams",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.section_shape",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.width",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.depth",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.load_bearing",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.fire_rating",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.length"
+    },
+    {
+     "id": "arc.volume"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "rcc_rect_beam",
+     "label": "Rectangular beam",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "rcc_t_l_beam",
+     "label": "T and L beam cast with slab",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "inverted_concealed",
+     "label": "Inverted and concealed beam",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "plinth_tie_beam",
+     "label": "Plinth beam and tie beam",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "lintel",
+     "label": "Lintel and lintel band",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "pt_beam",
+     "label": "Post-tensioned beam",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "precast_beam",
+     "label": "Precast beam",
+     "group": "Reinforced concrete"
+    },
+    {
+     "id": "steel_rolled_beam",
+     "label": "Rolled steel beam",
+     "group": "Steel and composite"
+    },
+    {
+     "id": "plate_girder",
+     "label": "Plate girder and castellated beam",
+     "group": "Steel and composite"
+    },
+    {
+     "id": "composite_beam",
+     "label": "Composite beam with metal deck",
+     "group": "Steel and composite"
+    },
+    {
+     "id": "timber_beam",
+     "label": "Solid joist, glulam and LVL beam",
+     "group": "Timber"
+    }
+   ],
+   "variants": [
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "rcc_rect_beam",
+       "rcc_t_l_beam",
+       "inverted_concealed",
+       "plinth_tie_beam",
+       "lintel",
+       "pt_beam",
+       "precast_beam"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.concrete_grade",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.rebar.grade",
+       "required_from": "lod350"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "pt_beam"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.pt.tendons",
+       "required_from": "lod350"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "steel_rolled_beam",
+       "plate_girder",
+       "composite_beam"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.steel.section",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.steel.grade",
+       "required_from": "lod300"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "timber_beam"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.timber.species",
+       "required_from": "lod300"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "truss",
+   "label": "Truss",
+   "modelled": false,
+   "levels": true,
+   "placement": "path",
+   "ifc_class": "IfcMember",
+   "ifc_common_set": "Pset_MemberCommon",
+   "layer": "Structure/Beams and framing/Trusses",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.depth",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.length"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "steel_truss",
+     "label": "Steel truss",
+     "group": "Steel and composite"
+    },
+    {
+     "id": "timber_truss",
+     "label": "Timber truss",
+     "group": "Timber"
+    }
+   ],
+   "variants": [
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "steel_truss"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.steel.section",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.steel.grade",
+       "required_from": "lod350"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "timber_truss"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.timber.species",
+       "required_from": "lod300"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "bracing",
+   "label": "Bracing",
+   "modelled": false,
+   "levels": true,
+   "placement": "path",
+   "ifc_class": "IfcMember",
+   "ifc_common_set": "Pset_MemberCommon",
+   "layer": "Structure/Beams and framing/Bracing",
+   "properties": [
+    {
+     "id": "arc.type_name",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.steel.section",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.steel.grade",
+     "required_from": "lod350"
+    },
+    {
+     "id": "arc.length"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ]
+  },
+  {
+   "kind": "slab",
+   "label": "Slab or floor",
+   "modelled": false,
+   "levels": true,
+   "placement": "outline",
+   "ifc_class": "IfcSlab",
+   "ifc_common_set": "Pset_SlabCommon",
+   "layer": "Structure/Slabs and decks/Slabs",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.thickness",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.load_bearing",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.is_external",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.fire_rating",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.area"
+    },
+    {
+     "id": "arc.perimeter"
+    },
+    {
+     "id": "arc.volume"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "solid_slab",
+     "label": "One-way and two-way solid slab",
+     "group": "Cast-in-place concrete"
+    },
+    {
+     "id": "flat_slab",
+     "label": "Flat slab with drops, and flat plate",
+     "group": "Cast-in-place concrete"
+    },
+    {
+     "id": "ribbed_waffle",
+     "label": "Ribbed and waffle slab",
+     "group": "Cast-in-place concrete"
+    },
+    {
+     "id": "pt_flat_slab",
+     "label": "Post-tensioned flat slab",
+     "group": "Cast-in-place concrete"
+    },
+    {
+     "id": "filler_slab",
+     "label": "Filler slab",
+     "group": "Cast-in-place concrete"
+    },
+    {
+     "id": "sunken_slab",
+     "label": "Sunken slab for wet areas",
+     "group": "Cast-in-place concrete"
+    },
+    {
+     "id": "hollow_core",
+     "label": "Hollow-core plank",
+     "group": "Precast and composite"
+    },
+    {
+     "id": "plank_joist",
+     "label": "Precast plank and joist with topping",
+     "group": "Precast and composite"
+    },
+    {
+     "id": "metal_deck",
+     "label": "Composite metal deck slab",
+     "group": "Precast and composite"
+    },
+    {
+     "id": "timber_joist_floor",
+     "label": "Timber joist floor",
+     "group": "Timber"
+    },
+    {
+     "id": "clt_floor",
+     "label": "Cross-laminated timber floor",
+     "group": "Timber"
+    },
+    {
+     "id": "ground_slab",
+     "label": "Ground floor slab",
+     "group": "On the ground"
+    },
+    {
+     "id": "raft_slab",
+     "label": "Raft slab",
+     "group": "On the ground"
+    },
+    {
+     "id": "jack_arch",
+     "label": "Jack arch and stone slab roof",
+     "group": "Traditional"
+    }
+   ],
+   "variants": [
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "solid_slab",
+       "flat_slab",
+       "ribbed_waffle",
+       "pt_flat_slab",
+       "filler_slab",
+       "sunken_slab",
+       "ground_slab",
+       "raft_slab"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.concrete_grade",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.rebar.grade",
+       "required_from": "lod350"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "pt_flat_slab"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.pt.tendons",
+       "required_from": "lod350"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "sunken_slab"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.slab.sunken_depth",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.waterproofing",
+       "required_from": "lod300"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "ground_slab",
+       "raft_slab"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.waterproofing",
+       "required_from": "lod300"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "foundation",
+   "label": "Foundation",
+   "modelled": false,
+   "levels": true,
+   "placement": "point",
+   "ifc_class": "IfcFooting",
+   "ifc_common_set": "Pset_FootingCommon",
+   "layer": "Structure/Foundations/Footings",
+   "properties": [
+    {
+     "id": "arc.family",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.type_name",
+     "required_from": "lod200"
+    },
+    {
+     "id": "arc.material",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.volume"
+    },
+    {
+     "id": "arc.reference",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.status",
+     "required_from": "lod300"
+    },
+    {
+     "id": "arc.description"
+    },
+    {
+     "id": "arc.layer"
+    },
+    {
+     "id": "arc.classification"
+    },
+    {
+     "id": "arc.comments"
+    },
+    {
+     "id": "arc.target_lod"
+    }
+   ],
+   "families": [
+    {
+     "id": "isolated_footing",
+     "label": "Isolated pad footing, flat, stepped or sloped",
+     "group": "Shallow"
+    },
+    {
+     "id": "combined_strap",
+     "label": "Combined and strap footing",
+     "group": "Shallow"
+    },
+    {
+     "id": "strip_footing",
+     "label": "Strip footing under walls",
+     "group": "Shallow"
+    },
+    {
+     "id": "stepped_masonry_footing",
+     "label": "Stepped brick or stone wall footing",
+     "group": "Shallow"
+    },
+    {
+     "id": "raft",
+     "label": "Raft or mat",
+     "group": "Shallow"
+    },
+    {
+     "id": "bored_pile",
+     "label": "Bored cast-in-place pile and pile cap",
+     "group": "Deep"
+    },
+    {
+     "id": "under_reamed_pile",
+     "label": "Under-reamed pile",
+     "group": "Deep"
+    },
+    {
+     "id": "driven_pile",
+     "label": "Driven precast and steel pile",
+     "group": "Deep"
+    },
+    {
+     "id": "plinth",
+     "label": "Plinth: beam, filling and protection",
+     "group": "Substructure items"
+    },
+    {
+     "id": "basement_wall",
+     "label": "Basement wall and waterproofing",
+     "group": "Substructure items"
+    }
+   ],
+   "variants": [
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "isolated_footing",
+       "combined_strap",
+       "strip_footing",
+       "stepped_masonry_footing"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.foundation.founding_depth",
+       "required_from": "lod200"
+      },
+      {
+       "id": "arc.width",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.depth",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.thickness",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.foundation.pcc_thickness",
+       "required_from": "lod350"
+      },
+      {
+       "id": "arc.concrete_grade",
+       "required_from": "lod350"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "raft"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.foundation.founding_depth",
+       "required_from": "lod200"
+      },
+      {
+       "id": "arc.thickness",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.waterproofing",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.concrete_grade",
+       "required_from": "lod350"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "bored_pile",
+       "under_reamed_pile",
+       "driven_pile"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.pile.diameter",
+       "required_from": "lod200"
+      },
+      {
+       "id": "arc.pile.length",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.pile.count",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.pile.cut_off_level",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.pile.capacity",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.pile.cap_thickness",
+       "required_from": "lod350"
+      },
+      {
+       "id": "arc.concrete_grade",
+       "required_from": "lod350"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "under_reamed_pile"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.pile.bulbs",
+       "required_from": "lod300"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "plinth"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.plinth_height",
+       "required_from": "lod200"
+      },
+      {
+       "id": "arc.anti_termite",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.waterproofing",
+       "required_from": "lod300"
+      }
+     ]
+    },
+    {
+     "when": {
+      "property": "arc.family",
+      "values": [
+       "basement_wall"
+      ]
+     },
+     "properties": [
+      {
+       "id": "arc.thickness",
+       "required_from": "lod200"
+      },
+      {
+       "id": "arc.foundation.founding_depth",
+       "required_from": "lod200"
+      },
+      {
+       "id": "arc.waterproofing",
+       "required_from": "lod300"
+      },
+      {
+       "id": "arc.concrete_grade",
+       "required_from": "lod350"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

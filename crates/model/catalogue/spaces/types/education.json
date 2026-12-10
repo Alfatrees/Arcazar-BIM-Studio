@@ -1,0 +1,112 @@
+{
+ "use": "education",
+ "types": [
+  {
+   "id": "classroom",
+   "label": "Classroom",
+   "use": "education",
+   "zone": "semi_private",
+   "colour": "#F2A7C3",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     6.0,
+     8.0
+    ],
+    "M": [
+     6.6,
+     8.4
+    ],
+    "L": [
+     7.2,
+     9.0
+    ]
+   },
+   "minimum": "classroom",
+   "area_per_person": 1.0
+  },
+  {
+   "id": "science_lab",
+   "label": "Science laboratory",
+   "use": "education",
+   "zone": "semi_private",
+   "colour": "#F5BDD2",
+   "wet": true,
+   "daylight": "required",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     6.0,
+     9.0
+    ],
+    "M": [
+     7.2,
+     9.6
+    ],
+    "L": [
+     7.5,
+     10.8
+    ]
+   },
+   "minimum": "science_lab"
+  },
+  {
+   "id": "library",
+   "label": "Library",
+   "use": "education",
+   "zone": "semi_private",
+   "colour": "#F2A7C3",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "preferred",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     8.0,
+     14.0
+    ],
+    "M": [
+     9.0,
+     15.0
+    ],
+    "L": [
+     12.0,
+     18.0
+    ]
+   }
+  },
+  {
+   "id": "staff_room_school",
+   "label": "Staff room",
+   "use": "education",
+   "zone": "private",
+   "colour": "#E0D6F1",
+   "wet": false,
+   "daylight": "required",
+   "column_free": "required",
+   "area_category": "carpet",
+   "far_counted": true,
+   "presets": {
+    "S": [
+     4.5,
+     6.0
+    ],
+    "M": [
+     6.0,
+     7.2
+    ],
+    "L": [
+     7.2,
+     9.0
+    ]
+   }
+  }
+ ]
+}

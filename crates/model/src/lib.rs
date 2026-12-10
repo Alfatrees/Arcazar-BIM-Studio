@@ -7,6 +7,7 @@
 //! reads a clock or draws a random number. All geometry comes from `geom2d`.
 
 mod canon;
+pub mod catalogue;
 mod change;
 mod command;
 mod derived;

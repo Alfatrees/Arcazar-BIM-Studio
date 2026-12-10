@@ -5,7 +5,7 @@ type: plan
 section: 11
 status: approved
 owner: Prakash
-updated: 2026-12-09
+updated: 2026-12-10
 summary: "Architecture, the three languages, the geometry layer and library register, engineering rules, database and folder structure"
 read_when: "Any architectural choice, adding a library, the database or the repository layout"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 11"
@@ -203,6 +203,8 @@ About 50 tables in nine groups, on standard parts. The building model itself is 
 
 The source of truth is the **commands** table: every change to a project, in order, with who or which agent made it. A saved state every few hundred commands lets a project open quickly. The core rebuilds the model from the latest saved state plus the commands after it. This one design gives undo, options, the audit trail and the history bar.
 
+*Added 2026-12-10 (D-069).* Beside the history, every element of every project also has a row in an **elements** table, with its properties, quantities and level of development. The row is updated in the same transaction as each command, undo and redo, so the table always agrees with the model. An edit made to a row becomes a model command, and a direct write is refused. A drift check proves that the two agree.
+
 For search, reports and dashboards, each revision also writes a plain copy of its elements and quantities into two reporting tables. They are derived, and can always be rebuilt from the history.
 
 ### The nine table groups
@@ -333,4 +335,3 @@ Riverside Housing/
 ```
 
 Project folders follow the pipeline. Most of what they show is a view of the one model, so nothing in them can fall out of date. Only Issued and References hold fixed files.
-

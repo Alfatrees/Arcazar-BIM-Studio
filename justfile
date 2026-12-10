@@ -105,6 +105,14 @@ e2e *args: build-wasm
 e2e-timing: build-wasm
     pnpm --dir apps/web run e2e-timing
 
+# One module's own tests, then the quick tests of the modules that depend on it (D-076).
+# Example: `just test-module core.catalogue`. `just modules` checks the module register.
+test-module id *flags:
+    uv run python tools/modules/modules.py test {{ id }} {{ flags }}
+
+modules:
+    uv run python tools/modules/modules.py check
+
 # Which checks the changes since main need, from `tools/changes/changes.py` (D-066)
 affected base="origin/main":
     uv run python tools/changes/changes.py --base {{ base }}

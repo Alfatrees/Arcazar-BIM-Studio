@@ -5,7 +5,7 @@ type: plan
 section: 5
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-10
 summary: "The project model hierarchy, compositions and the shared component library"
 read_when: "Building the project model (B0.3), compositions and quantities (B2) or the shared library (B3)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 05"
@@ -455,3 +455,27 @@ The decision is library first, always. Generating geometry is cheap in Rust eith
 
 > Your own library arrives with the composition editor in B2. The community shelf, publishing and library-first search arrive in B3. Shared rule sheets, which work the same way, arrive in B1.
 
+## 5.5 Property catalogue, space types and layers
+
+*Added 2026-12-10 at the owner's direction (D-069 to D-075).*
+
+Every element carries a fixed set of properties for its kind. Each property is required from a stated level of development, so a concept needs only a few fields and LOD 300 needs many more. A missing field is asked as a plain question and never blocks design. Values given by an agent stay proposed until a person confirms them.
+
+- **Modules**:
+  - The catalogue is kept in modules, one per discipline: the model; grids, shafts and cores; structure; architecture; site; and the four services disciplines (HVAC, plumbing, electrical, fire).
+  - Each module can be reviewed, versioned and fixed on its own.
+- **Families and variants**:
+  - Every family of the element library in 5.2 is held once.
+  - A family adds its own requirements: a pile its diameter, length and cut-off level; a raft its thickness.
+- **Placement**: Every kind states how it is placed: at a point, as a path of points at a set height (walls, beams, ducts, pipes, trays), as an outline, set into a host, as a system (a grid), or as a datum (a level).
+- **Space types**:
+  - 70 types of room and space in residential, common, office, education, healthcare, hospitality and retail use.
+  - Each has a zone, a colour on plans, whether it is a wet room, its daylight need, whether columns must be kept out of it, small, medium and large sizes, and the reference minimum it must meet.
+  - Usual relationships say which spaces sit next to each other, near each other or apart. The authority's rule sheet governs the legal minimums.
+- **Units**:
+  - Chosen when a project is created: metric or imperial, and the plot's area unit.
+  - Everything is stored in SI.
+  - Drawings show metres to two decimals, and feet and inches with their marks.
+- **Layers across projects**:
+  - What a project uses comes from three layers: the standard shelf, your own shelf (your office's sizes, colours and rules, 5.4), and changes for one project. The project wins, then yours, then the standard.
+  - Each project keeps the catalogue version it was made with until you choose to update it.

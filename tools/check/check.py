@@ -35,6 +35,7 @@ STEPS = [
     "register",
     "size",
     "pack-check",
+    "modules",
 ]
 
 

@@ -181,6 +181,8 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Program | Area schedule, Room list, Area targets, Adjacency matrix: B1. |
 | Options | New option, Compare, Make primary: B1. Versions: B1. |
 
+*Added 2026-12-10 (D-073, D-075).* The planning grid, the Program tools and rooms as flat coloured outlines on a level arrive earlier, in B0.12. The phases in these tables, and the ribbon that is checked against them, are brought forward when B0.12 is built.
+
 **Architecture, Structure and Annotate**
 
 | Tab | Groups and tools |

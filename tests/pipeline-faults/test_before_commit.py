@@ -49,25 +49,87 @@ def names(steps):
     return [name for name, _ in steps]
 
 
-def test_documents_alone_are_only_scanned_for_secrets(hook):
-    assert names(hook.steps(["docs/status/B0.md", "README.md"])) == ["the secrets scan"]
-
-
-def test_screens_alone_run_the_screen_tests(hook):
-    assert names(hook.steps(["apps/web/src/a.tsx", "docs/a.md"])) == [
-        "the screen tests",
+def test_documents_alone_run_the_pack_check_and_the_secrets_scan(hook):
+    # D-082: a document commit once went in with a pack check error; the check takes a second.
+    assert names(hook.steps(["docs/status/B0.md", "README.md"])) == [
+        "the pack check",
         "the secrets scan",
     ]
 
 
-def test_the_server_alone_runs_the_python_tests(hook):
-    assert names(hook.steps(["services/api/x.py"])) == ["the server tests", "the secrets scan"]
+# D-077, corrected by D-080: a change inside known modules runs the quick tests of those modules,
+# of every module that depends on them directly or through others, and of every module in the same
+# group (modules whose code still imports each other). The register is checked on every change but
+# documents alone.
+def test_a_screen_module_runs_its_tests_and_every_dependent(hook):
+    steps = names(hook.steps(["apps/web/src/map/MapView.tsx", "docs/a.md"]))
+    assert steps[0] == "the module register" and steps[-1] == "the secrets scan"
+    # web.plot uses the map; web.shell docks both, so it is a dependent through web.plot too.
+    for step in ["web.map: vitest", "web.plot: vitest", "web.plot: pytest", "web.shell: vitest"]:
+        assert step in steps
 
 
-@pytest.mark.parametrize("path", ["crates/model/src/lib.rs", "justfile", "tools/x/y.py"])
-def test_the_core_or_tooling_runs_all_quick_tests(hook, path):
-    assert names(hook.steps([path])) == ["the quick tests", "the secrets scan"]
+def test_a_server_module_runs_its_whole_group(hook):
+    steps = names(hook.steps(["services/api/src/api/jobs/queue.py"]))
+    for module in [
+        "server.app",
+        "server.accounts",
+        "server.projects",
+        "server.files",
+        "server.jobs",
+        "infra.migrations",
+    ]:
+        assert f"{module}: pytest" in steps
+
+
+def test_a_core_module_runs_every_dependent(hook):
+    steps = names(hook.steps(["crates/model/src/command.rs"]))
+    for step in [
+        "core.model: cargo -p model",
+        "core.model: pytest",
+        "core.api: cargo -p core-api",
+        "web.state: vitest",
+    ]:
+        assert step in steps
+
+
+def test_the_catalogue_runs_the_model_crate_it_lives_in(hook):
+    steps = names(hook.steps(["crates/model/src/catalogue.rs"]))
+    assert "core.model: cargo -p model" in steps and "core.api: cargo -p core-api" in steps
+
+
+def test_two_modules_run_each_test_once(hook):
+    steps = names(hook.steps(["apps/web/src/map/a.ts", "apps/web/src/plot-entry/b.ts"]))
+    assert steps.count("web.plot: vitest") == 1
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "justfile",
+        "tools/x/y.py",
+        "nowhere/at/all.rs",
+        "apps/web/package.json",
+        "apps/web/tsconfig.json",
+    ],
+)
+def test_tooling_web_settings_or_an_unowned_file_runs_all_quick_tests(hook, path):
+    assert names(hook.steps([path])) == [
+        "the module register",
+        "the quick tests",
+        "the secrets scan",
+    ]
 
 
 def test_nothing_changed_still_runs_all_quick_tests(hook):
-    assert names(hook.steps([])) == ["the quick tests", "the secrets scan"]
+    assert names(hook.steps([])) == ["the module register", "the quick tests", "the secrets scan"]
+
+
+def test_a_renamed_file_counts_under_both_names(hook):
+    lines = ["R  apps/web/src/panels/a.ts -> notes/a.md", "?? new.rs", 'M  "with space.py"']
+    assert hook.parse_status(lines) == [
+        "apps/web/src/panels/a.ts",
+        "notes/a.md",
+        "new.rs",
+        "with space.py",
+    ]

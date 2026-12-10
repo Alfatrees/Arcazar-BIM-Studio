@@ -67,6 +67,7 @@ Needed on the computer before `just setup`: git, just, rustup, uv, Node 24.21.0,
 | `just lint` | Lints and type-checks all three languages |
 | `just test` | Quick tests, tiers 1 and 2. The commit check runs the part a change needs. |
 | `just test-crate`, `just test-py`, `just test-web`, `just e2e <files>`, `just e2e-timing`, `just affected` | One module's tests; the timing tests alone; which checks a branch's changes need (D-066) |
+| `just test-module <id>`, `just modules` | One module's tests, then the quick tests of the modules that depend on it; the check of the module register (D-076) |
 | `just test-all` | Everything, with browser tests and the slow fault tests |
 | `just licences`, `just forbidden`, `just secrets`, `just register`, `just skipped` | The licence check, forbidden source scan, secrets scan, register check and skipped-test check |
 | `just size` | Compressed size of the core's WebAssembly file |
