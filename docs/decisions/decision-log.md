@@ -1921,3 +1921,22 @@ The rewritten commit was made with the commit check skipped; its content was the
 - *Archicad* defines properties centrally and makes them available by classification. Our catalogue plays the role of the central definitions; kinds play the classification.
 - *Revit worksharing* refuses to save over an element changed by someone else since you took it ("element borrowed"). Item 5 is the per-property form of that check, so two people editing different properties of one block do not block each other.
 - *Neither tool* records whether a value came from a person or from automation. That is new here, required by plan rule "agents propose, people confirm" (D-070), so items 3 and 4 have no outside model to copy. IFC 4's `IfcOwnerHistory` (who changed what, with which application) is the nearest standard idea, and our author fields map to it for export later.
+
+## D-089: How the level engine reads targets, stages and questions
+
+| | |
+| --- | --- |
+| Date | 2026-12-11 |
+| Status | accepted |
+| Raised in | B0.11 module B2 (`core.lod`; R5, R18; V7, V19) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+1. **No design phase yet: D1 is assumed, and said.** Until the project names its phase, every kind's target is its target at D1, "Brief and feasibility", and each row says the phase is assumed. Options weighed: no target until a phase is set (the panel would stay empty exactly when guidance helps most); refusing to assess (a level must never stop work, D-070); or assuming the first phase. The AIA G202 model element table and BIMForum practice both start a project at its first milestone, so the third was taken.
+2. **Target:** the element's own `arc.target_lod`, else its kind's target at the phase. A kind the phase names no target for (a level at D1) is assessed but asked nothing yet. A kind without levels (a sketch) is not assessed.
+3. **Reached:** the highest stage whose required properties are all filled, counting from the brief. A stage is complete only if every lower one is, so a lod300 value never lifts an element past an incomplete lod200. Empty text counts as missing. Computed values and agents' proposed values count; proposed ones are listed beside.
+4. **Required:** the catalogue's list for the kind, with the variants its own values select, then the project's own properties that apply to the kind and name a stage.
+5. **Questions:** one sentence per missing property, naming the element by its name: "What is the fire resistance of Block A, in minutes? (needed for LOD 350)"; yes-or-no properties as "Sprinkler protection for Block A: yes or no? (needed for LOD 300)". Units are named only when they are not lengths or areas, because the answer field shows those in the project's own units (module F). A suggestion is offered with the question and never filled in.
+6. **The engine takes the catalogue as an argument**, so the project's resolved layers (module C4) can be passed later without changing it. An element whose kind that catalogue lacks is reported with `core.lod.unknown_kind`, and every other element is still assessed.
+
+**Compared with the industry.** Revit and Archicad leave levels of development to hand-kept parameters and filters. Solibri and BIMcollab check an IDS file per stage, after the fact. The questions here are the same requirements as our IDS files (D-087), asked while designing, which is the point of D-070.
