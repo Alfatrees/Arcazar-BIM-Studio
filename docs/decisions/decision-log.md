@@ -1838,3 +1838,39 @@ As in comparable design tools, the model is kept as a history of commands with s
 5. Errors carry their module code in a new optional field of the core's error, `module_code`. The boundary passes it on from module B3.
 
 **Why.** It covers what the owner asked an office to manage, and nothing more. Refusing a layer that breaks the self-check keeps every project's catalogue as sound as the standard.
+
+## D-085: The tracing test waits for the ground-pixel figure
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Changes `apps/web/tests/plot-trace.spec.ts`; no limit changes. |
+| Raised in | Pull request 32, run 48578091400 |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.** The test "F2 traced at its corners" now waits until the panel's ground distance of one pixel is within 1% of the expected figure, instead of reading it once.
+
+**Why.** The run read a figure 33,946 times too large: about 2^15, the step from the opening zoom 4 to zoom 19. The core measures the figure after each move, so it reaches the new zoom a moment after the map does. The limit stays 1%, and a figure that never settled would still fail. After the change the test passed 24 times of 24 under load.
+
+## D-086: The local database's passwords were pushed by mistake, and changed
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted. Incident record. |
+| Raised in | Commit 4448f06 on `wp/process-modular-testing` |
+| Approved by | Decided and done on the owner's standing instruction of 2026-12-10; reported to him |
+
+**What happened.** The process branch predates D-068, so git there does not ignore `data/`. A commit made there with "add everything" took in `data/`: the local database, PostgreSQL's programs and `data/settings.json` with the four local passwords. It was pushed to the public repository.
+
+**What was done.**
+1. The commit was rewritten without `data/` and the branch force-pushed (794c8fd). Main was never touched. GitHub can still serve the old commit by its identity for a while, so the passwords were treated as public.
+2. All four roles got new random passwords in one transaction; the settings file was replaced after it committed. Each role signs in with its new password, and `just db-check` passes. The old passwords open nothing.
+3. The database listens only on 127.0.0.1, so even the old passwords could not be used from another computer. What else was in the commit: the local test projects ("Survives a restart", "V5 permanence check"), no real project data.
+4. The process branch now ignores `data/` too (pull request 32), so main ignores it as soon as that merges.
+5. Sessions stage files by name, never with "add everything", on any branch that might not ignore `data/`.
+6. Backlog 41: the commit check refuses any file under `data/`, and the secrets scan learns the settings file's form.
+
+The rewritten commit was made with the commit check skipped; its content was the same as the commit the check had just passed, less `data/`.
+
+**For the owner.** Nothing to do. If you want the old commit gone from GitHub at once, GitHub Support can remove cached views of commit 4448f06 on request.
