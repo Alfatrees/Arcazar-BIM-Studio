@@ -251,3 +251,21 @@ fn module_codes_cross_the_boundary() {
     assert_eq!(e["error"]["code"], "UnknownCommand", "{e}");
     assert!(e["error"].get("module").is_none(), "{e}");
 }
+
+#[test]
+fn the_definitions_question_lists_the_projects_own_properties() {
+    // For the register's table of definitions (module C2, D-092 item 1).
+    let mut p = project();
+    assert_eq!(ok(&p.query(&json!({"name": "definitions"}).to_string())), json!({}));
+    apply(
+        &mut p,
+        &json!({"name": "property.define", "version": 1, "args": {
+            "id": "prj.fire_zone", "label": "Fire zone", "type": "text", "unit": null,
+            "values": null, "min": null, "max": null, "kinds": ["block"],
+            "required_from": null}}),
+        10,
+    );
+    let d = ok(&p.query(&json!({"name": "definitions"}).to_string()));
+    assert_eq!(d["prj.fire_zone"]["label"], "Fire zone");
+    assert_eq!(d["prj.fire_zone"]["kinds"], json!(["block"]));
+}

@@ -252,7 +252,8 @@ fn plot_query_names_are_all_answered() {
             "project",
             // B0.11 module B3 (D-091): the register rows and the levels.
             "elements",
-            "readiness"
+            "readiness",
+            "definitions"
         ]
     );
     for name in QUERIES {
