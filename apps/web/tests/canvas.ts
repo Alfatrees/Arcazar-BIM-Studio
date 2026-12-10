@@ -37,11 +37,12 @@ export async function openPlan(page: Page, plot = true): Promise<void> {
   if (plot) await apply(page, F2);
 }
 
-/** Waits until the plan, if open, draws the core's present state. */
-export async function drawn(page: Page): Promise<void> {
+/** Waits until the plan, if open, draws the core's present state; a large change may be given
+ * longer than the default 5 seconds. */
+export async function drawn(page: Page, timeout?: number): Promise<void> {
   if ((await page.locator("[data-plan]").count()) === 0) return;
   const hash = await page.evaluate(() => window.arcazar?.stateHash());
-  await expect(page.locator("[data-plan]")).toHaveAttribute("data-hash", hash ?? "");
+  await expect(page.locator("[data-plan]")).toHaveAttribute("data-hash", hash ?? "", { timeout });
 }
 
 /** Applies one command through the page's link, as an agent would (D-045), and waits until

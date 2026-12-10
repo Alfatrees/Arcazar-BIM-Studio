@@ -36,6 +36,14 @@ export function toScreen(c: PlanCamera, [x, y]: [number, number]): [number, numb
   return [c.width / 2 + (x - c.cx) * c.ppm, c.height / 2 - (y - c.cy) * c.ppm];
 }
 
+/** Metres in one CSS pixel: a CSS inch is 96 px, and an inch is 0.0254 m. */
+const METRES_PER_PIXEL = 0.0254 / 96;
+
+/** The drawing scale n of 1:n: how many metres on the ground one metre on the screen shows. */
+export function drawingScale(c: PlanCamera): number {
+  return 1 / (c.ppm * METRES_PER_PIXEL);
+}
+
 export function toWorld(c: PlanCamera, [sx, sy]: [number, number]): [number, number] {
   return [c.cx + (sx - c.width / 2) / c.ppm, c.cy - (sy - c.height / 2) / c.ppm];
 }

@@ -3,7 +3,14 @@
  * the edge only. Nothing here calculates a length or an area.
  */
 import { expect, test } from "vitest";
-import { formatAngle, formatArea, formatLength, formatPlace, setGrouping } from "./format.js";
+import {
+  formatAngle,
+  formatArea,
+  formatLength,
+  formatPlace,
+  formatScale,
+  setGrouping,
+} from "./format.js";
 
 test("areas in square metres, two decimals, digits grouped", () => {
   expect(formatArea(891.0012)).toBe("891.00 m²");
@@ -38,4 +45,10 @@ test("the project's Indian grouping groups digits in twos above the thousands (B
   } finally {
     setGrouping("international");
   }
+});
+
+test("a drawing scale as 1:n, n rounded to a whole number and grouped", () => {
+  expect(formatScale(200)).toBe("1:200");
+  expect(formatScale(377.952)).toBe("1:378");
+  expect(formatScale(1250.4)).toBe("1:1,250");
 });

@@ -79,6 +79,23 @@ jobs:
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
       - run: just test-all
 
+  browsers:
+    # B0.5 check V20 (D-039): the smoke test of the main flow in Firefox and WebKit. Every other
+    # browser test runs in Chromium, in the Tests job.
+    name: Firefox and WebKit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130
+          node: true
+          python-workspace: true
+          postgres: true
+      - run: pnpm --dir apps/web exec playwright install --with-deps firefox webkit
+      - run: just browsers
+
   image:
     # B0.4 D10 (D-035, D-037): the deployment image builds, and the server and worker start in it.
     name: Deployment image

@@ -17,7 +17,7 @@ setup:
     cargo install --locked wasm-bindgen-cli@0.2.130 cargo-deny@0.22.3
     uv sync --locked
     pnpm install --frozen-lockfile
-    pnpm --dir apps/web exec playwright install chromium
+    pnpm --dir apps/web exec playwright install chromium firefox webkit
     uv run python tools/hooks/install_git_hooks.py
 
 # Build the core for the browser and put it where the web application reads it
@@ -83,6 +83,15 @@ test-all: test test-db geometry-same same-hash
     uv run pytest -m slow
     pnpm --dir apps/web run build
     pnpm --dir apps/web run e2e
+
+# B0.5 check V20: the smoke test of the main flow in Firefox and WebKit (Safari's engine)
+browsers: build-wasm
+    pnpm --dir apps/web run e2e-browsers
+
+# B0.5 check V19 with the graphics card, headless: judges the frame threshold (D-060). Fails if
+# the browser draws in software. Not in the pipeline, which has no graphics card.
+large-gpu: build-wasm
+    pnpm --dir apps/web run e2e-gpu
 
 # B0.2 check V15 and B0.3 check V12: the speed budgets, measured natively. Fails when one is exceeded.
 bench:
@@ -153,7 +162,7 @@ status-report:
     uv run python tools/status-report/status_report.py
 
 # Everything the pipeline runs, in the same order
-check: fmt-check lint build test-all types-check skipped licences forbidden secrets register size pack-check
+check: fmt-check lint build test-all browsers types-check skipped licences forbidden secrets register size pack-check
 
 # Merge a pull request. Refuses one whose checks are not all green (D-017).
 merge number:

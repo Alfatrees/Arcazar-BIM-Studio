@@ -3,8 +3,10 @@
  * that a later module fills (the plan canvas, T17; the 3D view, T19) and a control bar at its
  * foot. Until then a window shows its neutral ground.
  */
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { scaleBus } from "../concept-canvas/scaleBus.js";
 import { Button } from "../design/controls.js";
+import { formatScale } from "../format.js";
 import { VIEWS, type ViewId, type WindowKind } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
@@ -16,6 +18,16 @@ export interface WindowSlots {
 
 const NAMES: Record<WindowKind, string> = { plan: "Plan, Ground", "3d": "3D, from the south-east" };
 const STYLE_NAMES = { shaded: "Shaded", wireframe: "Wireframe" } as const;
+
+/** The plan window's drawing scale, from its camera; nothing until the plan is drawn. */
+function PlanScale() {
+  const n = useSyncExternalStore(scaleBus.subscribe, scaleBus.get);
+  return n === null ? null : (
+    <span className="window-reading" data-plan-scale>
+      {formatScale(n)}
+    </span>
+  );
+}
 
 export function WindowHost({ slots }: { slots: WindowSlots }) {
   const views = useShell((s) => s.views);
@@ -65,7 +77,7 @@ function Window(p: { view: ViewId; first: boolean; active: boolean; children: Re
         role="toolbar"
         aria-label={`${kind === "3d" ? "3D" : "Plan"} view controls`}
       >
-        {kind === "plan" && <span className="window-reading">1:200</span>}
+        {kind === "plan" && <PlanScale />}
         {kind === "plan" && <span className="window-reading">Ground</span>}
         <Button
           tone="quiet"
@@ -80,7 +92,7 @@ function Window(p: { view: ViewId; first: boolean; active: boolean; children: Re
           tone="quiet"
           label="Fit"
           onClick={() => {
-            s.fit(kind);
+            s.fitView(kind);
           }}
         >
           Fit

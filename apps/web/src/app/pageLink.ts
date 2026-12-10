@@ -16,6 +16,8 @@ export interface PlanHook {
   toScreen(x: number, y: number): { x: number; y: number };
   /** The plan's camera: the grid point at the window's centre and the pixels per metre. */
   camera(): { cx: number; cy: number; ppm: number };
+  /** Bytes of drawing data the plan gave the graphics library (check V19). */
+  drawingBytes(): number;
 }
 
 /** One object of the 3D scene as drawn: corners of its triangles and ends of its lines. */
@@ -33,6 +35,10 @@ export interface View3DHook {
   objects(): SceneObjectReport[];
   /** Where the camera looks from: compass bearing and height angle in degrees, distance in m. */
   camera(): { azimuth: number; elevation: number; distance: number };
+  /** How many objects the scene draws, without reading them all out. */
+  objectCount(): number;
+  /** Bytes of drawing data the 3D view gave the graphics library (check V19). */
+  drawingBytes(): number;
 }
 
 export interface PageLink {

@@ -219,7 +219,7 @@ describe("the open project (T9 to T12)", () => {
   });
 });
 
-describe("layers and fit (B0.5 T17, T20)", () => {
+describe("layers and fitting (B0.5 T17, T20)", () => {
   test("ticking a layer switches the panel to the ticked set; solo and all keep the ticks", () => {
     const store = createShellStore(memoryStorage());
     expect(store.getState().layers).toEqual({ scope: "all", hidden: [], active: null });
@@ -234,9 +234,9 @@ describe("layers and fit (B0.5 T17, T20)", () => {
 
   test("Fit is asked of one window at a time", () => {
     const store = createShellStore(memoryStorage());
-    store.getState().fit("plan");
-    store.getState().fit("plan");
-    store.getState().fit("3d");
+    store.getState().fitView("plan");
+    store.getState().fitView("plan");
+    store.getState().fitView("3d");
     expect(store.getState().fits).toEqual({ plan: 2, "3d": 1 });
   });
 });

@@ -34,7 +34,17 @@ import { layerOf, layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { cameraBus } from "../viewport3d/cameraBus.js";
 import { eye } from "../viewport3d/orbit.js";
-import { fitTo, panBy, toScreen, toWorld, zoomAt, type Bounds, type PlanCamera } from "./camera.js";
+import {
+  drawingScale,
+  fitTo,
+  panBy,
+  toScreen,
+  toWorld,
+  zoomAt,
+  type Bounds,
+  type PlanCamera,
+} from "./camera.js";
+import { scaleBus } from "./scaleBus.js";
 import {
   applyAffine,
   dragResult,
@@ -210,6 +220,7 @@ export function PlanView() {
   const setCamera = useCallback((c: PlanCamera) => {
     cam.current = c;
     scene.current?.setCamera(c);
+    scaleBus.set(drawingScale(c));
     setTick((t) => t + 1);
   }, []);
 
@@ -221,6 +232,7 @@ export function PlanView() {
     return () => {
       sc.dispose();
       scene.current = null;
+      scaleBus.set(null);
     };
   }, []);
 
@@ -331,7 +343,7 @@ export function PlanView() {
     return Number.isFinite(b.minX) ? b : null;
   }, [snapshot]);
 
-  const fit = useCallback(() => {
+  const fitView = useCallback(() => {
     const b = bounds();
     const el = root.current;
     if (b === null || el === null) return;
@@ -351,16 +363,16 @@ export function PlanView() {
     if (fitted.current || following || cam.current.width <= 1) return;
     if (snapshot?.objects.some((o) => o.kind === "plot") === true) {
       fitted.current = true;
-      fit();
+      fitView();
     }
-  }, [snapshot, following, fit]);
+  }, [snapshot, following, fitView]);
 
   const fits = useRef(fitCount);
   useEffect(() => {
     if (fits.current === fitCount) return;
     fits.current = fitCount;
-    fit();
-  }, [fitCount, fit]);
+    fitView();
+  }, [fitCount, fitView]);
 
   // The test hooks (D-045): where a point of the grid is on the page, and the camera.
   useEffect(() => {
@@ -373,6 +385,7 @@ export function PlanView() {
         return { x: (r?.left ?? 0) + sx, y: (r?.top ?? 0) + sy };
       },
       camera: () => ({ cx: cam.current.cx, cy: cam.current.cy, ppm: cam.current.ppm }),
+      drawingBytes: () => scene.current?.drawingBytes() ?? 0,
     };
     return () => {
       delete link.plan;

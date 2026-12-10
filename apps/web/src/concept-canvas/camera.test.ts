@@ -4,7 +4,15 @@
  * out by hand beside each case.
  */
 import { describe, expect, test } from "vitest";
-import { fitTo, panBy, toScreen, toWorld, zoomAt, type PlanCamera } from "./camera.js";
+import {
+  drawingScale,
+  fitTo,
+  panBy,
+  toScreen,
+  toWorld,
+  zoomAt,
+  type PlanCamera,
+} from "./camera.js";
 
 // A window 800 × 600 px looking at (15, 20) m at 10 px per metre.
 const C: PlanCamera = { cx: 15, cy: 20, ppm: 10, width: 800, height: 600 };
@@ -69,4 +77,11 @@ describe("plan camera", () => {
     expect(toScreen(f, [5, 5])).toEqual([400, 300]);
     expect(f.ppm).toBe(C.ppm);
   });
+});
+
+test("the drawing scale: one metre drawn as ppm CSS pixels of 0.0254 / 96 m each", () => {
+  // 1 : 96 / (0.0254 × ppm). At 10 px per metre: 96 / 0.254 = 377.952…
+  expect(Math.abs(drawingScale(C) - 96 / 0.254)).toBeLessThan(1e-9);
+  // 1:200 needs ppm = 96 / (0.0254 × 200) = 18.8976… px per metre.
+  expect(Math.abs(drawingScale({ ...C, ppm: 96 / (0.0254 * 200) }) - 200)).toBeLessThan(1e-9);
 });
