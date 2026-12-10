@@ -5,12 +5,12 @@
   inset: 0;
   overflow: hidden;
   background: var(--win-2);
-  outline: none;
   touch-action: none;
   cursor: grab;
 }
 .view3d:focus-visible {
-  box-shadow: inset 0 0 0 var(--focus-width) var(--sel);
+  outline: var(--focus-width) solid var(--sel);
+  outline-offset: calc(var(--focus-width) * -1);
 }
 .view3d-canvas {
   display: block;

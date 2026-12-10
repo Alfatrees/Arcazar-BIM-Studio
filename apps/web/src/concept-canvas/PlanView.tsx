@@ -761,11 +761,12 @@ export function PlanView() {
           <g
             data-camera-marker
             className="plan-camera"
-            transform={`translate(${sp([marker.at[0], marker.at[1]]).join(",")}) rotate(${String(
-              (Math.atan2(-(marker.target[1] - marker.at[1]), marker.target[0] - marker.at[0]) *
-                180) /
-                Math.PI,
-            )})`}
+            transform={markerTransform(
+              sp([marker.at[0], marker.at[1]]),
+              sp([marker.target[0], marker.target[1]]),
+              c.width,
+              c.height,
+            )}
           >
             <path d="M0 0 L22 -9 L22 9 Z" className="plan-camera-cone" />
             <circle r="4" className="plan-camera-eye" />
@@ -886,6 +887,39 @@ export function PlanView() {
       )}
     </div>
   );
+}
+
+/** How far in from the window's edge the camera marker stays, px. */
+const MARKER_MARGIN = 40;
+
+/**
+ * Where the 3D camera's marker is drawn, pointing at what the camera looks at. A camera beyond
+ * the window is drawn at the window's edge, on the line from its target, so it stays in sight.
+ * A screen placement only.
+ */
+function markerTransform(eyeAt: Point, target: Point, width: number, height: number): string {
+  const inside = (p: Point) =>
+    p[0] >= MARKER_MARGIN &&
+    p[0] <= width - MARKER_MARGIN &&
+    p[1] >= MARKER_MARGIN &&
+    p[1] <= height - MARKER_MARGIN;
+  let at = eyeAt;
+  if (!inside(eyeAt) && inside(target)) {
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      const p: Point = [
+        target[0] + (eyeAt[0] - target[0]) * mid,
+        target[1] + (eyeAt[1] - target[1]) * mid,
+      ];
+      if (inside(p)) lo = mid;
+      else hi = mid;
+    }
+    at = [target[0] + (eyeAt[0] - target[0]) * lo, target[1] + (eyeAt[1] - target[1]) * lo];
+  }
+  const turn = (Math.atan2(target[1] - at[1], target[0] - at[0]) * 180) / Math.PI;
+  return `translate(${at.join(",")}) rotate(${String(turn)})`;
 }
 
 const SIDE_NAMES: Record<string, string> = {

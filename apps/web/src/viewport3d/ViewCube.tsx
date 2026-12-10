@@ -12,6 +12,9 @@ interface ViewCubeProps {
   onChoose: (azimuth: number, elevation: number) => void;
 }
 
+/** How far round the cube the compass letters sit, in % of its size from its centre. */
+const RING = 74;
+
 const SIDES = [
   { name: "North", letter: "N", azimuth: 0 },
   { name: "East", letter: "E", azimuth: 90 },
@@ -33,7 +36,7 @@ export function ViewCube({ orbit, onChoose }: ViewCubeProps) {
     e.stopPropagation();
   };
   const turned: CSSProperties = {
-    transform: `rotateX(${String(orbit.elevation - 90)}deg) rotateZ(${String(orbit.azimuth - 180)}deg)`,
+    transform: `rotateX(${String(90 - orbit.elevation)}deg) rotateZ(${String(180 - orbit.azimuth)}deg)`,
   };
   return (
     <div
@@ -69,8 +72,8 @@ export function ViewCube({ orbit, onChoose }: ViewCubeProps) {
             className="view-cube-side"
             aria-label={s.name}
             style={{
-              left: `${String(50 + 50 * Math.sin(at))}%`,
-              top: `${String(50 - 50 * Math.cos(at))}%`,
+              left: `${String(50 + RING * Math.sin(at))}%`,
+              top: `${String(50 - RING * Math.cos(at))}%`,
             }}
             onClick={() => {
               onChoose(s.azimuth, 0);

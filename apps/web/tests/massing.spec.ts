@@ -240,8 +240,15 @@ test("V9: the 3D view turns, zooms and goes to the view cube's faces; styles swi
   await page.keyboard.press("ArrowLeft");
   expect((await view()).azimuth).not.toBeCloseTo(k.azimuth, 3);
 
-  // The camera is marked on the plan.
+  // The camera is marked on the plan, inside the plan window.
   await expect(page.locator("[data-plan] [data-camera-marker]")).toBeVisible();
+  const mark = await page.locator("[data-plan] [data-camera-marker]").boundingBox();
+  const planBox = await page.locator('[data-window="plan"]').boundingBox();
+  if (mark === null || planBox === null) throw new Error("no marker or plan window");
+  expect(mark.x).toBeGreaterThan(planBox.x);
+  expect(mark.x + mark.width).toBeLessThan(planBox.x + planBox.width);
+  expect(mark.y).toBeGreaterThan(planBox.y);
+  expect(mark.y + mark.height).toBeLessThan(planBox.y + planBox.height);
 
   // Shaded and wireframe, from the window's own control bar.
   const bar = page.getByRole("toolbar", { name: "3D view controls" });
