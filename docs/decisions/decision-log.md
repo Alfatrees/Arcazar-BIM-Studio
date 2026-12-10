@@ -1106,3 +1106,34 @@ The map is already rebuilt on a switch, so its old workers stop, and the stricte
 3. The slow geometry tests (the cross-check and the fuzz tests) are part of that complete run. They are not re-run for a change that does not touch the core's geometry.
 
 No test is weakened, skipped or removed. A test is run less often only when nothing it covers has changed.
+
+## D-059: Frame times in V10 and V19 are read as whole screen frames
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, Module F (T21, T22) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.** Each interval between frames is divided by 1/60 s and rounded to whole screen frames. A frame "within 16.7 ms" or "within 33 ms" is one screen frame; two screen frames take 33.3 ms and count as late for both. The test first checks that the screen runs at 60 frames a second.
+
+**Why.** The browser blurs its clock to about 0.1 ms, so a frame on time reads 16.7 or 16.8 ms, and a plain comparison would count good frames as late. Neither budget moves.
+
+## D-060: V19's smoothness is judged with a graphics card; the pipeline checks the rest
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | B0.5, T22 (check V19), after D-057 |
+| Approved by | The owner, 2026-12-10: he chose D-057 and left the next step to Claude's judgment, "if it is slowing down a little too much then we should have the ability to pair it with the graphics card" |
+
+**Context.** With D-057 built, the test browser that draws in software (no graphics card, as on GitHub's machines) gives 35% of frames within 33 ms, up from 21%. Even at a quarter of the pixels a frame takes 50 to 60 ms there, because the browser draws the whole page in software. On the owner's laptop with its graphics card, 97.9% are within 33 ms and memory is 757 MB.
+
+**Decision.**
+1. D-057 stays: weak computers draw fewer pixels while a view moves.
+2. V19's thresholds are unchanged: 95% of frames within 33 ms and memory under 1.5 GB. The frame threshold is judged in a browser that uses a graphics card, run with one command on a computer that has one, and the result is pasted into the log. That run fails, and is not skipped, if no graphics card is in use.
+3. In the pipeline, which has no graphics card, the large-model test still opens the project, checks memory and the return to full resolution, and records the frame times for the log without judging them.
+
+**Why.** Interactive 3D in a browser is always drawn by the person's own computer. Nearly every computer has a graphics card, even a built-in one, and the browser uses it by itself. A software-only browser is not a computer anyone works on, and making the view blurrier to satisfy it would harm the people who do.
