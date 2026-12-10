@@ -418,11 +418,37 @@ class PlotEntry(TypedDict):
     source_units: NotRequired[SourceUnits | None]
 
 
+class ProjectInfo(TypedDict):
+    """The project's own parameters."""
+
+    name: str
+    number_format: NumberFormat
+    units: Units
+
+
 class Promote(TypedDict):
     """`sketch.promote`."""
 
     id: Id
     kind: str
+
+
+class QuantityAnswer(TypedDict):
+    """The answer to `read_quantity`."""
+
+    value: float
+
+
+# What a typed quantity is: a length or an area.
+type QuantityKind = Literal["length"] | Literal["area"]
+
+
+class QuantityRequest(TypedDict):
+    """`read_quantity`: a length or an area as the person typed it in a field."""
+
+    display_units: Units
+    kind: QuantityKind
+    text: str
 
 
 class QueryRequest(TypedDict):
@@ -646,6 +672,13 @@ class StepRequest(TypedDict):
 
     author: Author
     time: int
+
+
+class StepsAnswer(TypedDict):
+    """The answer to the `steps` question: the command entries undo and redo would act on now."""
+
+    redo: NotRequired[int | None]
+    undo: NotRequired[int | None]
 
 
 class ToGeoAnswer(TypedDict):
