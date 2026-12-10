@@ -1590,3 +1590,23 @@ As in comparable design tools, the model is kept as a history of commands with s
 - Modules keep each discipline's list short enough to review, and let a practice change one part without forking the whole catalogue.
 - Layers are how professional tools keep office standards and project changes apart: Revit templates and Archicad attribute sets.
 - Building the remaining parts under the reworked process avoids repeating the inefficiencies the owner has seen.
+
+## D-075: The plan is amended for D-069 to D-074
+
+| | |
+| --- | --- |
+| Date | 2026-12-10 |
+| Status | accepted |
+| Raised in | The owner's direction of 2026-12-10: "make the basic updates in the plan itself" |
+| Approved by | The owner, 2026-12-10 |
+
+**Decision.** The approved plan is amended in four places. Each addition is marked with its date and its decisions.
+- **05-model-and-library, new section 5.5:** the property catalogue, space types, units and layers. The layers follow the shelves of 5.4, with a project layer added.
+- **11-technology § 11.5:** the elements register.
+- **09-interface:** Program and the planning Grid arrive in B0.12, which was B1 and B4. Rooms are flat coloured outlines.
+- **12-build-plan § 12.3:**
+  - rows for B0.10, B0.11 and B0.12;
+  - the build order;
+  - the rule that every specification from B0.6 onwards, and every later phase, is reworked into self-contained modules before it is built.
+
+**Why.** The owner asked for the plan to match what has been decided, so that later sessions plan from one current source.

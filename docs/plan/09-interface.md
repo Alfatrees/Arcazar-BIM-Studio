@@ -174,18 +174,18 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Group | Tools |
 | --- | --- |
 | Edit | Select, Move, Rotate, Delete, Measure: now. Copy, Align, Scale, Pin: B1. Mirror, Offset, Array, Trim and extend, Split, Match properties: B2. |
-| Sketch | Box, Bubble, Free shape, Import a DXF drawing: now. Line, Polyline, Arc, Circle, Curve, Ellipse, Polygon, Freehand, Trace the map: B1. Text note, Dimension, Reference line, Image underlay: B2. Grid: B4. |
+| Sketch | Box, Bubble, Free shape, Import a DXF drawing: now. Line, Polyline, Arc, Circle, Curve, Ellipse, Polygon, Freehand, Trace the map: B1. Text note, Dimension, Reference line, Image underlay: B2. Grid: B0.12 for the planning grid (D-073). |
 | Shape | Move a corner: now. L, T and U shapes, Courtyard, Round corners, Chamfer, Curve an edge, Taper, Set back floors, Push and pull, Join, Cut away, Split a shape: B1. |
 | Relate | Link, Group, Stack, Align to, Distribute, Adjacency, Lock: B1. |
 | Promote to | Block: now. Zone: B1. Level, Room, Core, Walls, Floor slab, Stair: B2. Roof, Facade: B3. |
-| Program | Area schedule, Room list, Area targets, Adjacency matrix: B1. |
+| Program | Area schedule, Room list, Area targets, Adjacency matrix: B0.12 (D-073). |
 | Options | New option, Compare, Make primary: B1. Versions: B1. |
 
 **Architecture, Structure and Annotate**
 
 | Tab | Groups and tools |
 | --- | --- |
-| Architecture | Build: Wall, Door, Window, Opening: B2. Floor, Roof, Ceiling: B3. Rooms and areas: B2. Circulation: Stair: B2; Ramp, Railing, Lift: B3. Facade: B3. Datum: Level: B2; Grid: B4. |
+| Architecture | Build: Wall, Door, Window, Opening: B2. Floor, Roof, Ceiling: B3. Rooms and areas: B2. Circulation: Stair: B2; Ramp, Railing, Lift: B3. Facade: B3. Datum: Level: B2; Grid: B0.12. Rooms as flat coloured outlines on a level: B0.12. |
 | Structure | Grid, Column, Beam, Slab, Foundation, Reinforcement data, Connections, Analytical model, Export to analysis: B4. |
 | Annotate | Dimension, Text, Tag, Mark-up: B2. Sheets and title blocks: B5. Revisions: B5. |
 
