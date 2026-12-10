@@ -38,6 +38,11 @@ export function formatArea(squareMetres: number): string {
   return `${formatNumber(squareMetres, 2)} m²`;
 }
 
+/** A drawing scale 1:n, n to the whole number. */
+export function formatScale(n: number): string {
+  return `1:${formatNumber(n, 0)}`;
+}
+
 /** An angle in degrees, to 0.0001°. */
 export function formatAngle(degrees: number): string {
   return `${formatNumber(degrees, 4)}°`;

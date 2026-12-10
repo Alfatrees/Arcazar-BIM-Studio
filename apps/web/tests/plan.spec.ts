@@ -173,3 +173,21 @@ test("T17: with a site pin, the map stays under the plan as it moves", async ({ 
     })
     .toBeLessThan(2);
 });
+
+test("T24: the plan bar shows the drawing scale of the plan camera, and follows the zoom", async ({
+  page,
+}) => {
+  await openPlan(page);
+  const reading = page.locator("[data-plan-scale]");
+  // The scale is 1 : 96 / (0.0254 × ppm): one metre drawn as ppm CSS pixels of 0.0254 / 96 m.
+  const expected = async () =>
+    `1:${Math.round(96 / (0.0254 * (await pixelsPerMetre(page)))).toLocaleString("en-GB")}`;
+  await expect.poll(async () => (await reading.textContent()) === (await expected())).toBe(true);
+  const before = await reading.textContent();
+  const box = await page.locator("[data-plan]").boundingBox();
+  if (box === null) throw new Error("the plan is not on screen");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -300);
+  await expect(reading).not.toHaveText(before ?? "");
+  await expect.poll(async () => (await reading.textContent()) === (await expected())).toBe(true);
+});

@@ -33,7 +33,7 @@ import type {
 export type VertexArr = SetPlot["outline"][number];
 
 /** The commands module D issues. */
-export type SiteCommand = "site.set_location" | "site.set_plot";
+export type SiteCommand = "site.set_location" | "site.set_plot" | "sketch.add" | "project.set_info";
 
 export interface PlotCore {
   /** A typed latitude or longitude in degrees. Errors `InvalidArgument` with the problem. */

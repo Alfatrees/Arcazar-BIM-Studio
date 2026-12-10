@@ -1,6 +1,7 @@
 /**
  * The Site panel (B0.5 module D): opens when a tool of the Site tab's Location or Plot group is
- * chosen (or File, Import a DXF plot, or Manage, Location), and shows that tool's form. It floats
+ * chosen (or File, Import a DXF plot; Manage, Location; Manage, Project information and units;
+ * Concept, Import a DXF drawing), and shows that tool's form. It floats
  * beside Properties, clear of the plan window where the map is clicked.
  */
 import { useEffect, useState } from "react";
@@ -10,6 +11,7 @@ import { PANEL_LIMITS } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { DxfForm } from "./DxfForm.js";
 import { CoordinatesForm, NorthForm, PinForm, SearchForm } from "./LocationForms.js";
+import { ProjectInfoForm } from "./ProjectInfoForm.js";
 import { useSite } from "./site.js";
 import "./site.css";
 import { SITE_TOOLS, type SiteTool } from "./tools.js";
@@ -34,6 +36,10 @@ function Form({ tool }: { tool: SiteTool }) {
       return <TypedForm method={tool} />;
     case "dxf":
       return <DxfForm />;
+    case "dxf_shape":
+      return <DxfForm as="shape" />;
+    case "info":
+      return <ProjectInfoForm />;
   }
 }
 

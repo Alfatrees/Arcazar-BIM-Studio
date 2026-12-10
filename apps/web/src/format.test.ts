@@ -3,7 +3,7 @@
  * the edge only. Nothing here calculates a length or an area.
  */
 import { expect, test } from "vitest";
-import { formatAngle, formatArea, formatLength, formatPlace } from "./format.js";
+import { formatAngle, formatArea, formatLength, formatPlace, formatScale } from "./format.js";
 
 test("areas in square metres, two decimals, digits grouped", () => {
   expect(formatArea(891.0012)).toBe("891.00 m²");
@@ -25,4 +25,10 @@ test("angles in degrees, four decimals", () => {
 test("a place with its hemispheres", () => {
   expect(formatPlace({ latitude: 26.8467, longitude: 80.9462 })).toBe("26.846700° N, 80.946200° E");
   expect(formatPlace({ latitude: -33.5, longitude: -0.5 })).toBe("33.500000° S, 0.500000° W");
+});
+
+test("a drawing scale as 1:n, n rounded to a whole number and grouped", () => {
+  expect(formatScale(200)).toBe("1:200");
+  expect(formatScale(377.952)).toBe("1:378");
+  expect(formatScale(1250.4)).toBe("1:1,250");
 });

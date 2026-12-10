@@ -3,17 +3,26 @@
  * with their layers and areas; the person picks one, confirms or sets the units (asked when the
  * drawing has none, never guessed), and may turn it. It is placed at the site pin. Text in the
  * drawing is never shown or acted on: only layer names, as data.
+ *
+ * The Concept tab's Import a DXF drawing uses the same form (`as="shape"`): the chosen outline
+ * becomes a free shape of one 3 m floor, placed the same way, and is selected (B0.5 T24).
  */
 import { useEffect, useRef, useState } from "react";
 import { formatArea } from "../format.js";
 import type { SourceUnits } from "../state/generated/core-api.js";
 import { dxfPlotCommand, readDrawing, UNIT_NAMES, type DrawingRead } from "./dxf.js";
+import { CoreError } from "./plot-core.js";
 import { ApplyButton, Note, PlotPreview, Problem, TextBox } from "./parts.js";
+import { newId } from "../concept-canvas/tools.js";
+import { shellStore } from "../shell/useShell.js";
 import { useSite } from "./site.js";
 
 const UNITS = Object.keys(UNIT_NAMES) as SourceUnits[];
 
-export function DxfForm() {
+/** A new free shape's floor height, as the Free shape tool gives one, metres. */
+const SHAPE_FLOOR_HEIGHT = 3;
+
+export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   const site = useSite();
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
   const [units, setUnits] = useState<SourceUnits | null>(null);
@@ -75,7 +84,9 @@ export function DxfForm() {
       </label>
       {file === null && (
         <Note>
-          A plain-text DXF drawing with the plot as a closed polyline. It is placed at the site pin.
+          {as === "plot"
+            ? "A plain-text DXF drawing with the plot as a closed polyline. It is placed at the site pin."
+            : "A plain-text DXF drawing with a closed polyline. It becomes a free shape, placed at the site pin."}
         </Note>
       )}
       {file !== null && <Note>{file.name}</Note>}
@@ -160,7 +171,26 @@ export function DxfForm() {
         ready={outline !== undefined && outlines !== null}
         onApply={() => {
           if (outline === undefined || outlines === null) return;
-          void site.setPlot(dxfPlotCommand(outline, outlines)).then(setProblem);
+          if (as === "plot") {
+            void site.setPlot(dxfPlotCommand(outline, outlines)).then(setProblem);
+            return;
+          }
+          const id = newId();
+          site.core
+            .apply("sketch.add", {
+              id,
+              parent: "site",
+              label: outline.layer,
+              shape: { free: { outline: outline.outline, floor_height: SHAPE_FLOOR_HEIGHT } },
+            })
+            .then(() => {
+              setProblem(null);
+              shellStore.getState().select(id);
+            })
+            .catch((e: unknown) => {
+              if (!(e instanceof CoreError)) throw e;
+              setProblem(e.message);
+            });
         }}
       />
     </div>
