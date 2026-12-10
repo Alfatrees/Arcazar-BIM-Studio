@@ -120,6 +120,19 @@ class CloseRequest(TypedDict):
     points: list[list[float]]
 
 
+class Confirm(TypedDict):
+    """`property.confirm`: a person confirms agents' proposed values, every line or none."""
+
+    lines: list[ConfirmLine]
+
+
+class ConfirmLine(TypedDict):
+    """One line of `property.confirm`."""
+
+    element: str
+    property: str
+
+
 class CoordinateAnswer(TypedDict):
     """The answer to `read_coordinate`."""
 
@@ -131,6 +144,20 @@ class CoordinateRequest(TypedDict):
 
     axis: Axis
     text: str
+
+
+class Define(TypedDict):
+    """`property.define`: one of the project's own properties."""
+
+    id: str
+    kinds: list[str]
+    label: str
+    max: NotRequired[float | None]
+    min: NotRequired[float | None]
+    required_from: NotRequired[str | None]
+    type: str
+    unit: NotRequired[str | None]
+    values: NotRequired[list[str] | None]
 
 
 class Delete(TypedDict):
@@ -260,6 +287,20 @@ class FreeOutline(TypedDict):
     outline: list[list[float]]
 
 
+class Given(TypedDict):
+    """Who gave a property value (D-088 item 3)."""
+
+    agent_run: NotRequired[Id | None]
+    by: GivenBy
+    confirmed_by: NotRequired[Id | None]
+    person: Id
+    proposed: NotRequired[bool]
+
+
+# How a property value was given (D-088 item 3).
+type GivenBy = Literal["person"] | Literal["agent"] | Literal["import"]
+
+
 # How digits are grouped when a number is shown.
 type Grouping = Literal["international"] | Literal["indian"]
 
@@ -291,6 +332,10 @@ class LevelAdd(TypedDict):
     id: Id
     name: str
     parent: Parent
+
+
+# Where a line's value came from, when not typed.
+type LineSource = Literal["import"]
 
 
 class LocationAnswer(TypedDict):
@@ -423,6 +468,7 @@ class ProjectInfo(TypedDict):
 
     name: str
     number_format: NumberFormat
+    properties: NotRequired[dict[str, PropRecord]]
     units: Units
 
 
@@ -431,6 +477,23 @@ class Promote(TypedDict):
 
     id: Id
     kind: str
+
+
+class PropRecord(TypedDict):
+    """One stored property: its value and who gave it. For a property held in the core's own field (a block's width), `value` is `null` and only who gave it is kept (D-088 item 2)."""
+
+    given: Given
+    value: NotRequired[object]
+
+
+class PropertyLine(TypedDict):
+    """One line of `object.set_properties`."""
+
+    by: NotRequired[LineSource | None]
+    element: str
+    property: str
+    seen_at: int
+    value: object
 
 
 class QuantityAnswer(TypedDict):
@@ -478,6 +541,12 @@ class Reparent(TypedDict):
 
     id: Id
     parent: Parent
+
+
+class Retire(TypedDict):
+    """`property.retire`."""
+
+    id: str
 
 
 # The role of a plot edge.
@@ -568,6 +637,19 @@ class SetPlot(TypedDict):
     edges: list[EdgeData]
     entry: NotRequired[PlotEntry | None]
     outline: list[list[float]]
+
+
+class SetProperties(TypedDict):
+    """`object.set_properties`: every line or none."""
+
+    lines: list[PropertyLine]
+
+
+class SetTarget(TypedDict):
+    """`lod.set_target`: the design phase, or one element's own target level."""
+
+    level: NotRequired[str | None]
+    scope: str
 
 
 class SidesAnglesRequest(TypedDict):
@@ -750,12 +832,17 @@ CommandArgs = TypedDict(
     {
         "block.add": "BlockAdd",
         "level.add": "LevelAdd",
+        "lod.set_target": "SetTarget",
         "object.delete": "Delete",
         "object.reparent": "Reparent",
         "object.set_outline": "SetOutline",
         "object.set_parameter": "SetParameter",
+        "object.set_properties": "SetProperties",
         "object.transform": "Transform",
         "project.set_info": "SetInfo",
+        "property.confirm": "Confirm",
+        "property.define": "Define",
+        "property.retire": "Retire",
         "site.set_edge": "SetEdge",
         "site.set_location": "SetLocation",
         "site.set_plot": "SetPlot",
@@ -771,12 +858,17 @@ CommandArgs = TypedDict(
 type CommandName = Literal[
     "block.add",
     "level.add",
+    "lod.set_target",
     "object.delete",
     "object.reparent",
     "object.set_outline",
     "object.set_parameter",
+    "object.set_properties",
     "object.transform",
     "project.set_info",
+    "property.confirm",
+    "property.define",
+    "property.retire",
     "site.set_edge",
     "site.set_location",
     "site.set_plot",

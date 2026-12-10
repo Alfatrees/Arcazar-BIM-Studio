@@ -68,11 +68,30 @@ export type CloseAnswer = {
 /** `close_traverse`: a traverse made into an outline as the person chose. */
 export type CloseRequest = { closing: PlotClosing; points: [number, number][] };
 
+/** `property.confirm`: a person confirms agents' proposed values, every line or none. */
+export type Confirm = { lines: ConfirmLine[] };
+
+/** One line of `property.confirm`. */
+export type ConfirmLine = { element: string; property: string };
+
 /** The answer to `read_coordinate`. */
 export type CoordinateAnswer = { degrees: number };
 
 /** `read_coordinate`: a latitude or longitude as the person typed it. */
 export type CoordinateRequest = { axis: Axis; text: string };
+
+/** `property.define`: one of the project's own properties. */
+export type Define = {
+  id: string;
+  kinds: string[];
+  label: string;
+  max?: number | null;
+  min?: number | null;
+  required_from?: string | null;
+  type: string;
+  unit?: string | null;
+  values?: string[] | null;
+};
 
 /** `object.delete`. */
 export type Delete = { id: Id };
@@ -159,6 +178,18 @@ export type FootprintArg = { box: BoxArg } | { free: FreeOutline };
 /** A box footprint of `block.add`. */
 export type FreeOutline = { outline: [number, number, number][] };
 
+/** Who gave a property value (D-088 item 3). */
+export type Given = {
+  agent_run?: Id | null;
+  by: GivenBy;
+  confirmed_by?: Id | null;
+  person: Id;
+  proposed?: boolean;
+};
+
+/** How a property value was given (D-088 item 3). */
+export type GivenBy = "person" | "agent" | "import";
+
 /** How digits are grouped when a number is shown. */
 export type Grouping = "international" | "indian";
 
@@ -173,6 +204,9 @@ export type IdArgs = { id: string };
 
 /** `level.add`. */
 export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent };
+
+/** Where a line's value came from, when not typed. */
+export type LineSource = "import";
 
 /** The site's location as the `site` question answers it. */
 export type LocationAnswer = {
@@ -247,10 +281,27 @@ export type PlotEntry = {
 };
 
 /** The project's own parameters. */
-export type ProjectInfo = { name: string; number_format: NumberFormat; units: Units };
+export type ProjectInfo = {
+  name: string;
+  number_format: NumberFormat;
+  properties?: Record<string, PropRecord>;
+  units: Units;
+};
 
 /** `sketch.promote`. */
 export type Promote = { id: Id; kind: string };
+
+/** One stored property: its value and who gave it. For a property held in the core's own field (a block's width), `value` is `null` and only who gave it is kept (D-088 item 2). */
+export type PropRecord = { given: Given; value?: unknown };
+
+/** One line of `object.set_properties`. */
+export type PropertyLine = {
+  by?: LineSource | null;
+  element: string;
+  property: string;
+  seen_at: number;
+  value: unknown;
+};
 
 /** The answer to `read_quantity`. */
 export type QuantityAnswer = { value: number };
@@ -272,6 +323,9 @@ export type Recomputed = { target: string; value: string };
 
 /** `object.reparent`. */
 export type Reparent = { id: Id; parent: Parent };
+
+/** `property.retire`. */
+export type Retire = { id: string };
 
 /** The role of a plot edge. */
 export type Role = "front" | "rear" | "side";
@@ -311,6 +365,12 @@ export type SetPlot = {
   entry?: PlotEntry | null;
   outline: [number, number, number][];
 };
+
+/** `object.set_properties`: every line or none. */
+export type SetProperties = { lines: PropertyLine[] };
+
+/** `lod.set_target`: the design phase, or one element's own target level. */
+export type SetTarget = { level?: string | null; scope: string };
 
 /** `traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise. */
 export type SidesAnglesRequest = {
@@ -411,12 +471,17 @@ export type Answer<T> = { ok: T } | { error: ErrorAnswer };
 export interface CommandArgs {
   "block.add": BlockAdd;
   "level.add": LevelAdd;
+  "lod.set_target": SetTarget;
   "object.delete": Delete;
   "object.reparent": Reparent;
   "object.set_outline": SetOutline;
   "object.set_parameter": SetParameter;
+  "object.set_properties": SetProperties;
   "object.transform": Transform;
   "project.set_info": SetInfo;
+  "property.confirm": Confirm;
+  "property.define": Define;
+  "property.retire": Retire;
   "site.set_edge": SetEdge;
   "site.set_location": SetLocation;
   "site.set_plot": SetPlot;

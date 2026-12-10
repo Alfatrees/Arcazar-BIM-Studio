@@ -29,9 +29,32 @@ pub fn fixture(name: &str) -> Value {
     serde_json::from_str(&text).unwrap()
 }
 
-/// A raw command from its JSON form `{name, version, args}`.
+/// A raw command from its JSON form `{name, version, args}`. A drawn command may carry
+/// `"agent": true` (see [`author_of`]); that mark is not part of the command.
 pub fn raw(v: &Value) -> RawCommand {
-    serde_json::from_value(v.clone()).unwrap()
+    let mut v = v.clone();
+    if let Some(o) = v.as_object_mut() {
+        o.remove("agent");
+    }
+    serde_json::from_value(v).unwrap()
+}
+
+/// The test agent run, started by the test person.
+pub fn agent() -> Author {
+    Author::agent_run(
+        Id::parse("0193d0000000700080000000000000aa").unwrap(),
+        author().person,
+    )
+}
+
+/// Who gives a drawn command: the agent run when it is marked `"agent": true`, otherwise
+/// the test person.
+pub fn author_of(c: &Value) -> Author {
+    if c["agent"] == json!(true) {
+        agent()
+    } else {
+        author()
+    }
 }
 
 /// An empty model in the test project and option.
@@ -115,7 +138,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 17) {
+        let c = match rng.int(0, 22) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -285,6 +308,99 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
                     _ => ("floor_height", json!(r3(rng.range(2.8, 4.0)))),
                 };
                 json!({"name": "object.set_parameter", "version": 1, "args": {"id": o.id, "name": name, "value": value}})
+            }
+            18 => {
+                // B0.11: a property value, by a person or an agent run.
+                let mut elements = vec!["project".to_string(), "site".to_string()];
+                elements.extend(objs.iter().map(|o| o.id.clone()));
+                let e = pick(rng, &elements).unwrap().clone();
+                let kind = match e.as_str() {
+                    "project" | "site" => e.clone(),
+                    _ => objs.iter().find(|o| o.id == e).unwrap().kind.clone(),
+                };
+                let own: Vec<String> = s
+                    .model()
+                    .definitions
+                    .iter()
+                    .filter(|(_, d)| !d.retired && d.kinds.contains(&kind))
+                    .map(|(id, _)| id.clone())
+                    .collect();
+                let (property, value) = match (kind.as_str(), rng.int(0, 2)) {
+                    ("project", _) => (
+                        "arc.project.client".to_string(),
+                        json!(format!("C{}", rng.int(0, 9))),
+                    ),
+                    ("block", 0) => ("arc.fire_rating".to_string(), json!(rng.int(0, 480))),
+                    ("block", 1) if !own.is_empty() => (
+                        pick(rng, &own).unwrap().clone(),
+                        json!(r3(rng.range(0.0, 10.0))),
+                    ),
+                    ("block", _) => ("arc.width".to_string(), json!(r3(rng.range(3.0, 15.0)))),
+                    (_, 0) => ("arc.comments".to_string(), Value::Null),
+                    _ => (
+                        "arc.comments".to_string(),
+                        json!(format!("note {}", rng.int(0, 99))),
+                    ),
+                };
+                let free = objs
+                    .iter()
+                    .any(|o| o.id == e && o.shape.as_deref() == Some("free"));
+                if property == "arc.width" && free {
+                    continue;
+                }
+                json!({"name": "object.set_properties", "version": 1, "agent": rng.chance(0.5),
+                    "args": {"lines": [{"element": e, "property": property, "value": value, "seen_at": s.sequence()}]}})
+            }
+            19 => {
+                json!({"name": "property.define", "version": 1, "args": {"id": format!("prj.p{}", fresh(n)),
+                    "label": "P", "type": "number", "min": 0.0, "max": 10.0, "kinds": ["block"]}})
+            }
+            20 => {
+                let live: Vec<String> = s
+                    .model()
+                    .definitions
+                    .iter()
+                    .filter(|(_, d)| !d.retired)
+                    .map(|(id, _)| id.clone())
+                    .collect();
+                match pick(rng, &live) {
+                    Some(id) => {
+                        json!({"name": "property.retire", "version": 1, "args": {"id": id}})
+                    }
+                    None => continue,
+                }
+            }
+            21 => {
+                let mut elements = vec!["project".to_string(), "site".to_string()];
+                elements.extend(objs.iter().map(|o| o.id.clone()));
+                let proposed: Vec<(String, String)> = elements
+                    .iter()
+                    .flat_map(|e| {
+                        s.properties(e)
+                            .unwrap()
+                            .into_iter()
+                            .filter(|r| r.given.as_ref().is_some_and(|g| g.proposed))
+                            .map(move |r| (e.clone(), r.id))
+                    })
+                    .collect();
+                match pick(rng, &proposed) {
+                    Some((e, p)) => json!({"name": "property.confirm", "version": 1,
+                        "args": {"lines": [{"element": e, "property": p}]}}),
+                    None => continue,
+                }
+            }
+            22 => {
+                if rng.chance(0.5) || objs.is_empty() {
+                    let m = *pick(rng, &["D1", "D2", "D3", "D4", "D5", "D6"]).unwrap();
+                    json!({"name": "lod.set_target", "version": 1, "args": {"scope": "project", "level": m}})
+                } else {
+                    let o = pick(rng, &objs).unwrap();
+                    if o.kind == "sketch" {
+                        continue;
+                    }
+                    let l = *pick(rng, &["brief", "lod100", "lod200", "lod300", "lod350"]).unwrap();
+                    json!({"name": "lod.set_target", "version": 1, "args": {"scope": o.id, "level": l}})
+                }
             }
             _ => {
                 json!({"name": "site.set_edge", "version": 1, "args": {"index": rng.int(0, 3), "role": "side", "road_width": r3(rng.range(6.0, 20.0))}})

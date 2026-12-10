@@ -4,25 +4,33 @@
 //! set is kept on the undo stack; undo applies it backward, redo forward (D-030 item 5).
 //! A saved state holds the model and both stacks, so undo works after opening from one.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::canon::{canonical, sha256_hex};
 use crate::change::Change;
+use crate::command::Command;
 use crate::derived::{Counters, Derived, SITE};
 use crate::entry::{Entry, EntryKind, RawCommand};
 use crate::error::{ErrorCode, ModelError, invalid};
 use crate::id::{Author, Id};
 use crate::object::{Body, Model, Parent, SketchShape};
+use crate::property::{self, MILESTONE, PropertyReading, RecRef};
 use crate::registry::Registry;
 
 /// A saved state is due after every this many entries (specification section 5).
 pub const SAVE_EVERY: u64 = 200;
 
-/// The format of a saved state.
-const SAVED_FORMAT: u32 = 1;
+/// The format of a saved state. Format 2 (B0.11, D-088 item 10) adds the positions of the
+/// last change of each element and property; format 1 still opens, without them.
+const SAVED_FORMAT: u32 = 2;
+
+/// The history position of the last change, by element (`project`, `site` or an identity).
+type ChangedAt = BTreeMap<String, u64>;
+/// The history position of the last change, by element, then by property.
+type PropertyChangedAt = BTreeMap<String, BTreeMap<String, u64>>;
 
 /// One undoable step: the sequence of the command entry and its change set.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -44,6 +52,10 @@ pub struct SavedState {
     model: Model,
     undo: Vec<Step>,
     redo: Vec<Step>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    changed: ChangedAt,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    property_changed: PropertyChangedAt,
 }
 
 impl SavedState {
@@ -81,6 +93,10 @@ pub struct Applied {
     pub entry: Entry,
     /// What changed: `project`, `site`, then object identities.
     pub changed: Vec<String>,
+    /// The elements whose register row changes: those changed, those whose computed values
+    /// were worked out again, and every element when the design phase or the project's
+    /// definitions change (D-088 item 9).
+    pub elements: Vec<String>,
     /// Derived values recomputed: (object identity or `site`, value name).
     pub recomputed: Vec<(String, String)>,
     /// True when a saved state is due.
@@ -117,6 +133,8 @@ pub struct Session {
     history: Vec<Entry>,
     undo: Vec<Step>,
     redo: Vec<Step>,
+    changed: ChangedAt,
+    property_changed: PropertyChangedAt,
 }
 
 impl Session {
@@ -136,6 +154,8 @@ impl Session {
             history: Vec::new(),
             undo: Vec::new(),
             redo: Vec::new(),
+            changed: ChangedAt::new(),
+            property_changed: PropertyChangedAt::new(),
         }
     }
 
@@ -173,7 +193,7 @@ impl Session {
         let mut s = Self::new(project, option);
         s.registry = registry;
         if let Some(st) = saved {
-            if st.format != SAVED_FORMAT {
+            if st.format != SAVED_FORMAT && st.format != 1 {
                 return Err(invalid(format!(
                     "saved state format {} is not known",
                     st.format
@@ -190,6 +210,8 @@ impl Session {
             s.before = st.sequence;
             s.undo = st.undo;
             s.redo = st.redo;
+            s.changed = st.changed;
+            s.property_changed = st.property_changed;
         }
         let upgraded: BTreeSet<u64> = entries.iter().filter_map(|e| e.upgrade_of).collect();
         let mut pending = Vec::new();
@@ -216,7 +238,7 @@ impl Session {
                         .as_ref()
                         .ok_or_else(|| invalid(format!("entry {} has no command", e.sequence)))?;
                     let (cmd, up) = s.registry.read(raw).map_err(at)?;
-                    let change = cmd.plan(&s.model).map_err(at)?;
+                    let change = cmd.plan(&s.model, &e.author).map_err(at)?;
                     s.commit(change, e.sequence).map_err(at)?;
                     if let Some(up) = up
                         && !upgraded.contains(&e.sequence)
@@ -225,10 +247,10 @@ impl Session {
                     }
                 }
                 EntryKind::Undo => {
-                    s.step_back().map_err(at)?;
+                    s.step_back(e.sequence).map_err(at)?;
                 }
                 EntryKind::Redo => {
-                    s.step_forward().map_err(at)?;
+                    s.step_forward(e.sequence).map_err(at)?;
                 }
                 EntryKind::Upgrade => {}
             }
@@ -255,9 +277,10 @@ impl Session {
         Ok((s, out))
     }
 
-    /// Applies the change set to the model and regenerates. On a geometry error the
-    /// change is taken back and the model is as before.
-    fn run(&mut self, change: &Change, forward: bool) -> Result<(), ModelError> {
+    /// Applies the change set to the model and regenerates, as history entry `seq`. On a
+    /// geometry error the change is taken back and the model is as before. Returns the
+    /// elements whose row changed, and notes `seq` as their last change.
+    fn run(&mut self, change: &Change, forward: bool, seq: u64) -> Result<Vec<String>, ModelError> {
         // Counters of this change only, merged in on success. Setting the table aside
         // instead of copying it keeps each step's cost independent of the table's size.
         let mut before = std::mem::take(&mut self.derived.counters);
@@ -276,46 +299,119 @@ impl Session {
             self.derived.counters = before;
             return Err(e);
         }
+        let mut targets: Vec<String> = Vec::new();
         for (k, n) in std::mem::take(&mut self.derived.counters) {
+            if targets.last() != Some(&k.0) {
+                targets.push(k.0.clone());
+            }
             *before.entry(k).or_insert(0) += n;
         }
         self.derived.counters = before;
-        Ok(())
+        Ok(self.note_changes(change, forward, seq, targets))
     }
 
-    fn commit(&mut self, change: Change, sequence: u64) -> Result<(), ModelError> {
-        self.run(&change, true)?;
+    /// Notes `seq` as the last change of every element and property the change touched,
+    /// and returns the elements whose row changed (D-088 items 5 and 9).
+    fn note_changes(
+        &mut self,
+        change: &Change,
+        forward: bool,
+        seq: u64,
+        targets: Vec<String>,
+    ) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        let add = |out: &mut Vec<String>, e: &str| {
+            if !out.iter().any(|x| x == e) {
+                out.push(e.to_string());
+            }
+        };
+        let mut every = change.definitions.is_some();
+        let mut touched: Vec<(String, Vec<String>)> = Vec::new();
+        if let Some((b, a)) = &change.project {
+            let (old, new) = orient(forward, b, a);
+            let props = property::differ(Some(RecRef::Project(old)), Some(RecRef::Project(new)));
+            every |= props.iter().any(|p| p == MILESTONE);
+            touched.push(("project".to_string(), props));
+        }
+        if let Some((b, a)) = &change.site {
+            let (old, new) = orient(forward, b, a);
+            touched.push((
+                "site".to_string(),
+                property::differ(Some(RecRef::Site(old)), Some(RecRef::Site(new))),
+            ));
+        }
+        for c in &change.objects {
+            let (old, new) = orient(forward, &c.before, &c.after);
+            touched.push((
+                c.id.as_str().to_string(),
+                property::differ(
+                    old.as_ref().map(RecRef::Object),
+                    new.as_ref().map(RecRef::Object),
+                ),
+            ));
+        }
+        for (e, props) in touched {
+            add(&mut out, &e);
+            let at = self.property_changed.entry(e).or_default();
+            for p in props {
+                at.insert(p, seq);
+            }
+        }
+        for t in &targets {
+            add(&mut out, t);
+        }
+        if every {
+            add(&mut out, "project");
+            add(&mut out, "site");
+            for id in self.model.objects.keys() {
+                add(&mut out, id.as_str());
+            }
+        }
+        for e in &out {
+            self.changed.insert(e.clone(), seq);
+        }
+        out
+    }
+
+    fn commit(&mut self, change: Change, sequence: u64) -> Result<Vec<String>, ModelError> {
+        let elements = self.run(&change, true, sequence)?;
         self.undo.push(Step { sequence, change });
         self.redo.clear();
-        Ok(())
+        Ok(elements)
     }
 
-    fn step_back(&mut self) -> Result<Change, ModelError> {
+    fn step_back(&mut self, seq: u64) -> Result<(Change, Vec<String>), ModelError> {
         let step = self
             .undo
             .pop()
             .ok_or_else(|| ModelError::new(ErrorCode::NothingToUndo, "there is nothing to undo"))?;
-        if let Err(e) = self.run(&step.change, false) {
-            self.undo.push(step);
-            return Err(e);
-        }
+        let elements = match self.run(&step.change, false, seq) {
+            Ok(e) => e,
+            Err(e) => {
+                self.undo.push(step);
+                return Err(e);
+            }
+        };
         let change = step.change.clone();
         self.redo.push(step);
-        Ok(change)
+        Ok((change, elements))
     }
 
-    fn step_forward(&mut self) -> Result<Change, ModelError> {
+    fn step_forward(&mut self, seq: u64) -> Result<(Change, Vec<String>), ModelError> {
         let step = self
             .redo
             .pop()
             .ok_or_else(|| ModelError::new(ErrorCode::NothingToRedo, "there is nothing to redo"))?;
-        if let Err(e) = self.run(&step.change, true) {
-            self.redo.push(step);
-            return Err(e);
-        }
+        let elements = match self.run(&step.change, true, seq) {
+            Ok(e) => e,
+            Err(e) => {
+                self.redo.push(step);
+                return Err(e);
+            }
+        };
         let change = step.change.clone();
         self.undo.push(step);
-        Ok(change)
+        Ok((change, elements))
     }
 
     fn record(
@@ -324,7 +420,7 @@ impl Session {
         command: Option<RawCommand>,
         author: Author,
         time: i64,
-        change: &Change,
+        (change, elements): (&Change, Vec<String>),
         fresh: Counters,
     ) -> Applied {
         self.before = self.sequence;
@@ -347,6 +443,7 @@ impl Session {
         Applied {
             entry,
             changed: change.changed(),
+            elements,
             recomputed,
             save_state_due: self.save_state_due(),
         }
@@ -377,17 +474,34 @@ impl Session {
         time: i64,
     ) -> Result<Applied, ModelError> {
         let (cmd, _) = self.registry.read(&command)?;
-        let change = cmd.plan(&self.model)?;
+        if let Command::SetProperties(a) = &cmd {
+            self.check_fresh(a)?;
+        }
+        let change = cmd.plan(&self.model, &author)?;
         let seq = self.sequence + 1;
-        let ((), fresh) = self.counted(|s| s.commit(change.clone(), seq))?;
+        let (elements, fresh) = self.counted(|s| s.commit(change.clone(), seq))?;
         Ok(self.record(
             EntryKind::Command,
             Some(command),
             author,
             time,
-            &change,
+            (&change, elements),
             fresh,
         ))
+    }
+
+    /// Refuses a line whose property changed after the position its caller read it at
+    /// (D-088 item 5). Made only when a command is first applied, never on replay.
+    fn check_fresh(&self, a: &property::SetProperties) -> Result<(), ModelError> {
+        for (i, l) in a.lines.iter().enumerate() {
+            if self.property_changed_at(&l.element, &l.property) > l.seen_at {
+                let now = self
+                    .property(&l.element, &l.property)
+                    .map_or(Value::Null, |r| r.value);
+                return Err(property::stale(i + 1, &l.property, &now));
+            }
+        }
+        Ok(())
     }
 
     /// Applies one command given as JSON text `{name, version, args}`.
@@ -415,8 +529,16 @@ impl Session {
     ///
     /// `NothingToUndo`.
     pub fn undo(&mut self, author: Author, time: i64) -> Result<Applied, ModelError> {
-        let (change, fresh) = self.counted(Self::step_back)?;
-        Ok(self.record(EntryKind::Undo, None, author, time, &change, fresh))
+        let seq = self.sequence + 1;
+        let ((change, elements), fresh) = self.counted(|s| s.step_back(seq))?;
+        Ok(self.record(
+            EntryKind::Undo,
+            None,
+            author,
+            time,
+            (&change, elements),
+            fresh,
+        ))
     }
 
     /// The sequence of the command entry an undo would act on now, if any.
@@ -437,8 +559,16 @@ impl Session {
     ///
     /// `NothingToRedo`.
     pub fn redo(&mut self, author: Author, time: i64) -> Result<Applied, ModelError> {
-        let (change, fresh) = self.counted(Self::step_forward)?;
-        Ok(self.record(EntryKind::Redo, None, author, time, &change, fresh))
+        let seq = self.sequence + 1;
+        let ((change, elements), fresh) = self.counted(|s| s.step_forward(seq))?;
+        Ok(self.record(
+            EntryKind::Redo,
+            None,
+            author,
+            time,
+            (&change, elements),
+            fresh,
+        ))
     }
 
     /// The canonical form of the model: project, site, objects and derived values. The
@@ -451,12 +581,16 @@ impl Session {
             .iter()
             .map(|(k, v)| (k.clone(), json!(v)))
             .collect();
-        let v = json!({
+        let mut v = json!({
             "project": self.model.project,
             "site": self.model.site,
             "objects": self.model.objects,
             "derived": derived,
         });
+        // Only once a project defines a property, so older state hashes stay (D-088 item 1).
+        if !self.model.definitions.is_empty() {
+            v["definitions"] = json!(self.model.definitions);
+        }
         canonical(&v)
     }
 
@@ -477,6 +611,8 @@ impl Session {
             model: self.model.clone(),
             undo: self.undo.clone(),
             redo: self.redo.clone(),
+            changed: self.changed.clone(),
+            property_changed: self.property_changed.clone(),
         }
     }
 
@@ -510,6 +646,8 @@ impl Session {
             model: self.model.clone(),
             undo: Vec::new(),
             redo: Vec::new(),
+            changed: ChangedAt::new(),
+            property_changed: PropertyChangedAt::new(),
         };
         Ok((record, state))
     }
@@ -594,10 +732,56 @@ impl Session {
         self.model.site.plot.is_some()
     }
 
+    /// Every property of element `element` (`project`, `site` or an object's identity): the
+    /// catalogue's, in its order, then the project's own. Values in SI units (B0.11, R2).
+    ///
+    /// # Errors
+    ///
+    /// `core.model.unknown_element` when there is no such element.
+    pub fn properties(&self, element: &str) -> Result<Vec<PropertyReading>, ModelError> {
+        property::readings(&self.model, element, |name| self.value(element, name))
+    }
+
+    /// One property of an element, if the element exists and has it.
+    #[must_use]
+    pub fn property(&self, element: &str, id: &str) -> Option<PropertyReading> {
+        self.properties(element)
+            .ok()?
+            .into_iter()
+            .find(|r| r.id == id)
+    }
+
+    /// The history position of the last entry that changed the element's register row; 0
+    /// when none since the option began or since a format 1 saved state (D-088 item 9).
+    #[must_use]
+    pub fn changed_at(&self, element: &str) -> u64 {
+        self.changed.get(element).copied().unwrap_or(0)
+    }
+
+    /// The history position of the last entry that changed one property of an element, or
+    /// who gave it; 0 when none (D-088 item 5).
+    #[must_use]
+    pub fn property_changed_at(&self, element: &str, property: &str) -> u64 {
+        self.property_changed
+            .get(element)
+            .and_then(|m| m.get(property))
+            .copied()
+            .unwrap_or(0)
+    }
+
     /// The site's name as a target: `site`.
     #[must_use]
     pub fn site_target() -> &'static str {
         SITE
+    }
+}
+
+/// `(before, after)` of a change step: as recorded going forward, swapped going back.
+fn orient<T>(forward: bool, before: T, after: T) -> (T, T) {
+    if forward {
+        (before, after)
+    } else {
+        (after, before)
     }
 }
 

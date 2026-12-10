@@ -25,6 +25,11 @@ pub const COMMANDS: &[&str] = &[
     "object.reparent",
     "object.delete",
     "sketch.promote",
+    "object.set_properties",
+    "property.define",
+    "property.retire",
+    "property.confirm",
+    "lod.set_target",
 ];
 
 /// The test command of check V5 at version 1: `label` was renamed `text` in version 2.
@@ -118,6 +123,11 @@ impl Registry {
             "object.reparent" => Command::Reparent(args(n, &a)?),
             "object.delete" => Command::Delete(args(n, &a)?),
             "sketch.promote" => Command::Promote(args(n, &a)?),
+            "object.set_properties" => Command::SetProperties(args(n, &a)?),
+            "property.define" => Command::Define(args(n, &a)?),
+            "property.retire" => Command::Retire(args(n, &a)?),
+            "property.confirm" => Command::Confirm(args(n, &a)?),
+            "lod.set_target" => Command::SetTarget(args(n, &a)?),
             _ if current == 1 => {
                 let v1: TestLabelV1 = args(n, &a)?;
                 Command::TestLabel(TestLabel {
@@ -175,6 +185,26 @@ pub fn argument_schemas(
         ("object.reparent", g.subschema_for::<c::Reparent>()),
         ("object.delete", g.subschema_for::<c::Delete>()),
         ("sketch.promote", g.subschema_for::<c::Promote>()),
+        (
+            "object.set_properties",
+            g.subschema_for::<crate::property::SetProperties>(),
+        ),
+        (
+            "property.define",
+            g.subschema_for::<crate::property::Define>(),
+        ),
+        (
+            "property.retire",
+            g.subschema_for::<crate::property::Retire>(),
+        ),
+        (
+            "property.confirm",
+            g.subschema_for::<crate::property::Confirm>(),
+        ),
+        (
+            "lod.set_target",
+            g.subschema_for::<crate::property::SetTarget>(),
+        ),
     ]
     .into_iter()
     .collect()

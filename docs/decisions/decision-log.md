@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-10
+updated: 2026-12-11
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -1892,3 +1892,32 @@ The rewritten commit was made with the commit check skipped; its content was the
 5. `just ids` itself belongs to module C5, as the specification says; until then the files are written by `cargo run -p model --example ids -- <folder>`.
 
 **Why.** The official schema is the only fair test of "valid IDS 1.0". Leaving out what cannot be named correctly is better than writing names a checking tool would wrongly fail.
+
+## D-088: Property values on the model, and their commands
+
+| | |
+| --- | --- |
+| Date | 2026-12-11 |
+| Status | accepted. Settles the design questions of B0.11 module B1 (`core.model`) listed in the hand-off of 2026-12-10. |
+| Raised in | B0.11 module B1 (R2, R3, R4, R9, R20; V22) |
+| Approved by | Decided on the owner's standing instruction of 2026-12-10 |
+
+**Decision.**
+1. **Where values live.** The project, the site and every object each carry a `properties` list, by property identifier. It is left out of the saved form when it is empty, so every model made before B0.11 keeps its state hash. The project's own property definitions sit in the model beside it, also left out when empty.
+2. **Values the core already holds.** A property that drives the core's own field (a block's width, floors, a level's elevation, a name) is written to that field, never stored twice. Only who gave it is kept beside it. A design command that later changes the field (moving, resizing, `object.set_parameter`) drops that note, because the value is no longer the one that person or agent gave.
+3. **Who gave each value.** Each value records the person, the agent run when an agent gave it, and how: `person`, `agent` or `import`. An agent's value is *proposed* until a person confirms it. A person's value is never proposed. Only a person may mark a value as imported. A person who overwrites an agent's value gives a value of their own.
+4. **Confirming.** `property.confirm` is accepted only from a person's own command: a command from an agent run is refused with `core.model.confirm_not_allowed`, even when it confirms a value of another agent. Confirming a value that is not proposed is refused.
+5. **Out-of-date edits.** Each line of `object.set_properties` names `seen_at`: the history position at which the caller read the value. The core keeps, for every element and property, the position of the last entry that changed it, including undo and redo. A line whose property changed after `seen_at` is refused with `core.model.stale_value`, naming the present value. The check is made only when a command is first applied, never when the history is replayed, so a stored command always replays.
+6. **Whole or nothing.** A command with any faulty line is refused whole, its message starting "line <n>:", carrying the catalogue's code (`core.catalogue.…`) or the model's (`core.model.…`).
+7. **The project's own properties.** `property.define` adds a property named `prj.<name>` with its type (yes or no, whole number, number, text, choice or date), an optional SI unit and range, the kinds it applies to and an optional stage it is required from. Its values are checked by the catalogue's own value check. `property.retire` clears every value of it, in the same undoable change, and keeps the definition marked retired, so its name is never used again. Another project never sees it: definitions live in that project's model.
+8. **Levels.** `lod.set_target` with scope `project` sets the design phase (milestone D1 to D6); with an element, its own target level (brief to lod350), or clears it with no level. Both are ordinary property values, so they carry who gave them.
+9. **Changed elements.** Every command, undo and redo answers with the elements whose row changes: those it changed, those whose computed values were worked out again (the parent block's site totals, a zone's total), and every element when the design phase or the project's definitions change, since every target level or row may then change. The core keeps, per element, the position of its last change, for the register's `changed_at`.
+10. **The saved state** rises to format 2. It also keeps the positions of item 5 and item 9. A format 1 state still opens, with no positions: an edit is then judged out of date only against changes made after it.
+
+**Why.** One home per value keeps the model the only truth (D-069). Keeping provenance beside, not instead of, the core's own fields keeps geometry exactly as B0.3 made it. Judging staleness per property, not per element, avoids refusing an edit to a fire rating because someone renamed the block. Never judging it on replay keeps old histories readable forever.
+
+**Compared with the industry.**
+- *Revit* keeps built-in parameters on the element (a wall's length is the wall's own) and adds project and shared parameters beside them, bound to categories. Items 2 and 7 follow it: our core fields are the built-in ones, and `prj.` properties are project parameters bound to kinds. Revit never deletes a parameter's history and warns that removing one deletes its values. Item 7 does the same, but undoably.
+- *Archicad* defines properties centrally and makes them available by classification. Our catalogue plays the role of the central definitions; kinds play the classification.
+- *Revit worksharing* refuses to save over an element changed by someone else since you took it ("element borrowed"). Item 5 is the per-property form of that check, so two people editing different properties of one block do not block each other.
+- *Neither tool* records whether a value came from a person or from automation. That is new here, required by plan rule "agents propose, people confirm" (D-070), so items 3 and 4 have no outside model to copy. IFC 4's `IfcOwnerHistory` (who changed what, with which application) is the nearest standard idea, and our author fields map to it for export later.

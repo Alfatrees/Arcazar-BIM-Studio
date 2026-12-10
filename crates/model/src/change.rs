@@ -1,10 +1,12 @@
 //! Change sets: the records a command touched, before and after. Applying one forward
 //! gives the command's effect; applying it backward undoes it exactly (D-030 item 5).
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::id::Id;
-use crate::object::{Model, Object, ProjectInfo, SiteInfo};
+use crate::object::{Model, Object, ProjectDef, ProjectInfo, SiteInfo};
 
 /// One object before and after. `None` before means added; `None` after means deleted.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -34,6 +36,9 @@ pub struct Change {
     /// Identities this command adds to the used set. They stay used after an undo.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub added: Vec<Id>,
+    /// The project's own property definitions, before and after (B0.11, D-088).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub definitions: Option<(BTreeMap<String, ProjectDef>, BTreeMap<String, ProjectDef>)>,
 }
 
 impl Change {
@@ -86,6 +91,9 @@ impl Change {
         if let Some((b, a)) = &self.site {
             m.site = if forward { a.clone() } else { b.clone() };
         }
+        if let Some((b, a)) = &self.definitions {
+            m.definitions = if forward { a.clone() } else { b.clone() };
+        }
         // Backward in reverse order, so a subtree comes back parents first either way.
         let order: Box<dyn Iterator<Item = &ObjectChange>> = if forward {
             Box::new(self.objects.iter())
@@ -110,7 +118,7 @@ impl Change {
     #[must_use]
     pub fn changed(&self) -> Vec<String> {
         let mut out = Vec::new();
-        if self.project.is_some() {
+        if self.project.is_some() || self.definitions.is_some() {
             out.push("project".to_string());
         }
         if self.site.is_some() {
