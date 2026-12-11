@@ -1,0 +1,137 @@
+/* B0.12 module E: the Programme panel. Tokens only (design system, section 2). */
+.dock-programme {
+  top: calc(var(--frame-top) + var(--dock-gap));
+  right: calc(var(--panel-width) + var(--dock-gap) * 2);
+  max-height: calc(100% - var(--frame-top) - var(--status-space) - var(--dock-gap) * 2);
+}
+.programme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.programme-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.programme-pick .field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  height: auto;
+}
+.programme-pick .field-value {
+  width: 100%;
+}
+.dock-programme .tabs-head .tab {
+  white-space: nowrap;
+  padding: 0 var(--space-4);
+}
+.programme-select {
+  text-align: left;
+  border: 0;
+  font: inherit;
+}
+.programme-select option,
+.programme-cell option {
+  background: var(--surface);
+  color: var(--text);
+}
+.programme-table,
+.programme-matrix {
+  width: 100%;
+  border-collapse: collapse;
+}
+.programme-table th,
+.programme-table td,
+.programme-matrix th,
+.programme-matrix td {
+  padding: var(--space-1) var(--space-2);
+  font-weight: var(--weight-regular);
+  text-align: right;
+}
+.programme-table th[scope="row"],
+.programme-matrix th[scope="row"] {
+  text-align: left;
+  color: var(--text);
+}
+.programme-table thead th,
+.programme-matrix thead th {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.programme-table thead th:first-child,
+.programme-matrix thead th:first-child {
+  text-align: left;
+}
+.programme-table .is-outdoor {
+  color: var(--muted);
+}
+.programme-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.programme-totals dt {
+  color: var(--muted);
+}
+.programme-totals dd {
+  margin: 0;
+  text-align: right;
+  font-weight: var(--weight-medium);
+}
+.programme-count {
+  width: var(--space-12);
+  text-align: right;
+}
+.programme-matrix th[scope="row"] {
+  white-space: nowrap;
+}
+.programme-mark {
+  width: var(--space-12);
+  height: var(--row-field);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+}
+.programme-mark.is-none {
+  color: var(--muted);
+}
+.programme-mark option {
+  background: var(--surface);
+  color: var(--text);
+}
+.programme-legend {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--muted);
+}
+.programme-legend div {
+  display: contents;
+}
+.programme-legend dt {
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+.programme-legend dd {
+  margin: 0;
+}
+.programme-matrix-wrap {
+  overflow: auto;
+}
+.programme-cell {
+  height: var(--row-field);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-xs);
+}

@@ -191,7 +191,7 @@ e2e = ["tests/offline.spec.ts", "tests/worker.spec.ts", "tests/switch.spec.ts", 
 
 [modules."web.shell"]
 paths = ["apps/web/src/main.tsx", "apps/web/src/app/", "apps/web/src/auth/", "apps/web/src/shell/", "apps/web/src/panels/"]
-depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d"]
+depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d", "web.programme"]
 vitest = ["src/shell", "src/auth"]
 e2e = [
     "tests/layout.spec.ts",
@@ -202,6 +202,14 @@ e2e = [
     "tests/views.spec.ts",
     "tests/smoke.spec.ts",
 ]
+
+[modules."web.programme"]
+paths = ["apps/web/src/programme/", "apps/web/tests/programme.spec.ts"]
+# The Programme panel (B0.12 module E): Area schedule, Room list, Area targets and the
+# Adjacency matrix. Opened by the Program tools of the ribbon; off with its session switch.
+depends_on = ["web.design", "web.state", "web.properties", "core.api"]
+vitest = ["src/shell/commands.test.ts"]
+e2e = ["tests/programme.spec.ts"]
 
 [modules."web.elements"]
 paths = ["apps/web/src/elements/"]

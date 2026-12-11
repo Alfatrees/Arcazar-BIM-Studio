@@ -5,7 +5,7 @@ type: plan
 section: 9
 status: approved
 owner: Prakash
-updated: 2026-12-10
+updated: 2026-12-11
 summary: "Screen layout, windows, levels and layers on screen, canvas actions, input methods and the visual language"
 read_when: "Building any screen, the design system (B0.5) or touch layouts (B6)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 09"
@@ -178,10 +178,12 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Shape | Move a corner: now. L, T and U shapes, Courtyard, Round corners, Chamfer, Curve an edge, Taper, Set back floors, Push and pull, Join, Cut away, Split a shape: B1. |
 | Relate | Link, Group, Stack, Align to, Distribute, Adjacency, Lock: B1. |
 | Promote to | Block: now. Zone: B1. Level, Room, Core, Walls, Floor slab, Stair: B2. Roof, Facade: B3. |
-| Program | Area schedule, Room list, Area targets, Adjacency matrix: B1. |
+| Program | Area schedule, Room list, Area targets, Adjacency matrix: now. |
 | Options | New option, Compare, Make primary: B1. Versions: B1. |
 
 *Added 2026-12-10 (D-073, D-075).* The planning grid, the Program tools and rooms as flat coloured outlines on a level arrive earlier, in B0.12. The phases in these tables, and the ribbon that is checked against them, are brought forward when B0.12 is built.
+
+*Amended 2026-12-11 (D-102 item 1), B0.12 module E.* Program: Area schedule, Room list, Area targets and Adjacency matrix brought forward to now. Each opens the Programme panel at its tab.
 
 **Architecture, Structure and Annotate**
 

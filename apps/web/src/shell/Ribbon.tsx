@@ -16,6 +16,7 @@ import {
   type Control,
   type RibbonGroup,
 } from "./commands.js";
+import { groupOff } from "./switches.js";
 import type { ShellState } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
@@ -110,6 +111,7 @@ export function Ribbon() {
       >
         {current?.groups.map((g) => {
           const key = `${current.name}/${g.name}`;
+          if (groupOff(current.name, g.name)) return null;
           const tools = controlsOf(current.name, g.name).filter((c) => c.shown);
           return (
             <div

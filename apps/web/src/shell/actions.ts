@@ -35,6 +35,11 @@ export const SCREEN_ACTIONS = [
   "screen.viewOnly",
   "browser.search",
   "layers.show",
+  // B0.12 module E: the Program tools, each opening the Programme panel at its tab.
+  "programme.schedule",
+  "programme.rooms",
+  "programme.targets",
+  "programme.matrix",
   "settings.appearance",
   "settings.units",
   "settings.account",
