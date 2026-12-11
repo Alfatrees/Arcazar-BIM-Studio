@@ -19,7 +19,8 @@ export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
 export type LengthUnit = "m" | "mm";
 export type Screen = "open" | "collapsed" | "viewOnly";
-export type PanelId = "left" | "figures" | "properties" | "ai" | "commandLine" | "programme";
+export type PanelId =
+  "left" | "figures" | "properties" | "ai" | "commandLine" | "programme" | "planning";
 /** The Programme panel's tabs, one per Program tool (B0.12 module E). */
 export type ProgrammeTab = "schedule" | "rooms" | "targets" | "matrix";
 /** The five panel buttons, and the command line's button in the status bar. */
@@ -162,6 +163,8 @@ const PANELS: Record<PanelId, PanelState> = {
   ai: { open: true, minimised: false, width: 260 },
   commandLine: { open: false, minimised: false, width: 880, height: 180 },
   programme: { open: false, minimised: false, width: 520 },
+  // B0.12 module F: shown whenever rooms are drawn, until closed.
+  planning: { open: true, minimised: false, width: 300 },
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));

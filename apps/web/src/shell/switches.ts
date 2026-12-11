@@ -10,6 +10,15 @@ const GROUPS: Record<string, string[]> = {
   "web.programme": ["Concept/Program"],
 };
 
+/** The ribbon tools each switchable module owns, by control id, where its group is shared. */
+const TOOLS: Record<string, string[]> = {
+  "web.planning": [
+    "architecture.build.rooms-and-areas",
+    "architecture.datum.grid",
+    "concept.promote-to.room",
+  ],
+};
+
 /** True when `module`, such as `web.programme`, is switched off for this session. */
 export function isOff(module: string): boolean {
   try {
@@ -23,4 +32,9 @@ export function isOff(module: string): boolean {
 export function groupOff(tab: string, group: string): boolean {
   const key = `${tab}/${group}`;
   return Object.entries(GROUPS).some(([module, groups]) => groups.includes(key) && isOff(module));
+}
+
+/** True when the ribbon tool `id` belongs to a module switched off. */
+export function toolOff(id: string): boolean {
+  return Object.entries(TOOLS).some(([module, ids]) => ids.includes(id) && isOff(module));
 }

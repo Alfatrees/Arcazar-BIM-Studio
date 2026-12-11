@@ -283,6 +283,35 @@ async function boxSelected(page: Page): Promise<void> {
   await expect(page.locator(`[data-plan] [data-selection="${BOX}"]`)).toHaveCount(1);
 }
 
+/** B0.12 module F: a block with its ground level, and the house template as the programme, so
+ * the Room, Promote to Room and Grid tools have a level, room types and a block. */
+const PLAN_BLOCK = "0193c00000007000800000030000000b";
+const PLAN_LEVEL = "0193c00000007000800000030000000c";
+async function planningReady(page: Page): Promise<void> {
+  await apply(page, {
+    name: "block.add",
+    version: 1,
+    args: {
+      id: PLAN_BLOCK,
+      parent: "site",
+      name: "House",
+      footprint: { box: { centre: [15, 20], width: 20, depth: 20, rotation: 0 } },
+      floors: 2,
+      floor_height: 3,
+      base_level: 0,
+    },
+  });
+  await apply(page, {
+    name: "level.add",
+    version: 1,
+    args: { id: PLAN_LEVEL, parent: PLAN_BLOCK, name: "Ground", elevation: 0 },
+  });
+  const made = await ask<{ programme: unknown }>(page, "programme.from_template", {
+    template: "house-3bed",
+  });
+  await apply(page, { name: "programme.set", version: 1, args: { programme: made.programme } });
+}
+
 /** The free shape F3 of B0.2: (0,0) (10,0) (10,5) (5,5) (5,10) (0,10), 75 m²; selected. */
 const FREE = "0193b500000070008000000000000c02";
 async function freeSelected(page: Page): Promise<void> {
@@ -605,6 +634,38 @@ const NOW: Record<string, Check> = {
     await expect
       .poll(async () => (await ask<{ kind: string }>(page, "object", { id: BOX })).kind)
       .toBe("block");
+  },
+  "concept.promote-to.room": async (page, c) => {
+    await openPlan(page);
+    await planningReady(page);
+    await boxSelected(page);
+    const before = await commandNames(page);
+    await use(page, c);
+    await clickAt(page, [15, 20]);
+    await expectGained(page, before, "sketch.promote");
+    await expect
+      .poll(async () => (await ask<{ kind: string }>(page, "object", { id: BOX })).kind)
+      .toBe("space");
+  },
+  "architecture.build.rooms-and-areas": async (page, c) => {
+    await openPlan(page);
+    await planningReady(page);
+    const before = await commandNames(page);
+    await use(page, c);
+    await clickAt(page, [8, 12]);
+    await clickAt(page, [12, 15]);
+    await expectGained(page, before, "space.place");
+  },
+  "architecture.datum.grid": async (page, c) => {
+    await openPlan(page);
+    await planningReady(page);
+    const before = await commandNames(page);
+    await use(page, c);
+    const options = page.locator("[data-tool-options]");
+    await options.getByLabel("Bays across").fill("4.2, 4.2");
+    await options.getByLabel("Bays along").fill("3.6");
+    await clickAt(page, [15, 20]);
+    await expectGained(page, before, "grid.set");
   },
   "analyze.analyze.figures": screenCheck(EFFECTS["panel.figures"] as Effect),
   "view.windows.one": screenCheck(EFFECTS["windows.one"] as Effect),

@@ -1,0 +1,126 @@
+/* B0.12 module F: rooms, grids and conflicts over the plan; the checks panel. Tokens only. */
+.planning-layer,
+.planning-layer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.planning-room {
+  fill-opacity: var(--room-fill);
+  stroke: var(--text);
+  stroke-width: var(--hairline);
+}
+.planning-grid-line {
+  stroke: var(--muted);
+  stroke-width: var(--hairline);
+  stroke-dasharray: var(--grid-dash);
+}
+.planning-bubble circle {
+  r: var(--grid-bubble);
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: var(--hairline);
+}
+.planning-bubble text {
+  fill: var(--text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.planning-conflict circle {
+  r: var(--marker);
+  fill: var(--warn);
+  stroke: var(--surface);
+  stroke-width: var(--hairline);
+}
+.planning-conflict.is-note circle {
+  fill: var(--muted);
+}
+.planning-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-xs);
+  background: var(--glass);
+  color: var(--text);
+  font-size: var(--font-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-tight);
+  white-space: nowrap;
+}
+.planning-label span:first-child {
+  font-weight: var(--weight-medium);
+}
+.plan-options.planning-options {
+  top: calc(var(--space-12) + var(--space-7));
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+.planning-options .planning-field {
+  display: contents;
+}
+.planning-options .field-label {
+  white-space: nowrap;
+}
+.planning-options .field-value {
+  width: auto;
+}
+.planning-checks ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.planning-finding {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.planning-finding:hover {
+  background: var(--chip);
+}
+.planning-severity {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.planning-finding.is-required .planning-severity,
+.planning-finding.is-preferred .planning-severity {
+  color: var(--warn);
+}
+.planning-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.planning-host .panel-fault {
+  position: absolute;
+  top: calc(var(--space-12) + var(--space-7));
+  right: var(--space-7);
+  pointer-events: auto;
+  background: var(--glass);
+  border-radius: var(--radius-sm);
+}
+.dock-planning {
+  right: var(--dock-gap);
+  bottom: calc(var(--status-space) + var(--panel-ai-height) + var(--dock-gap) * 2);
+  max-height: calc(var(--panel-ai-height) * 3);
+}

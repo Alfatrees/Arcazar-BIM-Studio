@@ -454,7 +454,16 @@ export const controls: readonly Control[] = [
       ],
       ["Zone", "zone", "B1"],
       ["Level", "level", "B2"],
-      ["Room", "room", "B2"],
+      [
+        "Room",
+        "room",
+        "now",
+        cmd("sketch.promote"),
+        {
+          prompt:
+            "Promote to room: choose the level and type, then click the selected box or free shape.",
+        },
+      ],
       ["Core", "core", "B2"],
       ["Walls", "walls", "B2"],
       ["Floor slab", "slab", "B2"],
@@ -496,7 +505,13 @@ export const controls: readonly Control[] = [
     ["Floor", "floor", "B3"],
     ["Roof", "roof", "B3"],
     ["Ceiling", "ceiling", "B3"],
-    ["Rooms and areas", "room", "B2"],
+    [
+      "Rooms and areas",
+      "room",
+      "now",
+      cmd("space.place"),
+      { prompt: "Room: choose the level and type, then click two opposite corners." },
+    ],
   ]),
   ...group("Architecture", "Circulation", [
     ["Stair", "stair", "B2"],
@@ -507,7 +522,13 @@ export const controls: readonly Control[] = [
   ]),
   ...group("Architecture", "Datum", [
     ["Level", "level", "B2"],
-    ["Grid", "grid", "B4"],
+    [
+      "Grid",
+      "grid",
+      "now",
+      cmd("grid.set"),
+      { prompt: "Grid: type the bays across and along, then click inside a block." },
+    ],
   ]),
   ...group("Structure", "Structure", [
     ["Grid", "grid", "B4"],

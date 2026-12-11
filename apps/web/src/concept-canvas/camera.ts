@@ -88,3 +88,11 @@ export function fitTo(c: PlanCamera, b: Bounds, insets: Insets, margin: number):
     cy: my + (sy - c.height / 2) / ppm,
   };
 }
+
+/** The camera moved, at its scale, so that `p` stands in the middle of the part of the window
+ * that panels leave free (B0.12 module F: a planning finding chosen). */
+export function centreOn(c: PlanCamera, [x, y]: [number, number], insets: Insets): PlanCamera {
+  const sx = insets.left + (c.width - insets.left - insets.right) / 2;
+  const sy = insets.top + (c.height - insets.top - insets.bottom) / 2;
+  return { ...c, cx: x - (sx - c.width / 2) / c.ppm, cy: y + (sy - c.height / 2) / c.ppm };
+}

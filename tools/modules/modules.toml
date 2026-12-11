@@ -191,7 +191,7 @@ e2e = ["tests/offline.spec.ts", "tests/worker.spec.ts", "tests/switch.spec.ts", 
 
 [modules."web.shell"]
 paths = ["apps/web/src/main.tsx", "apps/web/src/app/", "apps/web/src/auth/", "apps/web/src/shell/", "apps/web/src/panels/"]
-depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d", "web.programme"]
+depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d", "web.programme", "web.planning"]
 vitest = ["src/shell", "src/auth"]
 e2e = [
     "tests/layout.spec.ts",
@@ -210,6 +210,14 @@ paths = ["apps/web/src/programme/", "apps/web/tests/programme.spec.ts"]
 depends_on = ["web.design", "web.state", "web.properties", "core.api"]
 vitest = ["src/shell/commands.test.ts"]
 e2e = ["tests/programme.spec.ts"]
+
+[modules."web.planning"]
+paths = ["apps/web/src/planning/", "apps/web/tests/planning.spec.ts"]
+# Rooms, grids and conflict markers on the plan, the Room, Promote to Room and Grid tools, and
+# the planning checks panel (B0.12 module F). Its own error boundary; off with its session switch.
+depends_on = ["web.design", "web.state", "web.properties", "core.api"]
+vitest = ["src/shell/commands.test.ts"]
+e2e = ["tests/planning.spec.ts"]
 
 [modules."web.elements"]
 paths = ["apps/web/src/elements/"]
@@ -241,7 +249,7 @@ e2e = ["tests/plot-typed.spec.ts", "tests/plot-trace.spec.ts", "tests/plot-dxf.s
 
 [modules."web.canvas"]
 paths = ["apps/web/src/concept-canvas/"]
-depends_on = ["web.design", "web.state"]
+depends_on = ["web.design", "web.state", "web.planning"]
 vitest = ["src/concept-canvas"]
 e2e = ["tests/plan.spec.ts", "tests/sketch.spec.ts", "tests/canvas-screens.spec.ts", "tests/smooth.spec.ts"]
 

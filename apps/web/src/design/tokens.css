@@ -70,6 +70,10 @@
   --plan-plot-fill: 0.06;
   --wire-fill: 0.08;
   --bubble-dash: 4 3;
+  --room-fill: 0.6;
+  --grid-bubble: 9px;
+  --grid-dash: 8 4 2 4;
+  --marker: 6px;
 
   /* Controls */
   --tool-width: 30px;

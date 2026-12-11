@@ -5,7 +5,7 @@ type: plan
 section: 9
 status: approved
 owner: Prakash
-updated: 2026-12-11
+updated: 2026-12-12
 summary: "Screen layout, windows, levels and layers on screen, canvas actions, input methods and the visual language"
 read_when: "Building any screen, the design system (B0.5) or touch layouts (B6)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 09"
@@ -177,7 +177,7 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Sketch | Box, Bubble, Free shape, Import a DXF drawing: now. Line, Polyline, Arc, Circle, Curve, Ellipse, Polygon, Freehand, Trace the map: B1. Text note, Dimension, Reference line, Image underlay: B2. Grid: B4. |
 | Shape | Move a corner: now. L, T and U shapes, Courtyard, Round corners, Chamfer, Curve an edge, Taper, Set back floors, Push and pull, Join, Cut away, Split a shape: B1. |
 | Relate | Link, Group, Stack, Align to, Distribute, Adjacency, Lock: B1. |
-| Promote to | Block: now. Zone: B1. Level, Room, Core, Walls, Floor slab, Stair: B2. Roof, Facade: B3. |
+| Promote to | Block: now. Zone: B1. Level: B2. Room: now. Core, Walls, Floor slab, Stair: B2. Roof, Facade: B3. |
 | Program | Area schedule, Room list, Area targets, Adjacency matrix: now. |
 | Options | New option, Compare, Make primary: B1. Versions: B1. |
 
@@ -185,11 +185,13 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 
 *Amended 2026-12-11 (D-102 item 1), B0.12 module E.* Program: Area schedule, Room list, Area targets and Adjacency matrix brought forward to now. Each opens the Programme panel at its tab.
 
+*Amended 2026-12-12 (D-102 item 1), B0.12 module F.* Promote to: Room, Architecture > Build: Rooms and areas (a room drawn as a rectangle on a level) and Architecture > Datum: Grid brought forward to now. Sketch > Grid and Structure > Grid stay B4.
+
 **Architecture, Structure and Annotate**
 
 | Tab | Groups and tools |
 | --- | --- |
-| Architecture | Build: Wall, Door, Window, Opening: B2. Floor, Roof, Ceiling: B3. Rooms and areas: B2. Circulation: Stair: B2; Ramp, Railing, Lift: B3. Facade: B3. Datum: Level: B2; Grid: B4. |
+| Architecture | Build: Wall, Door, Window, Opening: B2. Floor, Roof, Ceiling: B3. Rooms and areas: now. Circulation: Stair: B2; Ramp, Railing, Lift: B3. Facade: B3. Datum: Level: B2; Grid: now. |
 | Structure | Grid, Column, Beam, Slab, Foundation, Reinforcement data, Connections, Analytical model, Export to analysis: B4. |
 | Annotate | Dimension, Text, Tag, Mark-up: B2. Sheets and title blocks: B5. Revisions: B5. |
 

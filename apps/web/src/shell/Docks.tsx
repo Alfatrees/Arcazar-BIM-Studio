@@ -12,6 +12,8 @@ import { ProjectBrowser } from "../panels/ProjectBrowser.js";
 import { ElementsPanel } from "../elements/ElementsPanel.js";
 import { SelectionProperties } from "../panels/SelectionProperties.js";
 import { PanelBoundary } from "../panels/PanelBoundary.js";
+import { ChecksPanel } from "../planning/ChecksPanel.js";
+import { usePlanning } from "../planning/store.js";
 import { ProgrammePanel } from "../programme/ProgrammePanel.js";
 import { isOff } from "./switches.js";
 import type { PanelId, ProgrammeTab } from "./store.js";
@@ -23,6 +25,7 @@ const TITLES: Record<Exclude<PanelId, "left">, string> = {
   ai: "Arcazar AI",
   commandLine: "Command line",
   programme: "Programme",
+  planning: "Planning checks",
 };
 
 export function Docks({ actionLog }: { actionLog: ActionLog }) {
@@ -30,6 +33,7 @@ export function Docks({ actionLog }: { actionLog: ActionLog }) {
   const leftTab = useShell((s) => s.leftTab);
   const propertiesTab = useShell((s) => s.propertiesTab);
   const programmeTab = useShell((s) => s.programmeTab);
+  const rooms = usePlanning((p) => p.spaces.length);
   const s = shellStore.getState();
   const frame = (id: PanelId, title: string, grip: GripCorner) => ({
     id,
@@ -142,6 +146,14 @@ export function Docks({ actionLog }: { actionLog: ActionLog }) {
             showError
           >
             <ProgrammePanel tab={programmeTab} />
+          </PanelBoundary>
+        </Panel>
+      )}
+      {/* B0.12 module F: the planning checks, while rooms are drawn; off with its switch. */}
+      {panels.planning.open && rooms > 0 && !isOff("web.planning") && (
+        <Panel {...frame("planning", TITLES.planning, "top-left")}>
+          <PanelBoundary code="web.planning.failed" message="This panel stopped working." showError>
+            <ChecksPanel />
           </PanelBoundary>
         </Panel>
       )}
