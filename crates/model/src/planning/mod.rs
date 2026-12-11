@@ -1,0 +1,277 @@
+//! Planning results computed from the model without changing it (B0.12, module
+//! `core.planning`): the programme's totals, the adjacency score, column conflicts, grid
+//! proposals, snapping and the five layout checks.
+//!
+//! Every function takes its input as plain data, so a person or an agent can ask about a grid
+//! or a layout before setting it; [`LayoutIn::from_model`] and [`GridIn::from_model`] read
+//! the model's own. Lengths are metres, areas m². Bad input is a `core.planning.*` error,
+//! never a panic; findings are read-outs that never stop an edit (plan 2.5).
+
+mod checks;
+mod grid;
+mod totals;
+
+use serde::{Deserialize, Serialize};
+
+use crate::catalogue::{SpaceType, catalogue};
+use crate::error::{ErrorCode, ModelError};
+use crate::geom;
+use crate::id::Id;
+use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
+
+pub use checks::{Finding, PairResult, Score, adjacency_score, layout_check};
+pub use grid::{Conflict, Proposal, Snapped, conflicts, propose, snap};
+pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, totals};
+
+/// How much a finding matters, from the space type's need or the check's kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum Severity {
+    /// The type requires it.
+    Required,
+    /// The type prefers it.
+    Preferred,
+    /// For information.
+    Note,
+}
+
+/// One space as the planning functions read it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SpaceIn {
+    /// Its identity, or any name the caller uses for it.
+    pub id: String,
+    /// Its name, used in messages.
+    pub name: String,
+    /// Its space type.
+    #[serde(rename = "type")]
+    pub space_type: String,
+    /// Its outline, `[x, y, bulge]` in site metres.
+    pub outline: Vec<VertexArr>,
+}
+
+/// One level as the planning functions read it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LayoutIn {
+    /// Its spaces.
+    pub spaces: Vec<SpaceIn>,
+    /// The spaces of the level below, for wet stacking.
+    #[serde(default)]
+    pub below: Vec<SpaceIn>,
+    /// The spaces of the level above, for wet stacking.
+    #[serde(default)]
+    pub above: Vec<SpaceIn>,
+    /// The block's footprint, for daylight: an edge on it is an outside wall.
+    #[serde(default)]
+    pub footprint: Option<Vec<VertexArr>>,
+    /// True above the lowest level: a staircase is then an entrance.
+    #[serde(default)]
+    pub upper: bool,
+}
+
+/// A rectangular grid as the planning functions read it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct GridIn {
+    /// Where the first lines meet, site metres.
+    pub origin: [f64; 2],
+    /// Its turn, radians.
+    #[serde(default)]
+    pub rotation: f64,
+    /// Bay widths across, metres.
+    pub across: Vec<f64>,
+    /// Bay widths along, metres.
+    pub along: Vec<f64>,
+    /// Labels of the lines across, one more than the bays; numbers from 1 when empty.
+    #[serde(default)]
+    pub labels_across: Vec<String>,
+    /// Labels of the lines along; letters from A, I and O skipped, when empty.
+    #[serde(default)]
+    pub labels_along: Vec<String>,
+}
+
+impl GridIn {
+    /// A grid at `origin`, square to the site, with the usual labels.
+    #[must_use]
+    pub fn new(origin: [f64; 2], across: Vec<f64>, along: Vec<f64>) -> Self {
+        Self {
+            origin,
+            rotation: 0.0,
+            labels_across: Vec::new(),
+            labels_along: Vec::new(),
+            across,
+            along,
+        }
+    }
+
+    /// The model's grid `id`, with its own labels.
+    ///
+    /// # Errors
+    ///
+    /// `core.planning.invalid_input` when `id` is not a grid.
+    pub fn from_model(m: &Model, id: &Id) -> Result<Self, ModelError> {
+        let lines = m.grid_lines(id).map_err(|e| invalid(&e.message))?;
+        let bays = m.grid_bays(id).map_err(|e| invalid(&e.message))?;
+        let (origin, rotation) = match m.objects.get(id) {
+            Some(Object {
+                body: Body::Grid { origin, .. },
+                properties,
+                ..
+            }) => (
+                *origin,
+                properties
+                    .get("arc.grid.rotation")
+                    .and_then(|r| r.value.as_f64())
+                    .unwrap_or(0.0),
+            ),
+            _ => return Err(invalid("that is not a grid")),
+        };
+        let of = |axis: crate::grid::Axis| {
+            lines
+                .iter()
+                .filter(|l| l.axis == axis)
+                .map(|l| l.label.clone())
+                .collect()
+        };
+        Ok(Self {
+            origin,
+            rotation,
+            across: bays.across,
+            along: bays.along,
+            labels_across: of(crate::grid::Axis::Across),
+            labels_along: of(crate::grid::Axis::Along),
+        })
+    }
+}
+
+impl LayoutIn {
+    /// The model's level `id`: its spaces with an outline and a type, the levels below and
+    /// above it in its block, and the block's footprint.
+    ///
+    /// # Errors
+    ///
+    /// `core.planning.invalid_input` when `id` is not a level.
+    pub fn from_model(m: &Model, id: &Id) -> Result<Self, ModelError> {
+        let Some(Object {
+            body: Body::Level { elevation, .. },
+            parent,
+            ..
+        }) = m.objects.get(id)
+        else {
+            return Err(invalid("that is not a level"));
+        };
+        let spaces_of = |level: &Id| -> Vec<SpaceIn> {
+            m.objects
+                .iter()
+                .filter(|(_, o)| o.parent == Parent::Object(level.clone()))
+                .filter_map(|(sid, o)| {
+                    let Body::Space {
+                        name,
+                        outline: Some(outline),
+                        ..
+                    } = &o.body
+                    else {
+                        return None;
+                    };
+                    let t = o.properties.get("arc.space.type")?.value.as_str()?;
+                    Some(SpaceIn {
+                        id: sid.as_str().to_string(),
+                        name: name.clone(),
+                        space_type: t.to_string(),
+                        outline: outline.clone(),
+                    })
+                })
+                .collect()
+        };
+        let mut levels: Vec<(f64, &Id)> = m
+            .objects
+            .iter()
+            .filter(|(_, o)| o.parent == *parent)
+            .filter_map(|(lid, o)| match o.body {
+                Body::Level { elevation, .. } => Some((elevation, lid)),
+                _ => None,
+            })
+            .collect();
+        levels.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(b.1)));
+        let at = levels.iter().position(|(_, l)| *l == id).unwrap_or(0);
+        let below = at
+            .checked_sub(1)
+            .map(|i| spaces_of(levels[i].1))
+            .unwrap_or_default();
+        let above = levels
+            .get(at + 1)
+            .map(|(_, l)| spaces_of(l))
+            .unwrap_or_default();
+        let footprint = match parent {
+            Parent::Object(b) => match m.objects.get(b).map(|o| &o.body) {
+                Some(Body::Block {
+                    footprint: Footprint::Box(bx),
+                    ..
+                }) => Some(geom::box_outline(bx)),
+                Some(Body::Block {
+                    footprint: Footprint::Free { outline },
+                    ..
+                }) => Some(outline.clone()),
+                _ => None,
+            },
+            Parent::Site => None,
+        };
+        let lowest = levels.first().map_or(*elevation, |(z, _)| *z);
+        Ok(Self {
+            spaces: spaces_of(id),
+            below,
+            above,
+            footprint,
+            upper: *elevation > lowest,
+        })
+    }
+}
+
+/// `core.planning.invalid_input`: "The plan has a shape the planning checks cannot read: …".
+pub(crate) fn invalid(detail: &str) -> ModelError {
+    ModelError::new(
+        ErrorCode::InvalidArgument,
+        format!("The plan has a shape the planning checks cannot read: {detail}"),
+    )
+    .with_module_code("core.planning.invalid_input")
+}
+
+/// A space read for planning: its shape and its type.
+pub(crate) struct Placed<'a> {
+    pub(crate) input: &'a SpaceIn,
+    pub(crate) shape: geom2d::Shape,
+    pub(crate) kind: &'static SpaceType,
+}
+
+/// Reads spaces, refusing an outline that is not one simple loop or a type not in the library.
+pub(crate) fn place(spaces: &[SpaceIn]) -> Result<Vec<Placed<'_>>, ModelError> {
+    spaces
+        .iter()
+        .map(|s| {
+            let shape = geom::outline_shape(&s.outline)
+                .map_err(|e| invalid(&format!("{}: {}", s.name, e.message)))?;
+            let kind = catalogue()
+                .space_type(&s.space_type)
+                .ok_or_else(|| invalid(&format!("{} is not a space type", s.space_type)))?;
+            Ok(Placed {
+                input: s,
+                shape,
+                kind,
+            })
+        })
+        .collect()
+}
+
+/// Checks a length is a finite number of at least 0 m.
+pub(crate) fn length_ok(v: f64, what: &str) -> Result<(), ModelError> {
+    if (0.0..=geom::COORDINATE_LIMIT).contains(&v) {
+        Ok(())
+    } else {
+        Err(invalid(&format!("{what} {v} m cannot be")))
+    }
+}

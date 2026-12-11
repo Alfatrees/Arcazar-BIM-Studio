@@ -43,7 +43,7 @@ pub use boolean::{difference, intersection, union};
 pub use contain::{contains_point, contains_shape, distance};
 pub use error::{ErrorCode, GeomError};
 pub use flatten::flatten;
-pub use measure::{area, bounds, centroid, perimeter};
+pub use measure::{area, bounds, centroid, perimeter, shared_boundary};
 pub use normalise::normalise;
 pub use offset::offset;
 pub use offset_per_edge::{MAX_PIECES, offset_per_edge};

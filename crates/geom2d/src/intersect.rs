@@ -147,7 +147,7 @@ fn arc_arc(e: &Edge, a: &Arc, f: &Edge, b: &Arc) -> Meeting {
 }
 
 /// Length in metres of the part of the circle covered by both arcs, which share a circle.
-fn shared_arc_length(a: &Arc, b: &Arc) -> f64 {
+pub(crate) fn shared_arc_length(a: &Arc, b: &Arc) -> f64 {
     // Work in counter-clockwise intervals [start, start + |sweep|].
     let ccw = |x: &Arc| {
         if x.sweep >= 0.0 {

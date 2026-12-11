@@ -20,6 +20,7 @@ mod id;
 mod layout;
 pub mod lod;
 mod object;
+pub mod planning;
 pub mod programme;
 mod property;
 mod registry;
