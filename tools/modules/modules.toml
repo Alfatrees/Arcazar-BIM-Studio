@@ -47,6 +47,13 @@ paths = ["crates/model/catalogue/templates/", "crates/model/src/templates/", "cr
 depends_on = ["core.catalogue"]
 cargo = ["-p model --test templates --test catalogue"]
 
+[modules."core.planning"]
+# Planning read-outs of B0.12: totals, adjacency score, column conflicts, grid proposals,
+# snapping and the five layout checks. Computes only; changes nothing.
+paths = ["crates/model/src/planning/", "crates/model/tests/planning.rs"]
+depends_on = ["core.model", "core.geometry", "core.catalogue", "data.templates"]
+cargo = ["-p model --test planning"]
+
 [modules."core.units"]
 paths = ["crates/units/"]
 # Showing and reading every value in the project's units; depends on nothing (B0.11, D-090).
