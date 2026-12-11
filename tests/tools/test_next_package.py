@@ -5,8 +5,16 @@ import shutil
 
 
 def _copy_pack(root, tmp_path):
+    """A copy of the pack at the start of phase B0: every package `ready`, none done.
+
+    The tests then set B0.1 to B0.4 as each case needs. Without this reset the copy
+    inherits the real progress, and a package done later (B0.11, D-101) makes others
+    startable whatever B0.1's status is.
+    """
     copy = tmp_path / "pack"
     shutil.copytree(root / "docs", copy / "docs")
+    for spec in (copy / "docs" / "specs" / "B0").glob("B0.*-*.md"):
+        _set_status(copy, spec.name.split("-", 1)[0], "ready")
     return copy
 
 
