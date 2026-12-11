@@ -184,7 +184,20 @@ const EFFECTS: Record<string, (page: Page) => Promise<void>> = {
     await expect(p.getByRole("searchbox", { name: "Search views" })).toBeFocused();
   },
   "layers.show": layersShown,
+  // B0.12 module E: each Program tool opens the Programme panel at its own tab.
+  "programme.schedule": programmeTab("Area schedule"),
+  "programme.rooms": programmeTab("Room list"),
+  "programme.targets": programmeTab("Area targets"),
+  "programme.matrix": programmeTab("Adjacency matrix"),
 };
+
+function programmeTab(name: string) {
+  return async (p: Page) => {
+    await expect(
+      p.locator('[data-panel="programme"]').getByRole("tab", { name, selected: true }),
+    ).toBeVisible();
+  };
+}
 
 function statusSays(pattern: RegExp) {
   return async (p: Page) => {
@@ -598,6 +611,10 @@ const NOW: Record<string, Check> = {
   "view.windows.two-side-by-side": screenCheck(EFFECTS["windows.two"] as Effect),
   "view.views.plan-of-the-ground-level": screenCheck(EFFECTS["view.plan"] as Effect),
   "view.views.3d-view": screenCheck(EFFECTS["view.3d"] as Effect),
+  "concept.program.area-schedule": screenCheck(EFFECTS["programme.schedule"] as Effect),
+  "concept.program.room-list": screenCheck(EFFECTS["programme.rooms"] as Effect),
+  "concept.program.area-targets": screenCheck(EFFECTS["programme.targets"] as Effect),
+  "concept.program.adjacency-matrix": screenCheck(EFFECTS["programme.matrix"] as Effect),
   "view.visual-style.shaded": screenCheck(EFFECTS["style.shaded"] as Effect),
   "view.visual-style.wireframe": screenCheck(EFFECTS["style.wireframe"] as Effect),
   "view.panels.browser": screenCheck(EFFECTS["panel.browser"] as Effect),

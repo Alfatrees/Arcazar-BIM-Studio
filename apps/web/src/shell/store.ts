@@ -11,6 +11,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { ScreenAction } from "./actions.js";
 import { control, type Control } from "./commands.js";
 import type { LayerChoice, LayerScope } from "./layers.js";
+import { isOff } from "./switches.js";
 
 export type Theme = "dark" | "light" | "wireframe";
 export type VisualStyle = "shaded" | "wireframe";
@@ -18,7 +19,9 @@ export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
 export type LengthUnit = "m" | "mm";
 export type Screen = "open" | "collapsed" | "viewOnly";
-export type PanelId = "left" | "figures" | "properties" | "ai" | "commandLine";
+export type PanelId = "left" | "figures" | "properties" | "ai" | "commandLine" | "programme";
+/** The Programme panel's tabs, one per Program tool (B0.12 module E). */
+export type ProgrammeTab = "schedule" | "rooms" | "targets" | "matrix";
 /** The five panel buttons, and the command line's button in the status bar. */
 export type PanelButton = "browser" | "layers" | "properties" | "figures" | "ai" | "commandLine";
 export type ViewId = "plan-ground" | "3d-south-east";
@@ -79,6 +82,8 @@ export interface ShellState {
   leftTab: "browser" | "layers";
   /** The Properties panel's heading tab: the selection's values, or the Elements table (D-098). */
   propertiesTab: "values" | "elements";
+  /** The Programme panel's tab (B0.12 module E). */
+  programmeTab: ProgrammeTab;
   screen: Screen;
   windows: "one" | "two";
   views: ViewId[];
@@ -117,6 +122,7 @@ export interface ShellState {
   close: (panel: PanelId) => void;
   resize: (panel: PanelId, width: number, height: number) => void;
   setLeftTab: (tab: "browser" | "layers") => void;
+  setProgrammeTab: (tab: ProgrammeTab) => void;
   setPropertiesTab: (tab: "values" | "elements") => void;
   toggleCollapsed: () => void;
   setScreen: (screen: Screen) => void;
@@ -155,6 +161,7 @@ const PANELS: Record<PanelId, PanelState> = {
   properties: { open: true, minimised: false, width: 260 },
   ai: { open: true, minimised: false, width: 260 },
   commandLine: { open: false, minimised: false, width: 880, height: 180 },
+  programme: { open: false, minimised: false, width: 520 },
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -188,6 +195,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           panels: PANELS,
           leftTab: "browser",
           propertiesTab: "values",
+          programmeTab: "schedule",
           screen: "open",
           windows: "two",
           views: ["plan-ground", "3d-south-east"],
@@ -276,6 +284,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           },
           setLeftTab: (leftTab) => {
             set({ leftTab });
+          },
+          setProgrammeTab: (programmeTab) => {
+            set({ programmeTab });
           },
           toggleCollapsed: () => {
             set({ screen: get().screen === "collapsed" ? "open" : "collapsed" });
@@ -436,6 +447,14 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "layers.show":
                 set({ leftTab: "layers" });
                 setPanel("left", { open: true, minimised: false });
+                return;
+              case "programme.schedule":
+              case "programme.rooms":
+              case "programme.targets":
+              case "programme.matrix":
+                if (isOff("web.programme")) return;
+                set({ programmeTab: action.slice(10) as ProgrammeTab, screen: "open" });
+                setPanel("programme", { open: true, minimised: false });
                 return;
               case "settings.appearance":
               case "settings.units":

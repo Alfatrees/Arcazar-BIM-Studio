@@ -468,10 +468,11 @@ export const controls: readonly Control[] = [
     "Concept",
     "Program",
     [
-      ["Area schedule", "areas", "B1"],
-      ["Room list", "roomList", "B1"],
-      ["Area targets", "targets", "B1"],
-      ["Adjacency matrix", "matrix", "B1"],
+      // B0.12 module E (D-102 item 1): each opens the Programme panel at its tab.
+      ["Area schedule", "areas", "now", screen("programme.schedule")],
+      ["Room list", "roomList", "now", screen("programme.rooms")],
+      ["Area targets", "targets", "now", screen("programme.targets")],
+      ["Adjacency matrix", "matrix", "now", screen("programme.matrix")],
     ],
     2,
   ),

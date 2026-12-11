@@ -11,7 +11,10 @@ import { Layers } from "../panels/Layers.js";
 import { ProjectBrowser } from "../panels/ProjectBrowser.js";
 import { ElementsPanel } from "../elements/ElementsPanel.js";
 import { SelectionProperties } from "../panels/SelectionProperties.js";
-import type { PanelId } from "./store.js";
+import { PanelBoundary } from "../panels/PanelBoundary.js";
+import { ProgrammePanel } from "../programme/ProgrammePanel.js";
+import { isOff } from "./switches.js";
+import type { PanelId, ProgrammeTab } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 const TITLES: Record<Exclude<PanelId, "left">, string> = {
@@ -19,12 +22,14 @@ const TITLES: Record<Exclude<PanelId, "left">, string> = {
   properties: "Properties",
   ai: "Arcazar AI",
   commandLine: "Command line",
+  programme: "Programme",
 };
 
 export function Docks({ actionLog }: { actionLog: ActionLog }) {
   const panels = useShell((s) => s.panels);
   const leftTab = useShell((s) => s.leftTab);
   const propertiesTab = useShell((s) => s.propertiesTab);
+  const programmeTab = useShell((s) => s.programmeTab);
   const s = shellStore.getState();
   const frame = (id: PanelId, title: string, grip: GripCorner) => ({
     id,
@@ -108,6 +113,36 @@ export function Docks({ actionLog }: { actionLog: ActionLog }) {
       {panels.ai.open && (
         <Panel {...frame("ai", TITLES.ai, "top-left")}>
           <AiPlace />
+        </Panel>
+      )}
+      {/* B0.12 module E: the Programme panel, in its own boundary, and off with its switch. */}
+      {panels.programme.open && !isOff("web.programme") && (
+        <Panel
+          {...frame("programme", TITLES.programme, "bottom-left")}
+          heading={
+            <Tabs
+              kind="head"
+              label="Programme panel"
+              selected={programmeTab}
+              onSelect={(id) => {
+                s.setProgrammeTab(id as ProgrammeTab);
+              }}
+              items={[
+                { id: "schedule", label: "Area schedule" },
+                { id: "rooms", label: "Room list" },
+                { id: "targets", label: "Area targets" },
+                { id: "matrix", label: "Adjacency matrix" },
+              ]}
+            />
+          }
+        >
+          <PanelBoundary
+            code="web.programme.failed"
+            message="This panel stopped working."
+            showError
+          >
+            <ProgrammePanel tab={programmeTab} />
+          </PanelBoundary>
         </Panel>
       )}
       {panels.commandLine.open && (

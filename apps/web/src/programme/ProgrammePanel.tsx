@@ -1,0 +1,395 @@
+/**
+ * B0.12 module E (R15): the Programme panel, one tab per Program tool. Area schedule: a template
+ * picker and the programme's totals. Room list: each row's count and size, editable. Area
+ * targets: each row's target beside the area drawn for its type. Adjacency matrix: the
+ * relationship of each pair of space types in the programme.
+ *
+ * Every figure comes from the core (`programme.totals`, `relations`, `templates`) and is shown by
+ * the shared format functions; nothing here adds or measures. Each edit sends one
+ * `programme.set` or `adjacency.set`, so undo and redo work as for any command.
+ */
+import { useEffect, useState } from "react";
+import { Button, IconButton } from "../design/controls.js";
+import { formatArea, formatLength } from "../format.js";
+import { planted } from "../panels/PanelBoundary.js";
+import type {
+  PairRule,
+  Programme,
+  ProjectInfo,
+  Relation,
+  RowTotal,
+  TemplateInfo,
+  TotalsAnswer,
+} from "../state/generated/core-api.js";
+import { useModelTools, useSnapshot, type ModelTools } from "../state/modelContext.js";
+import type { ProgrammeTab } from "../shell/store.js";
+import { shellStore } from "../shell/useShell.js";
+import "./programme.css";
+
+const tell = (e: unknown) => {
+  shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
+};
+
+/** What the panel reads from the core, again after every change of the model. */
+interface Read {
+  programme: Programme | null;
+  totals: TotalsAnswer | null;
+  relations: PairRule[];
+  templates: TemplateInfo[];
+}
+
+function useProgramme(tools: ModelTools | null): Read | null {
+  const hash = useSnapshot()?.hash;
+  const [read, setRead] = useState<Read | null>(null);
+  useEffect(() => {
+    if (tools === null) return;
+    let live = true;
+    const load = async (): Promise<Read> => {
+      const project = await tools.query<ProjectInfo>("project", {});
+      const programme = project.programme ?? null;
+      const [totals, relations, templates] = await Promise.all([
+        programme === null
+          ? Promise.resolve(null)
+          : tools.query<TotalsAnswer>("programme.totals", {}),
+        tools.query<PairRule[]>("relations", {}),
+        tools.query<TemplateInfo[]>("templates", {}),
+      ]);
+      return { programme, totals, relations, templates };
+    };
+    load().then((r) => {
+      if (live) setRead(r);
+    }, tell);
+    return () => {
+      live = false;
+    };
+  }, [tools, hash]);
+  return read;
+}
+
+/** A row's name: its type's label, and its level when the programme gives one. */
+const rowName = (r: RowTotal) => (r.level == null ? r.label : `${r.label}, ${r.level}`);
+
+export function ProgrammePanel({ tab }: { tab: ProgrammeTab }) {
+  if (planted("web.programme.panel")) throw new Error("A fault planted by a test.");
+  const tools = useModelTools();
+  const read = useProgramme(tools);
+  if (tools === null || read === null) return <p className="panel-note">Reading the programme…</p>;
+  const setProgramme = (programme: Programme) => {
+    tools.apply({ name: "programme.set", version: 1, args: { programme } }).catch(tell);
+  };
+  switch (tab) {
+    case "schedule":
+      return <Schedule tools={tools} read={read} />;
+    case "rooms":
+      return <RoomList read={read} onChange={setProgramme} />;
+    case "targets":
+      return <Targets read={read} />;
+    case "matrix":
+      return <Matrix tools={tools} read={read} />;
+  }
+}
+
+function Empty() {
+  return (
+    <p className="panel-note" data-programme-empty>
+      No programme yet. Choose a template in Area schedule to start one.
+    </p>
+  );
+}
+
+function Schedule({ tools, read }: { tools: ModelTools; read: Read }) {
+  const [chosen, setChosen] = useState(read.programme?.template ?? "");
+  const use = () => {
+    void (async () => {
+      const made = await tools.query<{ programme: Programme }>("programme.from_template", {
+        template: chosen,
+      });
+      await tools.apply({ name: "programme.set", version: 1, args: { programme: made.programme } });
+    })().catch(tell);
+  };
+  const t = read.totals?.totals;
+  return (
+    <div className="programme">
+      <div className="programme-pick">
+        <label className="field">
+          <span className="field-label">Template</span>
+          <select
+            className="field-value programme-select"
+            value={chosen}
+            onChange={(e) => {
+              setChosen(e.currentTarget.value);
+            }}
+          >
+            {chosen === "" && <option value="">Choose a template</option>}
+            {read.templates.map((x) => (
+              <option key={x.template} value={x.template}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button
+          tone="accent"
+          onClick={() => {
+            if (chosen === "") shellStore.getState().setStatus("Choose a template first.");
+            else use();
+          }}
+        >
+          Use template
+        </Button>
+      </div>
+      {t === undefined ? (
+        <Empty />
+      ) : (
+        <>
+          <table className="programme-table">
+            <thead>
+              <tr>
+                <th scope="col">Space</th>
+                <th scope="col">Count</th>
+                <th scope="col">Area</th>
+              </tr>
+            </thead>
+            <tbody>
+              {t.rows.map((r, i) => (
+                <tr key={i} className={r.outdoor ? "is-outdoor" : undefined}>
+                  <th scope="row">{rowName(r)}</th>
+                  <td>{r.count}</td>
+                  <td>{formatArea(r.area)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <dl className="programme-totals">
+            <dt>Carpet area</dt>
+            <dd data-total="carpet">{formatArea(t.carpet)}</dd>
+            <dt>Circulation</dt>
+            <dd data-total="circulation">{formatArea(t.circulation)}</dd>
+            <dt>Gross area</dt>
+            <dd data-total="gross">{formatArea(t.gross)}</dd>
+            <dt>Outdoor, not counted</dt>
+            <dd data-total="outdoor">{formatArea(t.outdoor)}</dd>
+          </dl>
+        </>
+      )}
+    </div>
+  );
+}
+
+const PRESETS = ["S", "M", "L"];
+
+/** A count typed in place: Enter sends it, Escape puts the shown one back. */
+function CountInput({
+  name,
+  value,
+  onCommit,
+}: {
+  name: string;
+  value: number;
+  onCommit: (n: number) => void;
+}) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <input
+      className="field-value programme-count"
+      aria-label={name}
+      inputMode="numeric"
+      value={typed ?? String(value)}
+      onChange={(e) => {
+        setTyped(e.currentTarget.value);
+      }}
+      onBlur={() => {
+        setTyped(null);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setTyped(null);
+        if (e.key !== "Enter") return;
+        const text = e.currentTarget.value;
+        setTyped(null);
+        if (text !== String(value)) onCommit(Number.parseInt(text, 10));
+      }}
+    />
+  );
+}
+
+function RoomList({ read, onChange }: { read: Read; onChange: (p: Programme) => void }) {
+  const p = read.programme;
+  const rows = read.totals?.totals.rows;
+  if (p === null || rows === undefined) return <Empty />;
+  const change = (i: number, row: Partial<Programme["rows"][number]>) => {
+    onChange({ ...p, rows: p.rows.map((r, j) => (j === i ? { ...r, ...row } : r)) });
+  };
+  return (
+    <table className="programme-table programme-rooms">
+      <thead>
+        <tr>
+          <th scope="col">Space</th>
+          <th scope="col">Count</th>
+          <th scope="col">Size</th>
+          <th scope="col" aria-label="Remove" />
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => {
+          const size = p.rows[i]?.size;
+          const name = rowName(r);
+          return (
+            <tr key={i} data-room-row={i}>
+              <th scope="row">{name}</th>
+              <td>
+                <CountInput
+                  name={`${name}: count`}
+                  value={r.count}
+                  onCommit={(count) => {
+                    change(i, { count });
+                  }}
+                />
+              </td>
+              <td>
+                {typeof size === "string" ? (
+                  <select
+                    className="programme-cell"
+                    aria-label={`${name}: size`}
+                    value={size}
+                    onChange={(e) => {
+                      change(i, { size: e.currentTarget.value });
+                    }}
+                  >
+                    {PRESETS.map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span aria-label={`${name}: size`}>
+                    {formatLength(r.width, "m")} by {formatLength(r.depth, "m")}
+                  </span>
+                )}
+              </td>
+              <td>
+                <IconButton
+                  kind="head"
+                  size="sm"
+                  icon="close"
+                  label={`Remove ${name}`}
+                  onClick={() => {
+                    onChange({ ...p, rows: p.rows.filter((_, j) => j !== i) });
+                  }}
+                />
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function Targets({ read }: { read: Read }) {
+  const rows = read.totals?.totals.rows;
+  if (rows === undefined) return <Empty />;
+  const placed = read.totals?.placed ?? {};
+  return (
+    <table className="programme-table">
+      <thead>
+        <tr>
+          <th scope="col">Space</th>
+          <th scope="col">Target</th>
+          <th scope="col">Drawn, this type</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={i} data-target-row={i}>
+            <th scope="row">{rowName(r)}</th>
+            <td data-target>{formatArea(r.area)}</td>
+            <td data-drawn>{formatArea(placed[r.type] ?? 0)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const RELATIONS: Relation[] = ["adjacent", "near", "apart", "not_from", "none"];
+/** Each relationship's mark in a cell, and its words for the legend, the name and the hover. */
+const RELATION_MARKS: Record<Relation, { mark: string; words: string }> = {
+  adjacent: { mark: "A", words: "Adjacent: a shared wall with a door" },
+  near: { mark: "N", words: "Near: one space between" },
+  apart: { mark: "X", words: "Apart: no shared wall" },
+  not_from: { mark: "F", words: "Not from: no door between" },
+  none: { mark: "–", words: "None" },
+};
+
+function Matrix({ tools, read }: { tools: ModelTools; read: Read }) {
+  const rows = read.totals?.totals.rows;
+  if (rows === undefined) return <Empty />;
+  // Each type once, in the programme's order.
+  const types = rows.filter((r, i) => rows.findIndex((x) => x.type === r.type) === i);
+  const relation = (a: string, b: string): Relation =>
+    read.relations.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a))?.relation ??
+    "none";
+  const set = (a: string, b: string, value: Relation) => {
+    tools.apply({ name: "adjacency.set", version: 1, args: { a, b, relation: value } }).catch(tell);
+  };
+  return (
+    <div className="programme">
+      <div className="programme-matrix-wrap">
+        <table className="programme-matrix">
+          <thead>
+            <tr>
+              <th scope="col">Space</th>
+              {types.slice(1).map((c, j) => (
+                <th key={c.type} scope="col" title={c.label}>
+                  {j + 2}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {types.slice(0, -1).map((r, i) => (
+              <tr key={r.type}>
+                <th scope="row">
+                  {i + 1}. {r.label}
+                </th>
+                {types.slice(1).map((c, j) => {
+                  if (j < i) return <td key={c.type} />;
+                  const value = relation(r.type, c.type);
+                  return (
+                    <td key={c.type}>
+                      <select
+                        className={`programme-mark is-${value}`}
+                        aria-label={`${r.label} and ${c.label}`}
+                        title={`${r.label} and ${c.label}: ${RELATION_MARKS[value].words}`}
+                        value={value}
+                        onChange={(e) => {
+                          set(r.type, c.type, e.currentTarget.value as Relation);
+                        }}
+                      >
+                        {RELATIONS.map((x) => (
+                          <option key={x} value={x}>
+                            {RELATION_MARKS[x].mark}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <dl className="programme-legend">
+        {RELATIONS.map((x) => (
+          <div key={x}>
+            <dt>{RELATION_MARKS[x].mark}</dt>
+            <dd>{RELATION_MARKS[x].words}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="panel-note">Columns are numbered as the rows.</p>
+    </div>
+  );
+}

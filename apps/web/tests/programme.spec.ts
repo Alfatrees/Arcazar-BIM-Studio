@@ -1,0 +1,143 @@
+/**
+ * B0.12 module E, `web.programme`: the Programme panel (checks V17 and V18).
+ *
+ * V17: the 3-bedroom house template shows the totals worked by hand in the B0.12 log (carpet
+ * 86.67 + 82.53 = 169.20 m², circulation 10% = 16.92 m², gross 186.12 m², balcony 4.50 m²
+ * outdoor) in the project's units; a changed count and a changed relationship each send one
+ * command, and undo restores the state before it.
+ *
+ * V18: a fault planted in the panel shows "This panel stopped working" with the error and
+ * Report while the ribbon and the plan respond; switched off for the session, the Program tools
+ * are not shown and the rest works.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import type { Entry } from "../src/state/generated/core-api.js";
+import { ask } from "./canvas.js";
+import { createProject, inStep, linkReady, signIn, signInPage } from "./session.js";
+import { SCREENS } from "./workspace.js";
+
+const panel = (page: Page) => page.locator('[data-panel="programme"]');
+
+async function commandNames(page: Page): Promise<string[]> {
+  const history = await ask<Entry[]>(page, "history", { from: 1, limit: 1000 });
+  return history.filter((e) => e.kind === "command").map((e) => e.command?.name ?? "");
+}
+
+async function open(page: Page, name: string) {
+  const who = await signIn(page.request);
+  const project = await createProject(page.request, who, name);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInPage(page, who);
+  await page.goto(`/projects/${project}`);
+  await linkReady(page);
+  await inStep(page);
+}
+
+/** Opens a Program tool from the Concept tab, through its group's pop-up when it is folded. */
+async function programTool(page: Page, name: string) {
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  const id = `concept.program.${name.toLowerCase().replaceAll(" ", "-")}`;
+  const onBar = page.locator(`[data-bar="tools"] [data-control="${id}"]`);
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: "All Program tools" }).click();
+    await page.getByRole("dialog").locator(`[data-control="${id}"]`).click();
+  } else {
+    await onBar.click();
+  }
+}
+
+async function useHouseTemplate(page: Page) {
+  await programTool(page, "Area schedule");
+  await panel(page).getByLabel("Template").selectOption("house-3bed");
+  const before = await commandNames(page);
+  await panel(page).getByRole("button", { name: "Use template" }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...before, "programme.set"]);
+  await inStep(page);
+}
+
+test("V17: the house template's totals, a count and a relationship by one command each, undone", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, "Programme V17");
+  await useHouseTemplate(page);
+  const p = panel(page);
+  await expect(p.locator('[data-total="carpet"]')).toHaveText("169.20 m²");
+  await expect(p.locator('[data-total="circulation"]')).toHaveText("16.92 m²");
+  await expect(p.locator('[data-total="gross"]')).toHaveText("186.12 m²");
+  await expect(p.locator('[data-total="outdoor"]')).toHaveText("4.50 m²");
+  await page.screenshot({ path: `${SCREENS}/b0-12-programme-schedule.png` });
+
+  // A count: the ground-floor bedroom row from 1 to 2, one programme.set; undo restores.
+  await programTool(page, "Room list");
+  const project = async () =>
+    JSON.stringify((await ask<{ programme?: unknown }>(page, "project")).programme);
+  const before = await project();
+  const names = await commandNames(page);
+  const count = p.getByLabel("Bedroom, ground: count");
+  await count.fill("2");
+  await count.press("Enter");
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  await expect.poll(project).not.toEqual(before);
+  await page.screenshot({ path: `${SCREENS}/b0-12-programme-rooms.png` });
+  await page.evaluate(() => window.arcazar?.undo());
+  await expect.poll(project).toEqual(before);
+
+  // A relationship: dining and kitchen from adjacent to apart, one adjacency.set; undo restores.
+  await programTool(page, "Adjacency matrix");
+  // The matrix lists types in the programme's order: dining (row 3) before kitchen (row 4).
+  const cell = p.getByLabel("Dining and Kitchen");
+  await expect(cell).toHaveValue("adjacent");
+  const names2 = await commandNames(page);
+  await cell.selectOption("apart");
+  await expect.poll(() => commandNames(page)).toEqual([...names2, "adjacency.set"]);
+  await expect(cell).toHaveValue("apart");
+  await page.screenshot({ path: `${SCREENS}/b0-12-programme-matrix.png` });
+  await page.evaluate(() => window.arcazar?.undo());
+  await expect(cell).toHaveValue("adjacent");
+
+  // Area targets: each row's target, and the area drawn for its type (none drawn yet).
+  await programTool(page, "Area targets");
+  await expect(p.locator('[data-target-row="0"] [data-target]')).toHaveText("5.67 m²");
+  await expect(p.locator('[data-target-row="0"] [data-drawn]')).toHaveText("0.00 m²");
+  await page.screenshot({ path: `${SCREENS}/b0-12-programme-targets.png` });
+});
+
+test("V18: a fault in the panel stays in the panel; switched off, the Program tools are gone", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    sessionStorage.setItem("arcazar.plant", "web.programme.panel");
+  });
+  await open(page, "Programme V18");
+  await programTool(page, "Area schedule");
+  const fault = panel(page).locator('[data-fault="web.programme.failed"]');
+  await expect(fault).toContainText("This panel stopped working");
+  await expect(fault).toContainText("A fault planted by a test.");
+  await expect(fault.getByRole("button", { name: "Report" })).toBeVisible();
+  await page.screenshot({ path: `${SCREENS}/b0-12-programme-fault.png` });
+  // The ribbon and the panels still respond: the Figures panel closes from View > Panels.
+  await page.getByRole("tab", { name: "View", exact: true }).click();
+  await page.locator('[data-control="view.panels.figures"]').first().click();
+  await expect(page.locator('[data-panel="figures"]')).toHaveCount(0);
+
+  // Switched off for the session: the Program tools are not shown, the rest works.
+  await page.evaluate(() => {
+    sessionStorage.setItem("arcazar.plant", "");
+    sessionStorage.setItem("arcazar.off", "web.programme");
+  });
+  await page.reload();
+  await linkReady(page);
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  await expect(page.locator('[data-control^="concept.program."]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "All Program tools" })).toHaveCount(0);
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator('[data-control="concept.sketch.box"]')).toBeVisible();
+  // The reload opens the Figures panel again; the button still closes it.
+  await expect(page.locator('[data-panel="figures"]')).toBeVisible();
+  await page.getByRole("tab", { name: "View", exact: true }).click();
+  await page.locator('[data-control="view.panels.figures"]').first().click();
+  await expect(page.locator('[data-panel="figures"]')).toHaveCount(0);
+});
