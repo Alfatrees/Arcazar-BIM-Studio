@@ -2156,3 +2156,16 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 7. **Found while checking the screens:** with the site, a zone, a block and the project listed, the Properties panel grew past the foot of the window (1,233 px in a 720 px window) and the whole page scrolled, hiding the lower cells. A test reproduces it; the panel now ends above the status bar and its list scrolls inside it.
 
 **Compared with the industry.** Revit and Archicad refuse only what cannot be built (a negative thickness) and leave design judgement to warnings and reviews. Solibri and IDS-based checkers report, and never stop the author. This follows them: the core refuses the impossible and reports the unusual.
+
+## D-101: B0.11 closes; the owner's try-out waits for a fuller application; the model's geometry guards stay
+
+- **Date:** 2026-12-11
+- **Status:** accepted
+- **Decided by:** the owner, Prakash
+
+**What he said.** "Close the B0.11 and we will test the actual application later on when the development is substantial." And: the model's own limit of 1,000 floors is good, and so is the floor-height limit of 100 m, "to keep the model safe and within possible limits".
+
+1. **B0.11 is accepted and closed.** The owner reviewed the catalogue and its required-from table (D-100). The hands-on part of the acceptance (answering an element's questions in the Elements table, seeing its level rise, and a change on screen appearing in the table and the reverse) is deferred by his direction to a later try-out, when there is more of the application to use; at the latest the phase exit test. Every acceptance check V1 to V31 passed with evidence in the log; the browser tests cover the same steps on screen (`element-questions.spec.ts`, `elements-table.spec.ts`). Waiting item 9 stays open as that deferred try-out.
+2. **Backlog 48 is answered: the geometry guards stay as they are.** A block keeps 1 to 1,000 floors; a floor height stays above 0 and at most 100 m; a target area up to 10¹⁰ m². They refuse, unlike the catalogue's references (D-100), because they keep the model's geometry sound.
+3. **Still open, unchanged:** waiting item 7 (B0.5's switch test V15) and items 2 to 6. The rest of R16 is in B3 (D-100 item 1).
+4. **Next:** B0.12 Space planning on the grid, in a fresh session. Every package it depends on is now `done`.
