@@ -15,9 +15,12 @@ mod derived;
 mod entry;
 mod error;
 mod geom;
+pub mod grid;
 mod id;
+mod layout;
 pub mod lod;
 mod object;
+pub mod programme;
 mod property;
 mod registry;
 mod session;
@@ -29,8 +32,9 @@ pub use command::Command;
 pub use derived::{Counters, SITE};
 pub use entry::{Entry, EntryKind, RawCommand};
 pub use error::{ErrorCode, ModelError};
-pub use geom::{COORDINATE_LIMIT, bubble_radius, object_shape, outline_shape};
+pub use geom::{COORDINATE_LIMIT, box_outline, bubble_radius, object_shape, outline_shape};
 pub use id::{Author, Id};
+pub use layout::{GridSet, SpaceInfo, SpacePlace, SpaceReshape};
 pub use object::{
     Body, BoxShape, EntryMethod, Footprint, Given, GivenBy, Location, Model, Object, Parent, Plot,
     PlotClosing, PlotEntry, ProjectDef, ProjectInfo, PropRecord, Props, SiteInfo, SketchShape,

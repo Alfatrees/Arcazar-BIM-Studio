@@ -10,6 +10,7 @@ The test data of B0.3, section 8 of `docs/specs/B0/B0.3-project-model-commands-h
 | `measures.json` | Written by `derive_measures.py`. Do not edit by hand. |
 | `invalid-commands.json` | Written by hand in B0.3: 45 invalid commands, each with the error code expected (check V8). |
 | `v1-history.json` | Written by hand in B0.3: a stored history using version 1 of the test command `test.label` (check V5). |
+| `saved-format-2.json` | Written on 2026-12-11 by the unchanged code of main (c39f4b8), before B0.12: the saved state of `script-500.json` plus one property value, and its state hash. B0.12 check V11 opens it with the new code. Do not edit or regenerate. |
 | `test_fixtures.py` | Checks that the two derived files are exactly what their scripts derive today, and that the specification's printed values come out of the formulas. |
 
 The Rust tests in `crates/model/tests/` read these files. Random tests print their seed; set `MODEL_SEED` to replay one.

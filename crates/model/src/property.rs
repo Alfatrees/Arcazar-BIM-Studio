@@ -146,11 +146,15 @@ pub struct PropertyReading {
 
 // Errors ---------------------------------------------------------------------------------
 
-fn err(code: ErrorCode, module_code: &'static str, message: impl Into<String>) -> ModelError {
+pub(crate) fn err(
+    code: ErrorCode,
+    module_code: &'static str,
+    message: impl Into<String>,
+) -> ModelError {
     ModelError::new(code, message).with_module_code(module_code)
 }
 
-fn bad(module_code: &'static str, message: impl Into<String>) -> ModelError {
+pub(crate) fn bad(module_code: &'static str, message: impl Into<String>) -> ModelError {
     err(ErrorCode::InvalidArgument, module_code, message)
 }
 

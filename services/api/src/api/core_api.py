@@ -3,6 +3,14 @@
 from typing import Literal, NotRequired, TypedDict
 
 
+class AdjacencySet(TypedDict):
+    """`adjacency.set`: sets the relationship of two space types; `null` returns the pair to the library's."""
+
+    a: str
+    b: str
+    relation: NotRequired[Relation | None]
+
+
 class AngleAnswer(TypedDict):
     """The answer to `angle`: the same angle both ways."""
 
@@ -327,6 +335,16 @@ class Given(TypedDict):
 type GivenBy = Literal["person"] | Literal["agent"] | Literal["import"]
 
 
+class GridSet(TypedDict):
+    """`grid.set`: makes or changes a block's rectangular grid."""
+
+    across: list[float]
+    along: list[float]
+    block: Id
+    id: Id
+    origin: list[float]
+
+
 # How digits are grouped when a number is shown.
 type Grouping = Literal["international"] | Literal["indian"]
 
@@ -496,6 +514,14 @@ class OptionsAnswer(TypedDict):
     option: Id
 
 
+class PairRule(TypedDict):
+    """One of the project's changes to the library's relationships."""
+
+    a: str
+    b: str
+    relation: Relation
+
+
 # `site`, or the identity of the parent object.
 type Parent = str
 
@@ -536,11 +562,27 @@ class Problem(TypedDict):
     message: str
 
 
+class Programme(TypedDict):
+    """The programme: every space with its count and size, and the circulation allowance."""
+
+    circulation: float
+    rows: list[Row2]
+    template: NotRequired[str | None]
+
+
+class ProgrammeSet(TypedDict):
+    """`programme.set`: replaces the programme, or clears it with `null`."""
+
+    programme: NotRequired[Programme | None]
+
+
 class ProjectInfo(TypedDict):
     """The project's own parameters."""
 
+    adjacency: NotRequired[list[PairRule]]
     name: str
     number_format: NumberFormat
+    programme: NotRequired[Programme | None]
     properties: NotRequired[dict[str, PropRecord]]
     units: Units
 
@@ -550,6 +592,8 @@ class Promote(TypedDict):
 
     id: Id
     kind: str
+    level: NotRequired[Id | None]
+    type: NotRequired[str | None]
 
 
 class PropRecord(TypedDict):
@@ -649,6 +693,12 @@ class Recomputed(TypedDict):
     value: str
 
 
+# A relationship between two space types, or `none` to drop one the library gives.
+type Relation = (
+    Literal["adjacent"] | Literal["near"] | Literal["apart"] | Literal["not_from"] | Literal["none"]
+)
+
+
 class Reparent(TypedDict):
     """`object.reparent`."""
 
@@ -686,6 +736,16 @@ class Row(TypedDict):
     reached_lod: NotRequired[str | None]
     register_version: int
     target_lod: NotRequired[str | None]
+
+
+class Row2(TypedDict):
+    """One row of the programme: so many spaces of one type and size."""
+
+    count: int
+    level: NotRequired[str | None]
+    size: Size
+    type: str
+    unit: NotRequired[str | None]
 
 
 class RowValue(TypedDict):
@@ -844,7 +904,11 @@ class SiteAnswer(TypedDict):
     plot: NotRequired[Plot | None]
 
 
-class Size(TypedDict):
+# A size: a preset of the space type (`S`, `M` or `L`), or a clear width by depth in metres.
+type Size = str | list[float]
+
+
+class Size2(TypedDict):
     """New width and depth of a box."""
 
     depth: float
@@ -925,6 +989,23 @@ class SpaceAdd(TypedDict):
     target_area: NotRequired[float | None]
 
 
+class SpacePlace(TypedDict):
+    """`space.place`: a new space of a type, with its outline, on a level."""
+
+    id: Id
+    level: Id
+    name: str
+    outline: list[list[float]]
+    type: str
+
+
+class SpaceReshape(TypedDict):
+    """`space.reshape`: a new outline for a space."""
+
+    id: Id
+    outline: list[list[float]]
+
+
 class StepRequest(TypedDict):
     """`undo` and `redo`."""
 
@@ -975,7 +1056,7 @@ class Transform(TypedDict):
     id: Id
     move: NotRequired[list[float] | None]
     rotate: NotRequired[float | None]
-    size: NotRequired[Size | None]
+    size: NotRequired[Size2 | None]
 
 
 class TraverseAnswer(TypedDict):
@@ -1017,7 +1098,9 @@ class ErrorAnswer(TypedDict):
 CommandArgs = TypedDict(
     "CommandArgs",
     {
+        "adjacency.set": "AdjacencySet",
         "block.add": "BlockAdd",
+        "grid.set": "GridSet",
         "level.add": "LevelAdd",
         "lod.set_target": "SetTarget",
         "object.delete": "Delete",
@@ -1026,6 +1109,7 @@ CommandArgs = TypedDict(
         "object.set_parameter": "SetParameter",
         "object.set_properties": "SetProperties",
         "object.transform": "Transform",
+        "programme.set": "ProgrammeSet",
         "project.set_info": "SetInfo",
         "property.confirm": "Confirm",
         "property.define": "Define",
@@ -1036,6 +1120,8 @@ CommandArgs = TypedDict(
         "sketch.add": "SketchAdd",
         "sketch.promote": "Promote",
         "space.add": "SpaceAdd",
+        "space.place": "SpacePlace",
+        "space.reshape": "SpaceReshape",
         "zone.add": "ZoneAdd",
     },
 )
@@ -1043,7 +1129,9 @@ CommandArgs = TypedDict(
 
 # The name of a command.
 type CommandName = Literal[
+    "adjacency.set",
     "block.add",
+    "grid.set",
     "level.add",
     "lod.set_target",
     "object.delete",
@@ -1052,6 +1140,7 @@ type CommandName = Literal[
     "object.set_parameter",
     "object.set_properties",
     "object.transform",
+    "programme.set",
     "project.set_info",
     "property.confirm",
     "property.define",
@@ -1062,5 +1151,7 @@ type CommandName = Literal[
     "sketch.add",
     "sketch.promote",
     "space.add",
+    "space.place",
+    "space.reshape",
     "zone.add",
 ]

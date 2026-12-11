@@ -32,6 +32,12 @@ fn box_vertices(b: &BoxShape) -> Vec<Vertex> {
         .collect()
 }
 
+/// The four corners of a box as an outline, `[x, y, 0]`, counter-clockwise.
+#[must_use]
+pub fn box_outline(b: &BoxShape) -> Vec<VertexArr> {
+    box_vertices(b).iter().map(|v| [v.x, v.y, 0.0]).collect()
+}
+
 /// Checks a box's numbers: centre within the limit, width and depth above 0, rotation finite.
 pub fn check_box(b: &BoxShape) -> Result<(), ModelError> {
     coordinate(b.centre[0], "centre x")?;
@@ -100,8 +106,8 @@ fn region_shape(vertices: Vec<Vertex>) -> Result<Shape, ModelError> {
     })
 }
 
-/// The shape of an object, for blocks and for sketch boxes and free shapes. `None` for
-/// other kinds and for bubbles, which have no outline.
+/// The shape of an object, for blocks, sketch boxes and free shapes, and spaces with an
+/// outline. `None` for other kinds and for bubbles, which have no outline.
 ///
 /// # Errors
 ///
@@ -122,6 +128,10 @@ pub fn object_shape(body: &Body) -> Option<Result<Shape, ModelError>> {
         }
         | Body::Sketch {
             shape: SketchShape::Free { outline, .. },
+            ..
+        }
+        | Body::Space {
+            outline: Some(outline),
             ..
         } => Some(outline_shape(outline)),
         _ => None,
