@@ -79,6 +79,14 @@ const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function ProjectScreen(props: ProjectScreenProps) {
   const { project, server, session, go, onSignedOut, onSettings } = props;
+  /** The project's register on the server, for the Elements table (B0.11 D2, D-098). */
+  const register = useMemo<Register>(
+    () => ({
+      rows: (needsInput) => server.elements(project, needsInput),
+      edit: (lines) => server.editElements(project, lines),
+    }),
+    [server, project],
+  );
   const [screen, setScreen] = useState<Screen>({ state: "opening" });
   const check = screen.state === "open" ? screen.check : null;
   /** The project's register on the server, for the Elements table (B0.11 D2, D-098). An edit
