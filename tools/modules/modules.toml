@@ -124,9 +124,18 @@ pytest = [
 group = "server"
 # The elements register: stores the core's rows, edits through commands, rebuilds on a
 # person's approval (B0.11 C2, D-092, D-093).
-paths = ["services/api/src/api/register.py", "services/api/src/api/routes/elements.py"]
+paths = [
+    "services/api/src/api/register.py",
+    "services/api/src/api/routes/elements.py",
+    "services/api/src/api/routes/register_tools.py",
+]
 depends_on = ["server.app", "server.accounts", "core.api", "infra.migrations"]
-pytest = ["tests/server/test_register.py", "tests/server/test_register_tables.py"]
+pytest = [
+    "tests/server/test_register.py",
+    "tests/server/test_register_tables.py",
+    "tests/server/test_register_tools.py",
+    "tests/server/test_register_close.py",
+]
 
 [modules."server.files"]
 group = "server"
@@ -183,6 +192,7 @@ paths = ["apps/web/src/elements/"]
 # The Elements table, a tab of the Properties panel: the stored register's rows, edits through
 # the register's route, its own error boundary and the register's switch (B0.11 D2, D-098).
 depends_on = ["web.design", "web.state", "web.properties", "server.register", "core.units"]
+vitest = ["src/elements"]
 e2e = ["tests/elements-table.spec.ts"]
 
 [modules."web.properties"]

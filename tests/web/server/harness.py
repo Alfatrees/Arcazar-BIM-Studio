@@ -67,6 +67,7 @@ TOKEN_SECONDS = 12 * 3600
 def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
     """The harness application: the real server under `/api/`, the development routes, and the
     web application. `settings` are the server's; `issuer` is a `LocalIssuer`."""
+    from api import register
     from api.accounts import sign_in
     from api.auth.tokens import TokenError
     from api.core import Model
@@ -163,7 +164,14 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
                     "apply",
                     body.command,
                 )
+                # The rows of the change, in the same transaction, as the command route does
+                # (D-093 item 2; the gap V6 found, D-099 item 3).
+                await register.write(
+                    c, svc.settings, account.account, answer["option"], answer, used
+                )
             svc.models.put(key, Model(used._inner, used.opened), answer["sequence"])
+            answer.pop("rows")
+            answer.pop("removed")
         except ApiError as error:
             return refusal(error.status, error.code, error.message)
         return JSONResponse({**answer, "agent_run": run})
