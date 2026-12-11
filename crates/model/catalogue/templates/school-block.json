@@ -1,0 +1,95 @@
+{
+ "template": "school-block",
+ "format_version": 1,
+ "label": "School block, two storeys",
+ "project_type": "school",
+ "grid_range": "office",
+ "circulation": 0.3,
+ "about": "Arcazar's own standard programme (B0.12, D-102), drafted from the space-type library's M sizes; for the owner's review. Counts and sizes are a starting point, all adjustable per project. Circulation is a share added to carpet.",
+ "spaces": [
+  {
+   "type": "entrance_lobby",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "classroom",
+   "count": 4,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "staff_room_school",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "accessible_toilet",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "toilet_block",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "staircase",
+   "count": 2,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "corridor",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "electrical_room",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "classroom",
+   "count": 4,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "science_lab",
+   "count": 2,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "library",
+   "count": 1,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "toilet_block",
+   "count": 1,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "staircase",
+   "count": 2,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "corridor",
+   "count": 1,
+   "size": "M",
+   "level": "first"
+  }
+ ]
+}

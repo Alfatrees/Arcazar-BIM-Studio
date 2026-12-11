@@ -1,0 +1,96 @@
+{
+ "template": "office-floor",
+ "format_version": 1,
+ "label": "Office floor",
+ "project_type": "office",
+ "grid_range": "office",
+ "circulation": 0.3,
+ "about": "Arcazar's own standard programme (B0.12, D-102), drafted from the space-type library's M sizes; for the owner's review. Counts and sizes are a starting point, all adjustable per project. Circulation is a share added to carpet.",
+ "spaces": [
+  {
+   "type": "reception",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "waiting",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "open_office",
+   "count": 2,
+   "size": "M"
+  },
+  {
+   "type": "manager_cabin",
+   "count": 2,
+   "size": "M"
+  },
+  {
+   "type": "private_cabin",
+   "count": 4,
+   "size": "M"
+  },
+  {
+   "type": "meeting_room",
+   "count": 2,
+   "size": "M"
+  },
+  {
+   "type": "conference_room",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "breakout",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "pantry",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "toilet_block",
+   "count": 2,
+   "size": "M"
+  },
+  {
+   "type": "server_room",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "print_room",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "office_store",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "lift_lobby",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "staircase",
+   "count": 2,
+   "size": "M"
+  },
+  {
+   "type": "electrical_room",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "service_shaft",
+   "count": 2,
+   "size": "M"
+  }
+ ]
+}

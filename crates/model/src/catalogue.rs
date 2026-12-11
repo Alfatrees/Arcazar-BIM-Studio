@@ -315,6 +315,16 @@ pub const SOURCES: &[(&str, &str)] = &[
     source!("spaces/types/healthcare.json"),
     source!("spaces/types/hospitality.json"),
     source!("spaces/types/retail.json"),
+    source!("templates/house-2bed.json"),
+    source!("templates/house-3bed.json"),
+    source!("templates/house-4bed.json"),
+    source!("templates/apartment-1bed.json"),
+    source!("templates/apartment-2bed.json"),
+    source!("templates/apartment-3bed.json"),
+    source!("templates/apartment-4bed.json"),
+    source!("templates/office-floor.json"),
+    source!("templates/school-block.json"),
+    source!("templates/clinic.json"),
 ];
 
 /// A module of kinds: one discipline, kept in one file.
@@ -403,6 +413,8 @@ pub fn read(sources: &[(&str, &str)]) -> Result<Catalogue, String> {
                 }
                 types.extend(f.types);
             }
+            // Programme templates are read by `data.templates` (B0.12, `crate::templates`).
+            _ if name.starts_with("templates/") => {}
             _ => return Err(format!("{name}: not a catalogue file")),
         }
     }

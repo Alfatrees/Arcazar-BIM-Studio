@@ -1,0 +1,76 @@
+{
+ "template": "clinic",
+ "format_version": 1,
+ "label": "Clinic",
+ "project_type": "clinic",
+ "grid_range": "residential",
+ "circulation": 0.25,
+ "about": "Arcazar's own standard programme (B0.12, D-102), drafted from the space-type library's M sizes; for the owner's review. Counts and sizes are a starting point, all adjustable per project. Circulation is a share added to carpet.",
+ "spaces": [
+  {
+   "type": "reception",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "waiting",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "consultation_room",
+   "count": 4,
+   "size": "M"
+  },
+  {
+   "type": "treatment_room",
+   "count": 2,
+   "size": "M"
+  },
+  {
+   "type": "patient_room",
+   "count": 2,
+   "size": "M"
+  },
+  {
+   "type": "nurse_station",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "accessible_toilet",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "toilet_block",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "pantry",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "office_store",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "electrical_room",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "staircase",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "corridor",
+   "count": 1,
+   "size": "M"
+  }
+ ]
+}

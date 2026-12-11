@@ -1,0 +1,125 @@
+{
+ "template": "house-4bed",
+ "format_version": 1,
+ "label": "House, 4 bedrooms, two storeys",
+ "project_type": "house",
+ "grid_range": "residential",
+ "circulation": 0.1,
+ "about": "Arcazar's own standard programme (B0.12, D-102), drafted from the space-type library's M sizes; for the owner's review. Counts and sizes are a starting point, all adjustable per project. Circulation is a share added to carpet.",
+ "spaces": [
+  {
+   "type": "foyer",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "living_room",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "dining",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "kitchen",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "utility",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "store",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "bedroom",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "common_toilet",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "puja_room",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "staircase_hall",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "car_porch",
+   "count": 1,
+   "size": "M",
+   "level": "ground"
+  },
+  {
+   "type": "staircase_hall",
+   "count": 1,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "master_bedroom",
+   "count": 1,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "attached_toilet",
+   "count": 3,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "bedroom",
+   "count": 2,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "dressing",
+   "count": 1,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "family_lounge",
+   "count": 1,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "passage",
+   "count": 1,
+   "size": "M",
+   "level": "first"
+  },
+  {
+   "type": "balcony",
+   "count": 2,
+   "size": "M",
+   "level": "first"
+  }
+ ]
+}

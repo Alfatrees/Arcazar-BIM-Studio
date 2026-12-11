@@ -24,6 +24,7 @@ pub mod programme;
 mod property;
 mod registry;
 mod session;
+pub mod templates;
 
 pub use answer::{ShownProperty, show};
 pub use canon::{canonical, sha256_hex};
