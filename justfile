@@ -247,6 +247,17 @@ db-restore folder:
 db-check:
     uv run --no-sync python tools/localdb/localdb.py check
 
+# B0.11 (D-096): rebuild every option's elements table from its history. Asks you first: a
+# rebuild needs a person's approval (D-079).
+db-rebuild-elements:
+    uv run --no-sync python tools/localdb/localdb.py rebuild-elements
+
+# B0.11 (R11): the catalogue's IDS 1.0 files, one per stage, into `folder` (by default the
+# application's own data folder, which git never takes in)
+ids folder="data/ids":
+    uv run --no-sync python -c "import pathlib, sys; pathlib.Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)" "{{ folder }}"
+    cargo run -q --locked -p model --example ids -- "{{ folder }}"
+
 # Run the server locally. Until B0.4 it prints the state hash of an empty project from the core.
 server:
     uv run python -m hello

@@ -219,6 +219,8 @@ pytest = ["tests/pipeline-faults", "tests/tools", "tests/web/server"]
 
 [modules."infra.localdb"]
 paths = ["tools/localdb/"]
+# B0.11 C5 (D-096): the register's check and rebuild use the server's register module.
+depends_on = ["server.register"]
 pytest = ["tests/localdb"]
 
 [modules."infra.migrations"]
