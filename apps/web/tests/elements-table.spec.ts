@@ -247,10 +247,10 @@ test("a long Elements list scrolls inside the panel; the panel stays within the 
   await withBlock(page);
   await openTab(page, "Elements");
   await expect(table(page).locator("[data-element-row]")).toHaveCount(4);
-  const screen = page.viewportSize();
+  const screen = page.viewportSize()?.height ?? 0;
   const box = await panel(page).boundingBox();
   expect(box).not.toBeNull();
-  expect(box!.y + box!.height).toBeLessThanOrEqual(screen!.height);
+  expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(screen);
   const body = panel(page).locator("[data-panel-body]");
   const [scroll, shown] = await body.evaluate((e) => [e.scrollHeight, e.clientHeight] as const);
   expect(scroll).toBeGreaterThan(shown);
