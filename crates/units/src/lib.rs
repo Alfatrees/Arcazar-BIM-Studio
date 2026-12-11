@@ -487,8 +487,17 @@ fn parts(text: &str, squared: bool) -> Option<(f64, Vec<Part>)> {
 pub fn parse(text: &str, q: Quantity, u: &UnitChoice) -> Result<f64, UnitsError> {
     let shown = text.trim();
     let length = q == Quantity::Length;
+    // The number at the start, with any commas: "1,5" in "1,5 m" (B0.11 D1, D-097).
+    let lead: String = shown
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == ',' || *c == '.')
+        .collect();
     let fail = || {
-        if shown.is_empty() {
+        if lead.contains(',') && without_commas(&lead).is_none() {
+            unreadable(format!(
+                "{shown}: the commas are out of place. Type 1.5, or 1,500 for fifteen hundred."
+            ))
+        } else if shown.is_empty() {
             unreadable(if length {
                 "Type a length, such as 12.5 m or 12′ 6″."
             } else {

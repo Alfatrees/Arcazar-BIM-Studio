@@ -12,6 +12,7 @@ geom2d = { path = "../geom2d" }
 interop = { path = "../interop" }
 model = { path = "../model" }
 tessellate = { path = "../tessellate" }
+units = { path = "../units" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 schemars = { workspace = true, optional = true }

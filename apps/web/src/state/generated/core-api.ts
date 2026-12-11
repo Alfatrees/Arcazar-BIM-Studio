@@ -76,6 +76,9 @@ export type Confirm = { lines: ConfirmLine[] };
 /** One line of `property.confirm`. */
 export type ConfirmLine = { element: string; property: string };
 
+/** Where a value is shown. */
+export type Context = "drawing" | "field";
+
 /** The answer to `read_coordinate`. */
 export type CoordinateAnswer = { degrees: number };
 
@@ -141,6 +144,12 @@ export type DxfSkippedAnswer = { layer: string; reason: string };
 
 /** One plot edge's data: the edge from vertex `i` to vertex `i + 1`. */
 export type EdgeData = { road_width?: number | null; role: Role };
+
+/** The arguments of `element_properties`. */
+export type ElementArgs = { element: string };
+
+/** The answer to `element_properties`. */
+export type ElementPropertiesAnswer = { position: number; properties: ShownProperty[] };
 
 /** The arguments of `elements` (B0.11, D-091). */
 export type ElementsArgs = { kind?: string | null; needs_input?: boolean };
@@ -336,6 +345,9 @@ export type PropertyLine = {
   value: unknown;
 };
 
+/** What a value is. */
+export type Quantity = "length" | "area" | "plot_area";
+
 /** The answer to `read_quantity`. */
 export type QuantityAnswer = { value: number };
 
@@ -350,6 +362,12 @@ export type QueryRequest = { args?: unknown; name: string };
 
 /** A command as it crosses the boundary and is stored: name, format version, arguments. */
 export type RawCommand = { args: unknown; name: string; version: number };
+
+/** The arguments of `read`: a length or an area as typed, read in the project's units. */
+export type ReadArgs = { quantity: Quantity; text: string };
+
+/** The arguments of `read_property`: a typed answer for one property of an element. */
+export type ReadPropertyArgs = { element: string; property: string; text: string };
 
 /** One element's levels and questions. */
 export type Readiness = {
@@ -446,6 +464,26 @@ export type SetProperties = { lines: PropertyLine[] };
 /** `lod.set_target`: the design phase, or one element's own target level. */
 export type SetTarget = { level?: string | null; scope: string };
 
+/** The answer to `show`: each value as text, in the order asked. */
+export type ShowAnswer = { texts: string[] };
+
+/** The arguments of `show`: values to show in the project's units (B0.11 D1, D-097). */
+export type ShowArgs = { values: ShowItem[] };
+
+/** One value for `show`: metres or square metres, what it is and where it is shown. */
+export type ShowItem = { context: Context; quantity: Quantity; value: number };
+
+/** One property of an element as the panel shows it. */
+export type ShownProperty = {
+  choices?: string[] | null;
+  computed: boolean;
+  data_type: string;
+  label: string;
+  property: string;
+  proposed: boolean;
+  text: string;
+};
+
 /** `traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise. */
 export type SidesAnglesRequest = {
   first_bearing_deg: number;
@@ -535,6 +573,9 @@ export type TraverseAnswer = {
 /** Display units of the project. */
 export type Units = "m" | "mm" | "ft" | "cm" | "ft_in";
 
+/** The answer to `read_property`: the value an `object.set_properties` line carries. */
+export type ValueAnswer = { value: unknown };
+
 /** `zone.add`. */
 export type ZoneAdd = { id: Id; name: string; parent: Parent; use: string };
 
@@ -583,4 +624,8 @@ export type QueryName =
   | "project"
   | "elements"
   | "readiness"
-  | "definitions";
+  | "definitions"
+  | "show"
+  | "read"
+  | "element_properties"
+  | "read_property";

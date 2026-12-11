@@ -253,7 +253,12 @@ fn plot_query_names_are_all_answered() {
             // B0.11 module B3 (D-091): the register rows and the levels.
             "elements",
             "readiness",
-            "definitions"
+            "definitions",
+            // B0.11 module D1 (D-097): the Properties panel's units and answers.
+            "show",
+            "read",
+            "element_properties",
+            "read_property"
         ]
     );
     for name in QUERIES {

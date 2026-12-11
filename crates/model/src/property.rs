@@ -627,6 +627,15 @@ pub(crate) fn readings(
 
 // Checking and setting -------------------------------------------------------------------
 
+/// The definition of the project's own property `id` (`prj.`), if it is defined and not
+/// retired (B0.11 D1, D-097).
+pub(crate) fn project_def(m: &Model, id: &str) -> Option<PropertyDef> {
+    m.definitions
+        .get(id)
+        .filter(|d| !d.retired)
+        .map(|d| as_def(id, d))
+}
+
 /// A project property as the catalogue's checker reads a definition.
 fn as_def(id: &str, d: &ProjectDef) -> PropertyDef {
     PropertyDef {

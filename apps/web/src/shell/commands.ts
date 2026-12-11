@@ -30,6 +30,10 @@ const QUERY_SET: Record<QueryName, true> = {
   elements: true,
   readiness: true,
   definitions: true,
+  show: true,
+  read: true,
+  element_properties: true,
+  read_property: true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 

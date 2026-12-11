@@ -780,6 +780,40 @@ impl Session {
         property::readings(&self.model, element, |name| self.value(element, name))
     }
 
+    /// The element's properties as the Properties panel shows them, in the project's units,
+    /// with the history position they were read at: the `seen_at` of an edit made from them
+    /// (B0.11 D1, D-097).
+    ///
+    /// # Errors
+    ///
+    /// `core.model.unknown_element` when there is no such element.
+    pub fn shown_properties(
+        &self,
+        element: &str,
+    ) -> Result<(u64, Vec<crate::ShownProperty>), ModelError> {
+        let readings = self.properties(element)?;
+        let shown = crate::answer::shown(&self.model, readings, &self.unit_choice())?;
+        Ok((self.sequence(), shown))
+    }
+
+    /// Reads the text a person typed for one property of an element into the value an
+    /// `object.set_properties` line carries (B0.11 D1, D-097).
+    ///
+    /// # Errors
+    ///
+    /// `core.model.unknown_element`, `core.catalogue.unknown_property`,
+    /// `core.model.unreadable_answer` or `core.units.unreadable`.
+    pub fn read_answer(
+        &self,
+        element: &str,
+        property: &str,
+        text: &str,
+    ) -> Result<serde_json::Value, ModelError> {
+        self.properties(element)?;
+        let def = crate::answer::definition(&self.model, property)?;
+        crate::answer::read(&def, text, &self.unit_choice())
+    }
+
     /// One property of an element, if the element exists and has it.
     #[must_use]
     pub fn property(&self, element: &str, id: &str) -> Option<PropertyReading> {

@@ -179,10 +179,11 @@ e2e = [
 ]
 
 [modules."web.properties"]
-paths = ["apps/web/src/panels/Properties.tsx", "apps/web/src/panels/SelectionProperties.tsx", "apps/web/src/panels/propertyCommits.ts", "apps/web/src/panels/propertyCommits.test.ts"]
-depends_on = ["web.design", "web.state"]
+paths = ["apps/web/src/panels/Properties.tsx", "apps/web/src/panels/SelectionProperties.tsx", "apps/web/src/panels/propertyCommits.ts", "apps/web/src/panels/propertyCommits.test.ts", "apps/web/src/panels/ElementQuestions.tsx", "apps/web/src/panels/PanelBoundary.tsx"]
+# B0.11 D1 (D-097): levels, questions and Confirm; values shown and read through core.units.
+depends_on = ["web.design", "web.state", "core.api", "core.units"]
 vitest = ["src/panels"]
-e2e = ["tests/typed-values.spec.ts"]
+e2e = ["tests/typed-values.spec.ts", "tests/element-questions.spec.ts"]
 
 [modules."web.map"]
 paths = ["apps/web/src/map/"]

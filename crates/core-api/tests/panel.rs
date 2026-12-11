@@ -1,0 +1,239 @@
+//! B0.11 module D1 (`web.properties`, D-097): what the Properties panel asks the core. Values
+//! are shown and typed text is read in the project's units through `core.units`; an element's
+//! properties come with their labels, shown values and the history position they were read
+//! at; a typed answer is read by its property's type. The screen does no number work.
+//!
+//! Expected values are worked by hand beside each check. 1 ft = 0.3048 m exactly, so
+//! 1 ft² = 0.092 903 04 m².
+
+use core_api::Project;
+use serde_json::{Value, json};
+
+const P: &str = "0193d000000070008000000000000001";
+const O: &str = "0193d000000070008000000000000002";
+const A: &str = "0193d000000070008000000000000003";
+const RUN: &str = "0193d000000070008000000000000004";
+const ZONE: &str = "0193c000000070008000000000000001";
+const BLOCK: &str = "0193c000000070008000000000000002";
+
+fn parse(text: &str) -> Value {
+    serde_json::from_str(text).unwrap()
+}
+
+fn ok(text: &str) -> Value {
+    let v = parse(text);
+    assert!(v.get("ok").is_some(), "refused: {v}");
+    v["ok"].clone()
+}
+
+fn apply_as(p: &mut Project, c: &Value, author: &Value) -> Value {
+    ok(&p.apply(&json!({"command": c, "author": author, "time": 1}).to_string()))
+}
+
+fn apply(p: &mut Project, c: &Value) -> Value {
+    apply_as(p, c, &json!({"person": A}))
+}
+
+fn ask(p: &Project, name: &str, args: &Value) -> Value {
+    parse(&p.query(&json!({"name": name, "args": args}).to_string()))
+}
+
+/// A zone and a box block "Block A" 10 × 12.5 m of 2 floors of 3 m: history position 2.
+fn project() -> Project {
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    apply(
+        &mut p,
+        &json!({"name": "zone.add", "version": 1, "args": {
+            "id": ZONE, "parent": "site", "name": "Z", "use": "residential"}}),
+    );
+    apply(
+        &mut p,
+        &json!({"name": "block.add", "version": 1, "args": {
+            "id": BLOCK, "parent": ZONE, "name": "Block A",
+            "footprint": {"box": {"centre": [10.0, 10.0], "width": 10.0, "depth": 12.5, "rotation": 0.0}},
+            "floors": 2, "floor_height": 3.0, "base_level": 0.0}}),
+    );
+    p
+}
+
+fn in_feet(p: &mut Project) {
+    apply(
+        p,
+        &json!({"name": "project.set_info", "version": 1, "args": {
+            "name": "Feet", "units": "ft", "number_format": {"decimals": 2, "grouping": "international"}}}),
+    );
+}
+
+fn show(p: &Project, items: &Value) -> Vec<String> {
+    let a = ok(&p.query(&json!({"name": "show", "args": {"values": items}}).to_string()));
+    serde_json::from_value(a["texts"].clone()).unwrap()
+}
+
+fn line<'a>(answer: &'a Value, property: &str) -> &'a Value {
+    answer["properties"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["property"] == property)
+        .unwrap_or_else(|| panic!("no line {property} in {answer}"))
+}
+
+fn module(answer: &Value) -> &str {
+    answer["error"]["module"]
+        .as_str()
+        .unwrap_or_else(|| panic!("not refused: {answer}"))
+}
+
+#[test]
+fn values_are_shown_in_the_projects_units() {
+    let mut p = project();
+    // Metres: a length in a field to 0.001 m, an area to 0.01 m² (D-090 item 2).
+    assert_eq!(
+        show(
+            &p,
+            &json!([{"value": 10.0, "quantity": "length", "context": "field"},
+                    {"value": 100.0, "quantity": "area", "context": "drawing"}])
+        ),
+        ["10.000 m", "100.00 m²"]
+    );
+    in_feet(&mut p);
+    // 3.81 m / 0.3048 = 12.5 ft; 9.290304 m² / 0.09290304 = 100 ft² (areas follow feet).
+    assert_eq!(
+        show(
+            &p,
+            &json!([{"value": 3.81, "quantity": "length", "context": "drawing"},
+                    {"value": 9.290_304, "quantity": "area", "context": "drawing"}])
+        ),
+        ["12.50 ft", "100.00 ft²"]
+    );
+}
+
+#[test]
+fn typed_text_is_read_in_the_projects_units() {
+    let mut p = project();
+    // "12500 mm" is 12.5 m in any project.
+    let a = ok(&p.query(
+        &json!({"name": "read", "args": {"text": "12500 mm", "quantity": "length"}}).to_string(),
+    ));
+    assert!((a["value"].as_f64().unwrap() - 12.5).abs() < 1e-9, "{a}");
+    in_feet(&mut p);
+    // A bare 12 in a feet project is 12 ft = 12 × 0.3048 = 3.6576 m.
+    let a = ok(&p
+        .query(&json!({"name": "read", "args": {"text": "12", "quantity": "length"}}).to_string()));
+    assert!((a["value"].as_f64().unwrap() - 3.6576).abs() < 1e-9, "{a}");
+    let bad = ask(&p, "read", &json!({"text": "twelve", "quantity": "length"}));
+    assert_eq!(module(&bad), "core.units.unreadable", "{bad}");
+}
+
+#[test]
+fn an_elements_properties_come_shown_with_the_position_they_were_read_at() {
+    let mut p = project();
+    let a =
+        ok(&p
+            .query(&json!({"name": "element_properties", "args": {"element": BLOCK}}).to_string()));
+    // Two commands so far: zone.add and block.add.
+    assert_eq!(a["position"], 2, "{a}");
+    let width = line(&a, "arc.width");
+    assert_eq!(width["label"], "Width");
+    assert_eq!(width["text"], "10.000 m");
+    assert_eq!(width["computed"], false);
+    assert_eq!(line(&a, "arc.block.floors")["text"], "2");
+    assert_eq!(line(&a, "arc.block.sprinklered")["text"], "");
+    assert_eq!(
+        line(&a, "arc.block.occupancy_group")["choices"],
+        // The catalogue's NBC groups A to J; the NBC has no group I.
+        json!(["A", "B", "C", "D", "E", "F", "G", "H", "J"])
+    );
+    // Footprint 10 × 12.5 = 125 m², computed by the core.
+    let footprint = line(&a, "arc.footprint_area");
+    assert_eq!(footprint["text"], "125.00 m²");
+    assert_eq!(footprint["computed"], true);
+    // An agent's value is marked proposed until a person confirms it.
+    apply_as(
+        &mut p,
+        &json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
+            {"element": BLOCK, "property": "arc.block.occupancy_group", "value": "A", "seen_at": 2}]}}),
+        &json!({"person": A, "agent_run": RUN}),
+    );
+    in_feet(&mut p);
+    let a =
+        ok(&p
+            .query(&json!({"name": "element_properties", "args": {"element": BLOCK}}).to_string()));
+    assert_eq!(a["position"], 4, "{a}");
+    assert_eq!(line(&a, "arc.block.occupancy_group")["proposed"], true);
+    assert_eq!(line(&a, "arc.block.occupancy_group")["text"], "A");
+    // 10 m / 0.3048 = 32.808 398… ft, to 0.001 in a field: 32.808 ft.
+    assert_eq!(line(&a, "arc.width")["text"], "32.808 ft");
+    let none = ask(
+        &p,
+        "element_properties",
+        &json!({"element": ZONE.replace('1', "9")}),
+    );
+    assert_eq!(module(&none), "core.model.unknown_element", "{none}");
+}
+
+fn read(p: &Project, property: &str, text: &str) -> Value {
+    ask(
+        p,
+        "read_property",
+        &json!({"element": BLOCK, "property": property, "text": text}),
+    )
+}
+
+#[test]
+fn a_typed_answer_is_read_by_its_propertys_type() {
+    let mut p = project();
+    assert_eq!(
+        ok(&read(&p, "arc.block.sprinklered", "yes").to_string())["value"],
+        true
+    );
+    assert_eq!(
+        ok(&read(&p, "arc.block.sprinklered", " No ").to_string())["value"],
+        false
+    );
+    assert_eq!(
+        ok(&read(&p, "arc.block.occupancy_group", "b").to_string())["value"],
+        "B"
+    );
+    assert_eq!(
+        ok(&read(&p, "arc.block.floors", "3").to_string())["value"],
+        3
+    );
+    assert_eq!(
+        ok(&read(&p, "arc.reference", " B-01 ").to_string())["value"],
+        "B-01"
+    );
+    // An empty answer clears the value.
+    assert_eq!(
+        ok(&read(&p, "arc.reference", "  ").to_string())["value"],
+        Value::Null
+    );
+    for (property, text) in [
+        ("arc.block.sprinklered", "maybe"),
+        ("arc.block.occupancy_group", "Z"),
+        ("arc.block.floors", "3.5"),
+    ] {
+        let r = read(&p, property, text);
+        assert_eq!(
+            module(&r),
+            "core.model.unreadable_answer",
+            "{property} {text}: {r}"
+        );
+    }
+    let r = read(&p, "arc.block.occupancy_group", "Z");
+    assert!(
+        r["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("A, B, C, D, E, F, G, H or J"),
+        "{r}"
+    );
+    in_feet(&mut p);
+    // 10 ft = 3.048 m.
+    let v = ok(&read(&p, "arc.block.floor_height", "10").to_string())["value"]
+        .as_f64()
+        .unwrap();
+    assert!((v - 3.048).abs() < 1e-9, "{v}");
+    let r = read(&p, "arc.not_a_property", "1");
+    assert_eq!(module(&r), "core.catalogue.unknown_property", "{r}");
+}

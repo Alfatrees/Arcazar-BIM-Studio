@@ -545,3 +545,27 @@
   align-items: center;
   gap: var(--space-5);
 }
+/* B0.11 D1 (D-097): the Properties panel's levels, questions and proposed values. */
+.panel-questions {
+  margin-top: var(--space-5);
+}
+.panel-question .panel-note {
+  padding-bottom: 0;
+}
+.panel-proposed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--row-field);
+}
+.panel-proposed-mark {
+  color: var(--muted);
+}
+.panel-fault {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}

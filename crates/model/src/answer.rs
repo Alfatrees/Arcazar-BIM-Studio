@@ -1,0 +1,206 @@
+//! What a person sees and types in the Properties panel (B0.11 module D1, D-097): an
+//! element's properties with their labels and values shown in the project's units, and a
+//! typed answer read back by its property's type. The screen does no number work: every
+//! length and area passes through `core.units` with the project's unit choice.
+
+use serde_json::{Value, json};
+use units::{Context, Quantity, UnitChoice};
+
+use crate::catalogue::{PropertyDef, catalogue};
+use crate::error::{ErrorCode, ModelError};
+use crate::object::Model;
+use crate::property::{PropertyReading, project_def};
+
+/// One property of an element as the panel shows it.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ShownProperty {
+    /// The property's identifier, such as `arc.width`.
+    pub property: String,
+    /// Its English label.
+    pub label: String,
+    /// Its value as a person reads it, in the project's units; empty when there is none.
+    pub text: String,
+    /// `bool`, `int`, `number`, `number_list`, `text`, `choice`, `family`, `date` or `ref`.
+    pub data_type: String,
+    /// The allowed values of a `choice`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub choices: Option<Vec<String>>,
+    /// True when an agent gave the value and no person has confirmed it.
+    pub proposed: bool,
+    /// True when the core computes the value.
+    pub computed: bool,
+}
+
+fn unreadable(message: impl Into<String>) -> ModelError {
+    ModelError::new(ErrorCode::InvalidArgument, message)
+        .with_module_code("core.model.unreadable_answer")
+}
+
+fn unknown(id: &str) -> ModelError {
+    ModelError::new(
+        ErrorCode::InvalidArgument,
+        format!("{id} is not a property of this project"),
+    )
+    .with_module_code("core.catalogue.unknown_property")
+}
+
+/// The definition of property `id`: the catalogue's, or the project's own (`prj.`).
+///
+/// # Errors
+///
+/// `core.catalogue.unknown_property` when neither defines it.
+pub(crate) fn definition(m: &Model, id: &str) -> Result<PropertyDef, ModelError> {
+    if id.starts_with("prj.") {
+        return project_def(m, id).ok_or_else(|| unknown(id));
+    }
+    catalogue().property(id).cloned().ok_or_else(|| unknown(id))
+}
+
+/// The quantity a number of unit `unit` is shown and read as, if it is a length or an area.
+fn quantity(unit: Option<&str>) -> Option<Quantity> {
+    match unit {
+        Some("m") => Some(Quantity::Length),
+        Some("m2") => Some(Quantity::Area),
+        _ => None,
+    }
+}
+
+/// A length or an area as text; one that cannot be shown in the project's units is shown in
+/// SI, marked (D-090 item 6).
+#[must_use]
+pub fn show(value: f64, q: Quantity, context: Context, u: &UnitChoice) -> String {
+    units::format(value, q, u, context).unwrap_or_else(|_| {
+        let unit = if q == Quantity::Length { "m" } else { "m²" };
+        format!("{value} {unit} (SI)")
+    })
+}
+
+/// A plain number without its float noise: 3 not 3.0, 0.5 as 0.5.
+fn plain(n: f64) -> String {
+    let t = format!("{n}");
+    t.strip_suffix(".0").map_or(t.clone(), str::to_string)
+}
+
+/// A stored value as text. Lengths are shown as in a field being edited (one digit more,
+/// D-090 item 2); areas to 0.01 of their unit.
+fn text_of(def: &PropertyDef, v: &Value, u: &UnitChoice) -> String {
+    match v {
+        Value::Null => String::new(),
+        Value::Bool(b) => if *b { "Yes" } else { "No" }.to_string(),
+        Value::Number(n) => {
+            let x = n.as_f64().unwrap_or(f64::NAN);
+            match quantity(def.unit.as_deref()) {
+                Some(Quantity::Length) => show(x, Quantity::Length, Context::Field, u),
+                Some(q) => show(x, q, Context::Drawing, u),
+                None => match &def.unit {
+                    Some(unit) => format!("{} {unit}", plain(x)),
+                    None => plain(x),
+                },
+            }
+        }
+        Value::String(s) => s.clone(),
+        Value::Array(items) => items
+            .iter()
+            .map(|i| i.as_f64().map_or_else(|| i.to_string(), plain))
+            .collect::<Vec<_>>()
+            .join("; "),
+        Value::Object(_) => v.to_string(),
+    }
+}
+
+/// The element's properties as the panel shows them, in the order the catalogue lists them.
+///
+/// # Errors
+///
+/// `core.catalogue.unknown_property` if a reading names a property no longer defined.
+pub(crate) fn shown(
+    m: &Model,
+    readings: Vec<PropertyReading>,
+    u: &UnitChoice,
+) -> Result<Vec<ShownProperty>, ModelError> {
+    readings
+        .into_iter()
+        .map(|r| {
+            let def = definition(m, &r.id)?;
+            Ok(ShownProperty {
+                text: text_of(&def, &r.value, u),
+                proposed: r.given.as_ref().is_some_and(|g| g.proposed),
+                computed: r.computed,
+                choices: (def.data_type == "choice")
+                    .then(|| def.values.clone().unwrap_or_default()),
+                data_type: def.data_type,
+                label: def.label,
+                property: r.id,
+            })
+        })
+        .collect()
+}
+
+/// "A, B or C".
+fn either(items: &[String]) -> String {
+    match items.split_last() {
+        None => String::new(),
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
+    }
+}
+
+fn number(text: &str, label: &str) -> Result<f64, ModelError> {
+    text.replace(',', "")
+        .parse::<f64>()
+        .ok()
+        .filter(|x| x.is_finite())
+        .ok_or_else(|| unreadable(format!("{label}: \"{text}\" is not a number.")))
+}
+
+/// Reads the text a person typed for property `def` into the value a command carries, in SI.
+/// Empty text clears the value. A length or an area is read in the project's units.
+///
+/// # Errors
+///
+/// `core.model.unreadable_answer`, or `core.units.unreadable` for a length or an area, with
+/// what to type instead.
+pub(crate) fn read(def: &PropertyDef, text: &str, u: &UnitChoice) -> Result<Value, ModelError> {
+    let t = text.trim();
+    if t.is_empty() {
+        return Ok(Value::Null);
+    }
+    let label = &def.label;
+    match def.data_type.as_str() {
+        "bool" => match t.to_lowercase().as_str() {
+            "yes" | "y" | "true" => Ok(json!(true)),
+            "no" | "n" | "false" => Ok(json!(false)),
+            _ => Err(unreadable(format!("{label}: answer yes or no."))),
+        },
+        "int" => t
+            .replace(',', "")
+            .parse::<i64>()
+            .map(|n| json!(n))
+            .map_err(|_| unreadable(format!("{label}: type a whole number, such as 3."))),
+        "number" => match quantity(def.unit.as_deref()) {
+            Some(q) => units::parse(t, q, u).map(|x| json!(x)).map_err(|e| {
+                ModelError::new(
+                    ErrorCode::InvalidArgument,
+                    format!("{label}: {}", e.message),
+                )
+                .with_module_code(e.code)
+            }),
+            None => number(t, label).map(|x| json!(x)),
+        },
+        "number_list" => t
+            .split(';')
+            .map(|part| number(part.trim(), label))
+            .collect::<Result<Vec<_>, _>>()
+            .map(|xs| json!(xs)),
+        "choice" => {
+            let values = def.values.clone().unwrap_or_default();
+            values
+                .iter()
+                .find(|v| v.eq_ignore_ascii_case(t))
+                .map(|v| json!(v))
+                .ok_or_else(|| unreadable(format!("{label}: answer {}.", either(&values))))
+        }
+        _ => Ok(json!(t)),
+    }
+}

@@ -378,6 +378,17 @@ def test_v24_the_switch_can_name_one_account(server_env, issuer):
 def test_v3_the_register_equals_a_rebuild_after_random_sequences(person):
     seed = int(os.environ.get("REGISTER_SEED", random.randrange(1 << 30)))
     print(f"V3 register seed: {seed} (set REGISTER_SEED to replay)")
+    _v3(person, seed)
+
+
+def test_v3_a_sequence_that_undoes_the_zone(person):
+    # Seed 128507393 undid the zone itself, then added a block in it: the server rightly
+    # refused, and the generator stopped short of checking the register (found in B0.11 D1,
+    # D-097 item 8). Kept as a fixed case.
+    _v3(person, 128507393)
+
+
+def _v3(person, seed: int) -> None:
     rng = random.Random(seed)
     a = person("register-v3")
     p = create_project(a, "V3")
@@ -389,6 +400,8 @@ def test_v3_the_register_equals_a_rebuild_after_random_sequences(person):
         option = rng.choice(options)
         kind = rng.choice(["add", "width", "fire", "undo", "redo", "branch"])
         if kind == "add" or not blocks[option]:
+            if row_of(a, p, z, option) is None:  # the zone itself undone away
+                continue
             b = ident()
             apply(a, p, block(b, z, width=rng.choice([8.0, 10.0, 12.5])), option)
             blocks[option].append(b)

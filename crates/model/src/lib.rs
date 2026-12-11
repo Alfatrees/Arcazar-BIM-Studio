@@ -6,6 +6,7 @@
 //! degrees, time in milliseconds since 1970 (UTC) as supplied by the caller. The model never
 //! reads a clock or draws a random number. All geometry comes from `geom2d`.
 
+mod answer;
 mod canon;
 pub mod catalogue;
 mod change;
@@ -21,6 +22,7 @@ mod property;
 mod registry;
 mod session;
 
+pub use answer::{ShownProperty, show};
 pub use canon::{canonical, sha256_hex};
 pub use change::{Change, ObjectChange};
 pub use command::Command;

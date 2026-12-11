@@ -75,6 +75,13 @@ pub fn schema() -> Result<String, String> {
     add::<StepsAnswer>(&mut g, &mut shapes);
     add::<crate::shapes::ElementsArgs>(&mut g, &mut shapes);
     add::<crate::shapes::ReadinessArgs>(&mut g, &mut shapes);
+    add::<crate::shapes::ShowArgs>(&mut g, &mut shapes);
+    add::<crate::shapes::ShowAnswer>(&mut g, &mut shapes);
+    add::<crate::shapes::ReadArgs>(&mut g, &mut shapes);
+    add::<crate::shapes::ElementArgs>(&mut g, &mut shapes);
+    add::<crate::shapes::ElementPropertiesAnswer>(&mut g, &mut shapes);
+    add::<crate::shapes::ReadPropertyArgs>(&mut g, &mut shapes);
+    add::<crate::shapes::ValueAnswer>(&mut g, &mut shapes);
     add::<crate::register::Row>(&mut g, &mut shapes);
     add::<model::lod::Readiness>(&mut g, &mut shapes);
     add::<model::ProjectInfo>(&mut g, &mut shapes);
