@@ -77,6 +77,8 @@ export interface ShellState {
   snap: boolean;
   panels: Record<PanelId, PanelState>;
   leftTab: "browser" | "layers";
+  /** The Properties panel's heading tab: the selection's values, or the Elements table (D-098). */
+  propertiesTab: "values" | "elements";
   screen: Screen;
   windows: "one" | "two";
   views: ViewId[];
@@ -115,6 +117,7 @@ export interface ShellState {
   close: (panel: PanelId) => void;
   resize: (panel: PanelId, width: number, height: number) => void;
   setLeftTab: (tab: "browser" | "layers") => void;
+  setPropertiesTab: (tab: "values" | "elements") => void;
   toggleCollapsed: () => void;
   setScreen: (screen: Screen) => void;
   setWindows: (windows: "one" | "two") => void;
@@ -184,6 +187,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           snap: true,
           panels: PANELS,
           leftTab: "browser",
+          propertiesTab: "values",
           screen: "open",
           windows: "two",
           views: ["plan-ground", "3d-south-east"],
@@ -266,6 +270,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               width: clamp(Math.round(width), L.minWidth, L.maxWidth),
               height: clamp(Math.round(height), L.minHeight, L.maxHeight),
             });
+          },
+          setPropertiesTab: (propertiesTab) => {
+            set({ propertiesTab });
           },
           setLeftTab: (leftTab) => {
             set({ leftTab });

@@ -14,7 +14,7 @@
  * The map and the Site panel (module D) work on the same worker and link: their commands are
  * queued and sent like any other, and what they show is asked of the worker.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Session } from "../auth/signIn.js";
 import { setGrouping } from "../format.js";
 import { photonSearch } from "../map/address-search.js";
@@ -25,6 +25,7 @@ import { SiteProvider } from "../plot-entry/site.js";
 import { PlanView } from "../concept-canvas/PlanView.js";
 import { SitePanel } from "../plot-entry/SitePanel.js";
 import { liveActionLog } from "../state/actionLog.js";
+import { RegisterProvider, type Register } from "../elements/registerContext.js";
 import { ModelProvider, type ModelTools } from "../state/modelContext.js";
 import { linkedModelSource, ModelView } from "../state/modelView.js";
 import { openIdbQueue } from "../state/idbQueue.js";
@@ -71,6 +72,14 @@ const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function ProjectScreen(props: ProjectScreenProps) {
   const { project, server, session, go, onSignedOut, onSettings } = props;
+  /** The project's register on the server, for the Elements table (B0.11 D2, D-098). */
+  const register = useMemo<Register>(
+    () => ({
+      rows: (needsInput) => server.elements(project, needsInput),
+      edit: (lines) => server.editElements(project, lines),
+    }),
+    [server, project],
+  );
   const [screen, setScreen] = useState<Screen>({ state: "opening" });
   const [failed, setFailed] = useState<{ message: string; retry: () => void } | null>(null);
 
@@ -276,14 +285,16 @@ export function ProjectScreen(props: ProjectScreenProps) {
   }
   return (
     <ModelProvider tools={screen.model}>
-      <SiteProvider core={screen.plot} search={SEARCH}>
-        <Workspace
-          slots={{ plan: <PlanView />, "3d": <View3D /> }}
-          panels={<SitePanel />}
-          actionLog={screen.log}
-          onSettings={onSettings}
-        />
-      </SiteProvider>
+      <RegisterProvider value={register}>
+        <SiteProvider core={screen.plot} search={SEARCH}>
+          <Workspace
+            slots={{ plan: <PlanView />, "3d": <View3D /> }}
+            panels={<SitePanel />}
+            actionLog={screen.log}
+            onSettings={onSettings}
+          />
+        </SiteProvider>
+      </RegisterProvider>
     </ModelProvider>
   );
 }

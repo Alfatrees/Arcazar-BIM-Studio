@@ -9,6 +9,8 @@ only here, it offers:
 - `POST /dev/agent-command` `{"project": ..., "command": ...}` with the person's token: one command
   applied through the server's own history store, authored by a stand-in agent run of that person
   (B0.5 V25). Answers like the server's command route, with the run's identity.
+- `POST /dev/register-off` with the person's token: switches the elements register off for that
+  person's account, as `ARCAZAR_REGISTER_OFF_ACCOUNTS` would (B0.11 D2, V27; D-093 item 5).
 - the built web application from `--web`, with every other address answered by its `index.html`,
   so the application's own addresses (`/projects/<id>`) load on reload.
 
@@ -19,6 +21,7 @@ folders left by a forced stop are removed at the next start.
 """
 
 import argparse
+import dataclasses
 import json
 import mimetypes
 import re
@@ -164,6 +167,21 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         except ApiError as error:
             return refusal(error.status, error.code, error.message)
         return JSONResponse({**answer, "agent_run": run})
+
+    @dev.post("/dev/register-off")
+    async def register_off(request: Request) -> Response:
+        svc = api.state.services
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        try:
+            if scheme.lower() != "bearer":
+                raise TokenError("no token")
+            claims = svc.verifier.verify(token.strip())
+        except TokenError:
+            return refusal(401, "not_signed_in", "Sign in to use this.")
+        account = await sign_in(svc.db, claims)
+        off = svc.settings.register_off_accounts + (account.account.replace("-", "").lower(),)
+        svc.settings = dataclasses.replace(svc.settings, register_off_accounts=off)
+        return JSONResponse({"register": "off"})
 
     if web is not None:
         root = web.resolve()

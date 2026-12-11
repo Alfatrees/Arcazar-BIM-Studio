@@ -98,6 +98,8 @@ export function IconButton(p: IconButtonProps) {
 
 interface FieldProps {
   label: string;
+  /** The accessible name, when it says more than the label shown (a table's "Block A: Width"). */
+  name?: string;
   value: string;
   /** Called with the typed text when the value is confirmed with a change. Without it the box
    * is read-only. Enter on the value as shown sends nothing. */
@@ -107,13 +109,14 @@ interface FieldProps {
 /** A labelled value in a small box, editable where the core allows. What the person types is
  * kept until Enter sends it, or Escape or leaving the box drops it, even when the value shown
  * changes meanwhile (B0.5 T26). Otherwise the box follows the value. */
-export function Field({ label, value, onCommit }: FieldProps) {
+export function Field({ label, name, value, onCommit }: FieldProps) {
   const [typed, setTyped] = useState<string | null>(null);
   return (
     <label className="field">
       <span className="field-label">{label}</span>
       <input
         className={onCommit === undefined ? "field-value is-readonly" : "field-value"}
+        aria-label={name}
         value={typed ?? value}
         readOnly={onCommit === undefined}
         onChange={(e) => {

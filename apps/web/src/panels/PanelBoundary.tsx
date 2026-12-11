@@ -1,6 +1,7 @@
 /**
- * B0.11 D1 (D-097): a part of a panel in its own error boundary. If it fails, it shows its
- * message with Report, and the rest of the panel goes on. Report arrives with B0.9 (issues).
+ * B0.11 D1 and D2 (D-097, D-098): a part of a panel in its own error boundary. If it fails, it
+ * shows its message, with the error where asked, and Report; the rest of the screen goes on.
+ * Report arrives with B0.9 (issues).
  */
 import { Component, type ReactNode } from "react";
 import { Button } from "../design/controls.js";
@@ -8,14 +9,28 @@ import { Button } from "../design/controls.js";
 interface Props {
   /** The module's error code, such as `web.properties.failed`. */
   code: string;
+  /** What the person reads; "This part of the panel stopped working." unless given. */
+  message?: string;
+  /** Show the error's own words under the message. */
+  showError?: boolean;
   children: ReactNode;
 }
 
-export class PanelBoundary extends Component<Props, { failed: boolean }> {
-  override state = { failed: false };
+/** True when a browser test planted a fault in `part` for this tab (V27, V29): the session
+ * setting `arcazar.plant` lists the parts, separated by commas. */
+export function planted(part: string): boolean {
+  try {
+    return (sessionStorage.getItem("arcazar.plant") ?? "").split(",").includes(part);
+  } catch {
+    return false;
+  }
+}
 
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
+export class PanelBoundary extends Component<Props, { error: Error | null }> {
+  override state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error): { error: Error } {
+    return { error };
   }
 
   override componentDidCatch(error: Error): void {
@@ -24,10 +39,16 @@ export class PanelBoundary extends Component<Props, { failed: boolean }> {
   }
 
   override render(): ReactNode {
-    if (!this.state.failed) return this.props.children;
+    const { error } = this.state;
+    if (error === null) return this.props.children;
     return (
       <div role="alert" className="panel-fault" data-fault={this.props.code}>
-        <p className="panel-note">This part of the panel stopped working.</p>
+        <div>
+          <p className="panel-note">
+            {this.props.message ?? "This part of the panel stopped working."}
+          </p>
+          {this.props.showError === true && <p className="panel-note">{error.message}</p>}
+        </div>
         {/* Reporting a fault arrives with the issues of B0.9 (D-097 item 7). */}
         <Button later="B0.9">Report</Button>
       </div>

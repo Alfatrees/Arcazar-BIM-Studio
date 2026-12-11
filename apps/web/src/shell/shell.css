@@ -569,3 +569,42 @@
   gap: var(--space-4);
   margin-top: var(--space-5);
 }
+/* B0.11 D2 (D-098): the Elements table, a tab of the Properties panel. */
+.elements-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-field);
+  color: var(--muted);
+}
+.elements-kind {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-medium);
+  color: var(--muted);
+}
+.elements-row {
+  padding: var(--space-3) 0;
+}
+.elements-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--row-field);
+}
+.elements-name {
+  font-weight: var(--weight-medium);
+}
+.elements-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.elements-cell .field {
+  flex: 1;
+  gap: var(--space-4);
+  height: auto;
+  min-height: var(--row);
+  padding: var(--space-1) 0;
+  line-height: var(--line-body);
+}

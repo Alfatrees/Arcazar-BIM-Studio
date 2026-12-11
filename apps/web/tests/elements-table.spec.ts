@@ -1,0 +1,168 @@
+/**
+ * B0.11 module D2 (`web.elements`, D-098): the Elements table, a heading tab of the Properties
+ * panel. It lists the open option's elements from the stored register, grouped by kind, with the
+ * level reached and the target and a "Needs input" filter; questions and entered values are fields
+ * (Enter sends through the register's route), computed values are read-only. The model, the
+ * Properties panel and the table agree after an answer, an edit and an undo (V12). A planted
+ * fault shows "This panel stopped working" with Report while the rest works; switched off, the
+ * table is hidden and editing goes on (V27).
+ *
+ * The block is 10 × 12.5 m, 2 floors of 3 m: footprint 125 m². Its one open question for LOD 100
+ * is the occupancy group (catalogue, as in `element-questions.spec.ts`).
+ */
+import { expect, test, type Page } from "@playwright/test";
+import type { RawCommand } from "../src/state/generated/core-api.js";
+import { ask, property } from "./canvas.js";
+import { createProject, inStep, linkReady, signIn, signInPage } from "./session.js";
+import { SCREENS } from "./workspace.js";
+
+const ZONE = "0193c000000070008000000000000e01";
+const BLOCK = "0193c000000070008000000000000e02";
+
+const commands: RawCommand[] = [
+  {
+    name: "zone.add",
+    version: 1,
+    args: { id: ZONE, parent: "site", name: "Z", use: "residential" },
+  },
+  {
+    name: "block.add",
+    version: 1,
+    args: {
+      id: BLOCK,
+      parent: ZONE,
+      name: "Block A",
+      footprint: { box: { centre: [10, 10], width: 10, depth: 12.5, rotation: 0 } },
+      floors: 2,
+      floor_height: 3,
+      base_level: 0,
+    },
+  },
+];
+
+async function withBlock(page: Page): Promise<void> {
+  await linkReady(page);
+  await inStep(page);
+  for (const c of commands) {
+    await page.evaluate(async (x) => {
+      await window.arcazar?.apply(x);
+    }, c);
+  }
+  await page.evaluate((id) => {
+    window.arcazar?.select(id);
+  }, BLOCK);
+  await inStep(page);
+}
+
+const panel = (page: Page) => page.locator('[data-panel="properties"]');
+const table = (page: Page) => panel(page).locator("[data-elements]");
+const row = (page: Page) => table(page).locator(`[data-element-row="${BLOCK}"]`);
+const cell = (page: Page, name: string) =>
+  row(page).getByLabel(`Block A: ${name}`, { exact: true });
+
+async function openTab(page: Page, name: "Elements" | "Properties"): Promise<void> {
+  await panel(page).getByRole("tab", { name, exact: true }).click();
+}
+
+async function width(page: Page): Promise<number> {
+  const o = await ask<{ parameters: { footprint: { box: { width: number } } } }>(page, "object", {
+    id: BLOCK,
+  });
+  return o.parameters.footprint.box.width;
+}
+
+test("V12: answer, edit and undo in the table; the model, Properties and the table agree", async ({
+  page,
+  request,
+}) => {
+  const who = await signIn(request);
+  const project = await createProject(request, who, "Elements table");
+  await signInPage(page, who);
+  await page.goto(`/projects/${project}`);
+  await withBlock(page);
+  await openTab(page, "Elements");
+
+  await expect(table(page).locator('[data-kind-group="block"]')).toBeVisible();
+  await expect(row(page).locator("[data-level-reached]")).toHaveText("Brief");
+  await expect(row(page).locator("[data-level-target]")).toHaveText("LOD 100");
+  await expect(cell(page, "Width")).toHaveValue("10.000 m");
+  // Computed by the core: shown, not editable.
+  await expect(cell(page, "Footprint area")).toHaveValue("125.00 m²");
+  await expect(cell(page, "Footprint area")).toHaveAttribute("readonly", "");
+  // "Needs input" keeps the block, which has a question open.
+  await table(page).getByLabel("Needs input").check();
+  await expect(row(page)).toBeVisible();
+
+  // The question answered in the table: "c" is group C; the level rises to LOD 100.
+  await cell(page, "Occupancy (NBC group)").fill("c");
+  await cell(page, "Occupancy (NBC group)").press("Enter");
+  await inStep(page);
+  // With no question left, "Needs input" hides the block; without the filter it shows again.
+  await expect(row(page)).toHaveCount(0);
+  await table(page).getByLabel("Needs input").uncheck();
+  await expect(row(page).locator("[data-level-reached]")).toHaveText("LOD 100");
+  await expect(cell(page, "Occupancy (NBC group)")).toHaveValue("C");
+
+  // A cell edited: 12 m wide. 12 × 12.5 = 150 m².
+  await cell(page, "Width").fill("12");
+  await cell(page, "Width").press("Enter");
+  await inStep(page);
+  await expect(cell(page, "Width")).toHaveValue("12.000 m");
+  await expect(cell(page, "Footprint area")).toHaveValue("150.00 m²");
+  expect(await width(page)).toBe(12);
+  await page.screenshot({ path: `${SCREENS}/b0.11-d2-elements-table.png` });
+  await openTab(page, "Properties");
+  await expect(property(page, "Width")).toHaveValue("12.000 m");
+  await expect(panel(page).locator("[data-level-reached]")).toHaveText("LOD 100");
+
+  // Undo the width: all three agree on 10 m again.
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await inStep(page);
+  expect(await width(page)).toBe(10);
+  await expect(property(page, "Width")).toHaveValue("10.000 m");
+  await openTab(page, "Elements");
+  await expect(cell(page, "Width")).toHaveValue("10.000 m");
+  await expect(cell(page, "Footprint area")).toHaveValue("125.00 m²");
+});
+
+test("V27: a fault in the table shows its message with Report; switched off, it is hidden", async ({
+  page,
+  request,
+}) => {
+  const who = await signIn(request);
+  const project = await createProject(request, who, "Elements fault");
+  await signInPage(page, who);
+  await page.addInitScript(() => {
+    sessionStorage.setItem("arcazar.plant", "web.elements.table");
+  });
+  await page.goto(`/projects/${project}`);
+  await withBlock(page);
+  await openTab(page, "Elements");
+
+  const fault = panel(page).locator('[data-fault="web.elements.failed"]');
+  await expect(fault).toContainText("This panel stopped working");
+  await expect(fault).toContainText("A fault planted by a test.");
+  await expect(fault.getByRole("button", { name: "Report" })).toBeVisible();
+  await expect(table(page).locator("[data-element-row]")).toHaveCount(0);
+  // The canvas and the Properties panel still work, and editing goes on.
+  await expect(page.locator("[data-plan][data-ready]")).toBeVisible();
+  await openTab(page, "Properties");
+  await property(page, "Width").fill("11");
+  await property(page, "Width").press("Enter");
+  await expect(property(page, "Width")).toHaveValue("11.000 m");
+  await inStep(page);
+
+  // Switched off for this account: the table is hidden, and says editing goes on.
+  const off = await request.post("/dev/register-off", { headers: who.headers });
+  expect(off.status(), await off.text()).toBe(200);
+  await openTab(page, "Elements");
+  await expect(panel(page).locator("[data-elements-off]")).toContainText(
+    "The elements table is off. Editing goes on.",
+  );
+  await expect(fault).toHaveCount(0);
+  await expect(table(page)).toHaveCount(0);
+  await openTab(page, "Properties");
+  await property(page, "Width").fill("13");
+  await property(page, "Width").press("Enter");
+  await expect(property(page, "Width")).toHaveValue("13.000 m");
+});

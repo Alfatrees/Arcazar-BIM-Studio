@@ -13,6 +13,7 @@ import type {
 } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { shellStore } from "../shell/useShell.js";
+import { planted } from "./PanelBoundary.js";
 
 /** The stages' names (D-070): naming only. */
 const STAGES: Record<string, string> = {
@@ -28,16 +29,6 @@ const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const tell = (e: unknown) => {
   shellStore.getState().setStatus(failure(e));
 };
-
-/** True when a browser test planted a fault in `part` for this tab (V29): the session setting
- * `arcazar.plant` lists the parts, separated by commas. */
-function planted(part: string): boolean {
-  try {
-    return (sessionStorage.getItem("arcazar.plant") ?? "").split(",").includes(part);
-  } catch {
-    return false;
-  }
-}
 
 interface Found {
   ready: Readiness;
