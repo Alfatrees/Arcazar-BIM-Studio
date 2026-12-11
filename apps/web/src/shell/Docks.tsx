@@ -9,6 +9,7 @@ import { CommandLine, type ActionLog } from "../panels/CommandLine.js";
 import { FigureLimits, Figures } from "../panels/Figures.js";
 import { Layers } from "../panels/Layers.js";
 import { ProjectBrowser } from "../panels/ProjectBrowser.js";
+import { ElementsPanel } from "../elements/ElementsPanel.js";
 import { SelectionProperties } from "../panels/SelectionProperties.js";
 import type { PanelId } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
@@ -23,6 +24,7 @@ const TITLES: Record<Exclude<PanelId, "left">, string> = {
 export function Docks({ actionLog }: { actionLog: ActionLog }) {
   const panels = useShell((s) => s.panels);
   const leftTab = useShell((s) => s.leftTab);
+  const propertiesTab = useShell((s) => s.propertiesTab);
   const s = shellStore.getState();
   const frame = (id: PanelId, title: string, grip: GripCorner) => ({
     id,
@@ -77,8 +79,30 @@ export function Docks({ actionLog }: { actionLog: ActionLog }) {
         </Panel>
       )}
       {panels.properties.open && (
-        <Panel {...frame("properties", TITLES.properties, "bottom-left")}>
-          <SelectionProperties />
+        <Panel
+          {...frame("properties", TITLES.properties, "bottom-left")}
+          heading={
+            <Tabs
+              kind="head"
+              label="Properties panel"
+              selected={propertiesTab}
+              onSelect={(id) => {
+                s.setPropertiesTab(id as "values" | "elements");
+              }}
+              items={[
+                {
+                  id: "values",
+                  label: "Properties",
+                  control:
+                    "panels.properties.the-selected-object-s-values-each-editable-where-the-core-allows",
+                },
+                // B0.11 D2 (D-098): the Elements table, a part of the Properties panel.
+                { id: "elements", label: "Elements" },
+              ]}
+            />
+          }
+        >
+          {propertiesTab === "values" ? <SelectionProperties /> : <ElementsPanel />}
         </Panel>
       )}
       {panels.ai.open && (

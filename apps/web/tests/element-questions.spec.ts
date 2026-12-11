@@ -191,3 +191,46 @@ test("V21: a project made in feet shows the Properties panel in feet", async ({
     "imperial",
   );
 });
+
+test("a change never blanks the panel's values while the core answers", async ({
+  page,
+  request,
+}) => {
+  // Found while checking D2 (pipeline run 48690365237): after every change, each length and
+  // area showed "–" until the core's texts came back, so the panel flickered and a selection
+  // or half-typed text in a field was disturbed. The last texts now stay until the new ones
+  // arrive.
+  const who = await signIn(request);
+  const project = await createProject(request, who, "No blanking");
+  await signInPage(page, who);
+  await page.goto(`/projects/${project}`);
+  await withBlock(page);
+  const width = property(page, "Width");
+  await expect(width).toHaveValue("10.000 m");
+  // Every frame, the width shown, from just before a change until well after it.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { seen: string[] }).seen = seen;
+    const each = () => {
+      const inputs = [
+        ...document.querySelectorAll<HTMLInputElement>('[data-panel="properties"] label.field'),
+      ];
+      const w = inputs.find((l) => l.textContent.startsWith("Width"))?.querySelector("input");
+      seen.push(w?.value ?? "");
+      if (seen.length < 120) requestAnimationFrame(each);
+    };
+    requestAnimationFrame(each);
+  });
+  await page.evaluate(async (id) => {
+    await window.arcazar?.apply({
+      name: "object.set_properties",
+      version: 1,
+      args: { lines: [{ element: id, property: "arc.comments", value: "a note", seen_at: 2 }] },
+    });
+  }, BLOCK);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.length))
+    .toBeGreaterThanOrEqual(120);
+  const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+  expect(seen.filter((v) => v !== "10.000 m")).toEqual([]);
+});

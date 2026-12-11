@@ -258,3 +258,26 @@ test("V8: what is typed in Properties is kept when another change lands before E
   await expect(page.locator("[data-status-message]")).toContainText(/width 0/i);
   await expect(label(page, box)).toHaveText("100.00 m²");
 });
+
+test("a selection in a Properties field survives a value that lands before typing", async ({
+  page,
+}) => {
+  // Pipeline run 48690365237: the whole width was selected to be typed over, the width shown
+  // changed before the key arrived, the browser dropped the selection, and "0" was added after
+  // "12.500 m". A whole-text selection now stays a whole-text selection when the value changes.
+  await openPlan(page);
+  await useTool(page, "Box");
+  await clickAt(page, [15, 20]);
+  const box = await selected(page);
+  await typeProperty(page, "Width", "12.5");
+  const width = property(page, "Width");
+  await expect(width).toHaveValue("12.500 m");
+  await width.focus();
+  await width.selectText();
+  // A change lands while the text is selected: the width goes back to 10 m.
+  await page.evaluate(() => window.arcazar?.undo());
+  await expect(label(page, box)).toHaveText("100.00 m²");
+  await expect(width).toHaveValue("10.000 m");
+  await page.keyboard.type("7");
+  await expect(width).toHaveValue("7");
+});

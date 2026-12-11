@@ -3,7 +3,7 @@
  * token. A refusal arrives as a `ServerError` with the server's own code and plain message; a
  * request that never reached the server is a `ServerError` with status 0.
  */
-import type { Entry, ErrorCode, RawCommand } from "./generated/core-api.js";
+import type { Entry, ErrorCode, RawCommand, Row } from "./generated/core-api.js";
 
 /** The core's error codes: the server answers a change the core refuses with one of them. A
  * record, so the type check fails if the core gains a code and this list does not. */
@@ -113,6 +113,22 @@ export interface HistoryPage {
 }
 
 /** What the state link needs of the server for one project. */
+/** The stored register of one option (B0.11, `GET /projects/<p>/elements`). */
+export interface ElementsPage {
+  option: string;
+  rows: Row[];
+  /** `server.register.stale` while the table is out of date. */
+  problem?: { code: string; message: string };
+}
+
+/** One line of an edit through the register's route: the element's `changed_at` as read. */
+export interface ElementLine {
+  element: string;
+  property: string;
+  value: unknown;
+  changed_at: number;
+}
+
 export interface ProjectServer {
   state(project: string): Promise<ServerState>;
   command(project: string, command: RawCommand, client: string): Promise<ServerChange>;
@@ -168,6 +184,19 @@ export class ServerClient implements ProjectServer {
 
   async history(project: string, after: number): Promise<Entry[]> {
     return (await this.stored(project, after)).entries;
+  }
+
+  /** The open option's stored register rows (B0.11 D2). */
+  elements(project: string, needsInput = false): Promise<ElementsPage> {
+    return this.call(
+      "GET",
+      `/projects/${project}/elements${needsInput ? "?needs_input=true" : ""}`,
+    );
+  }
+
+  /** Lines as one `object.set_properties`, through the register's route (B0.11 D2). */
+  editElements(project: string, lines: ElementLine[]): Promise<ServerChange> {
+    return this.call("PATCH", `/projects/${project}/elements`, { lines });
   }
 
   stored(project: string, after: number): Promise<HistoryPage> {
