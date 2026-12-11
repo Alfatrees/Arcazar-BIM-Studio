@@ -2062,6 +2062,14 @@ Date: 2026-12-11. Package: B0.11, module C4 (`server.library`). Decided by the s
 6. **Not yet.** The model and the register still use the standard catalogue; using a project's resolved catalogue in the model is a later step, and moving a project to a newer catalogue version stays an explicit, reviewed step (D-074).
 
 **Compared with the industry.** Revit keeps office standards in templates and project parameters in the project, with no version history; Archicad's attribute manager likewise. Library servers (Autodesk Docs, Speckle) keep every version and check content on upload. This follows the second: every save a version, checked on the way in.
+## D-096: The local register check and rebuild
+
+Date: 2026-12-11. Package: B0.11, module C5 (`infra.localdb`). Decided by the session on the owner's standing instruction; the owner may overrule.
+
+1. **`just db-check` checks the register too.** After the cloud-settings check passes, every option of every project is opened afresh from its saved state and entries, and its rows from the core are compared with the stored rows: first by a fingerprint of each whole table, then, where they differ, element by element. Each difference is named as `infra.localdb.drift`, "Project <p>, element <e>: the register differs in <field>." The field is the first column that differs, or `row` when the row is missing or extra. The check exits 1 on any difference.
+2. **`just db-rebuild-elements` asks the person first.** It says how many options it will rebuild and rebuilds only on "yes" (D-079: a person approves every rebuild). The tool's function refuses without approval, so nothing else can call it to rebuild silently. It runs as the server's own login, inside each option's account and project, through the register's guarded functions.
+3. **`just ids`** writes the catalogue's IDS 1.0 files, one per stage, into `data/ids` (or a folder given), by the core's existing writer.
+4. The spec's "by the core's hash" is met by comparing with the core's own rows from a fresh open; the fingerprint is only a shortcut before the element-by-element comparison.
 
 ## D-097: The Properties panel's levels, questions and units: the core shows and reads, the screen draws
 
