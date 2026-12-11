@@ -268,7 +268,9 @@ fn plot_query_names_are_all_answered() {
             "planning.conflicts",
             "grid.propose",
             "planning.snap",
-            "layout.check"
+            "layout.check",
+            "templates",
+            "relations"
         ]
     );
     for name in QUERIES {

@@ -62,6 +62,8 @@ pub const QUERIES: &[&str] = &[
     "grid.propose",
     "planning.snap",
     "layout.check",
+    "templates",
+    "relations",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
@@ -252,7 +254,8 @@ impl Project {
     /// `steps` (the entries undo and redo would act on) or `project` (name, units, number
     /// format); and for planning (B0.12) `space`, `grid`, `programme.from_template`,
     /// `programme.totals`, `adjacency.score`, `planning.conflicts`, `grid.propose`,
-    /// `planning.snap` and `layout.check`, which compute and never change the model.
+    /// `planning.snap`, `layout.check`, `templates` and `relations`, which compute and never
+    /// change the model.
     /// Short answers only, never geometry in bulk.
     pub fn query(&self, request: &str) -> String {
         let answer = || -> Result<Value, ModelError> {
@@ -440,6 +443,27 @@ impl Project {
                     }))
                 }
                 // B0.12 module `core.planning`: read-outs, computed and never stored.
+                // The standard templates, for the template picker.
+                "templates" => {
+                    let set = model::templates::standard();
+                    let list: Vec<shapes::TemplateInfo> = set
+                        .ids()
+                        .filter_map(|id| set.get(id))
+                        .map(|t| shapes::TemplateInfo {
+                            template: t.template.clone(),
+                            label: t.label.clone(),
+                            project_type: t.project_type.clone(),
+                            grid_range: t.grid_range,
+                            about: t.about.clone(),
+                        })
+                        .collect();
+                    to(serde_json::to_value(list))
+                }
+                // The relationships between space types: the library's, with the project's
+                // changes over them, for the Adjacency matrix.
+                "relations" => to(serde_json::to_value(model::programme::relations(
+                    self.session.model(),
+                ))),
                 "programme.from_template" => {
                     let a: shapes::FromTemplateArgs = read_args(&r.name, &args)?;
                     to(serde_json::to_value(model::planning::from_template(

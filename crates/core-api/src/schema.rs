@@ -90,6 +90,8 @@ pub fn schema() -> Result<String, String> {
     add::<crate::shapes::SnapArgs>(&mut g, &mut shapes);
     add::<crate::shapes::GridAnswer>(&mut g, &mut shapes);
     add::<crate::shapes::TotalsAnswer>(&mut g, &mut shapes);
+    add::<crate::shapes::TemplateInfo>(&mut g, &mut shapes);
+    add::<model::programme::PairRule>(&mut g, &mut shapes);
     add::<model::SpaceInfo>(&mut g, &mut shapes);
     add::<model::planning::ProgrammeOut>(&mut g, &mut shapes);
     add::<model::planning::Score>(&mut g, &mut shapes);

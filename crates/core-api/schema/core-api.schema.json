@@ -4553,6 +4553,39 @@
         }
       ]
     },
+    "TemplateInfo": {
+      "description": "One standard template, as the template picker lists it (`templates`).",
+      "properties": {
+        "about": {
+          "description": "What it holds, in a sentence.",
+          "type": "string"
+        },
+        "grid_range": {
+          "$ref": "#/$defs/GridRange",
+          "description": "The range of grid bays its buildings are planned on."
+        },
+        "label": {
+          "description": "What the picker shows.",
+          "type": "string"
+        },
+        "project_type": {
+          "description": "The project type it is for.",
+          "type": "string"
+        },
+        "template": {
+          "description": "Its name, such as `house-3bed`, for `programme.from_template`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "template",
+        "label",
+        "project_type",
+        "grid_range",
+        "about"
+      ],
+      "type": "object"
+    },
     "ToGeoAnswer": {
       "description": "The answer to `to_geo`.",
       "properties": {
@@ -5005,7 +5038,9 @@
     "planning.conflicts",
     "grid.propose",
     "planning.snap",
-    "layout.check"
+    "layout.check",
+    "templates",
+    "relations"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -5119,6 +5154,9 @@
     "OptionsAnswer": {
       "$ref": "#/$defs/OptionsAnswer"
     },
+    "PairRule": {
+      "$ref": "#/$defs/PairRule"
+    },
     "ProgrammeOut": {
       "$ref": "#/$defs/ProgrammeOut"
     },
@@ -5190,6 +5228,9 @@
     },
     "StepsAnswer": {
       "$ref": "#/$defs/StepsAnswer"
+    },
+    "TemplateInfo": {
+      "$ref": "#/$defs/TemplateInfo"
     },
     "ToGeoAnswer": {
       "$ref": "#/$defs/ToGeoAnswer"

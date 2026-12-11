@@ -44,6 +44,8 @@ const QUERY_SET: Record<QueryName, true> = {
   "grid.propose": true,
   "planning.snap": true,
   "layout.check": true,
+  templates: true,
+  relations: true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 

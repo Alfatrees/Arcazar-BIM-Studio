@@ -1226,6 +1226,16 @@ class StepsAnswer(TypedDict):
 type TargetFrom = Literal["own"] | Literal["phase"] | Literal["assumed_phase"]
 
 
+class TemplateInfo(TypedDict):
+    """One standard template, as the template picker lists it (`templates`)."""
+
+    about: str
+    grid_range: GridRange
+    label: str
+    project_type: str
+    template: str
+
+
 class ToGeoAnswer(TypedDict):
     """The answer to `to_geo`."""
 

@@ -750,6 +750,15 @@ export type StepsAnswer = { redo?: number | null; undo?: number | null };
 /** Where an element's target level comes from. */
 export type TargetFrom = "own" | "phase" | "assumed_phase";
 
+/** One standard template, as the template picker lists it (`templates`). */
+export type TemplateInfo = {
+  about: string;
+  grid_range: GridRange;
+  label: string;
+  project_type: string;
+  template: string;
+};
+
 /** The answer to `to_geo`. */
 export type ToGeoAnswer = { places: Place[] };
 
@@ -865,4 +874,6 @@ export type QueryName =
   | "planning.conflicts"
   | "grid.propose"
   | "planning.snap"
-  | "layout.check";
+  | "layout.check"
+  | "templates"
+  | "relations";

@@ -904,3 +904,19 @@ pub struct TotalsAnswer {
     /// Area drawn on the plan per space type, m².
     pub placed: BTreeMap<String, f64>,
 }
+
+/// One standard template, as the template picker lists it (`templates`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TemplateInfo {
+    /// Its name, such as `house-3bed`, for `programme.from_template`.
+    pub template: String,
+    /// What the picker shows.
+    pub label: String,
+    /// The project type it is for.
+    pub project_type: String,
+    /// The range of grid bays its buildings are planned on.
+    pub grid_range: model::templates::GridRange,
+    /// What it holds, in a sentence.
+    pub about: String,
+}
