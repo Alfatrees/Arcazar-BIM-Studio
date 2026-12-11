@@ -369,6 +369,7 @@ class LayersAnswer(TypedDict):
     """The answer to `check_layers`."""
 
     catalogue_version: str
+    notes: list[str]
     refused: list[LayerRefusal]
     standard_version: str
 
@@ -821,6 +822,7 @@ class ShownProperty(TypedDict):
     computed: bool
     data_type: str
     label: str
+    note: NotRequired[str | None]
     property: str
     proposed: bool
     text: str

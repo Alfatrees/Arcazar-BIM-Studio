@@ -347,6 +347,9 @@ pub struct LayersAnswer {
     pub standard_version: String,
     /// The layers refused. Empty when every layer given was used.
     pub refused: Vec<LayerRefusal>,
+    /// Notes on the layers used, such as a size under a reference minimum: references, not
+    /// faults; such a layer is kept (D-100).
+    pub notes: Vec<String>,
 }
 
 /// A command script, the form of `tests/model/script-500.json`.

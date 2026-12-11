@@ -307,6 +307,8 @@
 .dock-properties {
   top: calc(var(--frame-top) + var(--dock-gap));
   right: var(--dock-gap);
+  /* A long Elements list scrolls inside the panel; the panel ends above the status bar. */
+  max-height: calc(100% - var(--frame-top) - var(--status-space) - var(--dock-gap) * 2);
 }
 .dock-ai {
   right: var(--dock-gap);
@@ -597,8 +599,14 @@
 }
 .elements-cell {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
+}
+/* A note on a value outside its usual range takes its own line under the field (D-100). */
+.elements-cell .panel-note {
+  flex-basis: 100%;
+  margin: 0;
 }
 .elements-cell .field {
   flex: 1;

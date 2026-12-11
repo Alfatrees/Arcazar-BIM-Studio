@@ -52,8 +52,8 @@ fn v17_the_standard_alone_is_the_built_in_catalogue() {
     let r = resolve(catalogue(), None, None);
     assert!(r.refused.is_empty());
     assert_eq!(kitchen_m(&r), [2.7, 3.6]);
-    assert_eq!(r.catalogue.catalogue_version, "2.1.0");
-    assert_eq!(r.recorded_version, "2.1.0");
+    assert_eq!(r.catalogue.catalogue_version, "2.2.0");
+    assert_eq!(r.recorded_version, "2.2.0");
 }
 
 #[test]
@@ -106,7 +106,7 @@ fn v17_a_project_keeps_its_recorded_version() {
     let r = resolve(catalogue(), None, Some(("project.json", PROJECT)));
     assert_eq!(r.recorded_version, "2.0.0");
     assert_eq!(r.catalogue.catalogue_version, "2.0.0");
-    assert_eq!(r.standard_version, "2.1.0");
+    assert_eq!(r.standard_version, "2.2.0");
 }
 
 /// The office layer with a fault planted on a known line: line 5 names a space type that does
@@ -181,7 +181,7 @@ fn v18_a_broken_project_layer_is_refused_alone_and_the_office_holds() {
     assert_eq!(kitchen_m(&r), [3.0, 3.9]);
     assert_eq!(wall_fire_stage(&r).as_deref(), Some("lod200"));
     // Without a readable project layer, the version is the standard's.
-    assert_eq!(r.recorded_version, "2.1.0");
+    assert_eq!(r.recorded_version, "2.2.0");
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn v18_each_kind_of_layer_fault_is_refused() {
     let cases = [
         // A layer in the wrong place.
         (
-            r#"{"layer": "project", "layer_version": 1, "catalogue_version": "2.1.0"}"#,
+            r#"{"layer": "project", "layer_version": 1, "catalogue_version": "2.2.0"}"#,
             "office",
         ),
         // A colour that is not #RRGGBB.
@@ -283,7 +283,28 @@ fn r17_value_checks_carry_their_module_codes() {
         "core.catalogue.wrong_type"
     );
     assert_eq!(
-        code("block", "arc.fire_rating", json!(600)),
+        code("block", "arc.fire_rating", json!(-600)),
         "core.catalogue.out_of_range"
     );
+}
+
+#[test]
+fn d100_a_layer_size_under_its_reference_minimum_is_kept_with_a_note() {
+    // The kitchen's reference minimum is 5.0 m² and 1.8 m wide (minimums.json, NBC 2016).
+    // An office's 1.5 m by 3.0 m kitchen is narrower: kept, with a note (D-100).
+    let office = r#"{"layer": "office", "layer_version": 1, "space_types": {"kitchen": {"presets": {"M": [1.5, 3.0]}}}}"#;
+    let r = resolve(catalogue(), Some(("office.json", office)), None);
+    assert!(r.refused.is_empty(), "{:?}", r.refused);
+    assert_eq!(kitchen_m(&r), [1.5, 3.0]);
+    assert_eq!(
+        r.notes,
+        [
+            "office.json: space type kitchen M: 1.5 m by 3 m is under its reference minimum kitchen (a reference, not a limit)"
+        ]
+    );
+}
+
+#[test]
+fn d100_the_standard_sizes_meet_their_reference_minimums() {
+    assert!(catalogue().notes().is_empty(), "{:?}", catalogue().notes());
 }

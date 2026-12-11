@@ -3,7 +3,8 @@
  * target and its cells: the properties with a value or an open question. Labels and shown values
  * come from the core in the project's units. An entered cell is a field: Enter reads the text in
  * the core and sends the line through the register's route. A computed cell is read-only. A
- * proposed value is marked, with Confirm.
+ * proposed value is marked, with Confirm. A value outside its usual range carries the core's
+ * note: a reference, never a refusal (D-100).
  */
 import { useEffect, useState } from "react";
 import { Button, Field } from "../design/controls.js";
@@ -120,6 +121,11 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
                               },
                             })}
                       />
+                      {p.note != null && (
+                        <p className="panel-note" data-note={p.property}>
+                          {p.note}
+                        </p>
+                      )}
                       {p.proposed && (
                         <Button
                           tone="accent"

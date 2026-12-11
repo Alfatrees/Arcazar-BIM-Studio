@@ -94,7 +94,7 @@ async def save(c: Conn, account: str, user: str, project: str | None, file: str,
 
 async def layers(c: Conn, settings: Settings, project: str | None) -> dict[str, Any]:
     """The last good layers of the account and, given one, of the project, with the catalogue
-    version the project records and the standard's. Switched off or unreadable: the standard
+    version the project records and the standard's, and the layers' notes (D-100). Switched off or unreadable: the standard
     alone, with the problem `server.library.unavailable`."""
     standard = check_layers()
     alone = {
@@ -102,6 +102,7 @@ async def layers(c: Conn, settings: Settings, project: str | None) -> dict[str, 
         "project": None,
         "catalogue_version": standard["standard_version"],
         "standard_version": standard["standard_version"],
+        "notes": [],
         "problem": problem(),
     }
     if settings.library_off:
@@ -120,4 +121,6 @@ async def layers(c: Conn, settings: Settings, project: str | None) -> dict[str, 
         "project": mine,
         "catalogue_version": found["catalogue_version"],
         "standard_version": found["standard_version"],
+        # References, not faults, such as a size under its reference minimum (D-100).
+        "notes": found["notes"],
     }

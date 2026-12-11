@@ -160,3 +160,20 @@ def test_a_layer_too_large_is_refused_before_the_core_reads_it(person):
     a = person("library-a")
     answer = put_office(a, " " * 300_000)
     assert answer.status_code == 422
+
+
+def test_d100_a_size_under_its_reference_minimum_is_saved_with_a_note(person):
+    # The kitchen's reference minimum is 5.0 m² and 1.8 m wide (minimums.json); a 1.5 m by
+    # 3.0 m office kitchen is narrower: saved, and the note travels with the layers (D-100).
+    a = person("library-a")
+    p = create_project(a, "One")
+    small = (
+        '{"layer": "office", "layer_version": 1,'
+        ' "space_types": {"kitchen": {"presets": {"M": [1.5, 3.0]}}}}'
+    )
+    assert put_office(a, small).json() == {"version": 1}
+    found = a.ok("GET", f"/projects/{p}/library")
+    assert found["notes"] == [
+        "office.json: space type kitchen M: 1.5 m by 3 m is under its reference minimum"
+        " kitchen (a reference, not a limit)"
+    ]
