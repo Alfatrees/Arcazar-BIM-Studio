@@ -295,3 +295,75 @@ test("V20: a failed check, a thrown view and the switch each leave the rest work
   await clickAt(page, [25, 10]);
   await expect.poll(() => commandNames(page)).toEqual([...before, "sketch.add"]);
 });
+
+/**
+ * V9, the whole flow (R9): the house template, a block with its level, the V5 grid drawn with the
+ * Grid tool, a bedroom drawn with the Room tool where it meets column C-3 (one conflict, by the
+ * hand count in the log), the bedroom put back between lines by the same command an agent uses
+ * (`space.reshape`; corners on crossings, no conflict), then Undo (the conflict is back) and Redo
+ * (gone again). Every step is one command.
+ */
+test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", async ({ page }) => {
+  await openPlan(page);
+  await apply(page, block(BLOCK_2, "Annexe", [15, 33], 28, 12));
+  await apply(page, level(LEVEL_2, BLOCK_2));
+  const made = await ask<{ programme: unknown }>(page, "programme.from_template", {
+    template: "house-3bed",
+  });
+  await apply(page, { name: "programme.set", version: 1, args: { programme: made.programme } });
+
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4.2, 4.2, 4.2");
+  await options(page).getByLabel("Bays along").fill("3.6, 3.6, 3.6");
+  let before = await commandNames(page);
+  // Clicked 0.2 m inside the block's corner; the plan snaps the point onto the corner.
+  await clickAt(page, [1.2, 27.2]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  await drawn(page);
+  const grid = (await ask<{ id: string; kind: string }[]>(page, "children", { id: BLOCK_2 })).find(
+    (c) => c.kind === "grid",
+  );
+  expect(grid).toBeDefined();
+  const lines = await ask<{ lines: { label: string; start: [number, number] }[] }>(page, "grid", {
+    id: grid?.id,
+  });
+  expect(lines.lines.map((l) => l.label)).toEqual(["1", "2", "3", "4", "A", "B", "C", "D"]);
+  // Line 1 at x = 1 and line A at y = 27: the origin the hand count in the log uses.
+  expect(Math.abs((lines.lines[0]?.start[0] ?? 0) - 1)).toBeLessThan(1e-9);
+  expect(Math.abs((lines.lines[4]?.start[1] ?? 0) - 27)).toBeLessThan(1e-9);
+
+  // Drawn 1.2 m off the bay both ways: x 6.4 to 10.6, y 31.8 to 35.4. One conflict, C-3.
+  await drawRoom(page, "bedroom", [6.4, 31.8], [10.6, 35.4]);
+  const room = await selected(page);
+  const markers = page.locator("[data-plan] [data-conflict]");
+  await expect(markers).toHaveCount(1);
+  await expect(checks(page)).toContainText("Column at grid C-3 stands inside Bedroom");
+
+  // Fixed: between lines 2 and 3, B and C (x 5.2 to 9.4, y 30.6 to 34.2). No conflict.
+  before = await commandNames(page);
+  await apply(page, {
+    name: "space.reshape",
+    version: 1,
+    args: {
+      id: room,
+      outline: [
+        [5.2, 30.6, 0],
+        [9.4, 30.6, 0],
+        [9.4, 34.2, 0],
+        [5.2, 34.2, 0],
+      ],
+    },
+  });
+  expect(await commandNames(page)).toEqual([...before, "space.reshape"]);
+  await expect(markers).toHaveCount(0);
+  await expect(page.locator(`[data-plan] [data-space-label="${room}"]`)).toContainText("15.12 m²");
+
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await drawn(page);
+  await expect(markers).toHaveCount(1);
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await drawn(page);
+  await expect(markers).toHaveCount(0);
+  await page.screenshot({ path: `${SCREENS}/b0-12-planning-flow.png` });
+  await inStep(page);
+});
