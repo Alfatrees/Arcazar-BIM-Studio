@@ -282,8 +282,8 @@ fn r3_wrong_types_are_refused() {
 
 #[test]
 fn r3_values_out_of_range_or_not_in_the_list_are_refused() {
+    // D-100: only impossible values are refused: a negative fire resistance, zero floors.
     refused(c().check_value("block", "arc.fire_rating", &json!(-30)));
-    refused(c().check_value("block", "arc.fire_rating", &json!(600)));
     refused(c().check_value("block", "arc.block.occupancy_group", &json!("R-3")));
     refused(c().check_value("block", "arc.block.floors", &json!(0)));
 }
@@ -758,4 +758,41 @@ fn v16_every_kind_belongs_to_one_module_of_its_discipline() {
     );
     assert_eq!(c().kind("grid").expect("grid").module, "grids-and-cores");
     assert_eq!(c().kind("duct").expect("duct").module, "services-hvac");
+}
+
+#[test]
+fn d100_a_value_outside_its_usual_range_is_kept() {
+    // Fire resistance is usually 0 to 480 minutes (properties.json); 600 is unusual, not
+    // impossible, so it is kept and the panel notes it (D-100).
+    c().check_value("block", "arc.fire_rating", &json!(600))
+        .expect("600 minutes is kept");
+    c().check_value("wall", "arc.thickness", &json!(12.0))
+        .expect("a 12 m thick element is unusual, not impossible");
+    let d = c().property("arc.fire_rating").unwrap();
+    assert_eq!((d.usual_min, d.usual_max), (Some(0.0), Some(480.0)));
+    assert_eq!((d.min, d.max), (Some(0.0), None));
+}
+
+#[test]
+fn d100_impossible_values_are_still_refused() {
+    for (kind, id, v) in [
+        ("wall", "arc.thickness", json!(-0.1)),
+        ("block", "arc.block.floors", json!(0)),
+        ("site", "arc.site.latitude", json!(95.0)),
+    ] {
+        let e = c().check_value(kind, id, &v).expect_err(id);
+        assert_eq!(e.module_code, Some("core.catalogue.out_of_range"), "{e:?}");
+    }
+}
+
+#[test]
+fn d100_the_usual_range_is_never_outside_what_is_possible() {
+    for d in &c().properties {
+        if let (Some(lo), Some(m)) = (d.usual_min, d.min) {
+            assert!(lo >= m, "{}: usual {lo} below possible {m}", d.id);
+        }
+        if let (Some(hi), Some(m)) = (d.usual_max, d.max) {
+            assert!(hi <= m, "{}: usual {hi} above possible {m}", d.id);
+        }
+    }
 }

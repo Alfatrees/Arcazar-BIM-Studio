@@ -46,10 +46,18 @@ pub struct PropertyDef {
     pub unit: Option<String>,
     /// Allowed values of a `choice`.
     pub values: Option<Vec<String>>,
-    /// Smallest allowed value, inclusive.
+    /// Smallest possible value, inclusive: below it the value cannot exist, such as a negative
+    /// size or a count below one, and is refused (D-100).
     pub min: Option<f64>,
-    /// Largest allowed value, inclusive.
+    /// Largest possible value, inclusive; set only for angles, coordinates and fractions.
     pub max: Option<f64>,
+    /// Smallest usual value. Outside the usual range a value is kept, with a note: a
+    /// reference, never a limit (D-100).
+    #[serde(default)]
+    pub usual_min: Option<f64>,
+    /// Largest usual value; see `usual_min`.
+    #[serde(default)]
+    pub usual_max: Option<f64>,
     /// `instance`, `type` or `type_override`.
     pub binding: String,
     /// `entered` (by a person or agent) or `computed` (by the core).
@@ -493,8 +501,8 @@ impl Catalogue {
     }
 
     /// Checks one value for property `id` of `kind`. `null` clears it. Refused: an unknown
-    /// property, one the kind does not use, a computed one, a wrong type, a value outside the
-    /// range or the list.
+    /// property, one the kind does not use, a computed one, a wrong type, a value not in the
+    /// list, or an impossible value. A value outside the usual range is kept (D-100).
     ///
     /// # Errors
     /// `invalid_argument`, naming the property and what is wrong.
@@ -530,7 +538,7 @@ impl Catalogue {
     }
 
     /// Checks one value against a property definition `def` as kind `k` uses it: its type,
-    /// its list and its range. Used for catalogue properties and for a project's own
+    /// its list and what is possible (D-100). Used for catalogue properties and for a project's own
     /// properties (D-088). `null` clears it.
     ///
     /// # Errors
@@ -611,14 +619,48 @@ impl Catalogue {
                 return Err(invalid(
                     "core.catalogue.out_of_range",
                     format!(
-                        "{label} ({id}) {x}{unit} must be from {} to {}{unit}",
-                        fmt(def.min),
-                        fmt(def.max)
+                        "{label} ({id}) {x}{unit} cannot be; it must be {}",
+                        possible(def.min, def.max, &unit)
                     ),
                 ));
             }
         }
         Ok(())
+    }
+
+    /// Whether a number lies outside the property's usual range: a reference, never a limit
+    /// (D-100).
+    #[must_use]
+    pub fn unusual(def: &PropertyDef, x: f64) -> bool {
+        def.usual_min.is_some_and(|m| x < m) || def.usual_max.is_some_and(|m| x > m)
+    }
+
+    /// Notes on the catalogue that are references, not faults: a space type's size under its
+    /// reference minimum (D-100). Empty when there are none.
+    #[must_use]
+    pub fn notes(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for t in &self.spaces.types {
+            let Some(m) = t
+                .minimum
+                .as_ref()
+                .and_then(|m| self.spaces.minimums.iter().find(|x| &x.id == m))
+            else {
+                continue;
+            };
+            for (size, [w, d]) in &t.presets {
+                let short = w.min(*d);
+                if m.area.is_some_and(|a| w * d < a - 1e-9)
+                    || m.width.is_some_and(|x| short < x - 1e-9)
+                {
+                    out.push(format!(
+                        "space type {} {size}: {w} m by {d} m is under its reference minimum {} (a reference, not a limit)",
+                        t.id, m.id
+                    ));
+                }
+            }
+        }
+        out
     }
 
     /// Every inconsistency in the catalogue, in plain words. Empty when it is sound.
@@ -863,28 +905,15 @@ impl Catalogue {
             if sizes != ["L", "M", "S"] {
                 out.push(format!("space type {id}: sizes {sizes:?}, not S, M and L"));
             }
-            let min = t.minimum.as_ref().map(|m| {
-                let found = self.spaces.minimums.iter().find(|x| &x.id == m);
-                if found.is_none() {
-                    out.push(format!("space type {id}: unknown minimum {m}"));
-                }
-                found
-            });
+            if let Some(m) = &t.minimum
+                && !self.spaces.minimums.iter().any(|x| &x.id == m)
+            {
+                out.push(format!("space type {id}: unknown minimum {m}"));
+            }
             for (size, [w, d]) in &t.presets {
                 if !(w.is_finite() && d.is_finite() && *w > 0.0 && *d > 0.0) {
                     out.push(format!("space type {id} {size}: {w} by {d}"));
                     continue;
-                }
-                if let Some(Some(m)) = min {
-                    let short = w.min(*d);
-                    if m.area.is_some_and(|a| w * d < a - 1e-9)
-                        || m.width.is_some_and(|x| short < x - 1e-9)
-                    {
-                        out.push(format!(
-                            "space type {id} {size}: {w} m by {d} m is under its minimum {}",
-                            m.id
-                        ));
-                    }
                 }
             }
         }
@@ -901,6 +930,16 @@ impl Catalogue {
                 ));
             }
         }
+    }
+}
+
+/// What is possible, in words: "at least 0 min", "from -90 to 90 deg" (D-100).
+fn possible(min: Option<f64>, max: Option<f64>, unit: &str) -> String {
+    match (min, max) {
+        (Some(a), Some(b)) => format!("from {a} to {b}{unit}"),
+        (Some(a), None) => format!("at least {a}{unit}"),
+        (None, Some(b)) => format!("at most {b}{unit}"),
+        (None, None) => "a number".to_string(),
     }
 }
 

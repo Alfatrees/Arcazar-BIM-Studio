@@ -1341,6 +1341,13 @@
           "description": "The catalogue version the project records: its layer's, or the standard's.",
           "type": "string"
         },
+        "notes": {
+          "description": "Notes on the layers used, such as a size under a reference minimum: references, not\nfaults; such a layer is kept (D-100).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "refused": {
           "description": "The layers refused. Empty when every layer given was used.",
           "items": {
@@ -1356,7 +1363,8 @@
       "required": [
         "catalogue_version",
         "standard_version",
-        "refused"
+        "refused",
+        "notes"
       ],
       "type": "object"
     },
@@ -2897,6 +2905,13 @@
         "label": {
           "description": "Its English label.",
           "type": "string"
+        },
+        "note": {
+          "description": "A note when the value is outside its usual range: a reference, never a limit (D-100).",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "property": {
           "description": "The property's identifier, such as `arc.width`.",

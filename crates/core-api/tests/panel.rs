@@ -237,3 +237,25 @@ fn a_typed_answer_is_read_by_its_propertys_type() {
     let r = read(&p, "arc.not_a_property", "1");
     assert_eq!(module(&r), "core.catalogue.unknown_property", "{r}");
 }
+
+#[test]
+fn d100_a_value_outside_its_usual_range_is_kept_and_noted() {
+    let mut p = project();
+    // 600 minutes: usual range 0 to 480 minutes (properties.json); kept, with a note.
+    apply(
+        &mut p,
+        &json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
+            {"element": BLOCK, "property": "arc.fire_rating", "value": 600, "seen_at": 2}]}}),
+    );
+    let a =
+        ok(&p
+            .query(&json!({"name": "element_properties", "args": {"element": BLOCK}}).to_string()));
+    let fire = line(&a, "arc.fire_rating");
+    assert_eq!(fire["text"], "600 min");
+    assert_eq!(
+        fire["note"],
+        "Outside the usual range, 0 to 480 min. A reference, not a limit."
+    );
+    // A value inside its usual range carries no note.
+    assert!(line(&a, "arc.block.floors").get("note").is_none(), "{a}");
+}

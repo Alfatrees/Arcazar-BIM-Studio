@@ -644,8 +644,11 @@ fn as_def(id: &str, d: &ProjectDef) -> PropertyDef {
         data_type: d.data_type.clone(),
         unit: d.unit.clone(),
         values: d.values.clone(),
-        min: d.min,
-        max: d.max,
+        // A project's own range is a reference, never a limit (D-100).
+        min: None,
+        max: None,
+        usual_min: d.min,
+        usual_max: d.max,
         binding: "instance".to_string(),
         source: "entered".to_string(),
         ifc: None,

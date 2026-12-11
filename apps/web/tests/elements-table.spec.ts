@@ -193,3 +193,66 @@ test("V27: a fault in the table shows its message with Report; switched off, it 
   await property(page, "Width").press("Enter");
   await expect(property(page, "Width")).toHaveValue("13.000 m");
 });
+
+test("D-100: a value outside its usual range is kept and noted, in the table and in Properties", async ({
+  page,
+  request,
+}) => {
+  // The owner's review: checks are references. Fire resistance is usually 0 to 480 minutes
+  // (properties.json); 600 is kept, with a note, and nothing is refused.
+  const who = await signIn(request);
+  const project = await createProject(request, who, "Unusual values");
+  await signInPage(page, who);
+  await page.goto(`/projects/${project}`);
+  await withBlock(page);
+  const { position } = await ask<{ position: number }>(page, "element_properties", {
+    element: BLOCK,
+  });
+  await page.evaluate(
+    async ([element, seen]) => {
+      await window.arcazar?.apply({
+        name: "object.set_properties",
+        version: 1,
+        args: { lines: [{ element, property: "arc.fire_rating", value: 600, seen_at: seen }] },
+      });
+    },
+    [BLOCK, position] as const,
+  );
+  await inStep(page);
+  const note = "Outside the usual range, 0 to 480 min. A reference, not a limit.";
+  const where = '[data-note="arc.fire_rating"]';
+  await expect(panel(page).locator(where)).toHaveText(`Fire resistance: 600 min. ${note}`);
+  await page.screenshot({ path: "test-results/d100-unusual-value-panel.png" });
+  await openTab(page, "Elements");
+  await expect(cell(page, "Fire resistance")).toHaveValue("600 min");
+  await expect(table(page).locator(where)).toHaveText(note);
+  await table(page)
+    .locator(where)
+    .evaluate((e) => {
+      e.scrollIntoView({ block: "center" });
+    });
+  await page.screenshot({ path: "test-results/d100-unusual-value-table.png" });
+});
+
+test("a long Elements list scrolls inside the panel; the panel stays within the window", async ({
+  page,
+  request,
+}) => {
+  // Found at module G (D-100): with the site, a zone, a block and the project listed, the Properties
+  // panel grew past the window's foot and the whole page scrolled.
+  const who = await signIn(request);
+  const project = await createProject(request, who, "Long list");
+  await signInPage(page, who);
+  await page.goto(`/projects/${project}`);
+  await withBlock(page);
+  await openTab(page, "Elements");
+  await expect(table(page).locator("[data-element-row]")).toHaveCount(4);
+  const screen = page.viewportSize();
+  const box = await panel(page).boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(screen!.height);
+  const body = panel(page).locator("[data-panel-body]");
+  const [scroll, shown] = await body.evaluate((e) => [e.scrollHeight, e.clientHeight] as const);
+  expect(scroll).toBeGreaterThan(shown);
+  expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(0);
+});

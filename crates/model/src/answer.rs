@@ -30,6 +30,9 @@ pub struct ShownProperty {
     pub proposed: bool,
     /// True when the core computes the value.
     pub computed: bool,
+    /// A note when the value is outside its usual range: a reference, never a limit (D-100).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 fn unreadable(message: impl Into<String>) -> ModelError {
@@ -124,6 +127,7 @@ pub(crate) fn shown(
         .map(|r| {
             let def = definition(m, &r.id)?;
             Ok(ShownProperty {
+                note: note_of(&def, &r.value, u),
                 text: text_of(&def, &r.value, u),
                 proposed: r.given.as_ref().is_some_and(|g| g.proposed),
                 computed: r.computed,
@@ -135,6 +139,37 @@ pub(crate) fn shown(
             })
         })
         .collect()
+}
+
+/// The note for a value outside its usual range, with the bounds in the project's units:
+/// "Outside the usual range, 0 to 480 min. A reference, not a limit." (D-100).
+fn note_of(def: &PropertyDef, v: &Value, u: &UnitChoice) -> Option<String> {
+    let x = v.as_f64()?;
+    if !crate::catalogue::Catalogue::unusual(def, x) {
+        return None;
+    }
+    // Bounds as on a drawing: a length to its drawing precision, not a field's.
+    let shown = |b: f64| match quantity(def.unit.as_deref()) {
+        Some(Quantity::Length) => show(b, Quantity::Length, Context::Drawing, u),
+        _ => text_of(def, &json!(b), u),
+    };
+    let range = match (def.usual_min, def.usual_max) {
+        (Some(a), Some(b)) => {
+            let (a, b) = (shown(a), shown(b));
+            // "0 min to 480 min" reads as "0 to 480 min" when both end in the same unit.
+            let a = match b.rsplit_once(' ') {
+                Some((_, unit)) if a.ends_with(&format!(" {unit}")) => {
+                    a[..a.len() - unit.len() - 1].to_string()
+                }
+                _ => a,
+            };
+            format!("Outside the usual range, {a} to {b}")
+        }
+        (Some(a), None) => format!("Under the usual least, {}", shown(a)),
+        (None, Some(b)) => format!("Over the usual most, {}", shown(b)),
+        (None, None) => return None,
+    };
+    Some(format!("{range}. A reference, not a limit."))
 }
 
 /// "A, B or C".

@@ -237,10 +237,10 @@ fn a_null_clears_a_value() {
 fn v22_three_lines_the_second_out_of_range_refused_whole() {
     let mut s = model();
     let seen = s.sequence();
-    // Fire rating runs from 0 to 480 minutes (properties.json); 999 is out of range.
+    // Fire rating cannot be negative (properties.json, D-100); -999 is impossible.
     let c = set(json!([
         line(BLOCK, "arc.comments", json!("first"), seen),
-        line(BLOCK, "arc.fire_rating", json!(999), seen),
+        line(BLOCK, "arc.fire_rating", json!(-999), seen),
         line(BLOCK, "arc.description", json!("third"), seen),
     ]));
     let e = refused(&mut s, person(), &c, "core.catalogue.out_of_range");

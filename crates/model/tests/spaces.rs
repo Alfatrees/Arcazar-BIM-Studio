@@ -194,10 +194,16 @@ fn v15_the_self_check_finds_a_preset_under_its_minimum_and_an_unknown_type() {
         .expect("kitchen");
     t.presets.insert("S".to_string(), [1.5, 2.0]); // 3.0 m², 1.5 m wide: under 5.0 m² and 1.8 m.
     copy.spaces.adjacency[0].b = "ballroom".to_string();
-    let p = copy.problems();
+    // D-100: a size under its reference minimum is a note, not a fault; the unknown type is
+    // still a fault.
+    let notes = copy.notes();
     assert!(
-        p.iter().any(|m| m.contains("kitchen") && m.contains('S')),
-        "{p:?}"
+        notes
+            .iter()
+            .any(|m| m.contains("kitchen S") && m.contains("reference minimum")),
+        "{notes:?}"
     );
+    let p = copy.problems();
+    assert!(p.iter().all(|m| !m.contains("kitchen S")), "{p:?}");
     assert!(p.iter().any(|m| m.contains("ballroom")), "{p:?}");
 }

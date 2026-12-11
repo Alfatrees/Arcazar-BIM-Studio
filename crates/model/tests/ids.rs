@@ -77,7 +77,7 @@ fn v11_stages_are_cumulative_in_the_files() {
 fn v11_the_file_names_the_catalogue_version_stage_and_attribution() {
     let ids = catalogue().ids("lod300").expect("an IDS file");
     assert!(ids.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"));
-    assert!(ids.contains("<ids:version>2.1.0</ids:version>"));
+    assert!(ids.contains("<ids:version>2.2.0</ids:version>"));
     assert!(ids.contains("<ids:milestone>lod300</ids:milestone>"));
     assert!(ids.contains("buildingSMART"));
 }

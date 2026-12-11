@@ -484,6 +484,7 @@ pub fn check_layers(request: &str) -> String {
                     message: e.message.clone(),
                 })
                 .collect(),
+            notes: resolved.notes,
         })
     };
     respond(check())

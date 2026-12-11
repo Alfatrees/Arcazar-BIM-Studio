@@ -225,6 +225,7 @@ export type LayerText = { file: string; text: string };
 /** The answer to `check_layers`. */
 export type LayersAnswer = {
   catalogue_version: string;
+  notes: string[];
   refused: LayerRefusal[];
   standard_version: string;
 };
@@ -479,6 +480,7 @@ export type ShownProperty = {
   computed: boolean;
   data_type: string;
   label: string;
+  note?: string | null;
   property: string;
   proposed: boolean;
   text: string;

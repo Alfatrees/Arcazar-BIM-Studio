@@ -44,6 +44,9 @@ pub struct Resolved {
     pub standard_version: String,
     /// The layers refused, each with its file and line. Empty when every layer was used.
     pub refused: Vec<CatalogueError>,
+    /// Notes on the layers used: references, not faults, such as a size under a space type's
+    /// reference minimum, each with its file (D-100). Such a layer is kept.
+    pub notes: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -90,10 +93,18 @@ pub fn resolve(
     let mut catalogue = standard.clone();
     let mut recorded_version = standard_version.clone();
     let mut refused = Vec::new();
+    let mut notes = Vec::new();
     for (expected, layer) in [("office", office), ("project", project)] {
         let Some((file, text)) = layer else { continue };
         match apply(&catalogue, expected, text) {
             Ok((next, version)) => {
+                let before = catalogue.notes();
+                notes.extend(
+                    next.notes()
+                        .into_iter()
+                        .filter(|n| !before.contains(n))
+                        .map(|n| format!("{file}: {n}")),
+                );
                 catalogue = next;
                 if let Some(v) = version {
                     recorded_version = v;
@@ -108,6 +119,7 @@ pub fn resolve(
         recorded_version,
         standard_version,
         refused,
+        notes,
     }
 }
 

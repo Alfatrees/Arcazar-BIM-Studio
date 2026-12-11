@@ -89,6 +89,13 @@ export function ElementQuestions({ element }: { element: string }) {
         </div>
       </dl>
       {ready.problem != null && <p className="panel-note">{ready.problem.message}</p>}
+      {shown.properties
+        .filter((p) => p.note != null)
+        .map((p) => (
+          <p key={p.property} className="panel-note" data-note={p.property}>
+            {p.label}: {p.text}. {p.note}
+          </p>
+        ))}
       {ready.missing.map((m) => (
         <div key={m.property} className="panel-question" data-question={m.property}>
           <p className="panel-note">{m.question}</p>
