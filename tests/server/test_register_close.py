@@ -292,3 +292,37 @@ def test_v31_leak_a_tool_aimed_at_another_accounts_project_finds_nothing(site, p
         assert other(method, path, json=body).status_code == 404, t.name
     # Nothing changed in A's project: 10 × 12.5 = 125 m².
     assert row_of(a, p, b)["quantities"]["footprint_area"] == 125.0
+
+
+def test_the_projects_definitions_follow_the_model_and_the_drift_check_sees_them(site, server_env):
+    # Review of the close: the definitions table was written but never compared with the model,
+    # so a fault in it would pass every health check (R7).
+    a, p, z, b = site
+
+    def stored() -> dict[str, Any]:
+        found = server_env.admin(
+            "SELECT property_id, definition FROM app.property_definitions"
+            f" WHERE project_id = '{p}'::uuid"
+        )
+        return {r["property_id"]: r["definition"] for r in found}
+
+    def model() -> dict[str, Any]:
+        state = a.ok("GET", f"/projects/{p}/elements/health?check=true")
+        assert state["drift"] == [], state
+        return stored()
+
+    apply(a, p, FIRE_ZONE)
+    assert "prj.fire_zone" in model()
+    a.ok("POST", f"/projects/{p}/undo", json={})
+    assert "prj.fire_zone" not in model()
+    a.ok("POST", f"/projects/{p}/redo", json={})
+    assert "prj.fire_zone" in model()
+    apply(a, p, {"name": "property.retire", "version": 1, "args": {"id": "prj.fire_zone"}})
+    model()
+    # Changed behind the register's back: the check names the definitions.
+    server_env.admin(
+        "UPDATE app.property_definitions SET definition = '{}'::jsonb"
+        f" WHERE project_id = '{p}'::uuid"
+    )
+    drift = a.ok("GET", f"/projects/{p}/elements/health?check=true")["drift"]
+    assert {"element": "definitions", "fault": "different"} in drift

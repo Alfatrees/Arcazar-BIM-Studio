@@ -389,3 +389,16 @@ fn d1_commas_out_of_place_are_named() {
     let e = parse("1,500 furlongs", Quantity::Length, &metric()).unwrap_err();
     assert!(!e.message.contains("commas"), "{}", e.message);
 }
+
+#[test]
+fn review_close_a_value_too_large_for_its_unit_is_not_shown_as_infinity() {
+    // Review of the close: finiteness was checked before scaling. 1e306 m × 1,000 = 1e309 mm,
+    // beyond f64's largest value (about 1.8e308); 1.7e308 m² / 0.092 903 04 = 1.8e309 ft².
+    let mm = choice(LengthUnit::Mm, AreaUnit::M2);
+    let e = format(1e306, Quantity::Length, &mm, Context::Drawing).unwrap_err();
+    assert_eq!(e.code, "core.units.not_a_number");
+    let e = format(1.7e308, Quantity::Area, &feet_inches(), Context::Drawing).unwrap_err();
+    assert_eq!(e.code, "core.units.not_a_number");
+    // An ordinary value still shows: 12.5 m = 12,500 mm.
+    assert_eq!(drawing(12.5, Quantity::Length, &mm), "12,500 mm");
+}

@@ -435,3 +435,38 @@ def test_v10_rebuild_asks_the_person_at_the_keyboard(
     assert localdb.main(["rebuild-elements"]) == 1
     monkeypatch.setattr("builtins.input", lambda prompt: "yes")
     assert localdb.main(["rebuild-elements"]) == 0
+
+
+def test_a_rebuild_uses_the_options_last_change_as_it_stands_when_rebuilding(
+    local: Any, issuer: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Review of the close: the list of options was read before the rebuild's transaction, so a
+    # change stored in between was left out, and the table was marked up to date. Here the list
+    # is one change behind, as if a change landed between reading it and rebuilding.
+    project, zone, block = _register_project(local, issuer)
+    stale = [{**o, "last": o["last"] - 1} for o in local._options()]
+    monkeypatch.setattr(local, "_options", lambda: stale)
+    assert local.rebuild_elements(approved=True) == 1
+    monkeypatch.undo()
+    # The rebuild reads the option's last change inside its own transaction: no drift.
+    assert local.register_drift() == []
+
+
+def test_the_check_names_project_definitions_that_differ_from_the_model(
+    local: Any, issuer: Any
+) -> None:
+    # Review of the close: `db-check` compared rows only (R7 covers the definitions too).
+    project, zone, block = _register_project(local, issuer)
+    sql(
+        local,
+        "INSERT INTO app.property_definitions"
+        " (account_id, project_id, option_id, property_id, definition)"
+        " SELECT p.account_id, p.project_id, p.current_option, 'prj.ghost', '{}'::jsonb"
+        f" FROM app.projects p WHERE p.project_id = '{project}'::uuid",
+    )
+    assert local.register_drift() == [
+        f"infra.localdb.drift: Project {project}, element definitions:"
+        " the register differs in definition."
+    ]
+    assert local.rebuild_elements(approved=True) == 1
+    assert local.register_drift() == []

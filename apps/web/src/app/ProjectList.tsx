@@ -12,8 +12,24 @@ import { ServerError, type ProjectRecord, type ServerClient } from "../state/ser
 const UNITS: Segment<Units>[] = [
   { value: "m", label: "Metres" },
   { value: "mm", label: "Millimetres" },
+  { value: "cm", label: "Centimetres" },
   { value: "ft", label: "Feet" },
   { value: "ft_in", label: "Feet and inches" },
+];
+
+/** Areas and the plot's area: catalogue choices `arc.project.area_unit` and
+ * `arc.project.plot_area_unit` (R14; review of the close). */
+type Area = "m2" | "ft2";
+type PlotArea = Area | "yd2" | "acre" | "ha";
+const AREAS: Segment<Area>[] = [
+  { value: "m2", label: "Square metres" },
+  { value: "ft2", label: "Square feet" },
+];
+const PLOT_AREAS: Segment<PlotArea>[] = [
+  ...AREAS,
+  { value: "yd2", label: "Square yards" },
+  { value: "acre", label: "Acres" },
+  { value: "ha", label: "Hectares" },
 ];
 
 const clientId = () => crypto.randomUUID().replaceAll("-", "");
@@ -30,6 +46,12 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
   const [projects, setProjects] = useState<ProjectRecord[] | null>(null);
   const [name, setName] = useState("");
   const [units, setUnits] = useState<Units>("m");
+  // Null until the person chooses: areas follow the length unit's system, the plot follows the
+  // areas (D-090 item 3), and only a choice made is recorded.
+  const [area, setArea] = useState<Area | null>(null);
+  const [plotArea, setPlotArea] = useState<PlotArea | null>(null);
+  const imperial = units === "ft" || units === "ft_in";
+  const areaShown: Area = area ?? (imperial ? "ft2" : "m2");
   const [error, setError] = useState<string | null>(null);
   const fail = (e: unknown) => {
     if (e instanceof ServerError && e.signedOut) onSignedOut();
@@ -63,7 +85,11 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
         },
         clientId(),
       );
-      const system = units === "ft" || units === "ft_in" ? "imperial" : "metric";
+      const system = imperial ? "imperial" : "metric";
+      const chosen = [
+        ...(area === null ? [] : [["arc.project.area_unit", area] as const]),
+        ...(plotArea === null ? [] : [["arc.project.plot_area_unit", plotArea] as const]),
+      ];
       await server.command(
         made.id,
         {
@@ -77,6 +103,12 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
                 value: system,
                 seen_at: 0,
               },
+              ...chosen.map(([property, value]) => ({
+                element: "project",
+                property,
+                value,
+                seen_at: 0,
+              })),
             ],
           },
         },
@@ -145,6 +177,19 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
           <div className="entry-field">
             <span>Units</span>
             <SegmentedControl label="Units" segments={UNITS} value={units} onChange={setUnits} />
+          </div>
+          <div className="entry-field">
+            <span>Areas</span>
+            <SegmentedControl label="Areas" segments={AREAS} value={areaShown} onChange={setArea} />
+          </div>
+          <div className="entry-field">
+            <span>Plot area</span>
+            <SegmentedControl
+              label="Plot area"
+              segments={PLOT_AREAS}
+              value={plotArea ?? areaShown}
+              onChange={setPlotArea}
+            />
           </div>
           <button type="submit" className="button tone-accent">
             Create project

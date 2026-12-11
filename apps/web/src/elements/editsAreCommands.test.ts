@@ -63,7 +63,10 @@ test("V31: the Elements table changes the model only through commands and the re
     "rows",
   ]);
   const screen = await read("app/ProjectScreen.tsx");
-  expect(screen).toMatch(/edit: \(lines\) => server\.editElements\(project, lines\)/);
+  // The register's edit is the server's register route, and nothing else.
+  expect(screen).toMatch(
+    /edit: async \(lines\) => \{\s*const answer = await server\.editElements\(project, lines\);/,
+  );
   const server = await read("state/server.ts");
   expect(server).toMatch(/"PATCH", `\/projects\/\$\{project\}\/elements`/);
 });
