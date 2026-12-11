@@ -336,8 +336,15 @@ pub struct Delete {
 pub struct Promote {
     /// The sketch object.
     pub id: Id,
-    /// The kind it becomes: `block` in B0 (D-030).
+    /// The kind it becomes: `block` (D-030) or `room` (B0.12, D-102).
     pub kind: String,
+    /// For a room: the level it stands on. Optional, so commands written before B0.12 read
+    /// exactly as before and `sketch.promote` stays at format version 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<Id>,
+    /// For a room: its space type, when given.
+    #[serde(default, rename = "type", skip_serializing_if = "Option::is_none")]
+    pub space_type: Option<String>,
 }
 
 /// `test.label` at its current version 2: sets a sketch object's label. Test kit only.
@@ -394,6 +401,16 @@ pub enum Command {
     Confirm(Confirm),
     /// `lod.set_target` (B0.11).
     SetTarget(SetTarget),
+    /// `programme.set` (B0.12).
+    ProgrammeSet(crate::programme::ProgrammeSet),
+    /// `adjacency.set` (B0.12).
+    AdjacencySet(crate::programme::AdjacencySet),
+    /// `space.place` (B0.12).
+    SpacePlace(crate::layout::SpacePlace),
+    /// `space.reshape` (B0.12).
+    SpaceReshape(crate::layout::SpaceReshape),
+    /// `grid.set` (B0.12).
+    GridSet(crate::layout::GridSet),
     /// `test.label` (test kit).
     TestLabel(TestLabel),
 }
@@ -486,6 +503,7 @@ fn allowed_parents(kind: &str) -> &'static [&'static str] {
         "block" => &["site", "zone"],
         "level" => &["block"],
         "space" => &["level"],
+        "grid" => &["block"],
         _ => &["site", "block", "level"],
     }
 }
@@ -508,7 +526,7 @@ fn parent_ok(m: &Model, kind: &str, parent: &Parent) -> Result<(), ModelError> {
     }
 }
 
-fn add(m: &Model, id: &Id, parent: &Parent, body: Body) -> Result<Change, ModelError> {
+pub(crate) fn add(m: &Model, id: &Id, parent: &Parent, body: Body) -> Result<Change, ModelError> {
     fresh(m, id)?;
     parent_ok(m, body.kind(), parent)?;
     let o = Object {
@@ -573,6 +591,11 @@ pub(crate) fn check_geometry(body: &Body) -> Result<(), ModelError> {
             }
         }
         Body::Zone { .. } => {}
+        Body::Grid { origin, .. } => {
+            for c in origin {
+                finite(*c, "origin", -COORDINATE_LIMIT, COORDINATE_LIMIT)?;
+            }
+        }
     }
     if let Some(shape) = geom::object_shape(body) {
         shape?;
@@ -647,9 +670,14 @@ fn set_parameter(o: &Object, name: &str, v: &Value) -> Result<Object, ModelError
         Body::Space {
             name: nm,
             target_area,
+            ..
         } => match name {
             "name" => *nm = str_value(v, name)?,
             "target_area" => *target_area = opt_num(v, name)?,
+            _ => return Err(unknown()),
+        },
+        Body::Grid { name: nm, .. } => match name {
+            "name" => *nm = str_value(v, name)?,
             _ => return Err(unknown()),
         },
         Body::Sketch {
@@ -788,6 +816,11 @@ impl Command {
             Self::Retire(a) => property::plan_retire(m, a),
             Self::Confirm(a) => property::plan_confirm(m, a, author),
             Self::SetTarget(a) => property::plan_target(m, a, author),
+            Self::ProgrammeSet(a) => crate::programme::plan_programme(m, a),
+            Self::AdjacencySet(a) => crate::programme::plan_adjacency(m, a),
+            Self::SpacePlace(a) => crate::layout::plan_place(m, a, author),
+            Self::SpaceReshape(a) => crate::layout::plan_reshape(m, a),
+            Self::GridSet(a) => crate::layout::plan_grid(m, a, author),
             Self::SetInfo(a) => {
                 if a.number_format.decimals > 6 {
                     return Err(invalid(format!(
@@ -799,7 +832,7 @@ impl Command {
                     name: a.name.clone(),
                     units: a.units,
                     number_format: a.number_format,
-                    properties: m.project.properties.clone(),
+                    ..m.project.clone()
                 };
                 Ok(Change::project(m.project.clone(), after))
             }
@@ -899,6 +932,7 @@ impl Command {
                 Body::Space {
                     name: a.name.clone(),
                     target_area: a.target_area,
+                    outline: None,
                 },
             ),
             Self::SketchAdd(a) => {
@@ -1001,11 +1035,31 @@ impl Command {
                     .collect();
                 Ok(Change::objects(changes))
             }
+            Self::Promote(a) if a.kind == "room" => {
+                let o = object(m, &a.id)?;
+                let n = crate::layout::promoted_room(m, o, a.level.as_ref())?;
+                check_geometry(&n.body)?;
+                let first = Change::replace(&a.id, o, n);
+                match &a.space_type {
+                    Some(t) => {
+                        crate::programme::known_type(t)?;
+                        crate::layout::then(m, first, |after| {
+                            crate::layout::set_props(
+                                after,
+                                &a.id,
+                                &[("arc.space.type", Value::String(t.clone()))],
+                                author,
+                            )
+                        })
+                    }
+                    None => Ok(first),
+                }
+            }
             Self::Promote(a) => {
                 let o = object(m, &a.id)?;
                 if a.kind != "block" {
                     return Err(invalid(format!(
-                        "promotion to {:?} is not available in B0; a sketch object can become a block (D-030)",
+                        "promotion to {:?} is not available; a sketch object can become a block or a room",
                         a.kind
                     )));
                 }

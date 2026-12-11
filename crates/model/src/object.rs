@@ -149,6 +149,13 @@ pub struct ProjectInfo {
     /// Property values (B0.11). Not written when empty, so older state hashes stay.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub properties: Props,
+    /// The space programme (B0.12). Not written when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme: Option<crate::programme::Programme>,
+    /// The project's changes to the library's relationships between space types (B0.12).
+    /// Not written when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub adjacency: Vec<crate::programme::PairRule>,
 }
 
 impl Default for ProjectInfo {
@@ -161,6 +168,8 @@ impl Default for ProjectInfo {
                 grouping: Grouping::International,
             },
             properties: Props::new(),
+            programme: None,
+            adjacency: Vec::new(),
         }
     }
 }
@@ -472,6 +481,18 @@ pub enum Body {
         name: String,
         /// Target area, m².
         target_area: Option<f64>,
+        /// Its flat outline on its level, `[x, y, bulge]` in site metres (B0.12). Not written
+        /// when absent, so older state hashes stay.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        outline: Option<Vec<VertexArr>>,
+    },
+    /// The planning grid of a block (B0.12). Its bays, labels and bubbles are its
+    /// `arc.grid.*` properties (D-072); the record holds where it starts.
+    Grid {
+        /// Name.
+        name: String,
+        /// Where the first line across meets the first line along, site metres.
+        origin: [f64; 2],
     },
     /// A sketch object, not yet a building element.
     Sketch {
@@ -485,7 +506,7 @@ pub enum Body {
 }
 
 impl Body {
-    /// `zone`, `block`, `level`, `space` or `sketch`.
+    /// `zone`, `block`, `level`, `space`, `sketch` or `grid`.
     #[must_use]
     pub fn kind(&self) -> &'static str {
         match self {
@@ -494,6 +515,7 @@ impl Body {
             Self::Level { .. } => "level",
             Self::Space { .. } => "space",
             Self::Sketch { .. } => "sketch",
+            Self::Grid { .. } => "grid",
         }
     }
 

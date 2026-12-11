@@ -339,7 +339,7 @@ impl Derived {
                         }
                     }
                 }
-                Body::Level { .. } | Body::Space { .. } => {}
+                Body::Level { .. } | Body::Space { .. } | Body::Grid { .. } => {}
             }
         }
 

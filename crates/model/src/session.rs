@@ -24,8 +24,10 @@ use crate::registry::Registry;
 pub const SAVE_EVERY: u64 = 200;
 
 /// The format of a saved state. Format 2 (B0.11, D-088 item 10) adds the positions of the
-/// last change of each element and property; format 1 still opens, without them.
-const SAVED_FORMAT: u32 = 2;
+/// last change of each element and property; format 1 still opens, without them. Format 3
+/// (B0.12, D-102 item 7) may hold space outlines, grids, the programme and the adjacency
+/// changes; formats 1 and 2 hold none and open unchanged.
+const SAVED_FORMAT: u32 = 3;
 
 /// The history position of the last change, by element (`project`, `site` or an identity).
 type ChangedAt = BTreeMap<String, u64>;
@@ -207,7 +209,7 @@ impl Session {
         let mut s = Self::new(project, option);
         s.registry = registry;
         if let Some(st) = saved {
-            if st.format != SAVED_FORMAT && st.format != 1 {
+            if !(1..=SAVED_FORMAT).contains(&st.format) {
                 return Err(invalid(format!(
                     "saved state format {} is not known",
                     st.format

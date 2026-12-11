@@ -8,7 +8,7 @@ use crate::entry::RawCommand;
 use crate::error::{ErrorCode, ModelError, invalid};
 use crate::id::Id;
 
-/// Every command of B0, each at format version 1.
+/// Every command of B0, each at format version 1 (B0.12's five included).
 pub const COMMANDS: &[&str] = &[
     "project.set_info",
     "site.set_location",
@@ -30,6 +30,11 @@ pub const COMMANDS: &[&str] = &[
     "property.retire",
     "property.confirm",
     "lod.set_target",
+    "programme.set",
+    "adjacency.set",
+    "space.place",
+    "space.reshape",
+    "grid.set",
 ];
 
 /// The test command of check V5 at version 1: `label` was renamed `text` in version 2.
@@ -128,6 +133,11 @@ impl Registry {
             "property.retire" => Command::Retire(args(n, &a)?),
             "property.confirm" => Command::Confirm(args(n, &a)?),
             "lod.set_target" => Command::SetTarget(args(n, &a)?),
+            "programme.set" => Command::ProgrammeSet(args(n, &a)?),
+            "adjacency.set" => Command::AdjacencySet(args(n, &a)?),
+            "space.place" => Command::SpacePlace(args(n, &a)?),
+            "space.reshape" => Command::SpaceReshape(args(n, &a)?),
+            "grid.set" => Command::GridSet(args(n, &a)?),
             _ if current == 1 => {
                 let v1: TestLabelV1 = args(n, &a)?;
                 Command::TestLabel(TestLabel {
@@ -205,6 +215,23 @@ pub fn argument_schemas(
             "lod.set_target",
             g.subschema_for::<crate::property::SetTarget>(),
         ),
+        (
+            "programme.set",
+            g.subschema_for::<crate::programme::ProgrammeSet>(),
+        ),
+        (
+            "adjacency.set",
+            g.subschema_for::<crate::programme::AdjacencySet>(),
+        ),
+        (
+            "space.place",
+            g.subschema_for::<crate::layout::SpacePlace>(),
+        ),
+        (
+            "space.reshape",
+            g.subschema_for::<crate::layout::SpaceReshape>(),
+        ),
+        ("grid.set", g.subschema_for::<crate::layout::GridSet>()),
     ]
     .into_iter()
     .collect()

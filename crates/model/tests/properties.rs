@@ -834,7 +834,7 @@ fn a_saved_state_keeps_values_definitions_and_change_positions() {
 fn a_format_1_saved_state_still_opens() {
     let s = model();
     let mut v = serde_json::to_value(s.save_state()).unwrap();
-    assert_eq!(v["format"], json!(2));
+    assert_eq!(v["format"], json!(3)); // The current format: 3 from B0.12 (D-102 item 7).
     let o = v.as_object_mut().unwrap();
     o.insert("format".into(), json!(1));
     o.retain(|k, _| {

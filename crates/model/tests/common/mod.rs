@@ -138,7 +138,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 22) {
+        let c = match rng.int(0, 27) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -268,6 +268,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
                         .collect(),
                     "level" => blocks.clone(),
                     "space" => levels.clone(),
+                    "grid" => blocks.clone(),
                     _ => std::iter::once("site".to_string())
                         .chain(blocks.iter().cloned())
                         .chain(levels.iter().cloned())
@@ -292,6 +293,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
                     ("space", 0) => ("name", json!("r2")),
                     ("space", 1) => ("target_area", Value::Null),
                     ("space", _) => ("target_area", json!(r3(rng.range(5.0, 50.0)))),
+                    ("grid", _) => ("name", json!("g2")),
                     (_, 0) => ("label", json!("s2")),
                     (_, 1) => ("target_area", json!(r3(rng.range(5.0, 80.0)))),
                     _ if o.shape.as_deref() == Some("bubble") => {
@@ -402,6 +404,94 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
                     json!({"name": "lod.set_target", "version": 1, "args": {"scope": o.id, "level": l}})
                 }
             }
+            // B0.12: the programme, the relationships, spaces with outlines and the grid.
+            23 => {
+                if rng.chance(0.2) {
+                    json!({"name": "programme.set", "version": 1, "args": {"programme": null}})
+                } else {
+                    let rows: Vec<Value> = (0..rng.int(1, 4))
+                        .map(|_| {
+                            let t =
+                                *pick(rng, &["bedroom", "kitchen", "living_room", "common_toilet"])
+                                    .unwrap();
+                            let size = if rng.chance(0.7) {
+                                json!(*pick(rng, &["S", "M", "L"]).unwrap())
+                            } else {
+                                json!([r3(rng.range(1.5, 6.0)), r3(rng.range(1.5, 6.0))])
+                            };
+                            json!({"type": t, "count": rng.int(1, 4), "size": size})
+                        })
+                        .collect();
+                    json!({"name": "programme.set", "version": 1, "args": {"programme": {
+                        "circulation": r3(rng.range(0.0, 0.4)), "rows": rows}}})
+                }
+            }
+            24 => {
+                let types = ["kitchen", "dining", "bedroom", "passage", "utility"];
+                let a = rng.int(0, types.len() - 1);
+                let b = (a + rng.int(1, types.len() - 1)) % types.len();
+                let relation = match rng.int(0, 5) {
+                    0 => Value::Null,
+                    1 => json!("adjacent"),
+                    2 => json!("near"),
+                    3 => json!("apart"),
+                    4 => json!("not_from"),
+                    _ => json!("none"),
+                };
+                json!({"name": "adjacency.set", "version": 1, "args": {"a": types[a], "b": types[b], "relation": relation}})
+            }
+            25 => match pick(rng, &levels) {
+                Some(l) => {
+                    let (w, d) = (r3(rng.range(1.5, 6.0)), r3(rng.range(1.5, 6.0)));
+                    let t = *pick(rng, &["bedroom", "kitchen", "passage", "store"]).unwrap();
+                    json!({"name": "space.place", "version": 1, "args": {"id": fresh(n), "level": l, "type": t,
+                        "name": "p", "outline": [[x, y, 0.0], [x + w, y, 0.0], [x + w, y + d, 0.0], [x, y + d, 0.0]]}})
+                }
+                None => continue,
+            },
+            26 => {
+                let shaped: Vec<String> = s
+                    .model()
+                    .objects
+                    .iter()
+                    .filter(|(_, o)| {
+                        matches!(
+                            o.body,
+                            model::Body::Space {
+                                outline: Some(_),
+                                ..
+                            }
+                        )
+                    })
+                    .map(|(id, _)| id.as_str().to_string())
+                    .collect();
+                match pick(rng, &shaped) {
+                    Some(i) => {
+                        let (w, d) = (r3(rng.range(1.5, 6.0)), r3(rng.range(1.5, 6.0)));
+                        json!({"name": "space.reshape", "version": 1, "args": {"id": i,
+                            "outline": [[x, y, 0.0], [x + w, y, 0.0], [x + w, y + d, 0.0], [x, y + d, 0.0]]}})
+                    }
+                    None => continue,
+                }
+            }
+            27 => match pick(rng, &blocks) {
+                Some(b) => {
+                    let bid = Id::parse(b).unwrap();
+                    let gid = s
+                        .model()
+                        .grid_of(&bid)
+                        .map_or_else(|| fresh(n), |g| g.as_str().to_string());
+                    let bays = |rng: &mut Rng| -> Vec<f64> {
+                        (0..rng.int(1, 4))
+                            .map(|_| r3(rng.range(3.0, 6.0)))
+                            .collect()
+                    };
+                    let (across, along) = (bays(rng), bays(rng));
+                    json!({"name": "grid.set", "version": 1, "args": {"id": gid, "block": b,
+                        "origin": [x, y], "across": across, "along": along}})
+                }
+                None => continue,
+            },
             _ => {
                 json!({"name": "site.set_edge", "version": 1, "args": {"index": rng.int(0, 3), "role": "side", "road_width": r3(rng.range(6.0, 20.0))}})
             }

@@ -1,5 +1,35 @@
 {
   "$defs": {
+    "AdjacencySet": {
+      "additionalProperties": false,
+      "description": "`adjacency.set`: sets the relationship of two space types; `null` returns the pair to\nthe library's.",
+      "properties": {
+        "a": {
+          "description": "One space type.",
+          "type": "string"
+        },
+        "b": {
+          "description": "The other.",
+          "type": "string"
+        },
+        "relation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Relation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The relationship."
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "type": "object"
+    },
     "AngleAnswer": {
       "description": "The answer to `angle`: the same angle both ways.",
       "properties": {
@@ -1236,6 +1266,54 @@
         }
       ]
     },
+    "GridSet": {
+      "additionalProperties": false,
+      "description": "`grid.set`: makes or changes a block's rectangular grid.",
+      "properties": {
+        "across": {
+          "description": "Bay widths across, left to right, metres; each above 0.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "along": {
+          "description": "Bay widths along, bottom to top, metres; each above 0.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "block": {
+          "$ref": "#/$defs/Id",
+          "description": "The block."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The grid: a new identity, or the block's grid to change it."
+        },
+        "origin": {
+          "description": "Where the first lines meet, site metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "block",
+        "origin",
+        "across",
+        "along"
+      ],
+      "type": "object"
+    },
     "Grouping": {
       "description": "How digits are grouped when a number is shown.",
       "oneOf": [
@@ -1777,6 +1855,30 @@
       ],
       "type": "object"
     },
+    "PairRule": {
+      "additionalProperties": false,
+      "description": "One of the project's changes to the library's relationships.",
+      "properties": {
+        "a": {
+          "description": "One space type.",
+          "type": "string"
+        },
+        "b": {
+          "description": "The other.",
+          "type": "string"
+        },
+        "relation": {
+          "$ref": "#/$defs/Relation",
+          "description": "Their relationship."
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "relation"
+      ],
+      "type": "object"
+    },
     "Parent": {
       "description": "`site`, or the identity of the parent object.",
       "pattern": "^(site|[0-9a-f]{32})$",
@@ -1926,9 +2028,64 @@
       ],
       "type": "object"
     },
+    "Programme": {
+      "additionalProperties": false,
+      "description": "The programme: every space with its count and size, and the circulation allowance.",
+      "properties": {
+        "circulation": {
+          "description": "Circulation as a share of carpet area, added to it: 0.3 is 30% (D-102 item 6).",
+          "format": "double",
+          "type": "number"
+        },
+        "rows": {
+          "description": "The rows, in order.",
+          "items": {
+            "$ref": "#/$defs/Row2"
+          },
+          "type": "array"
+        },
+        "template": {
+          "description": "The template it was made from, when any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "circulation",
+        "rows"
+      ],
+      "type": "object"
+    },
+    "ProgrammeSet": {
+      "additionalProperties": false,
+      "description": "`programme.set`: replaces the programme, or clears it with `null`.",
+      "properties": {
+        "programme": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Programme"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The new programme."
+        }
+      },
+      "type": "object"
+    },
     "ProjectInfo": {
       "description": "The project's own parameters.",
       "properties": {
+        "adjacency": {
+          "description": "The project's changes to the library's relationships between space types (B0.12).\nNot written when empty.",
+          "items": {
+            "$ref": "#/$defs/PairRule"
+          },
+          "type": "array"
+        },
         "name": {
           "description": "Name.",
           "type": "string"
@@ -1936,6 +2093,17 @@
         "number_format": {
           "$ref": "#/$defs/NumberFormat",
           "description": "Number format."
+        },
+        "programme": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Programme"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The space programme (B0.12). Not written when absent."
         },
         "properties": {
           "additionalProperties": {
@@ -1965,8 +2133,26 @@
           "description": "The sketch object."
         },
         "kind": {
-          "description": "The kind it becomes: `block` in B0 (D-030).",
+          "description": "The kind it becomes: `block` (D-030) or `room` (B0.12, D-102).",
           "type": "string"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a room: the level it stands on. Optional, so commands written before B0.12 read\nexactly as before and `sketch.promote` stays at format version 1."
+        },
+        "type": {
+          "description": "For a room: its space type, when given.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -2305,6 +2491,36 @@
       ],
       "type": "object"
     },
+    "Relation": {
+      "description": "A relationship between two space types, or `none` to drop one the library gives.",
+      "oneOf": [
+        {
+          "const": "adjacent",
+          "description": "A shared wall and a door.",
+          "type": "string"
+        },
+        {
+          "const": "near",
+          "description": "Close, one space between at most.",
+          "type": "string"
+        },
+        {
+          "const": "apart",
+          "description": "Kept apart.",
+          "type": "string"
+        },
+        {
+          "const": "not_from",
+          "description": "`a` must not open off `b`.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "No relationship, even if the library has one.",
+          "type": "string"
+        }
+      ]
+    },
     "Reparent": {
       "additionalProperties": false,
       "description": "`object.reparent`.",
@@ -2479,6 +2695,46 @@
         "quantities",
         "changed_at",
         "catalogue_version"
+      ],
+      "type": "object"
+    },
+    "Row2": {
+      "additionalProperties": false,
+      "description": "One row of the programme: so many spaces of one type and size.",
+      "properties": {
+        "count": {
+          "description": "How many, at least 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "level": {
+          "description": "The level it is meant for, such as `ground`, when the template says.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size": {
+          "$ref": "#/$defs/Size",
+          "description": "Its size."
+        },
+        "type": {
+          "description": "The space type, from the space-type library.",
+          "type": "string"
+        },
+        "unit": {
+          "description": "The unit or department it belongs to, such as `flat` or `ward`, when given.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "count",
+        "size"
       ],
       "type": "object"
     },
@@ -3009,6 +3265,25 @@
       "type": "object"
     },
     "Size": {
+      "anyOf": [
+        {
+          "description": "`S`, `M` or `L`.",
+          "type": "string"
+        },
+        {
+          "description": "`[width, depth]`, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      ],
+      "description": "A size: a preset of the space type (`S`, `M` or `L`), or a clear width by depth in metres."
+    },
+    "Size2": {
       "additionalProperties": false,
       "description": "New width and depth of a box.",
       "properties": {
@@ -3278,6 +3553,77 @@
       ],
       "type": "object"
     },
+    "SpacePlace": {
+      "additionalProperties": false,
+      "description": "`space.place`: a new space of a type, with its outline, on a level.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "New identity."
+        },
+        "level": {
+          "$ref": "#/$defs/Id",
+          "description": "The level it stands on."
+        },
+        "name": {
+          "description": "Name, such as `Bedroom 2`.",
+          "type": "string"
+        },
+        "outline": {
+          "description": "Its outline, `[x, y, bulge]` in site metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "type": {
+          "description": "Its space type, from the space-type library.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "level",
+        "type",
+        "name",
+        "outline"
+      ],
+      "type": "object"
+    },
+    "SpaceReshape": {
+      "additionalProperties": false,
+      "description": "`space.reshape`: a new outline for a space.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The space."
+        },
+        "outline": {
+          "description": "Its new outline, `[x, y, bulge]` in site metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "outline"
+      ],
+      "type": "object"
+    },
     "StepRequest": {
       "additionalProperties": false,
       "description": "`undo` and `redo`.",
@@ -3462,7 +3808,7 @@
         "size": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Size"
+              "$ref": "#/$defs/Size2"
             },
             {
               "type": "null"
@@ -3585,8 +3931,14 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "commands": {
+    "adjacency.set": {
+      "$ref": "#/$defs/AdjacencySet"
+    },
     "block.add": {
       "$ref": "#/$defs/BlockAdd"
+    },
+    "grid.set": {
+      "$ref": "#/$defs/GridSet"
     },
     "level.add": {
       "$ref": "#/$defs/LevelAdd"
@@ -3611,6 +3963,9 @@
     },
     "object.transform": {
       "$ref": "#/$defs/Transform"
+    },
+    "programme.set": {
+      "$ref": "#/$defs/ProgrammeSet"
     },
     "project.set_info": {
       "$ref": "#/$defs/SetInfo"
@@ -3641,6 +3996,12 @@
     },
     "space.add": {
       "$ref": "#/$defs/SpaceAdd"
+    },
+    "space.place": {
+      "$ref": "#/$defs/SpacePlace"
+    },
+    "space.reshape": {
+      "$ref": "#/$defs/SpaceReshape"
     },
     "zone.add": {
       "$ref": "#/$defs/ZoneAdd"

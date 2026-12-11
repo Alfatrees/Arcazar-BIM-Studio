@@ -2170,3 +2170,27 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 3. **Still open, unchanged:** waiting item 7 (B0.5's switch test V15) and items 2 to 6. The rest of R16 is in B3 (D-100 item 1).
 4. **A tooling test's set-up corrected (found by the pipeline on this close, run 48748450871).** `tests/tools/test_next_package.py` (V11 of B0.1) copied the real documents and changed only B0.1 to B0.4, so it shows the phase's start only while no later package is done. With B0.11 `done`, B0.12 really can start, and the two cases failed (`['B0.12'] == []`). The tool was right. The copy now sets every B0 package to `ready` first, which is the start of the phase the cases describe. Their expected answers are unchanged ([] and B0.2, B0.3, B0.4), so the check is as strict as before. Seen failing locally (2 failed), then 3 passed; `just next-package` on the real documents answers `B0.12`.
 5. **Next:** B0.12 Space planning on the grid, in a fresh session. Every package it depends on is now `done`.
+
+## D-102: B0.12's plan: tools brought forward, the circulation rule, and the planning choices
+
+- **Date:** 2026-12-11
+- **Status:** accepted
+- **Decided by:** the owner, Prakash (questions 1 and 2, and the plan, gate G1); the details by Claude on his standing instruction, each recorded in the B0.12 log
+
+**What he decided.**
+1. **Tools brought forward (D-079 item 4).** From research into Revit and AutoCAD Architecture (sources in the B0.12 log): both give the grid its own tool before rooms, and both let a room be drawn as a plain rectangle with no walls. Brought forward to "now": Architecture > Datum > Grid, Architecture > Rooms and areas as Room (a rectangle on a level), the four Program tools (Area schedule, Room list, Area targets, Adjacency matrix), and Promote to > Room. Sketch > Grid and Structure > Grid stay B4: the same grid, the structural use waiting for columns. Plan table 9.9 is amended to match, in modules E and F, each with its ribbon registry change.
+2. **The circulation rule.** A room reaches the entrance through a chain of spaces sharing an edge of at least 0.9 m, passing through circulation, public, semi-private and service spaces. A bedroom (private zone) is passed through only to reach its own toilet or dressing room, as the relationship library pairs them. The entrance is the foyer, entrance lobby or reception; on an upper level, the staircase. A failure is a read-out, never a block.
+3. **The plan** in the B0.12 log, approved with the words "keep the pipeline as smooth, hurdle free and accurate as possible".
+
+**Decided on his behalf.**
+4. V5's "moved 1.2 m" is tested both ways: a move in one direction leaves the columns in the room's own walls (0 conflicts); a move in both directions puts one inside (1).
+5. A grid crossing counts as a conflict when more than half the wall plus half the column's side across the wall inside the room: 0.115 + 0.115 = 0.23 m for the 230 mm wall and the 230 by 450 mm column.
+6. A programme's circulation share is added to its carpet area; outdoor spaces are listed apart and not counted in carpet.
+7. New model parts (space type and outline, block grid, programme, adjacency) are left out of the saved state and the state hash while empty, so older projects and hashes stay the same. The saved format becomes 3; formats 1 and 2 still open.
+8. The template set in the core keeps the last good text of each template file it accepted (V13); the server keeps last good layers as before.
+9. The grid proposal ranks spacing pairs on 300 mm within the template's range by required rooms that fit one bay (room plus one wall), then area lost, then the footprint's remainder, then the smaller spacing. No solver.
+10. Switches for the two new screen modules are a per-session switch list in the web application, until B0.6's switches (backlog).
+
+**Why.** The tools that draw and change flat 2D shapes come first, as D-079 asked, and every tool is also a command an agent can use. Each other choice is the simplest that meets the specification's checks without changing any.
+
+**Addendum to D-102, 2026-12-11 (module A).** Item 7 moves the saved format from 2 to 3. The B0.11 test `a_format_1_saved_state_still_opens` began with a line asserting that the current format is 2; that line now reads 3. What the test checks is unchanged: a format-1 state still opens with the same state hash.
