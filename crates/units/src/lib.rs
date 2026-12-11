@@ -190,12 +190,14 @@ pub fn format(
     let field = c == Context::Field;
     let d = |drawing: usize| if field { drawing + 1 } else { drawing };
     let g = u.grouping;
+    // The value in the unit shown, checked again: scaling can overflow (review of the close).
+    let scaled = |v: f64| if v.is_finite() { Ok(v) } else { Err(cannot()) };
     Ok(match q {
         Quantity::Length => match u.length {
             LengthUnit::M => format!("{} m", number(value_si, d(2), g)),
-            LengthUnit::Mm => format!("{} mm", number(value_si * 1000.0, d(0), g)),
-            LengthUnit::Cm => format!("{} cm", number(value_si * 100.0, d(1), g)),
-            LengthUnit::Ft => format!("{} ft", number(value_si / FOOT, d(2), g)),
+            LengthUnit::Mm => format!("{} mm", number(scaled(value_si * 1000.0)?, d(0), g)),
+            LengthUnit::Cm => format!("{} cm", number(scaled(value_si * 100.0)?, d(1), g)),
+            LengthUnit::Ft => format!("{} ft", number(scaled(value_si / FOOT)?, d(2), g)),
             LengthUnit::FtIn => {
                 let den = if field { 16 } else { u.inch_fraction };
                 feet_inches(value_si, den, g).ok_or_else(cannot)?
@@ -209,7 +211,7 @@ pub fn format(
             };
             format!(
                 "{} {}",
-                number(value_si / unit.factor(), d(2), g),
+                number(scaled(value_si / unit.factor())?, d(2), g),
                 unit.symbol()
             )
         }

@@ -50,7 +50,14 @@ type Screen =
   | { state: "opening" }
   | { state: "waiting"; unsent: number | null }
   | { state: "refused"; message: string }
-  | { state: "open"; log: ActionLog; plot: PlotCore; model: ModelTools };
+  | {
+      state: "open";
+      log: ActionLog;
+      plot: PlotCore;
+      model: ModelTools;
+      /** Takes at once a change made on the server through another route. */
+      check: () => Promise<void>;
+    };
 
 const ME = "arcazar.me";
 const SEARCH = photonSearch();
@@ -72,15 +79,21 @@ const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function ProjectScreen(props: ProjectScreenProps) {
   const { project, server, session, go, onSignedOut, onSettings } = props;
-  /** The project's register on the server, for the Elements table (B0.11 D2, D-098). */
+  const [screen, setScreen] = useState<Screen>({ state: "opening" });
+  const check = screen.state === "open" ? screen.check : null;
+  /** The project's register on the server, for the Elements table (B0.11 D2, D-098). An edit
+   * is taken into the open model as soon as the route answers, not at the next check. */
   const register = useMemo<Register>(
     () => ({
       rows: (needsInput) => server.elements(project, needsInput),
-      edit: (lines) => server.editElements(project, lines),
+      edit: async (lines) => {
+        const answer = await server.editElements(project, lines);
+        await check?.();
+        return answer;
+      },
     }),
-    [server, project],
+    [server, project, check],
   );
-  const [screen, setScreen] = useState<Screen>({ state: "opening" });
   const [failed, setFailed] = useState<{ message: string; retry: () => void } | null>(null);
 
   useEffect(() => {
@@ -211,7 +224,13 @@ export function ProjectScreen(props: ProjectScreenProps) {
         query: (name, args) => opened.query(name, args),
         call: (fn, request) => worker.call(fn, request),
       };
-      setScreen({ state: "open", log, plot: linkedPlotCore(opened, worker), model });
+      setScreen({
+        state: "open",
+        log,
+        plot: linkedPlotCore(opened, worker),
+        model,
+        check: () => opened.check(),
+      });
     };
 
     open().catch((e: unknown) => {

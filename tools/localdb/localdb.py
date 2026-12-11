@@ -194,8 +194,11 @@ class Local:
 
     async def _each(self, work: Any, options: list[dict[str, Any]]) -> list[Any]:
         """Runs `work(c, storage, option)` on every option, as the server's own login, inside
-        that option's account and project."""
+        that option's account and project. The option's row is locked and its last change read
+        again inside that transaction, as the server's rebuild route does, so a change stored
+        since `options` was read is included and none lands half-way (review of the close)."""
         from api.db import Database
+        from api.history.store import option_row
         from api.storage import make_storage
 
         settings = self.settings(issuer="local", audience="local")
@@ -206,7 +209,9 @@ class Local:
         try:
             for o in options:
                 async with db.tx(o["account"], o["project"]) as c:
-                    out.append(await work(c, storage, o))
+                    p, opt = o["project"].replace("-", ""), o["option"].replace("-", "")
+                    row = await option_row(c, p, opt, lock=True)
+                    out.append(await work(c, storage, {**o, "last": row["last_sequence"]}))
         finally:
             await db.close()
         return out
@@ -219,9 +224,14 @@ class Local:
             model = await register.fresh(c, storage, p, opt, o["last"])
             want = {r["element"]: r for r in model.elements()}
             have = {r["element"]: r for r in await register.stored_rows(c, p, opt)}
-            if _digest(want) == _digest(have):
-                return []
             found = []
+            if await register.definitions_differ(c, opt, model):
+                found.append(
+                    f"infra.localdb.drift: Project {p}, element definitions:"
+                    " the register differs in definition."
+                )
+            if _digest(want) == _digest(have):
+                return found
             for element in sorted(want.keys() | have.keys()):
                 a, b = want.get(element), have.get(element)
                 if a is None or b is None:

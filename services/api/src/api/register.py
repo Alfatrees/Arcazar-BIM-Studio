@@ -168,10 +168,22 @@ async def stored_rows(c: Conn, project: str, option: str) -> list[dict[str, Any]
     return [_stored(r, project, option) for r in found]
 
 
+async def definitions_differ(c: Conn, option: str, model: Model) -> bool:
+    """Whether the option's stored project definitions differ from the model's (review of the
+    close: R7 covers them as much as the rows)."""
+    found = await c.fetch(
+        "SELECT property_id, definition FROM app.property_definitions WHERE option_id = $1::uuid",
+        option,
+    )
+    have = {r["property_id"]: json.loads(r["definition"]) for r in found}
+    return have != model.definitions()
+
+
 async def drift(
     c: Conn, storage: Any, project: str, option: str, last: int
 ) -> list[dict[str, str]]:
-    """Every element whose stored row is missing, extra or not what the core computes."""
+    """Every element whose stored row is missing, extra or not what the core computes, and
+    `definitions` when the project's stored definitions are not the model's."""
     model = await fresh(c, storage, project, option, last)
     want = {r["element"]: r for r in model.elements()}
     have = {r["element"]: r for r in await stored_rows(c, project, option)}
@@ -183,6 +195,8 @@ async def drift(
             faults.append({"element": element, "fault": "extra"})
         elif have[element] != want[element]:
             faults.append({"element": element, "fault": "different"})
+    if await definitions_differ(c, option, model):
+        faults.append({"element": "definitions", "fault": "different"})
     return faults
 
 

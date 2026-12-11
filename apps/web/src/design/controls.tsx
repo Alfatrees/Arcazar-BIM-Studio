@@ -4,10 +4,10 @@
  * technology, says its phase on hover and focus, and does nothing when used (D-040).
  */
 import {
-  useEffect,
-  useLayoutEffect,
+  Component,
   useRef,
   useState,
+  type InputHTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -116,54 +116,49 @@ interface FieldProps {
 /** A labelled value in a small box, editable where the core allows. What the person types is
  * kept until Enter sends it, or Escape or leaving the box drops it, even when the value shown
  * changes meanwhile (B0.5 T26). Otherwise the box follows the value. */
+type InputProps = InputHTMLAttributes<HTMLInputElement> & { value: string };
+
+/** An input whose whole-text selection survives a change of its value: what is typed next
+ * replaces the new value, as it would have the old (pipeline runs 48690365237, 48700326553).
+ * The selection is read from the page just before the value changes, so it does not wait on
+ * the browser's selection events, which can arrive after the change. */
+class KeptSelectionInput extends Component<InputProps> {
+  private input: HTMLInputElement | null = null;
+
+  override getSnapshotBeforeUpdate(before: InputProps): boolean {
+    const el = this.input;
+    return (
+      el !== null &&
+      before.value !== this.props.value &&
+      document.activeElement === el &&
+      el.value.length > 0 &&
+      el.selectionStart === 0 &&
+      el.selectionEnd === el.value.length
+    );
+  }
+
+  override componentDidUpdate(_before: InputProps, _state: unknown, whole: boolean): void {
+    if (whole) this.input?.select();
+  }
+
+  override render(): ReactNode {
+    return (
+      <input
+        {...this.props}
+        ref={(el) => {
+          this.input = el;
+        }}
+      />
+    );
+  }
+}
+
 export function Field({ label, name, value, onCommit }: FieldProps) {
   const [typed, setTyped] = useState<string | null>(null);
-  const input = useRef<HTMLInputElement | null>(null);
-  // Whether the person has the whole text selected.
-  const wholeSelected = useRef(false);
-  // The browser's own events: React's onSelect misses a select-all made by `select()`. Typing,
-  // a click and a key that moves the caret end the whole-text selection; a new one starts it.
-  useEffect(() => {
-    const el = input.current;
-    if (el === null) return;
-    const read = () => {
-      wholeSelected.current =
-        document.activeElement === el &&
-        el.value.length > 0 &&
-        el.selectionStart === 0 &&
-        el.selectionEnd === el.value.length;
-    };
-    const later = () => {
-      requestAnimationFrame(read);
-    };
-    const clear = () => {
-      wholeSelected.current = false;
-    };
-    el.addEventListener("select", read);
-    el.addEventListener("keydown", later);
-    el.addEventListener("mouseup", later);
-    el.addEventListener("input", clear);
-    el.addEventListener("blur", clear);
-    return () => {
-      el.removeEventListener("select", read);
-      el.removeEventListener("keydown", later);
-      el.removeEventListener("mouseup", later);
-      el.removeEventListener("input", clear);
-      el.removeEventListener("blur", clear);
-    };
-  }, []);
-  // A value that lands while the whole text is selected keeps it selected, so what is typed
-  // next replaces it (pipeline run 48690365237).
-  useLayoutEffect(() => {
-    const now = input.current;
-    if (now !== null && wholeSelected.current && typed === null && document.activeElement === now)
-      now.select();
-  }, [value, typed]);
   return (
     <label className="field">
       <span className="field-label">{label}</span>
-      <input
-        ref={input}
+      <KeptSelectionInput
         className={onCommit === undefined ? "field-value is-readonly" : "field-value"}
         aria-label={name}
         value={typed ?? value}

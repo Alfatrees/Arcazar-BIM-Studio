@@ -122,3 +122,25 @@ fn review_9_an_agents_unconfirmed_unit_is_not_used_until_a_person_confirms_it() 
     );
     assert_eq!(s.unit_choice().area, AreaUnit::Ft2);
 }
+
+#[test]
+fn review_close_an_agent_cannot_change_the_projects_length_unit() {
+    // Review of the close: the length unit is the core's own field, so an agent's value took
+    // effect at once and every value was shown and read in it before a person saw it (the
+    // reason of D-090 item 7). An agent is refused; a person still changes it.
+    let mut s = empty();
+    let seen = s.sequence();
+    let line = |value: &str| {
+        json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
+            {"element": "project", "property": "arc.project.length_unit", "value": value,
+             "seen_at": seen}]}})
+    };
+    let e = s
+        .apply(raw(&line("ft_in")), common::agent(), 1)
+        .unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.unit_needs_a_person"));
+    assert!(e.message.starts_with("line 1:"), "{}", e.message);
+    assert_eq!(s.unit_choice().length, LengthUnit::M);
+    apply(&mut s, &line("ft_in"), 2);
+    assert_eq!(s.unit_choice().length, LengthUnit::FtIn);
+}

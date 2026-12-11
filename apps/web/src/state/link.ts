@@ -630,6 +630,13 @@ export class ProjectLink {
     void this.flush();
   }
 
+  /** Asks the server now, as the timer does every few seconds, whether the project changed
+   * there, and takes the change. For a change this page made through another route, such as
+   * the register's (B0.11, review of the close). */
+  check(): Promise<void> {
+    return this.poll();
+  }
+
   /** Asks the server whether another author changed the project; if so, opens it again. */
   private async poll() {
     // Once leaving has begun, the project is not asked about again (B0.5 T26, V15).

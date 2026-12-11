@@ -174,6 +174,9 @@ test("V21: a project made in feet shows the Properties panel in feet", async ({
   // 10 m / 0.3048 = 32.808 4 ft; 12.5 m / 0.3048 = 41.010 5 ft; to 0.001 ft in a field.
   await expect(property(page, "Width")).toHaveValue("32.808 ft");
   await expect(property(page, "Depth")).toHaveValue("41.010 ft");
+  // Areas follow too (review of the close): 10 × 12.5 = 125 m²; 1 ft² = 0.092 903 04 m²;
+  // 125 / 0.092 903 04 = 1,345.489 ft², shown to two decimals.
+  await expect(property(page, "Footprint")).toHaveValue("1,345.49 ft²");
   // A bare number typed is feet: 40 ft = 12.192 m, shown back as 40.000 ft.
   await property(page, "Width").fill("40");
   await property(page, "Width").press("Enter");
@@ -190,6 +193,42 @@ test("V21: a project made in feet shows the Properties panel in feet", async ({
   expect(shown.properties.find((p) => p.property === "arc.project.unit_system")?.text).toBe(
     "imperial",
   );
+});
+
+test("V21: a project made in centimetres keeps its areas in square metres and its plot in acres", async ({
+  page,
+  request,
+}) => {
+  // R14 and section 3: metres, millimetres or centimetres; square metres or square feet; for
+  // the plot also square yards, acres or hectares (review of the close: the dialog lacked them).
+  const who = await signIn(request);
+  await signInPage(page, who);
+  await page.goto("/");
+  await page.getByLabel("New project name").fill("In centimetres");
+  await page.getByRole("radio", { name: "Centimetres", exact: true }).click();
+  await page
+    .getByRole("radiogroup", { name: "Areas" })
+    .getByRole("radio", { name: "Square metres", exact: true })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Plot area" })
+    .getByRole("radio", { name: "Acres", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("link", { name: /In centimetres/ }).click();
+  await withBlock(page);
+  // 10 m = 1,000 cm.
+  await expect(property(page, "Width")).toHaveValue(/^1,000(\.\d+)? cm$/);
+  await expect(property(page, "Footprint")).toHaveValue("125.00 m²");
+  const shown = await ask<{ properties: { property: string; text: string }[] }>(
+    page,
+    "element_properties",
+    { element: "project" },
+  );
+  const text = (id: string) => shown.properties.find((p) => p.property === id)?.text;
+  expect(text("arc.project.unit_system")).toBe("metric");
+  expect(text("arc.project.area_unit")).toBe("m2");
+  expect(text("arc.project.plot_area_unit")).toBe("acre");
 });
 
 test("a change never blanks the panel's values while the core answers", async ({

@@ -758,6 +758,16 @@ pub(crate) fn plan_set(
         }
         let (def, field) = check(m, r.as_ref(), &l.property, &l.value).map_err(&at)?;
         let given = given_by(author, l.by.is_some()).map_err(&at)?;
+        // The length unit is the core's own field: an agent's value would change how every
+        // value is shown before a person saw it (D-090 item 7's reason; review of the close).
+        // Checked at first apply only, so a stored history always replays.
+        if fresh.is_some() && given.by == GivenBy::Agent && l.property == "arc.project.length_unit"
+        {
+            return Err(at(bad(
+                "core.model.unit_needs_a_person",
+                "only a person can change the project's length unit; suggest it instead",
+            )));
+        }
         if let Some(f) = field {
             write_field(r, &def, f, &l.value).map_err(&at)?;
         }

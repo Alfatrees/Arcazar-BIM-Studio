@@ -125,6 +125,33 @@ test("V12: answer, edit and undo in the table; the model, Properties and the tab
   await expect(cell(page, "Footprint area")).toHaveValue("125.00 m²");
 });
 
+test("a table edit shows at once, and a second edit right after it is taken", async ({
+  page,
+  request,
+}) => {
+  // Review of the close: an edit through the register's route reached the open model only at
+  // the link's next check of the server (every 3 s). Meanwhile the cell showed the old value,
+  // and a second edit carried the old reading and was refused as out of date.
+  const who = await signIn(request);
+  const project = await createProject(request, who, "Quick edits");
+  await signInPage(page, who);
+  await page.goto(`/projects/${project}`);
+  await withBlock(page);
+  await openTab(page, "Elements");
+  await expect(cell(page, "Width")).toHaveValue("10.000 m");
+  await cell(page, "Width").fill("12");
+  await cell(page, "Width").press("Enter");
+  // Well inside the link's 3-second check.
+  await expect(cell(page, "Width")).toHaveValue("12.000 m", { timeout: 2000 });
+  await cell(page, "Width").fill("11");
+  await cell(page, "Width").press("Enter");
+  await expect(cell(page, "Width")).toHaveValue("11.000 m", { timeout: 2000 });
+  // 11 × 12.5 = 137.5 m².
+  await expect(cell(page, "Footprint area")).toHaveValue("137.50 m²");
+  expect(await width(page)).toBe(11);
+  await expect(page.locator("[data-status-message]")).not.toContainText(/out of date|changed/i);
+});
+
 test("V27: a fault in the table shows its message with Report; switched off, it is hidden", async ({
   page,
   request,
