@@ -61,8 +61,9 @@ export function SelectionProperties() {
   const shape = o?.answer === undefined ? null : shapeOf(o.answer.parameters);
   const rotation = shape?.type === "box" ? shape.rotation : null;
   const [degrees, setDegrees] = useState<{ radians: number; degrees: number } | null>(null);
-  /** The core's texts for `asked`, in the project's units, with the request they answer. */
-  const [texts, setTexts] = useState<{ key: string; texts: string[] } | null>(null);
+  /** The core's texts for `asked`, in the project's units, with the object and measures they
+   * are of. */
+  const [texts, setTexts] = useState<{ of: string; texts: string[] } | null>(null);
   /** Typed values go to the core one at a time, each built from the object as it then is. */
   const commitInOrder = useMemo(() => (tools === null ? null : committer(tools)), [tools]);
 
@@ -79,23 +80,27 @@ export function SelectionProperties() {
 
   const asked = o?.answer === undefined || shape === null ? {} : measures(o, shape);
   const askedText = JSON.stringify(Object.values(asked));
+  /** The object and the names of its measures: texts of an earlier answer for the same stay
+   * shown until the new answer arrives, so the panel never blanks (pipeline run 48690365237). */
+  const measured = `${o?.id ?? ""}:${Object.keys(asked).join(",")}`;
   const hash = snapshot?.hash;
   useEffect(() => {
     const items = JSON.parse(askedText) as ShowItem[];
     if (tools === null || items.length === 0) return;
     let live = true;
     void tools.query<ShowAnswer>("show", { values: items }).then((a) => {
-      if (live) setTexts({ key: `${askedText}${hash ?? ""}`, texts: a.texts });
+      if (live) setTexts({ of: measured, texts: a.texts });
     }, tell);
     return () => {
       live = false;
     };
-  }, [askedText, hash, tools]);
+  }, [askedText, hash, tools, measured]);
 
   if (o === undefined || o.answer === undefined || shape === null) return <Properties />;
-  const fresh = texts !== null && texts.key === `${askedText}${hash ?? ""}`;
+  const fresh = texts !== null && texts.of === measured;
   const labels = Object.keys(asked);
-  /** The core's text for a length or an area of `label`, or "–" until it has answered. */
+  /** The core's text for a length or an area of `label`: the latest answer for this object,
+   * or "–" until the core has first answered. */
   const shown = (label: string) => {
     const i = labels.indexOf(label);
     return fresh && i >= 0 ? (texts.texts[i] ?? "–") : "–";
