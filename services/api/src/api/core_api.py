@@ -135,6 +135,10 @@ class ConfirmLine(TypedDict):
     property: str
 
 
+# Where a value is shown.
+type Context = Literal["drawing"] | Literal["field"]
+
+
 class CoordinateAnswer(TypedDict):
     """The answer to `read_coordinate`."""
 
@@ -228,6 +232,19 @@ class EdgeData(TypedDict):
 
     road_width: NotRequired[float | None]
     role: Role
+
+
+class ElementArgs(TypedDict):
+    """The arguments of `element_properties`."""
+
+    element: str
+
+
+class ElementPropertiesAnswer(TypedDict):
+    """The answer to `element_properties`."""
+
+    position: int
+    properties: list[ShownProperty]
 
 
 class ElementsArgs(TypedDict):
@@ -551,6 +568,10 @@ class PropertyLine(TypedDict):
     value: object
 
 
+# What a value is.
+type Quantity = Literal["length"] | Literal["area"] | Literal["plot_area"]
+
+
 class QuantityAnswer(TypedDict):
     """The answer to `read_quantity`."""
 
@@ -582,6 +603,21 @@ class RawCommand(TypedDict):
     args: object
     name: str
     version: int
+
+
+class ReadArgs(TypedDict):
+    """The arguments of `read`: a length or an area as typed, read in the project's units."""
+
+    quantity: Quantity
+    text: str
+
+
+class ReadPropertyArgs(TypedDict):
+    """The arguments of `read_property`: a typed answer for one property of an element."""
+
+    element: str
+    property: str
+    text: str
 
 
 class Readiness(TypedDict):
@@ -758,6 +794,38 @@ class SetTarget(TypedDict):
     scope: str
 
 
+class ShowAnswer(TypedDict):
+    """The answer to `show`: each value as text, in the order asked."""
+
+    texts: list[str]
+
+
+class ShowArgs(TypedDict):
+    """The arguments of `show`: values to show in the project's units (B0.11 D1, D-097)."""
+
+    values: list[ShowItem]
+
+
+class ShowItem(TypedDict):
+    """One value for `show`: metres or square metres, what it is and where it is shown."""
+
+    context: Context
+    quantity: Quantity
+    value: float
+
+
+class ShownProperty(TypedDict):
+    """One property of an element as the panel shows it."""
+
+    choices: NotRequired[list[str] | None]
+    computed: bool
+    data_type: str
+    label: str
+    property: str
+    proposed: bool
+    text: str
+
+
 class SidesAnglesRequest(TypedDict):
     """`traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise."""
 
@@ -918,6 +986,12 @@ class TraverseAnswer(TypedDict):
 
 # Display units of the project.
 type Units = Literal["m"] | Literal["mm"] | Literal["ft"] | Literal["cm"] | Literal["ft_in"]
+
+
+class ValueAnswer(TypedDict):
+    """The answer to `read_property`: the value an `object.set_properties` line carries."""
+
+    value: object
 
 
 class ZoneAdd(TypedDict):

@@ -481,6 +481,21 @@
       ],
       "type": "object"
     },
+    "Context": {
+      "description": "Where a value is shown.",
+      "oneOf": [
+        {
+          "const": "drawing",
+          "description": "On a drawing or a label: the precision of D-071 item 3.",
+          "type": "string"
+        },
+        {
+          "const": "field",
+          "description": "In a field being edited: one more digit, and feet and inches to 1/16 in.",
+          "type": "string"
+        }
+      ]
+    },
     "CoordinateAnswer": {
       "description": "The answer to `read_coordinate`.",
       "properties": {
@@ -869,6 +884,43 @@
       },
       "required": [
         "role"
+      ],
+      "type": "object"
+    },
+    "ElementArgs": {
+      "additionalProperties": false,
+      "description": "The arguments of `element_properties`.",
+      "properties": {
+        "element": {
+          "description": "`project`, `site` or an object's identity.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "element"
+      ],
+      "type": "object"
+    },
+    "ElementPropertiesAnswer": {
+      "description": "The answer to `element_properties`.",
+      "properties": {
+        "position": {
+          "description": "The history position the values were read at: the `seen_at` of an edit made from them.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "properties": {
+          "description": "The properties, in the catalogue's order.",
+          "items": {
+            "$ref": "#/$defs/ShownProperty"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "position",
+        "properties"
       ],
       "type": "object"
     },
@@ -1973,6 +2025,26 @@
       ],
       "type": "object"
     },
+    "Quantity": {
+      "description": "What a value is.",
+      "oneOf": [
+        {
+          "const": "length",
+          "description": "A length, metres.",
+          "type": "string"
+        },
+        {
+          "const": "area",
+          "description": "An area of a room or a building, square metres.",
+          "type": "string"
+        },
+        {
+          "const": "plot_area",
+          "description": "The plot's area, square metres.",
+          "type": "string"
+        }
+      ]
+    },
     "QuantityAnswer": {
       "description": "The answer to `read_quantity`.",
       "properties": {
@@ -2066,6 +2138,49 @@
         "name",
         "version",
         "args"
+      ],
+      "type": "object"
+    },
+    "ReadArgs": {
+      "additionalProperties": false,
+      "description": "The arguments of `read`: a length or an area as typed, read in the project's units.",
+      "properties": {
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "A length, an area or the plot's area."
+        },
+        "text": {
+          "description": "As typed: \"12′ 6″\", \"1,250 ft²\", \"12.5\".",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "quantity"
+      ],
+      "type": "object"
+    },
+    "ReadPropertyArgs": {
+      "additionalProperties": false,
+      "description": "The arguments of `read_property`: a typed answer for one property of an element.",
+      "properties": {
+        "element": {
+          "description": "`project`, `site` or an object's identity.",
+          "type": "string"
+        },
+        "property": {
+          "description": "The property, such as `arc.block.sprinklered`.",
+          "type": "string"
+        },
+        "text": {
+          "description": "As typed; empty clears the value.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "element",
+        "property",
+        "text"
       ],
       "type": "object"
     },
@@ -2700,6 +2815,112 @@
       ],
       "type": "object"
     },
+    "ShowAnswer": {
+      "description": "The answer to `show`: each value as text, in the order asked.",
+      "properties": {
+        "texts": {
+          "description": "\"12.50 ft\", \"100.00 m²\"; a value that cannot be shown in the project's units is shown\nin SI, marked \"(SI)\".",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "texts"
+      ],
+      "type": "object"
+    },
+    "ShowArgs": {
+      "additionalProperties": false,
+      "description": "The arguments of `show`: values to show in the project's units (B0.11 D1, D-097).",
+      "properties": {
+        "values": {
+          "description": "The values, in order.",
+          "items": {
+            "$ref": "#/$defs/ShowItem"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "type": "object"
+    },
+    "ShowItem": {
+      "additionalProperties": false,
+      "description": "One value for `show`: metres or square metres, what it is and where it is shown.",
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/Context",
+          "description": "On a drawing or in a field being edited."
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "A length, an area or the plot's area."
+        },
+        "value": {
+          "description": "In metres or square metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "quantity",
+        "context"
+      ],
+      "type": "object"
+    },
+    "ShownProperty": {
+      "description": "One property of an element as the panel shows it.",
+      "properties": {
+        "choices": {
+          "description": "The allowed values of a `choice`.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "computed": {
+          "description": "True when the core computes the value.",
+          "type": "boolean"
+        },
+        "data_type": {
+          "description": "`bool`, `int`, `number`, `number_list`, `text`, `choice`, `family`, `date` or `ref`.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Its English label.",
+          "type": "string"
+        },
+        "property": {
+          "description": "The property's identifier, such as `arc.width`.",
+          "type": "string"
+        },
+        "proposed": {
+          "description": "True when an agent gave the value and no person has confirmed it.",
+          "type": "boolean"
+        },
+        "text": {
+          "description": "Its value as a person reads it, in the project's units; empty when there is none.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "property",
+        "label",
+        "text",
+        "data_type",
+        "proposed",
+        "computed"
+      ],
+      "type": "object"
+    },
     "SidesAnglesRequest": {
       "additionalProperties": false,
       "description": "`traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise.",
@@ -3305,6 +3526,18 @@
         }
       ]
     },
+    "ValueAnswer": {
+      "description": "The answer to `read_property`: the value an `object.set_properties` line carries.",
+      "properties": {
+        "value": {
+          "description": "In SI units; `null` clears the value."
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
     "ZoneAdd": {
       "additionalProperties": false,
       "description": "`zone.add`.",
@@ -3430,7 +3663,11 @@
     "project",
     "elements",
     "readiness",
-    "definitions"
+    "definitions",
+    "show",
+    "read",
+    "element_properties",
+    "read_property"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -3477,6 +3714,12 @@
     },
     "DxfRequest": {
       "$ref": "#/$defs/DxfRequest"
+    },
+    "ElementArgs": {
+      "$ref": "#/$defs/ElementArgs"
+    },
+    "ElementPropertiesAnswer": {
+      "$ref": "#/$defs/ElementPropertiesAnswer"
     },
     "ElementsArgs": {
       "$ref": "#/$defs/ElementsArgs"
@@ -3532,6 +3775,12 @@
     "QueryRequest": {
       "$ref": "#/$defs/QueryRequest"
     },
+    "ReadArgs": {
+      "$ref": "#/$defs/ReadArgs"
+    },
+    "ReadPropertyArgs": {
+      "$ref": "#/$defs/ReadPropertyArgs"
+    },
     "Readiness": {
       "$ref": "#/$defs/Readiness"
     },
@@ -3546,6 +3795,12 @@
     },
     "ScriptRequest": {
       "$ref": "#/$defs/ScriptRequest"
+    },
+    "ShowAnswer": {
+      "$ref": "#/$defs/ShowAnswer"
+    },
+    "ShowArgs": {
+      "$ref": "#/$defs/ShowArgs"
     },
     "SidesAnglesRequest": {
       "$ref": "#/$defs/SidesAnglesRequest"
@@ -3573,6 +3828,9 @@
     },
     "TraverseAnswer": {
       "$ref": "#/$defs/TraverseAnswer"
+    },
+    "ValueAnswer": {
+      "$ref": "#/$defs/ValueAnswer"
     }
   },
   "title": "core-api"

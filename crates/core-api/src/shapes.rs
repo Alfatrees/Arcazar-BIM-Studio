@@ -111,6 +111,88 @@ pub struct ReadinessArgs {
     pub element: Option<String>,
 }
 
+/// One value for `show`: metres or square metres, what it is and where it is shown.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ShowItem {
+    /// In metres or square metres.
+    pub value: f64,
+    /// A length, an area or the plot's area.
+    pub quantity: units::Quantity,
+    /// On a drawing or in a field being edited.
+    pub context: units::Context,
+}
+
+/// The arguments of `show`: values to show in the project's units (B0.11 D1, D-097).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ShowArgs {
+    /// The values, in order.
+    pub values: Vec<ShowItem>,
+}
+
+/// The answer to `show`: each value as text, in the order asked.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ShowAnswer {
+    /// "12.50 ft", "100.00 m²"; a value that cannot be shown in the project's units is shown
+    /// in SI, marked "(SI)".
+    pub texts: Vec<String>,
+}
+
+/// The arguments of `read`: a length or an area as typed, read in the project's units.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ReadArgs {
+    /// As typed: "12′ 6″", "1,250 ft²", "12.5".
+    pub text: String,
+    /// A length, an area or the plot's area.
+    pub quantity: units::Quantity,
+}
+
+/// The arguments of `element_properties`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ElementArgs {
+    /// `project`, `site` or an object's identity.
+    pub element: String,
+}
+
+/// The answer to `element_properties`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ElementPropertiesAnswer {
+    /// The history position the values were read at: the `seen_at` of an edit made from them.
+    pub position: u64,
+    /// The properties, in the catalogue's order.
+    pub properties: Vec<model::ShownProperty>,
+}
+
+/// The arguments of `read_property`: a typed answer for one property of an element.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ReadPropertyArgs {
+    /// `project`, `site` or an object's identity.
+    pub element: String,
+    /// The property, such as `arc.block.sprinklered`.
+    pub property: String,
+    /// As typed; empty clears the value.
+    pub text: String,
+}
+
+/// The answer to `read_property`: the value an `object.set_properties` line carries.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ValueAnswer {
+    /// In SI units; `null` clears the value.
+    pub value: serde_json::Value,
+}
+
 /// `query`: a named question with its arguments.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]

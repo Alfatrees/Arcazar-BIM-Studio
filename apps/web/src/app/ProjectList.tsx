@@ -1,11 +1,22 @@
 /**
  * The person's projects (B0.5 T9, R1): only those of their own account, as the server lists them.
- * A project is created here and opened from here.
+ * A project is created here and opened from here. B0.11 D1 (R14, D-097): a new project asks for
+ * its units; the choice becomes the project's first commands.
  */
 import { useEffect, useState } from "react";
 import type { Session } from "../auth/signIn.js";
-import { Brand } from "../design/controls.js";
+import { Brand, SegmentedControl, type Segment } from "../design/controls.js";
+import type { Units } from "../state/generated/core-api.js";
 import { ServerError, type ProjectRecord, type ServerClient } from "../state/server.js";
+
+const UNITS: Segment<Units>[] = [
+  { value: "m", label: "Metres" },
+  { value: "mm", label: "Millimetres" },
+  { value: "ft", label: "Feet" },
+  { value: "ft_in", label: "Feet and inches" },
+];
+
+const clientId = () => crypto.randomUUID().replaceAll("-", "");
 
 interface ProjectListProps {
   server: ServerClient;
@@ -18,6 +29,7 @@ interface ProjectListProps {
 export function ProjectList({ server, session, open, onSignOut, onSignedOut }: ProjectListProps) {
   const [projects, setProjects] = useState<ProjectRecord[] | null>(null);
   const [name, setName] = useState("");
+  const [units, setUnits] = useState<Units>("m");
   const [error, setError] = useState<string | null>(null);
   const fail = (e: unknown) => {
     if (e instanceof ServerError && e.signedOut) onSignedOut();
@@ -36,6 +48,40 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
     setError(null);
     try {
       const made = await server.createProject(name.trim());
+      // The chosen units, with the core's default number format, and the unit system question
+      // answered (D-090 item 3): two ordinary commands in the project's history.
+      await server.command(
+        made.id,
+        {
+          name: "project.set_info",
+          version: 1,
+          args: {
+            name: made.name,
+            units,
+            number_format: { decimals: 2, grouping: "international" },
+          },
+        },
+        clientId(),
+      );
+      const system = units === "ft" || units === "ft_in" ? "imperial" : "metric";
+      await server.command(
+        made.id,
+        {
+          name: "object.set_properties",
+          version: 1,
+          args: {
+            lines: [
+              {
+                element: "project",
+                property: "arc.project.unit_system",
+                value: system,
+                seen_at: 0,
+              },
+            ],
+          },
+        },
+        clientId(),
+      );
       setProjects((before) => [...(before ?? []), made]);
       setName("");
     } catch (e) {
@@ -96,6 +142,10 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
               }}
             />
           </label>
+          <div className="entry-field">
+            <span>Units</span>
+            <SegmentedControl label="Units" segments={UNITS} value={units} onChange={setUnits} />
+          </div>
           <button type="submit" className="button tone-accent">
             Create project
           </button>

@@ -49,6 +49,10 @@ pub const QUERIES: &[&str] = &[
     "elements",
     "readiness",
     "definitions",
+    "show",
+    "read",
+    "element_properties",
+    "read_property",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
@@ -328,6 +332,42 @@ impl Project {
                         a.element.as_deref(),
                     )?;
                     to(serde_json::to_value(list))
+                }
+                // The Properties panel's questions (B0.11 D1, D-097): values shown and text
+                // read in the project's units, through `core.units`.
+                "show" => {
+                    let a: shapes::ShowArgs = read_args("show", &args)?;
+                    let u = self.session.unit_choice();
+                    let texts = a
+                        .values
+                        .iter()
+                        .map(|v| model::show(v.value, v.quantity, v.context, &u))
+                        .collect();
+                    to(serde_json::to_value(shapes::ShowAnswer { texts }))
+                }
+                "read" => {
+                    let a: shapes::ReadArgs = read_args("read", &args)?;
+                    let value = units::parse(&a.text, a.quantity, &self.session.unit_choice())
+                        .map_err(|e| {
+                            ModelError::new(ErrorCode::InvalidArgument, e.message)
+                                .with_module_code(e.code)
+                        })?;
+                    to(serde_json::to_value(crate::shapes::QuantityAnswer {
+                        value,
+                    }))
+                }
+                "element_properties" => {
+                    let a: shapes::ElementArgs = read_args("element_properties", &args)?;
+                    let (position, properties) = self.session.shown_properties(&a.element)?;
+                    to(serde_json::to_value(shapes::ElementPropertiesAnswer {
+                        position,
+                        properties,
+                    }))
+                }
+                "read_property" => {
+                    let a: shapes::ReadPropertyArgs = read_args("read_property", &args)?;
+                    let value = self.session.read_answer(&a.element, &a.property, &a.text)?;
+                    to(serde_json::to_value(shapes::ValueAnswer { value }))
                 }
                 // The project's own property definitions, retired ones included (D-088).
                 "definitions" => to(serde_json::to_value(&self.session.model().definitions)),

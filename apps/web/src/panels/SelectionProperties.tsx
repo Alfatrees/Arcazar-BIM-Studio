@@ -2,14 +2,25 @@
  * B0.5 T18: the Properties panel for the selected object. Each value is the core's: its
  * parameters and values from the `object` question, its height from the display index, and its
  * rotation in degrees from the core's `angle` function. A typed value becomes one command.
+ * B0.11 D1 (D-097): lengths and areas are shown and read in the project's units by the core
+ * (`show`, `read`), and the element's levels and questions follow in their own error boundary.
  */
 import { useEffect, useMemo, useState } from "react";
 import { shapeOf } from "../concept-canvas/gestures.js";
-import { formatAngle, formatArea, formatLength, formatNumber } from "../format.js";
-import type { AngleAnswer, QuantityAnswer, QuantityKind } from "../state/generated/core-api.js";
+import { formatAngle, formatNumber } from "../format.js";
+import type {
+  AngleAnswer,
+  QuantityAnswer,
+  QuantityKind,
+  ShowAnswer,
+  ShowItem,
+} from "../state/generated/core-api.js";
+import type { DrawnObject } from "../state/modelView.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { Properties, type PropertyValue } from "./Properties.js";
+import { ElementQuestions } from "./ElementQuestions.js";
+import { PanelBoundary } from "./PanelBoundary.js";
 import { committer } from "./propertyCommits.js";
 
 const KIND_NAMES: Record<string, string> = {
@@ -38,6 +49,9 @@ const QUANTITIES: Record<string, QuantityKind> = {
 };
 
 const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const tell = (e: unknown) => {
+  shellStore.getState().setStatus(failure(e));
+};
 
 export function SelectionProperties() {
   const snapshot = useSnapshot();
@@ -47,6 +61,8 @@ export function SelectionProperties() {
   const shape = o?.answer === undefined ? null : shapeOf(o.answer.parameters);
   const rotation = shape?.type === "box" ? shape.rotation : null;
   const [degrees, setDegrees] = useState<{ radians: number; degrees: number } | null>(null);
+  /** The core's texts for `asked`, in the project's units, with the request they answer. */
+  const [texts, setTexts] = useState<{ key: string; texts: string[] } | null>(null);
   /** Typed values go to the core one at a time, each built from the object as it then is. */
   const commitInOrder = useMemo(() => (tools === null ? null : committer(tools)), [tools]);
 
@@ -61,7 +77,29 @@ export function SelectionProperties() {
     };
   }, [rotation, tools]);
 
+  const asked = o?.answer === undefined || shape === null ? {} : measures(o, shape);
+  const askedText = JSON.stringify(Object.values(asked));
+  const hash = snapshot?.hash;
+  useEffect(() => {
+    const items = JSON.parse(askedText) as ShowItem[];
+    if (tools === null || items.length === 0) return;
+    let live = true;
+    void tools.query<ShowAnswer>("show", { values: items }).then((a) => {
+      if (live) setTexts({ key: `${askedText}${hash ?? ""}`, texts: a.texts });
+    }, tell);
+    return () => {
+      live = false;
+    };
+  }, [askedText, hash, tools]);
+
   if (o === undefined || o.answer === undefined || shape === null) return <Properties />;
+  const fresh = texts !== null && texts.key === `${askedText}${hash ?? ""}`;
+  const labels = Object.keys(asked);
+  /** The core's text for a length or an area of `label`, or "–" until it has answered. */
+  const shown = (label: string) => {
+    const i = labels.indexOf(label);
+    return fresh && i >= 0 ? (texts.texts[i] ?? "–") : "–";
+  };
   const a = o.answer;
   const p = a.parameters as {
     kind: string;
@@ -81,8 +119,8 @@ export function SelectionProperties() {
   const values: PropertyValue[] = [row("Kind", kind, false)];
   if (shape.type === "box") {
     values.push(
-      row("Width", formatLength(shape.width, "m"), true),
-      row("Depth", formatLength(shape.depth, "m"), true),
+      row("Width", shown("Width"), true),
+      row("Depth", shown("Depth"), true),
       row(
         "Rotation",
         degrees !== null && degrees.radians === shape.rotation ? formatAngle(degrees.degrees) : "–",
@@ -91,22 +129,19 @@ export function SelectionProperties() {
     );
   }
   if (shape.type === "bubble") {
-    values.push(
-      row("Area", formatArea(a.values.area ?? 0), true),
-      row("Radius", formatLength(a.values.radius ?? 0, "m"), false),
-    );
+    values.push(row("Area", shown("Area"), true), row("Radius", shown("Radius"), false));
   } else {
     values.push(
       row("Floors", floors == null ? "–" : formatNumber(floors, 0), true),
-      row("Floor height", floorHeight == null ? "–" : formatLength(floorHeight, "m"), true),
-      row("Height", formatLength(o.height, "m"), false),
+      row("Floor height", floorHeight == null ? "–" : shown("Floor height"), true),
+      row("Height", shown("Height"), false),
     );
     if (o.kind === "block") {
       values.push(
-        row("Footprint", formatArea(a.values.footprint_area ?? 0), false),
-        row("Built-up area", formatArea(a.values.built_up_area ?? 0), false),
+        row("Footprint", shown("Footprint"), false),
+        row("Built-up area", shown("Built-up area"), false),
       );
-    } else values.push(row("Area", formatArea(a.values.area ?? 0), false));
+    } else values.push(row("Area", shown("Area"), false));
   }
 
   const commit = (label: string, text: string) => {
@@ -117,11 +152,7 @@ export function SelectionProperties() {
       if (kind !== undefined) {
         // A length or an area is read by the core, as the field shows it (units, commas).
         try {
-          const r = await tools.call<QuantityAnswer>("readQuantity", {
-            text,
-            kind,
-            display_units: "m",
-          });
+          const r = await tools.query<QuantityAnswer>("read", { text, quantity: kind });
           return r.value;
         } catch (e) {
           throw new Error(`${label}: ${failure(e)}`, { cause: e });
@@ -132,10 +163,49 @@ export function SelectionProperties() {
       if (name !== "rotation") return value;
       return (await tools.call<AngleAnswer>("angle", { degrees: value })).radians;
     };
-    commitInOrder(o.id, name, read).catch((e: unknown) => {
-      shellStore.getState().setStatus(failure(e));
-    });
+    commitInOrder(o.id, name, read).catch(tell);
   };
 
-  return <Properties values={values} onCommit={commit} />;
+  return (
+    <Properties values={values} onCommit={commit}>
+      <PanelBoundary key={o.id} code="web.properties.failed">
+        <ElementQuestions element={o.id} />
+      </PanelBoundary>
+    </Properties>
+  );
+}
+
+type Shape = NonNullable<ReturnType<typeof shapeOf>>;
+
+/** The lengths and areas the panel shows for the object, by label, for the core to show in the
+ * project's units: lengths as in a field being edited, areas to 0.01 of their unit (D-097). */
+function measures(o: DrawnObject, shape: Shape): Record<string, ShowItem> {
+  const a = o.answer;
+  if (a === undefined) return {};
+  const length = (value: number): ShowItem => ({ value, quantity: "length", context: "field" });
+  const area = (value: number): ShowItem => ({ value, quantity: "area", context: "drawing" });
+  const p = a.parameters as {
+    kind: string;
+    shape?: Record<string, { floor_height?: number | null }>;
+    floor_height?: number;
+  };
+  const sketchShape = p.shape === undefined ? undefined : Object.values(p.shape)[0];
+  const floorHeight = p.kind === "block" ? p.floor_height : sketchShape?.floor_height;
+  const out: Record<string, ShowItem> = {};
+  if (shape.type === "box") {
+    out.Width = length(shape.width);
+    out.Depth = length(shape.depth);
+  }
+  if (shape.type === "bubble") {
+    out.Area = area(a.values.area ?? 0);
+    out.Radius = length(a.values.radius ?? 0);
+    return out;
+  }
+  if (floorHeight != null) out["Floor height"] = length(floorHeight);
+  out.Height = length(o.height);
+  if (o.kind === "block") {
+    out.Footprint = area(a.values.footprint_area ?? 0);
+    out["Built-up area"] = area(a.values.built_up_area ?? 0);
+  } else out.Area = area(a.values.area ?? 0);
+  return out;
 }

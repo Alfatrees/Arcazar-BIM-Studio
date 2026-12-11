@@ -371,3 +371,21 @@ fn v20_a_value_that_cannot_be_shown_is_refused() {
         assert_eq!(e.message, "This value cannot be shown.");
     }
 }
+
+#[test]
+fn d1_commas_out_of_place_are_named() {
+    // B0.11 D1 (D-097): the Properties panel reads through `parse`, and a person who typed
+    // "1,5" is told the commas are the problem (the B0.5 reader's message, kept).
+    for (t, q) in [
+        ("1,5", Quantity::Length),
+        ("1,5 m", Quantity::Length),
+        ("12,34", Quantity::Area),
+    ] {
+        let e = parse(t, q, &metric()).unwrap_err();
+        assert_eq!(e.code, "core.units.unreadable", "{t:?}");
+        assert!(e.message.contains("commas"), "{t:?}: {}", e.message);
+    }
+    // Commas in their places, and other faults, are not blamed on commas.
+    let e = parse("1,500 furlongs", Quantity::Length, &metric()).unwrap_err();
+    assert!(!e.message.contains("commas"), "{}", e.message);
+}
