@@ -53,6 +53,15 @@ pub const QUERIES: &[&str] = &[
     "read",
     "element_properties",
     "read_property",
+    "space",
+    "grid",
+    "programme.from_template",
+    "programme.totals",
+    "adjacency.score",
+    "planning.conflicts",
+    "grid.propose",
+    "planning.snap",
+    "layout.check",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
@@ -116,6 +125,25 @@ fn read_args<T: DeserializeOwned>(name: &str, v: &Value) -> Result<T, ModelError
     })
 }
 
+/// The layout a planning question names: a level of the model, or one given in full.
+fn layout_of(
+    m: &model::Model,
+    r: shapes::LayoutRef,
+) -> Result<model::planning::LayoutIn, ModelError> {
+    match r {
+        shapes::LayoutRef::Level(id) => model::planning::LayoutIn::from_model(m, &id),
+        shapes::LayoutRef::Given(l) => Ok(l),
+    }
+}
+
+/// The grid a planning question names: a grid of the model, or one given in full.
+fn grid_of(m: &model::Model, r: shapes::GridRef) -> Result<model::planning::GridIn, ModelError> {
+    match r {
+        shapes::GridRef::Grid(id) => model::planning::GridIn::from_model(m, &id),
+        shapes::GridRef::Given(g) => Ok(g),
+    }
+}
+
 fn applied(s: &Session, a: model::Applied) -> Result<ApplyAnswer, ModelError> {
     let (rows, removed) = register::rows(s, model::catalogue::catalogue(), &a.elements)?;
     Ok(ApplyAnswer {
@@ -141,6 +169,22 @@ pub struct Project {
 }
 
 impl Project {
+    /// The programme a planning question names, or the project's own.
+    fn programme(
+        &self,
+        given: Option<model::programme::Programme>,
+    ) -> Result<model::programme::Programme, ModelError> {
+        given
+            .or_else(|| self.session.model().project.programme.clone())
+            .ok_or_else(|| {
+                ModelError::new(
+                    ErrorCode::InvalidArgument,
+                    "The project has no programme yet: choose a template or add rows first",
+                )
+                .with_module_code("core.planning.invalid_input")
+            })
+    }
+
     /// Opens a project option from an [`OpenRequest`]: its project and option, an optional
     /// saved state and the entries after it. The answer ([`OpenAnswer`]) is kept in
     /// [`Project::opened`]: the `upgrade` entries the caller must append, the last sequence
@@ -206,7 +250,9 @@ impl Project {
     /// Answers a named question, from a [`QueryRequest`]: `object`, `children`,
     /// `site_totals`, `history`, `options`, `site` (the location and the plot's outline),
     /// `steps` (the entries undo and redo would act on) or `project` (name, units, number
-    /// format).
+    /// format); and for planning (B0.12) `space`, `grid`, `programme.from_template`,
+    /// `programme.totals`, `adjacency.score`, `planning.conflicts`, `grid.propose`,
+    /// `planning.snap` and `layout.check`, which compute and never change the model.
     /// Short answers only, never geometry in bulk.
     pub fn query(&self, request: &str) -> String {
         let answer = || -> Result<Value, ModelError> {
@@ -377,6 +423,88 @@ impl Project {
                     option: self.session.option().clone(),
                     branches: self.branches.clone(),
                 })),
+                // B0.12: a space's area, floor height and colour, and a grid's lines, worked
+                // out by the core for the screens to draw.
+                "space" => {
+                    let id = model::Id::parse(&parse(&args)?.id)?;
+                    to(serde_json::to_value(self.session.model().space_info(&id)?))
+                }
+                "grid" => {
+                    let id = model::Id::parse(&parse(&args)?.id)?;
+                    let m = self.session.model();
+                    let bays = m.grid_bays(&id)?;
+                    to(serde_json::to_value(shapes::GridAnswer {
+                        lines: m.grid_lines(&id)?,
+                        across: bays.across,
+                        along: bays.along,
+                    }))
+                }
+                // B0.12 module `core.planning`: read-outs, computed and never stored.
+                "programme.from_template" => {
+                    let a: shapes::FromTemplateArgs = read_args(&r.name, &args)?;
+                    to(serde_json::to_value(model::planning::from_template(
+                        &a.template,
+                        a.copies,
+                    )?))
+                }
+                "programme.totals" => {
+                    let a: shapes::TotalsArgs = read_args(&r.name, &args)?;
+                    let p = self.programme(a.programme)?;
+                    to(serde_json::to_value(shapes::TotalsAnswer {
+                        totals: model::planning::totals(&p)?,
+                        placed: model::planning::placed(self.session.model()),
+                    }))
+                }
+                "adjacency.score" => {
+                    let a: shapes::LayoutArgs = read_args(&r.name, &args)?;
+                    let m = self.session.model();
+                    let layout = layout_of(m, a.layout)?;
+                    let rel = model::programme::relations(m);
+                    to(serde_json::to_value(model::planning::adjacency_score(
+                        &layout, &rel,
+                    )?))
+                }
+                "layout.check" => {
+                    let a: shapes::LayoutArgs = read_args(&r.name, &args)?;
+                    let m = self.session.model();
+                    let layout = layout_of(m, a.layout)?;
+                    let rel = model::programme::relations(m);
+                    to(serde_json::to_value(model::planning::layout_check(
+                        &layout, &rel,
+                    )?))
+                }
+                "planning.conflicts" => {
+                    let a: shapes::ConflictsArgs = read_args(&r.name, &args)?;
+                    let m = self.session.model();
+                    to(serde_json::to_value(model::planning::conflicts(
+                        &layout_of(m, a.layout)?,
+                        &grid_of(m, a.grid)?,
+                        a.wall,
+                        a.column,
+                    )?))
+                }
+                "grid.propose" => {
+                    let a: shapes::ProposeArgs = read_args(&r.name, &args)?;
+                    let p = self.programme(a.programme)?;
+                    to(serde_json::to_value(model::planning::propose(
+                        &p,
+                        a.range,
+                        a.footprint,
+                        a.wall,
+                    )?))
+                }
+                "planning.snap" => {
+                    let a: shapes::SnapArgs = read_args(&r.name, &args)?;
+                    let m = self.session.model();
+                    to(serde_json::to_value(model::planning::snap(
+                        &layout_of(m, a.layout)?,
+                        &grid_of(m, a.grid)?,
+                        a.axis,
+                        a.at,
+                        a.wall,
+                        a.exclude.as_deref(),
+                    )?))
+                }
                 other => Err(ModelError::new(
                     ErrorCode::InvalidArgument,
                     format!("no question named {other:?}; ask {}", QUERIES.join(", ")),

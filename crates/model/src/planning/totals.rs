@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::invalid;
 use crate::catalogue::catalogue;
 use crate::error::ModelError;
+use crate::object::{Body, Model};
 use crate::programme::{Programme, Row, Size};
 use crate::templates::standard;
 
@@ -149,4 +150,34 @@ pub fn from_template(id: &str, copies: u32) -> Result<ProgrammeOut, ModelError> 
     };
     let totals = totals(&programme)?;
     Ok(ProgrammeOut { programme, totals })
+}
+
+/// The area placed on the plan for each space type, m²: the sum of the areas inside the
+/// outlines of the model's spaces of that type. Spaces without an outline or a type are left
+/// out. For Area targets, the programme's target against what is drawn.
+#[must_use]
+pub fn placed(m: &Model) -> std::collections::BTreeMap<String, f64> {
+    let mut out = std::collections::BTreeMap::new();
+    for (id, o) in &m.objects {
+        if !matches!(
+            o.body,
+            Body::Space {
+                outline: Some(_),
+                ..
+            }
+        ) {
+            continue;
+        }
+        let Some(t) = o
+            .properties
+            .get("arc.space.type")
+            .and_then(|p| p.value.as_str())
+        else {
+            continue;
+        };
+        if let Ok(info) = m.space_info(id) {
+            *out.entry(t.to_string()).or_insert(0.0) += info.area;
+        }
+    }
+    out
 }

@@ -753,3 +753,154 @@ pub struct StepsAnswer {
     /// The sequence of the command entry a redo would apply again, or null.
     pub redo: Option<u64>,
 }
+
+// B0.12: the planning questions. Each answers from the model without changing it. A layout
+// or a grid is given either by identity (the model's own) or in full (one not set yet, so an
+// agent or a screen can ask before choosing).
+
+/// A level of the model by identity, or a layout given in full.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(untagged)]
+pub enum LayoutRef {
+    /// The level's identity.
+    Level(Id),
+    /// A layout given in full.
+    Given(model::planning::LayoutIn),
+}
+
+/// A grid of the model by identity, or a grid given in full.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(untagged)]
+pub enum GridRef {
+    /// The grid's identity.
+    Grid(Id),
+    /// A grid given in full.
+    Given(model::planning::GridIn),
+}
+
+/// The wall thickness planning assumes when none is given: 230 mm (D-102 item 5), metres.
+pub const WALL: f64 = 0.23;
+
+fn wall() -> f64 {
+    WALL
+}
+
+fn column() -> [f64; 2] {
+    [WALL, WALL]
+}
+
+fn one() -> u32 {
+    1
+}
+
+/// Arguments of `programme.from_template`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct FromTemplateArgs {
+    /// The standard template, such as `house-3bed`.
+    pub template: String,
+    /// How many copies, such as the number of flats; 1 when not given.
+    #[serde(default = "one")]
+    pub copies: u32,
+}
+
+/// Arguments of `programme.totals`: a programme, or the project's own when none is given.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct TotalsArgs {
+    /// The programme; the project's when not given.
+    #[serde(default)]
+    pub programme: Option<model::programme::Programme>,
+}
+
+/// Arguments of `adjacency.score` and `layout.check`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LayoutArgs {
+    /// The level or layout.
+    pub layout: LayoutRef,
+}
+
+/// Arguments of `planning.conflicts`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ConflictsArgs {
+    /// The level or layout.
+    pub layout: LayoutRef,
+    /// The grid.
+    pub grid: GridRef,
+    /// Wall thickness, metres; 0.23 when not given.
+    #[serde(default = "wall")]
+    pub wall: f64,
+    /// Column sides, metres; 0.23 by 0.23 when not given.
+    #[serde(default = "column")]
+    pub column: [f64; 2],
+}
+
+/// Arguments of `grid.propose`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ProposeArgs {
+    /// The programme; the project's when not given.
+    #[serde(default)]
+    pub programme: Option<model::programme::Programme>,
+    /// The range of bay widths.
+    pub range: model::templates::GridRange,
+    /// The footprint's width and depth, metres, when known.
+    #[serde(default)]
+    pub footprint: Option<[f64; 2]>,
+    /// Wall thickness, metres; 0.23 when not given.
+    #[serde(default = "wall")]
+    pub wall: f64,
+}
+
+/// Arguments of `planning.snap`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SnapArgs {
+    /// The level or layout whose space edges may be snapped to.
+    pub layout: LayoutRef,
+    /// The grid.
+    pub grid: GridRef,
+    /// `across` for an edge running along the lines across (its x), `along` for its y.
+    pub axis: model::grid::Axis,
+    /// Where the edge is, site metres.
+    pub at: f64,
+    /// Wall thickness, metres; 0.23 when not given.
+    #[serde(default = "wall")]
+    pub wall: f64,
+    /// The space being drawn, left out.
+    #[serde(default)]
+    pub exclude: Option<String>,
+}
+
+/// The answer to `grid`: its lines and bays.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct GridAnswer {
+    /// Every line, ready to draw.
+    pub lines: Vec<model::grid::GridLine>,
+    /// Bay widths across, metres.
+    pub across: Vec<f64>,
+    /// Bay widths along, metres.
+    pub along: Vec<f64>,
+}
+
+/// The answer to `programme.totals`: the programme's figures, and the area already drawn for
+/// each space type, for Area targets.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TotalsAnswer {
+    /// The programme's figures.
+    pub totals: model::planning::Totals,
+    /// Area drawn on the plan per space type, m².
+    pub placed: BTreeMap<String, f64>,
+}

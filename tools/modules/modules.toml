@@ -72,10 +72,12 @@ cargo = ["-p interop"]
 pytest = ["tests/dxf"]
 
 [modules."core.api"]
-paths = ["crates/core-api/", "crates/core-cli/", "crates/core-py/", "crates/core-wasm/", "services/hello/"]
-depends_on = ["core.geometry", "core.tessellate", "core.model", "core.interop"]
+# B0.12 (V16): one request file, run through Python and through WebAssembly in Node.
+paths = ["crates/core-api/", "crates/core-cli/", "crates/core-py/", "crates/core-wasm/", "services/hello/", "tests/fixtures/planning-contract.json", "apps/web/src/planning-contract.test.ts"]
+depends_on = ["core.geometry", "core.tessellate", "core.model", "core.interop", "core.planning"]
 cargo = ["-p core-api", "-p core-cli", "-p core-wasm"]
 pytest = ["services/hello/tests"]
+vitest = ["src/planning-contract.test.ts"]
 
 # Data ----------------------------------------------------------------------------------
 

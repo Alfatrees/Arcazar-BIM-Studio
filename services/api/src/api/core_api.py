@@ -55,6 +55,10 @@ class Author(TypedDict):
 type Axis = Literal["latitude"] | Literal["longitude"]
 
 
+# Which set a line belongs to.
+type Axis2 = Literal["across"] | Literal["along"]
+
+
 class BearingsRequest(TypedDict):
     """`traverse_bearings`: a plot typed as bearings and distances."""
 
@@ -141,6 +145,26 @@ class ConfirmLine(TypedDict):
 
     element: str
     property: str
+
+
+class Conflict(TypedDict):
+    """A column that would stand inside a space that keeps columns out."""
+
+    distance: float
+    grid: str
+    message: str
+    point: list[float]
+    severity: Severity
+    space: str
+
+
+class ConflictsArgs(TypedDict):
+    """Arguments of `planning.conflicts`."""
+
+    column: NotRequired[list[float]]
+    grid: GridRef
+    layout: LayoutRef
+    wall: NotRequired[float]
 
 
 # Where a value is shown.
@@ -299,6 +323,19 @@ type ErrorCode = (
 )
 
 
+class Finding(TypedDict):
+    """One finding of a layout check."""
+
+    check: str
+    code: str
+    grid_lines: list[str]
+    message: str
+    point: list[float]
+    reference: bool
+    severity: Severity
+    spaces: list[str]
+
+
 class FootprintArgBox(TypedDict):
     """A box."""
 
@@ -321,6 +358,13 @@ class FreeOutline(TypedDict):
     outline: list[list[float]]
 
 
+class FromTemplateArgs(TypedDict):
+    """Arguments of `programme.from_template`."""
+
+    copies: NotRequired[int]
+    template: str
+
+
 class Given(TypedDict):
     """Who gave a property value (D-088 item 3)."""
 
@@ -333,6 +377,44 @@ class Given(TypedDict):
 
 # How a property value was given (D-088 item 3).
 type GivenBy = Literal["person"] | Literal["agent"] | Literal["import"]
+
+
+class GridAnswer(TypedDict):
+    """The answer to `grid`: its lines and bays."""
+
+    across: list[float]
+    along: list[float]
+    lines: list[GridLine]
+
+
+class GridIn(TypedDict):
+    """A rectangular grid as the planning functions read it."""
+
+    across: list[float]
+    along: list[float]
+    labels_across: NotRequired[list[str]]
+    labels_along: NotRequired[list[str]]
+    origin: list[float]
+    rotation: NotRequired[float]
+
+
+class GridLine(TypedDict):
+    """One grid line, ready to draw and to check against."""
+
+    axis: Axis2
+    bubbles: list[list[float]]
+    end: list[float]
+    label: str
+    offset: float
+    start: list[float]
+
+
+# The range of grid spacings a template's buildings are planned on.
+type GridRange = Literal["residential"] | Literal["office"] | Literal["parking"]
+
+
+# A grid of the model by identity, or a grid given in full.
+type GridRef = Id | GridIn
 
 
 class GridSet(TypedDict):
@@ -397,6 +479,26 @@ class LayersRequest(TypedDict):
 
     office: NotRequired[LayerText | None]
     project: NotRequired[LayerText | None]
+
+
+class LayoutArgs(TypedDict):
+    """Arguments of `adjacency.score` and `layout.check`."""
+
+    layout: LayoutRef
+
+
+class LayoutIn(TypedDict):
+    """One level as the planning functions read it."""
+
+    above: NotRequired[list[SpaceIn]]
+    below: NotRequired[list[SpaceIn]]
+    footprint: NotRequired[list[list[float]] | None]
+    spaces: list[SpaceIn]
+    upper: NotRequired[bool]
+
+
+# A level of the model by identity, or a layout given in full.
+type LayoutRef = Id | LayoutIn
 
 
 class LevelAdd(TypedDict):
@@ -514,6 +616,15 @@ class OptionsAnswer(TypedDict):
     option: Id
 
 
+class PairResult(TypedDict):
+    """One relationship and the spaces it concerns."""
+
+    a: str
+    b: str
+    relation: Relation
+    spaces: list[str]
+
+
 class PairRule(TypedDict):
     """One of the project's changes to the library's relationships."""
 
@@ -570,6 +681,13 @@ class Programme(TypedDict):
     template: NotRequired[str | None]
 
 
+class ProgrammeOut(TypedDict):
+    """A programme made from a template, with its totals."""
+
+    programme: Programme
+    totals: Totals
+
+
 class ProgrammeSet(TypedDict):
     """`programme.set`: replaces the programme, or clears it with `null`."""
 
@@ -611,6 +729,26 @@ class PropertyLine(TypedDict):
     property: str
     seen_at: int
     value: object
+
+
+class Proposal(TypedDict):
+    """One proposed grid: a bay width each way and how well it fits."""
+
+    across: float
+    along: float
+    area_lost: float
+    fitted: int
+    remainder: float
+    required: int
+
+
+class ProposeArgs(TypedDict):
+    """Arguments of `grid.propose`."""
+
+    footprint: NotRequired[list[float] | None]
+    programme: NotRequired[Programme | None]
+    range: GridRange
+    wall: NotRequired[float]
 
 
 # What a value is.
@@ -748,12 +886,33 @@ class Row2(TypedDict):
     unit: NotRequired[str | None]
 
 
+class RowTotal(TypedDict):
+    """One row's figures."""
+
+    area: float
+    count: int
+    depth: float
+    label: str
+    level: NotRequired[str | None]
+    outdoor: bool
+    type: str
+    unit: NotRequired[str | None]
+    width: float
+
+
 class RowValue(TypedDict):
     """One property of a row."""
 
     computed: bool
     given: NotRequired[Given | None]
     value: object
+
+
+class Score(TypedDict):
+    """What is met and not met of the relationships between the types on a level."""
+
+    met: list[PairResult]
+    not_met: list[PairResult]
 
 
 class ScriptAnswer(TypedDict):
@@ -853,6 +1012,10 @@ class SetTarget(TypedDict):
 
     level: NotRequired[str | None]
     scope: str
+
+
+# How much a finding matters, from the space type's need or the check's kind.
+type Severity = Literal["required"] | Literal["preferred"] | Literal["note"]
 
 
 class ShowAnswer(TypedDict):
@@ -966,6 +1129,24 @@ class SketchShapeArgFree(TypedDict):
 type SketchShapeArg = SketchShapeArgBox | SketchShapeArgBubble | SketchShapeArgFree
 
 
+class SnapArgs(TypedDict):
+    """Arguments of `planning.snap`."""
+
+    at: float
+    axis: Axis2
+    exclude: NotRequired[str | None]
+    grid: GridRef
+    layout: LayoutRef
+    wall: NotRequired[float]
+
+
+class Snapped(TypedDict):
+    """Where an edge goes."""
+
+    at: float
+    to: NotRequired[str | None]
+
+
 # A drawing's unit of length, by its short name.
 type SourceUnits = (
     Literal["mm"]
@@ -987,6 +1168,27 @@ class SpaceAdd(TypedDict):
     name: str
     parent: Parent
     target_area: NotRequired[float | None]
+
+
+class SpaceIn(TypedDict):
+    """One space as the planning functions read it."""
+
+    id: str
+    name: str
+    outline: list[list[float]]
+    type: str
+
+
+class SpaceInfo(TypedDict):
+    """What a space reads out: its name, type, colour, area and where it stands."""
+
+    area: float
+    colour: NotRequired[str | None]
+    elevation: float
+    level: NotRequired[Id | None]
+    name: str
+    outline: NotRequired[list[list[float]] | None]
+    space_type: NotRequired[str | None]
 
 
 class SpacePlace(TypedDict):
@@ -1048,6 +1250,30 @@ class ToLocalRequest(TypedDict):
 
     pin: Place
     places: list[Place]
+
+
+class Totals(TypedDict):
+    """The programme's figures: carpet is the indoor spaces; circulation is the share added to it; gross is carpet plus circulation; outdoor spaces are listed apart."""
+
+    carpet: float
+    circulation: float
+    gross: float
+    outdoor: float
+    rows: list[RowTotal]
+    spaces: int
+
+
+class TotalsAnswer(TypedDict):
+    """The answer to `programme.totals`: the programme's figures, and the area already drawn for each space type, for Area targets."""
+
+    placed: dict[str, float]
+    totals: Totals
+
+
+class TotalsArgs(TypedDict):
+    """Arguments of `programme.totals`: a programme, or the project's own when none is given."""
+
+    programme: NotRequired[Programme | None]
 
 
 class Transform(TypedDict):
