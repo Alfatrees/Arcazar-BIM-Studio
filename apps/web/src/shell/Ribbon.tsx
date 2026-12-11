@@ -16,7 +16,7 @@ import {
   type Control,
   type RibbonGroup,
 } from "./commands.js";
-import { groupOff } from "./switches.js";
+import { groupOff, toolOff } from "./switches.js";
 import type { ShellState } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
@@ -112,7 +112,7 @@ export function Ribbon() {
         {current?.groups.map((g) => {
           const key = `${current.name}/${g.name}`;
           if (groupOff(current.name, g.name)) return null;
-          const tools = controlsOf(current.name, g.name).filter((c) => c.shown);
+          const tools = controlsOf(current.name, g.name).filter((c) => c.shown && !toolOff(c.id));
           return (
             <div
               key={key}
@@ -173,7 +173,7 @@ export function Ribbon() {
 function GroupPopup(p: { tab: string; group: RibbonGroup; onClose: () => void }) {
   const { ref, onKeyDown } = useDismiss<HTMLDivElement>(p.onClose, "[data-control]");
   const activeTool = useShell((s) => s.activeTool);
-  const tools = controlsOf(p.tab, p.group.name);
+  const tools = controlsOf(p.tab, p.group.name).filter((c) => !toolOff(c.id));
   return (
     <div
       ref={ref}

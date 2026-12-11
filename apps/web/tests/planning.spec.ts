@@ -1,0 +1,297 @@
+/**
+ * B0.12 module F, `web.planning`: rooms, the grid and the planning checks on the plan (checks
+ * V19 and V20).
+ *
+ * Two blocks on the plot F2 (30 by 40 m), each with its ground level:
+ * - Block 1, x 1 to 21, y 1 to 26, carries the V4 grid, drawn with the Grid tool from (1.5, 1.5):
+ *   bays across 4.2, 4.2, 3.6, 3.6, 4.2 give lines 1 to 6; eight bays of 3.0 along give nine
+ *   lines A to J with no I. Bubbles at both ends: 6 × 2 + 9 × 2 = 30.
+ * - Block 2, x 1 to 29, y 27 to 39, carries the V5 grid from (1, 27): three bays of 4.2 across,
+ *   three of 3.6 along. Its crossings are at x 1, 5.2, 9.4, 13.6 and y 27, 30.6, 34.2, 37.8.
+ *   - The V3 bedroom, 3.6 by 4.2 m, drawn with the Room tool from (15.5, 28) to (19.1, 32.2):
+ *     3.6 × 4.2 = 15.12 m². It is east of the last line (13.6) and 1.5 m or more from every
+ *     line and space, so snapping (0.3 m) leaves it as drawn, and no crossing is inside it.
+ *   - "Bedroom 2" of V5, 4.2 by 3.6, moved 1.2 m both ways off the bay x 5.2 to 9.4, y 30.6 to
+ *     34.2: x 6.4 to 10.6, y 31.8 to 35.4. By the hand count in the log, one crossing is inside,
+ *     C-3 at (1 + 8.4, 27 + 7.2) = (9.4, 34.2), 1.2 m from its nearest edge (> 0.23 m): one
+ *     marker, "Column at grid C-3 stands inside Bedroom 2, 1.2 m from its edge".
+ *
+ * V20: `layout.check` failing (planted) leaves "Planning checks are unavailable" in the panel
+ * while rooms can still be placed; the planning view throwing (planted) shows "This panel stopped
+ * working" while the ribbon and Properties respond; switched off for the session, the planning
+ * tools and drawing are gone and the rest works.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import type { Entry, RawCommand, SpaceInfo } from "../src/state/generated/core-api.js";
+import { apply, ask, clickAt, drawn, openPlan, selected, useTool } from "./canvas.js";
+import { inStep } from "./session.js";
+import { SCREENS } from "./workspace.js";
+
+const BLOCK_1 = "0193c00000007000800000020000000b";
+const LEVEL_1 = "0193c00000007000800000020000000c";
+const BLOCK_2 = "0193c00000007000800000020000000d";
+const LEVEL_2 = "0193c00000007000800000020000000e";
+const GRID_2 = "0193c00000007000800000020000000f";
+const BEDROOM_2 = "0193c000000070008000000200000010";
+
+const block = (
+  id: string,
+  name: string,
+  centre: [number, number],
+  width: number,
+  depth: number,
+): RawCommand => ({
+  name: "block.add",
+  version: 1,
+  args: {
+    id,
+    parent: "site",
+    name,
+    footprint: { box: { centre, width, depth, rotation: 0 } },
+    floors: 2,
+    floor_height: 3,
+    base_level: 0,
+  },
+});
+const level = (id: string, parent: string): RawCommand => ({
+  name: "level.add",
+  version: 1,
+  args: { id, parent, name: "Ground", elevation: 0 },
+});
+
+async function commandNames(page: Page): Promise<string[]> {
+  const history = await ask<Entry[]>(page, "history", { from: 1, limit: 1000 });
+  return history.filter((e) => e.kind === "command").map((e) => e.command?.name ?? "");
+}
+
+/** Plot F2, the two blocks and their levels, and the house template as the programme. */
+async function setUp(page: Page) {
+  await openPlan(page);
+  await apply(page, block(BLOCK_1, "House", [11, 13.5], 20, 25));
+  await apply(page, level(LEVEL_1, BLOCK_1));
+  await apply(page, block(BLOCK_2, "Annexe", [15, 33], 28, 12));
+  await apply(page, level(LEVEL_2, BLOCK_2));
+  const made = await ask<{ programme: unknown }>(page, "programme.from_template", {
+    template: "house-3bed",
+  });
+  await apply(page, { name: "programme.set", version: 1, args: { programme: made.programme } });
+}
+
+/** Arms a tool of the Architecture tab, through its group's pop-up when the group is folded. */
+async function architectureTool(page: Page, id: string, group: string) {
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const onBar = page.locator(`[data-bar="tools"] [data-control="${id}"]`);
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: `All ${group} tools` }).click();
+    await page.getByRole("dialog").locator(`[data-control="${id}"]`).click();
+  } else {
+    await onBar.click();
+  }
+}
+
+const options = (page: Page) => page.locator("[data-plan] .plan-options");
+const checks = (page: Page) => page.locator('[data-panel="planning"]');
+
+async function drawRoom(page: Page, type: string, a: [number, number], b: [number, number]) {
+  await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+  await options(page).getByLabel("Level").selectOption({ label: "Annexe, Ground" });
+  await options(page).getByLabel("Room type").selectOption(type);
+  const before = await commandNames(page);
+  await clickAt(page, a);
+  await clickAt(page, b);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  await drawn(page);
+}
+
+test("V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan", async ({
+  page,
+}) => {
+  await setUp(page);
+
+  // The V4 grid on block 1, by the Grid tool: one grid.set.
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4.2, 4.2, 3.6, 3.6, 4.2");
+  await options(page).getByLabel("Bays along").fill("3, 3, 3, 3, 3, 3, 3, 3");
+  const before = await commandNames(page);
+  await clickAt(page, [1.5, 1.5]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  await drawn(page);
+  const grid1 = page.locator(`[data-plan] [data-grid]`).first();
+  const bubbles = grid1.locator("[data-grid-bubble]");
+  await expect(bubbles).toHaveCount(30);
+  const texts = (await bubbles.allTextContents()).sort();
+  expect(texts).toEqual(
+    ["1", "2", "3", "4", "5", "6", "A", "B", "C", "D", "E", "F", "G", "H", "J"]
+      .flatMap((t) => [t, t])
+      .sort(),
+  );
+
+  // The V5 grid on block 2, through the page's link as an agent would.
+  await apply(page, {
+    name: "grid.set",
+    version: 1,
+    args: {
+      id: GRID_2,
+      block: BLOCK_2,
+      origin: [1, 27],
+      across: [4.2, 4.2, 4.2],
+      along: [3.6, 3.6, 3.6],
+    },
+  });
+
+  // The V3 bedroom by the Room tool: its colour, its name and 15.12 m².
+  await drawRoom(page, "bedroom", [15.5, 28], [19.1, 32.2]);
+  const room = await selected(page);
+  const info = await ask<SpaceInfo>(page, "space", { id: room });
+  expect(info.space_type).toBe("bedroom");
+  expect(info.colour).toMatch(/^#[0-9a-fA-F]{6}$/);
+  const outline = page.locator(`[data-plan] [data-space="${room}"]`);
+  await expect(outline).toHaveAttribute("fill", info.colour ?? "");
+  const words = page.locator(`[data-plan] [data-space-label="${room}"]`);
+  await expect(words).toContainText("Bedroom");
+  await expect(words).toContainText("15.12 m²");
+  await expect(page.locator("[data-plan] [data-conflict]")).toHaveCount(0);
+
+  // The moved V5 bedroom: one marker at C-3.
+  await apply(page, {
+    name: "space.place",
+    version: 1,
+    args: {
+      id: BEDROOM_2,
+      level: LEVEL_2,
+      type: "bedroom",
+      name: "Bedroom 2",
+      outline: [
+        [6.4, 31.8, 0],
+        [10.6, 31.8, 0],
+        [10.6, 35.4, 0],
+        [6.4, 35.4, 0],
+      ],
+    },
+  });
+  await expect(page.locator("[data-plan] [data-conflict]")).toHaveCount(1);
+  await page.screenshot({ path: `${SCREENS}/b0-12-planning-plan.png` });
+
+  // The finding in the checks panel centres the plan on (9.4, 34.2): its marker stands in the
+  // middle of the part of the plan window that the panels leave free, and no panel covers it.
+  const finding = checks(page).getByRole("button", {
+    name: /Column at grid C-3 stands inside Bedroom 2, 1\.2 m from its edge/,
+  });
+  await expect(finding).toBeVisible();
+  await finding.click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const plan = document.querySelector("[data-plan]")?.getBoundingClientRect();
+        const mark = document.querySelector("[data-plan] [data-conflict] circle");
+        if (plan === undefined || mark === null) return "no plan or no marker";
+        const m = mark.getBoundingClientRect();
+        const [x, y] = [m.x + m.width / 2, m.y + m.height / 2];
+        let [left, right] = [plan.left, plan.right];
+        for (const p of document.querySelectorAll("[data-panel]")) {
+          const b = p.getBoundingClientRect();
+          if (b.width === 0 || b.right <= plan.left || b.left >= plan.right) continue;
+          if (b.bottom <= plan.top || b.top >= plan.bottom) continue;
+          if (b.left + b.width / 2 < plan.left + plan.width / 2) left = Math.max(left, b.right);
+          else right = Math.min(right, b.left);
+        }
+        const off = Math.hypot(x - (left + right) / 2, y - (plan.top + plan.bottom) / 2);
+        const under = [...document.querySelectorAll("[data-panel]")].some((p) => {
+          const b = p.getBoundingClientRect();
+          return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+        });
+        return off < 2 && !under
+          ? "centred"
+          : `off by ${off.toFixed(1)} px, under a panel: ${String(under)}`;
+      }),
+    )
+    .toBe("centred");
+  await page.screenshot({ path: `${SCREENS}/b0-12-planning-checks.png` });
+
+  // Promote to Room: a sketch box on block 2 becomes a room of the chosen type.
+  await useTool(page, "Box");
+  for (const [name, value] of [
+    ["Width", "3"],
+    ["Depth", "3"],
+  ] as const) {
+    const field = options(page).getByLabel(name, { exact: true });
+    await field.fill(value);
+    await field.press("Enter");
+  }
+  await clickAt(page, [24, 36]);
+  const box = await selected(page, room);
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  const promote = page.locator('[data-bar="tools"] [data-control="concept.promote-to.room"]');
+  if ((await promote.count()) === 0) {
+    await page.getByRole("button", { name: "All Promote to tools" }).click();
+    await page.getByRole("dialog").locator('[data-control="concept.promote-to.room"]').click();
+  } else {
+    await promote.click();
+  }
+  await options(page).getByLabel("Level").selectOption({ label: "Annexe, Ground" });
+  await options(page).getByLabel("Room type").selectOption("utility");
+  await clickAt(page, [24, 36]);
+  await expect.poll(async () => (await commandNames(page)).at(-1)).toBe("sketch.promote");
+  await drawn(page);
+  await expect(page.locator(`[data-plan] [data-space="${box}"]`)).toBeVisible();
+  const promoted = await ask<SpaceInfo>(page, "space", { id: box });
+  expect(promoted.space_type).toBe("utility");
+  expect(promoted.level).toBe(LEVEL_2);
+  await inStep(page);
+});
+
+test("V20: a failed check, a thrown view and the switch each leave the rest working", async ({
+  page,
+}) => {
+  // layout.check fails: the panel says so, and rooms can still be placed.
+  await page.addInitScript(() => {
+    // Only on the first load: the later steps set their own plant and switch, then reload.
+    if (sessionStorage.getItem("arcazar.plant") === null)
+      sessionStorage.setItem("arcazar.plant", "core.planning.check");
+  });
+  await setUp(page);
+  await drawRoom(page, "bedroom", [15.5, 28], [19.1, 32.2]);
+  await expect(checks(page)).toContainText("Planning checks are unavailable");
+  const first = await selected(page);
+  await expect(page.locator(`[data-plan] [data-space="${first}"]`)).toBeVisible();
+  await drawRoom(page, "kitchen", [20, 28], [23, 31]);
+
+  // The planning view throws: its own message; the ribbon and Properties still answer.
+  await page.evaluate(() => {
+    sessionStorage.setItem("arcazar.plant", "web.planning.view");
+  });
+  await page.reload();
+  await page.locator("[data-plan][data-ready]").waitFor();
+  const fault = page.locator('[data-fault="web.planning.failed"]');
+  await expect(fault).toContainText("This panel stopped working");
+  await page.screenshot({ path: `${SCREENS}/b0-12-planning-fault.png` });
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Architecture", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  await clickAt(page, [11, 13.5]);
+  await expect(page.locator('[data-panel="properties"]')).toContainText("House");
+
+  // Switched off: no planning tools, no rooms drawn, no checks panel; Box still works.
+  await page.evaluate(() => {
+    sessionStorage.setItem("arcazar.plant", "");
+    sessionStorage.setItem("arcazar.off", "web.planning");
+  });
+  await page.reload();
+  await page.locator("[data-plan][data-ready]").waitFor();
+  for (const id of [
+    "architecture.build.rooms-and-areas",
+    "architecture.datum.grid",
+    "concept.promote-to.room",
+  ])
+    await expect(page.locator(`[data-control="${id}"]`)).toHaveCount(0);
+  await expect(page.locator("[data-plan] [data-space]")).toHaveCount(0);
+  await expect(checks(page)).toHaveCount(0);
+  await useTool(page, "Box");
+  const before = await commandNames(page);
+  await clickAt(page, [25, 10]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "sketch.add"]);
+});

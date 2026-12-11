@@ -37,6 +37,7 @@ import { cameraBus } from "../viewport3d/cameraBus.js";
 import { eye } from "../viewport3d/orbit.js";
 import {
   drawingScale,
+  centreOn,
   fitTo,
   panBy,
   toScreen,
@@ -57,6 +58,19 @@ import {
   type Shape,
 } from "./gestures.js";
 import { PlanScene } from "./planScene.js";
+import { PanelBoundary } from "../panels/PanelBoundary.js";
+import { PlanningData } from "../planning/PlanningData.js";
+import { PlanningLayer } from "../planning/PlanningLayer.js";
+import { PlanningOptions } from "../planning/PlanningOptions.js";
+import { usePlanning } from "../planning/store.js";
+import {
+  gridCommand,
+  missing,
+  planningToolOf,
+  promoteRoom,
+  roomCommand,
+} from "../planning/tools.js";
+import { isOff } from "../shell/switches.js";
 import { gridStep, snapPoint, type Point, type SnapTargets } from "./snap.js";
 import {
   addBox,
@@ -165,6 +179,11 @@ export function PlanView() {
   const style = useShell((s) => s.styles.plan);
   const theme = useShell((s) => s.theme);
   const tool = toolOf(activeTool);
+  // B0.12 module F: the Room, Promote to Room and Grid tools, unless switched off.
+  const planningOff = isOff("web.planning");
+  const planning = planningOff ? null : planningToolOf(activeTool);
+  const [roomStart, setRoomStart] = useState<Point | null>(null);
+  const focus = usePlanning((p) => p.focus);
   const s = shellStore.getState;
 
   const root = useRef<HTMLDivElement>(null);
@@ -213,7 +232,7 @@ export function PlanView() {
   const objects = useMemo(() => snapshot?.objects ?? [], [snapshot]);
   const shown = useCallback((kind: string) => layerShown(layers, layerOf(kind)), [layers]);
   const mapShown = layerShown(layers, "map");
-  const passive = tool === null;
+  const passive = tool === null && planning === null;
   const following = follow && pin !== null && map !== null;
   const ppm = cam.current.ppm;
   const step = snapOn ? gridStep(ppm) : null;
@@ -456,7 +475,73 @@ export function PlanView() {
   useEffect(() => {
     setDrawing(EMPTY_FREE);
     setMeasure({ points: [] });
-  }, [tool]);
+    setRoomStart(null);
+  }, [tool, activeTool]);
+
+  // A finding chosen in the planning checks centres the plan on its point.
+  const focused = useRef(focus?.n ?? 0);
+  useEffect(() => {
+    if (focus === null || focus.n === focused.current) return;
+    focused.current = focus.n;
+    const el = root.current;
+    if (el !== null) setCamera(centreOn(cam.current, focus.at, panelInsets(el)));
+  }, [focus, setCamera]);
+
+  /** A click with the Room, Promote to Room or Grid tool: one command each. */
+  const planningClick = (e: ReactPointerEvent, at: Point) => {
+    if (tools === null || planning === null) return;
+    const names = { room: "Room", "promote-room": "Promote to room", grid: "Grid" };
+    const why = missing(planning);
+    if (why !== null) {
+      s().setStatus(`${names[planning]}: ${why}.`);
+      return;
+    }
+    const failed = (err: unknown) => {
+      s().setStatus(message(err));
+    };
+    if (planning === "room") {
+      if (roomStart === null) {
+        setRoomStart(at);
+        s().setStatus("Room: click the opposite corner.");
+        return;
+      }
+      const id = newId();
+      setRoomStart(null);
+      roomCommand(tools, id, roomStart, at).then(
+        (c) =>
+          run(c, () => {
+            choose(id);
+          }),
+        failed,
+      );
+      return;
+    }
+    const [sx, sy] = screenAt(e);
+    const hit = scene.current?.pick(sx, sy, cam.current.width, cam.current.height) ?? null;
+    const kind = objects.find((o) => o.id === hit)?.kind;
+    if (planning === "promote-room") {
+      // The selected box or free shape, as Promote to Block takes it; else the one clicked.
+      const sketch = (id: string | null) => {
+        const k = objects.find((o) => o.id === id)?.kind;
+        return k === "box" || k === "free";
+      };
+      const target = sketch(selection) ? selection : sketch(hit) ? hit : null;
+      if (target === null) {
+        s().setStatus("Promote to room: select or click a box or a free shape.");
+        return;
+      }
+      s().use(control("concept.edit.select"));
+      void run(promoteRoom(target), () => {
+        choose(target);
+      });
+      return;
+    }
+    if (hit === null || kind !== "block") {
+      s().setStatus("Grid: click inside a block.");
+      return;
+    }
+    gridCommand(tools, newId(), hit, snapped(at)).then((c) => run(c), failed);
+  };
 
   const worldAt = (e: { clientX: number; clientY: number }): Point => {
     const r = root.current?.getBoundingClientRect();
@@ -501,6 +586,10 @@ export function PlanView() {
   };
 
   const click = (e: ReactPointerEvent) => {
+    if (planning !== null) {
+      planningClick(e, worldAt(e));
+      return;
+    }
     const p = snapped(worldAt(e));
     if (tool === "box" || tool === "bubble") {
       place(p);
@@ -567,7 +656,7 @@ export function PlanView() {
       return;
     }
     if (e.button !== 0) return;
-    if (EDIT_TOOLS.includes(tool)) {
+    if (tool !== null && EDIT_TOOLS.includes(tool)) {
       const hit = scene.current?.pick(at[0], at[1], cam.current.width, cam.current.height) ?? null;
       const o = objects.find((x) => x.id === hit);
       const shape = o?.answer === undefined ? null : shapeOf(o.answer.parameters);
@@ -584,6 +673,7 @@ export function PlanView() {
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (tool === "free" || tool === "measure") setHover(snapped(worldAt(e)));
+    if (planning === "room" && roomStart !== null) setHover(worldAt(e));
     if (d === null || d.id !== e.pointerId) return;
     const at = screenAt(e);
     if (d.kind === "pan") {
@@ -725,6 +815,13 @@ export function PlanView() {
     ...new Set(objects.filter((o) => shown(o.kind)).map((o) => layerOf(o.kind))),
   ].sort();
   const editing = tool !== null;
+  // The middle of the part of the window that panels leave free, where the planning tools'
+  // options stand (they are wider than the other tools').
+  const freeInsets = planning !== null && root.current !== null ? panelInsets(root.current) : null;
+  const freeMiddle =
+    freeInsets === null
+      ? null
+      : freeInsets.left + (c.width - freeInsets.left - freeInsets.right) / 2;
   const handles =
     editing && selected !== undefined && selectedShape !== null && shown(selected.kind)
       ? handlesOf(selectedShape, ppm)
@@ -769,6 +866,14 @@ export function PlanView() {
       />
       <canvas ref={canvas} className="plan-canvas" />
       {noGraphics && <NoGraphics what="plan" />}
+      {!planningOff && (
+        <div className="planning-host">
+          <PlanningData />
+          <PanelBoundary code="web.planning.failed" message="This panel stopped working." showError>
+            <PlanningLayer sp={sp} />
+          </PanelBoundary>
+        </div>
+      )}
       <svg className="plan-overlay" aria-hidden="true">
         {selected !== undefined && selectedShape !== null && shown(selected.kind) && (
           <g data-selection={selected.id}>
@@ -800,6 +905,14 @@ export function PlanView() {
               />
             )}
           </g>
+        )}
+        {planning === "room" && roomStart !== null && hover !== null && (
+          <polygon
+            className="plan-drawing"
+            points={[roomStart, [hover[0], roomStart[1]], hover, [roomStart[0], hover[1]]]
+              .map((p) => sp(p as Point).join(","))
+              .join(" ")}
+          />
         )}
         {drawing.points.length > 0 && (
           <polyline
@@ -907,6 +1020,17 @@ export function PlanView() {
         </svg>
         <span>N</span>
       </div>
+      {planning !== null && (
+        <div
+          className="plan-options planning-options"
+          style={freeMiddle === null ? undefined : { left: freeMiddle }}
+          data-tool-options
+          role="group"
+          aria-label="Tool options"
+        >
+          <PlanningOptions tool={planning} />
+        </div>
+      )}
       {(tool === "box" || tool === "bubble") && (
         <div className="plan-options" data-tool-options role="group" aria-label="Tool options">
           {tool === "box" ? (
