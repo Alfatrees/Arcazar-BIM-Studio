@@ -1,0 +1,71 @@
+{
+ "template": "house-2bed",
+ "format_version": 1,
+ "label": "House, 2 bedrooms",
+ "project_type": "house",
+ "grid_range": "residential",
+ "circulation": 0.1,
+ "about": "Arcazar's own standard programme (B0.12, D-102), drafted from the space-type library's M sizes; for the owner's review. Counts and sizes are a starting point, all adjustable per project. Circulation is a share added to carpet.",
+ "spaces": [
+  {
+   "type": "foyer",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "living_room",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "dining",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "kitchen",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "utility",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "master_bedroom",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "attached_toilet",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "bedroom",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "common_toilet",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "puja_room",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "passage",
+   "count": 1,
+   "size": "M"
+  },
+  {
+   "type": "sit_out",
+   "count": 1,
+   "size": "M"
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "template": "apartment-1bed",
+ "format_version": 1,
+ "label": "Apartment unit, 1 bedroom",
+ "project_type": "apartment",
+ "grid_range": "residential",
+ "circulation": 0.05,
+ "about": "Arcazar's own standard programme (B0.12, D-102), drafted from the space-type library's M sizes; for the owner's review. Counts and sizes are a starting point, all adjustable per project. Circulation is a share added to carpet.",
+ "spaces": [
+  {
+   "type": "living_room",
+   "count": 1,
+   "size": "S",
+   "unit": "flat"
+  },
+  {
+   "type": "kitchen",
+   "count": 1,
+   "size": "S",
+   "unit": "flat"
+  },
+  {
+   "type": "master_bedroom",
+   "count": 1,
+   "size": "M",
+   "unit": "flat"
+  },
+  {
+   "type": "attached_toilet",
+   "count": 1,
+   "size": "M",
+   "unit": "flat"
+  },
+  {
+   "type": "balcony",
+   "count": 1,
+   "size": "S",
+   "unit": "flat"
+  }
+ ]
+}
