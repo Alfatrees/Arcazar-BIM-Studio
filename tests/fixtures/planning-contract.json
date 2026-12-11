@@ -1,0 +1,64 @@
+{
+ "source": "Written by hand in B0.12 (check V16). One set of requests that the Python and the WebAssembly bindings both run; both must give these answers and these error codes. Expected numbers are worked by hand beside each case, never taken from the core.",
+ "open": {"project": "0193d000000070008000000000000001", "option": "0193d000000070008000000000000002"},
+ "author": {"person": "0193d000000070008000000000000003"},
+ "setup": [
+  {"name": "block.add", "version": 1, "args": {"id": "0193c000000070008000000000000001", "parent": "site", "name": "House", "footprint": {"box": {"centre": [10.0, 7.5], "width": 20.0, "depth": 15.0, "rotation": 0.0}}, "floors": 2, "floor_height": 3.0, "base_level": 0.6}},
+  {"name": "level.add", "version": 1, "args": {"id": "0193c000000070008000000000000002", "parent": "0193c000000070008000000000000001", "name": "Ground", "elevation": 0.0}},
+  {"name": "level.add", "version": 1, "args": {"id": "0193c000000070008000000000000003", "parent": "0193c000000070008000000000000001", "name": "First", "elevation": 3.0}}
+ ],
+ "cases": [
+  {
+   "check": "V3",
+   "about": "A 3.6 m by 4.2 m bedroom on the first floor: area 3.6 x 4.2 = 15.12 m2; floor at base 0.6 + level 3.0 = 3.6 m; the bedroom's colour #B7D3EE from spaces/types/residential.json.",
+   "apply": {"name": "space.place", "version": 1, "args": {"id": "0193c000000070008000000000000010", "level": "0193c000000070008000000000000003", "type": "bedroom", "name": "Bedroom 2", "outline": [[0.0, 0.0, 0.0], [3.6, 0.0, 0.0], [3.6, 4.2, 0.0], [0.0, 4.2, 0.0]]}},
+   "query": {"name": "space", "args": {"id": "0193c000000070008000000000000010"}},
+   "expect": {"area": 15.12, "elevation": 3.6, "colour": "#B7D3EE", "space_type": "bedroom"}
+  },
+  {
+   "check": "V5",
+   "about": "Grid 4.2 m across, 3.6 m along, three bays each way; a 4.2 by 3.6 bedroom at x 5.4-9.6, y 4.8-8.4. Only crossing (8.4, 7.2), line C and line 3, is inside, nearest edge 1.2 m > 0.115 + 0.115 = 0.23 m: one conflict.",
+   "query": {"name": "planning.conflicts", "args": {
+    "layout": {"spaces": [{"id": "b2", "name": "Bedroom 2", "type": "bedroom", "outline": [[5.4, 4.8, 0.0], [9.6, 4.8, 0.0], [9.6, 8.4, 0.0], [5.4, 8.4, 0.0]]}]},
+    "grid": {"origin": [0.0, 0.0], "across": [4.2, 4.2, 4.2], "along": [3.6, 3.6, 3.6]},
+    "wall": 0.23, "column": [0.23, 0.45]}},
+   "expect_list": [{"grid": "C-3", "space": "b2", "severity": "required", "distance": 1.2, "point": [8.4, 7.2]}]
+  },
+  {
+   "check": "V7",
+   "about": "Line 2 at x = 4.2. An edge at 4.28: half a 230 mm wall off the line is 4.315 (0.035 away) or 4.085 (0.195 away); it goes to 4.315, 0.115 m from the line.",
+   "query": {"name": "planning.snap", "args": {
+    "layout": {"spaces": []},
+    "grid": {"origin": [0.0, 0.0], "across": [4.2, 4.2, 4.2], "along": [3.6, 3.6, 3.6]},
+    "axis": "across", "at": 4.28, "wall": 0.23}},
+   "expect": {"at": 4.315}
+  },
+  {
+   "check": "V10",
+   "about": "A space on a level that does not exist is refused.",
+   "apply": {"name": "space.place", "version": 1, "args": {"id": "0193c000000070008000000000000011", "level": "0193c0000000700080000000000000ff", "type": "bedroom", "name": "Nowhere", "outline": [[0.0, 0.0, 0.0], [3.0, 0.0, 0.0], [3.0, 3.0, 0.0], [0.0, 3.0, 0.0]]}},
+   "error": "core.model.unknown_level"
+  },
+  {
+   "check": "V10",
+   "about": "A grid bay of 0 m is refused.",
+   "apply": {"name": "grid.set", "version": 1, "args": {"id": "0193c000000070008000000000000012", "block": "0193c000000070008000000000000001", "origin": [0.0, 0.0], "across": [4.2, 0.0], "along": [3.6]}},
+   "error": "core.model.invalid_spacing"
+  },
+  {
+   "check": "V10",
+   "about": "An outline that crosses itself is refused.",
+   "apply": {"name": "space.place", "version": 1, "args": {"id": "0193c000000070008000000000000013", "level": "0193c000000070008000000000000002", "type": "bedroom", "name": "Bow", "outline": [[0.0, 0.0, 0.0], [4.0, 4.0, 0.0], [4.0, 0.0, 0.0], [0.0, 4.0, 0.0]]}},
+   "error": "core.model.invalid_geometry"
+  },
+  {
+   "check": "V14",
+   "about": "The planning functions refuse a grid bay of 0 m with a planning code.",
+   "query": {"name": "planning.conflicts", "args": {
+    "layout": {"spaces": []},
+    "grid": {"origin": [0.0, 0.0], "across": [4.2, 0.0], "along": [3.6]},
+    "wall": 0.23, "column": [0.23, 0.45]}},
+   "error": "core.planning.invalid_input"
+  }
+ ]
+}

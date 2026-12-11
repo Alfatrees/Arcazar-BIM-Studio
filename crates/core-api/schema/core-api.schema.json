@@ -188,6 +188,21 @@
         }
       ]
     },
+    "Axis2": {
+      "description": "Which set a line belongs to.",
+      "oneOf": [
+        {
+          "const": "across",
+          "description": "Crosses the first direction: the lines placed left to right by the bays across.",
+          "type": "string"
+        },
+        {
+          "const": "along",
+          "description": "Crosses the second direction: the lines placed bottom to top by the bays along.",
+          "type": "string"
+        }
+      ]
+    },
     "BearingsRequest": {
       "additionalProperties": false,
       "description": "`traverse_bearings`: a plot typed as bearings and distances.",
@@ -508,6 +523,90 @@
       "required": [
         "element",
         "property"
+      ],
+      "type": "object"
+    },
+    "Conflict": {
+      "description": "A column that would stand inside a space that keeps columns out.",
+      "properties": {
+        "distance": {
+          "description": "How far inside the space's outline it stands, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "grid": {
+          "description": "The grid crossing, such as `C-3`: the line along, then the line across.",
+          "type": "string"
+        },
+        "message": {
+          "description": "\"Column at grid C-3 stands inside Bedroom 2, 1.2 m from its edge\".",
+          "type": "string"
+        },
+        "point": {
+          "description": "Where the crossing is, site metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity",
+          "description": "From the space type's column-free need."
+        },
+        "space": {
+          "description": "The space.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "space",
+        "grid",
+        "point",
+        "distance",
+        "severity",
+        "message"
+      ],
+      "type": "object"
+    },
+    "ConflictsArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `planning.conflicts`.",
+      "properties": {
+        "column": {
+          "default": [
+            0.23,
+            0.23
+          ],
+          "description": "Column sides, metres; 0.23 by 0.23 when not given.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "grid": {
+          "$ref": "#/$defs/GridRef",
+          "description": "The grid."
+        },
+        "layout": {
+          "$ref": "#/$defs/LayoutRef",
+          "description": "The level or layout."
+        },
+        "wall": {
+          "default": 0.23,
+          "description": "Wall thickness, metres; 0.23 when not given.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "layout",
+        "grid"
       ],
       "type": "object"
     },
@@ -1147,6 +1246,66 @@
         }
       ]
     },
+    "Finding": {
+      "description": "One finding of a layout check.",
+      "properties": {
+        "check": {
+          "description": "`adjacency`, `circulation`, `wet_stacking`, `minimums` or `daylight`.",
+          "type": "string"
+        },
+        "code": {
+          "description": "Such as `core.planning.unreachable`, or `core.planning.check_failed`.",
+          "type": "string"
+        },
+        "grid_lines": {
+          "description": "The grid lines it concerns, when any.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "message": {
+          "description": "What it says.",
+          "type": "string"
+        },
+        "point": {
+          "description": "Where to look, site metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "reference": {
+          "description": "True when it rests on a reference value, not the authority's rule (until B0.6).",
+          "type": "boolean"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity",
+          "description": "How much it matters."
+        },
+        "spaces": {
+          "description": "The spaces it concerns.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "check",
+        "code",
+        "severity",
+        "spaces",
+        "grid_lines",
+        "point",
+        "message",
+        "reference"
+      ],
+      "type": "object"
+    },
     "FootprintArg": {
       "description": "A footprint as given in `block.add`.",
       "oneOf": [
@@ -1198,6 +1357,27 @@
       },
       "required": [
         "outline"
+      ],
+      "type": "object"
+    },
+    "FromTemplateArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `programme.from_template`.",
+      "properties": {
+        "copies": {
+          "default": 1,
+          "description": "How many copies, such as the number of flats; 1 when not given.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "template": {
+          "description": "The standard template, such as `house-3bed`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "template"
       ],
       "type": "object"
     },
@@ -1265,6 +1445,193 @@
           "type": "string"
         }
       ]
+    },
+    "GridAnswer": {
+      "description": "The answer to `grid`: its lines and bays.",
+      "properties": {
+        "across": {
+          "description": "Bay widths across, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "along": {
+          "description": "Bay widths along, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "lines": {
+          "description": "Every line, ready to draw.",
+          "items": {
+            "$ref": "#/$defs/GridLine"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "lines",
+        "across",
+        "along"
+      ],
+      "type": "object"
+    },
+    "GridIn": {
+      "additionalProperties": false,
+      "description": "A rectangular grid as the planning functions read it.",
+      "properties": {
+        "across": {
+          "description": "Bay widths across, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "along": {
+          "description": "Bay widths along, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "labels_across": {
+          "default": [],
+          "description": "Labels of the lines across, one more than the bays; numbers from 1 when empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "labels_along": {
+          "default": [],
+          "description": "Labels of the lines along; letters from A, I and O skipped, when empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "origin": {
+          "description": "Where the first lines meet, site metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "rotation": {
+          "default": 0.0,
+          "description": "Its turn, radians.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "origin",
+        "across",
+        "along"
+      ],
+      "type": "object"
+    },
+    "GridLine": {
+      "description": "One grid line, ready to draw and to check against.",
+      "properties": {
+        "axis": {
+          "$ref": "#/$defs/Axis2",
+          "description": "Which set it belongs to."
+        },
+        "bubbles": {
+          "description": "The centre of each bubble: at the start, the end, both or none.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "end": {
+          "description": "See `start`.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "label": {
+          "description": "Its label, such as `3` or `C`, with the grid's prefix.",
+          "type": "string"
+        },
+        "offset": {
+          "description": "Its distance from the grid's origin along its direction, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "start": {
+          "description": "Where it starts and ends, site metres, including the extension.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "axis",
+        "offset",
+        "start",
+        "end",
+        "bubbles"
+      ],
+      "type": "object"
+    },
+    "GridRange": {
+      "description": "The range of grid spacings a template's buildings are planned on.",
+      "oneOf": [
+        {
+          "const": "residential",
+          "description": "3.0 m to 5.4 m.",
+          "type": "string"
+        },
+        {
+          "const": "office",
+          "description": "6.0 m to 9.0 m.",
+          "type": "string"
+        },
+        {
+          "const": "parking",
+          "description": "7.5 m to 8.4 m.",
+          "type": "string"
+        }
+      ]
+    },
+    "GridRef": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Id",
+          "description": "The grid's identity."
+        },
+        {
+          "$ref": "#/$defs/GridIn",
+          "description": "A grid given in full."
+        }
+      ],
+      "description": "A grid of the model by identity, or a grid given in full."
     },
     "GridSet": {
       "additionalProperties": false,
@@ -1476,6 +1843,88 @@
         }
       },
       "type": "object"
+    },
+    "LayoutArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `adjacency.score` and `layout.check`.",
+      "properties": {
+        "layout": {
+          "$ref": "#/$defs/LayoutRef",
+          "description": "The level or layout."
+        }
+      },
+      "required": [
+        "layout"
+      ],
+      "type": "object"
+    },
+    "LayoutIn": {
+      "additionalProperties": false,
+      "description": "One level as the planning functions read it.",
+      "properties": {
+        "above": {
+          "default": [],
+          "description": "The spaces of the level above, for wet stacking.",
+          "items": {
+            "$ref": "#/$defs/SpaceIn"
+          },
+          "type": "array"
+        },
+        "below": {
+          "default": [],
+          "description": "The spaces of the level below, for wet stacking.",
+          "items": {
+            "$ref": "#/$defs/SpaceIn"
+          },
+          "type": "array"
+        },
+        "footprint": {
+          "default": null,
+          "description": "The block's footprint, for daylight: an edge on it is an outside wall.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "spaces": {
+          "description": "Its spaces.",
+          "items": {
+            "$ref": "#/$defs/SpaceIn"
+          },
+          "type": "array"
+        },
+        "upper": {
+          "default": false,
+          "description": "True above the lowest level: a staircase is then an entrance.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "spaces"
+      ],
+      "type": "object"
+    },
+    "LayoutRef": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Id",
+          "description": "The level's identity."
+        },
+        {
+          "$ref": "#/$defs/LayoutIn",
+          "description": "A layout given in full."
+        }
+      ],
+      "description": "A level of the model by identity, or a layout given in full."
     },
     "LevelAdd": {
       "additionalProperties": false,
@@ -1855,6 +2304,37 @@
       ],
       "type": "object"
     },
+    "PairResult": {
+      "description": "One relationship and the spaces it concerns.",
+      "properties": {
+        "a": {
+          "description": "One space type.",
+          "type": "string"
+        },
+        "b": {
+          "description": "The other.",
+          "type": "string"
+        },
+        "relation": {
+          "$ref": "#/$defs/Relation",
+          "description": "Their relationship."
+        },
+        "spaces": {
+          "description": "The spaces of either type on the level.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "relation",
+        "spaces"
+      ],
+      "type": "object"
+    },
     "PairRule": {
       "additionalProperties": false,
       "description": "One of the project's changes to the library's relationships.",
@@ -2058,6 +2538,24 @@
       ],
       "type": "object"
     },
+    "ProgrammeOut": {
+      "description": "A programme made from a template, with its totals.",
+      "properties": {
+        "programme": {
+          "$ref": "#/$defs/Programme",
+          "description": "The programme, ready for `programme.set`."
+        },
+        "totals": {
+          "$ref": "#/$defs/Totals",
+          "description": "Its figures."
+        }
+      },
+      "required": [
+        "programme",
+        "totals"
+      ],
+      "type": "object"
+    },
     "ProgrammeSet": {
       "additionalProperties": false,
       "description": "`programme.set`: replaces the programme, or clears it with `null`.",
@@ -2216,6 +2714,98 @@
         "property",
         "value",
         "seen_at"
+      ],
+      "type": "object"
+    },
+    "Proposal": {
+      "description": "One proposed grid: a bay width each way and how well it fits.",
+      "properties": {
+        "across": {
+          "description": "Bay width across, metres, on the 300 mm module.",
+          "format": "double",
+          "type": "number"
+        },
+        "along": {
+          "description": "Bay width along, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "area_lost": {
+          "description": "Bay area not used by the fitted spaces, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "fitted": {
+          "description": "Spaces that must be free of columns and fit one bay, walls included.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "remainder": {
+          "description": "What is left over when the footprint is cut into whole bays, metres; 0 without one.",
+          "format": "double",
+          "type": "number"
+        },
+        "required": {
+          "description": "Spaces that must be free of columns, in all.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "across",
+        "along",
+        "fitted",
+        "required",
+        "area_lost",
+        "remainder"
+      ],
+      "type": "object"
+    },
+    "ProposeArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `grid.propose`.",
+      "properties": {
+        "footprint": {
+          "default": null,
+          "description": "The footprint's width and depth, metres, when known.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "programme": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Programme"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The programme; the project's when not given."
+        },
+        "range": {
+          "$ref": "#/$defs/GridRange",
+          "description": "The range of bay widths."
+        },
+        "wall": {
+          "default": 0.23,
+          "description": "Wall thickness, metres; 0.23 when not given.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "range"
       ],
       "type": "object"
     },
@@ -2738,6 +3328,68 @@
       ],
       "type": "object"
     },
+    "RowTotal": {
+      "description": "One row's figures.",
+      "properties": {
+        "area": {
+          "description": "Area of all of them, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "count": {
+          "description": "How many.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "depth": {
+          "description": "Clear depth of one, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "label": {
+          "description": "The type's label.",
+          "type": "string"
+        },
+        "level": {
+          "description": "The level, when given.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outdoor": {
+          "description": "True for outdoor spaces, which are not carpet.",
+          "type": "boolean"
+        },
+        "type": {
+          "description": "Its space type.",
+          "type": "string"
+        },
+        "unit": {
+          "description": "The unit, when given.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "width": {
+          "description": "Clear width of one, metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "label",
+        "count",
+        "width",
+        "depth",
+        "area",
+        "outdoor"
+      ],
+      "type": "object"
+    },
     "RowValue": {
       "description": "One property of a row.",
       "properties": {
@@ -2763,6 +3415,30 @@
       "required": [
         "value",
         "computed"
+      ],
+      "type": "object"
+    },
+    "Score": {
+      "description": "What is met and not met of the relationships between the types on a level.",
+      "properties": {
+        "met": {
+          "description": "Met.",
+          "items": {
+            "$ref": "#/$defs/PairResult"
+          },
+          "type": "array"
+        },
+        "not_met": {
+          "description": "Not met.",
+          "items": {
+            "$ref": "#/$defs/PairResult"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "met",
+        "not_met"
       ],
       "type": "object"
     },
@@ -3078,6 +3754,26 @@
         "scope"
       ],
       "type": "object"
+    },
+    "Severity": {
+      "description": "How much a finding matters, from the space type's need or the check's kind.",
+      "oneOf": [
+        {
+          "const": "required",
+          "description": "The type requires it.",
+          "type": "string"
+        },
+        {
+          "const": "preferred",
+          "description": "The type prefers it.",
+          "type": "string"
+        },
+        {
+          "const": "note",
+          "description": "For information.",
+          "type": "string"
+        }
+      ]
     },
     "ShowAnswer": {
       "description": "The answer to `show`: each value as text, in the order asked.",
@@ -3480,6 +4176,71 @@
         }
       ]
     },
+    "SnapArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `planning.snap`.",
+      "properties": {
+        "at": {
+          "description": "Where the edge is, site metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "axis": {
+          "$ref": "#/$defs/Axis2",
+          "description": "`across` for an edge running along the lines across (its x), `along` for its y."
+        },
+        "exclude": {
+          "default": null,
+          "description": "The space being drawn, left out.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "grid": {
+          "$ref": "#/$defs/GridRef",
+          "description": "The grid."
+        },
+        "layout": {
+          "$ref": "#/$defs/LayoutRef",
+          "description": "The level or layout whose space edges may be snapped to."
+        },
+        "wall": {
+          "default": 0.23,
+          "description": "Wall thickness, metres; 0.23 when not given.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "layout",
+        "grid",
+        "axis",
+        "at"
+      ],
+      "type": "object"
+    },
+    "Snapped": {
+      "description": "Where an edge goes.",
+      "properties": {
+        "at": {
+          "description": "The edge's new place, site metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "to": {
+          "description": "What it snapped to, or `None` when it stays.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "type": "object"
+    },
     "SourceUnits": {
       "description": "A drawing's unit of length, by its short name.",
       "oneOf": [
@@ -3550,6 +4311,110 @@
         "id",
         "parent",
         "name"
+      ],
+      "type": "object"
+    },
+    "SpaceIn": {
+      "additionalProperties": false,
+      "description": "One space as the planning functions read it.",
+      "properties": {
+        "id": {
+          "description": "Its identity, or any name the caller uses for it.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Its name, used in messages.",
+          "type": "string"
+        },
+        "outline": {
+          "description": "Its outline, `[x, y, bulge]` in site metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "type": {
+          "description": "Its space type.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "outline"
+      ],
+      "type": "object"
+    },
+    "SpaceInfo": {
+      "description": "What a space reads out: its name, type, colour, area and where it stands.",
+      "properties": {
+        "area": {
+          "description": "The area inside its outline, m²; 0 when it has no outline.",
+          "format": "double",
+          "type": "number"
+        },
+        "colour": {
+          "description": "Its colour as `#RRGGBB`: its own, else its type's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "elevation": {
+          "description": "The height of its floor above the site datum: the block's base level plus the\nlevel's elevation, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The level it stands on."
+        },
+        "name": {
+          "description": "Name.",
+          "type": "string"
+        },
+        "outline": {
+          "description": "Its outline, when it has one.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "space_type": {
+          "description": "Its space type, when set.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "area",
+        "elevation"
       ],
       "type": "object"
     },
@@ -3688,6 +4553,39 @@
         }
       ]
     },
+    "TemplateInfo": {
+      "description": "One standard template, as the template picker lists it (`templates`).",
+      "properties": {
+        "about": {
+          "description": "What it holds, in a sentence.",
+          "type": "string"
+        },
+        "grid_range": {
+          "$ref": "#/$defs/GridRange",
+          "description": "The range of grid bays its buildings are planned on."
+        },
+        "label": {
+          "description": "What the picker shows.",
+          "type": "string"
+        },
+        "project_type": {
+          "description": "The project type it is for.",
+          "type": "string"
+        },
+        "template": {
+          "description": "Its name, such as `house-3bed`, for `programme.from_template`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "template",
+        "label",
+        "project_type",
+        "grid_range",
+        "about"
+      ],
+      "type": "object"
+    },
     "ToGeoAnswer": {
       "description": "The answer to `to_geo`.",
       "properties": {
@@ -3774,6 +4672,94 @@
         "pin",
         "places"
       ],
+      "type": "object"
+    },
+    "Totals": {
+      "description": "The programme's figures: carpet is the indoor spaces; circulation is the share added to\nit; gross is carpet plus circulation; outdoor spaces are listed apart.",
+      "properties": {
+        "carpet": {
+          "description": "Carpet area, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "circulation": {
+          "description": "Circulation, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "gross": {
+          "description": "Gross area, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "outdoor": {
+          "description": "Outdoor area, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "rows": {
+          "description": "Each row.",
+          "items": {
+            "$ref": "#/$defs/RowTotal"
+          },
+          "type": "array"
+        },
+        "spaces": {
+          "description": "Number of spaces.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rows",
+        "spaces",
+        "carpet",
+        "outdoor",
+        "circulation",
+        "gross"
+      ],
+      "type": "object"
+    },
+    "TotalsAnswer": {
+      "description": "The answer to `programme.totals`: the programme's figures, and the area already drawn for\neach space type, for Area targets.",
+      "properties": {
+        "placed": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "Area drawn on the plan per space type, m².",
+          "type": "object"
+        },
+        "totals": {
+          "$ref": "#/$defs/Totals",
+          "description": "The programme's figures."
+        }
+      },
+      "required": [
+        "totals",
+        "placed"
+      ],
+      "type": "object"
+    },
+    "TotalsArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `programme.totals`: a programme, or the project's own when none is given.",
+      "properties": {
+        "programme": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Programme"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The programme; the project's when not given."
+        }
+      },
       "type": "object"
     },
     "Transform": {
@@ -4043,7 +5029,18 @@
     "show",
     "read",
     "element_properties",
-    "read_property"
+    "read_property",
+    "space",
+    "grid",
+    "programme.from_template",
+    "programme.totals",
+    "adjacency.score",
+    "planning.conflicts",
+    "grid.propose",
+    "planning.snap",
+    "layout.check",
+    "templates",
+    "relations"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -4076,6 +5073,12 @@
     "CloseRequest": {
       "$ref": "#/$defs/CloseRequest"
     },
+    "Conflict": {
+      "$ref": "#/$defs/Conflict"
+    },
+    "ConflictsArgs": {
+      "$ref": "#/$defs/ConflictsArgs"
+    },
     "CoordinateAnswer": {
       "$ref": "#/$defs/CoordinateAnswer"
     },
@@ -4103,6 +5106,15 @@
     "ErrorCode": {
       "$ref": "#/$defs/ErrorCode"
     },
+    "Finding": {
+      "$ref": "#/$defs/Finding"
+    },
+    "FromTemplateArgs": {
+      "$ref": "#/$defs/FromTemplateArgs"
+    },
+    "GridAnswer": {
+      "$ref": "#/$defs/GridAnswer"
+    },
     "HistoryArgs": {
       "$ref": "#/$defs/HistoryArgs"
     },
@@ -4114,6 +5126,9 @@
     },
     "LayersRequest": {
       "$ref": "#/$defs/LayersRequest"
+    },
+    "LayoutArgs": {
+      "$ref": "#/$defs/LayoutArgs"
     },
     "MeasureAnswer": {
       "$ref": "#/$defs/MeasureAnswer"
@@ -4139,8 +5154,20 @@
     "OptionsAnswer": {
       "$ref": "#/$defs/OptionsAnswer"
     },
+    "PairRule": {
+      "$ref": "#/$defs/PairRule"
+    },
+    "ProgrammeOut": {
+      "$ref": "#/$defs/ProgrammeOut"
+    },
     "ProjectInfo": {
       "$ref": "#/$defs/ProjectInfo"
+    },
+    "Proposal": {
+      "$ref": "#/$defs/Proposal"
+    },
+    "ProposeArgs": {
+      "$ref": "#/$defs/ProposeArgs"
     },
     "QuantityAnswer": {
       "$ref": "#/$defs/QuantityAnswer"
@@ -4166,6 +5193,9 @@
     "Row": {
       "$ref": "#/$defs/Row"
     },
+    "Score": {
+      "$ref": "#/$defs/Score"
+    },
     "ScriptAnswer": {
       "$ref": "#/$defs/ScriptAnswer"
     },
@@ -4184,11 +5214,23 @@
     "SiteAnswer": {
       "$ref": "#/$defs/SiteAnswer"
     },
+    "SnapArgs": {
+      "$ref": "#/$defs/SnapArgs"
+    },
+    "Snapped": {
+      "$ref": "#/$defs/Snapped"
+    },
+    "SpaceInfo": {
+      "$ref": "#/$defs/SpaceInfo"
+    },
     "StepRequest": {
       "$ref": "#/$defs/StepRequest"
     },
     "StepsAnswer": {
       "$ref": "#/$defs/StepsAnswer"
+    },
+    "TemplateInfo": {
+      "$ref": "#/$defs/TemplateInfo"
     },
     "ToGeoAnswer": {
       "$ref": "#/$defs/ToGeoAnswer"
@@ -4201,6 +5243,12 @@
     },
     "ToLocalRequest": {
       "$ref": "#/$defs/ToLocalRequest"
+    },
+    "TotalsAnswer": {
+      "$ref": "#/$defs/TotalsAnswer"
+    },
+    "TotalsArgs": {
+      "$ref": "#/$defs/TotalsArgs"
     },
     "TraverseAnswer": {
       "$ref": "#/$defs/TraverseAnswer"

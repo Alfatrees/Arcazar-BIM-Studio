@@ -21,7 +21,7 @@ use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
 
 pub use checks::{Finding, PairResult, Score, adjacency_score, layout_check};
 pub use grid::{Conflict, Proposal, Snapped, conflicts, propose, snap};
-pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, totals};
+pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, placed, totals};
 
 /// How much a finding matters, from the space type's need or the check's kind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

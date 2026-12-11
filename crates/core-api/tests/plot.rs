@@ -258,7 +258,19 @@ fn plot_query_names_are_all_answered() {
             "show",
             "read",
             "element_properties",
-            "read_property"
+            "read_property",
+            // B0.12 module D (D-102, second addendum): the planning questions.
+            "space",
+            "grid",
+            "programme.from_template",
+            "programme.totals",
+            "adjacency.score",
+            "planning.conflicts",
+            "grid.propose",
+            "planning.snap",
+            "layout.check",
+            "templates",
+            "relations"
         ]
     );
     for name in QUERIES {

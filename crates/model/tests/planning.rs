@@ -474,3 +474,20 @@ fn v14_bad_input_gives_a_planning_error_and_editing_goes_on() {
         rect(5.3, 3.9, 1.8, 2.4),
     );
 }
+
+#[test]
+fn placed_area_per_type_is_the_sum_of_the_drawn_outlines() {
+    // The V8 house: two bedrooms 3.3 × 3.9 = 12.87 each, 25.74; kitchen 2.0 × 2.0 = 4.0;
+    // passage 1.2 × 9.0 = 10.8; foyer 2.1 × 2.7 = 5.67; staircase hall 3.3 × 5.4 = 17.82;
+    // common toilet 1.5 × 2.4 = 3.6.
+    let s = v8_house(true);
+    let p = planning::placed(s.model());
+    let near = |t: &str, v: f64| (p[t] - v).abs() < 1e-9;
+    assert!(near("bedroom", 25.74), "{p:?}");
+    assert!(near("kitchen", 4.0));
+    assert!(near("passage", 10.8));
+    assert!(near("foyer", 5.67));
+    assert!(near("staircase_hall", 17.82));
+    assert!(near("common_toilet", 3.6));
+    assert_eq!(p.len(), 6);
+}

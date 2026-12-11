@@ -28,6 +28,9 @@ export type Author = { agent_run?: Id | null; person: Id };
 /** Which coordinate a typed text is. */
 export type Axis = "latitude" | "longitude";
 
+/** Which set a line belongs to. */
+export type Axis2 = "across" | "along";
+
 /** `traverse_bearings`: a plot typed as bearings and distances. */
 export type BearingsRequest = {
   bearings_deg: number[];
@@ -78,6 +81,24 @@ export type Confirm = { lines: ConfirmLine[] };
 
 /** One line of `property.confirm`. */
 export type ConfirmLine = { element: string; property: string };
+
+/** A column that would stand inside a space that keeps columns out. */
+export type Conflict = {
+  distance: number;
+  grid: string;
+  message: string;
+  point: [number, number];
+  severity: Severity;
+  space: string;
+};
+
+/** Arguments of `planning.conflicts`. */
+export type ConflictsArgs = {
+  column?: [number, number];
+  grid: GridRef;
+  layout: LayoutRef;
+  wall?: number;
+};
 
 /** Where a value is shown. */
 export type Context = "drawing" | "field";
@@ -189,11 +210,26 @@ export type ErrorCode =
   | "UnitsNeeded"
   | "UnreadableFile";
 
+/** One finding of a layout check. */
+export type Finding = {
+  check: string;
+  code: string;
+  grid_lines: string[];
+  message: string;
+  point: [number, number];
+  reference: boolean;
+  severity: Severity;
+  spaces: string[];
+};
+
 /** A footprint as given in `block.add`. */
 export type FootprintArg = { box: BoxArg } | { free: FreeOutline };
 
 /** A box footprint of `block.add`. */
 export type FreeOutline = { outline: [number, number, number][] };
+
+/** Arguments of `programme.from_template`. */
+export type FromTemplateArgs = { copies?: number; template: string };
 
 /** Who gave a property value (D-088 item 3). */
 export type Given = {
@@ -206,6 +242,35 @@ export type Given = {
 
 /** How a property value was given (D-088 item 3). */
 export type GivenBy = "person" | "agent" | "import";
+
+/** The answer to `grid`: its lines and bays. */
+export type GridAnswer = { across: number[]; along: number[]; lines: GridLine[] };
+
+/** A rectangular grid as the planning functions read it. */
+export type GridIn = {
+  across: number[];
+  along: number[];
+  labels_across?: string[];
+  labels_along?: string[];
+  origin: [number, number];
+  rotation?: number;
+};
+
+/** One grid line, ready to draw and to check against. */
+export type GridLine = {
+  axis: Axis2;
+  bubbles: [number, number][];
+  end: [number, number];
+  label: string;
+  offset: number;
+  start: [number, number];
+};
+
+/** The range of grid spacings a template's buildings are planned on. */
+export type GridRange = "residential" | "office" | "parking";
+
+/** A grid of the model by identity, or a grid given in full. */
+export type GridRef = Id | GridIn;
 
 /** `grid.set`: makes or changes a block's rectangular grid. */
 export type GridSet = {
@@ -244,6 +309,21 @@ export type LayersAnswer = {
 
 /** The layers to check over the standard built into the core (B0.11 module C4, D-095). */
 export type LayersRequest = { office?: LayerText | null; project?: LayerText | null };
+
+/** Arguments of `adjacency.score` and `layout.check`. */
+export type LayoutArgs = { layout: LayoutRef };
+
+/** One level as the planning functions read it. */
+export type LayoutIn = {
+  above?: SpaceIn[];
+  below?: SpaceIn[];
+  footprint?: [number, number, number][] | null;
+  spaces: SpaceIn[];
+  upper?: boolean;
+};
+
+/** A level of the model by identity, or a layout given in full. */
+export type LayoutRef = Id | LayoutIn;
 
 /** `level.add`. */
 export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent };
@@ -307,6 +387,9 @@ export type OptionRecord = { branched_at: number; id: Id; name: string; parent?:
 /** The answer to `options`. */
 export type OptionsAnswer = { branches: OptionRecord[]; option: Id };
 
+/** One relationship and the spaces it concerns. */
+export type PairResult = { a: string; b: string; relation: Relation; spaces: string[] };
+
 /** One of the project's changes to the library's relationships. */
 export type PairRule = { a: string; b: string; relation: Relation };
 
@@ -341,6 +424,9 @@ export type Problem = { code: string; message: string };
 /** The programme: every space with its count and size, and the circulation allowance. */
 export type Programme = { circulation: number; rows: Row2[]; template?: string | null };
 
+/** A programme made from a template, with its totals. */
+export type ProgrammeOut = { programme: Programme; totals: Totals };
+
 /** `programme.set`: replaces the programme, or clears it with `null`. */
 export type ProgrammeSet = { programme?: Programme | null };
 
@@ -367,6 +453,24 @@ export type PropertyLine = {
   property: string;
   seen_at: number;
   value: unknown;
+};
+
+/** One proposed grid: a bay width each way and how well it fits. */
+export type Proposal = {
+  across: number;
+  along: number;
+  area_lost: number;
+  fitted: number;
+  remainder: number;
+  required: number;
+};
+
+/** Arguments of `grid.propose`. */
+export type ProposeArgs = {
+  footprint?: [number, number] | null;
+  programme?: Programme | null;
+  range: GridRange;
+  wall?: number;
 };
 
 /** What a value is. */
@@ -455,8 +559,24 @@ export type Row2 = {
   unit?: string | null;
 };
 
+/** One row's figures. */
+export type RowTotal = {
+  area: number;
+  count: number;
+  depth: number;
+  label: string;
+  level?: string | null;
+  outdoor: boolean;
+  type: string;
+  unit?: string | null;
+  width: number;
+};
+
 /** One property of a row. */
 export type RowValue = { computed: boolean; given?: Given | null; value: unknown };
+
+/** What is met and not met of the relationships between the types on a level. */
+export type Score = { met: PairResult[]; not_met: PairResult[] };
 
 /** The answer to `run_script`. */
 export type ScriptAnswer = { state_hash: string; steps: number };
@@ -499,6 +619,9 @@ export type SetProperties = { lines: PropertyLine[] };
 
 /** `lod.set_target`: the design phase, or one element's own target level. */
 export type SetTarget = { level?: string | null; scope: string };
+
+/** How much a finding matters, from the space type's need or the check's kind. */
+export type Severity = "required" | "preferred" | "note";
 
 /** The answer to `show`: each value as text, in the order asked. */
 export type ShowAnswer = { texts: string[] };
@@ -568,11 +691,43 @@ export type SketchFreeArg = {
 export type SketchShapeArg =
   { box: SketchBoxArg } | { bubble: BubbleArg } | { free: SketchFreeArg };
 
+/** Arguments of `planning.snap`. */
+export type SnapArgs = {
+  at: number;
+  axis: Axis2;
+  exclude?: string | null;
+  grid: GridRef;
+  layout: LayoutRef;
+  wall?: number;
+};
+
+/** Where an edge goes. */
+export type Snapped = { at: number; to?: string | null };
+
 /** A drawing's unit of length, by its short name. */
 export type SourceUnits = "mm" | "cm" | "dm" | "m" | "km" | "in" | "ft" | "us_ft" | "yd";
 
 /** `space.add`. */
 export type SpaceAdd = { id: Id; name: string; parent: Parent; target_area?: number | null };
+
+/** One space as the planning functions read it. */
+export type SpaceIn = {
+  id: string;
+  name: string;
+  outline: [number, number, number][];
+  type: string;
+};
+
+/** What a space reads out: its name, type, colour, area and where it stands. */
+export type SpaceInfo = {
+  area: number;
+  colour?: string | null;
+  elevation: number;
+  level?: Id | null;
+  name: string;
+  outline?: [number, number, number][] | null;
+  space_type?: string | null;
+};
 
 /** `space.place`: a new space of a type, with its outline, on a level. */
 export type SpacePlace = {
@@ -595,6 +750,15 @@ export type StepsAnswer = { redo?: number | null; undo?: number | null };
 /** Where an element's target level comes from. */
 export type TargetFrom = "own" | "phase" | "assumed_phase";
 
+/** One standard template, as the template picker lists it (`templates`). */
+export type TemplateInfo = {
+  about: string;
+  grid_range: GridRange;
+  label: string;
+  project_type: string;
+  template: string;
+};
+
 /** The answer to `to_geo`. */
 export type ToGeoAnswer = { places: Place[] };
 
@@ -606,6 +770,22 @@ export type ToLocalAnswer = { points: [number, number][] };
 
 /** `to_local`: places to the site's local grid, x east and y north in metres from the pin. */
 export type ToLocalRequest = { pin: Place; places: Place[] };
+
+/** The programme's figures: carpet is the indoor spaces; circulation is the share added to it; gross is carpet plus circulation; outdoor spaces are listed apart. */
+export type Totals = {
+  carpet: number;
+  circulation: number;
+  gross: number;
+  outdoor: number;
+  rows: RowTotal[];
+  spaces: number;
+};
+
+/** The answer to `programme.totals`: the programme's figures, and the area already drawn for each space type, for Area targets. */
+export type TotalsAnswer = { placed: Record<string, number>; totals: Totals };
+
+/** Arguments of `programme.totals`: a programme, or the project's own when none is given. */
+export type TotalsArgs = { programme?: Programme | null };
 
 /** `object.transform`: any of move, rotate and new size, applied in that order. */
 export type Transform = {
@@ -685,4 +865,15 @@ export type QueryName =
   | "show"
   | "read"
   | "element_properties"
-  | "read_property";
+  | "read_property"
+  | "space"
+  | "grid"
+  | "programme.from_template"
+  | "programme.totals"
+  | "adjacency.score"
+  | "planning.conflicts"
+  | "grid.propose"
+  | "planning.snap"
+  | "layout.check"
+  | "templates"
+  | "relations";

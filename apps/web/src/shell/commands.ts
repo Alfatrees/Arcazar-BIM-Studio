@@ -34,6 +34,18 @@ const QUERY_SET: Record<QueryName, true> = {
   read: true,
   element_properties: true,
   read_property: true,
+  // B0.12: the planning questions.
+  space: true,
+  grid: true,
+  "programme.from_template": true,
+  "programme.totals": true,
+  "adjacency.score": true,
+  "planning.conflicts": true,
+  "grid.propose": true,
+  "planning.snap": true,
+  "layout.check": true,
+  templates: true,
+  relations: true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 
