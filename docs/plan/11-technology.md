@@ -127,7 +127,7 @@ Each licence below was read on the library's own repository or package page. Nam
 | **File formats** |  |  |  |  |
 | **[web-ifc](https://github.com/ThatOpen/engine_web-ifc)** | Reads IFC in the browser, for import | MPL 2.0: allowed in a closed product, but changes to its own files must be published | The common IFC engine for web BIM | Browser import only, used unmodified and kept separate, from B3. IFC files are written by our own Rust IFC writer (§11.8) |
 | **[ifc-lite](https://github.com/louistrue/ifc-lite)** | IFC engine in Rust with 2D drawings and clash checks | MPL 2.0 | Young: about 450 stars | Watched. Trialled against web-ifc in B3. |
-| **[dxf-rs](https://github.com/ixmilia/dxf-rs)** | Reads and writes DXF in Rust | MIT | About 140 stars | Watched (D-049): it reads the clock and draws random numbers on every load, which the core may not do. DXF is read by our own narrow reader in `crates/interop/` (built in B0.5, fuzzed, run in the sandbox for uploads) and written by our own writer from B2, proven by opening every export in AutoCAD |
+| **[dxf-rs](https://github.com/ixmilia/dxf-rs)** | Reads and writes DXF in Rust | MIT | About 140 stars | Watched (D-049): it reads the clock and draws random numbers on every load, which the core may not do. DXF is read by our own narrow reader in `crates/interop/` (built in B0.5 and fuzzed; sandboxed parsing of uploads is to come, ADR-059) and written by our own writer from B2, proven by opening every export in AutoCAD |
 | **On the server, in Python** |  |  |  |  |
 | **[IfcOpenShell](https://github.com/IfcOpenShell/IfcOpenShell)** | Independent IFC checker: a validation report on our exports and on consultants' models | LGPL 3.0 | The standard open IFC toolkit | Validation only. Server only, used unmodified as a library. Never sent to the browser. From B3. |
 | **[openpyxl](https://openpyxl.readthedocs.io/)** | Writes and reads Excel files: area statements, bills of quantities, rate books | MIT | The usual Python library for Excel files | Default, from B0 |
@@ -400,7 +400,7 @@ Status words: **in use now** · **at phase or trigger** · **candidate (trial fi
 | web-ifc | B3 | MPL-2.0, unmodified and kept separate | Browser import only |
 | IfcOpenShell | B3 | LGPL, unmodified, server only | Validation only |
 | Own Rust IFC writer | B3 | Own code | Writes IFC 4 from the design graph; a new entry in the register |
-| Own DXF reader and writer | In use now (reader) | Own code | Fuzzed; run in the sandbox for uploads (D-049) |
+| Own DXF reader and writer | In use now (reader); writer from B2 | Own code | Reader fuzzed (built); sandboxed parsing of uploads to come (ADR-059) (D-049) |
 | DWG | Route decided at B2 entry by the portal trial | LibreDWG is GPL-3.0 (forbidden); `acadrust` is MPL-2.0 (a candidate only after its origin is checked) | No DWG claim before the decision |
 | `parry3d` | Candidate, B4 | Apache-2.0 | Clash queries; read before use |
 | PostgreSQL full-text search; pgvector and a knowledge graph | Full-text from the first agent; the rest at trigger | PostgreSQL for full-text; pgvector's licence to be read (U-32) | Trigger: a retrieval test set shows full-text failing |

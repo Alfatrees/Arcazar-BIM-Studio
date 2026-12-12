@@ -202,7 +202,7 @@ Each kind of decision declares the role it needs. The role, and the record that 
 | Issue any other set | A member with the export permission |
 | Check a BBS draft | A named engineer of the party that will use it |
 
-Before B5.10 the one account holder is every role. Where a decision needs an engineer or a licensed person, the account records that person's name and registration with the approval. From B5.10 the roles are held by separate people: Owner, Editor and Viewer with an export permission; the Structural engineer and Licensed technical person as registrations on a member; then the full table (Owner, Project lead, Designer, Consultant, Reviewer, Viewer). Every approval shows "signed in as" with the person's name.
+Before B5.10 the one account holder is every role. Where a decision needs an engineer or a licensed person, the account holder records that person's name, registration and written acceptance as an attachment to the approval, worded "recorded by the account holder on behalf of"; it is never a signature in that role, and the refusal of a wrong-role signature applies from B5.10 (D-114 item 4). From B5.10 the roles are held by separate people: Owner, Editor and Viewer with an export permission; the Structural engineer and Licensed technical person as registrations on a member; then the full table (Owner, Project lead, Designer, Consultant, Reviewer, Viewer). Every approval shows "signed in as" with the person's name.
 
 ## 7.6 Clashes with consultants' models
 

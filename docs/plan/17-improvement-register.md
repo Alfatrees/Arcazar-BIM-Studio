@@ -35,7 +35,7 @@ Every improvement the plan carries, one row each, with the build phase and work 
 
 No row is dropped.
 
-**In the Source column**, "R§n", "R Sn" and "R Qn" point to the Snaptrude report, whose findings are in `docs/plan/18-market-and-competition.md`; "N01" to "N09" are the research notes on Snaptrude features; "Plan review" is the file-by-file review of plans 01 to 14; feature areas are written SF-01 to SF-18; "D-nnn" is a decision in `docs/decisions/decision-log.md`.
+**In the Source column**, "R§n", "R Sn" and "R Qn" point to the Snaptrude report, whose findings are in `docs/plan/18-market-and-competition.md`; "N01" to "N09" are the research notes on Snaptrude features; "Plan review" is the file-by-file review of plans 01 to 14. The Snaptrude report, the research notes and the plan review are outside the repository: they are kept in git history (commit 687ba31 holds the copy of the Snaptrude analysis), and their content is in `docs/plan/15-architecture.md` to `docs/plan/18-market-and-competition.md`; feature areas are written SF-01 to SF-18; "D-nnn" is a decision in `docs/decisions/decision-log.md`.
 
 **Work-package ids** beyond B0.14 are provisional (`docs/plan/12-build-plan.md`). Owner items FO-1 to FO-21 are listed in `docs/plan/12-build-plan.md` § 12.7.
 
@@ -75,7 +75,7 @@ No row is dropped.
 | IMP-003 | Correct stale plan text (`01` § 1.4 nine packages, `01` § 1.2 screen row, `09` intro, `11` § 11.1 rendering, sun phase in `14`) | Plan review | Medium | Keep | B0 | B0.13 | — |
 | IMP-004 | Record the plan's decisions before any build change | R§8.1 | Critical | Changed | B0 | B0.13 | Recorded as D-103 to D-113 on 2026-12-12, with owner items FO-1 to FO-21 (`docs/plan/12-build-plan.md` § 12.7) and the table of changed decisions. |
 | IMP-005 | Claim no LOD level, accuracy or speed until a test shows it | R§8.2, R§10 | High | Keep | B0 | B0.13 | — |
-| IMP-006 | Replace the "Diagram." placeholders in `02` § 2.2 and `08` § 8.1 with the diagrams of section 6 | N05 § 2 | Low | Changed | B0 | B0.13 | The agent diagram comes from `docs/plan/15-architecture.md`. |
+| IMP-006 | Replace the "Diagram." placeholders in `02` § 2.2 and `08` § 8.1 with the diagrams of `docs/plan/15-architecture.md` section 6 | N05 § 2 | Low | Changed | B0 | B0.13 | The agent diagram comes from `docs/plan/15-architecture.md`. |
 | IMP-007 | Amend the module map in `14` with the new modules before building them | R§8; `14` § 14.4 | High | Changed | B0 | B0.13 | Only two new module ids need cards: `core.graph` and `core.authority`. `agents.orchestrator` and `core.pipeline` are withdrawn as separate modules. |
 | IMP-008 | Add five new risks to `12` § 12.6 (solver exception, parallel cost, late interface change, merge loops, graph drift) | R§6; plan review | Medium | Changed | B0 | B0.13 | The risk list is revised: "merge loops" leaves with sequential work; "no market evidence" and "owner try-out backlog" are added. |
 | IMP-009 | Re-plan B0 and B1 dates with Stage 0 included (backlog 29) | Plan review | Medium | Changed | B0 | B0.17 | Re-planned at the end of every phase from measured speed, with sizes given two ways. |
@@ -569,11 +569,11 @@ No row is dropped.
 | IMP-357 | Restored from plan 05: "library first", the three shelves and the publishing rules | D-103 | Medium | Added | B3 | B3.5 | — |
 | IMP-358 | Restored from plan 02: the specification outline and the detailed project report | D-103 | Medium | Added | B5 | B5.2 | — |
 | IMP-359 | Restored from plan 10: glTF and USD hand-off | D-103 | Medium | Added | B3 | B3.6 | — |
-| IMP-360 | Restored from plans 05 and 06: the waste allowance in the rate library (B2.12; phase as in plan 12, to be confirmed); cash flow with the cost plan (B5.1) | D-103 | Medium | Added | B5 | B2.12, B5.1 | — |
+| IMP-360 | Restored from plans 05 and 06: the waste allowance in the rate library (B2.12; phase as in plan 12, to be confirmed); cash flow with the cost plan (B5.1) | D-103 | Medium | Added | B2, B5 | B2.12, B5.1 | — |
 | IMP-361 | Restored from plan 09: voice, point and speak; voice-first use on the phone | D-103 | Medium | Added | B1 | B1.14 | — |
 | IMP-362 | Restored from plan 09 and D-040: one, two or four linked windows, with pop-out to a second monitor | D-103 | Medium | Added | B1 | B1.14 | — |
 | IMP-363 | Restored from plan 12.7: working architects who test every phase | D-103 | High | Added | B0 | Field study | — |
-| IMP-364 | Restored from D-045, D-046 and plan 08: typed commands in the command line; outside assistants through the person's own subscription, by the tool server, which stays off until an outside user asks; the Agent Skills format, with skill sharing in B4 | D-103 | Medium | Added | B1 | B1.14 (skill sharing: B4.7) | The tool server is built in B1 and stays off until an outside user asks (D-046, D-108). |
+| IMP-364 | Restored from D-045, D-046 and plan 08: typed commands in the command line; outside assistants through the person's own subscription, by the tool server, which stays off until an outside user asks; the Agent Skills format, with skill sharing in B4 | D-103 | Medium | Added | B1, B4 | B1.14 (skill sharing: B4.5) | The tool server is built in B1 and stays off until an outside user asks (D-046, D-108). |
 
 ## 17.30 Product and economics
 

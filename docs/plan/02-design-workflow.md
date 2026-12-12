@@ -372,7 +372,7 @@ The eleven stages above are grouped into fourteen pipeline stages under the desi
 | **P12 Construction records** (person-led) | D7 | Construction | B5 | Re-sanction decision |
 | **P13 Completion and as-built set** (person-led) | D7 | Completion | B5 | A person |
 
-P7 follows P5, not P6: the sanction set is gated on a sanction information checklist, not on typed LOD 300 architecture, and the fee stage for statutory drawings comes before working drawings. The Council of Architecture stage numbers are as read by the review of practice; the current official text is still to be read (`docs/plan/13-sources.md`).
+P7 follows P5, not P6: the sanction set is gated on a sanction information checklist, not on typed LOD 300 architecture, and the fee stage for statutory drawings comes before working drawings. The Council of Architecture stage numbers used here are not yet checked against the official text; that text is still to be read (`docs/plan/13-sources.md`).
 
 ### 2.4.2 Level of development, stated honestly
 

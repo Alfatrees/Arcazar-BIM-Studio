@@ -259,7 +259,7 @@ These hold from the first line of agent code and never loosen.
 | --- | --- |
 | Runtime | One DBOS workflow per run segment; inside it, a Pydantic AI agent run with its DBOS integration. Tools are workflow steps that call the core through our own interface, each with a key that stops a resumed step applying a command twice (§8.11) |
 | Stages offered | (1) Explain why this check fails and propose one fix. (2) A programme from a pasted table or spreadsheet: code parses the file; the model only maps columns. (3) Three massing options for this plot: the model picks parameters; the core generates and scores the options; the person chooses. All three sit on what B0.12 built (programme, planning, checks) |
-| Writes | Propose-only, on one branch, through about 10 tools, with one generic paginated query tool |
+| Writes | Propose-only, on one branch, through about 10 tools, with one generic paginated query tool. D-045 stands: every control is an AI tool; publishing every control to agents comes with B1.14 (D-114 item 5) |
 | Gate | One gate: seal, then a proposal card with the core's numbers, then the approval, then the authority verifies the approval and the seal, re-executes on main, re-checks, and applies or refuses |
 | Multi-step work | A fixed list of steps run in order on the same branch, with one approval at the end. No merging |
 | Options | Separate option branches, never merged. The person picks one |

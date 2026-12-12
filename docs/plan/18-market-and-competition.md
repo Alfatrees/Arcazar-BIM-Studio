@@ -692,7 +692,7 @@ Anthropic's own guidance is to use the simplest pattern that works. Its multi-ag
 | 5 | B4 | Coordination for any two accepted disciplines; delegation grants; Agent Studio |
 | 6 | B5 | Services authoring and reroute; the fabrication workflow, last |
 
-**Autonomy tiers.** T0 Suggest and T1 Propose-and-wait from B0. T2 (apply without asking, for a short office allow-list of command classes with no dependants) at B2 at the earliest. T3 (full automation on request, inside a signed grant) at B4 at the earliest. Each has entry conditions in `docs/plan/15-architecture.md`. Full automation is phased, not cut.
+**Autonomy tiers.** T0 Suggest and T1 Propose-and-wait from B0. T2 (apply without asking, for a short account allow-list of command classes with no dependants) at B2 at the earliest. T3 (full automation on request, inside a signed grant) at B4 at the earliest. Each has entry conditions in `docs/plan/15-architecture.md`. Full automation is phased, not cut.
 
 **Against Snaptrude.** Form 1 matches what Snaptrude *documents*: plan, show, wait, run. Form 2 matches Snaptrude's 14-agent chain, which is also sequential with approval at every step. Parallel copies are matched only where they are cheap and safe: options and read-only work.
 

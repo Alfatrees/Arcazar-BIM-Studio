@@ -43,9 +43,9 @@ These are listed in `docs/plan/12-build-plan.md` § 12.7. The work package that 
 | O-2 | The ten Uttar Pradesh cities and their authorities | Start of B1 |
 | O-3 | The one authority and building category verified in B0, with the bye-law document | B0.6 |
 | O-4 | Five reference sites with hand calculations | B0.6 |
-| O-5 | The repository host account, and the hosting accounts for the server and database | B0.1 and B0.4 |
-| O-6 | The sign-in service, after the comparison in B0.4 | B0.4 |
-| O-7 | The address search service, after the comparison in B0.5 | B0.5 |
+| O-5 | The repository host account, and the hosting accounts for the server and database | Settled: D-037 (D-114) |
+| O-6 | The sign-in service, after the comparison in B0.4 | Settled: D-037 (D-114) |
+| O-7 | The address search service, after the comparison in B0.5 | Settled: D-044 (D-114) |
 | O-8 | The Claude API key and a monthly spending limit for development | B0.6 |
 | O-9 | Whether customers may bring their own AI keys | B1 |
 | O-10 | The payment service | B1 |
@@ -2387,3 +2387,47 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 **Decision.** Supersedes D-017 in its premise. Ruleset "Guard main" is on: pull request only, the eleven required checks, squash only, no force push, no deletion, no bypass. Also on: secret scanning, push protection, Dependabot alerts and security updates, private vulnerability reporting, CodeQL, actions pinned by commit, interactions limited to collaborators until 2027-06-12. `just merge` stays the only way to merge, and the main guard stays. Two scanning options need a paid plan and stay off.
 
 **Consequences.** CodeQL adds its checks to every pull request; `just merge` refuses any that does not pass.
+
+## D-114: Clarifications to the adoption, found by the independent review of the folded plan
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Status | accepted |
+| Raised in | Plan adoption, integration step 7 (three independent reviewers) |
+| Approved by | Claude, on the owner's instruction of 2026-12-12 to decide such points on his behalf; each is reversible by him |
+
+**Context.** The reviewers found points where D-103 to D-113 were silent or where two plan files read them differently.
+
+**Decision.**
+1. **B0.12 and the start rule.** B0.12 stays "in review". Its verification (`/wp-verify B0.12`, gate G5) runs whenever the owner starts it; `/wp-close B0.12` comes after his try-out in B0.13, so it does not write "done" before the try-out. A package may start when every package it depends on is `done`, or `in-review` with only the owner's try-out pending (D-107, as D-038 allowed for B0.5). B0.13 does not wait for B0.12's verification. Until `/wp-start` is changed in B0.13, the B0.13 log records this as the reason its gate G0 passes.
+2. **Scope of D-107.** It applies to B0.5, B0.11, B0.12 and every later package. B0.1 and B0.10 stay `done`, as the owner's instruction named only B0.5, B0.11 and B0.12.
+3. **FO-20, the process proposals.** Adopted: the try-out script for every package that changes a screen (D-107). Open, waiting for the owner: the cap on packages waiting for his try-out (O-13); three risk tiers (low, normal, high); recording a decision only when a rule, the plan or a specification changes; the decision-rights matrix. The plan states each of these as a proposal.
+4. **Engineers and licensed persons before B5.10.** With one person per account (D-110), the account holder records the engineer's or licensed person's name, registration and written acceptance as an attachment to the approval, worded "recorded by the account holder on behalf of". It is never a signature in that role. The refusal of a wrong-role signature applies from B5.10.
+5. **D-045 and the first agent.** D-045 stands: every control is an AI tool and the binding test (every control has a tool) stays. The single-task agent of B0.7 is given about ten of those tools; publishing all of them to agents comes with B1.14.
+6. **B0.8** builds only its report tool, on the existing job queue; the agent runtime comes with B0.7.
+7. **The 3D raise in B2** (B2.3) is an extrusion of the plan through the tessellation module, with openings cut in 2D before extrusion. Our own sweep-and-clip kernel arrives in B3 (B3.1, D-109).
+8. **Forced row-level security (D-105)** reworks every function that relies on the tables not being forced: `claim_job`, `expire_jobs`, `register_guard`, `register_upsert`, `register_definitions`, `register_write`, `register_mark_stale` and `register_replace`.
+9. **Open items O-5, O-6 and O-7** were settled by D-037 (hosting and sign-in) and D-044 (address search); the table at the top of this log marks them.
+10. **Ribbon phases.** Moving Share to B5.11 and Team and roles to B5.10 (D-110) changes plan table 9.9 and the ribbon registry together, in B0.13.
+
+**Alternatives considered.** Asking the owner each point: he asked for these to be decided on his behalf and reported.
+
+**Consequences.** The plan, the status file and the B0.13 specification follow these points.
+
+## D-115: B0.14 refuses projects saved in the old format, superseding D-102 item 7 from B0.14
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Status | accepted |
+| Raised in | Plan adoption, integration step 7 |
+| Approved by | Prakash (B0.14 adopted as written in the plan, D-103: "an old-format project is refused"); this record names the tests it changes |
+
+**Context.** D-102 item 7 kept formats 1 and 2 opening and old hashes unchanged; the test `a_format_1_saved_state_still_opens` protects it. B0.14 rebuilds the model once, splits the state fingerprint into a stored-state fingerprint and a result fingerprint (D-112), and refuses old-format projects because there are no users.
+
+**Decision.** From B0.14, a project saved in format 1, 2 or 3 is refused with a clear message, and saved hashes change once. `a_format_1_saved_state_still_opens` and any test asserting an old format opens or an old hash is kept are replaced, in the same change, by tests that an old-format project is refused with that message. These replacements are not counted as dropped tests under B0.14's check that the number of ported tests does not fall. No other test is weakened.
+
+**Alternatives considered.** Migrate old projects: there are none worth keeping; migration code would outlive its use.
+
+**Consequences.** Projects made during the owner's try-out in B0.13 will not open after B0.14 (the B0.14 try-out script says so).

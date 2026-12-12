@@ -17,7 +17,7 @@ editable_by_agent: false
 
 Cameras, light, materials and movement are set once in a render scene. The live view draws it while designing, and gives an image model the guides it renders over for stills, boards and films. The architecture of this part is in `docs/plan/15-architecture.md` section 14.
 
-## 10.1 Three engines, one scene
+## 10.1 One scene, the live view and image models
 
 One render scene, stored in the project, feeds everything. The route has two parts: the **live view**, which is exact, and **image models guided by the live view**, which are persuasive but not exact.
 
