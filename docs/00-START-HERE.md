@@ -10,6 +10,8 @@ read_when: "First session, and whenever you are unsure where something is."
 ---
 # Start here
 
+**Read first:** `docs/core-build-plan/00-core-build-plan.md`, the front page of the application core build plan: what is built, in what order, and when a phase ends (D-118).
+
 ## The idea in one paragraph
 
 The plan is approved. It is not rebuilt for every task. Each build phase is split into work packages. Each work package has one specification, which is its contract, and one log, which holds its plan, its task list and the evidence that its checks passed. A package moves through seven fixed steps and six quality gates. Nothing is skipped. Status lives in files, so any session can pick up where the last one stopped.
@@ -18,6 +20,7 @@ The plan is approved. It is not rebuilt for every task. Each build phase is spli
 
 | When | Read |
 | --- | --- |
+| First time, and at the start of every phase | `docs/core-build-plan/00-core-build-plan.md`, the front page of the plan |
 | Every session | `CLAUDE.md` (loaded automatically), then `docs/status/<current phase>.md` |
 | Starting a work package | Its specification in `docs/specs/<phase>/`, then only the `plan_refs` it lists |
 | First time, or when unsure of method | `docs/process/development-workflow.md`, `docs/process/quality-gates.md` |
@@ -34,7 +37,8 @@ docs/
 ├─ 00-START-HERE.md                    this file
 ├─ glossary.md                         terms used in the pack
 ├─ libraries.md                        register of third-party libraries
-├─ plan/                               the approved plan, one file per section (reference, not edited by agents)
+├─ core-build-plan/                    the approved plan, one file per section (reference, not edited by agents)
+│  ├─ 00-core-build-plan.md            the front page: the order of work, the phases and the phase gate
 │  ├─ 01-product-and-decisions.md
 │  ├─ 02-design-workflow.md
 │  ├─ 03-concept-canvas.md

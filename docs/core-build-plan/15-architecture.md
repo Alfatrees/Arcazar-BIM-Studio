@@ -764,7 +764,7 @@ These stand: commands and change sets both stored; fingerprints in two kinds; id
 
 | Concept | Definition in Arcazar | Key fields | Notes |
 | --- | --- | --- | --- |
-| **Project** | Sealed container for one building commission | `project_id`, `account_id`; pins (catalogue hash, rule-sheet and pack hashes, rate-book edition); units; tolerance; geodetic frame | Pins change only by an approved upgrade command. The catalogue is pinned per project |
+| **Project** | Sealed container for one building commission | `project_id` (random, the key), `account_id`, `project_number` (sequential within the account, shown as P-0001, never reused, never a key); pins (standard catalogue fingerprint, office and project layer versions, rule-sheet and pack hashes, rate-book edition); current design stage; units; tolerance; geodetic frame | Pins are recorded at creation and change only by an upgrade a person approves after a preview; a save of the project's own layer moves only its project-layer pin. The catalogue is pinned per project (D-117) |
 | **Branch** | A line of change sets forked from another at a sequence number | `branch_id`, parent, fork position, kind (main, option, agent run, proposal) | Options and agent work are both branches. A branch is the base plus one overlay |
 | **Element** | Any modelled thing with a permanent identity | a typed `element_id`, kind, type, level, **status (existing, proposed, demolished)**, `given_by`, properties | Elements created inside a command get deterministic ids, so a replay reproduces them. The IFC identifier is derived from the id |
 | **Family → Type → Instance** | A parametric template; a named set of values with a composition of components; a placed element | ids, values, `composition[]` | From the catalogue bundle; instance values override type values |
@@ -894,7 +894,7 @@ FLOW EDGES
 
 The log stores **both** intent and facts.
 
-- **Command** (intent): who (a person, or an agent run under a named approval); the idempotency key `client_id` and a `params_hash`; the base position `(epoch, seq)`; command name and version; parameters; engine version.
+- **Command** (intent): who (a person, or an agent run under a named approval); the idempotency key `client_id` and a `params_hash`; the base position `(epoch, seq)`; command name and version; parameters; engine version; the design stage (P0 to P13) the project was in when the change was made (D-117 item 7).
 - **Change set** (facts): `(epoch, seq)`, branch, property-level deltas, created and deleted elements, inverse deltas, failures attached, element versions after, and the state fingerprint after.
 
 **Rules.**
@@ -936,7 +936,7 @@ Pinning has two halves: **data and formats**, which are strictly pinned, and **c
 
 | Pinned item | Identity | Changes by |
 | --- | --- | --- |
-| Catalogue | SHA-256 of the canonical bundle | `project.upgrade_catalogue`: a preview, then a person's approval |
+| Catalogue: the standard bundle, and the office and project layer versions (`project_pin`, D-117) | SHA-256 of the canonical bundle; layer version numbers | `project.upgrade_catalogue`: a preview, then a person's approval; refused without it. Saving the project's own layer moves only its project-layer pin |
 | Rule sheets and packs, per layer | SHA-256 each | `rules.update`: a preview of changed results, then a person's approval. A plot governed by older rules keeps the pack its facts select (section 9) |
 | Measurement packs; rate-book edition; fonts; sheet templates | SHA-256 or edition | The same, with a preview |
 | Free text used by an export | The `TextRef` version | Pinned by the export record (section 6.8) |
@@ -955,7 +955,7 @@ Pinning has two halves: **data and formats**, which are strictly pinned, and **c
 
 PostgreSQL 18 (D-067), one instance. DBOS keeps its records in its own database on that instance.
 
-Every tenant table has `account_id`, and `project_id` on project tables, **first in every key**; row-level security **enabled and forced**; separate policies for reading and for writing, each reading the tenant from a setting that is set per transaction. A missing setting matches nothing.
+Every tenant table has `account_id`, and `project_id` on project tables, **first in every key**; row-level security **enabled and forced**; separate policies for reading and for writing, each reading the tenant from a setting that is set per transaction. A missing setting matches nothing. **Every link (foreign key) between tenant tables includes `account_id` and, between project tables, `project_id`**, so a row can never point into another account or project (D-117). Account-wide rows that projects only read (the office layer) are **writable only in a transaction with no project set**; inside a project they are read-only. Several projects open at once each use their own transactions, so they never block each other.
 
 **Roles.** The application's roles are: the server, the authority's writes, the approvals component, the migrator, a read-only role for reports, and DBOS's own role for its own database. None can bypass row-level security. Tables are owned by a role no service uses.
 
@@ -966,15 +966,16 @@ Every tenant table has `account_id`, and `project_id` on project tables, **first
 | Identity | `account`, `person`, `membership`, `project_member(project, person, role)` | Roles by phase: section 1.1 |
 | Text | `text_value(project, text_id, version, value, created_by)`; `text_ref` usage index | Versioned and erasable. Section 6.8 |
 | Erasure | `erasure_list(request_id, subject, text ids, requested, done)` | **Its own storage, outside the backups, with its own access rule and retention** |
-| Projects | `project`, `project_pin`, `branch(id, kind, parent, fork position, sealed_at, seal_hash)`, `epoch(project, epoch, started_at, reason)` | — |
-| Log | `command(project, branch, epoch, seq, client_id, params_hash, actor, base position, name, version, params, engine_version, approval_id, group_id)` | Key `(project, branch, epoch, seq)`; unique `(project, client_id)`; append-only trigger |
+| Projects | `project(account, project_id, project_number, …)` with `project_number` unique per account and drawn from a per-account counter that only grows; `project_pin(account, project, standard_fingerprint, office_layer_version, project_layer_version, pinned_at, approval_id)`; `branch(id, kind, parent, fork position, sealed_at, seal_hash)`, `epoch(project, epoch, started_at, reason)` | The pin is written when the project is created; it changes only by an approved upgrade, or for the project-layer version by a save of the project's own layer (D-117) |
+| Library | `catalogue_layers(account, layer_id, project or none, layer, version, content)` | Keyed; a project-layer row links to its project and is removed with it; office-layer rows (no project) are writable only with no project set. Versions are never overwritten |
+| Log | `command(project, branch, epoch, seq, client_id, params_hash, actor, base position, name, version, params, engine_version, design_stage, approval_id, group_id)` | Key `(project, branch, epoch, seq)`; unique `(project, client_id)`; append-only trigger |
 | Log | `changeset(project, branch, epoch, seq, deltas, inverses, failures, versions, state_fp, group_id)` | Same key |
 | Log | `snapshot_ref`, `group_commit`, `quarantine`, `undo_stack`, `watermark(project, epoch, seq)` | The watermark is the durable position the server tells browsers |
 | Projections | `element_register`, `quantity_cache`, `rule_result_report`, `result_index(result_fp, engine_calc_version, project, revision)` | Disposable; written in the command's transaction; `result_index` drives recall |
 | Approvals | `approval(id, weight, kind, person, role, object_hash, shown, opened, device_class, signature)`, `decision`, `passkey_credential` | Written only by the approvals component's role. Grants (`delegation_grant`) arrive with tier T3, B4 at the earliest |
 | Rules | `rule_sheet`, `rule_pack(hash, origin, family, instrument, edition, status)`, `pack_test_result` | Global reference data |
 | Agents | `agent_run(…, profile version set)`, `model_call`, `tool_call`, `run_budget` | Content columns may expire; the content-free columns are the processing log |
-| Work | `upload`, `export(revision, engine version, text versions, file hash)`, `share_page` | — |
+| Work | `upload`, `export(revision, engine version, text versions, file hash, job)`, `share_page` | An export links to the job that made it (D-117) |
 | Security | `security_event` (append-only), `token_revocation`, `consent`, `retention_policy`, `vendor_register` | — |
 | Billing | `plan`, `subscription`, `usage_meter`, `invoice` | Section 17 |
 

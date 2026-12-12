@@ -2494,3 +2494,24 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 2. A front page, `00-core-build-plan.md`, states the order: the core first (B0), then the application's capabilities phase by phase (B1 to B6), each phase by design stage and level of development, with what each phase lets the architect do and test.
 3. **Phase gate.** A phase ends, and the next begins, only when: every package of the phase is done; its exit test has passed; and the owner has used the phase's capabilities on real work in at least three sittings on three different days, with no serious fault left open. Faults found in a sitting are fixed in the same or the next session, inside their module, with a test (D-107). Packages inside a phase still end with their own try-out.
 
+## D-119: Faults found by walking the try-out scripts; the space-planning blocker is repaired first in B0.13; screen tests use only what a person can do
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Status | accepted |
+| Raised in | A walk of the B0.13 try-out scripts A, B and C in the running application by an independent tester, before the owner's sitting |
+| Approved by | Claude, on the owner's instruction of 2026-12-12 to fix faults as they are found and not let them pile up; reversible by him |
+
+**Context.** Script A worked end to end. Script B worked except two steps. Script C stopped at step 2: rooms are placed on a level, the Level tool is greyed out until B2, and a block's floors make no levels. The browser tests of B0.12 passed because they set the level through a hidden command (`apps/web/tests/planning.spec.ts`), so B0.12 passed every check yet cannot be used by hand. Fifteen faults in all are listed in `docs/status/B0.md`.
+
+**Decision.**
+1. The faults are repairs to built work and come first in B0.13, before the owner's sitting (D-104): each with a test that fails first, fixed inside its module (D-107). The critical and high ones (the level blocker, units only partly applied, the programme taking no own rooms or areas) are fixed before the sitting; the rest in B0.13 too.
+2. **The level blocker is repaired by making a block's levels from its floors and floor height,** so rooms can be placed on any floor of a block. The B2 Level tool stays B2; nothing else of levels is brought forward.
+3. **The programme takes the architect's own rooms and areas**, as well as templates; that is what script C and plan 03 ask.
+4. **Rule for screen tests:** a browser test that walks a path a person will try may set up its state only through what the screen offers. A hidden command, a test hook or a direct server call may not create something a person cannot create on screen. B0.13 adds a check for it to the browser tests of B0.5, B0.11 and B0.12.
+5. The test sign-in accepts capital letters and spaces in a name, and says plainly what it refuses.
+6. The floor-to-floor "usual range" (now 0 to 100 m) is a reference value the owner sets (D-100); the sitting asks him for it.
+
+**Consequences.** The B0.13 specification and plan § 12.14 add these repairs; the try-out page for the owner covers scripts A and B now and script C after the repair.
+
