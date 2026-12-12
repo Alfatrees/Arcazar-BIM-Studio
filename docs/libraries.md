@@ -4,7 +4,7 @@ title: "Register of third-party libraries"
 type: register
 status: living
 owner: Prakash
-updated: 2026-12-10
+updated: 2026-12-12
 summary: "Every library the product uses or plans to use: purpose, licence, where it runs, the phase it enters and the route out. Updated in the same change that adds or upgrades a library."
 read_when: "Before adding, upgrading or replacing any library."
 ---
@@ -58,7 +58,7 @@ read_when: "Before adding, upgrading or replacing any library."
 | python-docx | Writes Word documents | MIT | Server | B1 | planned | | Another Word library |
 | [That Open components](https://github.com/ThatOpen/engine_components) | Ready BIM viewer parts on Three.js | MIT | Browser | B2, B3 | planned | | Our own parts on Three.js |
 | [three-edge-projection](https://github.com/gkjohnson/three-edge-projection) | Visible edges of a 3D model as flat lines | MIT | Browser or server | B2 prototype | planned | | Our own hidden-line method |
-| [Manifold](https://github.com/elalish/manifold) | Cuts and joins solids | Apache-2.0 | Core | B3 | planned | | Restrict cuts to 2D before extrusion |
+| [Manifold](https://github.com/elalish/manifold) | Fallback only: cuts and joins solids where our own sweep-and-clip kernel cannot (D-109). A pure-Rust port is the candidate; the B3 trial decides, and its licence is read then | Apache-2.0 | Core | B3 | planned | | Our own sweep-and-clip kernel, which is the primary kernel (D-109) |
 | [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) | Preview path tracing in the browser | MIT | Browser | B3 | planned | | Cloud renderer only |
 | [web-ifc](https://github.com/ThatOpen/engine_web-ifc) | Reads and writes IFC in the browser | MPL-2.0, used unmodified | Browser | B3 | planned | | ifc-lite, or IFC on the server only |
 | [IfcOpenShell](https://github.com/IfcOpenShell/IfcOpenShell) | Independent IFC reader for checking exports | LGPL-3.0, server only, unmodified | Server | B3 | planned | | A second independent reader |

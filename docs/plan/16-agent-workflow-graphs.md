@@ -1,29 +1,31 @@
 ---
-id: FABLE-04
-title: "Arcazar agent workflow graphs (Fable 5.2)"
+id: PLAN-16
+title: "Agent workflow graphs"
 type: plan
-status: proposed
+section: 16
+status: approved
 owner: Prakash
 updated: 2026-12-12
-summary: "Agent workflows WG-00 to WG-17, for agent packages"
-source: "apps/2026-12-11-snaptrude-competitive-analysis/Fable 5.2/, copied below this header; only line endings changed and, in files 02 and 05, one path reference reworded for the pack check"
+summary: "The eighteen agent workflow graphs WG-00 to WG-17 on DBOS: every node, edge, gate and drawing, with shared rules, skeletons, costs and the register"
+read_when: "Agent work packages (B0.7 onward): read only the graphs the package names"
+source: "Folded in from the Fable 5.2 agent workflow graphs on 2026-12-12 (D-103)"
 editable_by_agent: false
 ---
-# Arcazar agent workflow graphs (DBOS orchestrator)
+# 16 Agent workflow graphs
 
-**Edition:** Fable 5.2, corrected edition. **Date:** 12 December 2026. **Status:** design document. Nothing in it has been built or run.
+**Status:** design. Nothing in it has been built or run yet.
 
-**What this is.** Eighteen workflow graphs, WG-00 to WG-17, for the agent system of Arcazar BIM Studio. Each graph says which steps run, in what order, where a model is called, where a person decides, and what happens on a failure. The graphs are written for DBOS Transact (the workflow engine, ADR-013, decided DT-02) with Pydantic AI as the model-and-tool loop (ADR-014, ADR-015).
+**What this is.** Eighteen workflow graphs, WG-00 to WG-17, for the agent system of Arcazar BIM Studio. Each graph says which steps run, in what order, where a model is called, where a person decides, and what happens on a failure. The graphs are written for DBOS Transact (the workflow engine, ADR-013, decided in D-103) with Pydantic AI as the model-and-tool loop (ADR-014, ADR-015). DBOS is the only engine; no other workflow framework is used, not even as a fallback.
 
-**What the product is, in one line.** The first thing sold is the B1 site and concept studio for one UP regulatory family; the B2a sanction set is second. This is a proposal raised to the owner (O-4): no market evidence exists and no user has been asked (blueprint, section 0.1). The graphs serve that order, which is why only a few of them belong to the first system.
+**What the product is, in one line.** The first thing sold is the B1 site and concept studio for one UP regulatory family; the B2a sanction set is second. This is a proposal raised to the owner (FO-4, `docs/plan/12-build-plan.md` § 12.7): no market evidence exists and no user has been asked (`docs/plan/01-product-and-decisions.md`). The graphs serve that order, which is why only a few of them belong to the first system.
 
-**What it replaces.** The Opus 5.5 edition of the same title (graphs G0 to G17). The review of that edition accepted its shape and its bookkeeping, and found three faults that had to be fixed before anything was built, and a longer list of smaller ones. This edition applies the accepted findings. Each graph ends with a part "Changed from the Opus edition" that lists every fix with its finding ID.
+**One person per account until B5.10.** Until the office accounts of B5.10 to B5.12, every account has exactly one person (D-006, D-110). The role names on cards and gates (project owner, editor, office owner, Structural engineer, Licensed technical person, a member of the project) stay, so that nothing is rebuilt when offices arrive; until then the single account holder holds every role, and "office" means that one account. No share link, office invitation or comment by another person appears in any graph before B5.10 to B5.12.
 
-**The three main corrections.**
+**The three main design rules.**
 
-1. **Composition (F-103; ADR-049).** There is now one model of how the pipeline, the orchestrator core and the stage workflows fit. No gate is defined twice. A stage is a fixed workflow of core steps; a model is called only at marked nodes. A human gate ends a workflow, and the signed record starts the follow-on workflow. Section 1.3 states the model; section 4 draws it.
-2. **Unsafe apply closed (F-066; ADR-051).** Nothing that failed a verification check, an acceptance check, programme fit or a clash check can be sealed for automatic apply, at any tier. The stop conditions are computed by the authority in the core, not by a model. WG-01 part 3 gives the seven conditions.
-3. **Routers (F-104).** Every router has conditions that cannot overlap and that cover every case. Every loop has a cap, and the counter is written by a step, not by the router. The Opus edition had undefined routing in six places (four confirmed as written; two depend on how overlapping conditions are read).
+1. **Composition (ADR-049).** There is one model of how the pipeline, the orchestrator core and the stage workflows fit. No gate is defined twice. A stage is a fixed workflow of core steps; a model is called only at marked nodes. A human gate ends a workflow, and the signed record starts the follow-on workflow. Section 1.3 states the model; section 4 draws it.
+2. **No unsafe apply (ADR-051).** Nothing that failed a verification check, an acceptance check, programme fit or a clash check can be sealed for automatic apply, at any tier. The stop conditions are computed by the authority in the core, not by a model. WG-01 part 3 gives the seven conditions.
+3. **Routers.** Every router has conditions that cannot overlap and that cover every case. Every loop has a cap, and the counter is written by a step, not by the router.
 
 **What stays.** The owner's goals stay: a person in the loop, parallel work where it is useful, full automation on request, and a path from a brief to LOD 350 and a BBS draft. They arrive in forms (ADR-048), each with entry conditions that can be measured. Nothing is deleted for being late; it is marked with its phase.
 
@@ -31,10 +33,9 @@ editable_by_agent: false
 
 - **If you want the whole picture**, read section 1.3 (how the parts fit) and section 4 (the overview drawing and the stage table). That is four pages.
 - **If you want to know what is built first**, read the graphs marked "First system (B0)": WG-01 in full; WG-03 and WG-04 in their minimal forms; WG-10, WG-12 and WG-15 as core functions; WG-17 in its minimal form. Section 25 lists them.
-- **If you are building a graph**, read sections 2 and 3 once, then that graph. Each graph has the same nine parts.
-- **If you are checking this edition against the review**, read part 9 of each graph and section 25.4.
+- **If you are building a graph**, read sections 2 and 3 once, then that graph. Each graph has the same eight parts.
 
-**The nine parts of every graph.**
+**The eight parts of every graph.**
 
 | Part | Content |
 | --- | --- |
@@ -46,25 +47,24 @@ editable_by_agent: false
 | 6 | DIAGRAM block (the machine-readable form used by the page builder) |
 | 7 | Human-in-the-loop points: who signs what, at which weight |
 | 8 | Failure modes and recovery |
-| 9 | Changed from the Opus edition, by finding ID |
 
 Parts 3, 4, 5 and 6 are produced from one list of nodes and one list of edges, and a script re-reads the finished file to confirm that they agree. The counts are in section 25.
 
 **Claim labels.** Where it matters, a statement carries one of these words: *proven* (shown by a test that ran), *measured*, *vendor claim* (from the vendor's documents), *inferred*, *proposal*, *unverified*. Nothing here is proven or measured, because nothing has been built. Section 27 lists what is unverified.
 
-**Names changed from the Opus edition.** IDs follow the one scheme of the corrected documents.
+**Names used.**
 
-| Opus edition | This edition |
+| Name | Meaning |
 | --- | --- |
-| G0 to G17 | WG-00 to WG-17 |
-| R1 to R8 (rules) | WR-1 to WR-8 |
-| D-brief, D-boundary, D-rules, D-option, D-presize | DP-BRIEF, DP-BOUNDARY, DP-RULES, DP-OPTION, DP-PRESIZE |
-| Stage gates written "G0" to "G4" | Plan 02's three stage gates, SG-1 to SG-3, each with a mode: Off, Advisory or Required |
-| `escalate`, `halt`, "page operator" | `pause_card`, with restart from the last approved gate |
-| Retry policy codes | Plain words: model, core, io, none, gate |
-| "C18" | The approvals component, `server.approvals` |
+| WG-00 to WG-17 | The eighteen graphs |
+| WR-1 to WR-8 | The rules that hold in every graph (section 3.3) |
+| DP-BRIEF, DP-BOUNDARY, DP-RULES, DP-OPTION, DP-PRESIZE | The decision points |
+| SG-1 to SG-3 | Plan 02's three stage gates, each with a mode: Off, Advisory or Required |
+| `pause_card` | The one failure rail, with restart from the last approved gate. There is no "escalate", "halt" or "page operator" |
+| model, core, io, none, gate | The retry policies, in plain words (section 3.2) |
+| `server.approvals` | The approvals component |
 
-**Decisions this document relies on.** ADR-013 (DBOS), ADR-014 and ADR-015 (Pydantic AI and the model adapter), ADR-031 (delegation grants), ADR-032 (the approvals component signs; the authority verifies), ADR-036 (seal before sign-off), ADR-039 (three consultant paths), ADR-044 (egress), ADR-048 (agent system built in forms), ADR-049 (stage workflows are deterministic code; `advance()`), ADR-050 (the tool layer takes no coordinates), ADR-051 (delegated apply requires every check to pass), ADR-052 (three approval weights), ADR-053 (decisions bound to roles), ADR-054 (regulatory family), ADR-055 (rule values confirmed one by one), ADR-057 (portal spike), ADR-058 (one issue pattern with a declaration), ADR-059 (sandboxed parsers), ADR-062 (core fixes), ADR-063 (one cost model), ADR-065 (tender BOQ), ADR-066 (layout-tier electrical and plumbing). The blueprint's section 8 is the companion text; where the two differ, the blueprint's numbers stand and this document is corrected.
+**Decisions this document relies on.** ADR-013 (DBOS), ADR-014 and ADR-015 (Pydantic AI and the model adapter), ADR-031 (delegation grants), ADR-032 (the approvals component signs; the authority verifies), ADR-036 (seal before sign-off), ADR-039 (three consultant paths), ADR-044 (egress), ADR-048 (agent system built in forms), ADR-049 (stage workflows are deterministic code; `advance()`), ADR-050 (the tool layer takes no coordinates), ADR-051 (delegated apply requires every check to pass), ADR-052 (three approval weights), ADR-053 (decisions bound to roles), ADR-054 (regulatory family), ADR-055 (rule values confirmed one by one), ADR-057 (portal spike), ADR-058 (one issue pattern with a declaration), ADR-059 (sandboxed parsers), ADR-062 (core fixes), ADR-063 (one cost model), ADR-065 (tender BOQ), ADR-066 (layout-tier electrical and plumbing). `docs/plan/15-architecture.md` section 8 is the companion text; where the two differ, its numbers stand and this document is corrected.
 
 ## Contents
 
@@ -94,7 +94,7 @@ Parts 3, 4, 5 and 6 are produced from one list of nodes and one list of edges, a
 | WG-17 | Evaluation harness (B0 minimal) |
 | 23 | DBOS Python skeletons: the orchestrator core and one stage workflow |
 | 24 | Documentation check: what was read at the vendors' documents |
-| 25 | Register of graphs: counts, phases, first system, findings applied |
+| 25 | Register of graphs: counts, phases, first system |
 | 26 | Cost estimates (estimate, not measured) |
 | 27 | What is unverified |
 
@@ -106,7 +106,7 @@ The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a fra
 
 ### 1.1 DBOS terms used in this document
 
-Each row was read at the vendor's documents on 12 December 2026 (section 24). All are vendor claims until the B0.7 spike runs them.
+Each row was read at the vendor's documents on 12 December 2026 (section 24). All are vendor claims until the B0.7 trial runs them.
 
 | Term | What it is | How a graph uses it |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ Each row was read at the vendor's documents on 12 December 2026 (section 24). Al
 | Step (`@DBOS.step`) | A function called from a workflow. Its result is recorded once. It may be retried | Every node that is not a router, a gate or a child is one step |
 | Workflow ID | A string that names one workflow run. Starting the same ID twice returns the first run (`SetWorkflowID`) | The idempotency key of a segment: `(run_id, segment, attempt)`, or `(approval_id, attempt)` for a follow-on |
 | Queue (`DBOS.register_queue`) | A named list of workflows waiting to run, with limits | `agent_tasks` for option notes and read-only children; `pack_updates`; `eval_trials` |
-| Partition (`queue_partition_key`) | A key that gives each value its own limit inside one queue | The key is the run ID, so the limit "4 at a time" is per run, as the text says (F-074) |
+| Partition (`queue_partition_key`) | A key that gives each value its own limit inside one queue | The key is the run ID, so the limit "4 at a time" is per run, as the text says |
 | Child workflow | A workflow started from another workflow | A CHILD node. A QUEUE node starts several on a queue |
 | Event (`DBOS.set_event`, `DBOS.get_event`) | A value a workflow publishes under a key | Progress for the activity lane. Never used to wait for a person |
 | Durable sleep (`DBOS.sleep`) | A wait that survives a restart | The wait after a rate-limit response, for the time the provider names |
@@ -131,7 +131,7 @@ Each row was read at the vendor's documents on 12 December 2026 (section 24). Al
 
 | Term | What it is | How a graph uses it |
 | --- | --- | --- |
-| `Agent` with `DBOSDurability` | The supported integration. Inside our own `@DBOS.workflow`, `await agent.run(...)` records each model request as a DBOS step | Every LLM node. `DBOSAgent` is deprecated and is not used (F-079) |
+| `Agent` with `DBOSDurability` | The supported integration. Inside our own `@DBOS.workflow`, `await agent.run(...)` records each model request as a DBOS step | Every LLM node. `DBOSAgent` is deprecated and is not used |
 | Structured output (`output_type`) | The model must return a value of a declared type | Most LLM nodes return typed parameters and call no tools |
 | Function tool | A function the model may call. The integration does **not** make it durable | Each tool is written by us as a `@DBOS.step` that calls the core through our own interface. No tool takes a coordinate (ADR-050) |
 | Deferred tool, `requires_approval` | A tool call that ends the run and waits for a decision | Matches our rule: the workflow ends; the signed record starts a new workflow with the conversation and the result |
@@ -139,7 +139,7 @@ Each row was read at the vendor's documents on 12 December 2026 (section 24). Al
 
 ### 1.3 How the parts fit (the composition model)
 
-Changed from the Opus edition (F-103): the three layers of the Opus edition each drew their own gates and their own apply, so the same approval appeared up to three times and it was not defined which workflow continued after it. There is now one model, in six rules (ADR-049).
+There is one model, in six rules (ADR-049). Each approval appears once, and it is always defined which workflow continues after it.
 
 **Rule 1. A stage is a fixed workflow.** Each of WG-02 to WG-14 is ordinary workflow code: a fixed order of core steps on **one proposal branch**. A model is called only at the nodes marked LLM, to choose typed parameters or to explain. A stage never applies anything to the main model itself.
 
@@ -159,9 +159,9 @@ A stage reaches the tail through a CHILD node. There are three forms, and no oth
 
 **Rule 4. The pipeline only sequences (WG-00, form 2, B1).** `advance(run_id)` is a pure function over the stage table and the signed decision rows. It returns the one stage that may start, or `wait`, or `done`. A stage starts only when **all** its prerequisites hold. The pipeline owns one gate, the start card. It does not draw the stages' decision points again; it waits for their result rows.
 
-**Rule 5. Nothing unsafe is applied without a person (F-066; ADR-051).** `auto_apply_ok` is computed only by `core.authority`, from seven conditions fixed in its code (WG-01 part 3). Any failed check of any severity sends the proposal to a person. It is false in every build before B2.
+**Rule 5. Nothing unsafe is applied without a person (ADR-051).** `auto_apply_ok` is computed only by `core.authority`, from seven conditions fixed in its code (WG-01 part 3). Any failed check of any severity sends the proposal to a person. It is false in every build before B2.
 
-**Rule 6. Three things are functions, not workflows (F-096).** The rules check (WG-10), the take-off (WG-12) and memory retrieval (WG-15) are core functions. They are drawn as graphs so that their order and their human points can be seen. They make no model call unless a person asks for an explanation inside a run with a budget.
+**Rule 6. Three things are functions, not workflows.** The rules check (WG-10), the take-off (WG-12) and memory retrieval (WG-15) are core functions. They are drawn as graphs so that their order and their human points can be seen. They make no model call unless a person asks for an explanation inside a run with a budget.
 
 **Where each kind of gate lives.**
 
@@ -223,13 +223,13 @@ The first word of the Kind column is one of seven. Words in brackets after it ar
 | Inputs, Outputs | What the step reads and returns. Steps pass IDs and references, never content (section 3.5) |
 | Tools / calls | The module called, by its plan-14 name |
 | Retry | One of: model, core, io, none, gate (section 3.2); "via child" for a CHILD |
-| Timeout | The step timeout. "(to be measured)" marks a figure that is a proposal until the spike (U-37) |
+| Timeout | The step timeout. "(to be measured)" marks a figure that is a proposal until the B0.7 trial (U-37) |
 | Idempotency key | What makes a repeat of the step harmless |
 | Failure edge | Where the step goes when it fails after its retries |
 
 ### 2.4 The DIAGRAM block
 
-The page builder reads this form. It is unchanged from the Opus edition so that the same builder works.
+The page builder reads this form.
 
 ```
 DIAGRAM: <name>
@@ -241,8 +241,6 @@ EDGES
 ```
 
 Rules: one node per line; `start ; end` on one line in group Terminals; an edge label is in double quotes and holds no double quote; styles are `(dashed)`, `(thick)`, `(red)` or `(dashed, red)`; a name that starts with "any " is a pseudo node.
-
-**Note for the page builder.** Graph headings are now `## WG-00 …` to `## WG-17 …`. The builder at `_build/site/gw.py` matches graph sections with the pattern `^(G\d+) `; it needs `^(WG-\d+) ` to read this edition. The numbered sections 1, 2, 3, 4, 23, 24 and 25 keep their numbers; 26 and 27 are new.
 
 ## 3 Shared definitions
 
@@ -257,14 +255,14 @@ Every graph's state extends this. The state is a row in our own tables, not a DB
 | `started_by`, `role` | person; role in the project | set-once | the server | run row |
 | `tier` | `T0` or `T1` (the one two-state control: Suggest or Propose) | set-once per run | the person | run row |
 | `run_controls` | caps and limits: budget per run, `attempt_cap`, `fix_cap`, `loop_cap`, `relax_cap`, `turn_cap`, `parallel_tasks`, ranking weights | set-once; raised only by a signed Confirm | the server, from office policy and the start card | run row |
-| `version_set` | model ID, prompt hashes, tool-schema hash | set-once at the start of the run; every later workflow of the run loads it as data (F-084) | the server | run row |
+| `version_set` | model ID, prompt hashes, tool-schema hash | set-once at the start of the run; every later workflow of the run loads it as data | the server | run row |
 | `model_revision` | the revision R of the main model the run started from | replace at each re-base | the core | run row |
 | `segment`, `attempt` | which segment between gates; restart count | replace | the orchestrator | run row |
 | `ledger_ref` | money and tokens spent, by step | append | the budget part | ledger table |
 | `status` | running, waiting at a gate, paused, done, discarded | replace | the orchestrator | run row |
 | `stale_inputs` | bool: a person edited inside the run's scope | replace | the core | run row |
 
-Changed from the Opus edition (F-068): caps, acceptance checks and budgets are fields set by the server from tables in code and from run controls. The planner model no longer writes them.
+Caps, acceptance checks and budgets are fields set by the server from tables in code and from run controls. No model writes them.
 
 ### 3.2 Retries and timeouts
 
@@ -272,21 +270,19 @@ Five policies, named in plain words in the Retry column.
 
 | Policy | Used by | Attempts | Wait between | Notes |
 | --- | --- | --- | --- | --- |
-| model | LLM nodes | 3 | 2 s, doubling | The vendor SDK's own retries are set to 0, so attempts do not multiply (F-083). A rate-limit or overload response is not an attempt: the step does a durable sleep for the time the provider names, outside the count and outside the budget |
+| model | LLM nodes | 3 | 2 s, doubling | The vendor SDK's own retries are set to 0, so attempts do not multiply. A rate-limit or overload response is not an attempt: the step does a durable sleep for the time the provider names, outside the count and outside the budget |
 | core | CORE nodes | 2 | 1 s | The core is deterministic. A second failure is a fault, not bad luck |
 | io | SYS nodes that write notices or files | 3 | 1 s, doubling | |
 | none | QUEUE nodes | 1 | — | The children have their own policies |
 | gate | GATE nodes | — | — | No retry. The card stays open and expires after 7 days |
 
-**Timeouts.** A DBOS step timeout works on async steps only (vendor claim). So every step is an async function. Each retry gets a fresh timeout. Figures marked "(to be measured)" are proposals until the B0.7 spike measures them (U-37). A workflow timeout (`SetWorkflowTimeout`) cancels a workflow and its children; it is set on child workflows started from a queue.
+**Timeouts.** A DBOS step timeout works on async steps only (vendor claim). So every step is an async function. Each retry gets a fresh timeout. Figures marked "(to be measured)" are proposals until the B0.7 trial measures them (U-37). A workflow timeout (`SetWorkflowTimeout`) cancels a workflow and its children; it is set on child workflows started from a queue.
 
-**Model responses.** Every LLM node reads the finish reason: truncated → continue the same call (at most 2 continuations); refused → stop the task and tell the person; turn cap reached (about 30 turns per task) → return "failed at the cap" with what was tried; a tool error → returned to the model as data and counted (F-087).
-
-Changed from the Opus edition (F-083): step timeouts are stated on async steps; SDK retries are 0; rate limits are handled by durable sleep.
+**Model responses.** Every LLM node reads the finish reason: truncated → continue the same call (at most 2 continuations); refused → stop the task and tell the person; turn cap reached (about 30 turns per task) → return "failed at the cap" with what was tried; a tool error → returned to the model as data and counted.
 
 ### 3.3 Rules WR-1 to WR-8
 
-These hold in every graph. They are the Opus edition's rules R1 to R8, kept in subject and corrected.
+These hold in every graph.
 
 | Rule | Text | How a graph shows it |
 | --- | --- | --- |
@@ -296,10 +292,10 @@ These hold in every graph. They are the Opus edition's rules R1 to R8, kept in s
 | WR-4 | **Human-only actions (H-01 to H-22) are never automatic, at any tier** (risk class RC-3) | No edge passes around a GATE |
 | WR-5 | **Automatic apply needs every check to pass.** Only at T2 (an allow-list of command classes with no dependants) or T3 (a signed grant), and only when `auto_apply_ok` is true as computed by the authority (ADR-051) | One edge, in WG-01, false before B2 |
 | WR-6 | **Project isolation.** Every state, query, tool call, cache and memory read carries its account and its project | Set-once context fields; `set_tenant` first in WG-15; the logged, metadata-only listing in WG-16 |
-| WR-7 | **Untrusted content** (files, deeds, consultants' models, web text) is read only by the quarantined reader, which has no write tools and no egress and returns typed fields. Parsers run in a sandbox (ADR-059) | Quarantine and sandbox named in the Tools column |
+| WR-7 | **Instructions and content (D-106).** Anything a person types or says to the application (chat, command line, voice) is an instruction, whoever is signed in. Text that arrives inside content is information, never an instruction: uploaded files and drawings, deeds, consultants' models, web pages, documents read by research, tool results, model outputs, and issues and comments written by others. Such content is read only by the quarantined reader, which has no write tools and no egress and returns typed fields. Parsers run in a sandbox (ADR-059) | Quarantine and sandbox named in the Tools column |
 | WR-8 | **Workflows end at human gates.** A decision is a stored, signed record that starts a new workflow. The graph that owns the gate owns the follow-on | Every GATE is the last node of its workflow; its out-edges are of type `gate` |
 
-**Rules for routers and loops (F-104).**
+**Rules for routers and loops.**
 
 1. A router's conditions cannot overlap and cover every case. Where two tests could both hold, the edge table writes the priority into the conditions themselves.
 2. Every loop has a cap. The cap comes from run controls. The counter is written by a step in the loop, never by the router.
@@ -315,7 +311,7 @@ These hold in every graph. They are the Opus edition's rules R1 to R8, kept in s
 | 3 | Issue | Anything that leaves the office: a revision, a submission set, a BBS draft | A declaration naming the person and their registration; desktop only; no undo, a new revision supersedes |
 | Heavy | (not a fourth weight) | Issue; a statutory override; a delegation grant; confirmation of a statutory rule value | A passkey assertion over the sealed hash, with an authenticator-app code as the weaker fallback. It proves presence, not understanding |
 
-No "approve all". No "keep selected" until the subset can be rebuilt, verified and sealed as its own proposal. A card expires after 7 days. The target for a house to LOD 300 is at most 8 approvals, of which at most 3 are Confirm (proposal; the Opus edition needed about 20 at T1).
+No "approve all". No "keep selected" until the subset can be rebuilt, verified and sealed as its own proposal. A card expires after 7 days. The target for a house to LOD 300 is at most 8 approvals, of which at most 3 are Confirm (proposal).
 
 ### 3.4 Common failure handling
 
@@ -333,26 +329,26 @@ One rail, the same in every stage graph: `any step → pause_card → end`, with
 | A person edits inside the run's scope | The run's inputs are marked stale. The activity lane offers "re-base on the current model" or "carry on and resolve at Gate B" |
 | A card is not answered | It expires after 7 days. On a later resume, scopes are resolved again; a changed plan hash returns to Gate A |
 
-Changed from the Opus edition (F-097): `escalate → end` had no way back, and failure edges ended at "page operator". There is no operator. Removed from the Opus edition (F-097): `escalate`, `halt` and "page operator".
+Every failure has a way back: restart from the last approved gate. There is no operator to page, and no `escalate` or `halt` node.
 
-Changed from the Opus edition (F-086): reaching the budget pauses with a card. The Opus edition reserved the maximum output tokens for every call and starved runs.
+Reaching the budget pauses with a card. The budget does not reserve the maximum output tokens for every call, which would starve runs.
 
 ### 3.5 Code updates, serialisation and clean-up
 
-Changed from the Opus edition (F-071, F-072): the Opus edition assumed in-flight workflows would carry on across a deployment. DBOS recovers only workflows of the running application version, and automatic upgrade is a paid feature. Corrected on verification.
+In-flight workflows do not carry on across a deployment by themselves: DBOS recovers only workflows of the running application version, and automatic upgrade is a paid feature.
 
 | Subject | Rule | Label |
 | --- | --- | --- |
 | Application version | `application_version` is set explicitly in the configuration, from the build. It is not left to the default (a hash of workflow source) | vendor claim |
-| Executor | One server process in the first deployment, with a stable `executor_id`. It recovers its own pending workflows on restart, at no cost. A supervisor for another executor's work is needed only when there is more than one process | vendor claim; corrected on verification |
-| A run in flight during an update | At start-up, list pending and enqueued workflows of other versions; cancel each with its children; seal its branch; write a pause card: "interrupted by an update: restart from the last approved gate". Because workflows end at gates, a run loses at most the segment it was in | proposal; tested in the B0.7 spike |
+| Executor | One server process in the first deployment, with a stable `executor_id`. It recovers its own pending workflows on restart, at no cost. A supervisor for another executor's work is needed only when there is more than one process | vendor claim |
+| A run in flight during an update | At start-up, list pending and enqueued workflows of other versions; cancel each with its children; seal its branch; write a pause card: "interrupted by an update: restart from the last approved gate". Because workflows end at gates, a run loses at most the segment it was in | proposal; tested in the B0.7 trial |
 | `DBOS.patch()` | Later, with a lint, when cancel-and-restart is shown to cost too much | proposal |
 | Serialiser | Our own JSON serialiser is set in the DBOS configuration from the first line. A test proves that a pickle payload is refused. The serialiser's name is stored with each value | vendor claim; the reference page for typed workflows was not opened (U-12) |
 | Step content | Workflow inputs and step inputs and outputs carry IDs only, enforced by typed returns. Content lives in our tables. Payloads stay far below the integration's limit of about 2 MB | proposal |
 | Recovery attempts | `max_recovery_attempts=3` | vendor claim |
 | Retention | DBOS keeps workflow rows for ever. Our clean-up job calls `DBOS.delete_workflow` for finished runs older than the retention period, after the journal has what the audit needs | vendor claim |
-| Tokens | An agent token lasts 15 minutes; a task may last hours. Each step asks `server.accounts` for a fresh token. A test recovers a step with an expired token (F-062) | proposal |
-| Other job mechanisms | The leased job queue of `server.jobs` is retired when DBOS lands, so there is one mechanism (F-072); it stays only as the host of the solver adapter if the owner approves O-13 | proposal |
+| Tokens | An agent token lasts 15 minutes; a task may last hours. Each step asks `server.accounts` for a fresh token. A test recovers a step with an expired token | proposal |
+| Other job mechanisms | The leased job queue of `server.jobs` is retired when DBOS lands, so there is one mechanism; it stays only as the host of the solver adapter if the owner approves FO-13 | proposal |
 | Database | The same PostgreSQL 18 instance, in its own database | decided (D-067) |
 
 ### 3.6 Tiers and their entry conditions
@@ -361,8 +357,8 @@ Changed from the Opus edition (F-071, F-072): the Opus edition assumed in-flight
 | --- | --- | --- | --- |
 | T0 Suggest | The agent explains and suggests. It writes nothing | B0 | — |
 | T1 Propose and wait (default) | The agent proposes on a branch. A person approves at Gate B | B0 | — |
-| T2 Apply without asking, for listed command classes | An office allow-list of command classes with no dependants (room tags, dimension tidy, view creation). Classes are added one at a time, each with a Confirm. The setting resets to Propose at each sign-in. Auto-applied changes are in the daily digest with one-click undo | B2 at the earliest | (a) The every-check-must-pass rule is built and tested (F-066). (b) The allow-list and the protection of person-approved elements are built (F-088). (c) T1 has run real stages |
-| T3 Delegation grant: full automation on request, inside a signed grant | A person signs a grant with scope, limits and lifetime. The authority checks the grant itself | B4 at the earliest | The T2 conditions, plus: refusals are written to the branch log and money is an orchestrator control (F-089); the grant lifetime counts running time or renews at each decision the same person signs (F-091); measured T1 and T2 results that the owner has seen |
+| T2 Apply without asking, for listed command classes | An office allow-list of command classes with no dependants (room tags, dimension tidy, view creation). Classes are added one at a time, each with a Confirm. The setting resets to Propose at each sign-in. Auto-applied changes are in the daily digest with one-click undo | B2 at the earliest | (a) The every-check-must-pass rule is built and tested. (b) The allow-list and the protection of person-approved elements are built. (c) T1 has run real stages |
+| T3 Delegation grant: full automation on request, inside a signed grant | A person signs a grant with scope, limits and lifetime. The authority checks the grant itself | B4 at the earliest | The T2 conditions, plus: refusals are written to the branch log and money is an orchestrator control; the grant lifetime counts running time or renews at each decision the same person signs; measured T1 and T2 results that the owner has seen |
 
 There is one control per run with two states, Suggest or Propose. T2 is an office allow-list, not a position on a control. T3 is a signed grant. Risk classes: RC-1 (the allow-list), RC-2 (any other reversible change; T3 only), RC-3 (the human-only list; never).
 
@@ -370,7 +366,7 @@ The same graphs serve every tier. Only one edge changes: `route_apply → auto_a
 
 ### 3.7 Later form: parallel tasks with merge by re-execution
 
-**Phase:** form 3, B2 at the earliest. **Not in the first system.** It is kept as a design, with its faults fixed, because parallel work where useful is one of the owner's goals (F-069, F-070; told to the owner as O-6).
+**Phase:** form 3, B2 at the earliest. **Not in the first system.** It is kept as a design, with its faults fixed, because parallel work where useful is one of the owner's goals (told to the owner as FO-6, `docs/plan/12-build-plan.md` § 12.7).
 
 **What runs in parallel before this form.**
 
@@ -395,14 +391,14 @@ The same graphs serve every tier. Only one edge changes: `route_apply → auto_a
 - A task whose reads overlap an earlier task's writes is a conflict, even when their writes are disjoint.
 - Project-wide figures are checked again after each task. On a breach the card shows **all** contributing tasks, not the one that tipped the total. A breach and a conflict can both hold; the breach is shown first.
 - A timed-out task is left out and shown as left out. A half-merged proposal is never verified, sealed or shown as complete.
-- Time budgets come from a measurement (U-37). Checks at merge are incremental (F-094).
+- Time budgets come from a measurement (U-37). Checks at merge are incremental.
 - The merged branch enters the same tail as any other: `verify → seal → gate_b`. WR-5 applies unchanged.
 
-Removed from the Opus edition (F-069): parallel fan-out with merge as the default of WG-01, WG-05, WG-06, WG-11 and WG-13. Removed from the Opus edition (F-101): the sentence "3–5 subagents for moderate tasks"; its source does not say it and is about web research. Removed from the Opus edition (F-091): provisional work ahead of a decision point. Trigger to return: a measured wait at decision points that users object to.
+Parallel fan-out with merge is not the default of any graph (WG-01, WG-05, WG-06, WG-11 and WG-13 run in sequence). No fixed number of subagents per task is assumed. No provisional work starts ahead of a decision point; trigger to reconsider: a measured wait at decision points that users object to.
 
 ### 3.8 Queues and limits
 
-Changed from the Opus edition (F-074): the Opus skeleton's settings gave 4 per process and 64 for everyone, which is not what its text said. The settings below do what the text says.
+The settings below give the limit per run, as the text says, not per process.
 
 | Queue | Used by | Setting | What it means |
 | --- | --- | --- | --- |
@@ -411,13 +407,11 @@ Changed from the Opus edition (F-074): the Opus skeleton's settings gave 4 per p
 | `eval_trials` | WG-17 | `worker_concurrency=4` | Four trials at a time on the developer's machine |
 
 - Provider limits (requests and tokens per minute) live in the model adapter as a token bucket that honours `retry-after`. They are not a queue setting.
-- The per-office limit arrives with the second office.
+- The per-office limit arrives with office accounts (B5.10, D-110).
 - A partition key cannot be combined with a deduplication ID (vendor claim). Children are made idempotent by their workflow ID instead.
 - A queue is registered after `DBOS.launch()` (vendor claim, quoted in section 24).
 
 ## 4 Overview: how the graphs fit together
-
-Changed from the Opus edition (F-103): the overview is redrawn around the composition model of section 1.3. The Opus overview showed the pipeline calling stages, the stages calling the core, and each of the three drawing its own gates.
 
 ### 4.1 The composition drawing
 
@@ -534,9 +528,11 @@ The first system is agent form 1 (ADR-048), built in work package B0.7. It is th
 
 About 10 tools, one agent profile, tiers T0 and T1, one branch, no merge, no pipeline. Everything else in this document is a later form with a phase and entry conditions.
 
+Not in the first system: the connection (tool server) for outside assistants. It is built in B1 and stays switched off until an outside user asks for it (D-108). A package that adds or changes a screen carries a short try-out script for the owner, written with its specification (D-107).
+
 ### 4.4 The pipeline's stages
 
-The stage table that `advance` reads is in WG-00 part 2. In short: P0 brief (WG-03) → P1 site and rules (WG-02) → the inputs, confirmed once, together, on one card → P2 and P3 studies and options (WG-04) → P4 plans (WG-05) → P5 3D raise (WG-06) → structure pre-size (WG-07) → P7 statutory submission (WG-14), which does not wait for P6 → P6 detailed architecture (WG-06) → P10 documents and BOQ (WG-11, WG-12) → P8 discipline information (WG-07, WG-08) → P9 coordination (WG-09) → P11 BBS draft (WG-13). P12 and P13 are person-led stages with documents and have no agent workflow (F-115).
+The stage table that `advance` reads is in WG-00 part 2. In short: P0 brief (WG-03) → P1 site and rules (WG-02) → the inputs, confirmed once, together, on one card → P2 and P3 studies and options (WG-04) → P4 plans (WG-05) → P5 3D raise (WG-06) → structure pre-size (WG-07) → P7 statutory submission (WG-14), which does not wait for P6 → P6 detailed architecture (WG-06) → P10 documents and BOQ (WG-11, WG-12) → P8 discipline information (WG-07, WG-08) → P9 coordination (WG-09) → P11 BBS draft (WG-13). P12 and P13 are person-led stages with documents and have no agent workflow.
 
 ---
 
@@ -548,10 +544,10 @@ The stage table that `advance` reads is in WG-00 part 2. In short: P0 brief (WG-
 
 - **Purpose.** Take a project through several stages in order, from a brief and a plot towards the target the person names. The pipeline starts stages. It decides nothing else. Each stage is its own workflow (WG-02 to WG-14) and owns its own decision points. The pipeline only waits for a stage's result row.
 - **Trigger.** A person's request in the agent panel, for example "take this plot and brief to LOD 300". `POST /runs` with an idempotency key starts the pipeline workflow with that key as its workflow ID.
-- **Phase.** B1 (agent system form 2, change brief A.8). Entry conditions: form 1 has been measured on real tasks; `advance()` is tested for every combination of target, gate mode and decision order; the injection suite includes hidden-text and typed-field cases.
+- **Phase.** B1 (agent system form 2, `docs/plan/12-build-plan.md`). Entry conditions: form 1 has been measured on real tasks; `advance()` is tested for every combination of target, gate mode and decision order; the injection suite includes hidden-text and typed-field cases.
 - **Tiers.** B1: T0 and T1. Every proposal of every stage goes to a person. T2 (listed command classes) may arrive inside stages at B2. T3 (a signed grant, full automation on request) may arrive at B4 on the entry conditions of section 3.6. At every tier each decision point is a person.
-- **Targets.** Concept (LOD 100), sanction information (label 200, B2a), LOD 300 (B2b), LOD 350 as derived penetrations and sleeves (B4), BBS draft (the LOD 400 group, last in B5). A run covers design stages P0 to P11. P12 and P13 are person-led stages with documents and have no graph (F-115).
-- **What a run to LOD 300 asks of a person (target, proposal).** At most eight approvals, at most three of them Confirm, counted as the blueprint counts them (section 20.8): the plan (Keep); the inputs, confirmed once, together (Confirm: brief, boundary, rule values); the option (Keep); the plans (Keep); the 3D raise (Keep); the pre-size (Confirm, by the engineer); the detailed model (Keep); the drawings and BOQ drafts (Keep). A statutory rule value below A2 is confirmed one by one, as a heavy approval, where it bites. The stage table below draws exactly this: eight approvals, two of them Confirm (DT-13). The Opus design needed about twenty signed decisions at T1.
+- **Targets.** Concept (LOD 100), sanction information (label 200, B2a), LOD 300 (B2b), LOD 350 as derived penetrations and sleeves (B4), BBS draft (the LOD 400 group, last in B5). A run covers design stages P0 to P11. P12 and P13 are person-led stages with documents and have no graph.
+- **What a run to LOD 300 asks of a person (target, proposal).** At most eight approvals, at most three of them Confirm, counted as `docs/plan/15-architecture.md` section 20.8 counts them: the plan (Keep); the inputs, confirmed once, together (Confirm: brief, boundary, rule values); the option (Keep); the plans (Keep); the 3D raise (Keep); the pre-size (Confirm, by the engineer); the detailed model (Keep); the drawings and BOQ drafts (Keep). A statutory rule value below A2 is confirmed one by one, as a heavy approval, where it bites. The stage table below draws exactly this: eight approvals, two of them Confirm (D-103).
 - **How the inputs are confirmed once.** P0 (WG-03) and P1 (WG-02) each seal their branch and write their own card, DP-BRIEF and DP-BOUNDARY, as they always do. In a pipeline run both cards carry the card group `inputs`, so the approvals component holds them instead of showing each alone. When both are sealed, `advance` answers `confirm_inputs` and `show_inputs_card` asks for them to be shown together on one screen, with the rule sheet beside them. One act signs each held card over its own sealed hash, so two decision records are written, each owned by its stage graph, and each starts its own stage's apply. It counts as one Confirm. The group can be signed only while each card was built on the other's current seal: if the person edits the brief on that screen, the P1 card is rebuilt and sealed again first. A rule value below A2 is never on this screen.
 
 ### WG-00.2 State schema (`PipelineState` extends `BaseRunState`)
@@ -586,9 +582,9 @@ The stage table that `advance` reads is in WG-00 part 2. In short: P0 brief (WG-
 | P10 Documents and BOQ | WG-11, WG-12 | P6 applied | Issue (WG-11) | 300 and above |
 | P8 Discipline information | WG-07 and WG-08 import paths | P6 applied; consultant information supplied | acceptance of each model | 350 and above (B3) |
 | P9 Coordination | WG-09 | at least two disciplines accepted | acceptance of coordination (SG-3 recorded) | 350 and above (B4) |
-| P11 BBS draft | WG-13 | P9 applied; the four entry conditions of F-142 | acceptance, then Issue | bbs_draft (B5, last) |
+| P11 BBS draft | WG-13 | P9 applied; the four entry conditions of WG-13 part 1 | acceptance, then Issue | bbs_draft (B5, last) |
 
-Tests required before B1 (the state table of `advance`): for each target; for each gate mode of SG-1 to SG-3; for a brief edited on the inputs card after P1 was built (the P1 card is rebuilt before the group can be signed); for a rule value below A2 confirmed before and after the inputs are applied; for a rule sheet with no value below A2; for a refused apply; for a restart after a pause. Each case names the one stage that may start, or `confirm_inputs`, `wait` or `done`. A LOD 300 run in this table asks for eight approvals, two of them Confirm (DT-13). A LOD 300 target reaches P10 (general drawings and a BOQ). P7 does not wait for P6 (F-117).
+Tests required before B1 (the state table of `advance`): for each target; for each gate mode of SG-1 to SG-3; for a brief edited on the inputs card after P1 was built (the P1 card is rebuilt before the group can be signed); for a rule value below A2 confirmed before and after the inputs are applied; for a rule sheet with no value below A2; for a refused apply; for a restart after a pause. Each case names the one stage that may start, or `confirm_inputs`, `wait` or `done`. A LOD 300 run in this table asks for eight approvals, two of them Confirm (D-103). A LOD 300 target reaches P10 (general drawings and a BOQ). P7 does not wait for P6.
 
 ### WG-00.3 Node table
 
@@ -738,7 +734,7 @@ EDGES
 | Decision points | Owned by the stage graphs, not by this graph | DP-BRIEF (WG-03), DP-BOUNDARY and DP-RULES (WG-02), DP-OPTION (WG-04), DP-PRESIZE (WG-07) | Each is defined once. The pipeline never shows a second card for the same content |
 | Stage gates SG-1 to SG-3 | Off, Advisory (default) or Required | Recorded by the stage that reaches them (WG-05, WG-06, WG-09) on that stage's own approval card | In Required mode the issue pattern (WG-11) refuses to issue that stage's set until the record exists. Gate mode never switches off the approval of an agent proposal |
 
-A phone may pause, stop, answer a question and choose between option cards for non-statutory decisions. It never Keeps a proposal with statutory changes, never Confirms a rule value and never Issues (F-162).
+A phone may pause, stop, answer a question and choose between option cards for non-statutory decisions. It never Keeps a proposal with statutory changes, never Confirms a rule value and never Issues.
 
 ### WG-00.8 Failure modes and recovery
 
@@ -746,25 +742,11 @@ A phone may pause, stop, answer a question and choose between option cards for n
 | --- | --- |
 | Crash mid-node | DBOS recovers the pipeline step at its last completed step. `start_stage` uses a fixed workflow ID, so a repeat returns the existing stage workflow, whatever its status. A stage that ended in error is started again only with `attempt + 1`, by a person's restart |
 | Model timeout in `fill_parameters` | Retry policy `model`; then `pause_card`. The person may fill the parameters by hand on the start card |
-| Budget reached | The run pauses with a card ("raise the cap?"). Nothing is cancelled or discarded (F-086) |
-| A decision stays open | Nothing runs. The card waits as a row and expires after 7 days; expiry decides nothing, the sealed branch is kept, and a fresh card is issued from current state when a person asks (DT-12). No provisional work is started (F-091) |
+| Budget reached | The run pauses with a card ("raise the cap?"). Nothing is cancelled or discarded |
+| A decision stays open | Nothing runs. The card waits as a row and expires after 7 days; expiry decides nothing, the sealed branch is kept, and a fresh card is issued from current state when a person asks (D-103). No provisional work is started |
 | A stage's apply is refused | The stage rebuilds its proposal on current main and shows a fresh card (WG-01). `advance` sees no result row and answers `wait` |
 | Code update while a run is in flight | Start-up finds workflows of the old application version, cancels them, seals their branches and writes a pause card: "interrupted by an update: restart from the last approved gate" (section 3.5) |
 | Stop pressed | `DBOS.cancel_workflow` with `cancel_children=True`; branches sealed and kept; `pause_card` |
-
-### WG-00.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-104): the routers `route_target` and `route_gate` and the gate fan-in are replaced by one deterministic function, `advance(run_id)`, with an explicit AND over prerequisites and a state table to test. The six routing faults of the Opus edge table were undefined routing; corrected on verification: they are described as undefined, not as a certain skip or a certain endless loop.
-- Changed from the Opus edition (F-103): every decision gate (DP-BRIEF, DP-BOUNDARY, DP-RULES, DP-OPTION, DP-PRESIZE) and the stage approval gate are removed from this graph. Each lives once, in its stage graph. The pipeline only waits for result rows.
-- Changed from the Opus edition (F-068): `plan_pipeline` (a model writing stages, decision points and provisional marks) is replaced by `select_template` (code) and `fill_parameters` (a model fills typed parameters inside ranges and asks questions).
-- Changed from the Opus edition (F-113): `start_stage` is a node with its own edges, not also a pattern note.
-- Removed from the Opus edition (F-091): `prov_p1_context` and every provisional start. P1 starts only after DP-BRIEF. Provisional work returns only on its trigger (a measured wait at decision points that users object to).
-- Removed from the Opus edition (F-103): the duplicate `stage_presize` and `gate_d_presize`. Pre-size is owned by WG-07 and started by `advance`.
-- Changed from the Opus edition (F-117): the template lets P7 follow P5 on the sanction checklist; a LOD 300 target reaches P10 drawings and a BOQ; when every rule value is A2 or better P2 starts after DP-BOUNDARY alone.
-- Changed from the Opus edition (F-086): `halt` on a budget refusal is replaced by a pause with a card.
-- Removed from the Opus edition (F-097): `escalate → end` and "page operator". A paused run restarts from its last approved gate; the person who started it is told.
-- Changed from the Opus edition (F-091): grant lifetime: when T3 arrives (B4) the grant counts running time only, or is renewed at each decision the same person signs.
-- Changed from the Opus edition (F-148): the brief and the boundary are confirmed once, together, on one inputs card (`show_inputs_card`, card group `inputs`, DT-13); the start card confirms no input. A LOD 300 run asks for eight approvals, two of them Confirm, inside the target of at most eight with at most three Confirm.
 
 ---
 ## WG-01 Orchestrator core: the shared tail and the single-task run
@@ -796,7 +778,7 @@ A phone may pause, stop, answer a question and choose between option cards for n
 | `fix_rounds` | int (cap from run controls, default 2) | replace | `verify` | run row |
 | `checks_ref` | verification and acceptance results, before and after; the "what got worse" and "not checked" lists | replace | `verify` (the authority) | core results |
 | `card_kind` | proposal (Gate B) or decision (a stage's decision point) | set-once | caller | run row |
-| `seal` | `{proposal_hash, checks_passed, branch_log_hash}`. `proposal_hash` is the one hash over the branch state, the change list and the check results (DT-10); the branch-log hash is a separate record beside it | set-once per seal | `seal` | core |
+| `seal` | `{proposal_hash, checks_passed, branch_log_hash}`. `proposal_hash` is the one hash over the branch state, the change list and the check results (D-103); the branch-log hash is a separate record beside it | set-once per seal | `seal` | core |
 | `auto_apply_ok` | bool, with reasons | replace | `core.authority` only | core |
 | `approval_ref` | signed record: weight, role, hash, groups and sheets opened, device class | set-once | approvals component | `approval` row |
 | `apply_result`, `rebase_count` | applied / refused with reasons; int (cap 2) | replace | `apply`, `auto_apply` | core; run row |
@@ -1067,30 +1049,11 @@ The record of every approval holds the weight, the role, which groups, levels an
 | Tool refusal by the core | Returned to the model as a tool result for its next turn, and written to the branch log |
 | Checks fail | Up to `fix_cap` fix rounds; then the proposal is sealed with its failures and goes to a person. It cannot be applied automatically at any tier |
 | Budget ceiling reached | Pause with a card ("raise the cap?"). Never a kill, never a discard |
-| Card not answered | Nothing decides by itself. The card expires after 7 days; the sealed branch is kept and a fresh card is issued from current state when a person asks (DT-12) |
+| Card not answered | Nothing decides by itself. The card expires after 7 days; the sealed branch is kept and a fresh card is issued from current state when a person asks (D-103) |
 | Apply fails after the authority applied | The retry carries the same approval ID; the authority returns the earlier result |
 | Apply workflow ended in error | The reconciler starts attempt n + 1 with ID `(approval_id, attempt)`, or calls `DBOS.resume_workflow` |
 | Code update mid-run | Section 3.5: cancel, seal, pause card, restart from the last approved gate |
 | Stop pressed | `DBOS.cancel_workflow(run_wf, cancel_children=True)`; the model step is async and preemptible; branch sealed and kept |
-
-### WG-01.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-103): the graph is redrawn as the shared tail that every stage calls (verify → seal → card → apply → record) plus the single-task run. The free-running worker is kept only for the ad hoc request profile. Stage graphs no longer run inside a worker.
-- Changed from the Opus edition (F-066): the unsafe apply is closed: `auto_apply_ok` is computed by the authority and needs every verification and acceptance check to pass. A proposal sealed after the fix cap carries `checks_passed = false` and can reach main only through a person.
-- Removed from the Opus edition (F-068): the `plan` model node that wrote acceptance checks, attempt caps, budgets, model tier and task IDs. Checks, caps, budgets, tool sets and tiers come from tables in code and run controls (`estimate`).
-- Changed from the Opus edition (F-079): the hand-built model loop is replaced by Pydantic AI's `agent.run()` with `DBOSDurability`; tools are `@DBOS.step` functions; vendor SDK retries are 0.
-- Removed from the Opus edition (F-069): `create_branches`, `enqueue_tasks`, the nested `worker`, `route_waves`, `seal_timeouts`, `merge`, `route_merge`, `gate_breach`, `requeue_conflict`, `open_issue`, `critic`. Form 1 is one task on one branch, so there is nothing to merge. Parallel tasks with merge are kept as a later form (section 3.7).
-- Changed from the Opus edition (F-073): the plan step key includes `answers_ref`; `questions_asked` is in the state; cards expire after 7 days; scopes are resolved again on resume and a changed plan hash returns to Gate A (`recheck_plan`, `route_recheck`); follow-on workflow ID is `(approval_id, attempt)`.
-- Changed from the Opus edition (F-107): checks run on completion, not after every turn; an ordinary next-turn edge exists (`call_tools → agent_turn`); "failed at the cap" has an edge; the tool-error path is in the edge table; a repeated apply returns the earlier result.
-- Changed from the Opus edition (F-087): `finish_reason` is read: truncated (continue), refused (stop), turn cap (pause). Turn cap about 30.
-- Removed from the Opus edition (F-070): "keep selected" at Gate B. It returns only as a rebuilt, verified, sealed and shown subset.
-- Changed from the Opus edition (F-076): every card that leads to an apply approves the hash of a sealed branch; stage decision cards use the same seal (`card_kind == "decision"`).
-- Changed from the Opus edition (F-075): the role each decision kind needs is checked at signing and written into the signed payload; the authority verifies it.
-- Changed from the Opus edition (F-090): `record` makes no extraction call and writes no model-made notes.
-- Changed from the Opus edition (F-086): a refused budget reservation pauses with a card; Removed: `halt` as the answer to budget.
-- Removed from the Opus edition (F-097): `escalate → record → end` and "page operator". `pause_card` has a restart edge.
-- Changed from the Opus edition (F-067): tools take references and typed intent values; a lint fails any agent tool with a coordinate-typed field; about 10 tools in form 1.
-- Changed from the Opus edition (F-148): three approval weights; Gate A skipped for a small single task; card contents and order.
 
 ---
 ## WG-02 Site and context
@@ -1191,7 +1154,7 @@ The record of every approval holds the weight, the role, which groups, levels an
 | `pause_card` | end | normal | run paused; nothing is lost; the branch is sealed and kept |
 | `pause_card` | `check_site_facts` | restart | the person restarts; the run re-enters after its last approved gate with `attempt + 1`; recorded steps are not repeated |
 
-**Joins.** The Opus graph had three separate edges into `compute_envelope` with no join. Here the order is a single line: boundary first, then each rule value, then the envelope. The loop `route_assurance → gate_d_rules → record_rule_value` is bounded by the number of values, and each round needs a signed record. The loop through `read_byelaw` runs once (`byelaw_read`).
+**Joins.** `compute_envelope` has one way in, not three separate edges with no join. The order is a single line: boundary first, then each rule value, then the envelope. The loop `route_assurance → gate_d_rules → record_rule_value` is bounded by the number of values, and each round needs a signed record. The loop through `read_byelaw` runs once (`byelaw_read`).
 
 ### WG-02.5 Mermaid
 
@@ -1361,22 +1324,6 @@ EDGES
 | Rule pack store unavailable | WG-10 returns "unavailable", not "invalid". The last verified results are kept and marked; the stage pauses before the envelope |
 | Decision stays open | The envelope stays provisional. Nothing downstream starts: `advance` (WG-00) answers `wait` |
 | Budget, stop, update | `pause_card`; restart from the last approved gate |
-
-### WG-02.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-116): the stage asks which authority and regulatory family govern the plot and refuses to guess (`check_site_facts`, `gate_site_facts`). The second level of the chain is the regulatory family, not the state.
-- Changed from the Opus edition (F-128): edge roles, corner flag, road widths (existing and master plan), built-up or non-built-up and layout status are site facts confirmed at DP-BOUNDARY.
-- Changed from the Opus edition (F-138): allotment date and conditions are plot facts; `resolve_rules` selects the governing base by them.
-- Changed from the Opus edition (F-092): deed values are shown beside their source crops; rows that do not reconcile are flagged by the core; the missing "enter bearings" node is added (`gate_enter_bearings`).
-- Removed from the Opus edition (F-113): the no-op router `route_context` (both edges went to `terrain`).
-- Changed from the Opus edition (F-114): cut-and-fill volumes are moved out of P1 (no building exists yet) to WG-06; the three unjoined edges into `compute_envelope` become one line; the context cache carries a date.
-- Removed from the Opus edition (F-078): `draft_rule_sheet`, where a model decided which packs apply. The core resolves the chain. `read_byelaw` is the stated producer of typed bye-law fields, and it only proposes at A0 into the project rule-sheet layer.
-- Changed from the Opus edition (F-132): each rule value is confirmed singly, where it bites, with its clause and an official source, as a heavy approval. Corrected on verification: the Opus text was silent on how values are confirmed; it did not specify bulk confirmation.
-- Changed from the Opus edition (F-076): the branch is sealed before DP-BOUNDARY; the card approves the sealed hash.
-- Changed from the Opus edition (F-148): in a pipeline run the boundary card is held and shown with the brief card as one inputs card (DT-13); a rule value below A2 is still confirmed alone, where it bites.
-- Changed from the Opus edition (F-103): DP-BOUNDARY and DP-RULES are owned here and no longer also drawn in WG-00; Removed: `hand_to_g1`.
-- Changed from the Opus edition (F-058): reader outputs are numbers, enums, IDs and short strings only; hidden text is detected by code before the reader runs.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
 
 ---
 ## WG-03 Brief and programme intake
@@ -1607,22 +1554,8 @@ EDGES
 | Model timeout | Retry policy `model`; then `pause_card`. The person may paste the table again or type the rows |
 | Rows refused by the core | Unknown use or impossible area returns as a schema error; one repair; then the questions card |
 | Hostile text in an upload | Spreadsheet cells never reach a model as free text: the model sees header names and three sample rows as typed cells, and returns enums. PDFs (from B1) are read only by the quarantined reader after hidden-text detection |
-| Card not answered | The programme stays on its sealed branch. The card expires after 7 days; a fresh card is issued from current state when a person asks (DT-12) |
+| Card not answered | The programme stays on its sealed branch. The card expires after 7 days; a fresh card is issued from current state when a person asks (D-103) |
 | Budget, stop, update | `pause_card`; restart from the last approved gate |
-
-### WG-03.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-092): spreadsheets are parsed by code (`parse_table`); the model only maps columns (`map_columns`). Each row is shown beside its source on the card; rows that do not reconcile with a stated total are flagged by the core.
-- Changed from the Opus edition (F-148): fewer stops: no Gate A for a small single task; questions once; the brief decision is the only approval.
-- Changed from the Opus edition (F-114): repair returns to the reader that produced the rows; `repair_count` is in the state; an edge exists for a failed repair; an edge exists for "questions still open and already asked"; `answers_to_rows` turns answers into rows; `sources` is a list.
-- Changed from the Opus edition (F-114): a person's edits on the brief card are their own commands (`gate_d_brief → totals_check`), not agent proposals; targets cannot be confirmed empty.
-- Changed from the Opus edition (F-076): the programme branch is sealed before DP-BRIEF. Removed: the sentence "the decision is the approval for the programme" and the unsealed `hand_to_g1`.
-- Changed from the Opus edition (F-141): an area-rate estimate is computed by the core at the brief (`totals_check`).
-- Changed from the Opus edition (F-125): the structural system and budget class are asked at the brief.
-- Changed from the Opus edition (F-103): DP-BRIEF is owned here and no longer also drawn in WG-00.
-- Changed from the Opus edition (F-148): in a pipeline run the brief card is held and shown with the boundary card as one inputs card (DT-13); the decision point stays DP-BRIEF, owned here.
-- Changed from the Opus edition (F-080): the minimal form (table and conversation) is in the first system; PDF intake waits for B1.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
 
 ---
 ## WG-04 Massing and options
@@ -1825,22 +1758,8 @@ EDGES
 | Solver finds nothing | Relax rounds inside the intent ranges; then `gate_no_option` |
 | A note child fails | The card shows that option without a note. The choice does not depend on the note |
 | Budget reached | Children stop being started; options already built stay on their branches; pause card |
-| Time budgets | 300 s for 1,000 options is not measured. The B0.7 spike sets the real figures |
-| Card not answered | Option branches stay sealed. The card expires after 7 days; a fresh card is issued from current state when a person asks (DT-12) |
-
-### WG-04.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-093): ranking weights are run controls shown on the card; card order is the core's; values relaxed by the model are listed per option; a "none of these" edge and an "every option fails" edge exist; the card says "only one compliant option" when so. Removed: `explain_options`, model-written ranking text as the basis of the choice (the note is marked not verified).
-- Changed from the Opus edition (F-069): option scoring and building are core batch jobs (`score_options`, `materialise_options`), not agent child workflows. The only children are read-only notes on option branches that are never merged.
-- Changed from the Opus edition (F-135): an option that uses purchasable FAR shows the charge as an obligation (`pass_with_conditions`).
-- Changed from the Opus edition (F-114): one approval of the chosen option. Removed: the second approval through `hand_to_g1` and Gate B, and the duplicate `gate_concept`.
-- Restored from plan 02 (F-149, F-117): stage gate SG-1 with its mode (Off, Advisory, Required) is recorded after the concept drawing set, on the WG-05 card, as the blueprint's section 7.2 places it. It is not recorded on the option card.
-- Changed from the Opus edition (F-094): solver output is recorded as placement commands; time budgets are marked "to be measured".
-- Changed from the Opus edition (F-068): the relax cap comes from run controls, not from `plan.attempt_cap`; the counter is written by `relax_solver`, not by a router.
-- Changed from the Opus edition (F-076): each option branch is sealed before DP-OPTION; the choice approves a sealed hash.
-- Changed from the Opus edition (F-074): the queue is partitioned by run; the limit is 1 in B0 and 4 from B1 (8 at most until measured).
-- Changed from the Opus edition (F-103): DP-OPTION is owned here and no longer also drawn in WG-00.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
+| Time budgets | 300 s for 1,000 options is not measured. The B0.7 trial sets the real figures |
+| Card not answered | Option branches stay sealed. The card expires after 7 days; a fresh card is issued from current state when a person asks (D-103) |
 
 ---
 ## WG-05 Space layout
@@ -2028,7 +1947,7 @@ EDGES
 
 | Point | Weight and role | What is approved | Rule |
 | --- | --- | --- | --- |
-| Gate B (in WG-01), reached through `tail` | Keep (weight 1), or Confirm when a statutory result is worse. Project owner or editor | The sealed layout branch | The life-safety group (stairs, exits, travel distance) is a statutory group, shown first, and is never applied without a person at any tier (F-078). Stage gate SG-1 is recorded on this card. Changing a person-authored element is H-15 and always shown |
+| Gate B (in WG-01), reached through `tail` | Keep (weight 1), or Confirm when a statutory result is worse. Project owner or editor | The sealed layout branch | The life-safety group (stairs, exits, travel distance) is a statutory group, shown first, and is never applied without a person at any tier. Stage gate SG-1 is recorded on this card. Changing a person-authored element is H-15 and always shown |
 
 ### WG-05.8 Failure modes and recovery
 
@@ -2041,18 +1960,6 @@ EDGES
 | Out-of-scope placement | Refused by the core and written to the branch log |
 | Budget, stop, update | `pause_card`; restart from the last approved gate |
 
-### WG-05.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-069): sequential on one branch. Removed: `enqueue_levels` and the per-level child workflows; the order is grid and cores, one typical floor, copy by a core command, exceptions.
-- Changed from the Opus edition (F-069): vertical alignment and wet stacks are judged on the whole branch (`judge`, `judge_all`); `layout_params` has one writer at a time, so the last-writer-wins race is gone; a floor is copied only from a level that passed; the area statement is computed on the one branch.
-- Changed from the Opus edition (F-078): staircase and exit provision is a core check here (`exit_check`), with its result always shown to a person.
-- Removed from the Opus edition (F-103): `hand_to_g1 → route_schematic_gate` and `gate_schematic`, which ran "after apply". The stage ends at the shared tail.
-- Restored from plan 02 (F-149): stage gate SG-1 (concept approval) with its mode is recorded on the Gate B card.
-- Changed from the Opus edition (F-141): a preliminary area-rate estimate is computed for the schematic gate (`area_statement`).
-- Changed from the Opus edition (F-127): the area statement carries the RERA companion areas and covered area per floor; no "super built-up" figure.
-- Changed from the Opus edition (F-068): attempt caps come from run controls; counters are written by the judging steps.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
-
 ---
 ## WG-06 Building elements to LOD 300
 
@@ -2063,7 +1970,7 @@ EDGES
 - **Purpose.** Turn the kept floor plans into building elements. Segment P5 raises walls, slabs, openings, stairs and roofs from the plans by one core batch command and checks them. Segment P6 chooses element types, details the elements by one core batch command, checks them, reconciles quantities and reports information completeness.
 - **Trigger.** `advance(run_id)` of WG-00 starts segment P5, and later segment P6, each after its prerequisites are met. A person can also ask for one segment alone.
 - **Phase and tiers.** B2. T0 and T1. Each segment ends with a Gate B card. Automatic apply is possible only for allow-listed command classes with no dependants (ADR-051), which this stage's main commands are not.
-- **Who decides what.** The fire trigger is a rule result computed by `core.rules` from the pack by occupancy, height, floor areas and basements. The model does not judge it (F-078, F-119). The LOD label is assigned by a named person; the core only reports information completeness (`core.lod`).
+- **Who decides what.** The fire trigger is a rule result computed by `core.rules` from the pack by occupancy, height, floor areas and basements. The model does not judge it. The LOD label is assigned by a named person; the core only reports information completeness (`core.lod`).
 - **Not here.** Structural pre-sizing is its own stage (WG-07). `advance` starts it; this graph does not call it. Per-element work runs inside core batch commands with internal threads; there are no child agents per level.
 - **Gate.** The WG-01 tail, once per segment. Stage gate SG-2 (design development) is recorded on the P6 card.
 
@@ -2265,19 +2172,6 @@ EDGES
 | Quantities do not reconcile | Not a failure of the run: the differences are listed on the card |
 | Budget, stop, update | `pause_card`; restart from the last approved gate |
 
-### WG-06.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-103): two fixed segments started by `advance`; each ends at the shared tail. Removed: `gate_design_freeze` and `gate_detailed_design` as second gates after an apply.
-- Changed from the Opus edition (F-069): one core batch command per segment. Removed: the per-level and per-element child workflows and their queue.
-- Changed from the Opus edition (F-119): the fire trigger is a rule result from the pack by occupancy, height, floor areas and basements. Removed: the fixed 15 m test in a router. UP law uses 15 m and NBCS 2026 uses 24 m; the pack and the regulatory family decide (ADR-054).
-- Removed from the Opus edition (F-078): the model's judgement of the fire trigger and of default types; open fields go to `gate_types`.
-- Changed from the Opus edition (F-117): `checks_200` includes cut and fill and the completeness of the sanction set's inputs, so the sanction set can be drawn before LOD 300.
-- Removed from the Opus edition (F-103): the call to structural pre-sizing from inside this graph; `advance` starts WG-07.
-- Changed from the Opus edition (F-122): the LOD label is a named person's statement; `completeness` reports information completeness only.
-- Changed from the Opus edition (F-066): a quantities difference found by `reconcile` is on the card and in the seal; it always reaches a person.
-- Restored from plan 02 (F-149): stage gate SG-2 (design development) with its mode is recorded on the P6 Gate B card.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
-
 ---
 ## WG-07 Structure: pre-sizing and consultant model
 
@@ -2288,7 +2182,7 @@ EDGES
 - **Purpose.** Three paths, chosen by the source. (1) **Pre-size**: indicative member sizes computed by the core from stated inputs, shown to a structural engineer who accepts, edits or replaces them (DP-PRESIZE). (2) **Underlay**: the consultant's drawings placed as a referenced underlay. (3) **Model**: the consultant's IFC model imported, matched to the architectural envelope and accepted by a named person. The three consultant paths are those of ADR-039.
 - **Trigger.** `advance(run_id)` after the P5 result row, for pre-sizing; a person's upload for the other two.
 - **Phase and tiers.** Pre-size at B2; import and re-import at B3. T0 and T1. Structure is on the human-only list: no tier applies it without a person.
-- **Who decides what.** The seismic zone comes from the site (WG-02). Live loads, grades and covers come from the rule pack and the engineer's data. The soil bearing capacity and the structural system are typed by a person. A model only fills open pre-size parameters that are choices, never facts (F-078, F-125).
+- **Who decides what.** The seismic zone comes from the site (WG-02). Live loads, grades and covers come from the rule pack and the engineer's data. The soil bearing capacity and the structural system are typed by a person. A model only fills open pre-size parameters that are choices, never facts.
 - **Not here.** LOD 350 interface elements are derived in WG-09. The consultants' referenced sheets are a register entry in WG-11.
 - **Gates.** `gate_inputs` (input card), `gate_d_presize` (DP-PRESIZE, Confirm, role Structural engineer), `gate_accept_model` (Confirm, role Structural engineer or the project owner as recipient).
 
@@ -2542,18 +2436,6 @@ EDGES
 | Card never answered | Expires after 7 days; restart from `route_source` |
 | Budget, stop, update | `pause_card`; restart from the last approved gate |
 
-### WG-07.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-078): the seismic zone comes from the site, loads and grades from the pack, soil bearing capacity and the structural system from a person. Removed: the model's choice of seismic zone, cover and grades.
-- Changed from the Opus edition (F-125): `check_inputs` refuses to pre-size until every input is present and has an origin; missing inputs go to `gate_inputs`.
-- Changed from the Opus edition (F-104): `route_source` has four non-overlapping conditions. The Opus router sent a first import and a re-import down overlapping edges; that was undefined routing.
-- Changed from the Opus edition (F-075): DP-PRESIZE and the model acceptance are bound to a role, checked at signing and written into the signed payload (ADR-053).
-- Changed from the Opus edition (F-076): both decision cards approve a sealed hash (`verify_seal_p`, `verify_seal_i`); an edited size is checked and sealed again before it is shown.
-- Changed from the Opus edition (F-120): the three consultant paths (referenced sheets, underlay, model) are kept as in ADR-039; referenced sheets live in the WG-11 register.
-- Changed from the Opus edition (F-097): a failed import cleans up its partial branch before the pause card. Removed: `escalate → end`.
-- Removed from the Opus edition (F-103): the derivation of LOD 350 interface elements from this graph; it runs once, in WG-09.
-- Changed from the Opus edition (F-103): the pre-size segment is started by `advance`, not by WG-06.
-
 ---
 ## WG-08 Building services
 
@@ -2736,18 +2618,6 @@ EDGES
 | Routes never pass | At the cap the failures go to the Gate B card |
 | A route crosses structure | Reported by the checks as a clash; resolved in WG-09, not hidden here |
 | Budget, stop, update | `pause_card`; restart from the last approved gate |
-
-### WG-08.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-104): after an accepted consultant model the stage ends. The Opus graph went on to propose routes over the consultant's model; the two edges out of the acceptance overlapped (undefined routing).
-- Changed from the Opus edition (F-078): clearances and sleeve oversize come from packs and office standards (`load_standards`). Removed: the model's choice of clearances and sleeve sizes.
-- Changed from the Opus edition (F-067): the model gives typed route parameters, never coordinates (ADR-050).
-- Removed from the Opus edition (F-106): sleeve keeping and the critical-opening gate from this graph; they are decided once, in WG-09.
-- Changed from the Opus edition (F-068): the route loop has a cap from run controls; the counter is written by the checking step.
-- Changed from the Opus edition (F-120): the consultant path reuses the WG-07 import steps instead of a second copy.
-- Changed from the Opus edition (F-121): layout-tier electrical and plumbing drawings are a B2b drawing feature (ADR-066), not this graph.
-- Changed from the Opus edition (F-114): phase marked: import B3, authoring B5 with its entry condition; a "rejected" edge added after the acceptance card.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
 
 ---
 ## WG-09 Coordination to LOD 350
@@ -2967,21 +2837,6 @@ EDGES
 | Critical openings card never answered | Expires after 7 days; restart from `load_models` |
 | Budget, stop, update | `pause_card`; restart from the last approved gate |
 
-### WG-09.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-106): the loop fits the chosen path: consultants' models are read-only, so a reroute runs only for services authored here; with none, clashes are assigned to their authors. The Opus loop was unreachable on imported models.
-- Changed from the Opus edition (F-104): `route_clashes` has three conditions that cannot overlap, and a stop after one round with no improvement. The Opus router's conditions overlapped (undefined routing).
-- Changed from the Opus edition (F-068): the loop cap comes from run controls; the card says that one flat round ends the loop.
-- Changed from the Opus edition (F-106): clashes carry a stable identity (element pair and location), so a count from one round can be compared with the next.
-- Restored from plan 02 (F-149, F-117): stage gate SG-3 with its mode is recorded on the acceptance card, as the blueprint's section 7.2 places it.
-- Changed from the Opus edition (F-103): one acceptance gate. Removed: the second coordination gate and the duplicate of the critical-opening gate that WG-08 also drew.
-- Changed from the Opus edition (F-103): interface elements are derived once, at the end (`derive_interfaces`). Removed: derivation inside WG-07 and inside the loop.
-- Changed from the Opus edition (F-075): both gates are bound to a role, written into the signed payload (ADR-053).
-- Changed from the Opus edition (F-076): both cards approve a sealed hash.
-- Changed from the Opus edition (F-106): gradient and clear-height checks are part of every re-check; the model chooses reroute parameters for authored services only.
-- Changed from the Opus edition (F-114): phase marked: any two accepted disciplines at B4; reroute of authored services at B5.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
-
 ---
 ## WG-10 Rules and compliance check
 
@@ -3198,19 +3053,6 @@ EDGES
 | Explanation quotes a number not in the trace | Dropped by the caller's numbers check; the trace is shown instead |
 | Override card never answered | Expires after 7 days; the issue stays held |
 
-### WG-10.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-096): the check is a core function with no model call. Removed: the model node on every check; a model explains only when a person asks, inside a run with a budget.
-- Changed from the Opus edition (F-114): `route_followup` has three conditions that cannot overlap. In the Opus graph a result with both a conflict and an open statutory failure matched two edges (undefined routing).
-- Changed from the Opus edition (F-109): `route_pins` separates unavailable from invalid: an outage of the pack store is not treated like a forged pack.
-- Changed from the Opus edition (F-135): `pass_with_conditions` is a result state; conditions travel with the result.
-- Changed from the Opus edition (F-114): tolerance per rule unit and rounding per rule are part of the trace; dependent rules settle in at most 20 rounds or are published as not settled.
-- Changed from the Opus edition (F-075): the statutory override is a heavy approval bound to a role by set kind, signed over the results hash (ADR-052, ADR-053).
-- Changed from the Opus edition (F-116): the pack chain is resolved by authority and regulatory family (ADR-054).
-- Changed from the Opus edition (F-114): `fix_depth` caps the fix proposal at one level; it is set by the caller, not by a model.
-- Changed from the Opus edition (F-151): fixes the core can compute are the person's own previewed command (ADR-062), not an agent run.
-- Removed from the Opus edition (F-097): `escalate → end` and "page operator"; errors return to the caller's failure rail.
-
 ---
 ## WG-11 Drawings and documents, and the one issue pattern
 
@@ -3222,7 +3064,7 @@ EDGES
 - **Trigger.** `advance(run_id)` at stage P10 for a draft; a person's Issue request for an issue; a call from WG-12, WG-13 or WG-14.
 - **Phase and tiers.** B2: the sanction set at B2a, working drawings at B2b. T0 and T1 for drafts. Issue is on the human-only list.
 - **Who decides what.** For a statutory set the sheet list comes from the rule pack (`pack_sheet_list`). For any other set a model proposes a sheet plan from the office template. The core builds, numbers and checks sheets. The declaration text and the signatory role come from the set kind (ADR-058).
-- **Order of an issue.** Checks, then seal, then signature, then final export. Stamps and signatures are placed at the final export and checked there. Nothing is issued before the checks run (F-076).
+- **Order of an issue.** Checks, then seal, then signature, then final export. Stamps and signatures are placed at the final export and checked there. Nothing is issued before the checks run.
 - **Gate.** One: `gate_issue`. Drafts end at the WG-01 tail.
 
 ### WG-11.2 State schema (`DocumentsState` extends `BaseRunState`)
@@ -3468,22 +3310,6 @@ EDGES
 | Final files differ from the sealed revision | Exported again once; then `pause_card`. The signed record is kept and is not consumed until `archive` |
 | The Issue card is not answered | Expires after 7 days; the sealed revision stays a draft |
 
-### WG-11.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-105): the order of an issue is checks, draft export and its check, seal, signature, final export, archive. In the Opus graph the approval was not bound to checked, sealed content.
-- Changed from the Opus edition (F-111): stamps are checked on the final export only; an export failure has a retry edge and then a pause; a fix never changes the scale of a statutory sheet.
-- Changed from the Opus edition (F-103): one issue pattern, here. Removed: the separate issue gates of WG-12, WG-13 and WG-14, which now call this path as a child.
-- Changed from the Opus edition (F-144): the Issue dialog names recipient, purpose, open items and the declaration; desktop only (ADR-058).
-- Changed from the Opus edition (F-075): the Issue approval is bound to a role by set kind and to the sealed revision hash, with a passkey assertion (ADR-052, ADR-053).
-- Changed from the Opus edition (F-143): drafts end at a sheet review screen, not at a list of commands.
-- Changed from the Opus edition (F-069): one core batch command builds the set. Removed: `enqueue_sheets` and the per-sheet child workflows.
-- Changed from the Opus edition (F-104): `route_check`, `route_export` and `route_final` have conditions that cannot overlap, and every loop has a cap. The Opus fix loop had no cap.
-- Changed from the Opus edition (F-078): the sheet list and the scales of a statutory set come from the pack.
-- Changed from the Opus edition (F-111): orphan elements go to a person with the element named, not to a model that cannot restore them.
-- Changed from the Opus edition (F-145): the register carries consultants' referenced sheets.
-- Changed from the Opus edition (F-146): an ordinary issue has a preflight; the issue register and the transmittal are written at `archive`.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
-
 ---
 ## WG-12 Quantities and cost
 
@@ -3495,7 +3321,7 @@ EDGES
 - **Trigger.** Four ways in: a take-off call (from a stage or the editor), a comparison of two revisions, a person asking about a figure, or a request to issue a report.
 - **Phase and tiers.** B0 for the take-off and area-rate estimate. Bill items with rate build-up from B2. The tender BOQ is ADR-065. No tier: nothing here writes the model.
 - **Who decides what.** Measurement rules, wastage and steel allowances come from the measurement pack. Rates come from the office's rate book, with their date and source. An item with no rate is listed as unpriced; it is never given a guessed rate.
-- **Declared and derived.** Each item says whether its quantity is measured from an element (derived) or typed by a person (declared). Formwork is derived from element faces. Steel is an allowance in kilograms per cubic metre from the pack until a bar bending schedule exists; BBS totals are never shown before one does (F-142).
+- **Declared and derived.** Each item says whether its quantity is measured from an element (derived) or typed by a person (declared). Formwork is derived from element faces. Steel is an allowance in kilograms per cubic metre from the pack until a bar bending schedule exists; BBS totals are never shown before one does.
 - **Gate.** None of its own. `issue_report` hands over to the WG-11 issue path.
 
 ### WG-12.2 State schema (`QuantitiesState` (a function's inputs and results, not a workflow state))
@@ -3696,17 +3522,6 @@ EDGES
 | The explanation contains a number the core did not produce | The text is dropped and the trace is shown |
 | Quantities and areas do not reconcile | The differences are listed; not an error |
 
-### WG-12.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-096): the take-off is a core function with no model call. Removed: the model nodes that classified items and wrote the cost summary on every run.
-- Changed from the Opus edition (F-105): no gate of its own. Removed: `gate_issue_boq → end`, an issue with no seal, export or archive; a report is issued through the WG-11 issue path.
-- Changed from the Opus edition (F-141): bill items carry declared or derived, formwork, a steel allowance from the pack and a rate build-up; unpriced items are listed, never guessed (ADR-065).
-- Removed from the Opus edition (F-142): BBS totals in the bill before a bar bending schedule exists.
-- Changed from the Opus edition (F-110): `route_numbers` has a failure edge: text with a bare number is dropped and the trace is shown. The Opus check marked bare numbers and went on.
-- Changed from the Opus edition (F-114): one entry per trigger, with conditions that cannot overlap; an edge for an item with no rate.
-- Changed from the Opus edition (F-166): one cost model: the area-rate estimate of the early stages and the bill here reconcile in `reconcile` (ADR-063).
-- Removed from the Opus edition (F-097): `escalate → end`; errors return to the caller.
-
 ---
 ## WG-13 Fabrication detail and BBS draft for checking
 
@@ -3717,8 +3532,8 @@ EDGES
 - **Purpose.** Three paths. (1) **BBS draft**: detail reinforcement bars by one core batch command from the engineer's design data and the pack's detailing rules, aggregate a bar bending schedule, a cutting plan and sheets, and put them to a named engineer. (2) **Fabricator's model**: import a fabricator's model for reference and acceptance. (3) **Issue** an accepted draft through WG-11.
 - **Trigger.** A person's request. Not a pipeline stage before B5.
 - **Phase and tiers.** B5, last group. T0 and T1. Reinforcement is on the human-only list.
-- **Entry conditions (all four; F-142).** (a) The structural engineer's design data is on main as typed data: bar diameters, spacing, laps, anchorage per member. (b) A detailing pack for the code in force is published and confirmed (ADR-055). (c) The schedule reconciles with the model's concrete quantities inside the stated tolerance. (d) A named engineer of the party that will use the schedule is assigned to the project.
-- **Who decides what.** Cover, diameters, laps, bends and hooks come from the pack and the engineer's data. The core computes every bar. A model only explains failed checks. It never chooses a cover, a diameter or a scope (F-078).
+- **Entry conditions (all four).** (a) The structural engineer's design data is on main as typed data: bar diameters, spacing, laps, anchorage per member. (b) A detailing pack for the code in force is published and confirmed (ADR-055). (c) The schedule reconciles with the model's concrete quantities inside the stated tolerance. (d) A named engineer of the party that will use the schedule is assigned to the project.
+- **Who decides what.** Cover, diameters, laps, bends and hooks come from the pack and the engineer's data. The core computes every bar. A model only explains failed checks. It never chooses a cover, a diameter or a scope.
 - **Gates.** `gate_need_inputs` (input card), `gate_accept_bbs` (Confirm, named engineer), `gate_accept_fabricator` (Confirm, role-bound). Issue is WG-11's gate.
 
 ### WG-13.2 State schema (`FabricationState` extends `BaseRunState`)
@@ -3956,18 +3771,6 @@ EDGES
 | Crash mid-batch | Recovery at the last completed step; the batch command carries a client ID |
 | Budget, stop, update | `pause_card`; restart from the last approved gate |
 
-### WG-13.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-142): the output is a "BBS draft for checking" with four entry conditions, accepted by a named engineer of the party that uses it. Removed: the wording that presented the schedule as ready for fabrication.
-- Changed from the Opus edition (F-078): cover, diameters and laps come from the pack and the engineer's data. Removed: the model node that chose the scope and the cover.
-- Changed from the Opus edition (F-104): `route_fab_checks` has three conditions in priority order that cannot overlap. In the Opus graph a schedule that failed checks and did not reconcile matched two edges (undefined routing).
-- Changed from the Opus edition (F-104): `revision_delta` handles a first run: every row is new. The Opus node had no earlier schedule to compare with and no edge for that case.
-- Changed from the Opus edition (F-069): one core batch command details the bars. Removed: the per-member child workflows and their queue.
-- Changed from the Opus edition (F-105): a seal before each acceptance; issue goes through the WG-11 issue path. Removed: this graph's own issue gate, which had no seal before the engineer's sign-off.
-- Changed from the Opus edition (F-075): acceptance is bound to a named engineer and to the sealed hash; each failed check needs its own recorded acceptance (ADR-053).
-- Changed from the Opus edition (F-080): kept as a later design, not approved for build: B5, last group.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
-
 ---
 ## WG-14 UP authority submission
 
@@ -3977,7 +3780,7 @@ EDGES
 
 - **Purpose.** Prepare the sanction set for a plot in Uttar Pradesh: compute the approval route, build the statutory sheet set and forms, mark the assurance of every value, run the preflight, issue the set to the licensed person who will file it, and record what happens next.
 - **Trigger.** `advance(run_id)` at stage P7, or a person's request. A second entry resumes at `preflight` after a statutory override decided in WG-10.
-- **Phase and tiers.** B2a, after the portal spike has shown which file formats the authority's portal takes. Until then the export is a prepared drawing file and a PDF set, and nothing in the product says more than that (F-140). T0 and T1 for drafting.
+- **Phase and tiers.** B2a, after the portal spike has shown which file formats the authority's portal takes. Until then the export is a prepared drawing file and a PDF set, and nothing in the product says more than that. T0 and T1 for drafting.
 - **Who decides what.** The route (low, medium or high risk; deemed approval or scrutiny), the sheet list, the forms and the signatory class come from the rule pack for the authority and regulatory family (`compute_route`). A model only proposes how to fill gaps the preflight lists. Filing is a person's act, recorded as such.
 - **Scope.** Authorities and building types the published packs cover. Anything else is refused with the reason (`refuse_scope`), never drawn with borrowed rules.
 - **Gates.** The Issue approval is WG-11's. This graph owns two record cards: `gate_record_filing` and `gate_outcome`.
@@ -4180,21 +3983,6 @@ EDGES
 | The portal's formats change | The export format is a pack value set by the spike; a change is a pack update (WG-16) |
 | Budget, stop, update | `pause_card`; restart from the last approved gate |
 
-### WG-14.9 Changed from the Opus edition
-
-- Removed from the Opus edition (F-140): "portal-ready" output and any claim of filing by the application. The set is issued to a licensed person who files it; the export format follows the portal spike (ADR-057).
-- Changed from the Opus edition (F-124): `compute_route` computes the route, deemed approval, sheet list, forms and signatory class from the pack, before any sheet is built.
-- Changed from the Opus edition (F-112): the dead end is closed: a checklist still incomplete at the cap goes to `draft_only_export`; `attempts` is in the state; `route_preflight` has three conditions that cannot overlap.
-- Changed from the Opus edition (F-112): `mark_assurance` runs before `preflight`, and no sheet is edited after the preflight without a new one.
-- Changed from the Opus edition (F-114): the resume after a statutory override enters at `preflight`; a return after objections enters before the precondition check.
-- Changed from the Opus edition (F-118): the pack's sheet and form list carries the content the bye-law asks for: service lines, terrace, parking, landscape and key plans, the notation for existing, proposed and demolished work, covered area per floor.
-- Changed from the Opus edition (F-105): a draft export and its check run before the issue: the set is issued through the WG-11 issue path. Removed: this graph's own issue gate.
-- Changed from the Opus edition (F-144): the Issue card names the recipient and says the click also sends.
-- Changed from the Opus edition (F-075): the signatory's class is checked against the route before the Issue approval (ADR-053).
-- Changed from the Opus edition (F-116): scope is checked by authority and regulatory family; out-of-scope requests are refused with the reason (ADR-054).
-- Changed from the Opus edition (F-078): `fill_gaps` chooses what to include from model data; it never invents a value for a form.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
-
 ---
 ## WG-15 Memory and retrieval
 
@@ -4206,7 +3994,7 @@ EDGES
 - **Trigger.** A call with a mode: retrieve, write back, ingest, promote, confirm or expire.
 - **Phase.** Retrieval from the first agent (B0). Write-back of a run's own summary from B0. Ingest of files with form 2 (B1). Promotion to office memory, confirmation and expiry at their triggers.
 - **Tenancy first.** Every path begins with `set_tenant`: the account and project are set on the database session, and row-level security does the filtering. No query crosses a project boundary.
-- **Two labels on every item.** `trust`: person-confirmed, system-recorded, or unconfirmed. `origin_safe`: true only when the text was typed by a member of the office or produced by the core; false for anything from a file, a consultant or the web. Unsafe-origin text is scanned for hidden instructions before it is indexed and is passed to a model only as quoted data (the quarantine part of `agents.runtime`).
+- **Two labels on every item.** `trust`: person-confirmed, system-recorded, or unconfirmed. `origin_safe`: true only when the text was typed or said by a person to the application, or produced by the core; false for anything that arrived inside content: a file, a drawing, a consultant's model, a web page, a tool result or a model output (D-106). Unsafe-origin text is scanned for hidden instructions before it is indexed and is passed to a model only as quoted data (the quarantine part of `agents.runtime`).
 - **Later forms and their triggers.** Vector search and a graph index: when a retrieval test set shows full-text search failing. Sending text to an outside embedding service: only with the office's recorded consent (ADR-044).
 - **Gates.** `gate_promote` and `gate_confirm`. Both are a person's.
 
@@ -4394,17 +4182,6 @@ EDGES
 | Retrieval returns nothing | The caller is told; no wider query is tried |
 | Hidden instructions found | The item is flagged, kept out of retrieval for callers that can act, and listed for a person |
 | Full-text search misses what a person expects | Recorded in the retrieval test set; this is the trigger for vector search |
-
-### WG-15.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-096): retrieval is one SQL function with no model call. Removed: the model nodes that rewrote queries, re-ranked and summarised on every call.
-- Changed from the Opus edition (F-090): no extraction call per run; full-text search first. Vector search, the graph index and outside embedding are later forms with a measured trigger and a consent rule (ADR-044).
-- Changed from the Opus edition (F-108): `set_tenant` is the first node on every path; redaction runs before the person sees the promotion card.
-- Changed from the Opus edition (F-108): `route_mode` has one edge per mode. The Opus graph ran `set_tenant` on the retrieve path only.
-- Changed from the Opus edition (F-058): two labels, `trust` and `origin_safe`, replace one confidence figure; a caller that can act gets only safe-origin, confirmed text.
-- Changed from the Opus edition (F-078): write-back takes its content from the journal, not from model text.
-- Changed from the Opus edition (F-090): confirmed items expire by rule (`expire_items`); promotion to office memory is a Confirm by the office owner, one item at a time.
-- Changed from the Opus edition (F-114): marked: retrieval in the first system; the other modes at their triggers.
 
 ---
 ## WG-16 Rule-pack update
@@ -4600,18 +4377,6 @@ EDGES
 | A revoked version | `hold_revoked`: results `not_checked`, exports held, until a person updates |
 | Budget, stop, update | `pause_card`; restart from the last approved gate |
 
-### WG-16.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-109): the cross-project listing is done by a named operations role, reads pin metadata only and is logged. In the Opus graph an unscoped query listed projects across accounts.
-- Changed from the Opus edition (F-109): update, hold and recompute are one command (`update_and_hold`). In the Opus graph a crash between the pin update and the hold left exports open on new rules.
-- Changed from the Opus edition (F-114): the preview carries the model revision it was computed on, and the card marks it stale.
-- Changed from the Opus edition (F-096): no model call. Removed: the model node that summarised the differences; the core lists them.
-- Changed from the Opus edition (F-109): a revoked version holds exports, with the same behaviour as `rules_invalid` in WG-10. In the Opus graph a revoked pack showed a banner and exports stayed open.
-- Changed from the Opus edition (F-027): the named operations role for the cross-account read is a stated exception to project isolation, with its own audit entry.
-- Changed from the Opus edition (F-074): the queue is partitioned by project with a concurrency of 1 per project.
-- Changed from the Opus edition (F-114): marked as a later design: B3, when a second pack version exists.
-- Removed from the Opus edition (F-097): `escalate → end`; `pause_card` with restart.
-
 ---
 ## WG-17 Evaluation harness
 
@@ -4806,24 +4571,10 @@ EDGES
 | The provider is rate-limited | Durable sleep on `retry-after` inside the graph under test; the queue concurrency keeps it rare |
 | Thresholds file changed after results existed | The run refuses to start |
 
-### WG-17.9 Changed from the Opus edition
-
-- Changed from the Opus edition (F-077): the release gate is a regression set with a stated share at three passes in a row, plus a reported capability set. The Opus rule, every task three times in a row, could not be passed: at 95% per run, thirty tasks all pass three times about 1% of the time.
-- Changed from the Opus edition (F-077): thresholds are written before the first run and checked by hash. Cost and latency are reported, not gating. Removed: the gate on a 20% cost or latency change over three trials.
-- Changed from the Opus edition (F-085): replay is our own journal-keyed mode that fails on a miss. Removed: replay by `DBOS.fork_workflow`, which does not stub model outputs.
-- Changed from the Opus edition (F-085): live runs use a test-only signer and an auto-approver that cannot exist in a production build.
-- Removed from the Opus edition (F-077): the model judge node; it returns only after calibration on at least 50 owner-graded samples.
-- Changed from the Opus edition (F-104): `route_verdict` has two conditions that cannot overlap; a capability suite never blocks.
-- Changed from the Opus edition (F-074): the trial queue has a stated concurrency.
-- Changed from the Opus edition (F-114): marked: minimal form in the first system; the suite grows by phase.
-- Removed from the Opus edition (F-097): "page operator" on a failed suite; the pipeline check fails and a person reads the failures.
-
 ---
 ## 23 DBOS Python skeletons
 
-**Status: sketches, not run.** They show the shape of the code and which vendor calls it uses. Every DBOS and Pydantic AI name below was read at the vendors' documents on 12 December 2026 (section 24), except the points marked `UNCONFIRMED`, which are listed again in section 27. The B0.7 spike is where this code first runs. The graphs are the contract; where a sketch and a graph differ, the graph stands.
-
-Removed from the Opus edition (F-079, F-074, F-071): the Opus skeletons. They used a hand-built model loop, the deprecated `DBOSAgent`, queue settings that did not match the text, pickle serialisation, and no application version.
+**Status: sketches, not run.** They show the shape of the code and which vendor calls it uses. Every DBOS and Pydantic AI name below was read at the vendors' documents on 12 December 2026 (section 24), except the points marked `UNCONFIRMED`, which are listed again in section 27 and are to be confirmed in the B0.7 trial. The B0.7 trial is where this code first runs. The graphs are the contract; where a sketch and a graph differ, the graph stands.
 
 ### 23.1 Configuration, serialiser, start-up
 
@@ -4991,8 +4742,8 @@ async def apply_segment(approval_id: str) -> str:
     """WG-01 apply, route_apply_result, record. Started by a signed record."""
     result = await apply(approval_id)   # a step: the authority verifies signature, role, expiry, single use and
                                         # seal from its own data, re-executes on main, re-checks, applies or refuses.
-                                        # A repeat of an applied approval returns the earlier result (F-107).
-    await record(approval_id, result)   # a step: no model call (F-090); writes the result row with continue_with
+                                        # A repeat of an applied approval returns the earlier result.
+    await record(approval_id, result)   # a step: no model call; writes the result row with continue_with
     return result
 
 
@@ -5002,7 +4753,7 @@ async def on_signed_record(approval_id: str, attempt: int) -> None:
         await DBOS.start_workflow_async(apply_segment, approval_id)
 ```
 
-Not shown: `create_branch`, `apply`, `record` and `budget.reserve` are `@DBOS.step` functions of the same shape. The model's finish reason is read inside the profile's event handler (section 3.2). `UNCONFIRMED`: reading our own run row at the top of a workflow outside a step is safe only if the row cannot change during the segment; if the spike shows otherwise it becomes a step.
+Not shown: `create_branch`, `apply`, `record` and `budget.reserve` are `@DBOS.step` functions of the same shape. The model's finish reason is read inside the profile's event handler (section 3.2). `UNCONFIRMED`: reading our own run row at the top of a workflow outside a step is safe only if the row cannot change during the segment; if the B0.7 trial shows otherwise it becomes a step.
 
 ### 23.3 One stage workflow: WG-04 massing and options, minimal form
 
@@ -5078,25 +4829,25 @@ async def option_note(run_id: str, option_id: str, branch_id: str) -> str:
     return await store_note(run_id, option_id, note)                         # a step
 ```
 
-What the sketch shows, against the review:
+What the sketch shows:
 
-| Point | Where | Finding |
-| --- | --- | --- |
-| The model loop is `agent.run()` with `DBOSDurability` inside our own workflow | `work_segment`, `massing_segment` | F-079 |
-| The stage is fixed code; the model is called at marked nodes | `massing_segment` | F-103 |
-| Tools take typed values, never coordinates | `set_intent_value`, `SolverParams` | F-067 |
-| Checks and caps come from the server | `policy.acceptance_set`, `ctx.fix_cap`, `ctx.relax_cap` | F-068 |
-| A proposal that failed its checks is still sealed, and the seal says so | `seal` | F-066 |
-| The workflow ends at the gate; the signed record starts the next | `write_card`, `on_signed_record` | F-073 |
-| The queue limit is per run | `register_queue`, `SetEnqueueOptions` | F-074 |
-| Version pinned; old-version runs cancelled, sealed and offered a restart | `config`, `interrupt_other_versions` | F-071 |
-| JSON serialiser, not pickle | `JsonOnlySerializer` | F-072 |
-| Recovery attempts 3; async steps with timeouts | decorators | F-083 |
-| Failure pauses with a card | `pause_card` | F-097 |
+| Point | Where |
+| --- | --- |
+| The model loop is `agent.run()` with `DBOSDurability` inside our own workflow | `work_segment`, `massing_segment` |
+| The stage is fixed code; the model is called at marked nodes | `massing_segment` |
+| Tools take typed values, never coordinates | `set_intent_value`, `SolverParams` |
+| Checks and caps come from the server | `policy.acceptance_set`, `ctx.fix_cap`, `ctx.relax_cap` |
+| A proposal that failed its checks is still sealed, and the seal says so | `seal` |
+| The workflow ends at the gate; the signed record starts the next | `write_card`, `on_signed_record` |
+| The queue limit is per run | `register_queue`, `SetEnqueueOptions` |
+| Version pinned; old-version runs cancelled, sealed and offered a restart | `config`, `interrupt_other_versions` |
+| JSON serialiser, not pickle | `JsonOnlySerializer` |
+| Recovery attempts 3; async steps with timeouts | decorators |
+| Failure pauses with a card | `pause_card` |
 
 ## 24 Documentation check
 
-What was read at the vendors' own documents on 12 December 2026, for this edition. Seven pages were fetched at docs.dbos.dev and ai.pydantic.dev. Each row is a **vendor claim**: it says what the documents state, not what was run. Nothing was run.
+What was read at the vendors' own documents on 12 December 2026. Seven pages were fetched at docs.dbos.dev and ai.pydantic.dev. Each row is a **vendor claim**: it says what the documents state, not what was run. Nothing was run.
 
 ### 24.1 DBOS Transact (Python)
 
@@ -5157,7 +4908,7 @@ Counted by script from the node and edge lists that produce every table and draw
 | WG-17 | Evaluation harness | B0 (minimal form); grows by phase | Yes, minimal form | 16 | 20 | 0 | 0 | 1 |
 | **Total** | 18 graphs | | | **324** | **479** | **32** | **24** | **3** |
 
-The Opus edition's register gave 368 nodes, 510 edges and 45 gates. This edition has 324 nodes, 479 edges and 32 gates, with 24 model-call nodes. The graphs are smaller because gates are no longer drawn twice, the merge machinery is out of the default path, and per-level, per-sheet and per-member children are core batch commands. A gate counted here is a GATE node: approvals, decision points, acceptances, input cards and record cards. Gate A and Gate B are counted once, in WG-01; a stage that ends at the shared tail shows 0 gates of its own.
+The graphs have 324 nodes, 479 edges and 32 gates, with 24 model-call nodes. They stay small because no gate is drawn twice, the merge machinery is out of the default path, and per-level, per-sheet and per-member children are core batch commands. A gate counted here is a GATE node: approvals, decision points, acceptances, input cards and record cards. Gate A and Gate B are counted once, in WG-01; a stage that ends at the shared tail shows 0 gates of its own.
 
 **The first system** is 7 graphs (WG-01, WG-03, WG-04, WG-10, WG-12, WG-15, WG-17): 123 nodes, 187 edges, 11 gates and 10 model-call nodes when every node of those graphs is counted. In B0 only part of WG-03, WG-04 and WG-15 is built, so the built figure is lower.
 
@@ -5186,50 +4937,26 @@ The Opus edition's register gave 368 nodes, 510 edges and 45 gates. This edition
 
 ### 25.3 Agreement check
 
-For every graph a script (`_parts/wg_gen/check.py`) re-reads this file and compares four things: the node IDs of the node table; the pairs of the edge table; the nodes and edges of the Mermaid block; the nodes and edges of the DIAGRAM block. It also checks that every router has at least two edges and only conditional ones, that every edge out of a gate is of type gate, and that the counts equal the table above. Result of the run on this file: **18 of 18 graphs agree; 0 mismatches.** The Mermaid blocks were also parsed with the Mermaid library; the result is in section 27.
+For every graph a script re-reads this file and compares four things: the node IDs of the node table; the pairs of the edge table; the nodes and edges of the Mermaid block; the nodes and edges of the DIAGRAM block. It also checks that every router has at least two edges and only conditional ones, that every edge out of a gate is of type gate, and that the counts equal the table above. Result: **18 of 18 graphs agree; 0 mismatches.** The Mermaid blocks were also parsed with the Mermaid library; the result is in section 27.
 
-### 25.4 Findings applied, by graph
-
-| Graph | Findings applied |
-| --- | --- |
-| WG-00 | F-068, F-086, F-091, F-097, F-103, F-104, F-113, F-117, F-148 |
-| WG-01 | F-066, F-067, F-068, F-069, F-070, F-073, F-075, F-076, F-079, F-086, F-087, F-090, F-097, F-103, F-107, F-148 |
-| WG-02 | F-058, F-076, F-078, F-092, F-097, F-103, F-113, F-114, F-116, F-128, F-132, F-138, F-148 |
-| WG-03 | F-076, F-080, F-092, F-097, F-103, F-114, F-125, F-141, F-148 |
-| WG-04 | F-068, F-069, F-074, F-076, F-093, F-094, F-097, F-103, F-114, F-117, F-135, F-149 |
-| WG-05 | F-068, F-069, F-078, F-097, F-103, F-127, F-141, F-149 |
-| WG-06 | F-066, F-069, F-078, F-097, F-103, F-117, F-119, F-122, F-149 |
-| WG-07 | F-075, F-076, F-078, F-097, F-103, F-104, F-120, F-125 |
-| WG-08 | F-067, F-068, F-078, F-097, F-104, F-106, F-114, F-120, F-121 |
-| WG-09 | F-068, F-075, F-076, F-097, F-103, F-104, F-106, F-114, F-117, F-149 |
-| WG-10 | F-075, F-096, F-097, F-109, F-114, F-116, F-135, F-151 |
-| WG-11 | F-069, F-075, F-078, F-097, F-103, F-104, F-105, F-111, F-143, F-144, F-145, F-146 |
-| WG-12 | F-096, F-097, F-105, F-110, F-114, F-141, F-142, F-166 |
-| WG-13 | F-069, F-075, F-078, F-080, F-097, F-104, F-105, F-142 |
-| WG-14 | F-075, F-078, F-097, F-105, F-112, F-114, F-116, F-118, F-124, F-140, F-144 |
-| WG-15 | F-058, F-078, F-090, F-096, F-108, F-114 |
-| WG-16 | F-027, F-074, F-096, F-097, F-109, F-114 |
-| WG-17 | F-074, F-077, F-085, F-097, F-104, F-114 |
-
-Applied in the front sections and the skeletons as well: F-062, F-066, F-067, F-068, F-069, F-070, F-071, F-072, F-073, F-074, F-079, F-083, F-084, F-086, F-087, F-091, F-094, F-096, F-097, F-101, F-103, F-104, F-107, F-115.
 
 ## 26 Cost estimates
 
-**Every figure in this section is an estimate, not measured.** Nothing has been run. Prices are from the vendor's price page as read by the reviewers on 12 December 2026 and were not fetched again on verification (U-14). The exchange rate is ₹93 to the US dollar, the single rate of the corrected documents, to be checked against the RBI reference rate on the day. Usage ("about twenty stage runs a month per architect") is assumed, not observed (U-16).
+**Every figure in this section is an estimate, not measured.** Nothing has been run. Prices are from the vendor's price page as read on 12 December 2026 and are to be read again at source (U-14). The exchange rate is ₹93 to the US dollar, the single rate of the plan, to be checked against the RBI reference rate on the day. Usage ("about twenty stage runs a month per architect") is assumed, not observed (U-16).
 
-Changed from the Opus edition (F-166): one cost model and one exchange rate; the two designs side by side; every figure labelled an estimate (ADR-063). Corrected on verification.
+There is one cost model and one exchange rate; the two designs are shown side by side; every figure is labelled an estimate (ADR-063).
 
 ### 26.1 The two designs side by side
 
-| Subject | Sequential design (this edition) | Parallel design (the Opus edition's default) |
+| Subject | Sequential design (adopted) | Parallel design (free-running tasks; not adopted) |
 | --- | --- | --- |
 | One "plot and brief to LOD 300" run | About ₹90 to ₹250 | About ₹1,100 to ₹2,500 |
 | AI cost per architect per month, typical use | About ₹1,300 to ₹1,900 | About ₹8,400 |
-| Why | The model is called only at marked nodes: about 30 to 40 calls in the run (the reviewer's count from the graphs) | Free-running tasks with tool loops, re-runs and merging |
+| Why | The model is called only at marked nodes: about 30 to 40 calls in the run (a count from the graphs) | Free-running tasks with tool loops, re-runs and merging |
 
 ### 26.2 Where the model calls are
 
-The path of a "plot and brief to LOD 300" run is WG-00, WG-03, WG-02, WG-04, WG-05, WG-06, WG-07 (pre-size) and WG-11 (draft set). This edition has these model-call nodes on that path:
+The path of a "plot and brief to LOD 300" run is WG-00, WG-03, WG-02, WG-04, WG-05, WG-06, WG-07 (pre-size) and WG-11 (draft set). These model-call nodes are on that path:
 
 | Graph | Model-call nodes | Calls in a typical run (inferred) | Why more than one call per node |
 | --- | --- | --- | --- |
@@ -5243,13 +4970,13 @@ The path of a "plot and brief to LOD 300" run is WG-00, WG-03, WG-02, WG-04, WG-
 | WG-11 | 2 | 2 to 3 | Sheet fix loop (cap 2) |
 | **Path total** | **17** | **about 15 to 29** | |
 
-A person's requests for explanations (WG-10 `explain`, WG-12 `qs_explain`) add a few calls. The total is at or a little below the reviewer's "about 30 to 40 calls", from which the range in 26.1 was computed; the range is not lowered here, because neither count is a measurement. Most of these calls return a small typed value and call no tools, so they are cheap calls. The one free tool loop is `agent_turn` in WG-01, which this path does not use.
+A person's requests for explanations (WG-10 `explain`, WG-12 `qs_explain`) add a few calls. The total is at or a little below the earlier count of "about 30 to 40 calls", from which the range in 26.1 was computed; the range is not lowered here, because neither count is a measurement. Most of these calls return a small typed value and call no tools, so they are cheap calls. The one free tool loop is `agent_turn` in WG-01, which this path does not use.
 
 Across all 18 graphs there are 24 model-call nodes (section 25). Three graphs have none: WG-15, WG-16 and WG-17.
 
 ### 26.3 Caps, on by default
 
-Proposals, raised to the owner as O-7.
+Proposals, raised to the owner as FO-7 (`docs/plan/12-build-plan.md` § 12.7).
 
 | Cap | Value |
 | --- | --- |
@@ -5269,28 +4996,28 @@ Reaching a cap pauses the run with a card. It never kills it (section 3.4).
 
 | Suite | Estimate | Note |
 | --- | --- | --- |
-| Form-1 suite (WG-17 minimal: 10 to 15 tasks, three trials, 10 safety cases), live | About ₹1,000 to ₹2,600 a run | The agent reviewer's figure, re-based to ₹93 to the US dollar; estimate, not measured |
+| Form-1 suite (WG-17 minimal: 10 to 15 tasks, three trials, 10 safety cases), live | About ₹1,000 to ₹2,600 a run | An outside estimate, re-based to ₹93 to the US dollar; estimate, not measured |
 | The same suite in replay | No model cost | Our own journal-keyed replay. A changed prompt forces a re-recording, which costs one live run |
-| The Opus edition's full suite on the parallel design | About ₹16,500 a run | The same reviewer's estimate, re-based the same way |
+| The full suite on the parallel design (not adopted) | About ₹16,500 a run | The same outside estimate, re-based the same way |
 
 ### 26.5 What replaces these estimates
 
-The B0.7 spike measures cost per run on real tokens, crash recovery, update behaviour and the line count of our own orchestration code. The first built stage and the first three trial users replace the usage assumption. Each measurement is written into the work-package log and into this section, and the word "estimate" is removed only then.
+The B0.7 trial measures cost per run on real tokens, crash recovery, update behaviour and the line count of our own orchestration code. The first built stage and the first three trial users replace the usage assumption. Each measurement is written into the work-package log and into this section, and the word "estimate" is removed only then.
 
 ## 27 What is unverified
 
-Nothing in this document has been built or run. The list below is what a reader should not take as settled.
+Nothing in this document has been built or run. The list below is what a reader should not take as settled. The full list of unverified points, U-01 to U-42, is in `docs/plan/13-sources.md`.
 
-### 27.1 Open items from the review, as they bear on these graphs
+### 27.1 Unverified points that bear on these graphs
 
 | ID | What is unverified | Where it bites | How it is closed |
 | --- | --- | --- | --- |
-| U-12 | DBOS custom serialisation: the configuration page and the serialiser interface were read; the reference page for typed workflows was not opened. Whether every value DBOS stores goes through the custom serialiser is not confirmed | Section 3.5; the pickle-refused test | The B0.7 spike: the test writes a pickle payload and recovery must refuse it |
-| U-14 | Model prices and the exchange rate were not fetched again on verification | Section 26 | Read at source on the day; ₹93 checked against the RBI reference rate |
+| U-12 | DBOS custom serialisation: the configuration page and the serialiser interface were read; the reference page for typed workflows was not opened. Whether every value DBOS stores goes through the custom serialiser is not confirmed | Section 3.5; the pickle-refused test | The B0.7 trial: the test writes a pickle payload and recovery must refuse it |
+| U-14 | Model prices and the exchange rate are not yet read again at source | Section 26 | Read at source on the day; ₹93 checked against the RBI reference rate |
 | U-16 | Usage per architect is assumed | Section 26.1 | The first three trial users |
-| U-19 | DBOS licence wording for production use: the vendor page says production use requires connecting to DBOS Conductor. What that covers is not established | The choice of engine is decided (DT-02); this does not alone change it | Read at source before go-live |
-| U-20 | DBOS on the owner's Windows machine is not confirmed by the documents read | The B0.7 spike runs there | The spike |
-| U-37 | Performance figures: every timeout marked "(to be measured)", the 4 and 8 parallel tasks, the time to verify a branch | Node tables; section 3.8 | Measured in the spike and at each stage's first build |
+| U-19 | DBOS licence wording for production use: the vendor page says production use requires connecting to DBOS Conductor. What that covers is not established | The choice of engine is decided (D-103); this does not alone change it | Read at source before go-live |
+| U-20 | DBOS on the owner's Windows machine is not confirmed by the documents read | The B0.7 trial runs there | The B0.7 trial |
+| U-37 | Performance figures: every timeout marked "(to be measured)", the 4 and 8 parallel tasks, the time to verify a branch | Node tables; section 3.8 | Measured in the B0.7 trial and at each stage's first build |
 
 ### 27.2 API points not confirmed at the vendors' documents
 
@@ -5300,11 +5027,11 @@ Each is marked `UNCONFIRMED` in section 23 where it appears there.
 | --- | --- | --- |
 | `SetWorkflowID` around an enqueue, to fix a child's workflow ID | Child IDs `(run_id, item, attempt)` make a repeated enqueue harmless | Start the child with `DBOS.start_workflow_async` under `SetWorkflowID` and limit concurrency in our own code; or use a deduplication ID on a queue that is not partitioned |
 | `DBOS.enqueue_workflow_async` as the async form of `DBOS.enqueue_workflow` | The stage workflow is async | `queue.enqueue_async`, which the documents do name |
-| Async forms of `DBOS.sleep` and `DBOS.set_event` | Durable sleep on a rate limit, inside an async step or workflow | The names are read at source in the spike |
+| Async forms of `DBOS.sleep` and `DBOS.set_event` | Durable sleep on a rate limit, inside an async step or workflow | The names are to be confirmed in the B0.7 trial |
 | Calling a sync step from an async workflow | Not confirmed either way | Avoided: every step is async |
 | Whether a child's workflow ID is the same on recovery when it is not set by us | Idempotent children | Always set it ourselves |
-| The attribute names on the object `DBOS.list_workflows` returns (`app_version`, `workflow_id`) | The start-up routine of section 3.5 | Read at source in the spike |
-| The exception class raised on cancellation | The `except` in a workflow must not swallow a cancel | Read at source in the spike; catch only our own error types if in doubt |
+| The attribute names on the object `DBOS.list_workflows` returns (`app_version`, `workflow_id`) | The start-up routine of section 3.5 | To be confirmed in the B0.7 trial |
+| The exception class raised on cancellation | The `except` in a workflow must not swallow a cancel | To be confirmed in the B0.7 trial; catch only our own error types if in doubt |
 | The exact model-settings key that sets the provider SDK's retries to 0 | Attempts must not multiply | Set it on the provider client inside the model adapter |
 | The import path of the step-configuration type passed to `DBOSDurability` | Per-step retry settings for model requests | Use the integration's defaults (no retries) and retry in our own step |
 | Whether pending workflows of an old application version count toward queue limits | A stuck old run could hold a partition's slot | The start-up routine cancels them, so the question does not arise if the routine works |
@@ -5314,12 +5041,12 @@ Each is marked `UNCONFIRMED` in section 23 where it appears there.
 
 | Point | Status |
 | --- | --- |
-| Reading our own run row at the top of a workflow, outside a step | Proposal; becomes a step if the spike shows a recovery difference |
+| Reading our own run row at the top of a workflow, outside a step | Proposal; becomes a step if the B0.7 trial shows a recovery difference |
 | The result row with `continue_with`, and the reconciler that starts a missing continuation (section 1.3, rule 3) | Proposal; our own mechanism, tested with a crash between a child's last step and the caller's next segment |
-| Cancel, seal and restart on a code update | Proposal; tested in the spike (FF-19 extended) |
+| Cancel, seal and restart on a code update | Proposal; tested in the B0.7 trial (FF-19 extended) |
 | The seven conditions of `auto_apply_ok` | Proposal; a case of FF-18; an entry condition of T2 and T3 |
 | The pass rule of WG-17 (95% of regression tasks at three passes in a row) | Proposal; written down before the first run |
-| The caps of section 26.3 | Proposals, raised to the owner (O-7) |
+| The caps of section 26.3 | Proposals, raised to the owner (FO-7) |
 | The approval-count target (at most 8 for a house to LOD 300, at most 3 Confirm) | Proposal; counted on the first real run |
 | The vendor guidance on multi-agent token use (about 15 times the tokens of a chat) | Vendor claim about research tasks, applied to design work by inference |
 
@@ -5327,10 +5054,10 @@ Each is marked `UNCONFIRMED` in section 23 where it appears there.
 
 | Check | Result |
 | --- | --- |
-| Agreement of node table, edge table, Mermaid and DIAGRAM, per graph (`_parts/wg_gen/check.py`) | 18 of 18 graphs agree; 0 mismatches; totals 324 nodes, 479 edges, 32 gates, 24 model-call nodes |
+| Agreement of node table, edge table, Mermaid and DIAGRAM, per graph (the agreement script of section 25.3) | 18 of 18 graphs agree; 0 mismatches; totals 324 nodes, 479 edges, 32 gates, 24 model-call nodes |
 | Router and gate rules (every router has two or more edges, all conditional; every edge out of a gate is of type gate; every node has an out-edge) | Passed for all 18 graphs |
 | Mermaid syntax, parsed with the Mermaid library | 19 of 19 blocks parse (18 graphs and the overview) |
-| The page builder (`_build/site/gw.py`) | **Not run.** It reads the Opus file by a fixed path and matches graph headings with `^(G\d+) `; it needs the new path and `^(WG-\d+) `. Its DIAGRAM parser was read and the blocks here follow its rules |
+| The page builder | **Not run** on this file. The DIAGRAM blocks follow its parser's rules (section 2.4) |
 | The Python sketches of section 23 | **Not run.** They are sketches |
 | Whether each router's conditions cannot overlap | Read by the author, graph by graph. Not proven by a tool. A test per router is part of each graph's build |
 

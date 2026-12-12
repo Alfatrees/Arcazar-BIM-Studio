@@ -6,14 +6,16 @@ section: 9
 status: approved
 owner: Prakash
 updated: 2026-12-12
-summary: "Screen layout, windows, levels and layers on screen, canvas actions, input methods and the visual language"
-read_when: "Building any screen, the design system (B0.5) or touch layouts (B6)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 09"
+summary: "Screen layout, windows, levels and layers on screen, canvas actions, input methods and the visual language; the layout proposal for the field study, what is built whatever the layout, and the agent panel"
+read_when: "Building any screen, the design system (B0.5), the agent panel and approval cards (B0.7, B1.11) or touch layouts (B6)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 09; revised 2026-12-12 to the adopted plan (D-103)"
 editable_by_agent: false
 ---
 # 09 Interface
 
-The model gets the screen. Navigation is one thin bar, tools float in a dock, and panels appear when called and get out of the way. Everything an agent proposes appears on the canvas where you can grab it, change it or refuse it.
+The model gets the screen. The approved workspace (D-040) has a top bar, a ribbon of icon tools, docked panels that can be minimised to their headings, and one, two or four linked windows. Everything an agent proposes appears on the canvas where you can see it, change it or refuse it.
+
+> **Revised 2026-12-12 (D-103).** The D-040 workspace is the current layout and stays so. One alternative layout is tested with five practising architects in a field study; the owner decides after it, with D-040 as the baseline (§9.10). The parts that do not depend on the layout, such as the approval cards in three weights, are built regardless (§9.11, §9.12). Detail: `docs/plan/15-architecture.md` section 18.
 
 ## 9.1 Screen layout
 
@@ -23,7 +25,7 @@ From top to bottom, the screen has a top bar, a ribbon of tabs and tools, the wi
 
 | Part | How it behaves |
 | --- | --- |
-| **Top bar** | One row, 40 px. The Arcazar brand, the project with a menu to switch project and its save state, command search, undo and redo, Issues, Share, theme, help and the account menu. |
+| **Top bar** | One row, 40 px. The Arcazar brand, the project with a menu to switch project and its save state, command search, undo and redo, Issues, Share, theme, help and the account menu. Share works only when share links arrive in B5.11 (D-110). |
 | **Ribbon tabs** | One row, 32 px. File, Home, Site, Concept, Architecture, Structure, Annotate, Analyze, Render, View and Manage, then Mechanical, Electrical, and Plumbing and Fire at the end (D-041). A Modify tab for the selected element appears while something is selected. The panel buttons sit at the right end. |
 | **Ribbon tools** | One band, 64 px. Tools are icons only, in two rows per group, with the name on hover. A small diagonal arrow at the bottom right of each group opens every tool of the group with names and phases. Section 9.9 lists them all. |
 | **Panel buttons** | Project browser, Layers, Properties, Figures and Arcazar AI. A button is lit, with an underline, while its panel is open. |
@@ -41,7 +43,7 @@ From top to bottom, the screen has a top bar, a ribbon of tabs and tools, the wi
 | **Fit to what is visible** | Zoom-to-fit keeps the drawing clear of whatever panels are open, so nothing sits hidden behind one. |
 | **Settings** | A settings page for the application (account, appearance, units, shortcuts, language, notifications, privacy, billing, help), for Arcazar AI (model, payment, connections, limits) and for the office (templates, team). |
 
-> **One caution from another tool.** Figma tried floating panels in the test version of its 2024 redesign and went back to fixed panels. Here panels are docked, keep clear of the fitted view, and can be minimised to their headings. Docked against floating panels is still tried with working architects in B2.
+> **One caution from another tool.** Figma tried floating panels in the test version of its 2024 redesign and went back to fixed panels. Here panels are docked, keep clear of the fitted view, and can be minimised to their headings. Nothing floats over the canvas except ghosts, rule halos, grips and the selection bar. The layout as a whole is tried with five practising architects in the field study (§9.10).
 
 ## 9.2 Windows and moving through the model
 
@@ -111,15 +113,15 @@ The web application is built on one input system for mouse, touch and pen from t
 - **Compact controls**: Icon tools with names on hover, small editable value boxes, pop-ups and a command palette instead of standing lists. Everything can be reached by keyboard and by voice.
 - **A design system first**: Colours, type, spacing, panels and controls are defined once in phase B0. Every screen is built from those parts, so the application stays consistent as it grows.
 - **Design skills in every interface session**: Before any screen is written, the session loads a design skill: Anthropic's frontend-design skill and the community UI UX Pro Max skill, a searchable library of styles, palettes, type pairings and interface guidelines under the MIT licence. Our own design system file overrides both.
-- **Tested, not assumed**: Floating against pinned panels, the window layouts and the touch gestures are tried by working architects every two weeks from B2.
+- **Tested, not assumed**: The workspace and its one alternative are tried with five practising architects in the field study (§9.10). Window layouts and touch gestures are tried with working architects in every phase (plan 12).
 
 ## 9.7 Ideas that go beyond today's tools
 
 - **Ghost proposals**: Agent suggestions appear as translucent geometry in place. Accept the whole proposal or one element at a time.
-- **Rule halos**: A failing rule glows on the element that breaks it, with the clause and a suggested fix one tap away.
+- **Rule halos**: A failing rule glows on the element that breaks it, with the clause and, where the core can compute one, a fix one tap away (a core fix, §9.11).
 - **Synced 2D and 3D**: Plan and model side by side. Select or edit in either and the other follows instantly.
 - **Option cards with differences**: Each alternative is a card showing what differs from the current design: area, cost, rules, sunlight.
-- **Agent lanes**: See several agents working at once, pause one, redirect another, without leaving the canvas.
+- **Agent lanes**: See what an agent is doing, pause it, redirect it or take over its branch, without leaving the canvas. The first agent does one task at a time (B0.7); several tasks run side by side from B1, for options and read-only work only (`docs/plan/08-agents-context-and-audit.md` §8.8).
 - **Ask the element**: Tap anything and ask about it: why it is this size, what it costs, what depends on it.
 - **Explain the proposal**: Every agent proposal comes with its reasoning and the rules it satisfied, in plain language.
 - **Extensions**: Third parties add tools, skills and rule packs through the same interface the built-in agents use.
@@ -128,7 +130,7 @@ The web application is built on one input system for mouse, touch and pen from t
 
 - **Web application** (First · B0 to B5): A desktop browser: full drafting, split views, all panels. Every phase is built and proven here first.
 - **Tablet** (Then · B6): Touch and pen drafting, mark-up on site, voice.
-- **Phone** (Then · B6): Hands-free: direct an autonomous run by voice, then review, compare options, mark up and approve. Detailed drafting is not a phone task.
+- **Phone** (Then · B6): Hands-free: direct an autonomous run by voice, then review, compare options, mark up and approve within the phone's limits: a phone may pause, stop, answer a question and choose between option cards for non-statutory decisions; it never Keeps a proposal with statutory changes, never Confirms a rule value and never Issues. Detailed drafting is not a phone task.
 
 > **About the two reference recordings.** Both show Autodesk Forma, Autodesk's commercial cloud tool for early site design: project set-up from a map, free data layers, laying out proposals by dragging, sun analysis, and splitting a zone by drawing lines. Each of those is in this plan and taken further with rule checks, agents and voice. Autodesk Forma is a different product from the open-source Rust kernel of the same name, which is one reason this product has its own name.
 
@@ -228,5 +230,55 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Section | Items and phase |
 | --- | --- |
 | Application | Appearance (theme, density, reduced motion), units and number formats: now. Account: now (from B0.4's sign-in). Notifications: B0.9. Billing: B1. Help and what is new: B1. Keyboard shortcuts: B2. Privacy: B1. Languages other than English: B5. |
-| Arcazar AI | Model and keys, limits and usage: B0.7. Payment by credits or own key: B1 (an open owner decision in 12.7). Autonomy and agents: B1. Knowledge sources: B1. Connections to outside assistants through their own subscriptions: B1 (D-046). Image models for renders: B1 (D-047). |
+| Arcazar AI | Model and keys, limits and usage: B0.7. Payment by credits or own key: B1 (an open owner decision in 12.7). Autonomy and agents: B1. Knowledge sources: B1. Connections to outside assistants through their own subscriptions: B1 (D-046), switched off until an outside user asks (D-108). Image models for renders: B1 (D-047). |
 | Office | Templates: B2. Team and roles: B4. |
+
+Tools the adopted plan adds, each entered in this table (and in the ribbon registry) by the package that builds it, so the table always matches the screen: **Suggest or Propose for each run** under Settings > Arcazar AI (B0.7); **Clash check and review of consultants' models** as the new name of Clash check and review (B4); **Comments and review by others** under Analyze (B5.12, D-110). Two phases move by D-110 and change in the table and the registry together in B0.13: File > share > Read-only link and the top bar's Share become B5.11; Team and roles under File > share and under Settings > Office become B5.10, as "Office team and roles". Two more rows of the table will change when their packages are built: command search and keyboard shortcuts move to B1 (B1.14, IMP-142) from B2; "Languages other than English" is deferred to a trigger (`docs/plan/12-build-plan.md` § 12.8), although the table says B5. Each changes in the table and the registry together, when its package is built.
+
+## 9.10 The one layout proposal, for the field study
+
+The workspace approved in D-040 is the current layout: a 40 px top bar, ribbon tabs with icon-only tools, docked panels left and right, one, two or four linked windows and a 28 px status bar. It was approved after three rounds of review, and it is built. Nothing else has evidence from use.
+
+One alternative is shown to **five practising architects from small UP offices**, as a paper or clickable prototype beside the built D-040 workspace. The owner decides after the study, with D-040 as the baseline (FO-8, `docs/plan/12-build-plan.md` § 12.7). Until then `web.shell` stays as D-040 approved it.
+
+| Part | The proposal |
+| --- | --- |
+| Frame, sized for screens of 1280 × 720, 1536 × 864 and 1920 × 1080 CSS pixels | 48 px mode rail, 40 px top bar, 36 px tool strip, 240 px left panel, one 320 px right column with tabs (Properties, Agent, Parameters, History), 28 px status bar holding the counters |
+| Modes | A mode is what the person is doing; it changes the tools and the panel contents. Modes appear by phase, up to nine by B4; a mode shows only tools that work, never greyed icons |
+| Lens | A saved view template (visibility, graphics overrides and a counter set) on top of plan 07's layer model, which stays. Changing mode never changes the lens |
+| Panels | Docked only. Nothing floats over the canvas |
+| Windows | One, two or four linked windows (D-040); a window can pop out to a second monitor |
+| Colour | This plan's rule stands: no tinted backgrounds; orange for rule warnings and nothing else. A status colour is never used for a discipline |
+
+The study gives six tasks: enter a brief and get a first layout on a UP plot; fix a setback breach; move a wall and see drawings, areas and quantities update; run an agent to produce a drawing set and approve it; coordinate a clash between a beam and a duct with a consultant; issue Revision B of a drawing set. It records where each person fails or hesitates on each layout, and the screen size and scaling of each person's own machine. It does not pick a winner by stopwatch. The frame drawn to scale, the canvas sizes at each screen and the table of modes by phase are in `docs/plan/15-architecture.md` section 18.2.
+
+## 9.11 What is built whatever the layout
+
+These do not wait for the layout decision. Each arrives in B1.14 unless stated.
+
+| Item | What it is |
+| --- | --- |
+| Impact popover | After any direct edit: areas changed, checks changed, sheets affected, and the quantity and cost difference for the last group of changes |
+| Core fixes | Where a failed check has a remedy the core can compute (move to the setback line, widen a door to the minimum), the marker offers it as your own previewed command: no agent, no approval, ordinary undo |
+| Approval in three weights | **Keep** (a model change with no statutory result made worse: one click, undo as a group). **Confirm** (an input the checks rest on, or a Keep that makes a statutory result worse: the card restates the value and its consequence). **Issue** (anything that leaves the office: a declaration; desktop only; a new revision supersedes). Heavy approvals carry a passkey, with an authenticator-app code as the weaker fallback. A passkey proves presence, not understanding. B1.11; the first proposal card arrives with the first agent in B0.7 |
+| The proposal card | Top to bottom: what got worse (computed by the core); what was not checked; what changed; the visual; the grouped change list, statutory groups first; the agent's note, marked "not verified"; buttons Discard, Review later, Keep. No "approve all". A card expires after 7 days without deciding anything: nothing is applied, the sealed branch is kept, and a fresh card is issued on request |
+| Words | Never "compliant", "approved" or a bare "pass". The screen says "no breach found in N checks of pack X (assurance A2)", with a link to what was not checked |
+| Feet-and-inches entry | Length entry accepts feet and inches (for example `12'6"` or `12-6`) and converts on entry; plot areas show in m², ft² and square yards; stored values stay metric |
+| Hindi and mixed input to the agent | Typed and spoken requests in Hindi and mixed Hindi and English; Devanagari on sheets tested in PDF and DXF. Translating the interface waits for the first paying office that asks; all interface strings are kept translatable from now |
+| No-graphics page | On start, the application tests for a hardware WebGL2 context; if there is none, a plain page says so |
+| Phone limits | A phone may pause, stop, answer a question and choose between option cards for non-statutory decisions. It never Keeps a proposal with statutory changes, never Confirms a rule value, never Issues (B6) |
+
+**Approval count.** Target (an estimate, not measured): a house to LOD 300 in no more than eight approvals, at most three of them Confirm. The evidence on approval fatigue is an analogy only: 93% of permission prompts were accepted in coding tools (Anthropic Engineering, 25 March 2026; 97% in its August 2026 announcement), which is not a measurement of statutory approvals.
+
+## 9.12 The agent panel
+
+The Agent panel (`web.chat`) holds, top to bottom: the run header (task, state, Suggest or Propose, cost so far against the cap), the cards, and the input. The full design is in `docs/plan/15-architecture.md` section 18.3; the agent rules behind it are in `docs/plan/08-agents-context-and-audit.md` §8.8 to §8.12.
+
+- **One control: Suggest or Propose.** Suggest (T0): the agent explains and writes nothing. Propose (T1, the default): the agent works on a branch and a person decides. No slider. Applying without asking (T2) is an allow-list in settings, from B2 at the earliest; a signed delegation grant (T3) arrives in B4 at the earliest.
+- **Fewer interruptions.** Core fixes need no approval. The plan card is skipped when the plan is one task inside the selection and the estimate is under ₹50. In a pipeline run (from B1) the brief, boundary and rule values are confirmed once, together, at the start. Content a person has just decided is not approved again.
+- **Other cards.** A plan card (goal, design-intent values, steps, the estimate in rupees); a decision card (from B1: candidates side by side in the core's order, with the weights shown); a budget card (reaching the cap pauses the run and asks "raise the cap?"; it never kills it).
+- **A running task** has Pause, Redirect (a message to the run) and Take over (open the task's branch). A stale badge shows when a person has edited inside the task's scope.
+- **Ghosts.** One task at a time, or the sealed proposal; at most three overlays. Changes are shown by colour, pattern and glyph, never by colour alone.
+- **The daily digest.** At the end of each day and at the next sign-in, a list of everything kept that day, by run, with the counters before and after and a one-click "undo this run", with dependants shown. More than five approvals in ten minutes brings up a summary of what was just approved before the next card opens.
+- **Stage gates** (plan 02) keep their modes Off, Advisory (the default) and Required. A gate mode never switches off the approval of an agent's proposal. A statutory acknowledgement is recorded at Issue.
+- **Components only.** Agents return structured data that our own components draw as cards, tables, chips and markers. Never free HTML or script.

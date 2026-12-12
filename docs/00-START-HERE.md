@@ -48,9 +48,11 @@ docs/
 │  ├─ 11-technology.md
 │  ├─ 12-build-plan.md
 │  ├─ 13-sources.md
-│  └─ 14-modules.md
-├─ proposals/
-│  └─ fable-5.2/                       the Fable 5.2 review and corrected plan, copied in 2026-12-12; proposed, not adopted
+│  ├─ 14-modules.md
+│  ├─ 15-architecture.md               system structure, data, agents, rules, security, deployment; 24 decision diagrams and ADR-001 to ADR-066
+│  ├─ 16-agent-workflow-graphs.md      the agent workflows WG-00 to WG-17, node by node
+│  ├─ 17-improvement-register.md       IMP-001 to IMP-368, each with its phase and package
+│  └─ 18-market-and-competition.md     the market, competitors and what not to copy
 ├─ process/
 │  ├─ development-workflow.md          the seven steps every work package follows
 │  ├─ quality-gates.md                 the six gates, test tiers and what counts as evidence
