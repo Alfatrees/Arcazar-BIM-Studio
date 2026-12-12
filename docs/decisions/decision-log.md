@@ -2410,7 +2410,6 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 8. **Forced row-level security (D-105)** reworks every function that relies on the tables not being forced: `claim_job`, `expire_jobs`, `register_guard`, `register_upsert`, `register_definitions`, `register_write`, `register_mark_stale` and `register_replace`.
 9. **Open items O-5, O-6 and O-7** were settled by D-037 (hosting and sign-in) and D-044 (address search); the table at the top of this log marks them.
 10. **Ribbon phases.** Moving Share to B5.11 and Team and roles to B5.10 (D-110) changes plan table 9.9 and the ribbon registry together, in B0.13.
-11. **Two more fixes to built work in B0.13 (D-104).** The sign-in key fetch that blocks the server's request loop, and the missing lock that stops two migration runs overlapping, are repaired in B0.13. B0.13 also changes `core.api` (releasing Python's lock in its Python binding) and `infra.localdb` (its database check reads "forced"); B0.14 also changes `server.app` (hosting the authority, one session per open project) and `server.projects` (the log's new fields). Plan § 12.3 and § 12.14 carry these.
 
 **Alternatives considered.** Asking the owner each point: he asked for these to be decided on his behalf and reported.
 
@@ -2432,3 +2431,28 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 **Alternatives considered.** Migrate old projects: there are none worth keeping; migration code would outlive its use.
 
 **Consequences.** Projects made during the owner's try-out in B0.13 will not open after B0.14 (the B0.14 try-out script says so).
+
+## D-116: B0.13 and B0.14 scope and module ownership, settled while writing their specifications
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Status | accepted |
+| Raised in | Plan adoption, integration steps 8 and 9 (second independent review) |
+| Approved by | Claude, on the owner's instruction of 2026-12-12 to decide such points on his behalf; reversible by him |
+
+**Context.** Writing the B0.13 and B0.14 specifications and the second review found two more fixes to built work, modules the plan did not list, and three module dependencies that would form loops, which the module register refuses.
+
+**Decision.**
+1. **Two more fixes to built work in B0.13 (D-104).** The sign-in key fetch that blocks the server's request loop, and the missing lock that stops two migration runs overlapping, are repaired in B0.13.
+2. **Modules.** B0.13 also changes `core.api` (releasing Python's lock in its Python binding), `infra.localdb` (its database check reads "forced"), `web.properties`, `web.canvas`, `web.view3d` (the test hooks) and `infra.pipeline`. B0.14 also changes `server.app` (hosting the authority, one session per open project) and `server.projects` (the log's new fields).
+3. **The page link** that B0.7's screen tools will use moves to `web.state`, so the plan view and the 3D view depend on `web.state`, not on `web.shell` (which depends on them).
+4. **The design graph.** Stored links are types of `core.model`; `core.graph` owns the questions, the derived links and their memo tables, and depends on `core.model`.
+5. **The authority.** `core.authority` depends on `core.model` only; `core.api`'s bindings depend on `core.authority` where they expose it. Plan 14 is amended to match.
+6. **Validated undo** (plan 14, architecture section 6.3) is in B0.14's scope, as plan 14 says.
+7. **New modules join the register with their first code** (plan 14): `core.graph` and `core.authority` are registered in the B0.14 steps that write them.
+
+**Alternatives considered.** Leave the loops for the build session: `just modules` would fail during the build.
+
+**Consequences.** Plan § 12.3, § 12.14, plan 14 and the two specifications follow these points.
+
