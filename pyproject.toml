@@ -41,7 +41,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["target", "node_modules", "dist", ".claude/skills/ui-ux-pro-max"]
+extend-exclude = ["target", "node_modules", "dist", ".claude/skills/ui-ux-pro-max", "docs/proposals/fable-5.2"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "TID251"]
