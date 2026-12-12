@@ -5,10 +5,10 @@ type: plan
 section: 5
 status: approved
 owner: Prakash
-updated: 2026-12-10
-summary: "The project model hierarchy, compositions and the shared component library"
-read_when: "Building the project model (B0.3), compositions and quantities (B2) or the shared library (B3)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 05"
+updated: 2026-12-12
+summary: "The project model hierarchy, the design graph, compositions, level of development and information completeness, units and the shared component library"
+read_when: "Building the project model (B0.3, B0.14), the design graph, compositions and quantities (B2) or the shared library (B3)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 05; revised 2026-12-12 to the adopted plan (D-103)"
 editable_by_agent: false
 ---
 # 05 Model and element library
@@ -25,14 +25,14 @@ Every level of the model has properties, and every property can be read back out
 
 | Level | What it is | Key properties | Repeats as |
 | --- | --- | --- | --- |
-| **Project** | The charter and its rules | Project type, client, units, rule sheet, targets, gate modes | Template |
-| **Location** | Where it is | Coordinates, address, authority, climate data, the rule sheet, context layers and their sources | None |
-| **Site** | The land | Boundary, data per edge, levels and pads, north, existing features, buildable envelope | None |
+| **Project** | The charter and its rules | Project type, client, units, rule sheet, targets, gate modes; pins of the catalogue, rule sheets and packs and rate book it uses | Template |
+| **Location** | Where it is | Coordinates, address, the authority and regulatory family named by a person, climate data, the rule sheet, context layers and their sources | None |
+| **Site** | The land | Boundary, edges each with a role, an abutting road (existing and master-plan widths) and a corner flag, plot facts (allotment, layout approval), seismic zone, levels and pads, north, datum, existing features, buildable envelope | None |
 | **Zone** | A part of the site with one use or phase | Boundary, use, phase, target areas | None |
 | **Block** | One building | Footprint, typology, levels, grid, cores, structural system | Block type, placed many times |
 | **Level** | One storey | Elevation, floor-to-floor height, use | Floor type over a range of levels |
-| **Space** | A room or area | Boundary, use, required and actual area, occupancy, finish set, environmental needs | Unit type, such as a typical flat |
-| **Element** | Wall, slab, column, door, duct and so on | Type, host, position rules, dimensions, discipline layer, status | Element type |
+| **Space** | A room or area | Boundary, use, area type, the programme row it fulfils, required and actual area, occupancy, finish set, environmental needs | Unit type, such as a typical flat |
+| **Element** | Wall, slab, column, door, duct and so on | Permanent typed id, type, host, position rules, dimensions, discipline layer, classification code, status (existing, proposed or demolished), who gave each value | Element type |
 | **Component** | A layer or part inside an element | Role, material, size rule, quantity formula, unit, rate link | Defined in the type |
 | **Material** | What it is made of | Grade, density, appearance for rendering, unit rate, embodied carbon | Library item |
 
@@ -58,7 +58,7 @@ Repetition works at three scales: unit, floor and block. Edit a typical flat and
 | **Schedules** | Live tables of any element kind and any properties: doors, windows, finishes, rooms, reinforcement. |
 | **Quantities and cost** | Bill of quantities by trade, level, block or phase, linked back to elements. |
 | **Files** | IFC for other BIM tools, DXF and PDF for drawings, spreadsheets for tables, glTF and USD for rendering. |
-| **Tool interface** | The same commands the agents use, available to outside assistants and scripts in Python. |
+| **Tool interface** | The same commands the agents use, available to outside assistants and scripts in Python. The connection for outside assistants is built in B1 and stays switched off until an outside user asks for it (D-108). |
 | **History** | Every change with its author, person or agent, the time and the reason. |
 
 ## 5.2 Element library
@@ -404,22 +404,27 @@ A type is not a fixed object. It is a list of components, and each component kno
 | **Waste** | Allowance added for ordering, kept separate from the net quantity | Set in the rate library |
 | **Rate item** | The matching item in a schedule of rates or your own rate book | Plaster item in the state schedule |
 | **Explicit geometry from** | The level of development at which it is drawn as its own solid | LOD 300 |
+
+A type's thickness is the sum of its components' thicknesses. It is computed, never typed separately, so the plan line, the 3D solid and the quantities always agree.
 | **Appearance** | Colour, texture and reflectance for the viewport and renders | Painted, off-white, matt |
 
 ### Three ways to get a type
 
 - **Pick from a pack**: India pack and Western pack ship with the families in the element library, already sized and composed.
 - **Duplicate and edit**: Open any type in the composition editor. Add, remove, reorder or resize components. Every instance updates.
-- **Ask for it**: "A 200 AAC wall with gypsum plaster inside and texture paint outside." The agent composes it from library components and shows it for your approval.
+- **Ask for it**: "A 200 AAC wall with gypsum plaster inside and texture paint outside." The agent looks in the library first, then composes it from library components and shows it for your approval.
+- **From a specification sheet**: Upload a manufacturer's sheet. The agent reads it as information (D-106) and proposes a type with the values it found, each shown beside its source; you confirm it.
 
 ### How detail grows with the design, from LOD 200 to LOD 400
 
 | Stage | How components exist | What you get |
 | --- | --- | --- |
-| 3D generation, LOD 200 | As a type name and overall size | Areas, volumes, a first cost |
+| 3D generation, LOD 200 | As a type name and overall size. Structural pre-sizes are LOD 200: "pre-sized, engineer-accepted for sanction" | Areas, volumes, a first cost |
 | Detailed design, LOD 300 | As layers and parts with exact thickness and material | Finish schedules, layer-accurate quantities, wall sections, realistic renders |
-| Coordination, LOD 350 | With reinforcement, fixings and connections as counted data | Steel weights, bar schedules, clash-ready geometry |
-| Fabrication detail, LOD 400 | With individual bars and parts modelled where a project calls for it | Shop-drawing level output |
+| Coordination, LOD 350 | Derived penetrations and sleeves only, from accepted LOD 300 inputs | Sleeve schedules, clash-ready geometry |
+| Fabrication detail, LOD 400 | Only the "BBS draft for checking", from the engineer's detailed bar data, in the last group of B5 | A bar schedule draft for a named engineer to check |
+
+A steel weight before any bar data exists is an allowance on the bill of quantities, marked as such (`docs/plan/06-quantities-and-estimation.md` § 6.3). How the LOD label is given is in 5.8.
 
 ## 5.4 Shared library
 
@@ -476,6 +481,43 @@ Every element carries a fixed set of properties for its kind. Each property is r
   - Chosen when a project is created: metric or imperial, and the plot's area unit.
   - Everything is stored in SI.
   - Drawings show metres to two decimals, and feet and inches with their marks.
+  - Lengths can be typed in feet and inches (for example 12'6") whatever the project's units. Plot areas also show in ft² and square yards.
 - **Layers across projects**:
   - What a project uses comes from three layers: the standard shelf, your own shelf (your office's sizes, colours and rules, 5.4), and changes for one project. The project wins, then yours, then the standard.
   - Each project keeps the catalogue version it was made with until you choose to update it.
+
+## 5.6 The design graph
+
+The model is held as a graph in the core. **Stored** links change only through commands: what contains what, what is on which level, which space fulfils which programme row, what is hosted by what, which type and material an element has, which rule value governs it, who proposed and who approved a change, which comment is anchored to which object, what was sanctioned, and who accepted a pre-size or a consultant's model, with the role they held. **Derived** links are computed by the core and never stored as truth: adjacency, circulation and travel distance, what bounds a space, rule results, quantity lines, clashes, sanction drift, and where every figure came from. No graph database is used; the graph lives in the core.
+
+The first slice of the graph is built with the model core, in B0.14, before the rules that need it. The node and link tables, and when each part arrives, are in `docs/plan/15-architecture.md` section 6.2.
+
+Other points of the data design, in plain words (detail in `docs/plan/15-architecture.md` section 6):
+
+- **Permanent ids.** Every element has a typed id from birth. Elements made inside a command get the same ids when the command is replayed. The IFC identifier is derived from it.
+- **Options are branches.** Options and agent work are both branches: anything can differ.
+- **Free text sits outside the history.** Project names, room names, comments and programme rows are held by reference, so personal text can be erased without rewriting the history.
+- **Two fingerprints.** One for the stored state, one for computed results. B0.14 splits today's single fingerprint, which includes derived values, into these two (D-112).
+- **Numbers.** Authored lengths are stored as whole micrometres; the length tolerance is 1e-6 m.
+- **Isolation.** Every record carries its account and project, and row-level security is forced on every table (D-105).
+
+## 5.7 Classification and area types
+
+- **Classification.** Element classes carry UniFormat codes, used for the level-of-development checklists, schedules and exchange.
+- **Area types.** Each space has an area type, so the area statement can be built by rule: carpet area, built-up area, the RERA carpet area with its companion areas, and areas excluded from FAR. "Super built-up" is not a legal area; if an office wants it, it is labelled "marketing figure, not a legal area".
+- **Tags.** Elements and spaces can carry tags for selection, schedules and filters.
+
+## 5.8 Level of development and information completeness
+
+The software reports **information completeness**: for each element, how much of what its deliverable needs is present, against Arcazar's own checklists. A named person assigns the LOD label at a gate, and the label is recorded with their name. The checklists are a versioned data file in the project, taken from an office template; rows are element classes, columns are deliverables (concept, preliminary, sanction, tender, construction, as built). `core.lod` (built in B0.11) computes completeness and shows the gap. The gate is the checklist, not the number.
+
+| Label | What it means in Arcazar | Who decides |
+| --- | --- | --- |
+| Schematic plan | 2D room plans with tags and areas. Not LOD 200 | The designer |
+| LOD 100 | Plot, envelope, blocks, massing | The person chooses the option |
+| LOD 200 | Plans raised to 3D with generic types; structural pre-sizes | An engineer accepts or edits the sizes |
+| LOD 300 | Typed architecture with compositions, details and schedules; consultant information imported | The architect for architecture; the consultant owns their own content |
+| LOD 350 | Derived penetrations and sleeves only | A person keeps every derived element and resolves every clash |
+| LOD 400 | Only the "BBS draft for checking" | A named engineer of the party that uses it |
+
+The full matrix by element class and deliverable is in `docs/plan/15-architecture.md` section 7.4. No table derived from the BIMForum LOD Specification is shipped: its licence forbids derivatives.

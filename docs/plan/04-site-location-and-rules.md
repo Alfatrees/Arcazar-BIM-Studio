@@ -5,10 +5,10 @@ type: plan
 section: 4
 status: approved
 owner: Prakash
-updated: 2026-12-06
-summary: "Locating a site on a map, getting the plot in, the AI rule sheet and its statuses, community rule sheets"
-read_when: "Building the map, plot entry, rule sheets or the rule engine (B0.5, B0.6, B1)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 04"
+updated: 2026-12-12
+summary: "Locating a site on a map, getting the plot in, site facts, the AI rule sheet and verified packs, the national code and the legal adoption chain, community rule sheets"
+read_when: "Building the map, plot entry, site facts, rule sheets, rule packs or the rule engine (B0.5, B0.6, B1)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 04; revised 2026-12-12 to the adopted plan (D-103)"
 editable_by_agent: false
 ---
 # 04 Site and location
@@ -17,43 +17,45 @@ Every project has a place. The application finds it on a map, brings in what sur
 
 ## 4.1 Locating the site
 
-1. **Locate**: Search an address, enter coordinates, or drop a pin. Country, state and authority follow from it.
+1. **Locate**: Search an address, enter coordinates, or drop a pin. Country and state follow from it. The authority and its regulatory family are asked of you (4.10); the pin only suggests.
 2. **Frame**: Draw the extent of surroundings to bring in, from one plot to a whole neighbourhood.
 3. **Choose layers**: Terrain, roads, buildings, water, trees and imagery. Each shows its source and licence before you accept it.
-4. **Context model**: Neighbours become simple white massing on real terrain. Roads carry their widths. All of it is editable.
+4. **Context model**: Neighbours become simple white massing on real terrain. Roads carry their widths. All of it is editable. Framing, choosing layers and fetching are one action: "Bring in context".
 5. **Site boundary**: Trace the plot on the map, enter it by dimensions, or import a survey drawing.
 
 ## 4.2 Getting the plot in
 
 | Input | How it is entered | What to know |
 | --- | --- | --- |
-| **Plot boundary** | Trace it on the map, type each side and angle, type survey bearings and distances, sketch it to scale, or import a DXF and pick the boundary | Any number of sides, with curved edges. The legal boundary always comes from the title document or survey, never from a map. |
-| **Road widths** | Read from the map as a starting value, then typed or confirmed for each edge | They drive setbacks and FAR, so they are confirmed against the master plan |
+| **Plot boundary** | Trace it on the map, type each side and angle, type survey bearings and distances, sketch it to scale, or import a DXF and pick the boundary. From B1, bearings can also be read from a deed, each value shown beside its source crop | Any number of sides, with curved edges. The legal boundary always comes from the title document or survey, never from a map. Where several sources exist, the core shows each area and the closure error, and you confirm one (4.10). Several plots can be entered and merged into one site. Areas show in m², ft² and square yards; stored values stay metric. |
+| **Road widths** | Read from the map as a starting value, then typed or confirmed for each edge: the existing width and the master-plan width | They drive setbacks, height, FAR and purchasable FAR, so they are confirmed against the master plan. Land surrendered for widening changes the plot area used. |
+| **Edge roles** | Front, side or rear for each edge, and whether the plot is a corner plot | Setbacks differ by edge, and corner plots have their own rules |
 | **North** | Set by the map, or read from the survey drawing | Needed for sun and shadow |
-| **Levels** | From the terrain layer, corrected with spot levels and pads | Global terrain data is coarse. Survey levels replace it where they exist. |
+| **Levels** | From the terrain layer, corrected with spot levels | Global terrain data is coarse. Survey levels replace it where they exist. Cut and fill is computed by the core only once blocks exist. The datum and coordinate frame of the project are recorded with the site. |
 | **Surroundings** | Imported with the map as a context model, then corrected or added to by hand | They appear in every view and cast shadows |
 | **Existing features** | Trees, structures, utilities and easements, drawn or imported with the survey | Marked to keep or remove |
+| **Plot facts** | Built-up or non-built-up area, layout approval status, allotment date and allotment conditions, nearby constraints (electric lines, protected monuments, riverbanks) | The rules select their governing base from these facts (4.7). Entered and confirmed by you; context data is never treated as survey. |
 
 ## 4.3 The AI rule sheet
 
 A rule sheet is a short table of the values that decide what can be built on a plot. The application does not need a hand-built rule pack for every city before it is useful there. The AI researches the bye-laws for the location and fills the sheet, and a person confirms it.
 
-1. **Research**: The agent finds the bye-laws in force for the authority
-2. **Fill**: Each value is entered with its clause and a link to its source
-3. **Confirm**: You check each value and confirm or correct it
-4. **Compute**: The rule engine applies the sheet. The AI does no arithmetic.
+1. **Research**: The agent finds the bye-laws in force for the authority, from official sources
+2. **Fill**: Each value is entered with its clause, a link to its source, its adoption status, its assurance, the edition and date of the instrument, and a recheck date
+3. **Confirm**: You check each value and confirm or correct it, with the clause beside it, in the working it affects (for example, the FAR sum for your own plot area). There is no "confirm all" for statutory values
+4. **Compute**: The rule engine applies the sheet with a fixed set of built-in formulas (envelope, telescopic FAR, coverage, height, parking). The sheet holds values, not expressions. The AI does no arithmetic.
 5. **Reuse**: A confirmed sheet is saved to your library for the next project there
 
 | Status of a value | What it means | How it shows |
 | --- | --- | --- |
-| `Verified` | Checked by us against the bye-law text and tested on worked examples. Ships with the product. | No mark |
-| `Community` | Added and confirmed by a user, then shared with every other user | Who confirmed it, when, and how many others have confirmed or disputed it |
-| `Confirmed` | Researched by the AI, then checked and confirmed by you. Private until you share it. | Your name and the date beside it |
-| `Unverified` | Researched by the AI and not yet confirmed | A visible mark on the canvas and on every page of every report |
+| `Verified` | Checked by us against the bye-law text and tested on worked examples. Ships with the product. Origin shipped, assurance A3. | No mark |
+| `Community` | Added and confirmed by a user, then shared with every other user. Origin community, assurance A2. | Who confirmed it, when, and how many others have confirmed or disputed it |
+| `Confirmed` | Researched by the AI, then checked and confirmed by you. Private until you share it. Origin user, assurance A2. | Your name and the date beside it |
+| `Unverified` | Researched by the AI and not yet confirmed. Origin AI research, assurance A0 (no source checked) or A1 (source and clause recorded, not yet checked by a person). | A visible mark on the canvas and on every page of every report |
 
 ### Verified at the first release
 
-- **Ten cities in Uttar Pradesh, and Delhi** (Places): The ten cities and their authorities are fixed at the start of B1. One authority and one building category are verified in B0 to prove the engine.
+- **Ten cities in Uttar Pradesh, and Delhi** (Places): The ten cities and their authorities are fixed at the start of B1, and their sheets, with Delhi's, are built in B1 (D-008, D-108). One authority and one building category are verified in B0 (B0.6) to prove the engine.
 - **Five** (Building categories): Residential, commercial, industrial, healthcare, and institutional and educational.
 - **Added by users** (Everywhere else): Any user can add the bye-laws of any city in any state. Once shared, the sheet is there for every other user.
 
@@ -67,7 +69,7 @@ A rule sheet is a short table of the values that decide what can be built on a p
 
 - A shared sheet carries its values, clauses and sources, and nothing about the project it was made for.
 - Each sheet records the edition and date of the bye-laws it follows. When they are amended, a new version is made, and a project keeps the version it used until its designer updates it.
-- A community sheet that is well used and undisputed can be promoted to verified after our own check.
+- A community sheet that is well used and undisputed can be promoted to verified after our own check. Promotion means we re-enter the values into a reviewed sheet or pack; nothing is promoted by vote alone.
 - A disputed value shows as disputed to everyone until it is settled.
 
 | What a rule sheet holds | Detail |
@@ -114,3 +116,63 @@ A rule sheet is a short table of the values that decide what can be built on a p
 - **Rules**: Road widths per edge, corner plots, height limits near airports or monuments flagged from the location.
 - **Editing the surroundings**: Add a missing neighbour, correct a height, sketch a planned road. Context is a layer like any other.
 
+## 4.6 Two layers: the rule sheet and the verified pack
+
+Both layers exist, each with its own job. The detail of the pack format and the rule language is in `docs/plan/15-architecture.md` section 9.
+
+- **Layer 1, the rule sheet** (any city, from day one): the sheet of 4.3. It holds values, not expressions, and the core applies them with built-in formulas. A sheet cannot hold the notes of a real bye-law (exemptions, partial exclusions, alternative paths). Where a note matters, the result says "not checked: notes to clause X". It never guesses.
+- **Layer 2, the verified pack**: for an authority we have reviewed, a signed pack written in a small rule language replaces the sheet's built-in formulas for that authority and category. A pack can express the notes. No pack is built before two worked Uttar Pradesh rules pass in the language, and a pack ships only after its tests pass. The rule language is a second expression language, used only for rule packs, sharing the decimal and unit types of the first.
+
+| What a result may feed | Rule sheet, unverified (A0, A1) | Rule sheet, confirmed or community (A2) | Verified sheet or pack (A3) |
+| --- | --- | --- | --- |
+| Envelope and feasibility on screen | Yes, marked | Yes, with the confirmer shown | Yes |
+| Feasibility report | Yes, with the mark on every page | Yes, with the confirmer shown | Yes |
+| Sanction set export (B2a) | No | Only after each statutory value is confirmed as in 4.9 | Yes |
+
+Assurance A3 needs a test on each side of every table boundary, one test per exception and note of the clause, and a second person's transcription of every table, compared cell by cell. Only a person raises assurance.
+
+## 4.7 The national code and the legal adoption chain
+
+The severity of a failed rule comes from the legal force of its source in this jurisdiction, not from the name of the document it was taken from.
+
+- **The national document** of 2026 is called **NBCS 2026** (National Building Construction Standards 2026, SP 7:2026), cited by lettered part. By its own words it is voluntary, and its use depends on adoption. NBC 2016 was withdrawn on 30 April 2026.
+- **A rule with legal force cites the edition the adopting law cites.** The Uttar Pradesh bye-laws cite NBC 2016 by name, so a UP rule cites NBC 2016 until UP amends the reference. The NBCS 2026 value is shown beside it as voluntary guidance. Where the two differ, both are on the result.
+- **Example, the high-rise line.** It is 15 m in UP law (bye-laws §10.1.3, citing NBC 2016) and 24 m in NBCS 2026 Part F. A 20 m block shows "high-rise under UP law (15 m)" and, beside it, "not high-rise under NBCS 2026 Part F (24 m), guidance only".
+- **Static or ambulatory.** Each citation records whether the law names an edition or says "as amended from time to time". An ambulatory reference to a withdrawn code raises a conflict for a person, with both values shown; the engine does not choose.
+- **Every citation declares its adoption status.** A rule that cites a national code or an IS code without a declared adoption status for its regulatory family is refused by the pack check, so a statutory rule cannot drift to a note by default.
+- **Regulatory family, not state.** The chain is national, then the regulatory family (in UP, development authorities under the Building Construction and Development Bye-laws 2025, or industrial development authorities under their 2026 regulations), then the authority, the zone, overlays (heritage, airport height, riverfront) and project orders entered by a person with the document.
+- **Governing base by plot facts.** For a plot allotted or auctioned earlier, the base FAR and coverage of the allotment document apply, or failing that the 2008 bye-laws, with a charge on the difference. The trace names the fact and the clause that decided. "A later date wins" is not the rule.
+- **Conflicts** that remain after this are shown to the person with both candidates and clauses, never silently chosen.
+
+Whether UP has adopted NBCS 2026 for any purpose, and which authority has adopted which instrument from when, are open points in `docs/plan/13-sources.md`.
+
+## 4.8 Severity and the words used
+
+| Severity | Meaning | Behaviour |
+| --- | --- | --- |
+| Impossible | Geometrically or logically impossible | The command is refused. These are the only refusals (D-100) |
+| Statutory | The source has legal force here: the bye-laws, and any code edition they or a state Act adopt by name | Red, never hidden. Acknowledged by a named person at Issue. It never refuses a design command |
+| Professional | Standards or guidance not adopted into law here, including NBCS 2026 where not adopted, and office standards | Amber note |
+| Info | Information, missing data | Grey |
+
+Results never say "compliant", "approved" or a bare "pass". They say, for example, "no breach found in 14 checks of pack X (assurance A2)", with a link to what was not checked. The rules check is one core function, not an agent workflow. An agent may read packs, run checks and propose a rule-sheet value with its clause and source; only a person confirms a value, raises assurance, overrides, enters a project order or names the governing authority. The checker proposes no fixes; a fix with a computable remedy is offered by the core as your own previewed command.
+
+## 4.9 How a statutory value is confirmed, and where packs live
+
+- **Official sources only.** A statutory value that does not come from a shipped, reviewed pack feeds a sanction set export only after it is checked against a source on a list of official domains, kept as data.
+- **Where it bites.** The value is confirmed in the working it affects, with your own plot filled in, the clause from the official source beside it.
+- **No bulk confirmation** of statutory values, in any layer. Confirming one is a heavy approval: a Confirm with a passkey.
+- **Listed on the sheet.** Every statutory sheet lists the pack or rule sheet, its assurance, and who confirmed each value below A3.
+- **The exception, not the habit.** A reviewed UP plotted-residential pack ships before the first outside user, so that for the first product confirmation is rare.
+- **Where real packs live (D-111).** The engine, the pack format and synthetic example packs are in the repository. Real jurisdiction packs with quoted bye-law and BIS text and their archived sources, and production prompts, are kept outside the public repository and loaded by hash. No verbatim text of NBCS 2026, NBC 2016 or any IS code is placed in the repository; packs cite clause numbers. The position on quotation goes to a lawyer.
+- **Signing.** Shipped packs are signed after a two-person release. A revoked pack is marked on every project pinned to it, and statutory exports from it are held.
+
+## 4.10 The authority question, site facts and the boundary
+
+The detail is in `docs/plan/15-architecture.md` section 12.
+
+1. **The authority.** The site step asks which authority governs the plot and which regulatory family it belongs to. The pin may suggest an answer, shown as a suggestion. Until you answer, no rule sheet is selected and the envelope is not computed. No model decides which packs apply.
+2. **Site facts.** Edge roles, corner flag, roads with existing and master-plan widths, built-up or non-built-up area, layout approval status, allotment date and conditions, the seismic zone (looked up by the core) and nearby constraints. You confirm them with the boundary.
+3. **The boundary.** The deed, the survey and a trace are compared; the core computes each area and the closure error, for example "Deed 1,204.6 m²; trace 1,199.8 m² (−0.4%); closure 0.03 m". You confirm one source. The authority, the site facts and the boundary are one Confirm (DP-BOUNDARY). Until then, envelope and FAR results are marked provisional.
+4. **Uploaded site files.** A DXF survey, a deed PDF or an image is read on the server in a separate short-lived process with no network, no credentials and limits on memory and time. It returns typed data only, and its text is information, never instruction (D-106).
+5. **Context data.** OpenStreetMap data is kept per project, attributed on sheets and boards, and never merged into a product database. The context cache carries the date it was fetched.

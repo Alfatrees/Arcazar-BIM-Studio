@@ -5,10 +5,10 @@ type: plan
 section: 3
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-12
 summary: "The concept canvas: bubbles, boxes and free shapes, and how they are promoted to building elements"
 read_when: "Building the sketch canvas (B0.5) or the full concept studio (B1)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 03"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 03; revised 2026-12-12 to the adopted plan (D-103)"
 editable_by_agent: false
 ---
 # 03 Concept canvas
@@ -36,10 +36,13 @@ This is a working miniature, not the product. Drag a space to move it. Pull a ha
 | **Group** | Lasso spaces into a zone, a department or a block | The group moves as one and shows its own totals |
 | **Stack** | Drag a space to another level in the stacking strip, or copy a floor upward | A stacking diagram with totals per level |
 | **Sketch and note** | Freehand pen, arrows for vehicle and pedestrian routes, text, a photo, a traced underlay | A stroke can stay a sketch, or become a boundary, a road or a route |
+| **Trace an underlay** | Put an imported drawing or image under the board at scale, with reference lines to snap to (the underlay tools of the interface plan) | Shapes can be traced over it; the underlay stays a reference and is never part of the model |
 | **Place on the site** | Switch from loose to scale. The board sits on the site plan with the buildable envelope shown. | FAR, coverage and setbacks read live. A space outside the envelope gets a halo, not a stop. |
 | **Push and pull a mass** | In 3D, pull a block's top to add floors or a face to widen it | Built-up area, height and shadow update |
-| **Ask** | "Give me three other arrangements", "tighten this", "swap these two", by chat or voice | Proposals appear as ghosts beside your arrangement. Yours is never overwritten. |
-| **Keep alternatives** | Duplicate the board as an option at any moment | Options sit side by side, compared on the same measures |
+| **Lock a height** | Lock a block's height or number of floors | Push and pull, arrangements and agent proposals keep it |
+| **Detach a floor** | Take one floor out of a typical stack | It can be edited freely; the rest of the stack stays typical |
+| **Ask** | "Give me three other arrangements", "tighten this", "swap these two", by chat or voice | Proposals appear as ghosts beside your arrangement. Yours is never overwritten. A solver may propose the arrangements; the core scores and checks every one before you see it (subject to the solver trial, FO-13 in `docs/plan/12-build-plan.md` § 12.7). |
+| **Keep alternatives** | Duplicate the board as an option at any moment | Options sit side by side as option cards, compared on the same measures computed by the core. Options are never merged in the first agent forms: you choose one |
 
 ## 3.3 From sketch to building
 
@@ -53,5 +56,10 @@ Promotion is a choice made per object, and it runs both ways: a room can be deta
 
 - **Two modes of one board**: Loose has no scale and no site, only relationships. To scale puts the same shapes on the site with real dimensions. Switch at any time. Areas carry over.
 - **What does the work underneath**: The kernel's 2D geometry module: polygon editing, areas, offsets, joins and snapping. The plan editor uses the same module, so nothing is redrawn at promotion.
-- **When it is built**: Boxes to drag and stretch arrive in the B0 web shell. The full canvas, with reshaping, links, stacking and agent proposals, is part of B1.
+- **When it is built**: Boxes to drag and stretch arrived in the B0 web shell (B0.5, in review with only your hands-on try-out pending, D-107). In B0 the first agent can also propose three massing options for the plot (B0.7). The full canvas, with reshaping, links, stacking, option cards and solver proposals, is part of B1.
 
+### 3.3.1 Options and proposals on the canvas
+
+- **Option cards**: Each option, yours or proposed, shows as a card with the same core-computed figures: area against the programme, FAR, coverage, adjacency score and sun hours. Choosing one is a person's decision (DP-OPTION in `docs/plan/02-design-workflow.md` § 2.5.1).
+- **Ghosts never overwrite**: A proposal is a branch shown beside your arrangement. Keeping it is a Keep; discarding it leaves nothing behind.
+- **No blocking**: Read-outs on unpromoted objects are information. A space outside the envelope gets a halo, never a stop.
