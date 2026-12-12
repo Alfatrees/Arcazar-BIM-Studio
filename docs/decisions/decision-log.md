@@ -2456,3 +2456,41 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 
 **Consequences.** Plan § 12.3, § 12.14, plan 14 and the two specifications follow these points.
 
+## D-117: Project data and the template library: every record keyed by account and project, a read-only library pinned per project, saving as a new template
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Status | accepted |
+| Raised in | Owner's instruction of 2026-12-12 on project isolation; independent audit of the database against it |
+| Approved by | Claude, on the owner's instruction to decide such points on his behalf; reversible by him |
+
+**Context.** The owner set the model: every record of a project carries its project id first; a core library of templates that projects only read from; a project copies what it uses into its own tree and never changes the templates; a template change never corrupts an existing project; a person may save a new component as a new template; working under a project id, only that project's records may be written, while fetching from the library stays free; one person may work on two or three projects at once. An independent audit (2026-12-12) found: the project id is first in the keys of every project table; the database wall (row-level security) is set per request from the project in the address, so it does not block several projects at once or reading the library, but it is not forced (D-105), uses one rule for reading and writing, and some links leave out the account; there is no sequential project number; the standard catalogue cannot be changed, but projects read the current catalogue live, so a new catalogue version would reach every existing project the next time it opens; the office and project layers are versioned but no project keeps the version it started with, and the model does not yet use them; nothing yet saves a project's component as a template.
+
+**Decision.**
+1. **The wall stays, forced, and is the owner's rule enforced by the database itself.** Every request names one project; inside it, only that project's records can be read or written; the library is read through its own read-only path. Several projects open at once each have their own requests, so they never block each other. B0.13, first module (D-105), adds: separate rules for reading and for writing; office-layer rows writable only when no project is set; every link between project records includes the account and the project (composite keys), so a record can never point into another project or account; a key on `catalogue_layers` and a link to its project, removed with the project; a link from an export to its job.
+2. **Project number.** Each project gets a sequential number within its account (shown as P-0001, P-0002, never reused), alongside its internal identifier. The internal identifier stays random and is the database key: it cannot be guessed, never collides when a project is exported and imported, and stays safe when offices arrive (B5.10). The number is what people see and say. Built in B0.13.
+3. **The core library is read-only to projects and versioned by content.** A template is never edited in place: a change makes a new version with its own fingerprint; old versions are kept.
+4. **Each project pins the library versions it uses, at creation.** The pin records the standard catalogue's fingerprint and the office and project layer versions; the project computes from its pinned versions for ever. This works as a frozen copy for that project without duplicating the data. A project moves to a newer version only by an upgrade a person approves after a preview of what changes; never automatically. Built in B0.14 (the pin table, the model and register computing from the pinned catalogue, the upgrade refused unless approved).
+5. **Changes in a project are written to the project's own records.** Changing a type or value for one project writes to that project's layer, never to the standard or office library (copy on write).
+6. **Saving as a new template.** "Save to library" copies a project's component, type or programme into the account's library as a new, versioned item, stripped of everything that belongs to the project (§ 5.4 rules). Other projects fetch and pin it. Updating that template makes a new version; projects that use the old one keep it until upgraded with approval. Programme templates first (B1, with the programme tools); types and compositions with the own library (B2), publishing (B3).
+7. **Design stage on every change.** Every saved change records the design stage it was made in (B0.14, the log's new fields), so a project's records can be read by component, detail and stage.
+
+**Alternatives considered.** Copying every template row into each project when it is created: duplicates the library many times and makes "what changed between versions" hard to show; pinning an unchangeable version gives the same safety. A sequential number as the database key: guessable, collides on import, and unsafe once there are many accounts.
+
+**Consequences.** Plan 05 § 5.4 and § 5.5, the architecture section 6, plan § 12.14, the B0.13 and B0.14 specifications follow this. Existing projects in the local database are test data; B0.14 refuses old formats (D-115).
+
+## D-118: The plan is the application core build plan, phased; a phase ends only after a period of real use
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Status | accepted |
+| Raised in | Owner's instruction of 2026-12-12 |
+| Approved by | The owner (renaming and phasing); Claude for the details, on his instruction |
+
+**Decision.**
+1. The folder `docs/plan/` becomes `docs/core-build-plan/`, the application core build plan, and the roadmap file `12-build-plan.md` becomes `12-phases-and-packages.md`. Every reference in the repository moves with it, except entries of this decision log, which are never edited; the pack check reads their old paths through the rename.
+2. A front page, `00-core-build-plan.md`, states the order: the core first (B0), then the application's capabilities phase by phase (B1 to B6), each phase by design stage and level of development, with what each phase lets the architect do and test.
+3. **Phase gate.** A phase ends, and the next begins, only when: every package of the phase is done; its exit test has passed; and the owner has used the phase's capabilities on real work in at least three sittings on three different days, with no serious fault left open. Faults found in a sitting are fixed in the same or the next session, inside their module, with a test (D-107). Packages inside a phase still end with their own try-out.
+

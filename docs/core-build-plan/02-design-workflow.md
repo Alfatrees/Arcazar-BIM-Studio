@@ -13,7 +13,7 @@ editable_by_agent: false
 ---
 # 02 Design workflow
 
-Eleven stages describe everything a project can contain and how information flows between its parts. They are a map. The designer chooses the route. For building and for agent runs, the same eleven stages are grouped into fourteen pipeline stages, P0 to P13 (2.4.1); the full detail is in `docs/plan/15-architecture.md` section 7.
+Eleven stages describe everything a project can contain and how information flows between its parts. They are a map. The designer chooses the route. For building and for agent runs, the same eleven stages are grouped into fourteen pipeline stages, P0 to P13 (2.4.1); the full detail is in `docs/core-build-plan/15-architecture.md` section 7.
 
 ## 2.1 A map, not a rail
 
@@ -41,7 +41,7 @@ The three mix on one project. Sketch the site layout by hand, let the agent asse
 
 ### 2.1.1 Ways of working and autonomy tiers
 
-The three ways of working stand (D-005). Autopilot arrives in steps, by build phase, not by stage. Every agent in every stage starts at Propose and wait. The tiers and their entry conditions are in `docs/plan/15-architecture.md` section 8.1.
+The three ways of working stand (D-005). Autopilot arrives in steps, by build phase, not by stage. Every agent in every stage starts at Propose and wait. The tiers and their entry conditions are in `docs/core-build-plan/15-architecture.md` section 8.1.
 
 | Way of working | Autonomy tier | Arrives |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ Fix the project to a real place, bring in its surroundings, find out what the ru
 - **2.3 Boundary**: Trace it on the map, type sides and angles or bearings and distances, sketch it to scale, or import a survey drawing as DXF.
 - **2.4 Edges**: For each side: its role (front, side or rear), the abutting road with its existing and master-plan widths, frontage type, access points and neighbours; and whether the plot is a corner plot. Plot facts the rules need are added: built-up or non-built-up area, layout approval status, allotment date and conditions, and nearby constraints such as electric lines, monuments and riverbanks.
 - **2.5 Levels**: Contours and spot levels. Pads with cut and fill are computed by the core once blocks exist (stage S4 onward), not at the site step.
-- **2.6 Rule sheet**: The AI researches the bye-laws for the location and fills a rule sheet: land use, setbacks per edge, FAR, ground coverage, height and parking, each with its clause, source, adoption status, assurance and recheck date. Where a verified rule pack exists for the authority, it is used instead (`docs/plan/04-site-location-and-rules.md` § 4.6).
+- **2.6 Rule sheet**: The AI researches the bye-laws for the location and fills a rule sheet: land use, setbacks per edge, FAR, ground coverage, height and parking, each with its clause, source, adoption status, assurance and recheck date. Where a verified rule pack exists for the authority, it is used instead (`docs/core-build-plan/04-site-location-and-rules.md` § 4.6).
 - **2.7 Confirm**: Check the rule sheet against the bye-law and confirm or correct each value, with the clause from the official source beside it. Statutory values are confirmed one by one where they bite, never all at once. A verified sheet needs no research.
 - **2.8 Climate**: Sun path, prevailing wind, rainfall and orientation.
 - **2.9 Existing features**: Trees, structures, utilities and easements to keep or remove.
@@ -155,7 +155,7 @@ Turn the diagrams into real building blocks on the site, in several versions, an
 - **4.5 Open space**: Greens, courts, play areas and amenities.
 - **4.6 Analysis**: FAR achieved, coverage, yield, parking count, open space, sun hours, shadows, views, cut and fill. A FAR statement with any purchasable-FAR charge, and an area-rate estimate shown as a range with the rates named.
 - **4.7 Compare**: Options side by side on the same measures.
-- **4.8 Combine**: Take the towers from one option and the parking from another. Options are branches and are never merged in the first agent forms; combining waits until merging by re-running commands is proven (`docs/plan/15-architecture.md` section 15).
+- **4.8 Combine**: Take the towers from one option and the parking from another. Options are branches and are never merged in the first agent forms; combining waits until merging by re-running commands is proven (`docs/core-build-plan/15-architecture.md` section 15).
 - **4.9 Choose**: Select an option and record the reasons.
 
 - **Takes in:** Envelope, studies, programme, context model.
@@ -176,7 +176,7 @@ Design each floor in plan. Every line drawn is already a building element with a
 - **5.1 Level table**: Names, elevations, floor-to-floor heights and uses.
 - **5.2 Grid**: The structural and planning grid for the block.
 - **5.3 Cores**: Lifts, stairs, lobbies and shafts, sized from occupancy and rules.
-- **5.4 Space layout**: Floors assembled from unit, core and corridor templates, or rooms subdivided from the bubble diagram. A layout solver may propose room layouts; the core judges every room (subject to the solver trial, FO-13 in `docs/plan/12-build-plan.md` § 12.7).
+- **5.4 Space layout**: Floors assembled from unit, core and corridor templates, or rooms subdivided from the bubble diagram. A layout solver may propose room layouts; the core judges every room (subject to the solver trial, FO-13 in `docs/core-build-plan/12-phases-and-packages.md` § 12.7).
 - **5.5 Walls and openings**: Walls with types, doors and windows placed in plan.
 - **5.6 Typical unit and floor**: Define once, place and stack many times.
 - **5.7 Circulation and escape**: Corridor widths, travel distances, accessible routes.
@@ -318,7 +318,7 @@ Issue everything the project needs from the one model.
 
 - **11.1 Drawing packages**: Tender and good-for-construction sets, with a drawing issue register. The statutory set is the sanction set of stage P7 (2.6). The completion and as-built set follows construction (P13).
 - **11.2 Schedules**: Doors, windows, finishes, rooms and reinforcement. A reinforcement schedule exists only as a "BBS draft for checking", from the engineer's detailed bar data, in the last group of B5.
-- **11.3 Bill of quantities**: Measured to the chosen standard, by trade, level or phase. A tender BOQ for a small building arrives in B2b (`docs/plan/06-quantities-and-estimation.md`).
+- **11.3 Bill of quantities**: Measured to the chosen standard, by trade, level or phase. A tender BOQ for a small building arrives in B2b (`docs/core-build-plan/06-quantities-and-estimation.md`).
 - **11.4 Cost plan**: Rates applied, totals, cost per square metre, comparison with budget.
 - **11.5 Programme**: Activities linked to elements, with a playback of the construction sequence.
 - **11.6 Specification outline**: Materials and workmanship clauses collected from the compositions.
@@ -353,7 +353,7 @@ The design track follows the way architects already structure a commission: D1 B
 
 ### 2.4.1 The fourteen pipeline stages, P0 to P13
 
-The eleven stages above are grouped into fourteen pipeline stages under the design track. A pipeline run of agents covers P0 to P11. P12 and P13 are led by a person, with documents and no agent. The order is the order of information, not a forced order: a person can go back to any stage, and what depends on the change is regenerated as proposals. Inputs, outputs, checks and the diagram of the pipeline are in `docs/plan/15-architecture.md` section 7.2.
+The eleven stages above are grouped into fourteen pipeline stages under the design track. A pipeline run of agents covers P0 to P11. P12 and P13 are led by a person, with documents and no agent. The order is the order of information, not a forced order: a person can go back to any stage, and what depends on the change is regenerated as proposals. Inputs, outputs, checks and the diagram of the pipeline are in `docs/core-build-plan/15-architecture.md` section 7.2.
 
 | Pipeline stage | Plan stage; design phase | CoA fee stage | First built | Decision or approval |
 | --- | --- | --- | --- | --- |
@@ -372,11 +372,11 @@ The eleven stages above are grouped into fourteen pipeline stages under the desi
 | **P12 Construction records** (person-led) | D7 | Construction | B5 | Re-sanction decision |
 | **P13 Completion and as-built set** (person-led) | D7 | Completion | B5 | A person |
 
-P7 follows P5, not P6: the sanction set is gated on a sanction information checklist, not on typed LOD 300 architecture, and the fee stage for statutory drawings comes before working drawings. The Council of Architecture stage numbers used here are not yet checked against the official text; that text is still to be read (`docs/plan/13-sources.md`).
+P7 follows P5, not P6: the sanction set is gated on a sanction information checklist, not on typed LOD 300 architecture, and the fee stage for statutory drawings comes before working drawings. The Council of Architecture stage numbers used here are not yet checked against the official text; that text is still to be read (`docs/core-build-plan/13-sources.md`).
 
 ### 2.4.2 Level of development, stated honestly
 
-The software computes **information completeness** for each element against Arcazar's own checklist for each deliverable (concept, preliminary, sanction, tender, construction, as built). A named person assigns the LOD label at a gate, and it is recorded with their name. A schematic room plan is not LOD 200. A structural pre-size is LOD 200, "pre-sized, engineer-accepted for sanction". LOD 350 means derived penetrations and sleeves only. LOD 400 exists only as the "BBS draft for checking", from the engineer's detailed bar data. The table by element class is in `docs/plan/05-model-and-library.md` § 5.8.
+The software computes **information completeness** for each element against Arcazar's own checklist for each deliverable (concept, preliminary, sanction, tender, construction, as built). A named person assigns the LOD label at a gate, and it is recorded with their name. A schematic room plan is not LOD 200. A structural pre-size is LOD 200, "pre-sized, engineer-accepted for sanction". LOD 350 means derived penetrations and sleeves only. LOD 400 exists only as the "BBS draft for checking", from the engineer's detailed bar data. The table by element class is in `docs/core-build-plan/05-model-and-library.md` § 5.8.
 
 ## 2.5 Gates that never block
 
@@ -405,7 +405,7 @@ An agent run also stops at five **decision points**, each owned by one stage: DP
 
 ## 2.6 The sanction set and after
 
-The sanction set is pipeline stage P7, built in B2a. It follows the Uttar Pradesh law as read at source; the detail and the sources are in `docs/plan/15-architecture.md` section 7.5.
+The sanction set is pipeline stage P7, built in B2a. It follows the Uttar Pradesh law as read at source; the detail and the sources are in `docs/core-build-plan/15-architecture.md` section 7.5.
 
 | Part | How it works |
 | --- | --- |

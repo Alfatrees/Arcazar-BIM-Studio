@@ -118,7 +118,7 @@ A rule sheet is a short table of the values that decide what can be built on a p
 
 ## 4.6 Two layers: the rule sheet and the verified pack
 
-Both layers exist, each with its own job. The detail of the pack format and the rule language is in `docs/plan/15-architecture.md` section 9.
+Both layers exist, each with its own job. The detail of the pack format and the rule language is in `docs/core-build-plan/15-architecture.md` section 9.
 
 - **Layer 1, the rule sheet** (any city, from day one): the sheet of 4.3. It holds values, not expressions, and the core applies them with built-in formulas. A sheet cannot hold the notes of a real bye-law (exemptions, partial exclusions, alternative paths). Where a note matters, the result says "not checked: notes to clause X". It never guesses.
 - **Layer 2, the verified pack**: for an authority we have reviewed, a signed pack written in a small rule language replaces the sheet's built-in formulas for that authority and category. A pack can express the notes. No pack is built before two worked Uttar Pradesh rules pass in the language, and a pack ships only after its tests pass. The rule language is a second expression language, used only for rule packs, sharing the decimal and unit types of the first.
@@ -144,7 +144,7 @@ The severity of a failed rule comes from the legal force of its source in this j
 - **Governing base by plot facts.** For a plot allotted or auctioned earlier, the base FAR and coverage of the allotment document apply, or failing that the 2008 bye-laws, with a charge on the difference. The trace names the fact and the clause that decided. "A later date wins" is not the rule.
 - **Conflicts** that remain after this are shown to the person with both candidates and clauses, never silently chosen.
 
-Whether UP has adopted NBCS 2026 for any purpose, and which authority has adopted which instrument from when, are open points in `docs/plan/13-sources.md`.
+Whether UP has adopted NBCS 2026 for any purpose, and which authority has adopted which instrument from when, are open points in `docs/core-build-plan/13-sources.md`.
 
 ## 4.8 Severity and the words used
 
@@ -169,7 +169,7 @@ Results never say "compliant", "approved" or a bare "pass". They say, for exampl
 
 ## 4.10 The authority question, site facts and the boundary
 
-The detail is in `docs/plan/15-architecture.md` section 12.
+The detail is in `docs/core-build-plan/15-architecture.md` section 12.
 
 1. **The authority.** The site step asks which authority governs the plot and which regulatory family it belongs to. The pin may suggest an answer, shown as a suggestion. Until you answer, no rule sheet is selected and the envelope is not computed. No model decides which packs apply.
 2. **Site facts.** Edge roles, corner flag, roads with existing and master-plan widths, built-up or non-built-up area, layout approval status, allotment date and conditions, the seismic zone (looked up by the core) and nearby constraints. You confirm them with the boundary.

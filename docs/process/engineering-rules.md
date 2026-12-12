@@ -26,7 +26,7 @@ Rules marked **[checked]** are enforced by the pipeline once work package B0.1 i
 
 4. **A language model never produces geometry or numbers.** It chooses tools and parameters. The core computes. Every figure shown to a user comes from the core.
 5. **Shared data shapes are defined once** and generated for the other languages. Hand-written copies of a shape in two languages are a defect. **[checked]** from B0.3.
-6. **Folder layout** follows `docs/plan/11-technology.md`, section 11.6. A new top-level folder needs a decision record.
+6. **Folder layout** follows `docs/core-build-plan/11-technology.md`, section 11.6. A new top-level folder needs a decision record.
 
 ## 2. The model
 
@@ -85,7 +85,7 @@ Rules marked **[checked]** are enforced by the pipeline once work package B0.1 i
 ## 6. Code
 
 1. **Small modules.** A Rust crate, a React feature folder or a Python package does one thing and can be built and tested alone.
-   - Every module is in the plan's map (`docs/plan/14-modules.md`), with a contract card in the specification that builds it. Every source file belongs to one module in `tools/modules/modules.toml`. **[checked]** by `just modules` and the pack check.
+   - Every module is in the plan's map (`docs/core-build-plan/14-modules.md`), with a contract card in the specification that builds it. Every source file belongs to one module in `tools/modules/modules.toml`. **[checked]** by `just modules` and the pack check.
    - A module uses another only through its interface, and never writes another module's data.
    - **Faults stay inside their module** (plan 14.2):
      - an error carries the module's code (`<module>.<error>`);

@@ -13,7 +13,7 @@ editable_by_agent: false
 ---
 # 17 Improvement register
 
-Every improvement the plan carries, one row each, with the build phase and work package that delivers it. The roadmap itself is in `docs/plan/12-build-plan.md`; the architecture each row relies on is in `docs/plan/15-architecture.md`.
+Every improvement the plan carries, one row each, with the build phase and work package that delivers it. The roadmap itself is in `docs/core-build-plan/12-phases-and-packages.md`; the architecture each row relies on is in `docs/core-build-plan/15-architecture.md`.
 
 ## 17.0 How to read the register
 
@@ -35,17 +35,17 @@ Every improvement the plan carries, one row each, with the build phase and work 
 
 No row is dropped.
 
-**In the Source column**, "R§n", "R Sn" and "R Qn" point to the Snaptrude report, whose findings are in `docs/plan/18-market-and-competition.md`; "N01" to "N09" are the research notes on Snaptrude features; "Plan review" is the file-by-file review of plans 01 to 14. The Snaptrude report, the research notes and the plan review are outside the repository: they are kept in git history (commit 687ba31 holds the copy of the Snaptrude analysis), and their content is in `docs/plan/15-architecture.md` to `docs/plan/18-market-and-competition.md`; feature areas are written SF-01 to SF-18; "D-nnn" is a decision in `docs/decisions/decision-log.md`.
+**In the Source column**, "R§n", "R Sn" and "R Qn" point to the Snaptrude report, whose findings are in `docs/core-build-plan/18-market-and-competition.md`; "N01" to "N09" are the research notes on Snaptrude features; "Plan review" is the file-by-file review of plans 01 to 14. The Snaptrude report, the research notes and the plan review are outside the repository: they are kept in git history (commit 687ba31 holds the copy of the Snaptrude analysis), and their content is in `docs/core-build-plan/15-architecture.md` to `docs/core-build-plan/18-market-and-competition.md`; feature areas are written SF-01 to SF-18; "D-nnn" is a decision in `docs/decisions/decision-log.md`.
 
-**Work-package ids** beyond B0.14 are provisional (`docs/plan/12-build-plan.md`). Owner items FO-1 to FO-21 are listed in `docs/plan/12-build-plan.md` § 12.7.
+**Work-package ids** beyond B0.14 are provisional (`docs/core-build-plan/12-phases-and-packages.md`). Owner items FO-1 to FO-21 are listed in `docs/core-build-plan/12-phases-and-packages.md` § 12.7.
 
 **Rows that need a word of explanation.**
 
 | Row | What is decided |
 | --- | --- |
-| Row IMP-120 | The scope model is the scope algebra of `docs/plan/15-architecture.md`. In agent forms 1 and 2 the whole proposal branch is the scope |
+| Row IMP-120 | The scope model is the scope algebra of `docs/core-build-plan/15-architecture.md`. In agent forms 1 and 2 the whole proposal branch is the scope |
 | Row IMP-121 | Workers run as DBOS workflows, not as server jobs; the leased job queue is retired when DBOS lands |
-| Row IMP-137 | The caps of `docs/plan/12-build-plan.md` (numbers that must agree) |
+| Row IMP-137 | The caps of `docs/core-build-plan/12-phases-and-packages.md` (numbers that must agree) |
 | Row IMP-187 | Moved earlier: the design-graph slice is built with the model core (B0.14), before the rules |
 | Row IMP-260 | Memo tables keyed by element version inside `core.graph`; salsa only if the measurement at 50,000 elements fails |
 | Row IMP-263 | The same choice as IMP-260 |
@@ -71,11 +71,11 @@ No row is dropped.
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | IMP-001 | Add a thirteenth rule to `01` § 1.3: "Every number can be proven" (stamps, replayable runs, published scores) | R§8.2 | High | Changed | B0 | B0.13 | The rule stays as a build principle. It is not the sales message: what is sold first is one job done end to end for one authority. |
-| IMP-002 | Add a short "Position against Snaptrude" paragraph to `01` § 1.1: compete on proof, match the early-design loop, do not chase claims | R§1, R§8 | Low | Changed | B0 | B0.13 | The paragraph becomes the competition statement of `docs/plan/01-product-and-decisions.md` § 1.1 and `docs/plan/18-market-and-competition.md`: trust is contested ground; in India the main competitor is the status quo. |
+| IMP-002 | Add a short "Position against Snaptrude" paragraph to `01` § 1.1: compete on proof, match the early-design loop, do not chase claims | R§1, R§8 | Low | Changed | B0 | B0.13 | The paragraph becomes the competition statement of `docs/core-build-plan/01-product-and-decisions.md` § 1.1 and `docs/core-build-plan/18-market-and-competition.md`: trust is contested ground; in India the main competitor is the status quo. |
 | IMP-003 | Correct stale plan text (`01` § 1.4 nine packages, `01` § 1.2 screen row, `09` intro, `11` § 11.1 rendering, sun phase in `14`) | Plan review | Medium | Keep | B0 | B0.13 | — |
-| IMP-004 | Record the plan's decisions before any build change | R§8.1 | Critical | Changed | B0 | B0.13 | Recorded as D-103 to D-113 on 2026-12-12, with owner items FO-1 to FO-21 (`docs/plan/12-build-plan.md` § 12.7) and the table of changed decisions. |
+| IMP-004 | Record the plan's decisions before any build change | R§8.1 | Critical | Changed | B0 | B0.13 | Recorded as D-103 to D-113 on 2026-12-12, with owner items FO-1 to FO-21 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7) and the table of changed decisions. |
 | IMP-005 | Claim no LOD level, accuracy or speed until a test shows it | R§8.2, R§10 | High | Keep | B0 | B0.13 | — |
-| IMP-006 | Replace the "Diagram." placeholders in `02` § 2.2 and `08` § 8.1 with the diagrams of `docs/plan/15-architecture.md` section 6 | N05 § 2 | Low | Changed | B0 | B0.13 | The agent diagram comes from `docs/plan/15-architecture.md`. |
+| IMP-006 | Replace the "Diagram." placeholders in `02` § 2.2 and `08` § 8.1 with the diagrams of `docs/core-build-plan/15-architecture.md` section 6 | N05 § 2 | Low | Changed | B0 | B0.13 | The agent diagram comes from `docs/core-build-plan/15-architecture.md`. |
 | IMP-007 | Amend the module map in `14` with the new modules before building them | R§8; `14` § 14.4 | High | Changed | B0 | B0.13 | Only two new module ids need cards: `core.graph` and `core.authority`. `agents.orchestrator` and `core.pipeline` are withdrawn as separate modules. |
 | IMP-008 | Add five new risks to `12` § 12.6 (solver exception, parallel cost, late interface change, merge loops, graph drift) | R§6; plan review | Medium | Changed | B0 | B0.13 | The risk list is revised: "merge loops" leaves with sequential work; "no market evidence" and "owner try-out backlog" are added. |
 | IMP-009 | Re-plan B0 and B1 dates with Stage 0 included (backlog 29) | Plan review | Medium | Changed | B0 | B0.17 | Re-planned at the end of every phase from measured speed, with sizes given two ways. |
@@ -136,7 +136,7 @@ No row is dropped.
 | IMP-054 | Core placement as a generator mode before floor plans | R§5 SF-05; N07 SF-05 | High | Keep | B1 | B1.6 | — |
 | IMP-055 | Levels panel with live FAR | N07 SF-05 | Medium | Keep | B1 | B1.8 | — |
 | IMP-056 | North visualiser and a site plan view | N01 § 1 | Low | Keep | B1 | B1.1 | — |
-| IMP-057 | Pack-in-envelope mode: departments or rooms packed into a chosen envelope | R§5 SF-06; N07 SF-06 | Critical | Keep | B1 | B1.6 | Depends on owner item FO-13 (`docs/plan/12-build-plan.md` § 12.7). |
+| IMP-057 | Pack-in-envelope mode: departments or rooms packed into a chosen envelope | R§5 SF-06; N07 SF-06 | Critical | Keep | B1 | B1.6 | Depends on owner item FO-13 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7). |
 | IMP-058 | Department blocking before room packing | N07 SF-05 | High | Keep | B1 | B1.6 | — |
 | IMP-059 | Automatic programme, adjacency and stacking diagrams | N01 § 2; N09 SF-14 | Medium | Keep | B1 | B1.17 | — |
 
@@ -229,7 +229,7 @@ No row is dropped.
 | IMP-117 | Numbered change summary generated from the command difference | N02 § 4 | Medium | Keep | B0 | B0.7 | — |
 | IMP-118 | Fast and normal model tiers per profile | N02 § 4 | Medium | Changed | B1 | B1.13 | One vocabulary for model tiers; the tier comes from the profile definition, never from the planner. |
 | IMP-119 | Approved task plans saved as office recipes | N02 § 5; N05 | Low | Keep | B1 | B1.13 | — |
-| IMP-120 | Write scopes enforced by `core.model` | R§7.5 | Critical | Changed | B2 | B2.8 | The scope model is the scope algebra of `docs/plan/15-architecture.md`. In forms 1 and 2 the whole proposal branch is the scope; scopes are needed when disjoint parallel tasks arrive. |
+| IMP-120 | Write scopes enforced by `core.model` | R§7.5 | Critical | Changed | B2 | B2.8 | The scope model is the scope algebra of `docs/core-build-plan/15-architecture.md`. In forms 1 and 2 the whole proposal branch is the scope; scopes are needed when disjoint parallel tasks arrive. |
 | IMP-121 | Workers as server jobs on separate branches | R§7.3 | High | Changed | B0 | B0.7 | Workers run as DBOS workflows, not server jobs. The leased job queue is retired when DBOS lands. |
 | IMP-122 | Deterministic merge in task-ID order, never by finishing time | R§7.5 | Critical | Deferred to a trigger | B2 | B2.8 | Trigger: tasks proven disjoint by server-derived read sets, and a measured gain over sequential work. Order by a deterministic key, never a model-written task id. |
 | IMP-123 | Option fan-out by the core and solver, not by the language model | R§7.3 | High | Keep | B1 | B1.7 | — |
@@ -244,9 +244,9 @@ No row is dropped.
 | IMP-132 | Evaluation suite scored after every change | R§7.6 | High | Changed | B0 | B0.7 | A minimal suite first: 10 to 15 tasks graded by the core and a 10-case safety set; thresholds written before the first run. |
 | IMP-133 | "Zero invented rows" as an evaluation metric for brief intake | N07 SF-03 | High | Keep | B1 | B1.12 | — |
 | IMP-134 | Solver and merge determinism cases in the evaluation set | R§7.6 | Medium | Changed | B1 | B1.6 | Solver cases join the set in B1.6. Merge cases wait for merge. |
-| IMP-135 | A publishable reference set | R§8; plan review | Medium | Keep | B0 | B0.7 | Synthetic examples until the owner's five sites arrive (owner item FO-16 (`docs/plan/12-build-plan.md` § 12.7)). |
+| IMP-135 | A publishable reference set | R§8; plan review | Medium | Keep | B0 | B0.7 | Synthetic examples until the owner's five sites arrive (owner item FO-16 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7)). |
 | IMP-136 | Estimated cost on the plan card before approval | R§7.3; N02 § 3 | High | Keep | B1 | B1.13 | Every figure is an estimate until the first built stage measures it. |
-| IMP-137 | Spending caps per run and per month | N02 § 3 | High | Changed | B0 | B0.7 | The caps in `docs/plan/12-build-plan.md`: one cap per run from B0.7; project-per-day, account-per-month and the platform valve by B1.20. Proposal (owner item FO-7). |
+| IMP-137 | Spending caps per run and per month | N02 § 3 | High | Changed | B0 | B0.7 | The caps in `docs/core-build-plan/12-phases-and-packages.md`: one cap per run from B0.7; project-per-day, account-per-month and the platform valve by B1.20. Proposal (owner item FO-7). |
 | IMP-138 | Evaluator-optimizer loop: a model turns failed checks into new parameter proposals within a cap | N06 § 4 | Medium | Keep | B1 | B1.13 | The cap comes from run controls. |
 | IMP-139 | Long runs as job chains with a fresh context pack; the designer keeps working meanwhile | R§7.3 | Medium | Changed | B1 | B1.13 | Run segments are DBOS workflows that end at gates; a run restarts from its last approved gate. |
 
@@ -330,7 +330,7 @@ No row is dropped.
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | IMP-190 | Our own `LayoutSolver` interface | R§7.4 | Critical | Keep | B1 | B1.6 | — |
-| IMP-191 | Option A: CP-SAT on the server as a bounded exception to D-003 | R§8.1 | Critical | Keep | B0 | B0.16 | Depends on owner item FO-13 (`docs/plan/12-build-plan.md` § 12.7). |
+| IMP-191 | Option A: CP-SAT on the server as a bounded exception to D-003 | R§8.1 | Critical | Keep | B0 | B0.16 | Depends on owner item FO-13 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7). |
 | IMP-192 | The core re-checks every proposal before it reaches the model | R§7.4 | Critical | Keep | B1 | B1.6 | — |
 | IMP-193 | Fixed seed and one search worker, so results repeat | R§7.4 | High | Keep | B1 | B1.6 | — |
 | IMP-194 | Pinned rooms as fixed inputs | `02` § 2.1; R§7.4 | High | Keep | B1 | B1.6 | — |
@@ -480,7 +480,7 @@ No row is dropped.
 | IMP-298 | Erasure by deleting rows, with an erasure list kept outside the backups and replayed after any restore; DPDP role table | D-103 | High | Added | B1 | B1.20 | — |
 | IMP-299 | Every parser of an uploaded file runs sandboxed; hidden-text detection in the reader | D-103 | High | Added | B1 | B1.12 | — |
 | IMP-300 | Session expiry never clears the pending queue; an offline-for-eight-hours test | D-103 | High | Added | B1 | B1.18 | — |
-| IMP-301 | The twelve B1 go-live gates, met before any person outside the owner touches the product | D-103 | Medium | Added | B1 | B1.20 | The gates about offices and share links leave; the leak suite runs with two separate accounts (D-110). The gates are listed in `docs/plan/12-build-plan.md`. |
+| IMP-301 | The twelve B1 go-live gates, met before any person outside the owner touches the product | D-103 | Medium | Added | B1 | B1.20 | The gates about offices and share links leave; the leak suite runs with two separate accounts (D-110). The gates are listed in `docs/core-build-plan/12-phases-and-packages.md`. |
 | IMP-302 | One retention table with legal minimum and maximum; approval evidence kept for the life of the project plus a lawyer-set period | D-103 | High | Added | B1 | B1.20 | — |
 | IMP-303 | Content Security Policy, Trusted Types, Subresource Integrity and frame protection; approval served from its own origin at go-live | D-103 | High | Added | B1 | B1.11 | — |
 

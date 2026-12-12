@@ -24,7 +24,7 @@ What is being built, the decisions that shape it, and how to use this document. 
 - **Mobile, then the deferred items** (Built next): Phone and tablet in phase B6, once the web application works. Then automatic services routing, energy and carbon analysis, and construction tracking.
 - **Yours outright** (Ownership): Your own code, standing on permissively licensed libraries, free to publish, market and sell by subscription. The source is proprietary and confidential, all rights reserved. The repository is public by your choice; real rule packs and production prompts are kept outside it (D-111).
 
-**Competition, in one line.** Trust is contested ground, not unclaimed: other tools already ship plan-first agents and restorable history. In India the main competitor is the status quo, the authorities' own scrutiny systems with AutoCAD, SketchUp and Excel. Arcazar's distinct ground is verified Indian rules, IS 1200 quantities and authority drawings. The full picture is in `docs/plan/18-market-and-competition.md`.
+**Competition, in one line.** Trust is contested ground, not unclaimed: other tools already ship plan-first agents and restorable history. In India the main competitor is the status quo, the authorities' own scrutiny systems with AutoCAD, SketchUp and Excel. Arcazar's distinct ground is verified Indian rules, IS 1200 quantities and authority drawings. The full picture is in `docs/core-build-plan/18-market-and-competition.md`.
 
 ## 1.2 Decisions that shape it
 
@@ -36,7 +36,7 @@ What is being built, the decisions that shape it, and how to use this document. 
 | **The model gets the screen** | The approved workspace (D-040): one top bar, a ribbon of tools by discipline, docked panels that collapse and a project browser. Up to four linked windows on the same model, and a layer tree three deep. A change of layout comes only after a study with practising architects and your decision. | Screen layout |
 | **Site on a map, rules researched** | The site is found on a map and its surroundings come in as a context model. The plot is traced, entered by dimensions or imported. You name the governing authority; the core never guesses it. The AI researches the bye-laws into a rule sheet with sources, and you confirm it. Verified sheets ship for ten Uttar Pradesh cities and Delhi, built in B1 (D-008, D-108); verified rule packs sit on top for reviewed authorities. | The AI rule sheet |
 | **Customisable throughout** | Types, components, layers, levels, sections, details, rule sheets and report templates can all be added, changed and removed, by hand or by asking. | Compositions |
-| **Floor plans by assembly and by solver** | The agent assembles floors from unit, core and corridor templates. A layout solver may propose room layouts; the core judges every room (subject to the solver trial, FO-13 in `docs/plan/12-build-plan.md` § 12.7). The full plan editor changes anything afterwards. | What each part starts with |
+| **Floor plans by assembly and by solver** | The agent assembles floors from unit, core and corridor templates. A layout solver may propose room layouts; the core judges every room (subject to the solver trial, FO-13 in `docs/core-build-plan/12-phases-and-packages.md` § 12.7). The full plan editor changes anything afterwards. | What each part starts with |
 | **Services by hand first** | Ducts, pipes and trays get manual routing tools with automatic fittings, built last in B5 (D-041), and consultants' own files can come in as reference layers. Fully automatic routing comes after the web application. | What each part starts with |
 | **Everything is measurable** | Every component carries a quantity formula, a unit, a measurement rule and a rate link. | Quantities and estimation |
 | **One agent, many profiles** | A single agent runtime. Each specialist is a profile of skills, tools and rule packs. The first agent does one task at a time on one branch with one approval, with one profile (B0.7); more profiles and forms arrive by phase with entry conditions. | Agent profiles |
@@ -70,7 +70,7 @@ Twelve rules shape every part of the application: 2D first, one model with many 
 
 ### 1.3.1 Build principles
 
-These sit above the rules and guide how every part is built. The full list of invariants and their checks is in `docs/plan/15-architecture.md` section 2.
+These sit above the rules and guide how every part is built. The full list of invariants and their checks is in `docs/core-build-plan/15-architecture.md` section 2.
 
 1. **The agent proposes, the core proves, a person decides.**
 2. **Intent is stored, facts are derived.** What a person or an agent decided is stored; areas, rule results, quantities and scores are computed again from it and never stored as truth.
@@ -83,9 +83,9 @@ These sit above the rules and guide how every part is built. The full list of in
 
 Nobody builds from this page directly, and no build session ever loads all of it. This is the map. Each module gets a short specification file with its own acceptance checks, and the build works from those files one at a time.
 
-- **The work packages** (To start building): Phase B0 has seventeen work packages, B0.1 to B0.17, each with its own checks, and it ends in a working slice you try yourself. The order of work, with fixes to built work first, is in `docs/plan/12-build-plan.md` and `docs/status/B0.md` (D-104). Dates are re-planned at the end of each phase from measured speed (D-039).
+- **The work packages** (To start building): Phase B0 has seventeen work packages, B0.1 to B0.17, each with its own checks, and it ends in a working slice you try yourself. The order of work, with fixes to built work first, is in `docs/core-build-plan/12-phases-and-packages.md` and `docs/status/B0.md` (D-104). Dates are re-planned at the end of each phase from measured speed (D-039).
 - **Four sections** (To judge the design): Design workflow, Concept canvas, Interface and Render studio describe what the designer experiences.
-- **The rest** (Reference, opened when needed): The element library, database, folder structure and sources are looked up while a module is being built. The architecture is in `docs/plan/15-architecture.md`, the agent workflow graphs in `docs/plan/16-agent-workflow-graphs.md`, the improvement register in `docs/plan/17-improvement-register.md`.
+- **The rest** (Reference, opened when needed): The element library, database, folder structure and sources are looked up while a module is being built. The architecture is in `docs/core-build-plan/15-architecture.md`, the agent workflow graphs in `docs/core-build-plan/16-agent-workflow-graphs.md`, the improvement register in `docs/core-build-plan/17-improvement-register.md`.
 
 ## 1.5 What is sold first
 
@@ -96,7 +96,7 @@ Proof is how Arcazar is built. What is sold first is one job an architect alread
 | First paid product | **The B1 site and concept studio**, for one Uttar Pradesh regulatory family and its authorities: plot in; the rule sheet with clause references; envelope and permissible area; a programme fitted against it; options compared; a feasibility report and a preliminary design set (scaled vector plans, site plan, area statement, FAR statement with any purchasable-FAR charge, approval-route note, area-rate estimate). It covers Council of Architecture fee stages 1 to 3. | Default adopted (FO-4) |
 | Second paid step | **The B2a sanction set**, for buildings up to 15 m and four storeys that are not special buildings, after a trial upload to the authority's portal has passed. | Default adopted (FO-4) |
 
-**No market evidence exists for either choice. No user has been asked.** A field study with five practising architects from small UP offices is the test, and its result may change the order. What is not known (market, measured cost, the owner's hours, the portal's file rules) is listed in `docs/plan/13-sources.md`.
+**No market evidence exists for either choice. No user has been asked.** A field study with five practising architects from small UP offices is the test, and its result may change the order. What is not known (market, measured cost, the owner's hours, the portal's file rules) is listed in `docs/core-build-plan/13-sources.md`.
 
 ## 1.6 What is kept, changed, added and dropped
 
@@ -109,11 +109,11 @@ Proof is how Arcazar is built. What is sold first is one job an architect alread
 3. The screen: the approved workspace (D-040) stays. One proposal for a change goes to the field study, and you decide after it.
 4. Office accounts, share links and comments by others come last, as packages B5.10 to B5.12, after the whole pipeline has run with one account (D-110).
 5. Approval in three weights: **Keep**, **Confirm**, **Issue**. A passkey only for the heavy ones. Target: a house to LOD 300 in no more than eight approvals.
-6. Rules in two layers: the any-city rule sheet, and verified rule packs for reviewed authorities. A rule with legal force cites the edition the adopting law cites: NBC 2016 in UP today, with NBCS 2026 shown beside it as voluntary guidance (`docs/plan/04-site-location-and-rules.md` § 4.7).
+6. Rules in two layers: the any-city rule sheet, and verified rule packs for reviewed authorities. A rule with legal force cites the edition the adopting law cites: NBC 2016 in UP today, with NBCS 2026 shown beside it as voluntary guidance (`docs/core-build-plan/04-site-location-and-rules.md` § 4.7).
 
-**Added.** The design graph in the core. A feasibility report and a preliminary design set that an architect can bill. A sanction set split from working drawings (B2a, then B2b). The field study. The go-live gates. The improvements, IMP-001 to IMP-368, in `docs/plan/17-improvement-register.md`.
+**Added.** The design graph in the core. A feasibility report and a preliminary design set that an architect can bill. A sanction set split from working drawings (B2a, then B2b). The field study. The go-live gates. The improvements, IMP-001 to IMP-368, in `docs/core-build-plan/17-improvement-register.md`.
 
-**Dropped or deferred.** LangGraph, Cedar, a graph database and a second decision-record system are dropped. A separate Rust server, leases, a separate approvals process, a memory store beyond full-text search, merged parallel agent work and a large hosting footprint each wait for a measured trigger, listed in `docs/plan/12-build-plan.md`. The cheap data-format fields that make them possible later are built now.
+**Dropped or deferred.** LangGraph, Cedar, a graph database and a second decision-record system are dropped. A separate Rust server, leases, a separate approvals process, a memory store beyond full-text search, merged parallel agent work and a large hosting footprint each wait for a measured trigger, listed in `docs/core-build-plan/12-phases-and-packages.md`. The cheap data-format fields that make them possible later are built now.
 
 ## 1.7 Decisions changed on 2026-12-12
 
@@ -121,7 +121,7 @@ On 2026-12-12 the reviewed plan was adopted and folded into this plan. Each chan
 
 | Decision | What it changes |
 | --- | --- |
-| D-103 | The reviewed plan is adopted and folded into `docs/plan/` (files 15 to 18 added, 01 to 14 revised) |
+| D-103 | The reviewed plan is adopted and folded into `docs/core-build-plan/` (files 15 to 18 added, 01 to 14 revised) |
 | D-104 | Order of B0: B0.13 Accept and repair, B0.14 Model core once, B0.6, B0.8, B0.15, B0.7, B0.9, with B0.16 beside them, then B0.17 the B0 exit. Fixes to built work always come first |
 | D-105 | Row-level security forced on every table, checked for every new table |
 | D-106 | What a person types or says is an instruction; text inside content is information |

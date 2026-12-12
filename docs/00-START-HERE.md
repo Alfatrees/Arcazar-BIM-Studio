@@ -46,7 +46,7 @@ docs/
 │  ├─ 09-interface.md
 │  ├─ 10-render-studio.md
 │  ├─ 11-technology.md
-│  ├─ 12-build-plan.md
+│  ├─ 12-phases-and-packages.md
 │  ├─ 13-sources.md
 │  ├─ 14-modules.md
 │  ├─ 15-architecture.md               system structure, data, agents, rules, security, deployment; 24 decision diagrams and ADR-001 to ADR-066
@@ -76,7 +76,7 @@ docs/
 └─ skills/                             /wp-start, /wp-verify, /wp-close, /project-status, /phase-plan
 ```
 
-Where the repository tree in `docs/plan/11-technology.md` and this map differ on the layout of `docs/`, this map is the one in force.
+Where the repository tree in `docs/core-build-plan/11-technology.md` and this map differ on the layout of `docs/`, this map is the one in force.
 
 ## Front matter
 
@@ -122,7 +122,7 @@ Skills in `.claude/skills/` use the front matter keys Claude Code defines for sk
 
 | The plan says | The pack carries it as |
 | --- | --- |
-| What the product is, and why | `docs/plan/`, unchanged, read in parts |
+| What the product is, and why | `docs/core-build-plan/`, unchanged, read in parts |
 | Seven build phases with exit tests | `docs/phases/B0.md` to `B6.md` |
 | Nine work packages for B0, each with a validation check | `docs/specs/B0/`, each expanded into requirements, checks with exact pass criteria, test data and steps |
 | Engineering rules fixed from the first day | `docs/process/engineering-rules.md` and `.claude/rules/` |

@@ -66,11 +66,11 @@ The real cost of agent work is credits and computing. The one large run describe
 
 None of this is built yet. These differences are real only once they are built. This ground is neither unclaimed nor already sold. Section 18.6 shows who else stands near it.
 
-**The first paid product (proposal; owner item FO-4, `docs/plan/12-build-plan.md` § 12.7).** The B1 site and concept studio, for one UP regulatory family and its authorities: plot in; the rule sheet with clause references; envelope and permissible area; a programme fitted against it; options compared; a feasibility report and a preliminary design set (scaled vector plans, site plan, area statement, FAR statement with any purchasable-FAR charge, approval-route note, area-rate estimate). This covers Council of Architecture fee stages 1 to 3. The second paid step is the B2a sanction set, for buildings up to 15 m and four storeys that are not special buildings, after the portal spike passes.
+**The first paid product (proposal; owner item FO-4, `docs/core-build-plan/12-phases-and-packages.md` § 12.7).** The B1 site and concept studio, for one UP regulatory family and its authorities: plot in; the rule sheet with clause references; envelope and permissible area; a programme fitted against it; options compared; a feasibility report and a preliminary design set (scaled vector plans, site plan, area statement, FAR statement with any purchasable-FAR charge, approval-route note, area-rate estimate). This covers Council of Architecture fee stages 1 to 3. The second paid step is the B2a sanction set, for buildings up to 15 m and four storeys that are not special buildings, after the portal spike passes.
 
 **No market evidence exists for either choice.** No user has been asked. The field study (section 18.8.5) is the test, and its result may change the order.
 
-**Decisions only the owner can take.** They are owner items FO-1 to FO-21 (`docs/plan/12-build-plan.md` § 12.7). Those this analysis touches: what is sold first (FO-4); prices and caps (FO-7); the workspace layout (FO-8); the layout solver on the server (FO-13); when higher autonomy arrives (FO-14). Office accounts and share links are decided: they come in the last group of B5, after the whole pipeline has run with one account (D-110).
+**Decisions only the owner can take.** They are owner items FO-1 to FO-21 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7). Those this analysis touches: what is sold first (FO-4); prices and caps (FO-7); the workspace layout (FO-8); the layout solver on the server (FO-13); when higher autonomy arrives (FO-14). Office accounts and share links are decided: they come in the last group of B5, after the whole pipeline has run with one account (D-110).
 
 ---
 
@@ -165,7 +165,7 @@ One Snaptrude blog says agents "exchange information and resolve conflicts as th
 
 Snaptrude describes the split this way. Language models interpret the subjective intent: briefs, requests for proposals, codes. A deterministic layer of parametric logic, the kernel and the area, FAR and cost engines computes the geometry and the numbers (AEC Magazine, February or March 2026; press interview, not re-read). A creator-and-critic loop checks proposals against "actual geometry or numbers, something deterministic", and the chief executive says this gives "almost no hallucination" (AEC Magazine, October 2025; press interview, not re-read).
 
-This is the same principle as Arcazar's rule 3, "agents propose, solvers draw, rules check, people decide" (`docs/plan/01-product-and-decisions.md` §1.3). Snaptrude publishes no test set, no error rate and no model vendor. The AEC Magazine writer wrote that he would like to see a more formal audit trail. That is one journalist's wish after a demonstration. It is not a finding that Snaptrude has no record of agent actions.
+This is the same principle as Arcazar's rule 3, "agents propose, solvers draw, rules check, people decide" (`docs/core-build-plan/01-product-and-decisions.md` §1.3). Snaptrude publishes no test set, no error rate and no model vendor. The AEC Magazine writer wrote that he would like to see a more formal audit trail. That is one journalist's wish after a demonstration. It is not a finding that Snaptrude has no record of agent actions.
 
 ### How far toward LOD 400 it reaches
 
@@ -203,14 +203,14 @@ Other signals:
 
 ## 18.4 Arcazar today: a deep plan, a small part built, nothing tried hands-on
 
-**The plan.** The plan files in `docs/plan/` describe a design workflow in stages worked in three modes (`02`); a nested parametric model from Project down to Material (`05`); an element catalogue staged by LOD; IS 1200 and RICS NRM measurement from component formulas (`06`); discipline layers with ISO 19650 review states (`07`); one agent runtime with several profiles, deterministic referees, a context pack and self-audit (`08`); a workspace with one, two or four linked windows (`09`, D-040); renders guided by the 3D view (`10`, D-047); a Rust core compiled to WebAssembly, a Python server and PostgreSQL 18 (`11`, D-067); seven build phases B0 to B6 with the first paid product after B1 (`12`); and modules with contract cards (`14`). The plan names Snaptrude as a competitor and chooses to compete "where they are thin: Indian codes and rates, component-level quantities, open AI choice, price" (`12` §12.6). Section 18.8 re-examines that sentence.
+**The plan.** The plan files in `docs/core-build-plan/` describe a design workflow in stages worked in three modes (`02`); a nested parametric model from Project down to Material (`05`); an element catalogue staged by LOD; IS 1200 and RICS NRM measurement from component formulas (`06`); discipline layers with ISO 19650 review states (`07`); one agent runtime with several profiles, deterministic referees, a context pack and self-audit (`08`); a workspace with one, two or four linked windows (`09`, D-040); renders guided by the 3D view (`10`, D-047); a Rust core compiled to WebAssembly, a Python server and PostgreSQL 18 (`11`, D-067); seven build phases B0 to B6 with the first paid product after B1 (`12`); and modules with contract cards (`14`). The plan names Snaptrude as a competitor and chooses to compete "where they are thin: Indian codes and rates, component-level quantities, open AI choice, price" (`12` §12.6). Section 18.8 re-examines that sentence.
 
 **What is built** (measured, 12 December 2026):
 
 | Measure | Value | Source |
 | --- | --- | --- |
 | Production code | About 37,000 to 40,000 lines, depending on what is counted | `git ls-files` counts, 12 Dec 2026 |
-| Rust core | Ten crates. 61% of the source lines of the model and core-api crates (11,899 of 19,539) are marked "rewrite" in `docs/plan/15-architecture.md` | Same counts (D-112) |
+| Rust core | Ten crates. 61% of the source lines of the model and core-api crates (11,899 of 19,539) are marked "rewrite" in `docs/core-build-plan/15-architecture.md` | Same counts (D-112) |
 | Tests | 865 | Count of 12 Dec 2026 |
 | B0 work packages | 8 of 12 built. B0.5, B0.11 and B0.12 (space planning on the grid) are in review, with only the owner's hands-on try-out pending (D-107). B0.6 (rules), B0.7 (agent), B0.8 (feasibility report) and B0.9 (self-audit) have not started. B0.13 to B0.17 are added (D-104) | `docs/status/B0.md` |
 | Pace | 6 to 12 December 2026: 39 commits on main, 269 in all, 58 pull requests, 37 merged | `git log`, `gh pr list` |
@@ -573,7 +573,7 @@ Snaptrude stays in this analysis as the **technology yardstick** for early desig
 
 **Proof is how Arcazar is built. It is not, by itself, what a buyer pays for.** What is sold first is one job done end to end for one authority.
 
-**The first paid product is the B1 site and concept studio** (proposal; owner item FO-4, `docs/plan/12-build-plan.md` § 12.7). For one UP regulatory family and its authorities: plot in; the rule sheet with clause references; envelope and permissible area; a programme fitted against it; options compared; a feasibility report and a preliminary design set (scaled vector plans, site plan, area statement, FAR statement with any purchasable-FAR charge, approval-route note, area-rate estimate). It covers Council of Architecture fee stages 1 to 3.
+**The first paid product is the B1 site and concept studio** (proposal; owner item FO-4, `docs/core-build-plan/12-phases-and-packages.md` § 12.7). For one UP regulatory family and its authorities: plot in; the rule sheet with clause references; envelope and permissible area; a programme fitted against it; options compared; a feasibility report and a preliminary design set (scaled vector plans, site plan, area statement, FAR statement with any purchasable-FAR charge, approval-route note, area-rate estimate). It covers Council of Architecture fee stages 1 to 3.
 
 **The second paid step is the B2a sanction set**, for buildings up to 15 m and four storeys that are not special buildings, after the portal spike passes.
 
@@ -633,7 +633,7 @@ They are stated as strongly as the evidence allows. None is answered by argument
 
 ## 18.9 Graph and agent design for Arcazar
 
-The agent system is defined once, in `docs/plan/15-architecture.md` (agent forms 1 to 6 and autonomy tiers T0 to T3) and `docs/plan/16-agent-workflow-graphs.md`. This section reads it against the competition and keeps the design graph.
+The agent system is defined once, in `docs/core-build-plan/15-architecture.md` (agent forms 1 to 6 and autonomy tiers T0 to T3) and `docs/core-build-plan/16-agent-workflow-graphs.md`. This section reads it against the competition and keeps the design graph.
 
 The principle is unchanged: **the agent proposes, the core proves, a person decides.**
 
@@ -692,7 +692,7 @@ Anthropic's own guidance is to use the simplest pattern that works. Its multi-ag
 | 5 | B4 | Coordination for any two accepted disciplines; delegation grants; Agent Studio |
 | 6 | B5 | Services authoring and reroute; the fabrication workflow, last |
 
-**Autonomy tiers.** T0 Suggest and T1 Propose-and-wait from B0. T2 (apply without asking, for a short account allow-list of command classes with no dependants) at B2 at the earliest. T3 (full automation on request, inside a signed grant) at B4 at the earliest. Each has entry conditions in `docs/plan/15-architecture.md`. Full automation is phased, not cut.
+**Autonomy tiers.** T0 Suggest and T1 Propose-and-wait from B0. T2 (apply without asking, for a short account allow-list of command classes with no dependants) at B2 at the earliest. T3 (full automation on request, inside a signed grant) at B4 at the earliest. Each has entry conditions in `docs/core-build-plan/15-architecture.md`. Full automation is phased, not cut.
 
 **Against Snaptrude.** Form 1 matches what Snaptrude *documents*: plan, show, wait, run. Form 2 matches Snaptrude's 14-agent chain, which is also sequential with approval at every step. Parallel copies are matched only where they are cheap and safe: options and read-only work.
 
@@ -714,7 +714,7 @@ No public source, Snaptrude included, publishes a deterministic merge of paralle
 
 Verification is mostly ordinary code: checks on every command; acceptance checks that come from tables in code, never from the model; and an evaluation suite.
 
-Approval has three weights (the approval design of `docs/plan/15-architecture.md`): **Keep** for a proposal that makes no statutory result worse; **Confirm** for an input the checks rest on; **Issue** for anything that leaves the office. The target is a house to LOD 300 in at most eight approvals, at most three of them Confirm. Every agent starts at Propose.
+Approval has three weights (the approval design of `docs/core-build-plan/15-architecture.md`): **Keep** for a proposal that makes no statutory result worse; **Confirm** for an input the checks rest on; **Issue** for anything that leaves the office. The target is a house to LOD 300 in at most eight approvals, at most three of them Confirm. Every agent starts at Propose.
 
 Each run stores the model, the tool calls, the revisions before and after, the rule results and who approved. Replaying the command log on the same core version must reproduce the same state fingerprint. That is the determinism test and the audit record.
 
@@ -722,7 +722,7 @@ Results are never worded "compliant" or "approved". They read "no breach found i
 
 ### 18.9.7 Libraries and licences
 
-The technology list is held in `docs/plan/15-architecture.md` (sections 5.1, 8.10, 13.1 and 21.8) and `docs/plan/11-technology.md`. The libraries this analysis touches:
+The technology list is held in `docs/core-build-plan/15-architecture.md` (sections 5.1, 8.10, 13.1 and 21.8) and `docs/core-build-plan/11-technology.md`. The libraries this analysis touches:
 
 | Item | Status |
 | --- | --- |
@@ -743,7 +743,7 @@ The technology list is held in `docs/plan/15-architecture.md` (sections 5.1, 8.1
 
 ### 18.10.1 The one roadmap, read against Snaptrude
 
-The roadmap is `docs/plan/12-build-plan.md`; each improvement is a row of `docs/plan/17-improvement-register.md`, with its phase and work package. The roadmap itself is not retyped here. This table reads it against the competition.
+The roadmap is `docs/core-build-plan/12-phases-and-packages.md`; each improvement is a row of `docs/core-build-plan/17-improvement-register.md`, with its phase and work package. The roadmap itself is not retyped here. This table reads it against the competition.
 
 | Phase | What the user can do at the end | What it answers in the field |
 | --- | --- | --- |
@@ -760,7 +760,7 @@ Each phase ends with a complete job an architect can use, tried hands-on by the 
 
 ### 18.10.2 The first work packages
 
-In this order (`docs/plan/12-build-plan.md`, D-104):
+In this order (`docs/core-build-plan/12-phases-and-packages.md`, D-104):
 
 1. **B0.13 "Accept and repair".** Fixes to built work first, starting with row-level security forced on every table (D-105); the owner sits with B0.5, B0.11 and B0.12 using short scripts; faults are fixed; the cheap confirmed audit fixes. The repository protections are already on (D-113).
 2. **B0.14 "Model core, once".** The model and core-API crates rebuilt beside the old; the first slice of the design graph.
@@ -777,7 +777,7 @@ In parallel, not coding work: the portal spike reading list, the field study, th
 
 ### 18.10.3 Where each improvement theme sits
 
-By theme only. Row by row, each item is a row of `docs/plan/17-improvement-register.md`, which gives its phase and work package.
+By theme only. Row by row, each item is a row of `docs/core-build-plan/17-improvement-register.md`, which gives its phase and work package.
 
 | Theme | Where it sits now |
 | --- | --- |
@@ -794,7 +794,7 @@ By theme only. Row by row, each item is a row of `docs/plan/17-improvement-regis
 | Brief intake from PDF | B1, through the quarantined reader |
 | Sun hours and shadow | B1 |
 | Office workspaces with roles | B5.10, the last group of B5 (D-110) |
-| Rooms to walls; drawings exit test; LOD ladder | B2. The LOD ladder is the phase table of `docs/plan/15-architecture.md`; the software reports information completeness |
+| Rooms to walls; drawings exit test; LOD ladder | B2. The LOD ladder is the phase table of `docs/core-build-plan/15-architecture.md`; the software reports information completeness |
 | IFC export; Revit route | B3; the plan 12 B3 test stands |
 | Discipline agents in parallel | B4, sequential by default |
 | Live co-editing | B5.10, the last group of B5 (D-110) |
@@ -809,7 +809,7 @@ By theme only. Row by row, each item is a row of `docs/plan/17-improvement-regis
 
 **The main risks are two, not one.** Time: one owner, against funded teams that ship monthly. And evidence: no user has been asked anything. The answer to the first is a narrow first product. The answer to the second is the field study.
 
-Sizes are given two ways in `docs/plan/12-build-plan.md`: agent days, and owner hours plus named outside inputs.
+Sizes are given two ways in `docs/core-build-plan/12-phases-and-packages.md`: agent days, and owner hours plus named outside inputs.
 
 ---
 
@@ -859,7 +859,7 @@ Each source carries a type. "Trade press, interview and demo" means a journalist
 | TestFit, Higharc, Qbiq, Bentley, Vectorworks; AutoCAD, SketchUp and Revit practice in India | — | Earlier knowledge | Rows of section 18.6 | Not checked |
 | [Anthropic, multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) | 13 Jun 2025 | Engineering guidance | 15× tokens; poor fit for shared-context domains | Quotations checked 12 Dec |
 | GFLAN and constraint-solver preprints; Speckle; EC3 2026; topologicpy | 2021–2026 | Research and documentation | Sections 18.5 (SF-06) and 18.9.1 | 11 Dec note; not re-read |
-| Arcazar repository: `docs/plan/` files 01 to 14, `docs/decisions/decision-log.md`, `docs/status/B0.md`, code counts | 5–12 Dec 2026 | Internal, read-only | Section 18.4 | Counts of 12 Dec |
+| Arcazar repository: `docs/core-build-plan/` files 01 to 14, `docs/decisions/decision-log.md`, `docs/status/B0.md`, code counts | 5–12 Dec 2026 | Internal, read-only | Section 18.4 | Counts of 12 Dec |
 
 Six web searches were made on 12 December 2026, on public pages only, to fill gaps in section 18.6 (BRIXX, the AutoDCR family, Hypar, Arcol, Archistar, Infurnia). All six results are search summaries and are marked so.
 
@@ -869,7 +869,7 @@ Six web searches were made on 12 December 2026, on public pages only, to fill ga
 
 ## 18.13 Not verified
 
-Nothing in this list carries a decision alone. The U-nn items are listed in `docs/plan/13-sources.md`.
+Nothing in this list carries a decision alone. The U-nn items are listed in `docs/core-build-plan/13-sources.md`.
 
 | # | Not verified | What would settle it | Item |
 | --- | --- | --- | --- |

@@ -17,11 +17,11 @@ editable_by_agent: false
 
 **What it covers.** The design of the whole system: what it must do and how well (section 1), the rules that always hold (section 2), its parts and how they connect (sections 3 to 5), how the model and its history are stored (section 6), how a project moves from brief to a finished set (section 7), each component (sections 8 to 17), the interface (section 18), security (section 19), how it runs, fails and recovers (sections 20 to 22), the architecture decision records ADR-001 to ADR-066 (section 23), and how the code built so far becomes this system (section 24).
 
-**How it relates to the other plan files.** Plan files 01 to 14 say what is built and why; this section says how the parts fit. Where it adds detail to a plan file, the plan file's section is named. The order of work, the phase exit tests, the B1 go-live gates and the owner items FO-1 to FO-21 with their defaults are in `docs/plan/12-build-plan.md` (owner items in § 12.7). The unverified points U-01 to U-42 are listed in `docs/plan/13-sources.md`. The agent workflow graphs are in `docs/plan/16-agent-workflow-graphs.md`; they follow this section. Plan files and the decision log stand until a decision record changes them. Where a decision record changed a part of this architecture (D-104 to D-113), the text here already says so, and the ADR concerned carries "Amended by D-1nn".
+**How it relates to the other plan files.** Plan files 01 to 14 say what is built and why; this section says how the parts fit. Where it adds detail to a plan file, the plan file's section is named. The order of work, the phase exit tests, the B1 go-live gates and the owner items FO-1 to FO-21 with their defaults are in `docs/core-build-plan/12-phases-and-packages.md` (owner items in § 12.7). The unverified points U-01 to U-42 are listed in `docs/core-build-plan/13-sources.md`. The agent workflow graphs are in `docs/core-build-plan/16-agent-workflow-graphs.md`; they follow this section. Plan files and the decision log stand until a decision record changes them. Where a decision record changed a part of this architecture (D-104 to D-113), the text here already says so, and the ADR concerned carries "Amended by D-1nn".
 
 **The principle above everything: the core computes, the model only chooses.** All calculation lives in the Rust core. A language model chooses parameters, explains and drafts; it never produces geometry, areas, quantities or rule results itself. A person decides what matters, through approvals the server verifies. Every record carries its account and its project, and database isolation is forced on every table (D-105).
 
-**Labels on every claim.** Where a statement is not established fact, it says what it is: **measured** (read or counted directly, with the date), **vendor claim** (a supplier's statement, not tested by us), **inferred** (our reasoning from measured facts), **target** or **design** (adopted with the plan, D-103, not yet built or measured), **estimate** (worked out, not measured), **unverified** (not checked at source; numbered U-nn in `docs/plan/13-sources.md`).
+**Labels on every claim.** Where a statement is not established fact, it says what it is: **measured** (read or counted directly, with the date), **vendor claim** (a supplier's statement, not tested by us), **inferred** (our reasoning from measured facts), **target** or **design** (adopted with the plan, D-103, not yet built or measured), **estimate** (worked out, not measured), **unverified** (not checked at source; numbered U-nn in `docs/core-build-plan/13-sources.md`).
 
 **Names used throughout.** Phases B0 to B6, as in plan 12. Modules carry the dotted ids of plan 14 (`core.model`, `server.approvals`). Autonomy tiers T0 to T3; assurance levels A0 to A3; invariants INV-01 to INV-28; fitness functions FF-01 to FF-37; human-only actions H-01 to H-22; decision records of this section ADR-001 to ADR-066; the repository's decisions D-nnn; owner items FO-1 to FO-21. The decision log's own open items are O-1 to O-13.
 
@@ -1077,7 +1077,7 @@ India's Digital Personal Data Protection Act 2023 and its Rules of 2025 apply to
 
 ## 7. Design pipeline
 
-This section says how a project moves from a brief to issued documents, how far each build phase lets it go, and what a person must decide on the way. `docs/plan/12-build-plan.md` § 12.2 holds the one roadmap and the exit test of each phase. Section 8 holds the agent system. Section 9 holds the rules.
+This section says how a project moves from a brief to issued documents, how far each build phase lets it go, and what a person must decide on the way. `docs/core-build-plan/12-phases-and-packages.md` § 12.2 holds the one roadmap and the exit test of each phase. Section 8 holds the agent system. Section 9 holds the rules.
 
 Four things stand: gates never block design, they control issue; sanction drift is checked after a sanction; structure pre-sizes are proposals that an engineer accepts; the licensed person's certificate, signature, filing and fees are never automated.
 
@@ -1153,7 +1153,7 @@ The principle is kept: **consultant information is imported, not re-designed.**
 | 2. Underlay and confirm | A consultant's drawing is shown under a level. A person confirms column, beam and footing sizes from it into the accepted structure | B3 | The DWG route decided at B2 entry (section 13); DXF and PDF underlays work without it |
 | 3. IFC import | A versioned, read-only reference model, matched to grids and levels, with an import report | B3 | Section 13.2 |
 
-The order in which paths 2 and 3 are built is set by the field study (`docs/plan/12-build-plan.md`), which runs now, not in B3.
+The order in which paths 2 and 3 are built is set by the field study (`docs/core-build-plan/12-phases-and-packages.md`), which runs now, not in B3.
 
 **Pre-sizing where no consultant information exists yet (P5).** `core.structure` proposes sizes from pack tables so the sanction set can proceed. The engineer accepts, edits or replaces them (H-22). A pre-size is never a structural design.
 
@@ -1304,7 +1304,7 @@ EDGES
 - **Agent capability and tier.** Form 1: one agent, one task at a time, one branch. Three offered stages: explain a failed check and propose one fix; programme from a pasted table or spreadsheet; three massing options for the plot. T0 and T1.
 - **Core checks.** Setbacks, FAR, coverage, height; room sizes, adjacency, circulation, programme fit.
 - **Approvals.** One gate per agent task (Keep). Boundary and rule values are Confirm.
-- **Deferred.** The Rust authority as a separate service; leases; memory beyond full-text; parallel merge; grants. Triggers are in section 24.2 and `docs/plan/12-build-plan.md`.
+- **Deferred.** The Rust authority as a separate service; leases; memory beyond full-text; parallel merge; grants. Triggers are in section 24.2 and `docs/core-build-plan/12-phases-and-packages.md`.
 
 #### B1 Site and concept studio: first paid product
 
@@ -1836,7 +1836,7 @@ A profile is not a process. It is a system prompt, an allowed tool list (with eg
 
 Two more points against plan 08:
 
-- **Self-audit with "Fix and report" (plan 08 §8.6, D-011) stands** and is built in work package B0.9 in `server.audit`. Project and content repairs follow plan 08 as written: a person keeps or undoes a project fix, and confirms a content value. One cell of plan 08's table disagrees with the human-only list: for a repair **in the application**, plan 08 says nobody approves a small change when every check passes, while H-11 keeps releasing application code as a person's act. This plan does not settle that silently. Until the owner decides, a person approves every release of application code, small repairs included (H-11); the self-audit finds the fault, prepares the repair and reports it (D-103). The disagreement is an owner item (FO-21, `docs/plan/12-build-plan.md` § 12.7).
+- **Self-audit with "Fix and report" (plan 08 §8.6, D-011) stands** and is built in work package B0.9 in `server.audit`. Project and content repairs follow plan 08 as written: a person keeps or undoes a project fix, and confirms a content value. One cell of plan 08's table disagrees with the human-only list: for a repair **in the application**, plan 08 says nobody approves a small change when every check passes, while H-11 keeps releasing application code as a person's act. This plan does not settle that silently. Until the owner decides, a person approves every release of application code, small repairs included (H-11); the self-audit finds the fault, prepares the repair and reports it (D-103). The disagreement is an owner item (FO-21, `docs/core-build-plan/12-phases-and-packages.md` § 12.7).
 
 This default agrees with section 9.6 (a person approves every release). It follows the owner's standing rule that repairs wait for a person's approval. If he prefers plan 08's cell as written, FO-21 is where he says so.
 - **Cross-project reports** stay exactly as plan 08 §8.4 has them: a read-only report on projects the person selects, which never writes and names its sources.
@@ -2757,7 +2757,7 @@ Thirteen rules were missing. Each is owned by a section of this architecture: pu
 | The bye-law document, from an official source | Owner (FO-16) |
 | Five sites with hand calculations | Owner (FO-16) |
 
-B0.6 is done when the five hand calculations match and the owner has read the rule sheet for one of his own sites (`docs/plan/12-build-plan.md`).
+B0.6 is done when the five hand calculations match and the owner has read the rule sheet for one of his own sites (`docs/core-build-plan/12-phases-and-packages.md`).
 
 ```
 DIAGRAM: rules engine
@@ -3285,7 +3285,7 @@ The principle is kept: consultant information is imported, not re-designed. Cons
 | 2. Underlay and confirm | A framing plan or layout as DXF, PDF, or DWG | The drawing is shown under a level. A person confirms column, beam and footing sizes from it into the accepted structure. Each confirmed value records who confirmed it and from which sheet and revision | B3; DWG underlays depend on the DWG route |
 | 3. IFC import | IFC 4 | A versioned read-only reference model, as below | B3 |
 
-The order in which paths 2 and 3 are built is set by the field study (`docs/plan/12-build-plan.md`).
+The order in which paths 2 and 3 are built is set by the field study (`docs/core-build-plan/12-phases-and-packages.md`).
 
 **Path 3 in steps.**
 
@@ -3959,7 +3959,7 @@ EDGES
   Canvas -> Status bar : "drag updates pinned counters"
 ```
 
-**Modes appearing by phase.** A mode appears on the rail only when its phase has shipped; the rail never shows nine greyed icons. Up to nine modes exist by B4. This is the default, decided after the field study (FO-8, `docs/plan/12-build-plan.md` § 12.7).
+**Modes appearing by phase.** A mode appears on the rail only when its phase has shipped; the rail never shows nine greyed icons. Up to nine modes exist by B4. This is the default, decided after the field study (FO-8, `docs/core-build-plan/12-phases-and-packages.md` § 12.7).
 
 | Mode | Appears | Left panel | Tools | Canvas | Properties focus | Suggested lens |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -3973,7 +3973,7 @@ EDGES
 | **Present** | B1 (boards), B3 (renders) | Boards | Board items, views, renders | Board | Item | Per board item |
 | **Coordinate** | B4 | Disciplines, imported models, clash groups, issues | Import, clash run, assign, BCF | 3D and section | Clash, owner of each side, deviation | Coordination |
 
-**The layout study** (part of the field study of `docs/plan/12-build-plan.md`). Five practising architects from small UP offices. A paper or clickable prototype of this proposal beside the built D-040 workspace. Six tasks:
+**The layout study** (part of the field study of `docs/core-build-plan/12-phases-and-packages.md`). Five practising architects from small UP offices. A paper or clickable prototype of this proposal beside the built D-040 workspace. Six tasks:
 
 1. Enter a brief and get a first layout on a UP plot.
 2. Fix a setback breach.
@@ -5166,7 +5166,7 @@ Each deferred part has one measured trigger. Until the trigger is met, the part 
 
 ### 21.9 The B1 go-live gates
 
-Before any person outside the owner touches the product, all twelve are met (ADR-064). The same twelve are in `docs/plan/12-build-plan.md`. None concerns office accounts or share links: those come last in B5 (B5.10 to B5.12, D-110).
+Before any person outside the owner touches the product, all twelve are met (ADR-064). The same twelve are in `docs/core-build-plan/12-phases-and-packages.md`. None concerns office accounts or share links: those come last in B5 (B5.10 to B5.12, D-110).
 
 | # | Gate | What must be true |
 | --- | --- | --- |
@@ -5259,7 +5259,7 @@ Each of ADR-001 to ADR-046 carries a verdict from the review of an earlier set o
 - **Drop**: removed.
 - **Raise to owner with default**: the owner decides; work proceeds on the stated default. The defaults are adopted (D-103), except where an ADR says it is amended.
 
-ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added with this plan. Module names are plan 14's dotted ids (section 5). Owner items are written FO-n; they are listed with their defaults in `docs/plan/12-build-plan.md` § 12.7.
+ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added with this plan. Module names are plan 14's dotted ids (section 5). Owner items are written FO-n; they are listed with their defaults in `docs/core-build-plan/12-phases-and-packages.md` § 12.7.
 
 ### 23.1 Verdict summary, ADR-001 to ADR-046
 
@@ -5608,7 +5608,7 @@ These decisions were added with this plan and approved with it (D-103).
 
 **ADR-047 One roadmap, B0 to B6; each phase ends where a Council of Architecture fee stage ends, with an exit test.**
 - Context: four documents planned the same work under four sets of phase names, with no rule for which wins; plan 12's exit tests were gone. The order served the architecture, not a user.
-- Decision: one roadmap (`docs/plan/12-build-plan.md`), with plan 12's phase names and its exit tests plus named additions. Each phase ends with a complete job an architect can use, tried hands-on by the owner. The second axis is LOD (section 7.6); this is plan 12.1's design track with that axis changed. Precedence: plan files and the decision log stand until a decision record changes them; this architecture (plan 15) governs the system's structure; the agent workflow graphs (`docs/plan/16-agent-workflow-graphs.md`) follow it.
+- Decision: one roadmap (`docs/core-build-plan/12-phases-and-packages.md`), with plan 12's phase names and its exit tests plus named additions. Each phase ends with a complete job an architect can use, tried hands-on by the owner. The second axis is LOD (section 7.6); this is plan 12.1's design track with that axis changed. Precedence: plan files and the decision log stand until a decision record changes them; this architecture (plan 15) governs the system's structure; the agent workflow graphs (`docs/core-build-plan/16-agent-workflow-graphs.md`) follow it.
 - Named additions to plan 12: the split B2a / B2b; the completion set and the BBS draft group in B5; office accounts, share links and review by others as the last group of B5 (B5.10 to B5.12, D-110).
 - Confirmation: the status files carry this roadmap; each phase closes only on its exit test.
 - Amended by D-104 and D-110.
@@ -5699,7 +5699,7 @@ These decisions were added with this plan and approved with it (D-103).
 
 **ADR-064 A field study with five practising architects; a gate list before anyone outside touches the product.**
 - Context: no evidence from any user exists. There was no single list of what must be true before go-live.
-- Decision: one field study, run now and at each phase end, with five practising architects from small UP offices (`docs/plan/12-build-plan.md`). Its results close the unverified items it names. Before any person outside the owner uses the product, the B1 go-live gates are met (listed in section 21.9 and in `docs/plan/12-build-plan.md`); they carry no item about office accounts or share links, which come last in B5 (D-110).
+- Decision: one field study, run now and at each phase end, with five practising architects from small UP offices (`docs/core-build-plan/12-phases-and-packages.md`). Its results close the unverified items it names. Before any person outside the owner uses the product, the B1 go-live gates are met (listed in section 21.9 and in `docs/core-build-plan/12-phases-and-packages.md`); they carry no item about office accounts or share links, which come last in B5 (D-110).
 - The working architects of plan 12.7 are restored.
 - Confirmation: the study record; a signed-off gate list.
 - Amended by D-110.
@@ -5758,7 +5758,7 @@ This section says how the code that exists today becomes the system this archite
 | Rust core | 19,539 lines of source in ten crates (19,602 counted by `git ls-files`) | Measured (D-112) |
 | Share of the Rust core's source to be rewritten (`model` and `core-api`) | 61%: 11,899 of 19,539 source lines | Measured (D-112). Per-crate figures in section 24.1 include tests and are labelled so |
 | Tests | 865 | Measured (code audit r4 at commit a9716d1) |
-| B0 work packages | 8 of 17 B0 packages built (B0.1 to B0.5, B0.10 to B0.12); B0.13 to B0.17 added (D-104). B0.4 is in review, waiting for go-live; B0.5, B0.11 and B0.12 are in review, with only the owner's hands-on try-out pending (D-107). B0.6 to B0.9 have specifications and no code; they are revised at their start (D-103) | Measured, 12 December 2026 (D-104, D-107; `docs/plan/12-build-plan.md` § 12.3) |
+| B0 work packages | 8 of 17 B0 packages built (B0.1 to B0.5, B0.10 to B0.12); B0.13 to B0.17 added (D-104). B0.4 is in review, waiting for go-live; B0.5, B0.11 and B0.12 are in review, with only the owner's hands-on try-out pending (D-107). B0.6 to B0.9 have specifications and no code; they are revised at their start (D-103) | Measured, 12 December 2026 (D-104, D-107; `docs/core-build-plan/12-phases-and-packages.md` § 12.3) |
 | Tried hands-on by the owner | None. No hands-on try-out yet | Measured (status file; D-024, D-081, D-101) |
 | Content reviewed by the owner | Yes: the workspace layout (D-040 to D-048) and the catalogue (D-071 to D-073, D-100) | Measured (decision log) |
 | Pace, 6 to 12 December 2026 | A snapshot of 2026-12-12: 39 commits on main, 269 in all, 58 pull requests, 37 merged. One package in half a day to two days of agent time | Measured (`git log`, `gh pr list`) |
@@ -5784,7 +5784,7 @@ Module names are plan 14's dotted ids (section 5; ADR-061). One branch and one p
 | `interop` | 940 | Keep, extend | `core.interop` | The DXF reader is fuzzed (built); sandboxed parsing of uploads to come (ADR-059); the DXF writer from B2 |
 | `spatial` | 537 | Keep, wire in | `core.spatial` | Unused today; needed for picking and clash |
 | — | — | New in B0.14 | `core.authority` (card needed) | A Rust library with no I/O: ordering, version check, validation, merge. Hosted in the Python server (below) |
-| — | — | New, each in the phase that needs it | `core.rules` (B0.6), `core.site`, `core.layout`, `core.drawings`, `core.quantities`, `core.cost`, `core.solids`, `core.structure`, `core.clash`, `core.services` | Missing capabilities; phases as in `docs/plan/12-build-plan.md` |
+| — | — | New, each in the phase that needs it | `core.rules` (B0.6), `core.site`, `core.layout`, `core.drawings`, `core.quantities`, `core.cost`, `core.solids`, `core.structure`, `core.clash`, `core.services` | Missing capabilities; phases as in `docs/core-build-plan/12-phases-and-packages.md` |
 
 **Python server (`services/api`)**
 
@@ -5810,7 +5810,7 @@ Module names are plan 14's dotted ids (section 5; ADR-061). One branch and one p
 | `viewport3d/` | **Keep the WebGL2 code; move it behind the renderer port** | `web.view3d` | One verdict (ADR-025). WebGPU is added only at a measured need |
 | `concept-canvas/`, `plot-entry/`, `planning/`, `programme/`, `elements/`, `design/` | Keep the screens; rewire to subscriptions and commands | `web.canvas`, `web.plot`, `web.planning`, `web.programme`, `web.elements`, `web.design` | The behaviour is valuable; only the data flow changes |
 | `map/` | Keep | `web.map` | — |
-| `shell/`, `panels/`, `app/` | **Keep as built (D-040)** | `web.shell`, `web.properties` | The approved workspace is the current layout. Any change waits for the field study and the owner's decision (FO-8, `docs/plan/12-build-plan.md` § 12.7; section 18) |
+| `shell/`, `panels/`, `app/` | **Keep as built (D-040)** | `web.shell`, `web.properties` | The approved workspace is the current layout. Any change waits for the field study and the owner's decision (FO-8, `docs/core-build-plan/12-phases-and-packages.md` § 12.7; section 18) |
 | `state/` | Shrink to interface state | `web.state` | Model state lives in the core worker |
 | Globals and test hooks on `window` | Out of production builds in B0.13, after rewiring | — | Confirmed audit fault: `window.arcazar` and `planted()` ship in the production build, and test pages ship too (`apps/web/vite.config.ts`). They cannot simply be dropped: `ProjectScreen` sets `window.arcazar`; `PlanView` and `View3D` read it; `planted()` is read by five panels (`ElementsTable`, `ElementQuestions`, `PlanningData`, `PlanningLayer`, `ProgrammePanel`). `apps/web/src/app/pageLink.ts` documents it as the surface B0.7's screen tools will call, so B0.13 gives it a production-safe replacement rather than deleting it |
 | Offline queue | Keep; add causal links and the durable watermark | `web.state` | A strength |
@@ -5819,7 +5819,7 @@ Module names are plan 14's dotted ids (section 5; ADR-061). One branch and one p
 
 ### 24.2 Migration order
 
-The order of work is the one in `docs/plan/12-build-plan.md` (D-104); this table shows only the part that moves the code from here to there.
+The order of work is the one in `docs/core-build-plan/12-phases-and-packages.md` (D-104); this table shows only the part that moves the code from here to there.
 
 **Why this order.** Building the log format, a Rust authority, the approvals service, agents and the rules engine on the existing `model` crate, and only then splitting and re-typing that crate, would write every one of those parts against string ids, two property stores and the old command schema, and then change them again. This order repairs what is built first, rebuilds the model core once before anything new is built on it, and reaches a usable product sooner.
 
@@ -5834,7 +5834,7 @@ The order of work is the one in `docs/plan/12-build-plan.md` (D-104); this table
 | 7 | **B0.9 Self-audit with "Fix and report"** | `server.audit` | As specified: twenty planted faults caught |
 | 8 | **B0.16 Solver trial and licence batch** (beside 3 to 7) | No change to the core's format: the layout-solver trial (ADR-027) and a batch of licence checks for libraries due later | As specified in its package |
 | 9 | **B0.17 B0 exit** | No code change | The B0 exit test runs on this computer, not on a deployed copy (D-061) |
-| 10 | **B1 and later** | Each new module in the phase that needs it. The core worker with subscriptions and the renderer port arrive with the first B1 package that needs them, measured against QA-01 | `docs/plan/12-build-plan.md` |
+| 10 | **B1 and later** | Each new module in the phase that needs it. The core worker with subscriptions and the renderer port arrive with the first B1 package that needs them, measured against QA-01 | `docs/core-build-plan/12-phases-and-packages.md` |
 
 The three written conditions on `core.authority` are those of section 6: the insert asserts the predecessor; command, change set, projections and approval record commit in one transaction; effects outside the database come after commit or are safe to repeat. With them the log key is the fence, and node leases are not built.
 
@@ -5860,4 +5860,4 @@ The three written conditions on `core.authority` are those of section 6: the ins
 - **The cost is code only.** There is no user data. Formats are replaced cleanly.
 - **A pivot** would make sense only if the owner changed the product's premise, for example to a desktop-only tool or a plug-in to another BIM tool. D-039 examined that question on 9 December 2026 and confirmed the browser plan. Nothing here reopens it.
 
-No time estimate is given here. `docs/plan/12-build-plan.md` says what can honestly be said about timing.
+No time estimate is given here. `docs/core-build-plan/12-phases-and-packages.md` says what can honestly be said about timing.

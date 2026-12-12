@@ -45,11 +45,11 @@ A web application for architects that takes a building project from a first sket
 | How a session starts and ends | `docs/process/session-protocol.md` |
 | Decisions already taken | `docs/decisions/decision-log.md` |
 | Libraries in use and their licences | `docs/libraries.md` |
-| Product and design reference | `docs/plan/` (read only the part a work package points to) |
+| Product and design reference | `docs/core-build-plan/` (read only the part a work package points to) |
 
 ## Context discipline
 
-- Do not read all of `docs/plan/`. Read the sections listed under `plan_refs` in the work package.
+- Do not read all of `docs/core-build-plan/`. Read the sections listed under `plan_refs` in the work package.
 - Use a subagent for wide searches and for the independent review, so the main session stays small.
 - Start a fresh session for each work package. Everything a new session needs is in the status file and the work-package log.
 

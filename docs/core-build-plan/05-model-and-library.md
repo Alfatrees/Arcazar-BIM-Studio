@@ -424,7 +424,7 @@ A type's thickness is the sum of its components' thicknesses. It is computed, ne
 | Coordination, LOD 350 | Derived penetrations and sleeves only, from accepted LOD 300 inputs | Sleeve schedules, clash-ready geometry |
 | Fabrication detail, LOD 400 | Only the "BBS draft for checking", from the engineer's detailed bar data, in the last group of B5 | A bar schedule draft for a named engineer to check |
 
-A steel weight before any bar data exists is an allowance on the bill of quantities, marked as such (`docs/plan/06-quantities-and-estimation.md` § 6.3). How the LOD label is given is in 5.8.
+A steel weight before any bar data exists is an allowance on the bill of quantities, marked as such (`docs/core-build-plan/06-quantities-and-estimation.md` § 6.3). How the LOD label is given is in 5.8.
 
 ## 5.4 Shared library
 
@@ -490,9 +490,9 @@ Every element carries a fixed set of properties for its kind. Each property is r
 
 The model is held as a graph in the core. **Stored** links change only through commands: what contains what, what is on which level, which space fulfils which programme row, what is hosted by what, which type and material an element has, which rule value governs it, who proposed and who approved a change, which comment is anchored to which object, what was sanctioned, and who accepted a pre-size or a consultant's model, with the role they held. **Derived** links are computed by the core and never stored as truth: adjacency, circulation and travel distance, what bounds a space, rule results, quantity lines, clashes, sanction drift, and where every figure came from. No graph database is used; the graph lives in the core.
 
-The first slice of the graph is built with the model core, in B0.14, before the rules that need it. The node and link tables, and when each part arrives, are in `docs/plan/15-architecture.md` section 6.2.
+The first slice of the graph is built with the model core, in B0.14, before the rules that need it. The node and link tables, and when each part arrives, are in `docs/core-build-plan/15-architecture.md` section 6.2.
 
-Other points of the data design, in plain words (detail in `docs/plan/15-architecture.md` section 6):
+Other points of the data design, in plain words (detail in `docs/core-build-plan/15-architecture.md` section 6):
 
 - **Permanent ids.** Every element has a typed id from birth. Elements made inside a command get the same ids when the command is replayed. The IFC identifier is derived from it.
 - **Options are branches.** Options and agent work are both branches: anything can differ.
@@ -520,4 +520,4 @@ The software reports **information completeness**: for each element, how much of
 | LOD 350 | Derived penetrations and sleeves only | A person keeps every derived element and resolves every clash |
 | LOD 400 | Only the "BBS draft for checking" | A named engineer of the party that uses it |
 
-The full matrix by element class and deliverable is in `docs/plan/15-architecture.md` section 7.4. No table derived from the BIMForum LOD Specification is shipped: its licence forbids derivatives.
+The full matrix by element class and deliverable is in `docs/core-build-plan/15-architecture.md` section 7.4. No table derived from the BIMForum LOD Specification is shipped: its licence forbids derivatives.

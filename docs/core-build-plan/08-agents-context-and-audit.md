@@ -17,7 +17,7 @@ The AI is a design partner in every stage. It works through one loop, you decide
 
 The governing rule: **an agent chooses parameters; the core computes; a person decides what matters.**
 
-> **Revised 2026-12-12 (D-103).** The agent system is built in forms, starting with one agent doing one task at a time on one branch (§8.8). Autonomy arrives in tiers T0 to T3 (§8.9). Approvals come in three weights: Keep, Confirm and Issue. What a person types or says is an instruction; text inside content is information (§8.10, D-106). The workflow engine is DBOS Transact with Pydantic AI (§8.11). Caps are in rupees (§8.12). The full agent architecture is in `docs/plan/15-architecture.md` section 8; every agent workflow, node by node, is in `docs/plan/16-agent-workflow-graphs.md`.
+> **Revised 2026-12-12 (D-103).** The agent system is built in forms, starting with one agent doing one task at a time on one branch (§8.8). Autonomy arrives in tiers T0 to T3 (§8.9). Approvals come in three weights: Keep, Confirm and Issue. What a person types or says is an instruction; text inside content is information (§8.10, D-106). The workflow engine is DBOS Transact with Pydantic AI (§8.11). Caps are in rupees (§8.12). The full agent architecture is in `docs/core-build-plan/15-architecture.md` section 8; every agent workflow, node by node, is in `docs/core-build-plan/16-agent-workflow-graphs.md`.
 
 ## 8.1 How an agent works
 
@@ -67,7 +67,7 @@ A profile is a system prompt, an allowed tool list (each tool with its egress la
 | Brief | B0 (spreadsheet and conversation, inside the one profile); B1 (PDF intake) | None |
 | Site | B1 | None. It researches and drafts; it never confirms a value and never decides which rule packs apply |
 | Planning | B0 (three massing options); B1 | None. Massing, layout and typical floors are stages of one profile, not separate profiles |
-| Codes | B0, as a core function with an explain step on request | None. It proposes **nothing**. A fix comes from a core fix (see `docs/plan/09-interface.md` §9.11) or from a design profile |
+| Codes | B0, as a core function with an explain step on request | None. It proposes **nothing**. A fix comes from a core fix (see `docs/core-build-plan/09-interface.md` §9.11) or from a design profile |
 | Library | B2 | None. "Library first": the nearest matching type from the library before a new one |
 | Structure | B2 (pre-size); B3 (import paths) | None. Sizes come from pack tables and the engineer; the profile proposes, a structural engineer accepts |
 | MEP | B3 (import); B5 (authoring and reroute, D-041) | None. One services profile |
@@ -76,7 +76,7 @@ A profile is a system prompt, an allowed tool list (each tool with its egress la
 | Visualisation | B1 (impressions); B3 (render studio) | None |
 | Review assistant | B4 | None |
 | Coordinator (clash groups, LOD 350 preparation) | B4 | **Named addition** to the roster |
-| Rebar detailer (prepares the "BBS draft for checking") | B5, last group | **Named addition**, on the entry conditions in `docs/plan/15-architecture.md` section 16 |
+| Rebar detailer (prepares the "BBS draft for checking") | B5, last group | **Named addition**, on the entry conditions in `docs/core-build-plan/15-architecture.md` section 16 |
 
 No "lead planner" profile exists: planning a pipeline is a code template, not a model. "Elements to LOD 300" is a stage of the Planning and Library profiles, not a profile of its own.
 
@@ -234,7 +234,7 @@ The application connects to AI in two directions. Inside, any agent can run on a
 
 ## 8.8 The agent system is built in forms
 
-The agent system arrives in **forms**. Form 1 is one agent doing one task at a time on one branch, supervised. Each later form arrives in a named phase, on stated entry conditions, and is recorded in the phase status file with the measurement that met it. Nothing the owner asked for is removed: full automation on request, parallel work where it is useful, and a person in the loop are all kept and phased. The detail is in `docs/plan/15-architecture.md` sections 5.3 and 8.0; the workflows are drawn in `docs/plan/16-agent-workflow-graphs.md`.
+The agent system arrives in **forms**. Form 1 is one agent doing one task at a time on one branch, supervised. Each later form arrives in a named phase, on stated entry conditions, and is recorded in the phase status file with the measurement that met it. Nothing the owner asked for is removed: full automation on request, parallel work where it is useful, and a person in the loop are all kept and phased. The detail is in `docs/core-build-plan/15-architecture.md` sections 5.3 and 8.0; the workflows are drawn in `docs/core-build-plan/16-agent-workflow-graphs.md`.
 
 ### 8.8.1 What every form shares
 
@@ -290,7 +290,7 @@ Specification B0.7 is revised to this form at its start (D-103). The tool server
 | A person in the loop | Form 1, B0 | None; it is the base |
 | Parallel work where useful | Form 2, B1: option branches and read-only work. Form 3, B2 at the earliest: merged parallel tasks | Merging needs a measured gain on tasks proven not to overlap |
 | Full automation on request | T2 at B2 at the earliest; T3 (a signed delegation grant) at B4 at the earliest | §8.9 |
-| Brief to LOD 350 and 400 | Coordination in form 5 (B4); the fabrication workflow in form 6 (B5) | `docs/plan/15-architecture.md` sections 7 and 16 |
+| Brief to LOD 350 and 400 | Coordination in form 5 (B4); the fabrication workflow in form 6 (B5) | `docs/core-build-plan/15-architecture.md` sections 7 and 16 |
 
 ## 8.9 Autonomy tiers and approvals
 
@@ -327,9 +327,9 @@ A tier says how far an agent may go without stopping for a person. Four tiers ex
 | **Confirm** | An input the checks rest on (boundary, brief, a consultant's model as the basis, a structural pre-size), or a Keep that makes a statutory result worse | The card restates the value and its consequence | Yes, with dependants shown |
 | **Issue** | Anything that leaves the office: a revision, a submission set, a BBS draft | A declaration naming the person and their registration, the sheets, the rule pack and its assurance, overrides, low-assurance values and the list of what was not checked. Desktop only | No; a new revision supersedes it |
 
-Heavy approvals (Issue, a statutory override, a delegation grant, confirming a statutory rule value) carry a passkey touch over the hash of the sealed object, with an authenticator-app code as the weaker fallback. This proves the person was present, not that they understood; that is why the approvals component shows the proposal itself. Approval weights apply to whatever an instruction leads to (D-106). Target (an estimate, not measured): a house taken to LOD 300 in at most eight approvals, at most three of them Confirm. The proposal card, the run controls and the daily digest are described in `docs/plan/09-interface.md` §9.11 and `docs/plan/15-architecture.md` section 18.3.
+Heavy approvals (Issue, a statutory override, a delegation grant, confirming a statutory rule value) carry a passkey touch over the hash of the sealed object, with an authenticator-app code as the weaker fallback. This proves the person was present, not that they understood; that is why the approvals component shows the proposal itself. Approval weights apply to whatever an instruction leads to (D-106). Target (an estimate, not measured): a house taken to LOD 300 in at most eight approvals, at most three of them Confirm. The proposal card, the run controls and the daily digest are described in `docs/core-build-plan/09-interface.md` §9.11 and `docs/core-build-plan/15-architecture.md` section 18.3.
 
-**Actions only a person can take.** Signing or certifying, filing on a portal, changing a project's pinned rule pack, confirming a rule value (one at a time, where it bites, never in bulk), choosing among compliant options, approving a stage gate, overriding a statutory failure, deleting a person's work, changing caps or the T2 allow-list, **releasing application code** (§8.6), enabling the tool server on a project, and the rest of the list H-01 to H-22 in `docs/plan/15-architecture.md` section 8.1. No tier and no grant reaches them.
+**Actions only a person can take.** Signing or certifying, filing on a portal, changing a project's pinned rule pack, confirming a rule value (one at a time, where it bites, never in bulk), choosing among compliant options, approving a stage gate, overriding a statutory failure, deleting a person's work, changing caps or the T2 allow-list, **releasing application code** (§8.6), enabling the tool server on a project, and the rest of the list H-01 to H-22 in `docs/core-build-plan/15-architecture.md` section 8.1. No tier and no grant reaches them.
 
 ## 8.10 What counts as an instruction
 
@@ -360,7 +360,7 @@ Why it fits: workflow state and our journal live in the PostgreSQL 18 database w
 
 **The one-week trial opens B0.7.** It builds form 1 with one stage on the owner's own machine and measures: crash recovery (the process killed at every step boundary; no command applied twice), behaviour when an update lands during a run (cancel, seal the branch, restart from the last gate), the cost per run in rupees from real token counts, and the size of our own orchestration code. Each measurement replaces an estimate in the plan.
 
-Three points stay open until checked at source: what the DBOS licence requires of production use, the DBOS setting for our own data format (with a test that refuses Python pickle data), and DBOS on the owner's Windows machine (`docs/plan/13-sources.md` §13.1, U-12, U-19, U-20). The leased job queue built in B0.4 (`server.jobs`) runs today's simple jobs until DBOS lands, then retires. The Claude Agent SDK is used for guidance and developer tools, not as the product's server runtime.
+Three points stay open until checked at source: what the DBOS licence requires of production use, the DBOS setting for our own data format (with a test that refuses Python pickle data), and DBOS on the owner's Windows machine (`docs/core-build-plan/13-sources.md` §13.1, U-12, U-19, U-20). The leased job queue built in B0.4 (`server.jobs`) runs today's simple jobs until DBOS lands, then retires. The Claude Agent SDK is used for guidance and developer tools, not as the product's server runtime.
 
 ## 8.12 What a run costs, and the caps
 
@@ -372,7 +372,7 @@ Every figure here is an **estimate, not a measurement**. Nothing has run yet. Pr
 | AI cost per architect per month, typical use | About ₹1,300 to ₹1,900 | About ₹8,400 |
 | Why they differ | The model is called only at marked points: about 30 to 40 calls in the run | Tool loops, re-runs and merging; vendor guidance reports about 15 times the tokens of a chat |
 
-**Caps, on by default** (the defaults of FO-7, `docs/plan/12-build-plan.md` § 12.7):
+**Caps, on by default** (the defaults of FO-7, `docs/core-build-plan/12-phases-and-packages.md` § 12.7):
 
 | Cap | Value |
 | --- | --- |
@@ -394,4 +394,4 @@ Reaching a cap pauses the run with a card ("raise the cap?"). It never kills the
 
 **Replay is our own.** In replay mode a model step looks up its recorded answer in our journal and fails if it is missing, so replay costs nothing; an intended change to a prompt or a stage needs a fresh recording. Tests use a test-only signing key that cannot exist in a production build; nothing in a live evaluation can click an approval. A model is used as a judge only for layout quality, and only after calibration on at least 50 samples graded by the owner.
 
-**The run record.** The journal records each run, each model call (model, prompt hash, tokens, cost, time) and each tool call (arguments hash, result, refusal reason, where data went). "Why does this wall exist?" leads from the element to the run, the task, the tool call, the model call and the approval by a named person at a stated time. Transcripts are kept 180 days; approval evidence is kept far longer. Detail: `docs/plan/15-architecture.md` sections 8.7 and 8.8.
+**The run record.** The journal records each run, each model call (model, prompt hash, tokens, cost, time) and each tool call (arguments hash, result, refusal reason, where data went). "Why does this wall exist?" leads from the element to the run, the task, the tool call, the model call and the approval by a named person at a stated time. Transcripts are kept 180 days; approval evidence is kept far longer. Detail: `docs/core-build-plan/15-architecture.md` sections 8.7 and 8.8.

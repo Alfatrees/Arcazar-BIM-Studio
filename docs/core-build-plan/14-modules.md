@@ -17,7 +17,7 @@ The application is built from modules. Each module does one job, owns its own da
 
 This section governs every package from B0.6 onwards, in every phase. A package delivers or extends one or more of the modules listed in 14.3.
 
-> **Revised 2026-12-12 (D-103).** The dotted ids of this map are the only module names; `just modules` checks the register against them, so a package built under another name fails its own check. Two modules are added, `core.graph` and `core.authority`, each needing a contract card before any code (B0.14). Several modules change job or phase (14.6). Office accounts, share links and review by others move to the last group of B5 (B5.10 to B5.12, D-110). The tool server for outside assistants is built in B1 and stays switched off until an outside user asks (D-108). The components of each layer, with their connections and diagrams, are in `docs/plan/15-architecture.md` section 5.
+> **Revised 2026-12-12 (D-103).** The dotted ids of this map are the only module names; `just modules` checks the register against them, so a package built under another name fails its own check. Two modules are added, `core.graph` and `core.authority`, each needing a contract card before any code (B0.14). Several modules change job or phase (14.6). Office accounts, share links and review by others move to the last group of B5 (B5.10 to B5.12, D-110). The tool server for outside assistants is built in B1 and stays switched off until an outside user asks (D-108). The components of each layer, with their connections and diagrams, are in `docs/core-build-plan/15-architecture.md` section 5.
 
 ## 14.1 What a module is
 

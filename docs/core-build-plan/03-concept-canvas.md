@@ -41,7 +41,7 @@ This is a working miniature, not the product. Drag a space to move it. Pull a ha
 | **Push and pull a mass** | In 3D, pull a block's top to add floors or a face to widen it | Built-up area, height and shadow update |
 | **Lock a height** | Lock a block's height or number of floors | Push and pull, arrangements and agent proposals keep it |
 | **Detach a floor** | Take one floor out of a typical stack | It can be edited freely; the rest of the stack stays typical |
-| **Ask** | "Give me three other arrangements", "tighten this", "swap these two", by chat or voice | Proposals appear as ghosts beside your arrangement. Yours is never overwritten. A solver may propose the arrangements; the core scores and checks every one before you see it (subject to the solver trial, FO-13 in `docs/plan/12-build-plan.md` § 12.7). |
+| **Ask** | "Give me three other arrangements", "tighten this", "swap these two", by chat or voice | Proposals appear as ghosts beside your arrangement. Yours is never overwritten. A solver may propose the arrangements; the core scores and checks every one before you see it (subject to the solver trial, FO-13 in `docs/core-build-plan/12-phases-and-packages.md` § 12.7). |
 | **Keep alternatives** | Duplicate the board as an option at any moment | Options sit side by side as option cards, compared on the same measures computed by the core. Options are never merged in the first agent forms: you choose one |
 
 ## 3.3 From sketch to building
@@ -60,6 +60,6 @@ Promotion is a choice made per object, and it runs both ways: a room can be deta
 
 ### 3.3.1 Options and proposals on the canvas
 
-- **Option cards**: Each option, yours or proposed, shows as a card with the same core-computed figures: area against the programme, FAR, coverage, adjacency score and sun hours. Choosing one is a person's decision (DP-OPTION in `docs/plan/02-design-workflow.md` § 2.5.1).
+- **Option cards**: Each option, yours or proposed, shows as a card with the same core-computed figures: area against the programme, FAR, coverage, adjacency score and sun hours. Choosing one is a person's decision (DP-OPTION in `docs/core-build-plan/02-design-workflow.md` § 2.5.1).
 - **Ghosts never overwrite**: A proposal is a branch shown beside your arrangement. Keeping it is a Keep; discarding it leaves nothing behind.
 - **No blocking**: Read-outs on unpromoted objects are information. A space outside the envelope gets a halo, never a stop.

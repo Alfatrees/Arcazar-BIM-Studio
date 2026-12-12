@@ -15,7 +15,7 @@ editable_by_agent: false
 
 The model gets the screen. The approved workspace (D-040) has a top bar, a ribbon of icon tools, docked panels that can be minimised to their headings, and one, two or four linked windows. Everything an agent proposes appears on the canvas where you can see it, change it or refuse it.
 
-> **Revised 2026-12-12 (D-103).** The D-040 workspace is the current layout and stays so. One alternative layout is tested with five practising architects in a field study; the owner decides after it, with D-040 as the baseline (§9.10). The parts that do not depend on the layout, such as the approval cards in three weights, are built regardless (§9.11, §9.12). Detail: `docs/plan/15-architecture.md` section 18.
+> **Revised 2026-12-12 (D-103).** The D-040 workspace is the current layout and stays so. One alternative layout is tested with five practising architects in a field study; the owner decides after it, with D-040 as the baseline (§9.10). The parts that do not depend on the layout, such as the approval cards in three weights, are built regardless (§9.11, §9.12). Detail: `docs/core-build-plan/15-architecture.md` section 18.
 
 ## 9.1 Screen layout
 
@@ -121,7 +121,7 @@ The web application is built on one input system for mouse, touch and pen from t
 - **Rule halos**: A failing rule glows on the element that breaks it, with the clause and, where the core can compute one, a fix one tap away (a core fix, §9.11).
 - **Synced 2D and 3D**: Plan and model side by side. Select or edit in either and the other follows instantly.
 - **Option cards with differences**: Each alternative is a card showing what differs from the current design: area, cost, rules, sunlight.
-- **Agent lanes**: See what an agent is doing, pause it, redirect it or take over its branch, without leaving the canvas. The first agent does one task at a time (B0.7); several tasks run side by side from B1, for options and read-only work only (`docs/plan/08-agents-context-and-audit.md` §8.8).
+- **Agent lanes**: See what an agent is doing, pause it, redirect it or take over its branch, without leaving the canvas. The first agent does one task at a time (B0.7); several tasks run side by side from B1, for options and read-only work only (`docs/core-build-plan/08-agents-context-and-audit.md` §8.8).
 - **Ask the element**: Tap anything and ask about it: why it is this size, what it costs, what depends on it.
 - **Explain the proposal**: Every agent proposal comes with its reasoning and the rules it satisfied, in plain language.
 - **Extensions**: Third parties add tools, skills and rule packs through the same interface the built-in agents use.
@@ -233,13 +233,13 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Arcazar AI | Model and keys, limits and usage: B0.7. Payment by credits or own key: B1 (an open owner decision in 12.7). Autonomy and agents: B1. Knowledge sources: B1. Connections to outside assistants through their own subscriptions: B1 (D-046), switched off until an outside user asks (D-108). Image models for renders: B1 (D-047). |
 | Office | Templates: B2. Team and roles: B4. |
 
-Tools the adopted plan adds, each entered in this table (and in the ribbon registry) by the package that builds it, so the table always matches the screen: **Suggest or Propose for each run** under Settings > Arcazar AI (B0.7); **Clash check and review of consultants' models** as the new name of Clash check and review (B4); **Comments and review by others** under Analyze (B5.12, D-110). Two phases move by D-110 and change in the table and the registry together in B0.13: File > share > Read-only link and the top bar's Share become B5.11; Team and roles under File > share and under Settings > Office become B5.10, as "Office team and roles". Two more rows of the table will change when their packages are built: command search and keyboard shortcuts move to B1 (B1.14, IMP-142) from B2; "Languages other than English" is deferred to a trigger (`docs/plan/12-build-plan.md` § 12.8), although the table says B5. Each changes in the table and the registry together, when its package is built.
+Tools the adopted plan adds, each entered in this table (and in the ribbon registry) by the package that builds it, so the table always matches the screen: **Suggest or Propose for each run** under Settings > Arcazar AI (B0.7); **Clash check and review of consultants' models** as the new name of Clash check and review (B4); **Comments and review by others** under Analyze (B5.12, D-110). Two phases move by D-110 and change in the table and the registry together in B0.13: File > share > Read-only link and the top bar's Share become B5.11; Team and roles under File > share and under Settings > Office become B5.10, as "Office team and roles". Two more rows of the table will change when their packages are built: command search and keyboard shortcuts move to B1 (B1.14, IMP-142) from B2; "Languages other than English" is deferred to a trigger (`docs/core-build-plan/12-phases-and-packages.md` § 12.8), although the table says B5. Each changes in the table and the registry together, when its package is built.
 
 ## 9.10 The one layout proposal, for the field study
 
 The workspace approved in D-040 is the current layout: a 40 px top bar, ribbon tabs with icon-only tools, docked panels left and right, one, two or four linked windows and a 28 px status bar. It was approved after three rounds of review, and it is built. Nothing else has evidence from use.
 
-One alternative is shown to **five practising architects from small UP offices**, as a paper or clickable prototype beside the built D-040 workspace. The owner decides after the study, with D-040 as the baseline (FO-8, `docs/plan/12-build-plan.md` § 12.7). Until then `web.shell` stays as D-040 approved it.
+One alternative is shown to **five practising architects from small UP offices**, as a paper or clickable prototype beside the built D-040 workspace. The owner decides after the study, with D-040 as the baseline (FO-8, `docs/core-build-plan/12-phases-and-packages.md` § 12.7). Until then `web.shell` stays as D-040 approved it.
 
 | Part | The proposal |
 | --- | --- |
@@ -250,7 +250,7 @@ One alternative is shown to **five practising architects from small UP offices**
 | Windows | One, two or four linked windows (D-040); a window can pop out to a second monitor |
 | Colour | This plan's rule stands: no tinted backgrounds; orange for rule warnings and nothing else. A status colour is never used for a discipline |
 
-The study gives six tasks: enter a brief and get a first layout on a UP plot; fix a setback breach; move a wall and see drawings, areas and quantities update; run an agent to produce a drawing set and approve it; coordinate a clash between a beam and a duct with a consultant; issue Revision B of a drawing set. It records where each person fails or hesitates on each layout, and the screen size and scaling of each person's own machine. It does not pick a winner by stopwatch. The frame drawn to scale, the canvas sizes at each screen and the table of modes by phase are in `docs/plan/15-architecture.md` section 18.2.
+The study gives six tasks: enter a brief and get a first layout on a UP plot; fix a setback breach; move a wall and see drawings, areas and quantities update; run an agent to produce a drawing set and approve it; coordinate a clash between a beam and a duct with a consultant; issue Revision B of a drawing set. It records where each person fails or hesitates on each layout, and the screen size and scaling of each person's own machine. It does not pick a winner by stopwatch. The frame drawn to scale, the canvas sizes at each screen and the table of modes by phase are in `docs/core-build-plan/15-architecture.md` section 18.2.
 
 ## 9.11 What is built whatever the layout
 
@@ -272,7 +272,7 @@ These do not wait for the layout decision. Each arrives in B1.14 unless stated.
 
 ## 9.12 The agent panel
 
-The Agent panel (`web.chat`) holds, top to bottom: the run header (task, state, Suggest or Propose, cost so far against the cap), the cards, and the input. The full design is in `docs/plan/15-architecture.md` section 18.3; the agent rules behind it are in `docs/plan/08-agents-context-and-audit.md` §8.8 to §8.12.
+The Agent panel (`web.chat`) holds, top to bottom: the run header (task, state, Suggest or Propose, cost so far against the cap), the cards, and the input. The full design is in `docs/core-build-plan/15-architecture.md` section 18.3; the agent rules behind it are in `docs/core-build-plan/08-agents-context-and-audit.md` §8.8 to §8.12.
 
 - **One control: Suggest or Propose.** Suggest (T0): the agent explains and writes nothing. Propose (T1, the default): the agent works on a branch and a person decides. No slider. Applying without asking (T2) is an allow-list in settings, from B2 at the earliest; a signed delegation grant (T3) arrives in B4 at the earliest.
 - **Fewer interruptions.** Core fixes need no approval. The plan card is skipped when the plan is one task inside the selection and the estimate is under ₹50. In a pipeline run (from B1) the brief, boundary and rule values are confirmed once, together, at the start. Content a person has just decided is not approved again.
