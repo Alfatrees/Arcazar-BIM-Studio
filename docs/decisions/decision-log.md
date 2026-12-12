@@ -2410,6 +2410,7 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 8. **Forced row-level security (D-105)** reworks every function that relies on the tables not being forced: `claim_job`, `expire_jobs`, `register_guard`, `register_upsert`, `register_definitions`, `register_write`, `register_mark_stale` and `register_replace`.
 9. **Open items O-5, O-6 and O-7** were settled by D-037 (hosting and sign-in) and D-044 (address search); the table at the top of this log marks them.
 10. **Ribbon phases.** Moving Share to B5.11 and Team and roles to B5.10 (D-110) changes plan table 9.9 and the ribbon registry together, in B0.13.
+11. **Two more fixes to built work in B0.13 (D-104).** The sign-in key fetch that blocks the server's request loop, and the missing lock that stops two migration runs overlapping, are repaired in B0.13. B0.13 also changes `core.api` (releasing Python's lock in its Python binding) and `infra.localdb` (its database check reads "forced"); B0.14 also changes `server.app` (hosting the authority, one session per open project) and `server.projects` (the log's new fields). Plan § 12.3 and § 12.14 carry these.
 
 **Alternatives considered.** Asking the owner each point: he asked for these to be decided on his behalf and reported.
 
