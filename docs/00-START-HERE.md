@@ -4,7 +4,7 @@ title: "Start here: map of the development pack"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-10
+updated: 2026-12-12
 summary: "Every document in the pack, the order to read them, and the front matter every file carries."
 read_when: "First session, and whenever you are unsure where something is."
 ---
@@ -49,6 +49,8 @@ docs/
 │  ├─ 12-build-plan.md
 │  ├─ 13-sources.md
 │  └─ 14-modules.md
+├─ proposals/
+│  └─ fable-5.2/                       the Fable 5.2 review and corrected plan, copied in 2026-12-12; proposed, not adopted
 ├─ process/
 │  ├─ development-workflow.md          the seven steps every work package follows
 │  ├─ quality-gates.md                 the six gates, test tiers and what counts as evidence
