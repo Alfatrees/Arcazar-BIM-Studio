@@ -109,7 +109,7 @@ pytest = ["tests/server/test_faults.py", "tests/server/test_no_secrets.py", "tes
 group = "server"
 paths = ["services/api/src/api/accounts.py", "services/api/src/api/auth/", "services/api/src/api/routes/account.py"]
 depends_on = ["server.app"]
-pytest = ["tests/server/test_signin.py", "tests/isolation"]
+pytest = ["tests/server/test_signin.py", "tests/server/test_key_fetch.py", "tests/isolation"]
 
 [modules."server.library"]
 group = "server"

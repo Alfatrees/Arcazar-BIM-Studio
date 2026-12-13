@@ -112,7 +112,8 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
             try:
                 if scheme.lower() != "bearer" or not token:
                     raise TokenError("no token")
-                request.state.claims = svc.verifier.verify(token.strip())
+                # A key fetch runs on a worker thread, never on this loop (B0.13 R14).
+                request.state.claims = await svc.verifier.verify_async(token.strip())
             except TokenError:
                 answer: Response = error_answer(
                     401, "not_signed_in", "Sign in to use this.", request_id
