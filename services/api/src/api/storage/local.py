@@ -27,15 +27,15 @@ def long_form(path: str) -> str:
 class LocalStorage:
     def __init__(self, root: str) -> None:
         self._root = Path(root).resolve()
-        if os.name == "nt":
-            self._root = Path(long_form(str(self._root)))
+        # The folder as every stored path starts, in Windows' long-path form there.
+        self._prefix = (long_form(str(self._root)) if os.name == "nt" else str(self._root)) + os.sep
 
     def _file(self, path: str) -> Path:
-        # The check guards the path that is used, long form included (code scan of T8).
-        target = (self._root / path).resolve()
-        if not target.is_relative_to(self._root) or target == self._root:
+        # The check guards the very path that is used, long form included (code scan of T8).
+        target = os.path.realpath(os.path.join(self._prefix, path))
+        if not target.startswith(self._prefix):
             raise StorageError("a storage path leaves the storage folder")
-        return target
+        return Path(target)
 
     async def put(self, path: str, data: bytes) -> None:
         # Written whole to a file of its own, then linked to its name: the link is refused when

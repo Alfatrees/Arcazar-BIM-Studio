@@ -4,6 +4,7 @@ account. Paths are built by the server only.
 """
 
 import asyncio
+import os
 
 import pytest
 
@@ -303,7 +304,11 @@ def test_local_a_path_leaving_the_storage_folder_is_refused(tmp_path):
 
     store = LocalStorage(str(tmp_path / "store"))
     (tmp_path / "store").mkdir()
-    for bad in ("../x", "a/../../x", "..\\x", str(tmp_path / "outside"), ""):
+    # A backslash separates folders on Windows only; elsewhere `..\\x` is a plain file name.
+    escapes = ["../x", "a/../../x", str(tmp_path / "outside"), ""]
+    if os.name == "nt":
+        escapes.append("..\\x")
+    for bad in escapes:
         with pytest.raises(StorageError):
             asyncio.run(store.put(bad, b"x"))
     assert [p.name for p in tmp_path.rglob("*") if p.is_file()] == []
