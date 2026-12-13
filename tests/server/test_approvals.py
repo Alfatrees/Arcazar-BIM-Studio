@@ -224,3 +224,21 @@ def test_a_used_approval_cannot_be_made_unused_or_changed(two, server_env):
                 context=context,
             )
     assert _rebuild(a, p, first, approval).status_code == 409
+
+
+def test_the_worker_is_refused_even_after_switching_to_the_servers_role(two, server_env):
+    """Security review of the guard: a worker connection that runs `SET ROLE arcazar_app` still
+    logged in as the worker, so it is still refused."""
+    from server_kit import run_sql
+
+    p, first = two["p"], two["first"]
+    account, _ = _context(server_env, p)
+    worker = server_env.cluster.dsn(server_env.database, "arcazar_worker")
+    with pytest.raises(Exception, match="server.approvals.person_only"):
+        run_sql(
+            worker,
+            "SET LOCAL ROLE arcazar_app; INSERT INTO app.approvals (approval_id, account_id,"
+            " project_id, option_id, action, person, made_by) VALUES (gen_random_uuid(),"
+            f" '{account}', '{p}', '{first}', 'register.rebuild', gen_random_uuid(), 'person')",
+            context=(account, p),
+        )

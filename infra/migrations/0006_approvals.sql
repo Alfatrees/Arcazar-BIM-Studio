@@ -51,8 +51,11 @@ CREATE FUNCTION app.approval_guard() RETURNS trigger
     SET search_path = pg_catalog
     AS $$
     BEGIN
-        IF pg_has_role(current_user, 'arcazar_worker', 'MEMBER')
-           AND NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) THEN
+        -- The login role (session_user) as well as the current one: SET ROLE changes only the
+        -- second, so a worker connection that switches to the server's role is still the worker.
+        IF (pg_has_role(session_user, 'arcazar_worker', 'MEMBER')
+            OR pg_has_role(current_user, 'arcazar_worker', 'MEMBER'))
+           AND NOT (SELECT rolsuper FROM pg_roles WHERE rolname = session_user) THEN
             RAISE EXCEPTION 'server.approvals.person_only: the job worker cannot record or use an approval'
                 USING ERRCODE = '42501';
         END IF;
