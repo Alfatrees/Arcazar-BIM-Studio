@@ -13,7 +13,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from server_kit import create_project, set_info
+from server_kit import approve, create_project, set_info
 
 pytestmark = pytest.mark.database
 
@@ -116,7 +116,7 @@ def test_export_then_import_gives_equal_hashes_and_checksums(
         a.ok(
             "POST",
             f"/projects/{copy}/elements/rebuild",
-            json={"option": option["id"], "approved": True},
+            json={"option": option["id"], "approval": approve(a, copy, option["id"])},
         )
         h = a.ok("GET", f"/projects/{copy}/elements/health{q}&check=true")
         assert h == {"state": "ok", "reason": "", "drift": []}

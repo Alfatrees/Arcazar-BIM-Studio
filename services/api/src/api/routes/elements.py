@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from api import register
+from api import approvals, register
 from api.errors import ApiError, Invalid, identity
 from api.history.store import option_row
 from api.routes import Signed
@@ -35,8 +35,9 @@ class Edit(BaseModel):
 class Rebuild(BaseModel):
     model_config = ConfigDict(extra="forbid")
     option: str | None = None
-    # A person's approval (D-079): without it the rebuild is refused.
-    approved: bool = False
+    # The id of a person's approval record (D-079, B0.13 R16): without one the rebuild is
+    # refused. A field of the body never approves it.
+    approval: str | None = None
 
 
 def _option(value: str | None) -> str | None:
@@ -187,16 +188,18 @@ async def health(
 
 @router.post("/projects/{project}/elements/rebuild")
 async def rebuild(request: Request, account: Signed, project: str, body: Rebuild) -> dict[str, Any]:
-    """Rebuilds the option's table from its history, on a person's approval (D-079). Every
-    signed caller is a person until B0.7 brings agents' tokens; B0.7 takes the requester's
-    kind from the token (D-093 item 3)."""
+    """Rebuilds the option's table from its history, on a person's approval (D-079): a record
+    of `server.approvals` of the same project, option and action, not yet used, which is marked
+    used in this transaction (B0.13 R16, R17). Every signed caller is a person until B0.7 brings
+    agents' tokens; B0.7 takes the requester's kind from the token (D-093 item 3)."""
     _on(request, account)
     project = identity(project)
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(body.option), lock=True)
-        who = register.Requester("person", approved=body.approved)
+        who = register.Requester("person", approved=body.approval is not None)
         register.approve_rebuild(who)
+        await approvals.use(c, project, row["option_id"], approvals.REBUILD, str(body.approval))
         try:
             n = await register.rebuild(
                 c, svc.storage, who, project, row["option_id"], row["last_sequence"]
