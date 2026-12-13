@@ -155,3 +155,61 @@ def test_import_refuses_an_archive_with_a_wrong_checksum(
     assert done.returncode != 0
     assert "checksum" in (done.stdout + done.stderr)
     assert len(a.ok("GET", "/projects")["projects"]) == 1
+
+
+def test_v14_an_imported_project_gets_the_next_number_of_the_importing_account(
+    person, server_env, tool, tmp_path, monkeypatch
+):
+    """V14 (R15): A and B each create a project; A's project is exported by the export route
+    and the archive imported by account B. B's imported project gets B's next number, 2, not
+    the 1 of A's project in the archive, and a random identifier of its own as its key. An
+    import whose transaction fails uses no number: B's creation after it gets 3."""
+    import re
+
+    import api.export.importer as importer
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    b = person("subject-b")
+    source = create_project(a, "Source of A")
+    first_of_b = create_project(b, "First of B")
+    assert a.ok("GET", f"/projects/{source}")["project"]["project_number"] == 1
+    assert b.ok("GET", f"/projects/{first_of_b}")["project"]["project_number"] == 1
+    a.ok("POST", f"/projects/{source}/commands", json={"command": set_info("in the archive")})
+    job = a.ok("POST", f"/projects/{source}/export", json={})["job"]["id"]
+    assert asyncio.run(run_pending(server_env.worker_settings())) == 1
+    archive = tmp_path / "export.zip"
+    archive.write_bytes(a.ok("GET", f"/projects/{source}/jobs/{job}/result"))
+
+    account_b = server_env.admin(
+        "SELECT account_id::text AS a FROM app.users WHERE subject = 'subject-b'"
+    )[0]["a"].replace("-", "")
+    settings = server_env.settings()
+    for name, value in (
+        ("ARCAZAR_DATABASE_URL", settings.database_url),
+        ("ARCAZAR_STORAGE", settings.storage),
+        ("ARCAZAR_ISSUER", settings.issuer),
+        ("ARCAZAR_AUDIENCE", settings.audience),
+        ("ARCAZAR_JWKS_URL", "https://keys.invalid/unused"),
+    ):
+        monkeypatch.setenv(name, value)
+    done = tool("project-import", "--account", account_b, "--archive", archive)
+    assert done.returncode == 0, done.stdout + done.stderr
+    imported = json.loads(done.stdout.strip().splitlines()[-1])["project"]
+    assert re.fullmatch(r"[0-9a-f]{32}", imported)
+    assert imported not in (source, first_of_b)
+    assert b.ok("GET", f"/projects/{imported}")["project"]["project_number"] == 2
+    assert a.ok("GET", f"/projects/{source}")["project"]["project_number"] == 1
+
+    async def failing_audit(*args, **kw):
+        raise RuntimeError("the import's transaction fails at its last step")
+
+    monkeypatch.setattr(importer, "audit", failing_audit)
+    with pytest.raises(RuntimeError):
+        asyncio.run(importer.import_archive(settings, account_b, archive.read_bytes()))
+    assert len(b.ok("GET", "/projects")["projects"]) == 2
+
+    after = b.ok("POST", "/projects", json={"name": "After the failed import"})["project"]
+    assert after["project_number"] == 3
+    listed = {p["id"]: p["project_number"] for p in b.ok("GET", "/projects")["projects"]}
+    assert listed == {first_of_b: 1, imported: 2, after["id"]: 3}

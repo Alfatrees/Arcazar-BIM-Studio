@@ -10,7 +10,7 @@ at deployment (infra/README.md).
 
 import itertools
 
-from google.api_core.exceptions import NotFound
+from google.api_core.exceptions import NotFound, PreconditionFailed
 from google.resumable_media.common import DataCorruption
 
 _generations = itertools.count(1)
@@ -22,7 +22,13 @@ class FakeBlob:
         self.name = name
         self.generation = generation
 
-    def upload_from_string(self, data, content_type=None):
+    def upload_from_string(self, data, content_type=None, if_generation_match=None):
+        # `if_generation_match=0`: written only if no live object has the name, as the real
+        # service does; otherwise 412 Precondition Failed (B0.13 R18).
+        if if_generation_match == 0 and any(
+            v[0] == self.name and v[3] for v in self.bucket.versions
+        ):
+            raise PreconditionFailed(f"{self.name} already exists")
         self.bucket.write(self.name, bytes(data))
 
     def download_as_bytes(self):

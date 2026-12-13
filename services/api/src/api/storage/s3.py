@@ -9,7 +9,7 @@ from typing import Any
 import boto3
 import botocore.exceptions
 
-from api.storage import StorageError
+from api.storage import AlreadyStored, StorageError
 
 
 class S3Storage:
@@ -18,7 +18,19 @@ class S3Storage:
         self._s3 = client or boto3.client("s3", region_name=region or None)
 
     async def put(self, path: str, data: bytes) -> None:
-        await self._run(self._s3.put_object, Bucket=self._bucket, Key=path, Body=data)
+        # Written only if the key holds nothing yet (R18). A key already holding the same bytes
+        # is a success, so a repeated write changes nothing.
+        def write() -> bool:
+            try:
+                self._s3.put_object(Bucket=self._bucket, Key=path, Body=data, IfNoneMatch="*")
+            except botocore.exceptions.ClientError as error:
+                if error.response.get("Error", {}).get("Code") != "PreconditionFailed":
+                    raise
+                return False
+            return True
+
+        if not await self._run(write) and await self.get(path) != data:
+            raise AlreadyStored()
 
     async def get(self, path: str) -> bytes:
         def read() -> bytes:
