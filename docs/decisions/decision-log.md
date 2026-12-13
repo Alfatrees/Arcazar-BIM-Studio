@@ -2515,3 +2515,21 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 
 **Consequences.** The B0.13 specification and plan § 12.14 add these repairs; the try-out page for the owner covers scripts A and B now and script C after the repair.
 
+## D-120: B0.13 is split: isolation and project data first, then the try-out repairs and the owner's sitting as B0.18
+
+| | |
+| --- | --- |
+| Date | 2026-12-12 |
+| Status | accepted |
+| Raised in | Independent review of the B0.13 specification after D-117 and D-119 |
+| Approved by | Claude, on the owner's instruction of 2026-12-12 to decide such points on his behalf; reversible by him |
+
+**Context.** With D-117 and D-119, the B0.13 draft covered 23 modules, about 70 requirements and 57 checks: two unrelated jobs in one package.
+
+**Decision.**
+1. **B0.13 Isolation and project data:** forced row-level security and the database items of D-117 item 1 (D-105), the project number (D-117 item 2), and the other repairs of built work in the server and core (approval record, write-once storage, core calls off the request loop, sign-in key fetch, migration lock, test hooks out of production), `SECURITY.md`, and the start rule (D-114 item 1).
+2. **B0.18 Try-out repairs and the owner's sitting:** the D-119 faults and the screen-test rule, the ribbon phases (D-114 item 10), the process changes, and the owner's sitting with scripts A, B and C, with the D-107 record for B0.5, B0.11 and B0.12. B0.18 depends on B0.13 and comes before B0.14, so fixes still precede the core rebuild (D-104) and isolation stays first (D-105).
+3. The phase gate of D-118 is wired into rule 10 of § 12.2 ("when the phase before passes its phase gate"); the matching change to `/phase-plan` and `/wp-close` is a process change in B0.18, with the owner's approval.
+
+**Consequences.** Plan § 12.3 and § 12.14, the two specifications and the status file follow. Order of work: B0.13, B0.18, B0.14, B0.6, B0.8, B0.15, B0.7, B0.9; B0.16 beside; B0.17 exit.
+

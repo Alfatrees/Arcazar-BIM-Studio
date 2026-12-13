@@ -5,7 +5,7 @@ type: plan
 section: 1
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-13
 summary: "What is being built, what is sold first, the decisions that shape it, the design rules and principles, and the decisions changed on 2026-12-12"
 read_when: "Start of every phase, or when a choice seems to conflict with the product intent"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 01; revised 2026-12-12 to the adopted plan (D-103)"
@@ -83,7 +83,7 @@ These sit above the rules and guide how every part is built. The full list of in
 
 Nobody builds from this page directly, and no build session ever loads all of it. This is the map. Each module gets a short specification file with its own acceptance checks, and the build works from those files one at a time.
 
-- **The work packages** (To start building): Phase B0 has seventeen work packages, B0.1 to B0.17, each with its own checks, and it ends in a working slice you try yourself. The order of work, with fixes to built work first, is in `docs/core-build-plan/12-phases-and-packages.md` and `docs/status/B0.md` (D-104). Dates are re-planned at the end of each phase from measured speed (D-039).
+- **The work packages** (To start building): Phase B0 has eighteen work packages, B0.1 to B0.18, each with its own checks, and it ends in a working slice you try yourself. The order of work, with fixes to built work first, is in `docs/core-build-plan/12-phases-and-packages.md` and `docs/status/B0.md` (D-104). Dates are re-planned at the end of each phase from measured speed (D-039).
 - **Four sections** (To judge the design): Design workflow, Concept canvas, Interface and Render studio describe what the designer experiences.
 - **The rest** (Reference, opened when needed): The element library, database, folder structure and sources are looked up while a module is being built. The architecture is in `docs/core-build-plan/15-architecture.md`, the agent workflow graphs in `docs/core-build-plan/16-agent-workflow-graphs.md`, the improvement register in `docs/core-build-plan/17-improvement-register.md`.
 

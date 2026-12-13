@@ -5,7 +5,7 @@ type: plan
 section: 15
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-13
 summary: "The whole system's architecture: requirements, invariants, containers and components, data, the design pipeline, agents, rules, drawings, quantities, site, exchange, rendering, collaboration, fabrication, accounts, interface, security, runtime, deployment, fitness functions, the ADR list (ADR-001 to ADR-066) and how today's code gets there"
 read_when: "When a work package touches the system's structure, data, agents, rules, security or deployment; read only the sections its plan_refs name"
 source: "Folded in from the Fable 5.2 architecture blueprint on 2026-12-12 (D-103)"
@@ -936,7 +936,7 @@ Pinning has two halves: **data and formats**, which are strictly pinned, and **c
 
 | Pinned item | Identity | Changes by |
 | --- | --- | --- |
-| Catalogue: the standard bundle, and the office and project layer versions (`project_pin`, D-117) | SHA-256 of the canonical bundle; layer version numbers | `project.upgrade_catalogue`: a preview, then a person's approval; refused without it. Saving the project's own layer moves only its project-layer pin |
+| Catalogue: the standard bundle, and the office and project layer versions (`project_pin`, D-117) | SHA-256 of the canonical bundle; layer version numbers | `project.upgrade_catalogue`, a core command the server's upgrade route records in the project's history: a preview, then a person's approval; refused without it. Saving the project's own layer moves only its project-layer pin |
 | Rule sheets and packs, per layer | SHA-256 each | `rules.update`: a preview of changed results, then a person's approval. A plot governed by older rules keeps the pack its facts select (section 9) |
 | Measurement packs; rate-book edition; fonts; sheet templates | SHA-256 or edition | The same, with a preview |
 | Free text used by an export | The `TextRef` version | Pinned by the export record (section 6.8) |
