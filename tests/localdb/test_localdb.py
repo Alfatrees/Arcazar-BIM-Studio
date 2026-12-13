@@ -302,6 +302,43 @@ def test_a_backup_that_cannot_read_a_file_fails_and_says_which(
     assert rel in str(refused.value)
 
 
+def test_a_backup_that_fails_for_any_reason_leaves_no_backup_folder(
+    local: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review of T8: a full disk while the archive is written leaves no half backup behind."""
+    import zipfile
+
+    before = set(local.backups.iterdir()) if local.backups.exists() else set()
+
+    def full_disk(self: Any, *args: Any, **kw: Any) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(zipfile.ZipFile, "__init__", full_disk)
+    with pytest.raises(OSError):
+        local.backup()
+    after = set(local.backups.iterdir()) if local.backups.exists() else set()
+    assert after == before
+
+
+def test_a_backup_leaves_out_a_save_cut_short_before_its_name(local: Any) -> None:
+    """Review of T8: a `.partial` file is a save that never took its name (a crash between
+    writing and linking); it is not project data and is left out of the backup."""
+    import zipfile
+
+    kept = "accounts/a/projects/b/snapshots/c/1-x.json"
+    for rel, data in ((kept, b"kept"), (kept + ".0123456789abcdef.partial", b"cut")):
+        (local.files / rel).parent.mkdir(parents=True, exist_ok=True)
+        (local.files / rel).write_bytes(data)
+    with zipfile.ZipFile(local.backup() / "files.zip") as archive:
+        assert archive.namelist() == [kept]
+
+
+def test_the_long_path_form_of_a_share_and_of_a_prefixed_path() -> None:
+    assert localdb.long_form("\\\\server\\share\\f") == "\\\\?\\UNC\\server\\share\\f"
+    assert localdb.long_form("\\\\?\\C:\\x\\f") == "\\\\?\\C:\\x\\f"
+    assert localdb.long_form("C:\\x\\f") == "\\\\?\\C:\\x\\f"
+
+
 # V4: the check against the cloud settings.
 
 

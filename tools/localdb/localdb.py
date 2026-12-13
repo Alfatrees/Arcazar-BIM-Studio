@@ -48,11 +48,21 @@ class LocalError(Exception):
     """A request the local database cannot carry out, said in plain words."""
 
 
+def long_form(path: str) -> str:
+    """Windows' long-path form of an absolute path. A share `\\\\server\\share` becomes
+    `\\\\?\\UNC\\server\\share`; a path already in the long form is kept."""
+    if path.startswith("\\\\?\\"):
+        return path
+    if path.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + path[2:]
+    return "\\\\?\\" + path
+
+
 def _long(path: Path) -> Path:
     """Windows' long-path form of a folder or file of the files folder: a saved state's path,
     named by its content (B0.13 R19), can pass 260 characters, and Windows then skips or
     refuses it in the usual form. Elsewhere the path itself."""
-    return Path("\\\\?\\" + str(path.resolve())) if os.name == "nt" else path
+    return Path(long_form(str(path.resolve()))) if os.name == "nt" else path
 
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -449,7 +459,8 @@ class Local:
                         raise LocalError(
                             f"the backup could not read the file {name} ({e}); no backup was made"
                         ) from e
-        except LocalError:
+        except BaseException:
+            # Any failure, a full disk included, leaves no half backup behind (review of T8).
             shutil.rmtree(folder, ignore_errors=True)
             raise
         (folder / "backup.json").write_text(
@@ -471,6 +482,10 @@ class Local:
         found = []
         for top, _folders, names in os.walk(root, onerror=refuse):
             for name in names:
+                if name.endswith(".partial"):
+                    # A save cut short before it took its name (the local store writes a
+                    # `.partial` file, then links it): not project data.
+                    continue
                 path = Path(top) / name
                 found.append((path, path.relative_to(root).as_posix()))
         return sorted(found, key=lambda item: item[1])
