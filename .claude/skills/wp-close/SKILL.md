@@ -2,7 +2,7 @@
 name: wp-close
 description: Close a work package after it is verified and accepted. Reconciles the specification with what was built, updates the register, decision log and status, and merges the branch.
 argument-hint: "<work package id, for example B0.2>"
-disable-model-invocation: true
+disable-model-invocation: false
 metadata:
   pack-id: SKILL-WP-CLOSE
   type: skill

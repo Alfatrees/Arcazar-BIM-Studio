@@ -2,7 +2,7 @@
 name: wp-verify
 description: Verify a work package. Runs every acceptance check in its specification in this session, records the evidence in its log, and runs the independent review with a fresh subagent.
 argument-hint: "<work package id, for example B0.2>"
-disable-model-invocation: true
+disable-model-invocation: false
 metadata:
   pack-id: SKILL-WP-VERIFY
   type: skill

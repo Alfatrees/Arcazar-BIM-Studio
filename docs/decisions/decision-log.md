@@ -2554,3 +2554,22 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 
 **Consequences.** B0.5, B0.11 and B0.12 close once Claude's try-out passes under item 1; today a high fault (units only partly applied, B0.18) is open in their scope and script C cannot run, so they close after B0.18. `/wp-close` stays the owner's command (the skills that close a package are started by him).
 
+## D-122: B0.13 plan approved with four corrections; units chosen once; rooms drawn by hand; 3D pan; component records only when made; saving in the background; development freedom
+
+| | |
+| --- | --- |
+| Date | 2026-12-13 |
+| Status | accepted |
+| Raised in | The owner's approval of the B0.13 plan (gate G1), 2026-12-13 |
+| Approved by | The owner; Claude for the details, on his instruction |
+
+**Decision.**
+1. **B0.13 plan approved, with four corrections to its specification** (`docs/specs/B0/logs/B0.13.log.md`, section 6): the migration runner's forcing check starts at the forcing migration, because the first file creates tables before row-level security exists; the job queue reads across accounts through one policy for the existing worker role, not a new role; a specification in review carries a `pending` key that the start rule reads; a saved state is stored under a path named by its content, so a retry after a failed save is stored under its own path and nothing stored ever changes (check V18 changed, with the owner's approval).
+2. **What "forced" and "locked" mean here.** Forced row-level security walls each project off from the others; it never makes anything read-only, and everything inside a project stays editable. The migration lock only stops two database updates running at once; it asks no one. Write-once applies to the stored history files, never to the design. A thing becomes fixed only when a person approves or issues it (the approval weights of D-103).
+3. **Units are chosen once.** The projects page and Project information offer one drop-down of unit systems: metres, centimetres, millimetres, feet and inches. "Feet" is not offered beside "Feet and inches": they are one system. Areas and plot areas follow the chosen system (square metres for the metric ones, square feet for feet and inches); they are not chosen separately. Built in B0.18 with the units repair (D-119 fault 2).
+4. **Space planning by hand.** Besides placing programme rooms, a designer can draw any room by hand, as a rectangle or any outline, on any floor of a block, and move, reshape and rename it freely. Built in B0.18 with the level repair (D-119 item 2).
+5. **3D pan.** The 3D window has a pan control that holds the view and moves it sideways, separate from orbit (which turns the model); today the hand control turns the model. Built in B0.18.
+6. **Component records appear only when made.** A project's records of a component, with its specification and details, are created from the template when the designer makes that component, and change as the component changes; nothing of the library is copied into a project in advance (D-117 items 4 and 5). B0.14 checks that a new project holds no component records and no property definitions for kinds it does not use.
+7. **Saving never stops the work.** Every change is saved automatically as it is made, as today. A save that fails is retried in the background; the screen keeps working, the "Saved" sign says plainly when a retry is waiting, and nothing typed is lost. B0.13 tests it with the write-once change (V18).
+8. **Development freedom.** During development, Claude may start `/wp-verify` and `/wp-close` itself, after its own browser try-out (D-121 item 1) and with every check run in the session. Locks of that kind are restored before the first outside user (go-live gate). Safety rules of the product itself (project walls, approvals of rebuilds and repairs, D-079) stay.
+
