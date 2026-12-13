@@ -11,12 +11,13 @@ else, or that has no `pending`, holds back the packages that depend on it.
 
 import sys
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common import work_packages  # noqa: E402
 
 
-def settled(meta: dict) -> bool:
+def settled(meta: dict[str, Any]) -> bool:
     """Whether a package no longer holds back the packages that depend on it."""
     status = meta.get("status")
     return status == "done" or (status == "in-review" and meta.get("pending") == ["try-out"])
