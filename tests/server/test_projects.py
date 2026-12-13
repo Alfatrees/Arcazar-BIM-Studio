@@ -78,3 +78,44 @@ def test_projects_delete_asks_for_the_name_and_removes_rows_and_files(person, se
     )
     assert [e["event"] for e in events][0] == "project_created"
     assert [e["event"] for e in events][-1] == "project_deleted"
+
+
+def test_v13_each_project_gets_the_next_number_of_its_account(person, server_env):
+    """B0.13 V13 (R15): numbers count from 1 within each account, a deleted project's number is
+    not given again, concurrent creations get different numbers, and the key stays the random
+    identifier. Expected numbers: A's projects are its 1st, 2nd (deleted) and 3rd, so 1 and 3;
+    B's is its 1st, so 1; the 10 concurrent ones are A's 4th to 13th, so 4 to 13 in some order."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    a, b = person("subject-a"), person("subject-b")
+    a1 = a.ok("POST", "/projects", json={"name": "A one"})["project"]
+    b1 = b.ok("POST", "/projects", json={"name": "B one"})["project"]
+    assert (a1["project_number"], b1["project_number"]) == (1, 1)
+    a2 = a.ok("POST", "/projects", json={"name": "A two"})["project"]
+    assert a2["project_number"] == 2
+    a.ok("DELETE", f"/projects/{a2['id']}", json={"confirm_name": "A two"})
+    a3 = a.ok("POST", "/projects", json={"name": "A three"})["project"]
+    assert a3["project_number"] == 3
+
+    with ThreadPoolExecutor(10) as pool:
+        made = list(
+            pool.map(
+                lambda n: a.ok("POST", "/projects", json={"name": f"A at once {n}"})["project"],
+                range(10),
+            )
+        )
+    numbers = sorted(p["project_number"] for p in made)
+    assert numbers == list(range(4, 14)), numbers
+
+    listed = {p["id"]: p["project_number"] for p in a.ok("GET", "/projects")["projects"]}
+    assert listed == {p["id"]: p["project_number"] for p in [a1, a3, *made]}
+    assert a.ok("GET", f"/projects/{a3['id']}")["project"]["project_number"] == 3
+    assert [p["project_number"] for p in b.ok("GET", "/projects")["projects"]] == [1]
+
+    keys = server_env.admin(
+        "SELECT replace(project_id::text, '-', '') AS id, project_number FROM app.projects"
+    )
+    for p in [a1, b1, a3, *made]:
+        assert len(p["id"]) == 32 and p["id"] != str(p["project_number"])
+        assert {"id": p["id"], "project_number": p["project_number"]} in keys
+    assert a("GET", "/projects/3").status_code == 404
