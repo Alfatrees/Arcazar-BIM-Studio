@@ -307,6 +307,13 @@ def create_project(caller: Caller, name: str) -> str:
     return project
 
 
+def approve(caller: Caller, project: str, option: str | None = None) -> str:
+    """A person's approval of the rebuild of the elements table (B0.13 R16); returns its id."""
+    body = {"action": "register.rebuild", **({"option": option} if option else {})}
+    approval: str = caller.ok("POST", f"/projects/{project}/approvals", json=body)["approval"]["id"]
+    return approval
+
+
 def set_info(name: str) -> dict[str, Any]:
     """A valid command: rename the project in the model."""
     return {

@@ -10,7 +10,7 @@ import uuid
 from typing import Any
 
 import pytest
-from server_kit import create_project, set_info
+from server_kit import approve, create_project, set_info
 
 pytestmark = pytest.mark.database
 
@@ -129,7 +129,7 @@ def test_v2_v23_a_failed_register_write_keeps_the_command_and_marks_the_table(si
     refused = a("POST", f"/projects/{p}/elements/rebuild", json={})
     assert refused.status_code == 409
     assert refused.json()["error"]["code"] == "server.register.needs_approval"
-    done = a.ok("POST", f"/projects/{p}/elements/rebuild", json={"approved": True})
+    done = a.ok("POST", f"/projects/{p}/elements/rebuild", json={"approval": approve(a, p)})
     assert done["rows"] == len(rows(a, p)["rows"])
     assert health(a, p) == {"state": "ok", "reason": "", "drift": []}
     assert row_of(a, p, b2)["name"] == "Block B"
@@ -199,7 +199,7 @@ def test_a_database_fault_in_a_register_route_is_a_register_problem(site, server
     server_env.admin(
         "REVOKE EXECUTE ON FUNCTION app.register_replace(uuid, jsonb, jsonb) FROM arcazar_app"
     )
-    answer = a("POST", f"/projects/{p}/elements/rebuild", json={"approved": True})
+    answer = a("POST", f"/projects/{p}/elements/rebuild", json={"approval": approve(a, p)})
     assert answer.status_code == 503, answer.text
     assert answer.json()["error"]["code"] == "server.register.failed"
     # Editing goes on.
@@ -342,7 +342,7 @@ def test_v24_switched_off_the_register_answers_unavailable_and_editing_goes_on(s
             ("GET", f"/projects/{p}/elements", None),
             ("GET", f"/projects/{p}/elements/readiness", None),
             ("PATCH", f"/projects/{p}/elements", {"lines": []}),
-            ("POST", f"/projects/{p}/elements/rebuild", {"approved": True}),
+            ("POST", f"/projects/{p}/elements/rebuild", {"approval": approve(a, p)}),
         ]:
             answer = a(method, path, json=body)
             assert answer.status_code == 503, (method, path)

@@ -145,13 +145,22 @@ paths = [
     "services/api/src/api/routes/elements.py",
     "services/api/src/api/routes/register_tools.py",
 ]
-depends_on = ["server.app", "server.accounts", "core.api", "infra.migrations"]
+depends_on = ["server.app", "server.accounts", "server.approvals", "core.api", "infra.migrations"]
 pytest = [
     "tests/server/test_register.py",
     "tests/server/test_register_tables.py",
     "tests/server/test_register_tools.py",
     "tests/server/test_register_close.py",
 ]
+
+[modules."server.approvals"]
+group = "server"
+# The server-side record of a person's approval: an action that needs approval, the rebuild of
+# the elements table, runs only on an unused record of its account, project, option and action
+# (B0.13 R16, R17, D-079).
+paths = ["services/api/src/api/approvals.py", "services/api/src/api/routes/approvals.py"]
+depends_on = ["server.app", "server.accounts", "infra.migrations"]
+pytest = ["tests/server/test_approvals.py"]
 
 [modules."server.files"]
 group = "server"

@@ -40,6 +40,18 @@ def _body(i: Ids, key: str = "option") -> dict[str, Any]:
     return {key: i["option"]} if "option" in i else {}
 
 
+def _approval(c: Any, i: Ids) -> str:
+    """An approval the caller records for the rebuild, with the same identities; one the
+    caller cannot record (another account's or project's) is sent as an id that does not
+    exist."""
+    answer = c(
+        "POST",
+        f"/projects/{i['project']}/approvals",
+        json={"action": "register.rebuild", **_body(i)},
+    )
+    return str(answer.json()["approval"]["id"]) if answer.status_code < 300 else NO_SUCH
+
+
 # Routes that take an option, from the query or the body.
 OPTION_ROUTES = {
     "GET /api/v1/projects/{project}/state",
@@ -54,6 +66,8 @@ OPTION_ROUTES = {
     "GET /api/v1/projects/{project}/elements/readiness",
     "GET /api/v1/projects/{project}/elements/health",
     "POST /api/v1/projects/{project}/elements/rebuild",
+    # B0.13 module B: the approval records.
+    "POST /api/v1/projects/{project}/approvals",
 }
 
 # Routes that do not take a project: answered for the caller's own account only.
@@ -143,7 +157,13 @@ CASES: dict[str, Case] = {
     "POST /api/v1/projects/{project}/elements/rebuild": lambda c, i: c(
         "POST",
         f"/projects/{i['project']}/elements/rebuild",
-        json={"approved": True, **_body(i)},
+        json={"approval": _approval(c, i), **_body(i)},
+    ),
+    # B0.13 module B: a person's approval, kept on the server (R16).
+    "POST /api/v1/projects/{project}/approvals": lambda c, i: c(
+        "POST",
+        f"/projects/{i['project']}/approvals",
+        json={"action": "register.rebuild", **_body(i)},
     ),
     "POST /api/v1/projects/{project}/uploads": lambda c, i: c(
         "POST", f"/projects/{i['project']}/uploads?name=probe.txt", content=b"probe"

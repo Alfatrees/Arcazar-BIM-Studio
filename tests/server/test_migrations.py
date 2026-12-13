@@ -44,6 +44,8 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         "register_state",
         # B0.13 migration 0005: the account's project counter (D-117 item 2).
         "account_counters",
+        # B0.13 migration 0006: the approval records (R16).
+        "approvals",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 

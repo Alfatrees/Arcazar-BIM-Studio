@@ -165,9 +165,9 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
             )
         return error_answer(error.status_code, "http_error", "The request failed.", _rid(request))
 
-    from api.routes import account, elements, files, history, jobs, library, projects
+    from api.routes import account, approvals, elements, files, history, jobs, library, projects
 
-    for module in (account, projects, history, elements, files, jobs, library):
+    for module in (account, projects, history, elements, files, jobs, library, approvals):
         app.include_router(module.router, prefix=PREFIX)
     return app
 
