@@ -1,6 +1,9 @@
 //! The Python binding of the core's entry point, module `core_py`. Each method passes JSON
 //! text to `core-api` and returns its JSON text answer unchanged; see `core_api` for the
 //! shapes. Built by maturin with the `python` feature.
+//!
+//! Every method releases Python's lock while the core runs (B0.13, R20), so other Python
+//! threads go on meanwhile. The server calls one model from one thread at a time (R23).
 
 #[cfg(feature = "python")]
 mod python {
@@ -17,63 +20,63 @@ mod python {
     impl Project {
         /// Opens a project option. Raises `ValueError` with the error JSON text.
         #[staticmethod]
-        fn open(request: &str) -> PyResult<Self> {
-            core_api::Project::open(request)
+        fn open(py: Python<'_>, request: &str) -> PyResult<Self> {
+            py.detach(|| core_api::Project::open(request))
                 .map(|inner| Self { inner })
                 .map_err(PyValueError::new_err)
         }
 
         /// The answer to `open`.
-        fn opened(&self) -> String {
-            self.inner.opened()
+        fn opened(&self, py: Python<'_>) -> String {
+            py.detach(|| self.inner.opened())
         }
 
         /// Applies one command.
-        fn apply(&mut self, request: &str) -> String {
-            self.inner.apply(request)
+        fn apply(&mut self, py: Python<'_>, request: &str) -> String {
+            py.detach(|| self.inner.apply(request))
         }
 
         /// Undoes the last command still in effect.
-        fn undo(&mut self, request: &str) -> String {
-            self.inner.undo(request)
+        fn undo(&mut self, py: Python<'_>, request: &str) -> String {
+            py.detach(|| self.inner.undo(request))
         }
 
         /// Redoes the last undone command.
-        fn redo(&mut self, request: &str) -> String {
-            self.inner.redo(request)
+        fn redo(&mut self, py: Python<'_>, request: &str) -> String {
+            py.detach(|| self.inner.redo(request))
         }
 
         /// Answers a named question.
-        fn query(&self, request: &str) -> String {
-            self.inner.query(request)
+        fn query(&self, py: Python<'_>, request: &str) -> String {
+            py.detach(|| self.inner.query(request))
         }
 
         /// The state hash.
-        fn state_hash(&self) -> String {
-            self.inner.state_hash()
+        fn state_hash(&self, py: Python<'_>) -> String {
+            py.detach(|| self.inner.state_hash())
         }
 
         /// A saved state.
-        fn save_state(&self) -> String {
-            self.inner.save_state()
+        fn save_state(&self, py: Python<'_>) -> String {
+            py.detach(|| self.inner.save_state())
         }
 
         /// A new option from the present state.
-        fn branch(&mut self, request: &str) -> String {
-            self.inner.branch(request)
+        fn branch(&mut self, py: Python<'_>, request: &str) -> String {
+            py.detach(|| self.inner.branch(request))
         }
     }
 
     /// Runs a command script on an empty model; answers with the step count and state hash.
     #[pyfunction]
-    fn run_script(request: &str) -> String {
-        core_api::run_script(request)
+    fn run_script(py: Python<'_>, request: &str) -> String {
+        py.detach(|| core_api::run_script(request))
     }
 
     /// Checks a catalogue's office and project layers over the standard (B0.11, D-095).
     #[pyfunction]
-    fn check_layers(request: &str) -> String {
-        core_api::check_layers(request)
+    fn check_layers(py: Python<'_>, request: &str) -> String {
+        py.detach(|| core_api::check_layers(request))
     }
 
     /// The Python module `core_py`.

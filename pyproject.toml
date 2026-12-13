@@ -36,7 +36,7 @@ pythonpath = ["tests"]
 markers = [
     "slow: downloads packages or builds a project. Runs in `just test-all`, not in `just test`.",
     "database: needs PostgreSQL (B0.4, D-033). Runs in `just test-db` and `just test-all`, not in `just test`.",
-    "speed: the server's speed budget (B0.4 V14). Runs only in `just bench-server`.",
+    "speed: a speed budget (B0.4 V14; B0.13 V19, V20). Runs only in `just bench-server`.",
 ]
 
 [tool.ruff]
