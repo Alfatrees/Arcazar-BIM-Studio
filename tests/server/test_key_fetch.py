@@ -114,3 +114,110 @@ def test_the_cached_key_is_read_while_a_fetch_holds_the_clients_lock(issuer):
         assert not reader.is_alive(), "cached_key waited for the client's lock"
     assert found["key"].public_numbers() == public.public_numbers()
     assert found["other"] is None
+
+
+class CountingSlowKeys:
+    """Every key is unknown; each fetch takes 0.3 s and records how many run at once, on which
+    threads."""
+
+    def __init__(self, key: Any) -> None:
+        self._key = key
+        self._lock = threading.Lock()
+        self.running = 0
+        self.most = 0
+        self.calls = 0
+        self.threads: set[str] = set()
+
+    def cached_key(self, token: str) -> Any:
+        return None
+
+    def key_for(self, token: str) -> Any:
+        with self._lock:
+            self.calls += 1
+            self.running += 1
+            self.most = max(self.most, self.running)
+            self.threads.add(threading.current_thread().name)
+        time.sleep(0.3)
+        with self._lock:
+            self.running -= 1
+        return self._key
+
+
+def test_key_fetches_run_on_a_small_pool_of_their_own(issuer):
+    """Review of T5: forged tokens with made-up key ids must not take every shared worker thread.
+    Eight fetches at once run at most `KEY_FETCH_THREADS` at a time, on the sign-in key pool, and
+    every forged token is still refused."""
+    import asyncio
+
+    from api.auth.local_issuer import LocalIssuer
+    from api.auth.tokens import KEY_FETCH_THREADS, TokenError, Verifier
+
+    known = issuer.token("subject-a", email="a@example.org")
+    keys = CountingSlowKeys(issuer.key_source().key_for(known))
+    verifier = Verifier(ISSUER, AUDIENCE, keys)
+    forged = [LocalIssuer(ISSUER, AUDIENCE).token(f"s{i}", email="s@example.org") for i in range(8)]
+
+    async def all_at_once() -> list[Any]:
+        return await asyncio.gather(
+            *(verifier.verify_async(t) for t in forged), return_exceptions=True
+        )
+
+    results = asyncio.run(all_at_once())
+    assert all(isinstance(r, TokenError) for r in results), results
+    assert keys.calls == 8
+    assert 1 <= keys.most <= KEY_FETCH_THREADS <= 4, keys.most
+    assert all(name.startswith("sign-in-keys") for name in keys.threads), keys.threads
+
+
+def test_a_token_of_another_algorithm_or_without_a_key_id_is_refused_before_any_fetch(issuer):
+    """Review of T5: only RS256 tokens that name a key id may cause a key fetch."""
+    import asyncio
+    import base64
+    import json
+
+    from api.auth.tokens import TokenError, Verifier
+
+    known = issuer.token("subject-a", email="a@example.org")
+    keys = CountingSlowKeys(issuer.key_source().key_for(known))
+    verifier = Verifier(ISSUER, AUDIENCE, keys)
+
+    def part(value: dict[str, Any]) -> str:
+        return base64.urlsafe_b64encode(json.dumps(value).encode()).rstrip(b"=").decode()
+
+    body = part({"sub": "s", "iss": ISSUER, "aud": AUDIENCE})
+    no_kid = f"{part({'alg': 'RS256', 'typ': 'JWT'})}.{body}.c2ln"
+    other_alg = jwt.encode(
+        {"sub": "s"},
+        "a-long-enough-test-secret-0123456789",
+        algorithm="HS256",
+        headers={"kid": "made-up"},
+    )
+    for token in (no_kid, other_alg, "not-a-token"):
+        with pytest.raises(TokenError):
+            asyncio.run(verifier.verify_async(token))
+    assert keys.calls == 0
+
+
+def test_the_jwks_client_keeps_no_retired_key_and_gives_up_after_5_seconds():
+    """Review of T5: PyJWT's per-key cache never expires, so a key removed from the published set
+    would stay valid for the life of the process; the key-set cache (an hour) is the only cache.
+    A key fetch gives up after 5 s instead of PyJWT's 30 s."""
+    from api.auth.tokens import JwksKeys
+
+    client = JwksKeys("https://sign-in.invalid/keys")._client
+    assert not hasattr(client.get_signing_key, "cache_info")
+    assert client.jwk_set_cache is not None
+    assert client.timeout == 5
+
+
+def test_a_cached_key_without_a_key_id_matches_no_token(issuer):
+    """Review of T5: as PyJWT's own filter, a published key must name its key id to be used."""
+    from api.auth.tokens import JwksKeys
+
+    token = issuer.token("subject-a", email="a@example.org")
+    public = issuer.key_source().key_for(token)
+    keys = JwksKeys("https://sign-in.invalid/keys")
+    jwk = {**jwt.algorithms.RSAAlgorithm.to_jwk(public, as_dict=True), "use": "sig"}
+    keys._client.jwk_set_cache.put({"keys": [jwk]})
+    headless = jwt.encode({"sub": "s"}, "a-long-enough-test-secret-0123456789", algorithm="HS256")
+    assert keys.cached_key(headless) is None
