@@ -6,6 +6,7 @@ Sequences stay gapless with two servers at once because an append locks its opti
 sequence, finds its own model behind, and rebuilds it from the database before applying.
 """
 
+import hashlib
 import json
 import time
 from typing import Any
@@ -59,15 +60,20 @@ async def store_state(
     model: Model,
     saved_state: Any = None,
 ) -> None:
-    """Stores a saved state (the model's present one unless given) at `sequence`."""
+    """Stores a saved state (the model's present one unless given) at `sequence`.
+
+    The file is named by its content, `<sequence>-<sha256>.json` (R19, D-122 item 1): a save
+    whose transaction failed after its file was stored leaves that file unused, and the save
+    repeated with a different state is stored under its own name, so a save never jams. A
+    stored file and a stored record are never changed."""
     state = model.save_state() if saved_state is None else saved_state
-    path = project_path(account, project, "snapshots", option, f"{sequence}.json")
-    await storage.put(path, json.dumps(state, separators=(",", ":")).encode("utf-8"))
+    data = json.dumps(state, separators=(",", ":")).encode("utf-8")
+    name = f"{sequence}-{hashlib.sha256(data).hexdigest()}.json"
+    path = project_path(account, project, "snapshots", option, name)
+    await storage.put(path, data)
     await c.execute(
         "INSERT INTO app.snapshots (account_id, project_id, option_id, sequence, storage_path,"
-        " state_hash) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6)"
-        " ON CONFLICT (project_id, option_id, sequence) DO UPDATE"
-        " SET storage_path = EXCLUDED.storage_path, state_hash = EXCLUDED.state_hash",
+        " state_hash) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6)",
         account,
         project,
         option,
