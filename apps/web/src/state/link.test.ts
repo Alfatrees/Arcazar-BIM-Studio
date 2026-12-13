@@ -755,4 +755,19 @@ describe("the state link in B0.13", () => {
       expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
     }
   });
+
+  test("review of T11: a retry that ends in a failure only Try again can mend no longer says it retries", async () => {
+    const server = new StandInServer();
+    const l = link(server, memoryQueue(), { backoff: { firstMs: 20, maxMs: 20 } });
+    await l.start();
+    server.down = true;
+    await l.apply(table[0] as RawCommand);
+    await until(() => l.status().retrying, "a retry waiting");
+    // The next retry reopens the model from the server, and the saved state cannot be opened:
+    // a fault waiting will not mend, so no retry is scheduled.
+    server.badStateOnce = true;
+    server.down = false;
+    await until(() => l.status().failed, "the failure the person is told of");
+    expect(l.status().retrying).toBe(false);
+  });
 });

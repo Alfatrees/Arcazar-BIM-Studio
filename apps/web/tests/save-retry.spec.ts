@@ -6,6 +6,8 @@
  */
 import { expect, test } from "@playwright/test";
 import { clickAt, drawn, openPlan, selected, useTool } from "./canvas.js";
+import { inStep } from "./session.js";
+import { SCREENS } from "./workspace.js";
 
 interface Entry {
   kind: string;
@@ -16,6 +18,8 @@ test("a failed save is retried in the background and nothing is lost", async ({ 
   await openPlan(page);
   const project = await page.evaluate(() => window.arcazar?.project);
   if (project === undefined) throw new Error("no open project");
+  // The plot's own save has reached the server, so the save aborted below is the first box's.
+  await inStep(page);
 
   // The first request that saves a change is aborted, once; later ones go through. The link
   // tries again after half a second, so the test holds the retried request until the second
@@ -57,6 +61,7 @@ test("a failed save is retried in the background and nothing is lost", async ({ 
   // Still waiting to be saved, and the sign still names the retry.
   await expect(save).toContainText(/retry/i);
   await expect(save).not.toHaveText("Saved");
+  await page.screenshot({ path: `${SCREENS}/save-retry-waiting.png` });
   release();
 
   // Without a reload or a click, the save goes through.

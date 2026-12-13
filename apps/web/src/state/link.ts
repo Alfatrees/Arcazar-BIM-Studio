@@ -605,7 +605,8 @@ export class ProjectLink {
   /** Opening failed for a reason waiting will not mend: the person is told, and `retry`
    * tries again. Whoever waits on `start` is answered with the failure. */
   private failedOpen(message: string) {
-    this.update({ failed: true, message });
+    // No retry is scheduled: the sign must not say one waits.
+    this.update({ failed: true, message, retrying: false });
     const reject = this.openFailed;
     if (reject !== null && !this.current.opened) {
       this.opening = null;
