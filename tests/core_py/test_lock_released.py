@@ -7,8 +7,8 @@ Two timing tests then show the effect: two threads, each running core work that 
 held the two runs take turns, about 2 times the single run.
 
 The work is sized by measurement on the machine that runs the test, not by a fixed count: a
-script of `project.set_info` commands, and one `site.set_plot` command whose outline has many
-corners about 1 m apart (packed closer, the core's time jumps unevenly), each grown until one run takes at least 0.8 s.
+script of `project.set_info` commands, and one `block.add` whose footprint is a star of many
+corners, each grown until one run takes at least 0.8 s.
 
 The two timing tests run with the other speed budgets in the pipeline's Speed job
 (`just bench-server`, GitHub's Linux machine). On a processor with fast and slow cores, such as
@@ -119,31 +119,49 @@ def test_v19_two_scripts_on_two_threads_run_at_once() -> None:
     _check("script", lambda: make(n))
 
 
-def _plot_request(corners: int) -> str:
-    command = json.loads(json.dumps(SCRIPT["steps"][2]["command"]))
-    # A circle whose corners stay about 1 m apart, so the core's time grows evenly with them.
+# The script's steps before its first block: a site and levels for the block to stand on.
+FIRST_BLOCK = next(
+    i for i, s in enumerate(SCRIPT["steps"]) if s.get("command", {}).get("name") == "block.add"
+)
+
+
+def _block_request(corners: int) -> str:
+    """The script's first block, its footprint a star of `corners` corners about 1 m apart. The
+    core's time grows with the square of the corners while the text stays small, so the run is
+    computation, not the copying of a large text (the first try, one plot of 250,000 corners,
+    measured memory traffic on GitHub's machine: two threads 1.80 and 2.82 times one run)."""
+    command = json.loads(json.dumps(SCRIPT["steps"][FIRST_BLOCK]["command"]))
     step, radius = 2 * math.pi / corners, corners / (2 * math.pi)
-    command["args"]["outline"] = [
-        [radius * math.cos(step * i), radius * math.sin(step * i), 0.0] for i in range(corners)
+    outline = [
+        [(radius if i % 2 else 0.8 * radius) * f(step * i) for f in (math.cos, math.sin)] + [0.0]
+        for i in range(corners)
     ]
-    command["args"]["edges"] = [{"role": "side", "road_width": None}] * corners
-    return json.dumps({"command": command, "author": SCRIPT["author"], "time": 1})
+    command["args"]["footprint"] = {"free": {"outline": outline}}
+    return json.dumps({"command": command, "author": SCRIPT["author"], "time": 10_000})
+
+
+def _project() -> core_py.Project:
+    """A project holding the script's steps before its first block."""
+    project = core_py.Project.open(json.dumps({"project": PROJECT, "option": OPTION}))
+    for i, step in enumerate(SCRIPT["steps"][:FIRST_BLOCK]):
+        if step["op"] == "apply":
+            request = {"command": step["command"], "author": SCRIPT["author"], "time": 1 + i}
+            project.apply(json.dumps(request))
+    return project
 
 
 @pytest.mark.speed
 def test_v19_two_applies_on_two_projects_run_at_once() -> None:
-    open_request = json.dumps({"project": PROJECT, "option": OPTION})
-
     def make(corners: int) -> Callable[[], object]:
-        request = _plot_request(corners)
+        request = _block_request(corners)
 
         def work() -> object:
-            # Each run on a project of its own, opened outside the timed core call's thread.
+            # Each run on a project of its own, made before the timed core call.
             return projects.pop().apply(request)
 
-        projects = [core_py.Project.open(open_request) for _ in range(3)]
+        projects = [_project() for _ in range(3)]
         return work
 
-    corners = _grow(make, 50_000)
-    print(f"V19 apply: one plot of {corners} corners")
+    corners = _grow(make, 8_000)
+    print(f"V19 apply: one block of {corners} corners")
     _check("apply", lambda: make(corners))
