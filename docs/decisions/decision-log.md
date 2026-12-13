@@ -2533,3 +2533,24 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 
 **Consequences.** Plan § 12.3 and § 12.14, the two specifications and the status file follow. Order of work: B0.13, B0.18, B0.14, B0.6, B0.8, B0.15, B0.7, B0.9; B0.16 beside; B0.17 exit.
 
+## D-121: Claude may run a package's try-out in the browser; no cap on packages waiting; usual floor-to-floor height 3 m; Properties in the left dock, a smaller view cube, Figures on demand
+
+| | |
+| --- | --- |
+| Date | 2026-12-13 |
+| Status | accepted |
+| Raised in | Owner's instruction at `/wp-start B0.13`, 2026-12-13 |
+| Approved by | The owner (items 1 to 4); Claude for the details, on his instruction |
+
+**Decision.**
+1. **Try-out by Claude (supersedes the owner-only part of D-107).** A package's try-out may be run by Claude in a browser session of five to ten minutes, as a person would: only on-screen controls, every feature the package touches, and the layout (where each panel sits, what it covers, whether the model stays visible). Each step's result, the numbers checked by hand calculation, and screenshots of any fault are recorded in the package log. A package leaves "in review" when that try-out has passed: every step can be done, and no critical or high fault is open in the package's own scope. Faults found are logged with their severity and fixed inside their module, with a test that fails first (D-107, D-119). The owner may try any package at any time; what he finds is logged as a fault in the same way.
+2. **O-13 is answered: no cap** on the number of packages waiting for a try-out.
+3. **Usual floor-to-floor height: 3.0 m (the owner's value).** The usual range for the note (D-100) is 2.7 m to 4.5 m around it; a value outside is accepted with a note, never refused. B0.18 applies it (its floor-height requirement).
+4. **Layout, built in B0.18** (repairs of built screens, D-104):
+   - the view cube in the 3D window is made much smaller, sits clear of the model, and highlights the face of the current view (top, bottom, front, back, left, right), so it is always plain which side is being looked at;
+   - Properties moves from the right dock into the left dock, as a third tab beside Project browser and Layers, so nothing floats over the model on the right; Arcazar AI keeps its place;
+   - Figures is hidden by default and opens in the same place when asked for (its panel button or the Analyze tab), so it does not cover the left dock.
+   Plan 09 (§ 9.1 docks and § 9.10 frame) is amended to match.
+
+**Consequences.** B0.5, B0.11 and B0.12 close once Claude's try-out passes under item 1; today a high fault (units only partly applied, B0.18) is open in their scope and script C cannot run, so they close after B0.18. `/wp-close` stays the owner's command (the skills that close a package are started by him).
+
