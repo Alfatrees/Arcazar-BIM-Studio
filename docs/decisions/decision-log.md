@@ -2573,3 +2573,18 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 7. **Saving never stops the work.** Every change is saved automatically as it is made, as today. A save that fails is retried in the background; the screen keeps working, the "Saved" sign says plainly when a retry is waiting, and nothing typed is lost. B0.13 tests it with the write-once change (V18).
 8. **Development freedom.** During development, Claude may start `/wp-verify` and `/wp-close` itself, after its own browser try-out (D-121 item 1) and with every check run in the session. Locks of that kind are restored before the first outside user (go-live gate). Safety rules of the product itself (project walls, approvals of rebuilds and repairs, D-079) stay.
 
+## D-123: B0.13 module A: one test's set-up follows R6; leftover layer rows of deleted projects removed by the forcing migration
+
+| | |
+| --- | --- |
+| Date | 2026-12-13 |
+| Status | accepted |
+| Raised in | B0.13, module `infra.migrations` (T2) |
+| Approved by | Claude, under the owner's approval of R6 at gate G1 (D-122 item 1) and his instruction of 2026-12-13 not to be asked about small things; reversible by him |
+
+**Context.** `tests/server/test_register_tables.py::test_v9_catalogue_layers_are_kept_per_account_and_project` (B0.11) planted its office-layer row from inside project A1. R6 of B0.13, approved by the owner, forbids exactly that write, and V5 tests the refusal. While building the forcing migration, project-layer rows were found whose project had already been deleted (B0.11 left them, D-117); nothing can read them, and the new link to projects cannot be made while they exist.
+
+**Decision.**
+1. The test's first insert is made with the account set and no project, as the office-layer route does. Every assertion of the test stays as it was; nothing is weakened, and V5 adds the stricter check.
+2. `0005_forced.sql` removes project-layer rows whose project no longer exists. They belong to projects a person already deleted; this completes that deletion, and it is not a repair of live project data (D-079).
+

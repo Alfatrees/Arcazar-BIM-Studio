@@ -83,8 +83,13 @@ def db(pg_cluster):
         def admin(self, sql, *args):
             return run_sql(admin, sql, *args)
 
-        def as_role(self, role, sql, *args, project=None):
-            context = (OWNER[project], project) if project else None
+        def as_role(self, role, sql, *args, project=None, account=None):
+            # D-123: `account` alone sets the account with no project, as the office-layer
+            # route does (R6 of B0.13: office-layer rows are written only with no project set).
+            if project:
+                context = (OWNER[project], project)
+            else:
+                context = (account, "") if account else None
             return run_sql(pg_cluster.dsn(name, role), sql, *args, context=context)
 
     return Db()
@@ -231,7 +236,7 @@ def test_v9_catalogue_layers_are_kept_per_account_and_project(db):
         "INSERT INTO app.catalogue_layers (account_id, project_id, layer, version, content)"
         " VALUES ($1::uuid, $2::uuid, $3, $4, '{}') RETURNING version"
     )
-    db.as_role("arcazar_app", insert, ACCOUNT_A, None, "office", 1, project=A1)
+    db.as_role("arcazar_app", insert, ACCOUNT_A, None, "office", 1, account=ACCOUNT_A)
     db.as_role("arcazar_app", insert, ACCOUNT_A, A1, "project", 1, project=A1)
     count = "SELECT layer FROM app.catalogue_layers ORDER BY layer"
     # A1 sees the office layer and its own; A2 the office layer only; B nothing of A's.
