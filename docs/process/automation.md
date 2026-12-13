@@ -4,7 +4,7 @@ title: "Automation: repository, pipeline and scripted runs"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-07
+updated: 2026-12-14
 summary: "How the repository, the automated pipeline and the front matter let the build be driven and checked by scripts, and what stays with the owner."
 read_when: "During work package B0.1, and when adding any automation."
 ---
@@ -25,8 +25,9 @@ The pack is written so that scripts can read it. Work package B0.1 builds the au
 
 ## The repository
 
-- One private repository on a hosting service with automated checks. GitHub is the default, because Claude Code's own automation is documented for it.
-- The main branch is guarded: changes arrive only through a pull request with every check green. The host's free plan does not lock a private repository, so the guard is our own: a pre-push hook, the `just merge` command and a main guard job in the pipeline. See decision D-017.
+- One repository on GitHub, public by the owner's choice (free automated checks), so nothing secret is ever put in it. GitHub is the host because Claude Code's own automation is documented for it.
+- The main branch is guarded by the host's ruleset "Guard main" (D-113, which replaces the premise of D-017): changes arrive only through a pull request with the required checks green, squash merges only, no force push, no deletion and no bypass. Our own guards stay as a second line: the pre-push hook, the `just merge` command (the only way to merge) and the main guard job in the pipeline.
+- Also on at the host (D-113): secret scanning with push protection, Dependabot alerts and security updates, private vulnerability reporting, code scanning (CodeQL), and actions pinned by commit. How to report a weakness is in `SECURITY.md`.
 - One branch per work package: `wp/<id>-<short-name>`.
 - Tags mark phase exits: `phase-B0-exit`.
 
