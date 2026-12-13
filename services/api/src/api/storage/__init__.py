@@ -25,6 +25,16 @@ class AlreadyStored(StorageError):
         super().__init__("a file with different content is already stored at this path")
 
 
+class Damaged(StorageError):
+    """A file named by its content whose bytes no longer match its name, as a power cut can
+    leave it. Reported, never repaired by itself: a repair waits for a person (D-079)."""
+
+    code = "server.files.damaged"
+
+    def __init__(self) -> None:
+        super().__init__("a stored file is damaged: its content does not match its name")
+
+
 def project_prefix(account: str, project: str) -> str:
     """The folder of one project. Both parts must be identities made by the server."""
     if not (_IDENTITY.match(account) and _IDENTITY.match(project)):
