@@ -18,12 +18,15 @@ from api.history.cache import ModelCache
 from api.history.store import store_state
 from api.storage import Storage, project_prefix
 
-COLUMNS = "project_id, name, location_summary, current_option, state, created_at"
+COLUMNS = "project_id, project_number, name, location_summary, current_option, state, created_at"
 
 
 def shown(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": row["project_id"],
+        # The number people say (P-0001), given by the database when the row is inserted
+        # (B0.13 R15, `app.next_project_number`). Shown only, never used to find a project.
+        "project_number": row["project_number"],
         "name": row["name"],
         "location_summary": row["location_summary"],
         "current_option": row["current_option"],
