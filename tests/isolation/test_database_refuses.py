@@ -130,3 +130,239 @@ def test_a_row_cannot_be_written_into_another_account(three, server_env):
     )
     with pytest.raises(Exception, match="row-level security"):
         server_env.as_app(sql, three["a"], context=(three["b"], ""))
+
+
+# B0.13 module A (`infra.migrations`), checks V1 and V4 to V9 (R1, R3, R5 to R9; D-105, D-117).
+
+# The 13 tables of R1. With them, from B0.13: the account's project counter (0005) and the
+# approval table (0006), so at least 13 + 1 = 14 once the counter exists (V1).
+REQUIRED_TABLES = {
+    "users",
+    "projects",
+    "options",
+    "commands",
+    "snapshots",
+    "jobs",
+    "uploads",
+    "exports",
+    "audit_log",
+    "elements",
+    "property_definitions",
+    "register_state",
+    "catalogue_layers",
+}
+APP_TABLES = (
+    "SELECT c.relname AS name, c.relrowsecurity AS on, c.relforcerowsecurity AS forced"
+    " FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+    " WHERE n.nspname = 'app' AND c.relkind IN ('r', 'p') ORDER BY c.relname"
+)
+
+
+def _columns(server_env, table):
+    return {
+        r["column_name"]
+        for r in server_env.admin(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_schema = 'app' AND table_name = $1",
+            table,
+        )
+    }
+
+
+def test_v1_every_table_has_row_level_security_forced(server_env):
+    tables = server_env.admin(APP_TABLES)
+    names = {t["name"] for t in tables}
+    assert names >= REQUIRED_TABLES, REQUIRED_TABLES - names
+    unforced = [t["name"] for t in tables if not (t["on"] and t["forced"])]
+    assert unforced == [], f"row-level security not switched on and forced: {unforced}"
+    assert len(tables) >= 14, f"{len(tables)} tables in schema app, expected at least 14"
+
+
+def test_v4_separate_read_and_write_rules(server_env):
+    policies = server_env.admin(
+        "SELECT tablename, policyname, cmd, roles::text[] AS roles FROM pg_policies"
+        " WHERE schemaname = 'app'"
+    )
+    both = [(p["tablename"], p["policyname"]) for p in policies if p["cmd"] == "ALL"]
+    assert both == [], f"policies for both reading and writing (FOR ALL): {both}"
+    for table in (t["name"] for t in server_env.admin(APP_TABLES)):
+        if "account_id" not in _columns(server_env, table):
+            continue
+        # Policies that reach the server's role: for PUBLIC or for arcazar_app by name.
+        cmds = {
+            p["cmd"]
+            for p in policies
+            if p["tablename"] == table and {"public", "arcazar_app"} & set(p["roles"])
+        }
+        assert "SELECT" in cmds, f"app.{table} has no SELECT policy for the server's role"
+        for write in ("INSERT", "UPDATE", "DELETE"):
+            # A grant on the table or on any of its columns (DELETE has no column form).
+            check = "has_table_privilege" if write == "DELETE" else "has_any_column_privilege"
+            granted = server_env.admin(
+                f"SELECT {check}('arcazar_app', $1, $2) AS g", f"app.{table}", write
+            )[0]["g"]
+            if granted:
+                assert write in cmds, f"app.{table}: {write} is granted but has no policy"
+
+
+def test_v5_office_layer_is_written_only_with_no_project_set(three, server_env):
+    a, a1 = three["a"], three["a1"]
+    server_env.admin(
+        "INSERT INTO app.catalogue_layers (account_id, project_id, layer, version, content)"
+        " VALUES ($1::uuid, NULL, 'office', 1, '{}') RETURNING version",
+        a,
+    )
+    insert = (
+        "INSERT INTO app.catalogue_layers (account_id, project_id, layer, version, content)"
+        " VALUES ($1::uuid, NULL, 'office', $2, '{}') RETURNING version"
+    )
+    office = (
+        "SELECT count(*) AS n FROM app.catalogue_layers WHERE layer = 'office' AND version = $1"
+    )
+    # (a) Inside project A1: the write is refused and nothing is added; the read still works.
+    with pytest.raises(Exception, match="row-level security"):
+        server_env.as_app(insert, a, 50, context=(a, a1))
+    assert server_env.admin(office, 50)[0]["n"] == 0
+    seen = server_env.as_app(
+        "SELECT count(*) AS n FROM app.catalogue_layers WHERE layer = 'office'", context=(a, a1)
+    )
+    assert seen[0]["n"] == 1, "A's one office-layer row is readable from A's project"
+    # (b) With no project set, the office-layer row is stored.
+    server_env.as_app(insert, a, 51, context=(a, ""))
+    assert server_env.admin(office, 51)[0]["n"] == 1
+
+
+def test_v6_links_include_the_account_and_the_project(three, server_env):
+    keys = server_env.admin(
+        "SELECT c.conname, c.conrelid::regclass::text AS source,"
+        " c.confrelid::regclass::text AS target,"
+        " ARRAY(SELECT a.attname::text FROM pg_attribute a"
+        "       WHERE a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)) AS columns"
+        " FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace"
+        " WHERE c.contype = 'f' AND n.nspname = 'app'"
+    )
+    both = {"account_id", "project_id"}
+    carry = {
+        t["name"] for t in server_env.admin(APP_TABLES) if both <= _columns(server_env, t["name"])
+    }
+    short = [
+        (k["conname"], k["source"], k["target"], k["columns"])
+        for k in keys
+        if k["source"].removeprefix("app.") in carry
+        and k["target"].removeprefix("app.") in carry
+        and not both <= set(k["columns"])
+    ]
+    assert short == [], f"links without both the account and the project: {short}"
+    # A command of account B naming an option of A's project A1 is refused by the link.
+    option = server_env.admin(
+        "SELECT option_id::text AS o FROM app.options WHERE project_id = $1::uuid", three["a1"]
+    )[0]["o"]
+    with pytest.raises(Exception, match="foreign key"):
+        server_env.as_app(
+            "INSERT INTO app.commands (account_id, project_id, option_id, sequence,"
+            " author_person, kind, entry, time_ms) VALUES ($1::uuid, $2::uuid, $3::uuid, 999,"
+            " gen_random_uuid(), 'command', '{}', 0) RETURNING 1",
+            three["b"],
+            three["a1"],
+            option,
+            context=(three["b"], three["a1"]),
+        )
+    assert (
+        server_env.admin("SELECT count(*) AS n FROM app.commands WHERE sequence = 999")[0]["n"] == 0
+    )
+
+
+def test_v7_catalogue_layers_key_and_link_to_its_project(three, server_env, person):
+    primary = server_env.admin(
+        "SELECT count(*) AS n FROM pg_index"
+        " WHERE indrelid = 'app.catalogue_layers'::regclass AND indisprimary"
+    )
+    assert primary[0]["n"] == 1, "app.catalogue_layers has no primary key"
+    a, a1 = three["a"], three["a1"]
+    plant = (
+        "INSERT INTO app.catalogue_layers (account_id, project_id, layer, version, content)"
+        " VALUES ($1::uuid, $2::uuid, $3, 1, '{}') RETURNING version"
+    )
+    server_env.admin(plant, a, a1, "project")
+    server_env.admin(plant, a, None, "office")
+    person("subject-a").ok("DELETE", f"/projects/{a1}", json={"confirm_name": "A1"})
+    left = server_env.admin(
+        "SELECT count(*) AS n FROM app.catalogue_layers WHERE project_id = $1::uuid", a1
+    )
+    assert left[0]["n"] == 0, "the deleted project's layer rows are left behind"
+    office = server_env.admin(
+        "SELECT count(*) AS n FROM app.catalogue_layers"
+        " WHERE account_id = $1::uuid AND layer = 'office'",
+        a,
+    )
+    assert office[0]["n"] == 1, "the office layer must stay"
+
+
+def test_v8_an_export_links_to_a_job_of_its_own_project(three, server_env):
+    a, a1, a2 = three["a"], three["a1"], three["a2"]
+    own = server_env.admin(
+        "SELECT job_id::text AS j FROM app.jobs WHERE project_id = $1::uuid", a1
+    )[0]["j"]
+    other = server_env.admin(
+        "INSERT INTO app.jobs (job_id, account_id, project_id, kind)"
+        " VALUES (gen_random_uuid(), $1::uuid, $2::uuid, 'export') RETURNING job_id::text AS j",
+        a,
+        a2,
+    )[0]["j"]
+    insert = (
+        "INSERT INTO app.exports (export_id, account_id, project_id, job_id, name, size,"
+        " checksum, storage_path) VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid,"
+        " 'v8.zip', 1, 'x', 'p') RETURNING 1"
+    )
+    for job in ("00000000-0000-0000-0000-0000000000f8", other):
+        with pytest.raises(Exception, match="foreign key"):
+            server_env.as_app(insert, a, a1, job, context=(a, a1))
+    server_env.as_app(insert, a, a1, own, context=(a, a1))
+    stored = server_env.admin("SELECT job_id::text AS j FROM app.exports WHERE name = 'v8.zip'")
+    assert stored == [{"j": own}]
+
+
+def test_v9_no_role_bypasses_row_level_security(server_env):
+    strong = server_env.admin(
+        "SELECT rolname FROM pg_roles WHERE (rolsuper OR rolbypassrls)"
+        " AND rolname <> 'postgres' AND rolname NOT LIKE 'pg\\_%'"
+    )
+    assert strong == [], strong
+    owned = server_env.admin(
+        "SELECT count(*) AS n FROM pg_tables WHERE schemaname = 'app' AND tableowner = 'arcazar_app'"
+    )
+    assert owned[0]["n"] == 0
+
+
+def test_r3_job_functions_run_as_the_worker_under_its_own_policy(server_env):
+    """R3 (D-122 item 1): the two job functions are SECURITY INVOKER, reading across accounts
+    through a policy on app.jobs for arcazar_worker alone; the six register functions keep
+    SECURITY DEFINER and run under the forced policies."""
+    definer = {
+        r["proname"]: r["prosecdef"]
+        for r in server_env.admin(
+            "SELECT p.proname, p.prosecdef FROM pg_proc p"
+            " JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app'"
+        )
+    }
+    assert definer["claim_job"] is False and definer["expire_jobs"] is False, definer
+    for name in (
+        "register_guard",
+        "register_upsert",
+        "register_definitions",
+        "register_write",
+        "register_mark_stale",
+        "register_replace",
+    ):
+        assert definer[name] is True, name
+    worker = server_env.admin(
+        "SELECT cmd, roles::text[] AS roles FROM pg_policies"
+        " WHERE schemaname = 'app' AND tablename = 'jobs' AND 'arcazar_worker' = ANY (roles)"
+    )
+    assert worker and all(p["roles"] == ["arcazar_worker"] for p in worker), worker
+    # The server's role is not a member of the worker's, so the worker's policy never
+    # reaches it (the worker is a member of the server's role, not the other way round).
+    member = server_env.admin("SELECT pg_has_role('arcazar_app', 'arcazar_worker', 'MEMBER') AS m")[
+        0
+    ]["m"]
+    assert member is False

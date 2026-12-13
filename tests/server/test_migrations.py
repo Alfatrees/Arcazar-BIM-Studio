@@ -42,6 +42,8 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         "property_definitions",
         "catalogue_layers",
         "register_state",
+        # B0.13 migration 0005: the account's project counter (D-117 item 2).
+        "account_counters",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 
@@ -112,3 +114,359 @@ def test_a_failing_migration_names_its_number_and_module_code(pg_cluster, tmp_pa
     assert str(raised.value) == (
         "Migration 0004 did not apply: 0004_broken.sql failed with UndefinedTableError."
     )
+
+
+# B0.13 module A (`infra.migrations`), checks V2 and V3 (R2, R4; D-105, D-122 item 1).
+
+FORCING = "0005_forced.sql"
+
+
+def _copy(files, folder):
+    folder.mkdir(exist_ok=True)
+    for f in files:
+        (folder / f.name).write_bytes(f.read_bytes())
+
+
+def test_v2_a_migration_leaving_a_table_unforced_is_refused(pg_cluster, tmp_path):
+    from api.migrate import MigrationError, migrate_sync
+
+    files = _files()
+    names = [f.name for f in files]
+    assert FORCING in names, f"the forcing migration {FORCING} is missing"
+    # 0001 to 0004 apply although their tables are not yet forced: the check starts at 0005.
+    before = [f for f in files if f.name < FORCING]
+    _copy(before, tmp_path / "before")
+    name = new_database(pg_cluster, migrate=False)
+    owner = pg_cluster.dsn(name, "arcazar_owner")
+    assert migrate_sync(owner, tmp_path / "before") == [f.name for f in before]
+    # Then 0005 and every later file apply with the check.
+    _copy(files, tmp_path / "all")
+    assert migrate_sync(owner, tmp_path / "all") == [n for n in names if n >= FORCING]
+    planted = {
+        # Switched on but not forced.
+        "9001_unforced.sql": (
+            "notes",
+            "CREATE TABLE app.notes (account_id uuid, project_id uuid);\n"
+            "ALTER TABLE app.notes ENABLE ROW LEVEL SECURITY;\n",
+        ),
+        # Switched off.
+        "9002_off.sql": ("notes_off", "CREATE TABLE app.notes_off (account_id uuid);\n"),
+    }
+    for file, (table, sql) in planted.items():
+        folder = tmp_path / file.removesuffix(".sql")
+        _copy(files, folder)
+        (folder / file).write_text(sql, encoding="utf-8")
+        with pytest.raises(MigrationError) as raised:
+            migrate_sync(owner, folder)
+        assert raised.value.code == "infra.migrations.not_forced"
+        number = file.split("_", 1)[0]
+        assert str(raised.value) == (
+            f"Migration {number} leaves table app.{table} without forced row-level security"
+        )
+        admin = pg_cluster.dsn(name)
+        left = run_sql(
+            admin,
+            "SELECT count(*) AS n FROM pg_tables WHERE schemaname = 'app' AND tablename = $1",
+            table,
+        )
+        assert left[0]["n"] == 0, f"app.{table} was left behind"
+        recorded = run_sql(
+            admin, "SELECT count(*) AS n FROM migrations.applied WHERE name = $1", file
+        )
+        assert recorded[0]["n"] == 0, f"{file} was recorded as applied"
+
+
+def _schema(dsn):
+    """What a migration run builds, for comparing two databases: columns, constraints,
+    indexes, policies, row-level security and functions of schema app."""
+    queries = (
+        "SELECT table_name, column_name, data_type, is_nullable, column_default"
+        " FROM information_schema.columns WHERE table_schema = 'app'",
+        "SELECT conrelid::regclass::text AS t, conname, pg_get_constraintdef(oid) AS d"
+        " FROM pg_constraint WHERE connamespace = 'app'::regnamespace",
+        "SELECT tablename, indexname, indexdef FROM pg_indexes WHERE schemaname = 'app'",
+        "SELECT tablename, policyname, cmd, roles::text[] AS roles, qual, with_check"
+        " FROM pg_policies WHERE schemaname = 'app'",
+        "SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class"
+        " WHERE relnamespace = 'app'::regnamespace AND relkind = 'r'",
+        "SELECT proname, prosecdef, pg_get_functiondef(oid) AS d FROM pg_proc"
+        " WHERE pronamespace = 'app'::regnamespace",
+        "SELECT name, checksum FROM migrations.applied",
+    )
+    return [sorted(tuple(map(str, r.values())) for r in run_sql(dsn, q)) for q in queries]
+
+
+def test_v3_two_runners_at_once_apply_each_file_once(pg_cluster):
+    import asyncio
+
+    from api.migrate import migrate
+
+    names = [f.name for f in _files()]
+    single = new_database(pg_cluster)
+    expected = _schema(pg_cluster.dsn(single))
+    for attempt in range(10):
+        name = new_database(pg_cluster, migrate=False)
+        owner = pg_cluster.dsn(name, "arcazar_owner")
+
+        async def both(dsn=owner):
+            return await asyncio.gather(
+                migrate(dsn, MIGRATIONS), migrate(dsn, MIGRATIONS), return_exceptions=True
+            )
+
+        first, second = asyncio.run(both())
+        failed = [r for r in (first, second) if isinstance(r, BaseException)]
+        assert failed == [], f"run {attempt + 1}: a runner failed: {failed!r}"
+        assert sorted(first + second) == sorted(names), f"run {attempt + 1}: {first} {second}"
+        assert _schema(pg_cluster.dsn(name)) == expected, f"run {attempt + 1}: schema differs"
+
+
+# B0.13 module A, review of 2026-12-13: the runner checks a file without a number; job rows
+# keep their identity; the project number is always the counter's; 0005 on existing data.
+
+
+def test_a_file_without_a_number_is_checked_for_forcing(pg_cluster, tmp_path):
+    from api.migrate import MigrationError, migrate_sync
+
+    _copy(_files(), tmp_path)
+    (tmp_path / "extra.sql").write_text(
+        "CREATE TABLE app.notes (account_id uuid);\n"
+        "ALTER TABLE app.notes ENABLE ROW LEVEL SECURITY;\n",
+        encoding="utf-8",
+    )
+    name = new_database(pg_cluster, migrate=False)
+    with pytest.raises(MigrationError) as raised:
+        migrate_sync(pg_cluster.dsn(name, "arcazar_owner"), tmp_path)
+    assert raised.value.code == "infra.migrations.not_forced"
+    assert "app.notes" in str(raised.value)
+
+
+def _account_and_project(dsn):
+    account, project, option = (
+        run_sql(dsn, "SELECT gen_random_uuid()::text AS u")[0]["u"] for _ in range(3)
+    )
+    run_sql(
+        dsn,
+        "INSERT INTO app.projects (project_id, account_id, name, current_option)"
+        " VALUES ($1::uuid, $2::uuid, 'P', $3::uuid) RETURNING 1",
+        project,
+        account,
+        option,
+    )
+    return account, project, option
+
+
+def test_a_job_keeps_its_identity(database, pg_cluster):
+    """Review item 1: no role, not even the worker during a claim, can move a job to another
+    project or account, or change its id."""
+    admin = pg_cluster.dsn(database)
+    account, project, _ = _account_and_project(admin)
+    other, elsewhere, _ = _account_and_project(admin)
+    job = run_sql(
+        admin,
+        "INSERT INTO app.jobs (job_id, account_id, project_id, kind)"
+        " VALUES (gen_random_uuid(), $1::uuid, $2::uuid, 'export') RETURNING job_id::text AS j",
+        account,
+        project,
+    )[0]["j"]
+    changes = (
+        ("job_id", "gen_random_uuid()"),
+        ("account_id", f"'{other}'::uuid"),
+        ("project_id", f"'{elsewhere}'::uuid"),
+    )
+    for column, value in changes:
+        with pytest.raises(Exception, match="server.jobs.identity_fixed"):
+            run_sql(
+                admin,
+                f"UPDATE app.jobs SET {column} = {value} WHERE job_id = $1::uuid RETURNING 1",
+                job,
+            )
+    # Its state still changes as the worker's claim changes it.
+    run_sql(admin, "UPDATE app.jobs SET state = 'running' WHERE job_id = $1::uuid RETURNING 1", job)
+
+
+def test_the_project_number_is_always_the_counters(database, pg_cluster):
+    """Review item 7 (R15): a number sent with a new project is ignored; the server's role
+    cannot change a project's number afterwards."""
+    admin = pg_cluster.dsn(database)
+    app = pg_cluster.dsn(database, "arcazar_app")
+    account, project, _ = _account_and_project(admin)
+    # The account's first project took number 1; a second one sent with 99 gets 2.
+    second = run_sql(
+        app,
+        "INSERT INTO app.projects (project_id, account_id, name, current_option, project_number)"
+        " VALUES (gen_random_uuid(), $1::uuid, 'Q', gen_random_uuid(), 99)"
+        " RETURNING project_number",
+        account,
+        context=(account, ""),
+    )
+    assert second == [{"project_number": 2}]
+    with pytest.raises(Exception, match="permission denied"):
+        run_sql(
+            app,
+            "UPDATE app.projects SET project_number = 7 WHERE project_id = $1::uuid RETURNING 1",
+            project,
+            context=(account, project),
+        )
+    # A rename still works.
+    run_sql(
+        app,
+        "UPDATE app.projects SET name = 'Renamed' WHERE project_id = $1::uuid RETURNING 1",
+        project,
+        context=(account, project),
+    )
+
+
+def test_0005_on_existing_data(pg_cluster, tmp_path):
+    """Review item 2: 0005 applied to a database that already holds two accounts' work.
+    Expected numbers by hand, from the creation dates below: account A's projects made on
+    1, 3 and 2 January are numbered A1 = 1, A3 = 2, A2 = 3; account B's made on 5 and 4 January
+    are B2 = 1, B1 = 2. Counters: A 3, B 2. Only the orphan layer row (its project is gone)
+    is removed, and its removal is written to the audit log."""
+    from api.migrate import migrate_sync
+
+    files = _files()
+    before = [f for f in files if f.name < FORCING]
+    _copy(before, tmp_path / "before")
+    _copy(files, tmp_path / "all")
+    name = new_database(pg_cluster, migrate=False)
+    owner, admin = pg_cluster.dsn(name, "arcazar_owner"), pg_cluster.dsn(name)
+    migrate_sync(owner, tmp_path / "before")
+
+    def uid():
+        return run_sql(admin, "SELECT gen_random_uuid()::text AS u")[0]["u"]
+
+    a, b = uid(), uid()
+    made = {"A1": (a, "2026-01-01"), "A2": (a, "2026-01-03"), "A3": (a, "2026-01-02")}
+    made |= {"B1": (b, "2026-01-05"), "B2": (b, "2026-01-04")}
+    ids, options = {}, {}
+    for label, (account, day) in made.items():
+        ids[label], options[label] = uid(), uid()
+        run_sql(
+            admin,
+            "INSERT INTO app.projects (project_id, account_id, name, current_option, created_at)"
+            " VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5::text::timestamptz) RETURNING 1",
+            ids[label],
+            account,
+            label,
+            options[label],
+            day,
+        )
+        run_sql(
+            admin,
+            "INSERT INTO app.options (account_id, project_id, option_id, name)"
+            " VALUES ($1::uuid, $2::uuid, $3::uuid, 'Main') RETURNING 1",
+            account,
+            ids[label],
+            options[label],
+        )
+    a1, o1 = ids["A1"], options["A1"]
+    run_sql(
+        admin,
+        "INSERT INTO app.commands (account_id, project_id, option_id, sequence, author_person,"
+        " kind, entry, time_ms) VALUES ($1::uuid, $2::uuid, $3::uuid, 1, gen_random_uuid(),"
+        " 'command', '{}', 0) RETURNING 1",
+        a,
+        a1,
+        o1,
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.elements (account_id, project_id, option_id, element)"
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'e1') RETURNING 1",
+        a,
+        a1,
+        o1,
+    )
+    job = uid()
+    run_sql(
+        admin,
+        "INSERT INTO app.jobs (job_id, account_id, project_id, kind)"
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'export') RETURNING 1",
+        job,
+        a,
+        a1,
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.exports (export_id, account_id, project_id, job_id, name, size,"
+        " checksum, storage_path) VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid,"
+        " 'x.zip', 1, 'c', 'p') RETURNING 1",
+        a,
+        a1,
+        job,
+    )
+    gone = uid()
+    layer = (
+        "INSERT INTO app.catalogue_layers (account_id, project_id, layer, version, content)"
+        " VALUES ($1::uuid, $2::uuid, $3, 1, '{}') RETURNING 1"
+    )
+    run_sql(admin, layer, a, None, "office")
+    run_sql(admin, layer, a, a1, "project")
+    run_sql(admin, layer, a, gone, "project")  # the orphan: its project was deleted
+    tables = ("projects", "options", "commands", "elements", "jobs", "exports")
+
+    def counts():
+        return {t: run_sql(admin, f"SELECT count(*) AS n FROM app.{t}")[0]["n"] for t in tables}
+
+    held = counts()
+    assert migrate_sync(owner, tmp_path / "all") == [f.name for f in files if f.name >= FORCING]
+    assert counts() == held, "rows were lost"
+    numbers = {
+        r["name"]: r["project_number"]
+        for r in run_sql(admin, "SELECT name, project_number FROM app.projects")
+    }
+    assert numbers == {"A1": 1, "A3": 2, "A2": 3, "B2": 1, "B1": 2}
+    counters = {
+        r["account"]: r["last_project_number"]
+        for r in run_sql(
+            admin,
+            "SELECT account_id::text AS account, last_project_number FROM app.account_counters",
+        )
+    }
+    assert counters == {a: 3, b: 2}
+    layers = run_sql(
+        admin,
+        "SELECT layer, project_id::text AS project FROM app.catalogue_layers ORDER BY layer",
+    )
+    assert layers == [{"layer": "office", "project": None}, {"layer": "project", "project": a1}]
+    removed = run_sql(
+        admin,
+        "SELECT account_id::text AS account, project_id::text AS project, detail->>'rows' AS rows"
+        " FROM app.audit_log WHERE event = 'catalogue_layers_orphans_removed'",
+    )
+    assert removed == [{"account": a, "project": gone, "rows": "1"}]
+    # The next project of account A gets 3 + 1 = 4.
+    fourth = run_sql(
+        pg_cluster.dsn(name, "arcazar_app"),
+        "INSERT INTO app.projects (project_id, account_id, name, current_option)"
+        " VALUES (gen_random_uuid(), $1::uuid, 'A4', gen_random_uuid()) RETURNING project_number",
+        a,
+        context=(a, ""),
+    )
+    assert fourth == [{"project_number": 4}]
+
+
+def test_0005_refuses_a_layer_row_of_a_project_in_another_account(pg_cluster, tmp_path):
+    """Review item 3: a project-layer row whose project exists in another account is not an
+    orphan to delete: the link fails and 0005 does not apply."""
+    from api.migrate import MigrationError, migrate_sync
+
+    files = _files()
+    _copy([f for f in files if f.name < FORCING], tmp_path / "before")
+    _copy(files, tmp_path / "all")
+    name = new_database(pg_cluster, migrate=False)
+    owner, admin = pg_cluster.dsn(name, "arcazar_owner"), pg_cluster.dsn(name)
+    migrate_sync(owner, tmp_path / "before")
+    _, project, _ = _account_and_project(admin)
+    stranger = run_sql(admin, "SELECT gen_random_uuid()::text AS u")[0]["u"]
+    run_sql(
+        admin,
+        "INSERT INTO app.catalogue_layers (account_id, project_id, layer, version, content)"
+        " VALUES ($1::uuid, $2::uuid, 'project', 1, '{}') RETURNING 1",
+        stranger,
+        project,
+    )
+    with pytest.raises(MigrationError, match="0005_forced.sql"):
+        migrate_sync(owner, tmp_path / "all")
+    left = run_sql(admin, "SELECT count(*) AS n FROM app.catalogue_layers")
+    assert left[0]["n"] == 1, "the row of the wrong account must stay, not be deleted"
