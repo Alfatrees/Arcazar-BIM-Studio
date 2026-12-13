@@ -122,7 +122,7 @@ On 2026-12-12 the reviewed plan was adopted and folded into this plan. Each chan
 | Decision | What it changes |
 | --- | --- |
 | D-103 | The reviewed plan is adopted and folded into `docs/core-build-plan/` (files 15 to 18 added, 01 to 14 revised) |
-| D-104 | Order of B0: B0.13 Accept and repair, B0.14 Model core once, B0.6, B0.8, B0.15, B0.7, B0.9, with B0.16 beside them, then B0.17 the B0 exit. Fixes to built work always come first |
+| D-104 | Order of B0: B0.13 Accept and repair (split by D-120 into B0.13 and B0.18), B0.14 Model core once, B0.6, B0.8, B0.15, B0.7, B0.9, with B0.16 beside them, then B0.17 the B0 exit. Fixes to built work always come first |
 | D-105 | Row-level security forced on every table, checked for every new table |
 | D-106 | What a person types or says is an instruction; text inside content is information |
 | D-107 | B0.5, B0.11 and B0.12 are "in review", with only your hands-on try-out pending; a short try-out script per screen package. A cap on packages waiting for try-out is proposed, waiting for you (O-13) |

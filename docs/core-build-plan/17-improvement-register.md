@@ -5,7 +5,7 @@ type: plan
 section: 17
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-13
 summary: "Every improvement the plan carries, IMP-001 to IMP-368, with its priority, status, build phase and work package"
 read_when: "When planning a phase or package: which improvements it must carry"
 source: "Folded in from the Fable 5.2 plan improvement analysis, section 9, on 2026-12-12 (D-103)"
@@ -70,14 +70,14 @@ No row is dropped.
 
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| IMP-001 | Add a thirteenth rule to `01` § 1.3: "Every number can be proven" (stamps, replayable runs, published scores) | R§8.2 | High | Changed | B0 | B0.13 | The rule stays as a build principle. It is not the sales message: what is sold first is one job done end to end for one authority. |
-| IMP-002 | Add a short "Position against Snaptrude" paragraph to `01` § 1.1: compete on proof, match the early-design loop, do not chase claims | R§1, R§8 | Low | Changed | B0 | B0.13 | The paragraph becomes the competition statement of `docs/core-build-plan/01-product-and-decisions.md` § 1.1 and `docs/core-build-plan/18-market-and-competition.md`: trust is contested ground; in India the main competitor is the status quo. |
-| IMP-003 | Correct stale plan text (`01` § 1.4 nine packages, `01` § 1.2 screen row, `09` intro, `11` § 11.1 rendering, sun phase in `14`) | Plan review | Medium | Keep | B0 | B0.13 | — |
-| IMP-004 | Record the plan's decisions before any build change | R§8.1 | Critical | Changed | B0 | B0.13 | Recorded as D-103 to D-113 on 2026-12-12, with owner items FO-1 to FO-21 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7) and the table of changed decisions. |
-| IMP-005 | Claim no LOD level, accuracy or speed until a test shows it | R§8.2, R§10 | High | Keep | B0 | B0.13 | — |
-| IMP-006 | Replace the "Diagram." placeholders in `02` § 2.2 and `08` § 8.1 with the diagrams of `docs/core-build-plan/15-architecture.md` section 6 | N05 § 2 | Low | Changed | B0 | B0.13 | The agent diagram comes from `docs/core-build-plan/15-architecture.md`. |
-| IMP-007 | Amend the module map in `14` with the new modules before building them | R§8; `14` § 14.4 | High | Changed | B0 | B0.13 | Only two new module ids need cards: `core.graph` and `core.authority`. `agents.orchestrator` and `core.pipeline` are withdrawn as separate modules. |
-| IMP-008 | Add five new risks to `12` § 12.6 (solver exception, parallel cost, late interface change, merge loops, graph drift) | R§6; plan review | Medium | Changed | B0 | B0.13 | The risk list is revised: "merge loops" leaves with sequential work; "no market evidence" and "owner try-out backlog" are added. |
+| IMP-001 | Add a thirteenth rule to `01` § 1.3: "Every number can be proven" (stamps, replayable runs, published scores) | R§8.2 | High | Changed | B0 | Done at adoption (D-103) | The rule stays as a build principle. It is not the sales message: what is sold first is one job done end to end for one authority. |
+| IMP-002 | Add a short "Position against Snaptrude" paragraph to `01` § 1.1: compete on proof, match the early-design loop, do not chase claims | R§1, R§8 | Low | Changed | B0 | Done at adoption (D-103) | The paragraph becomes the competition statement of `docs/core-build-plan/01-product-and-decisions.md` § 1.1 and `docs/core-build-plan/18-market-and-competition.md`: trust is contested ground; in India the main competitor is the status quo. |
+| IMP-003 | Correct stale plan text (`01` § 1.4 nine packages, `01` § 1.2 screen row, `09` intro, `11` § 11.1 rendering, sun phase in `14`) | Plan review | Medium | Keep | B0 | B0.18 | — |
+| IMP-004 | Record the plan's decisions before any build change | R§8.1 | Critical | Changed | B0 | Done at adoption (D-103) | Recorded as D-103 to D-113 on 2026-12-12, with owner items FO-1 to FO-21 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7) and the table of changed decisions. |
+| IMP-005 | Claim no LOD level, accuracy or speed until a test shows it | R§8.2, R§10 | High | Keep | B0 | Standing rule, every package | — |
+| IMP-006 | Replace the "Diagram." placeholders in `02` § 2.2 and `08` § 8.1 with the diagrams of `docs/core-build-plan/15-architecture.md` section 6 | N05 § 2 | Low | Changed | B0 | Done at adoption (D-103) | The agent diagram comes from `docs/core-build-plan/15-architecture.md`. |
+| IMP-007 | Amend the module map in `14` with the new modules before building them | R§8; `14` § 14.4 | High | Changed | B0 | B0.14 (cards for core.graph and core.authority) | Only two new module ids need cards: `core.graph` and `core.authority`. `agents.orchestrator` and `core.pipeline` are withdrawn as separate modules. |
+| IMP-008 | Add five new risks to `12` § 12.6 (solver exception, parallel cost, late interface change, merge loops, graph drift) | R§6; plan review | Medium | Changed | B0 | Done at adoption (D-103) | The risk list is revised: "merge loops" leaves with sequential work; "no market evidence" and "owner try-out backlog" are added. |
 | IMP-009 | Re-plan B0 and B1 dates with Stage 0 included (backlog 29) | Plan review | Medium | Changed | B0 | B0.17 | Re-planned at the end of every phase from measured speed, with sizes given two ways. |
 
 ## 17.2 Brief and programme
@@ -192,7 +192,7 @@ No row is dropped.
 | IMP-090 | Escape distance and accessible routes computed on `Reaches` and `ConnectsVia` | R§5 SF-13; R§7.1 | High | Keep | B2 | B2.9 | Already in plan 02; detail added. Stays in B2. |
 | IMP-091 | An accessibility check pack | R§5 SF-13 | Medium | Keep | B2 | B2.9 | The pack cites the edition the adopting law cites (D-103). |
 | IMP-092 | Rule results as `CheckedBy` edges, rule values as `GovernedBy` edges | R§7.1 | High | Keep | B0 | B0.6 | — |
-| IMP-093 | Keep B0.6 next after B0.12 | R§8.2 | High | Changed | B0 | B0.6 | B0.6 follows B0.13 (owner try-out) and B0.14 (model core and graph slice). |
+| IMP-093 | Keep B0.6 next after B0.12 | R§8.2 | High | Changed | B0 | B0.6 | B0.6 follows B0.18 (owner try-out) and B0.14 (model core and graph slice). |
 | IMP-094 | Sun hours, shadow study and solar path in B1 | R S7; N07 SF-13 | High | Keep | B1 | B1.2 | Sun hours are already in plan 04; detail added. B1 placement checked and consistent. |
 | IMP-095 | Sun results validated at three Indian latitudes | R S7 | Medium | Keep | B1 | B1.2 | — |
 | IMP-096 | Authority pre-check report | N05 (Archistar); R§5 SF-13 | Medium | Changed | B2 | B2.9 | The report never says "compliant" or a bare "pass"; it states what was not checked. The approval route is computed from the pack. |
@@ -454,15 +454,15 @@ No row is dropped.
 
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| IMP-280 | First package "Accept and repair": the owner tries B0.5, B0.11 and B0.12 hands-on with short scripts before any new package starts | D-103 | Critical | Added | B0 | B0.13 | B0.5, B0.11 and B0.12 are in review, with only the owner's hands-on try-out pending (D-107). |
-| IMP-281 | No more than two packages may wait for the owner's try-out; a third does not start | D-103 | Critical | Proposed, waiting for the owner (O-13) | B0 | B0.13 | Not adopted until Prakash decides (D-107, open item O-13 of the decision log). |
+| IMP-280 | Try-out package (first "Accept and repair", now B0.18, D-120): the owner tries B0.5, B0.11 and B0.12 hands-on with short scripts before any new package starts | D-103 | Critical | Added | B0 | B0.18 | B0.5, B0.11 and B0.12 are in review, with only the owner's hands-on try-out pending (D-107). |
+| IMP-281 | No more than two packages may wait for the owner's try-out; a third does not start | D-103 | Critical | Proposed, waiting for the owner (O-13) | B0 | B0.18 | Not adopted until Prakash decides (D-107, open item O-13 of the decision log). |
 | IMP-282 | One roadmap, phases B0 to B6 with an exit test each, kept in `docs/status/`; the schemes Stage 0, BP0–BP6, R0–R5, M0–M10 and NEW-xx are removed | D-103 | Critical | Added | B0 | B0.13 | — |
-| IMP-283 | The order serves the earliest useful and then paid product: try-out, model core, rules, feasibility report, agent, self-audit, then B1 | D-103 | Critical | Added | B0 | B0.13 | — |
+| IMP-283 | The order serves the earliest useful and then paid product: try-out, model core, rules, feasibility report, agent, self-audit, then B1 | D-103 | Critical | Added | B0 | B0.18 | — |
 | IMP-284 | Rebuild the model core once and first, beside the old one, before rules and agents are built on it | D-103 | Critical | Added | B0 | B0.14 | — |
 | IMP-285 | Every item sized two ways (agent days; owner hours plus named outside inputs); re-plan at each phase end from measured speed | D-103 | Critical | Added | B0 | B0.17 | — |
 | IMP-286 | A dated list of owner inputs at the top of the status file, ordered by what each unblocks | D-103 | High | Added | B0 | B0.13 | — |
 | IMP-287 | A field study with five practising architects from small UP offices, now and at each phase end | D-103 | High | Added | B0 | Field study | — |
-| IMP-288 | Risk tier in the workflow and an owner try-out script for every package that changes a screen; delegated acceptance counts as "in review" | D-103 | High | Added | B0 | B0.13 | — |
+| IMP-288 | Risk tier in the workflow and an owner try-out script for every package that changes a screen; delegated acceptance counts as "in review" | D-103 | High | Added | B0 | B0.18 | — |
 | IMP-289 | One ID register and plan 14's module ids as the only module names | D-103 | High | Added | B0 | B0.13 | — |
 | IMP-290 | One table of every decision and plan section this plan changes, for the owner's approval | D-103 | Medium | Added | B0 | B0.13 | — |
 | IMP-291 | One placement for each feature that sat in two phases (evaluation suite, escape and accessibility checks, Agent Studio, 4D programme, the meaning of B6) | D-103 | Medium | Added | B0 | B0.13 | — |

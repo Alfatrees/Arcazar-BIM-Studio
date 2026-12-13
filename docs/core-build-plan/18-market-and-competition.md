@@ -5,7 +5,7 @@ type: plan
 section: 18
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-13
 summary: "Snaptrude and the wider field of design tools in India and abroad, compared with Arcazar area by area; the positioning, the first paid product and what not to copy"
 read_when: "When a choice depends on what competitors do or what buyers want"
 source: "Folded in from the Fable 5.2 Snaptrude analysis on 2026-12-12 (D-103)"
@@ -384,7 +384,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **A caution on Snaptrude in India.** Snaptrude uses Indian area terms and rupee costing. The one Indian customer story it publishes, Brigade Group, is dated 16 August 2022 and is about sales staff making office test-fits ([Brigade story](https://snaptrude.com/customers/commercial-testfits-delivered-in-90mins-brigade-group); vendor claim). It is not evidence of Indian architects using the 2026 product. No Indian logo is on the home page.
 
-**Roadmap.** B0.6 "Rules for one authority" comes after the try-out package (B0.13) and the model core (B0.14). It is done when five hand calculations match and the owner has read the rule sheet for one of his own sites. Results are worded "no breach found in N checks of pack X (assurance A2)", with a link to what was not checked.
+**Roadmap.** B0.6 "Rules for one authority" comes after the try-out package (B0.18) and the model core (B0.14). It is done when five hand calculations match and the owner has read the rule sheet for one of his own sites. Results are worded "no breach found in N checks of pack X (assurance A2)", with a link to what was not checked.
 
 ### SF-14 Rendering and presentation
 
@@ -762,7 +762,7 @@ Each phase ends with a complete job an architect can use, tried hands-on by the 
 
 In this order (`docs/core-build-plan/12-phases-and-packages.md`, D-104):
 
-1. **B0.13 "Accept and repair".** Fixes to built work first, starting with row-level security forced on every table (D-105); the owner sits with B0.5, B0.11 and B0.12 using short scripts; faults are fixed; the cheap confirmed audit fixes. The repository protections are already on (D-113).
+1. **B0.13 "Isolation and project data", then B0.18 "Try-out repairs and the owner's sitting" (D-120).** Fixes to built work first, starting with row-level security forced on every table (D-105) and the cheap confirmed audit fixes (B0.13); then the faults found on screen are repaired, the owner sits with B0.5, B0.11 and B0.12 using short scripts, and faults are fixed (B0.18). The repository protections are already on (D-113).
 2. **B0.14 "Model core, once".** The model and core-API crates rebuilt beside the old; the first slice of the design graph.
 3. **B0.6 "Rules for one authority".**
 4. **B0.8** the feasibility report.
