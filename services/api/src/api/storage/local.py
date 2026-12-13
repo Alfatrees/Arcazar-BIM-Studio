@@ -27,13 +27,14 @@ def long_form(path: str) -> str:
 class LocalStorage:
     def __init__(self, root: str) -> None:
         self._root = Path(root).resolve()
+        if os.name == "nt":
+            self._root = Path(long_form(str(self._root)))
 
     def _file(self, path: str) -> Path:
+        # The check guards the path that is used, long form included (code scan of T8).
         target = (self._root / path).resolve()
         if not target.is_relative_to(self._root) or target == self._root:
             raise StorageError("a storage path leaves the storage folder")
-        if os.name == "nt":
-            return Path(long_form(str(target)))
         return target
 
     async def put(self, path: str, data: bytes) -> None:

@@ -294,3 +294,18 @@ def test_local_long_path_form_of_a_share_and_of_a_prefixed_path():
     assert long_form("\\\\server\\share\\f") == "\\\\?\\UNC\\server\\share\\f"
     assert long_form("\\\\?\\C:\\x\\f") == "\\\\?\\C:\\x\\f"
     assert long_form("C:\\x\\f") == "\\\\?\\C:\\x\\f"
+
+
+def test_local_a_path_leaving_the_storage_folder_is_refused(tmp_path):
+    """The folder check guards the path that is used, long form included (code scan of T8)."""
+    from api.storage import StorageError
+    from api.storage.local import LocalStorage
+
+    store = LocalStorage(str(tmp_path / "store"))
+    (tmp_path / "store").mkdir()
+    for bad in ("../x", "a/../../x", "..\\x", str(tmp_path / "outside"), ""):
+        with pytest.raises(StorageError):
+            asyncio.run(store.put(bad, b"x"))
+    assert [p.name for p in tmp_path.rglob("*") if p.is_file()] == []
+    asyncio.run(store.put("a/b.json", b"x"))
+    assert asyncio.run(store.get("a/b.json")) == b"x"
