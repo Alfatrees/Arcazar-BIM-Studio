@@ -169,3 +169,58 @@ def test_a_project_with_approvals_can_still_be_deleted(two, server_env):
     assert server_env.admin(
         "SELECT count(*) AS n FROM app.approvals WHERE project_id = $1::uuid", p
     ) == [{"n": 0}]
+
+
+def _context(server_env, project):
+    account = server_env.admin(
+        "SELECT account_id::text AS a FROM app.projects WHERE project_id = $1::uuid", project
+    )[0]["a"]
+    return (account, project)
+
+
+def test_the_worker_role_can_neither_record_nor_use_an_approval(two, server_env):
+    """Review of T7 (D-079): the job worker's role inherits the server's rights, but an approval
+    is a person's act through the server. The worker cannot write a record, even one that
+    claims to be a person's, and cannot mark one used."""
+    from server_kit import run_sql
+
+    a, p, first = two["a"], two["p"], two["first"]
+    context = _context(server_env, p)
+    worker = server_env.cluster.dsn(server_env.database, "arcazar_worker")
+    with pytest.raises(Exception, match="server.approvals.person_only"):
+        run_sql(
+            worker,
+            "INSERT INTO app.approvals (approval_id, account_id, project_id, option_id, action,"
+            " person, made_by) VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid,"
+            " 'register.rebuild', gen_random_uuid(), 'person') RETURNING 1",
+            context[0],
+            p,
+            first,
+            context=context,
+        )
+    approval = approve(a, p, first)
+    with pytest.raises(Exception, match="server.approvals.person_only"):
+        run_sql(
+            worker,
+            "UPDATE app.approvals SET used_at = now() WHERE approval_id = $1::uuid RETURNING 1",
+            approval,
+            context=context,
+        )
+    assert _rebuild(a, p, first, approval).status_code == 200
+
+
+def test_a_used_approval_cannot_be_made_unused_or_changed(two, server_env):
+    """Review of T7: the only change an approval may have is from unused to used, once. Setting
+    `used_at` back to empty would make a spent approval usable again."""
+    a, p, first = two["a"], two["p"], two["first"]
+    context = _context(server_env, p)
+    approval = approve(a, p, first)
+    assert _rebuild(a, p, first, approval).status_code == 200
+    for change in ("used_at = NULL", "used_at = now()"):
+        with pytest.raises(Exception, match="server.approvals.once"):
+            server_env.as_app(
+                f"UPDATE app.approvals SET {change} WHERE approval_id = $1::uuid RETURNING 1",
+                approval,
+                context=context,
+            )
+    assert _rebuild(a, p, first, approval).status_code == 409

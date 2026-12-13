@@ -41,3 +41,34 @@ $$;
 
 ALTER TABLE app.approvals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.approvals FORCE ROW LEVEL SECURITY;
+
+-- Review of T7 (D-079): the job worker's role inherits the server's rights, but an approval is
+-- a person's act through the server, so the worker may neither write nor use one; and the only
+-- change a record may have is from unused to used, once. Superusers (the test kit's fixtures)
+-- are not the worker.
+CREATE FUNCTION app.approval_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = pg_catalog
+    AS $$
+    BEGIN
+        IF pg_has_role(current_user, 'arcazar_worker', 'MEMBER')
+           AND NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) THEN
+            RAISE EXCEPTION 'server.approvals.person_only: the job worker cannot record or use an approval'
+                USING ERRCODE = '42501';
+        END IF;
+        IF TG_OP = 'UPDATE' AND (
+               OLD.used_at IS NOT NULL OR NEW.used_at IS NULL
+               OR (NEW.approval_id, NEW.account_id, NEW.project_id, NEW.option_id, NEW.action,
+                   NEW.person, NEW.made_by, NEW.created_at)
+                  IS DISTINCT FROM
+                  (OLD.approval_id, OLD.account_id, OLD.project_id, OLD.option_id, OLD.action,
+                   OLD.person, OLD.made_by, OLD.created_at)) THEN
+            RAISE EXCEPTION 'server.approvals.once: an approval changes only from unused to used, once'
+                USING ERRCODE = '42501';
+        END IF;
+        RETURN NEW;
+    END
+    $$;
+REVOKE ALL ON FUNCTION app.approval_guard() FROM PUBLIC;
+CREATE TRIGGER approval_guard BEFORE INSERT OR UPDATE ON app.approvals
+    FOR EACH ROW EXECUTE FUNCTION app.approval_guard();
