@@ -2533,3 +2533,43 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 
 **Consequences.** Plan § 12.3 and § 12.14, the two specifications and the status file follow. Order of work: B0.13, B0.18, B0.14, B0.6, B0.8, B0.15, B0.7, B0.9; B0.16 beside; B0.17 exit.
 
+## D-121: Claude may run a package's try-out in the browser; no cap on packages waiting; usual floor-to-floor height 3 m; Properties in the left dock, a smaller view cube, Figures on demand
+
+| | |
+| --- | --- |
+| Date | 2026-12-13 |
+| Status | accepted |
+| Raised in | Owner's instruction at `/wp-start B0.13`, 2026-12-13 |
+| Approved by | The owner (items 1 to 4); Claude for the details, on his instruction |
+
+**Decision.**
+1. **Try-out by Claude (supersedes the owner-only part of D-107).** A package's try-out may be run by Claude in a browser session of five to ten minutes, as a person would: only on-screen controls, every feature the package touches, and the layout (where each panel sits, what it covers, whether the model stays visible). Each step's result, the numbers checked by hand calculation, and screenshots of any fault are recorded in the package log. A package leaves "in review" when that try-out has passed: every step can be done, and no critical or high fault is open in the package's own scope. Faults found are logged with their severity and fixed inside their module, with a test that fails first (D-107, D-119). The owner may try any package at any time; what he finds is logged as a fault in the same way.
+2. **O-13 is answered: no cap** on the number of packages waiting for a try-out.
+3. **Usual floor-to-floor height: 3.0 m (the owner's value).** The usual range for the note (D-100) is 2.7 m to 4.5 m around it; a value outside is accepted with a note, never refused. B0.18 applies it (its floor-height requirement).
+4. **Layout, built in B0.18** (repairs of built screens, D-104):
+   - the view cube in the 3D window is made much smaller, sits clear of the model, and highlights the face of the current view (top, bottom, front, back, left, right), so it is always plain which side is being looked at;
+   - Properties moves from the right dock into the left dock, as a third tab beside Project browser and Layers, so nothing floats over the model on the right; Arcazar AI keeps its place;
+   - Figures is hidden by default and opens in the same place when asked for (its panel button or the Analyze tab), so it does not cover the left dock.
+   Plan 09 (§ 9.1 docks and § 9.10 frame) is amended to match.
+
+**Consequences.** B0.5, B0.11 and B0.12 close once Claude's try-out passes under item 1; today a high fault (units only partly applied, B0.18) is open in their scope and script C cannot run, so they close after B0.18. `/wp-close` stays the owner's command (the skills that close a package are started by him).
+
+## D-122: B0.13 plan approved with four corrections; units chosen once; rooms drawn by hand; 3D pan; component records only when made; saving in the background; development freedom
+
+| | |
+| --- | --- |
+| Date | 2026-12-13 |
+| Status | accepted |
+| Raised in | The owner's approval of the B0.13 plan (gate G1), 2026-12-13 |
+| Approved by | The owner; Claude for the details, on his instruction |
+
+**Decision.**
+1. **B0.13 plan approved, with four corrections to its specification** (`docs/specs/B0/logs/B0.13.log.md`, section 6): the migration runner's forcing check starts at the forcing migration, because the first file creates tables before row-level security exists; the job queue reads across accounts through one policy for the existing worker role, not a new role; a specification in review carries a `pending` key that the start rule reads; a saved state is stored under a path named by its content, so a retry after a failed save is stored under its own path and nothing stored ever changes (check V18 changed, with the owner's approval).
+2. **What "forced" and "locked" mean here.** Forced row-level security walls each project off from the others; it never makes anything read-only, and everything inside a project stays editable. The migration lock only stops two database updates running at once; it asks no one. Write-once applies to the stored history files, never to the design. A thing becomes fixed only when a person approves or issues it (the approval weights of D-103).
+3. **Units are chosen once.** The projects page and Project information offer one drop-down of unit systems: metres, centimetres, millimetres, feet and inches. "Feet" is not offered beside "Feet and inches": they are one system. Areas and plot areas follow the chosen system (square metres for the metric ones, square feet for feet and inches); they are not chosen separately. Built in B0.18 with the units repair (D-119 fault 2).
+4. **Space planning by hand.** Besides placing programme rooms, a designer can draw any room by hand, as a rectangle or any outline, on any floor of a block, and move, reshape and rename it freely. Built in B0.18 with the level repair (D-119 item 2).
+5. **3D pan.** The 3D window has a pan control that holds the view and moves it sideways, separate from orbit (which turns the model); today the hand control turns the model. Built in B0.18.
+6. **Component records appear only when made.** A project's records of a component, with its specification and details, are created from the template when the designer makes that component, and change as the component changes; nothing of the library is copied into a project in advance (D-117 items 4 and 5). B0.14 checks that a new project holds no component records and no property definitions for kinds it does not use.
+7. **Saving never stops the work.** Every change is saved automatically as it is made, as today. A save that fails is retried in the background; the screen keeps working, the "Saved" sign says plainly when a retry is waiting, and nothing typed is lost. B0.13 tests it with the write-once change (V18).
+8. **Development freedom.** During development, Claude may start `/wp-verify` and `/wp-close` itself, after its own browser try-out (D-121 item 1) and with every check run in the session. Locks of that kind are restored before the first outside user (go-live gate). Safety rules of the product itself (project walls, approvals of rebuilds and repairs, D-079) stay.
+
