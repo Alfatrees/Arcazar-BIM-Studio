@@ -69,14 +69,39 @@ def test_storage_paths_refuse_anything_but_identities():
     assert project_path(A, P1, "snapshots", "b" * 32, "c8.json") == (
         f"accounts/{A}/projects/{P1}/snapshots/{'b' * 32}/c8.json"
     )
+    # A saved state is named by its sequence and the sha256 of its bytes (R19, D-122 item 1).
+    named = f"200-{'e' * 64}.json"
+    assert project_path(A, P1, "snapshots", "b" * 32, named) == (
+        f"accounts/{A}/projects/{P1}/snapshots/{'b' * 32}/{named}"
+    )
     for bad in ("../" + A, A.upper(), "", A + "/x"):
         with pytest.raises(StorageError):
             project_prefix(bad, P1)
-    for part in ("..", "../../etc", "x.sh", "a/b", "name.txt"):
+    for part in ("..", "../../etc", "x.sh", "a/b", "name.txt", f"1-{'e' * 63}.json", "1-.json"):
         with pytest.raises(StorageError):
             project_path(A, P1, "uploads", part)
     with pytest.raises(StorageError):
         project_path(A, P1, "secrets", "a")
+
+
+def test_v17_a_stored_path_is_written_once(storage):
+    """V17 (R18): a second write of different bytes to a stored path is refused with
+    `server.files.already_stored` and a read gives the first bytes; a second write of the same
+    bytes succeeds and changes nothing. On each of the three stores."""
+    from api.storage import AlreadyStored, project_path
+
+    path = project_path(A, P1, "uploads", "c" * 32)
+
+    async def go():
+        await storage.put(path, b"first bytes")
+        with pytest.raises(AlreadyStored) as refused:
+            await storage.put(path, b"other bytes")
+        assert refused.value.code == "server.files.already_stored"
+        assert await storage.get(path) == b"first bytes"
+        await storage.put(path, b"first bytes")
+        assert await storage.get(path) == b"first bytes"
+
+    asyncio.run(go())
 
 
 def test_s3_deleting_a_project_removes_every_version_on_a_versioned_bucket():
@@ -102,8 +127,11 @@ def test_s3_deleting_a_project_removes_every_version_on_a_versioned_bucket():
         two = project_path(A, P2, "uploads", "f" * 32)
 
         async def go():
-            for n in range(3):
-                await storage.put(one, f"version {n}".encode())
+            # Later versions are written by the bucket's own client: the store writes a path
+            # only once (R18), but a versioned bucket may still hold several versions of it.
+            await storage.put(one, b"version 0")
+            for n in range(1, 3):
+                client.put_object(Bucket="arcazar-test", Key=one, Body=f"version {n}".encode())
             await storage.put(two, b"other project")
             await storage.delete_prefix(project_prefix(A, P1))
 
@@ -127,8 +155,11 @@ def test_gcs_deleting_a_project_removes_every_version_on_a_versioned_bucket():
     two = project_path(A, P2, "uploads", "f" * 32)
 
     async def go():
-        for n in range(3):
-            await storage.put(one, f"version {n}".encode())
+        # Later versions are written by the bucket itself: the store writes a path only once
+        # (R18), but a versioned bucket may still hold several versions of it.
+        await storage.put(one, b"version 0")
+        for n in range(1, 3):
+            bucket.blob(one).upload_from_string(f"version {n}".encode())
         await storage.put(two, b"other project")
         await storage.delete_prefix(project_prefix(A, P1))
 
