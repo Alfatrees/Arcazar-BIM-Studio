@@ -129,7 +129,7 @@ async def _current(request: Request, account: Any, project: str, body: Edit) -> 
     async with svc.db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(body.option), lock=False)
         model = await _model(request, c, project, row)
-    rows = {r["element"]: r for r in model.elements()}
+    rows = {r["element"]: r for r in await model.elements()}
     out = []
     for line in body.lines:
         r = rows.get(line.element)
@@ -161,7 +161,7 @@ async def readiness(
     async with services(request).db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(option), lock=False)
         model = await _model(request, c, project, row)
-    return {"option": row["option_id"], "readiness": model.readiness(element)}
+    return {"option": row["option_id"], "readiness": await model.readiness(element)}
 
 
 @router.get("/projects/{project}/elements/health")

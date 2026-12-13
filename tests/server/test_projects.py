@@ -119,3 +119,139 @@ def test_v13_each_project_gets_the_next_number_of_its_account(person, server_env
         assert len(p["id"]) == 32 and p["id"] != str(p["project_number"])
         assert {"id": p["id"], "project_number": p["project_number"]} in keys
     assert a("GET", "/projects/3").status_code == 404
+
+
+class _Counting:
+    """A test double of one core model: delegates every call to the real one, and counts the
+    calls inside it at once (`most`), with a short sleep inside to widen the window."""
+
+    guard = __import__("threading").Lock()
+
+    def __init__(self, inner, pause=0.005):
+        self._inner = inner
+        self._pause = pause
+        self.inside = 0
+        self.most = 0
+        self.calls = 0
+
+    def __getattr__(self, name):
+        import time
+
+        method = getattr(self._inner, name)
+
+        def call(*args):
+            with self.guard:
+                self.inside += 1
+                self.calls += 1
+                self.most = max(self.most, self.inside)
+            try:
+                time.sleep(self._pause)
+                return method(*args)
+            finally:
+                with self.guard:
+                    self.inside -= 1
+
+        return call
+
+
+def test_v21_concurrent_applies_on_one_option_never_meet_in_the_core(person, monkeypatch):
+    """B0.13 V21 (R23): 20 applies sent at once on one option. The core never sees two calls on
+    one model at once (the counter of every model's test double stays at most 1), and the final
+    state hash equals the hash of the same 20 commands applied one by one, in the order the
+    server stored them, to a fresh model of the same project and option in the real core."""
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+    from types import SimpleNamespace
+
+    import api.core
+
+    real = api.core.core_py
+    doubles: list[_Counting] = []
+
+    def open_project(text):
+        double = _Counting(real.Project.open(text))
+        doubles.append(double)
+        return double
+
+    monkeypatch.setattr(
+        api.core,
+        "core_py",
+        SimpleNamespace(Project=SimpleNamespace(open=open_project), check_layers=real.check_layers),
+    )
+    a = person("subject-a")
+    project = create_project(a, "At once")
+
+    with ThreadPoolExecutor(20) as pool:
+        answers = list(
+            pool.map(
+                lambda n: a.ok(
+                    "POST", f"/projects/{project}/commands", json={"command": set_info(f"n{n}")}
+                ),
+                range(20),
+            )
+        )
+    assert sorted(x["sequence"] for x in answers) == list(range(1, 21))
+    most = max(d.most for d in doubles)
+    print(
+        f"V21: {len(doubles)} models opened, {sum(d.calls for d in doubles)} core calls, "
+        f"most at once on one model {most}; limit 1"
+    )
+    assert most <= 1
+
+    state = a.ok("GET", f"/projects/{project}/state")
+    entries = a.ok("GET", f"/projects/{project}/history")["entries"]
+    assert [e["sequence"] for e in entries] == list(range(1, 21))
+    one_by_one = real.Project.open(json.dumps({"project": project, "option": state["option"]}))
+    for entry in entries:
+        request = {"command": entry["command"], "author": entry["author"], "time": entry["time"]}
+        assert json.loads(one_by_one.apply(json.dumps(request)))["ok"]["entry"] == entry
+    expected = str(one_by_one.state_hash())
+    last = next(x for x in answers if x["sequence"] == 20)
+    assert state["state_hash"] == expected
+    assert last["state_hash"] == expected
+
+
+def test_calls_on_one_model_wait_their_turn_and_calls_on_two_models_run_together():
+    """Module `server.app` (R21, R23): `api.core.Model` calls are awaited and run on worker
+    threads; two calls on one model never meet in the core, while calls on two models run at
+    the same time. Each double sleeps 0.2 s inside a call, so two calls of one model would
+    overlap if they were not serialised, and calls of the two models overlap when they are
+    not blocked by one another (both doubles count at once through `everywhere`)."""
+    import asyncio
+    import threading
+
+    from api.core import Model
+
+    guard = threading.Lock()
+    everywhere = {"inside": 0, "most": 0}
+
+    class Inner:
+        def __init__(self):
+            self.inside = 0
+            self.most = 0
+
+        def state_hash(self):
+            import time
+
+            with guard:
+                self.inside += 1
+                self.most = max(self.most, self.inside)
+                everywhere["inside"] += 1
+                everywhere["most"] = max(everywhere["most"], everywhere["inside"])
+            time.sleep(0.2)
+            with guard:
+                self.inside -= 1
+                everywhere["inside"] -= 1
+            return "h"
+
+    x, y = Inner(), Inner()
+    mx, my = Model(x, {}), Model(y, {})
+
+    async def go():
+        return await asyncio.gather(
+            mx.state_hash(), mx.state_hash(), my.state_hash(), my.state_hash()
+        )
+
+    assert asyncio.run(go()) == ["h"] * 4
+    assert (x.most, y.most) == (1, 1)
+    assert everywhere["most"] == 2

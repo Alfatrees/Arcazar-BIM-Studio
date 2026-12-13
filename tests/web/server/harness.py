@@ -97,15 +97,16 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
 
         def __init__(self, model: Model, run: str) -> None:
             super().__init__(model._inner, model.opened)
+            self._lock = model._lock  # one core object, one lock (R23; review of T10)
             self.run = run
 
-        def apply(self, command: Any, person: str, time_ms: int) -> Any:
+        async def apply(self, command: Any, person: str, time_ms: int) -> Any:
             request = {
                 "command": command,
                 "author": {"person": person, "agent_run": self.run},
                 "time": time_ms,
             }
-            answer = json.loads(self._inner.apply(json.dumps(request)))
+            answer = json.loads(await self._call(self._inner.apply, json.dumps(request)))
             if "error" in answer:
                 raise ApiError(422, answer["error"]["code"], answer["error"]["message"])
             return answer["ok"]
@@ -169,7 +170,9 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
                 await register.write(
                     c, svc.settings, account.account, answer["option"], answer, used
                 )
-            svc.models.put(key, Model(used._inner, used.opened), answer["sequence"])
+            plain = Model(used._inner, used.opened)
+            plain._lock = used._lock  # one core object, one lock (R23; review of T10)
+            svc.models.put(key, plain, answer["sequence"])
             answer.pop("rows")
             answer.pop("removed")
         except ApiError as error:

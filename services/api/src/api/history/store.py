@@ -66,7 +66,7 @@ async def store_state(
     whose transaction failed after its file was stored leaves that file unused, and the save
     repeated with a different state is stored under its own name, so a save never jams. A
     stored file and a stored record are never changed."""
-    state = model.save_state() if saved_state is None else saved_state
+    state = await model.save_state() if saved_state is None else saved_state
     data = json.dumps(state, separators=(",", ":")).encode("utf-8")
     name = f"{sequence}-{hashlib.sha256(data).hexdigest()}.json"
     path = project_path(account, project, "snapshots", option, name)
@@ -79,7 +79,7 @@ async def store_state(
         option,
         sequence,
         path,
-        model.state_hash(),
+        await model.state_hash(),
     )
 
 
@@ -111,7 +111,7 @@ async def open_model(
 ) -> tuple[Model, int]:
     """Opens an option from the database. `upgrade` entries the core returns are appended."""
     _, state, entries = await saved_and_after(c, storage, option, last)
-    model = Model.open(project, option, state, entries)
+    model = await Model.open(project, option, state, entries)
     upgrades = model.opened["upgrades"]
     for entry in upgrades:
         await store_entry(c, account, project, entry)
@@ -191,14 +191,14 @@ async def append(
     model = models.get(key, row["last_sequence"])
     if model is None:
         model, _ = await open_model(c, storage, account, project, option_id, row["last_sequence"])
-    if named and model.steps()[op] != target:
+    if named and (await model.steps())[op] != target:
         raise _conflict(op)
     models.drop(key)  # put back only once the change is stored
     try:
         answer = (
-            model.apply(command, person, now_ms())
+            await model.apply(command, person, now_ms())
             if op == "apply"
-            else model.step(op, person, now_ms())
+            else await model.step(op, person, now_ms())
         )
     except CoreError as error:
         raise Invalid(error.code, error.message, error.module) from None
@@ -220,7 +220,7 @@ async def append(
         # The register's rows (D-091): written by the route, not sent back.
         "rows": answer["rows"],
         "removed": answer["removed"],
-        "state_hash": model.state_hash(),
+        "state_hash": await model.state_hash(),
         **({} if client is None else {"client": client}),
     }, model
 
