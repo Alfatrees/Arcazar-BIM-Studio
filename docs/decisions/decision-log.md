@@ -2588,3 +2588,22 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 1. The test's first insert is made with the account set and no project, as the office-layer route does. Every assertion of the test stays as it was; nothing is weakened, and V5 adds the stricter check.
 2. `0005_forced.sql` removes project-layer rows whose project no longer exists. They belong to projects a person already deleted; this completes that deletion, and it is not a repair of live project data (D-079).
 
+## D-124: B0.13 closed: the specification describes what was built
+
+| | |
+| --- | --- |
+| Date | 2026-12-14 |
+| Status | accepted |
+| Raised in | B0.13, `/wp-close` |
+| Approved by | Claude, under the owner's instruction of 2026-12-14 to decide open choices with reasons recorded, and D-122 item 8; reversible by him |
+
+**Context.** The close compares what was built with the specification. A fresh review of the whole package found no defect that must be fixed, and some places where the text and the build differ.
+
+**Decision.**
+1. **The project number is given by the database.** A trigger of `0005_forced.sql` (`app.number_project`, calling `app.next_project_number`) numbers every new row of `app.projects`, so the projects route and the importer cannot forget it and an archive's number cannot be kept. The specification's `next_number` wording is replaced. The counter table `app.account_counters` carries the account and no project, because a number is unique within the account (R15); this is the exception engineering rule 4.1 asks to be recorded.
+2. **One migration** holds D1 and D4 (`0005_forced.sql`); the approvals table is `0006_approvals.sql`.
+3. **The approvals route** takes `option` as optional, the project's current option by default. The `server.files.already_stored` message is the one built.
+4. **`SECURITY.md`** was worded by Claude under the owner's instruction of 2026-12-14, which named this choice; he may change it at any time.
+5. **No acceptance check was changed.** Where a test does more than its check's words (V22 in a temporary folder, V25 holding the retry), the log's reconciliation says so.
+
+**Consequences.** B0.13 is done. B0.18 can start; its plan is approved by the owner at `/wp-start` (G1).
