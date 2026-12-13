@@ -59,6 +59,8 @@ export interface LinkView {
   connection: "connecting" | "online" | "offline" | "signedOut";
   /** Changes made here and not yet confirmed by the server. */
   unsent: number;
+  /** A save the server did not take waits to be retried in the background (B0.13 R25). */
+  retrying?: boolean;
 }
 
 /** What the open project lets the shell do (T9 to T12). Absent while no project is open. */

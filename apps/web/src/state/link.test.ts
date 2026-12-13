@@ -727,3 +727,47 @@ describe("the state link after the B0.5 review", () => {
     expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
   });
 });
+
+describe("the state link in B0.13", () => {
+  test("R25: a save the server did not take is retried in the background, and the state says a retry waits", async () => {
+    for (const fault of [
+      new ServerError(0, "no_connection", "No connection to the server."),
+      new ServerError(409, "conflict", "The server could not answer."),
+    ]) {
+      const server = new StandInServer();
+      const queue = memoryQueue();
+      // A retry waits 300 ms, so the second change is surely made while it waits.
+      const l = link(server, queue, { backoff: { firstMs: 300, maxMs: 300 } });
+      await l.start();
+      expect(l.status().retrying).toBe(false);
+      server.failNext = fault;
+      await l.apply(table[0] as RawCommand);
+      await until(() => l.status().retrying, `a retry waiting after ${fault.code}`);
+      // New changes are taken while the retry waits.
+      await l.apply(table[1] as RawCommand);
+      expect(l.status().retrying).toBe(true);
+      await until(() => l.status().unsent === 2, "both changes kept");
+      await l.settled();
+      expect(l.status().retrying).toBe(false);
+      expect(server.entries.map((e) => e.command?.name)).toEqual(
+        table.slice(0, 2).map((c) => c.name),
+      );
+      expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
+    }
+  });
+
+  test("review of T11: a retry that ends in a failure only Try again can mend no longer says it retries", async () => {
+    const server = new StandInServer();
+    const l = link(server, memoryQueue(), { backoff: { firstMs: 20, maxMs: 20 } });
+    await l.start();
+    server.down = true;
+    await l.apply(table[0] as RawCommand);
+    await until(() => l.status().retrying, "a retry waiting");
+    // The next retry reopens the model from the server, and the saved state cannot be opened:
+    // a fault waiting will not mend, so no retry is scheduled.
+    server.badStateOnce = true;
+    server.down = false;
+    await until(() => l.status().failed, "the failure the person is told of");
+    expect(l.status().retrying).toBe(false);
+  });
+});

@@ -39,6 +39,9 @@ export interface LinkStatus {
   /** Opening or bringing the model in step failed for a reason waiting will not mend; `retry`
    * tries again. The message says what happened. */
   failed: boolean;
+  /** A change the server did not take waits to be sent again in the background (D-122 item 7).
+   * New changes are taken meanwhile; cleared when a change is confirmed or nothing is left. */
+  retrying: boolean;
 }
 
 /** Runs `job` holding the lock `name`; one holder at a time across the browser's tabs. */
@@ -86,6 +89,7 @@ export class ProjectLink {
     unsent: 0,
     message: null,
     failed: false,
+    retrying: false,
   };
   private readonly listeners = new Set<() => void>();
   /** Local model changes and reopening run one at a time, in order. */
@@ -536,13 +540,14 @@ export class ProjectLink {
       this.serverHash = confirmed.state_hash;
       this.attempt = 0;
       await this.countUnsent();
-      this.update({ connection: "online" });
+      this.update({ connection: "online", retrying: false });
       if (this.kept) {
         this.kept = false;
         this.update({ message: null });
       }
     }
     if (this.current.connection !== "online") this.update({ connection: "online", message: null });
+    if (this.current.retrying) this.update({ retrying: false });
     this.attempt = 0;
     const local = await this.stateHash();
     const empty = (await this.o.queue.list(this.o.account, this.o.project)).length === 0;
@@ -600,7 +605,8 @@ export class ProjectLink {
   /** Opening failed for a reason waiting will not mend: the person is told, and `retry`
    * tries again. Whoever waits on `start` is answered with the failure. */
   private failedOpen(message: string) {
-    this.update({ failed: true, message });
+    // No retry is scheduled: the sign must not say one waits.
+    this.update({ failed: true, message, retrying: false });
     const reject = this.openFailed;
     if (reject !== null && !this.current.opened) {
       this.opening = null;
@@ -615,6 +621,7 @@ export class ProjectLink {
     const { firstMs, maxMs } = this.o.backoff;
     const wait = Math.min(maxMs, firstMs * 2 ** this.attempt);
     this.attempt++;
+    if (!this.current.retrying) this.update({ retrying: true });
     if (this.retryTimer !== null) clearTimeout(this.retryTimer);
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;

@@ -145,7 +145,11 @@ export function ProjectScreen(props: ProjectScreenProps) {
       let said: string | null = null;
       opened.subscribe(() => {
         const status = opened.status();
-        s().setLink({ connection: status.connection, unsent: status.unsent });
+        s().setLink({
+          connection: status.connection,
+          unsent: status.unsent,
+          retrying: status.retrying,
+        });
         if (status.message !== null && status.message !== said) s().setStatus(status.message);
         said = status.message;
         if (live) {
