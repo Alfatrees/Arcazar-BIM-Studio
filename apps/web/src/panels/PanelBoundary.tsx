@@ -5,7 +5,6 @@
  */
 import { Component, type ReactNode } from "react";
 import { Button } from "../design/controls.js";
-import { isTestBuild } from "../state/pageLink.js";
 
 interface Props {
   /** The module's error code, such as `web.properties.failed`. */
@@ -21,7 +20,8 @@ interface Props {
  * setting `arcazar.plant` lists the parts, separated by commas. Always false in a production
  * build, which never reads the setting (B0.13 R27). */
 export function planted(part: string): boolean {
-  if (!isTestBuild()) return false;
+  // Written in place, not through `isTestBuild()`, so a production build drops the rest (V22).
+  if (import.meta.env.MODE !== "testbuild") return false;
   try {
     return (sessionStorage.getItem("arcazar.plant") ?? "").split(",").includes(part);
   } catch {
