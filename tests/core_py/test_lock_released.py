@@ -6,9 +6,9 @@ Two timing tests then show the effect: two threads, each running core work that 
 1 s alone, both finish in under 1.5 times the single run's time, over 3 runs. With the lock
 held the two runs take turns, about 2 times the single run.
 
-The work is sized by measurement on the machine that runs the test, not by a fixed count: a
-script of `project.set_info` commands, and one `block.add` whose footprint is a star of many
-corners, each grown until one run takes at least 0.8 s.
+The work is sized by measurement on the machine that runs the test, not by a fixed count: one
+`block.add` whose footprint is a star of many corners, at the end of a short script and as one
+apply, each grown until one run takes at least 0.8 s.
 
 The two timing tests run with the other speed budgets in the pipeline's Speed job
 (`just bench-server`, GitHub's Linux machine). On a processor with fast and slow cores, such as
@@ -89,14 +89,6 @@ def _check(name: str, make: Callable[[], Callable[[], object]]) -> None:
         assert both < LIMIT * alone
 
 
-def _script(n: int) -> str:
-    step = SCRIPT["steps"][0]
-    steps = [json.loads(json.dumps(step)) for _ in range(n)]
-    for i, s in enumerate(steps):
-        s["command"]["args"]["name"] = f"n{i}"
-    return json.dumps({**SCRIPT, "steps": steps})
-
-
 def _grow(make: Callable[[int], Callable[[], object]], n: int) -> int:
     """The first size, growing by a tenth from `n`, whose run takes at least TARGET_S."""
     while True:
@@ -106,17 +98,6 @@ def _grow(make: Callable[[int], Callable[[], object]], n: int) -> int:
         if time.perf_counter() - start >= TARGET_S:
             return n
         n = int(n * 1.1) + 1
-
-
-@pytest.mark.speed
-def test_v19_two_scripts_on_two_threads_run_at_once() -> None:
-    def make(n: int) -> Callable[[], object]:
-        text = _script(n)
-        return lambda: core_py.run_script(text)
-
-    n = _grow(make, 5_000)
-    print(f"V19 script: {n} commands")
-    _check("script", lambda: make(n))
 
 
 # The script's steps before its first block: a site and levels for the block to stand on.
@@ -138,6 +119,20 @@ def _block_request(corners: int) -> str:
     ]
     command["args"]["footprint"] = {"free": {"outline": outline}}
     return json.dumps({"command": command, "author": SCRIPT["author"], "time": 10_000})
+
+
+@pytest.mark.speed
+def test_v19_two_scripts_on_two_threads_run_at_once() -> None:
+    def make(corners: int) -> Callable[[], object]:
+        # The script's steps before its first block, then that block as a star of `corners`.
+        steps = SCRIPT["steps"][:FIRST_BLOCK] + [json.loads(_block_request(corners))]
+        steps[-1] = {"op": "apply", "command": steps[-1]["command"]}
+        text = json.dumps({**SCRIPT, "steps": steps})
+        return lambda: core_py.run_script(text)
+
+    corners = _grow(make, 8_000)
+    print(f"V19 script: {FIRST_BLOCK} steps, then one block of {corners} corners")
+    _check("script", lambda: make(corners))
 
 
 def _project() -> core_py.Project:
