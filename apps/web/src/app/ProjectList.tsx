@@ -153,7 +153,7 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
                   }}
                 >
                   <span className="project-name">
-                    <span className="project-number">{projectNumber(p.project_number)}</span>
+                    <span className="project-number">{projectNumber(p.project_number)}</span>{" "}
                     {p.name}
                   </span>
                   <span className="project-date">

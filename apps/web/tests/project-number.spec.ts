@@ -16,5 +16,7 @@ test("V24: the projects page shows P-0001 and P-0002 beside the two names", asyn
   await page.goto("/");
   await expect(page.getByRole("link", { name: /First house/ })).toContainText("P-0001");
   await expect(page.getByRole("link", { name: /Second house/ })).toContainText("P-0002");
+  // A screen reader reads the number and the name as two words (review of T12).
+  await expect(page.getByRole("link", { name: /^P-0001 First house/ })).toBeVisible();
   await page.screenshot({ path: "test-results/screens/project-numbers.png" });
 });
