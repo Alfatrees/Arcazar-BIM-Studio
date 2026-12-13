@@ -58,7 +58,7 @@ export async function inStep(page: Page): Promise<void> {
   await expect(save).toHaveAttribute("data-unsent", "0", { timeout: 20_000 });
 }
 
-/** The open project's link, as the page offers it (`window.arcazar`, `src/app/pageLink.ts`). */
+/** The open project's link, as the page offers it (`window.arcazar` in a test build, `src/state/pageLink.ts`). */
 export async function linkReady(page: Page): Promise<void> {
   await page.waitForFunction(() => window.arcazar !== undefined, undefined, { timeout: 20_000 });
 }

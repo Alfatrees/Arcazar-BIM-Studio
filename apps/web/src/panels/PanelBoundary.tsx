@@ -5,6 +5,7 @@
  */
 import { Component, type ReactNode } from "react";
 import { Button } from "../design/controls.js";
+import { isTestBuild } from "../state/pageLink.js";
 
 interface Props {
   /** The module's error code, such as `web.properties.failed`. */
@@ -17,8 +18,10 @@ interface Props {
 }
 
 /** True when a browser test planted a fault in `part` for this tab (V27, V29): the session
- * setting `arcazar.plant` lists the parts, separated by commas. */
+ * setting `arcazar.plant` lists the parts, separated by commas. Always false in a production
+ * build, which never reads the setting (B0.13 R27). */
 export function planted(part: string): boolean {
+  if (!isTestBuild()) return false;
   try {
     return (sessionStorage.getItem("arcazar.plant") ?? "").split(",").includes(part);
   } catch {
