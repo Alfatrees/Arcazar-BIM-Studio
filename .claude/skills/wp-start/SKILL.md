@@ -19,7 +19,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
 2. Find the specification: `docs/specs/<phase>/$ARGUMENTS-*.md`. If there is none, stop and say so.
 3. Check, and report each result:
    - the specification's `status` is `ready` or `in-progress`;
-   - every package in `depends_on` has status `done`;
+   - every package in `depends_on` is settled (D-114 item 1, with D-121 and D-122 item 1): its status is `done`, or it is `in-review` with `pending: [try-out]` in its front matter and nothing else in that list, so only a try-out waits. A dependency `in-review` whose `pending` lists anything else (such as `[check V13]` or `[try-out, check V13]`), or that has no `pending`, is not settled. `just next-package` applies the same rule;
    - every item in `human_inputs` that is needed before the first step is available.
 4. If any check fails, stop. Tell the owner what is missing. Change nothing.
 5. If the status is `in-progress`, open the log at `docs/specs/<phase>/logs/$ARGUMENTS.log.md`, read its tasks and session notes, and continue from the first unticked task. Skip to section 4 below.

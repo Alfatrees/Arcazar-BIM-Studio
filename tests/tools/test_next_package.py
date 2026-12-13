@@ -55,3 +55,77 @@ def test_status_report_shows_each_package(root, tool):
     assert result.returncode == 0, result.stderr
     for ident in ("B0.1", "B0.5", "B0.9"):
         assert ident in result.stdout
+
+
+def _set_pending(copy, ident, pending):
+    """Sets, or with None removes, the `pending` key of a specification's front matter."""
+    spec = next((copy / "docs" / "specs" / "B0").glob(f"{ident}-*.md"))
+    text = re.sub(r"^pending: .*\n", "", spec.read_text(encoding="utf-8"), flags=re.M)
+    if pending is not None:
+        text = re.sub(r"^(status: .*)$", rf"\1\npending: {pending}", text, count=1, flags=re.M)
+    spec.write_text(text, encoding="utf-8")
+
+
+def _b05_with_dependencies(root, tmp_path, states):
+    """A copy of the pack in which B0.5 is `ready` and its three dependencies have the given
+    status and `pending` (None: no key)."""
+    copy = _copy_pack(root, tmp_path)
+    _set_status(copy, "B0.1", "done")
+    for ident, (status, pending) in states.items():
+        _set_status(copy, ident, status)
+        _set_pending(copy, ident, pending)
+    return copy
+
+
+def _listed(tool, copy):
+    result = tool("next-package", copy)
+    assert result.returncode == 0, result.stderr
+    return result.stdout.split()
+
+
+def test_v26_a_dependency_in_review_waiting_only_for_its_try_out_does_not_block(
+    root, tool, tmp_path
+):
+    """R30 (D-114 item 1, D-121, D-122 item 1): `done`, or `in-review` with `pending: [try-out]`."""
+    copy = _b05_with_dependencies(
+        root,
+        tmp_path,
+        {
+            "B0.2": ("done", None),
+            "B0.3": ("in-review", "[try-out]"),
+            "B0.4": ("in-review", "[try-out]"),
+        },
+    )
+    assert "B0.5" in _listed(tool, copy)
+
+
+def test_v26_every_other_state_of_a_dependency_blocks(root, tool, tmp_path):
+    for n, (status, pending) in enumerate(
+        [
+            ("in-review", "[check V13]"),
+            ("in-review", "[try-out, check V13]"),
+            ("in-review", None),
+            ("in-review", "[]"),
+            ("ready", None),
+            ("draft", None),
+        ]
+    ):
+        copy = _b05_with_dependencies(
+            root,
+            tmp_path / str(n),
+            {"B0.2": ("done", None), "B0.3": ("done", None), "B0.4": (status, pending)},
+        )
+        assert "B0.5" not in _listed(tool, copy), (status, pending)
+
+
+def test_v26_the_real_pack_marks_what_each_package_in_review_waits_for(root):
+    """B0.5, B0.11 and B0.12 wait only for their try-out; B0.4 for check V13 (R30)."""
+    import sys
+
+    sys.path.insert(0, str(root / "tools"))
+    from common import work_packages
+
+    packages = work_packages(root)
+    for ident in ("B0.5", "B0.11", "B0.12"):
+        assert packages[ident].get("pending") == ["try-out"], ident
+    assert packages["B0.4"].get("pending") == ["check V13"]
