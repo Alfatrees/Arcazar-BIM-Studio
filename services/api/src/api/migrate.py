@@ -14,6 +14,7 @@ and forced, or it rolls back (B0.13 R2; files before `0005` are not checked, D-1
 """
 
 import asyncio
+import contextlib
 import hashlib
 import os
 import sys
@@ -26,7 +27,8 @@ FOLDER = Path(__file__).resolve().parents[4] / "infra" / "migrations"
 
 # The runner's one advisory lock, a fixed key ("Arcz" in ASCII). Held for the whole run.
 LOCK_KEY = 0x4172637A
-# The number of the forcing migration: the check runs after it and after every later file.
+# The number of the forcing migration: the check runs after it and after every later file, and
+# after any file without a number.
 FORCED_FROM = 5
 UNFORCED = (
     "SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'app'::regnamespace"
@@ -57,7 +59,10 @@ async def migrate(dsn: str, folder: Path = FOLDER) -> list[str]:
         try:
             return await _apply(conn, files)
         finally:
-            await conn.execute("SELECT pg_advisory_unlock($1)", LOCK_KEY)
+            # Closing the connection releases the lock too; a failed unlock must not hide the
+            # run's own result or error.
+            with contextlib.suppress(Exception):
+                await conn.execute("SELECT pg_advisory_unlock($1)", LOCK_KEY)
 
 
 async def _apply(conn: Any, files: list[Path]) -> list[str]:
@@ -85,7 +90,7 @@ async def _apply(conn: Any, files: list[Path]) -> list[str]:
         try:
             async with conn.transaction():
                 await conn.execute(text)
-                if number.isdigit() and int(number) >= FORCED_FROM:
+                if not number.isdigit() or int(number) >= FORCED_FROM:
                     await _check_forced(conn, number)
                 await conn.execute(
                     "INSERT INTO migrations.applied (name, checksum) VALUES ($1, $2)",

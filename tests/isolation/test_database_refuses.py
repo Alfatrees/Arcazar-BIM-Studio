@@ -196,8 +196,10 @@ def test_v4_separate_read_and_write_rules(server_env):
         }
         assert "SELECT" in cmds, f"app.{table} has no SELECT policy for the server's role"
         for write in ("INSERT", "UPDATE", "DELETE"):
+            # A grant on the table or on any of its columns (DELETE has no column form).
+            check = "has_table_privilege" if write == "DELETE" else "has_any_column_privilege"
             granted = server_env.admin(
-                "SELECT has_table_privilege('arcazar_app', $1, $2) AS g", f"app.{table}", write
+                f"SELECT {check}('arcazar_app', $1, $2) AS g", f"app.{table}", write
             )[0]["g"]
             if granted:
                 assert write in cmds, f"app.{table}: {write} is granted but has no policy"

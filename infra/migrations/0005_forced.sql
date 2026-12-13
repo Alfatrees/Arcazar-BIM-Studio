@@ -5,6 +5,11 @@
 -- Forcing takes effect inside this transaction, so everything that fills existing rows comes
 -- before it, at the top. From this file on, the migration runner refuses any file that leaves
 -- a table of schema app without forced row-level security.
+--
+-- A later migration that must fill or change rows across accounts (a data migration) does it
+-- inside one file: `ALTER TABLE ... NO FORCE ROW LEVEL SECURITY`, the change, then
+-- `ALTER TABLE ... FORCE ROW LEVEL SECURITY` again. If the second step is forgotten, the
+-- runner's check after that file refuses it and the file rolls back.
 
 -- 1. The project number (D-117 item 2): a number per account that people can say, P-0001.
 -- One counter row per account, taken in the creating transaction: a failed creation rolls its
@@ -43,8 +48,9 @@ CREATE FUNCTION app.next_project_number(p_account uuid) RETURNS integer
 REVOKE ALL ON FUNCTION app.next_project_number(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.next_project_number(uuid) TO arcazar_app;
 
--- A project inserted without a number gets the next one of its account, so every way of
--- making a project (the projects route, the importer) is numbered.
+-- Every project inserted gets the next number of its account, so every way of making a
+-- project (the projects route, the importer) is numbered, and a number sent with the row, such
+-- as the one held in an imported archive, is ignored (R15).
 CREATE FUNCTION app.number_project() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path = pg_catalog
@@ -57,12 +63,18 @@ CREATE FUNCTION app.number_project() RETURNS trigger
 REVOKE ALL ON FUNCTION app.number_project() FROM PUBLIC;
 
 CREATE TRIGGER number_project BEFORE INSERT ON app.projects
-    FOR EACH ROW WHEN (NEW.project_number IS NULL) EXECUTE FUNCTION app.number_project();
+    FOR EACH ROW EXECUTE FUNCTION app.number_project();
 
 ALTER TABLE app.projects ALTER COLUMN project_number SET NOT NULL;
 ALTER TABLE app.projects ADD CONSTRAINT projects_number_once UNIQUE (account_id, project_number);
 
+-- UPDATE is needed: `next_project_number` takes the number with INSERT ... ON CONFLICT DO
+-- UPDATE, which requires the UPDATE privilege on the counter.
 GRANT SELECT, INSERT, UPDATE ON app.account_counters TO arcazar_app;
+
+-- The server may rename a project or change its state, never its number or its identity.
+REVOKE UPDATE ON app.projects FROM arcazar_app;
+GRANT UPDATE (name, location_summary, current_option, state) ON app.projects TO arcazar_app;
 
 -- 2. The keys the new links point at.
 ALTER TABLE app.options ADD CONSTRAINT options_in_account UNIQUE (account_id, project_id, option_id);
@@ -90,13 +102,20 @@ $$;
 -- A row of its own (a surrogate key), as in audit_log: the natural key would need the office
 -- layer's empty project folded into a value, which the unique index of 0004 already does.
 -- Project-layer rows of projects deleted before this file are unreachable (no project to read
--- them in); the person approved their removal when deleting the project, so they go now.
-DELETE FROM app.catalogue_layers AS l
-WHERE l.project_id IS NOT NULL
-  AND NOT EXISTS (
-      SELECT 1 FROM app.projects AS p
-      WHERE p.project_id = l.project_id AND p.account_id = l.account_id
-  );
+-- them in); the person approved their removal when deleting the project, so they go now, and
+-- each removal is written to the audit log (D-123 item 2). Only rows whose project no longer
+-- exists at all: a row naming a project of another account is not removed, so the link below
+-- fails and this file does not apply.
+WITH gone AS (
+    DELETE FROM app.catalogue_layers AS l
+    WHERE l.project_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM app.projects AS p WHERE p.project_id = l.project_id)
+    RETURNING l.account_id, l.project_id
+)
+INSERT INTO app.audit_log (account_id, project_id, event, detail)
+SELECT account_id, project_id, 'catalogue_layers_orphans_removed',
+       jsonb_build_object('rows', count(*), 'by', '0005_forced.sql')
+FROM gone GROUP BY account_id, project_id;
 ALTER TABLE app.catalogue_layers
     ADD COLUMN layer_row bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY;
 -- An office-layer row has no project, so the link does not apply to it (MATCH SIMPLE).
@@ -233,12 +252,34 @@ CREATE POLICY own_counter_update ON app.account_counters FOR UPDATE
 
 -- 7. The job queue (R3, D-122 item 1). The claim and the expiry look across accounts. They
 -- now run with the caller's rights (SECURITY INVOKER), and the only caller allowed is the
--- worker's role. One rule, for arcazar_worker alone, lets it read and update any job, and
--- only while one of these two functions runs: each sets `app.job_claim` on entry and clears
--- it before it returns (an error aborts the transaction, setting and all). The rule is written
--- as a SELECT and an UPDATE policy, since no policy may cover both (R5). The server's role is
--- not a member of arcazar_worker (the worker is a member of the server's role, not the other
--- way round), so the rule never reaches the server, whatever it sets.
+-- worker's role. The worker's role is trusted to see every job: one rule, for arcazar_worker
+-- alone, lets it read and update any job while `app.job_claim` is 'on'. Each of the two
+-- functions sets it on entry and clears it before it returns (an error aborts the transaction,
+-- setting and all). Any login can set a custom setting, so the flag is not a barrier against
+-- the worker: it only keeps the worker's ordinary, project-bound work from reading other jobs
+-- by accident. The rule is written as a SELECT and an UPDATE policy, since no policy may cover
+-- both (R5). The server's role is not a member of arcazar_worker (the worker is a member of
+-- the server's role, not the other way round), so the rule never reaches the server, whatever
+-- it sets. A job's identity, account and project never change, for any role (trigger below),
+-- so the worker's rule cannot move a job into another project or account.
+CREATE FUNCTION app.job_identity_fixed() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = pg_catalog
+    AS $$
+    BEGIN
+        IF NEW.job_id IS DISTINCT FROM OLD.job_id
+           OR NEW.account_id IS DISTINCT FROM OLD.account_id
+           OR NEW.project_id IS DISTINCT FROM OLD.project_id THEN
+            RAISE EXCEPTION 'server.jobs.identity_fixed: a job keeps its id, account and project'
+                USING ERRCODE = '42501';
+        END IF;
+        RETURN NEW;
+    END
+    $$;
+REVOKE ALL ON FUNCTION app.job_identity_fixed() FROM PUBLIC;
+CREATE TRIGGER job_identity_fixed BEFORE UPDATE ON app.jobs
+    FOR EACH ROW EXECUTE FUNCTION app.job_identity_fixed();
+
 CREATE POLICY worker_claim_read ON app.jobs FOR SELECT TO arcazar_worker
     USING (current_setting('app.job_claim', true) = 'on');
 CREATE POLICY worker_claim_update ON app.jobs FOR UPDATE TO arcazar_worker
