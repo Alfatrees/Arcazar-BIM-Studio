@@ -258,6 +258,13 @@ def test_v4_check_names_a_table_without_row_security(local: Any) -> None:
     assert any("app.projects" in p for p in local.check())
 
 
+def test_v12_check_names_exactly_the_table_whose_forcing_was_removed(local: Any) -> None:
+    """B0.13 V12 (R10): the check reads forcing, not only whether security is switched on."""
+    assert local.check() == []
+    sql(local, "ALTER TABLE app.options NO FORCE ROW LEVEL SECURITY")
+    assert local.check() == ["table app.options has row-level security not forced"]
+
+
 # V6: the tests never touch the owner's own database.
 
 

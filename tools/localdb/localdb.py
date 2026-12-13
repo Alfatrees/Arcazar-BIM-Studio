@@ -528,10 +528,16 @@ class Local:
             problems.append(f"role {r['rolname']} has SUPERUSER or BYPASSRLS")
         for r in _sql(
             q,
-            "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
-            " WHERE n.nspname = 'app' AND c.relkind = 'r' AND NOT c.relrowsecurity",
+            "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity FROM pg_class c"
+            " JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'app'"
+            " AND c.relkind = 'r' AND NOT (c.relrowsecurity AND c.relforcerowsecurity)"
+            " ORDER BY c.relname",
         ):
-            problems.append(f"table app.{r['relname']} has row-level security switched off")
+            # B0.13 R10 (D-105): switched on is not enough; it must bind the tables' owner too.
+            if not r["relrowsecurity"]:
+                problems.append(f"table app.{r['relname']} has row-level security switched off")
+            else:
+                problems.append(f"table app.{r['relname']} has row-level security not forced")
         applied = {r["name"] for r in _sql(q, "SELECT name FROM migrations.applied")}
         for name in sorted({p.name for p in MIGRATIONS.glob("*.sql")} - applied):
             problems.append(f"migration {name} is not applied: run `just db-migrate`")
