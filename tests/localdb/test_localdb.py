@@ -130,7 +130,7 @@ def _read(db: Any, issuer: Any, project: str) -> tuple[str, list[bytes]]:
     with _server(db, issuer) as client:
         a = Caller(client, issuer.token("owner", email="owner@example.org"))
         state = a.ok("GET", f"/projects/{project}/state")["state_hash"]
-    files = sorted(p.read_bytes() for p in db.files.rglob("*") if p.is_file())
+    files = sorted(data for _, data in _tree(db.files))
     return state, files
 
 
@@ -155,7 +155,7 @@ def test_v3_backup_and_restore_give_the_same_project(
         other.restore(backup)
         again, files = _read(other, issuer, project)
         assert again == state
-        assert files == sorted(p.read_bytes() for p in local.files.rglob("*") if p.is_file())
+        assert files == sorted(data for _, data in _tree(local.files))
         # Each file is back at its own place, not only its bytes (review finding 5).
         assert _tree(other.files) == _tree(local.files)
         assert data in files
@@ -164,9 +164,15 @@ def test_v3_backup_and_restore_give_the_same_project(
 
 
 def _tree(folder: Path) -> list[tuple[str, bytes]]:
-    return sorted(
-        (p.relative_to(folder).as_posix(), p.read_bytes()) for p in folder.rglob("*") if p.is_file()
-    )
+    # Walked in the long-path form, so a file whose path passes 260 characters on Windows is
+    # listed too (B0.13 T8); `rglob` would leave it out without a word.
+    root = _long(folder)
+    found = []
+    for top, _folders, names in os.walk(root):
+        for name in names:
+            path = Path(top) / name
+            found.append((path.relative_to(root).as_posix(), path.read_bytes()))
+    return sorted(found)
 
 
 # Review of B0.10 (gate G5): restore, set-up, the password statement, stop and backup names.
@@ -239,6 +245,98 @@ def test_two_backups_in_one_second_are_both_kept(local: Any) -> None:
     second = local.backup()
     assert first != second
     assert (first / "arcazar.dump").exists() and (second / "arcazar.dump").exists()
+
+
+def _long(path: Path) -> Path:
+    """Windows' long-path form, so a test can write a file whose full path passes 260
+    characters; elsewhere the path itself."""
+    return Path("\\\\?\\" + str(path.resolve())) if os.name == "nt" else path
+
+
+def _deep(files: Path) -> str:
+    """A saved state's path in the server's form (B0.13 R19), behind a padding folder so the
+    full path passes 260 characters in any test folder."""
+    rel = (
+        f"padding-{'p' * 60}/accounts/{'a' * 32}/projects/{'b' * 32}/snapshots/{'c' * 32}"
+        f"/1000-{'e' * 64}.json"
+    )
+    assert len(str(files / rel)) > 260
+    return rel
+
+
+def test_a_backup_holds_a_file_whose_path_passes_260_characters(local: Any) -> None:
+    """B0.13 T8: a content-named saved state's path can pass Windows' 260 characters; the
+    backup must hold it, not skip it without a word."""
+    import zipfile
+
+    rel = _deep(local.files)
+    target = _long(local.files / rel)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(b"a saved state")
+    backup = local.backup()
+    with zipfile.ZipFile(backup / "files.zip") as archive:
+        assert archive.read(rel) == b"a saved state"
+
+
+def test_a_backup_that_cannot_read_a_file_fails_and_says_which(
+    local: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """B0.13 T8: a file the backup cannot read stops the backup with its name; it is never
+    left out without a word."""
+    import zipfile
+
+    rel = _deep(local.files)
+    target = _long(local.files / rel)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(b"a saved state")
+    original = zipfile.ZipFile.write
+
+    def write(self: Any, filename: Any, arcname: Any = None, *args: Any, **kw: Any) -> None:
+        if arcname == rel:
+            raise PermissionError("the file is held open by another program")
+        original(self, filename, arcname, *args, **kw)
+
+    monkeypatch.setattr(zipfile.ZipFile, "write", write)
+    with pytest.raises(localdb.LocalError) as refused:
+        local.backup()
+    assert rel in str(refused.value)
+
+
+def test_a_backup_that_fails_for_any_reason_leaves_no_backup_folder(
+    local: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review of T8: a full disk while the archive is written leaves no half backup behind."""
+    import zipfile
+
+    before = set(local.backups.iterdir()) if local.backups.exists() else set()
+
+    def full_disk(self: Any, *args: Any, **kw: Any) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(zipfile.ZipFile, "__init__", full_disk)
+    with pytest.raises(OSError):
+        local.backup()
+    after = set(local.backups.iterdir()) if local.backups.exists() else set()
+    assert after == before
+
+
+def test_a_backup_leaves_out_a_save_cut_short_before_its_name(local: Any) -> None:
+    """Review of T8: a `.partial` file is a save that never took its name (a crash between
+    writing and linking); it is not project data and is left out of the backup."""
+    import zipfile
+
+    kept = "accounts/a/projects/b/snapshots/c/1-x.json"
+    for rel, data in ((kept, b"kept"), (kept + ".0123456789abcdef.partial", b"cut")):
+        (local.files / rel).parent.mkdir(parents=True, exist_ok=True)
+        (local.files / rel).write_bytes(data)
+    with zipfile.ZipFile(local.backup() / "files.zip") as archive:
+        assert archive.namelist() == [kept]
+
+
+def test_the_long_path_form_of_a_share_and_of_a_prefixed_path() -> None:
+    assert localdb.long_form("\\\\server\\share\\f") == "\\\\?\\UNC\\server\\share\\f"
+    assert localdb.long_form("\\\\?\\C:\\x\\f") == "\\\\?\\C:\\x\\f"
+    assert localdb.long_form("C:\\x\\f") == "\\\\?\\C:\\x\\f"
 
 
 # V4: the check against the cloud settings.

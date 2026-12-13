@@ -48,6 +48,23 @@ class LocalError(Exception):
     """A request the local database cannot carry out, said in plain words."""
 
 
+def long_form(path: str) -> str:
+    """Windows' long-path form of an absolute path. A share `\\\\server\\share` becomes
+    `\\\\?\\UNC\\server\\share`; a path already in the long form is kept."""
+    if path.startswith("\\\\?\\"):
+        return path
+    if path.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + path[2:]
+    return "\\\\?\\" + path
+
+
+def _long(path: Path) -> Path:
+    """Windows' long-path form of a folder or file of the files folder: a saved state's path,
+    named by its content (B0.13 R19), can pass 260 characters, and Windows then skips or
+    refuses it in the usual form. Elsewhere the path itself."""
+    return Path(long_form(str(path.resolve()))) if os.name == "nt" else path
+
+
 REPOSITORY = Path(__file__).resolve().parents[2]
 # PostgreSQL's programs kept with the application (D-068): bin, lib and share of PostgreSQL 18.
 BUNDLED_PG_BIN = REPOSITORY / "data" / "postgresql" / "bin"
@@ -430,11 +447,22 @@ class Local:
         if done.returncode != 0:
             raise LocalError(f"pg_dump failed:\n{done.stderr}")
         # One archive, not a copied tree: nested project folders inside a backup folder can pass
-        # Windows' 260-character path limit.
-        with zipfile.ZipFile(folder / "files.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-            for path in sorted(self.files.rglob("*")):
-                if path.is_file():
-                    archive.write(path, path.relative_to(self.files).as_posix())
+        # Windows' 260-character path limit. The files are walked in the long-path form, and a
+        # file or folder that cannot be read stops the backup with its name: nothing is left
+        # out without a word (B0.13 T8).
+        try:
+            with zipfile.ZipFile(folder / "files.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+                for path, name in self._stored_files():
+                    try:
+                        archive.write(path, name)
+                    except OSError as e:
+                        raise LocalError(
+                            f"the backup could not read the file {name} ({e}); no backup was made"
+                        ) from e
+        except BaseException:
+            # Any failure, a full disk included, leaves no half backup behind (review of T8).
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
         (folder / "backup.json").write_text(
             json.dumps(
                 {"migrations": self.status().get("migrations", []), "postgres_major": MAJOR},
@@ -443,6 +471,24 @@ class Local:
             encoding="utf-8",
         )
         return folder
+
+    def _stored_files(self) -> list[tuple[Path, str]]:
+        """Every file of the files folder, with its name inside the folder, in name order."""
+        root = _long(self.files)
+
+        def refuse(error: OSError) -> None:
+            raise LocalError(f"the backup could not read the folder {error.filename} ({error})")
+
+        found = []
+        for top, _folders, names in os.walk(root, onerror=refuse):
+            for name in names:
+                if name.endswith(".partial"):
+                    # A save cut short before it took its name (the local store writes a
+                    # `.partial` file, then links it): not project data.
+                    continue
+                path = Path(top) / name
+                found.append((path, path.relative_to(root).as_posix()))
+        return sorted(found, key=lambda item: item[1])
 
     def restore(self, backup: Path) -> None:
         """Replaces the database and files with a backup's. Everything is checked and restored
@@ -480,15 +526,15 @@ class Local:
             _sql(admin, f"DROP DATABASE IF EXISTS {staging} WITH (FORCE)")
             raise LocalError(f"pg_restore failed; nothing was changed:\n{done.stderr}")
         new_files = self.home / "files.restoring"
-        shutil.rmtree(new_files, ignore_errors=True)
+        shutil.rmtree(_long(new_files), ignore_errors=True)
         new_files.mkdir(parents=True)
         with zipfile.ZipFile(archive_file) as archive:
-            archive.extractall(new_files)
+            archive.extractall(_long(new_files))
         # The swap: the database, then the files.
         _sql(admin, f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)")
         _sql(admin, f"ALTER DATABASE {staging} RENAME TO {DATABASE}")
         old_files = self.home / "files.replaced"
-        shutil.rmtree(old_files, ignore_errors=True)
+        shutil.rmtree(_long(old_files), ignore_errors=True)
         try:
             if self.files.exists():
                 self.files.rename(old_files)
@@ -498,7 +544,7 @@ class Local:
                 f"the database is restored, but its files could not be put in place ({e}); "
                 f"they are in {new_files}. Close what holds {self.files} open and move them."
             ) from e
-        shutil.rmtree(old_files, ignore_errors=True)
+        shutil.rmtree(_long(old_files), ignore_errors=True)
 
     # The check against the cloud settings.
 
