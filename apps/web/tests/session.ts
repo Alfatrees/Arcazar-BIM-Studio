@@ -27,6 +27,15 @@ export async function signIn(request: APIRequestContext, person = newPerson()): 
   return { person, token, headers: { Authorization: `Bearer ${token}` } };
 }
 
+/** Signs `person` in on the sign-in screen itself, and waits for the projects page. */
+export async function signInByScreen(page: Page, person: string): Promise<void> {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.getByLabel("Test person").fill(person);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
+}
+
 /** Makes the page start signed in as `who`, as if they had used the sign-in screen. */
 export async function signInPage(page: Page, who: Person): Promise<void> {
   await page.addInitScript(

@@ -211,6 +211,8 @@ e2e = [
     "tests/open-failure.spec.ts",
     "tests/views.spec.ts",
     "tests/smoke.spec.ts",
+    "tests/project-number.spec.ts",
+    "tests/two-projects.spec.ts",
 ]
 
 [modules."web.programme"]
