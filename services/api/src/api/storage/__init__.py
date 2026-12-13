@@ -6,12 +6,33 @@ import re
 from typing import Protocol
 
 _IDENTITY = re.compile(r"^[0-9a-f]{32}$")
-_PART = re.compile(r"^[0-9a-f]{1,32}(\.(json|zip))?$")
+# A part is an identity or a number, or a saved state's `<sequence>-<sha256>` (R19), with an
+# optional extension.
+_PART = re.compile(r"^[0-9a-f]{1,32}(-[0-9a-f]{64})?(\.(json|zip))?$")
 KINDS = ("snapshots", "uploads", "exports")
 
 
 class StorageError(Exception):
     """The storage could not be read or written. The message holds no file content."""
+
+
+class AlreadyStored(StorageError):
+    """A write to a path that already holds different bytes: refused, never overwritten (R18)."""
+
+    code = "server.files.already_stored"
+
+    def __init__(self) -> None:
+        super().__init__("a file with different content is already stored at this path")
+
+
+class Damaged(StorageError):
+    """A file named by its content whose bytes no longer match its name, as a power cut can
+    leave it. Reported, never repaired by itself: a repair waits for a person (D-079)."""
+
+    code = "server.files.damaged"
+
+    def __init__(self) -> None:
+        super().__init__("a stored file is damaged: its content does not match its name")
 
 
 def project_prefix(account: str, project: str) -> str:
@@ -35,7 +56,9 @@ def project_path(account: str, project: str, kind: str, *parts: str) -> str:
 class Storage(Protocol):
     """What the server needs from a file store."""
 
-    async def put(self, path: str, data: bytes) -> None: ...
+    async def put(self, path: str, data: bytes) -> None:
+        """Writes a path once (R18): a path that holds different bytes raises AlreadyStored and
+        keeps them; the same bytes again succeed and change nothing."""
 
     async def get(self, path: str) -> bytes: ...
 
