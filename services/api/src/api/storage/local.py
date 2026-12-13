@@ -1,11 +1,27 @@
 """Files in a local folder: tests and development."""
 
+import hashlib
 import os
+import re
 import secrets
 import shutil
 from pathlib import Path
 
-from api.storage import AlreadyStored, StorageError
+from api.storage import AlreadyStored, Damaged, StorageError
+
+# A saved state named by its content (R19): `<sequence>-<sha256>.json`.
+_CONTENT_NAMED = re.compile(r"-([0-9a-f]{64})\.json$")
+
+
+def long_form(path: str) -> str:
+    """Windows' long-path form of an absolute path: a saved state's path, named by its content
+    (R19), runs past the usual limit of 260 characters. A share `\\\\server\\share` becomes
+    `\\\\?\\UNC\\server\\share`; a path already in the long form is kept."""
+    if path.startswith("\\\\?\\"):
+        return path
+    if path.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + path[2:]
+    return "\\\\?\\" + path
 
 
 class LocalStorage:
@@ -17,9 +33,7 @@ class LocalStorage:
         if not target.is_relative_to(self._root) or target == self._root:
             raise StorageError("a storage path leaves the storage folder")
         if os.name == "nt":
-            # Windows' long-path form: a saved state's path, named by its content (R19), runs
-            # past the usual limit of 260 characters.
-            return Path("\\\\?\\" + str(target))
+            return Path(long_form(str(target)))
         return target
 
     async def put(self, path: str, data: bytes) -> None:
@@ -28,15 +42,30 @@ class LocalStorage:
         # (R18).
         target = self._file(path)
         target.parent.mkdir(parents=True, exist_ok=True)
+        # The bytes are forced to disk before the link, so a power cut cannot leave a named file
+        # with missing bytes (review of T8).
         partial = target.with_name(f"{target.name}.{secrets.token_hex(8)}.partial")
-        partial.write_bytes(data)
         try:
-            os.link(partial, target)
-        except FileExistsError:
-            if target.read_bytes() != data:
-                raise AlreadyStored() from None
+            with open(partial, "wb") as out:
+                out.write(data)
+                out.flush()
+                os.fsync(out.fileno())
+            try:
+                os.link(partial, target)
+            except FileExistsError:
+                existing = target.read_bytes()
+                if existing != data:
+                    named = _CONTENT_NAMED.search(target.name)
+                    if named and hashlib.sha256(existing).hexdigest() != named.group(1):
+                        raise Damaged() from None
+                    raise AlreadyStored() from None
+            except OSError:
+                raise StorageError(
+                    "the storage folder must be on a disk that supports hard links (NTFS, or a"
+                    " Linux or Mac disk); this one refused to link a file"
+                ) from None
         finally:
-            partial.unlink()
+            partial.unlink(missing_ok=True)
 
     async def get(self, path: str) -> bytes:
         try:

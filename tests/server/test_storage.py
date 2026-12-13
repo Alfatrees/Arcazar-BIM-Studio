@@ -208,3 +208,89 @@ def test_gcs_writing_to_a_missing_bucket_or_reading_a_corrupt_file_is_a_storage_
             await storage.get(path)
 
     asyncio.run(go())
+
+
+# Review of T8: a save must never jam (D-122), and a failure must say why.
+
+
+def _content_name(data: bytes) -> str:
+    import hashlib
+
+    return f"accounts/a/projects/p/snapshots/o/7-{hashlib.sha256(data).hexdigest()}.json"
+
+
+def test_local_a_file_is_on_disk_before_it_takes_its_name(tmp_path, monkeypatch):
+    """A power cut must not leave a named file with missing bytes: the bytes are forced to disk
+    before the file is linked to its name."""
+    import os
+
+    from api.storage.local import LocalStorage
+
+    order: list[str] = []
+    real_fsync, real_link = os.fsync, os.link
+    monkeypatch.setattr(os, "fsync", lambda fd: (order.append("fsync"), real_fsync(fd))[1])
+    monkeypatch.setattr(os, "link", lambda a, b: (order.append("link"), real_link(a, b))[1])
+    asyncio.run(LocalStorage(str(tmp_path)).put("accounts/a/projects/p/x.json", b"{}"))
+    assert order == ["fsync", "link"], order
+
+
+def test_local_a_damaged_content_named_file_is_reported_as_damaged(tmp_path):
+    """A content-named file whose bytes no longer match its name (cut short by a power cut) is
+    reported plainly as damaged, not as an ordinary second write; it is not repaired by itself
+    (D-079)."""
+    from api.storage import AlreadyStored, StorageError
+    from api.storage.local import LocalStorage
+
+    store = LocalStorage(str(tmp_path))
+    data = b'{"state": 1}'
+    name = _content_name(data)
+    damaged = tmp_path / name
+    damaged.parent.mkdir(parents=True)
+    damaged.write_bytes(b'{"sta')
+    with pytest.raises(StorageError, match="damaged") as caught:
+        asyncio.run(store.put(name, data))
+    assert not isinstance(caught.value, AlreadyStored)
+    assert getattr(caught.value, "code", "") == "server.files.damaged"
+
+
+def test_local_a_disk_without_links_gives_a_plain_reason(tmp_path, monkeypatch):
+    """On a disk that cannot link files (FAT32, exFAT, some shares) every save would fail; it
+    fails as a storage error that names the reason, and leaves no partial file."""
+    import errno
+    import os
+
+    from api.storage import StorageError
+    from api.storage.local import LocalStorage
+
+    def no_links(a, b):
+        raise OSError(errno.EPERM, "links are not supported")
+
+    monkeypatch.setattr(os, "link", no_links)
+    with pytest.raises(StorageError, match="hard links"):
+        asyncio.run(LocalStorage(str(tmp_path)).put("accounts/a/projects/p/x.json", b"{}"))
+    assert [p.name for p in tmp_path.rglob("*") if p.is_file()] == []
+
+
+def test_local_a_failed_write_leaves_no_partial_file(tmp_path, monkeypatch):
+    import os
+
+    from api.storage.local import LocalStorage
+
+    def full_disk(fd):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(os, "fsync", full_disk)
+    with pytest.raises(OSError):
+        asyncio.run(LocalStorage(str(tmp_path)).put("accounts/a/projects/p/x.json", b"{}"))
+    monkeypatch.undo()
+    assert [p.name for p in tmp_path.rglob("*") if p.is_file()] == []
+
+
+def test_local_long_path_form_of_a_share_and_of_a_prefixed_path():
+    """The long-path form of `\\\\server\\share\\...` is `\\\\?\\UNC\\server\\share\\...`, and a path
+    already in that form is kept as it is."""
+    from api.storage.local import long_form
+
+    assert long_form("\\\\server\\share\\f") == "\\\\?\\UNC\\server\\share\\f"
+    assert long_form("\\\\?\\C:\\x\\f") == "\\\\?\\C:\\x\\f"
+    assert long_form("C:\\x\\f") == "\\\\?\\C:\\x\\f"
