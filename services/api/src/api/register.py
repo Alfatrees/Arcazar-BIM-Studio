@@ -106,7 +106,9 @@ async def write(
     try:
         # Inside the boundary too: a fault of the core's answer never stops the edit (R21).
         definitions = (
-            json.dumps(model.definitions()) if "project" in answer.get("changed", ()) else None
+            json.dumps(await model.definitions())
+            if "project" in answer.get("changed", ())
+            else None
         )
         async with c.savepoint():
             await c.execute(
@@ -124,7 +126,7 @@ async def write(
 async def write_all(c: Conn, settings: Settings, account: str, option: str, model: Model) -> None:
     """Stores every row of an option: a new project or a new option. (A format upgrade
     changes no row; `tests/register.rs` of the core shows it.)"""
-    answer = {"rows": model.elements(), "removed": [], "changed": ["project"]}
+    answer = {"rows": await model.elements(), "removed": [], "changed": ["project"]}
     await write(c, settings, account, option, answer, model)
 
 
@@ -132,7 +134,7 @@ async def fresh(c: Conn, storage: Any, project: str, option: str, last: int) -> 
     """The option opened afresh from its saved state and the entries after it, never from the
     cache, so a rebuild and the drift check also prove the saved state (V3)."""
     _, state, entries = await saved_and_after(c, storage, option, last)
-    return Model.open(project, option, state, entries)
+    return await Model.open(project, option, state, entries)
 
 
 async def rebuild(
@@ -144,8 +146,8 @@ async def rebuild(
     n = await c.fetchval(
         "SELECT app.register_replace($1::uuid, $2::jsonb, $3::jsonb)",
         option,
-        json.dumps(model.elements()),
-        json.dumps(model.definitions()),
+        json.dumps(await model.elements()),
+        json.dumps(await model.definitions()),
     )
     return int(n)
 
@@ -176,7 +178,7 @@ async def definitions_differ(c: Conn, option: str, model: Model) -> bool:
         option,
     )
     have = {r["property_id"]: json.loads(r["definition"]) for r in found}
-    return have != model.definitions()
+    return have != await model.definitions()
 
 
 async def drift(
@@ -185,7 +187,7 @@ async def drift(
     """Every element whose stored row is missing, extra or not what the core computes, and
     `definitions` when the project's stored definitions are not the model's."""
     model = await fresh(c, storage, project, option, last)
-    want = {r["element"]: r for r in model.elements()}
+    want = {r["element"]: r for r in await model.elements()}
     have = {r["element"]: r for r in await stored_rows(c, project, option)}
     faults = []
     for element in sorted(want.keys() | have.keys()):

@@ -56,12 +56,12 @@ async def save(c: Conn, account: str, user: str, project: str | None, file: str,
     project layer is checked over the office layer in use. Refused: `server.library.bad_layer`
     with the core's `<file>, line <n>: <fault>`; nothing is stored."""
     if project is None:
-        found = check_layers(office=(file, text))
+        found = await check_layers(office=(file, text))
     else:
         office = _pair(await latest(c, None))
-        if office is not None and check_layers(office=office)["refused"]:
+        if office is not None and (await check_layers(office=office))["refused"]:
             office = None  # an office layer this core no longer reads is not in use
-        found = check_layers(office=office, project=(file, text))
+        found = await check_layers(office=office, project=(file, text))
     if found["refused"]:
         fault = found["refused"][0]["message"].rstrip(".")
         raise ApiError(422, BAD, f"Not saved: {fault}. The last good version stays.")
@@ -96,7 +96,7 @@ async def layers(c: Conn, settings: Settings, project: str | None) -> dict[str, 
     """The last good layers of the account and, given one, of the project, with the catalogue
     version the project records and the standard's, and the layers' notes (D-100). Switched off or unreadable: the standard
     alone, with the problem `server.library.unavailable`."""
-    standard = check_layers()
+    standard = await check_layers()
     alone = {
         "office": None,
         "project": None,
@@ -115,7 +115,7 @@ async def layers(c: Conn, settings: Settings, project: str | None) -> dict[str, 
         # Identifiers and the error's type only: a database message can quote content.
         log.error("library read failed: project %s (%s)", project, type(error).__name__)
         return alone
-    found = check_layers(office=_pair(office), project=_pair(mine))
+    found = await check_layers(office=_pair(office), project=_pair(mine))
     return {
         "office": office,
         "project": mine,

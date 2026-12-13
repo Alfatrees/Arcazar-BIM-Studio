@@ -131,14 +131,14 @@ async def state(
         saved, saved_state, entries = await saved_and_after(
             c, svc.storage, row["option_id"], row["last_sequence"]
         )
-    model = Model.open(project, row["option_id"], saved_state, entries)
+    model = await Model.open(project, row["option_id"], saved_state, entries)
     return {
         "option": row["option_id"],
         "sequence": row["last_sequence"],
         "saved_sequence": saved,
         "saved_state": saved_state,
         "entries": entries,
-        "state_hash": model.state_hash(),
+        "state_hash": await model.state_hash(),
     }
 
 
@@ -216,7 +216,7 @@ async def branch(
                 c, svc.storage, account.account, project, row["option_id"], row["last_sequence"]
             )
         try:
-            made = model.branch(new, body.name)
+            made = await model.branch(new, body.name)
         except CoreError as error:
             raise Invalid(error.code, error.message) from None
         record = made["option"]
@@ -230,7 +230,7 @@ async def branch(
             row["option_id"],
             record["branched_at"],
         )
-        opened = Model.open(project, new, made["saved_state"])
+        opened = await Model.open(project, new, made["saved_state"])
         await store_state(
             c, svc.storage, account.account, project, new, 0, opened, made["saved_state"]
         )

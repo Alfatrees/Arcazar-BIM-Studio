@@ -60,14 +60,14 @@ def _entries(files: dict[str, bytes], option: str, project: str) -> list[Any]:
     return entries
 
 
-def _rebuild(
+async def _rebuild(
     manifest: dict[str, Any], files: dict[str, bytes], project: str
 ) -> dict[str, tuple[Any, list[Any], Model]]:
     """For each option: its first saved state, its entries and its final model."""
     options = {o["id"]: o for o in manifest["options"]}
     built: dict[str, tuple[Any, list[Any], Model]] = {}
 
-    def build(option_id: str) -> None:
+    async def build(option_id: str) -> None:
         if option_id in built:
             return
         option = options[option_id]
@@ -75,17 +75,17 @@ def _rebuild(
         if option["parent"] is not None:
             if option["parent"] not in options:
                 raise ImportRefused(f"option {option['name']} branches from a missing option")
-            build(option["parent"])
+            await build(option["parent"])
             parent_start, parent_entries, _ = built[option["parent"]]
             before = [e for e in parent_entries if e["sequence"] <= option["branched_at"]]
-            at = Model.open(project, option["parent"], parent_start, before)
-            start = at.branch(option_id, option["name"])["saved_state"]
+            at = await Model.open(project, option["parent"], parent_start, before)
+            start = (await at.branch(option_id, option["name"]))["saved_state"]
         entries = _entries(files, option_id, project)
-        built[option_id] = (start, entries, Model.open(project, option_id, start, entries))
+        built[option_id] = (start, entries, await Model.open(project, option_id, start, entries))
 
     try:
         for option_id in options:
-            build(option_id)
+            await build(option_id)
     except CoreError as error:
         raise ImportRefused(f"the core refused the history: {error.code}") from None
     return built
@@ -95,7 +95,7 @@ async def import_archive(settings: Settings, account: str, data: bytes) -> str:
     """Creates the new project and returns its identity."""
     manifest, files = _read(data)
     project = uuid.uuid4().hex
-    built = _rebuild(manifest, files, project)
+    built = await _rebuild(manifest, files, project)
     storage = make_storage(settings.storage, settings.s3_region)
     db = Database(settings.database_url)
     await db.open()
@@ -129,9 +129,9 @@ async def import_archive(settings: Settings, account: str, data: bytes) -> str:
                 )
                 for entry in entries:
                     await store_entry(c, account, project, entry)
-                first = Model.open(project, option["id"], start)
+                first = await Model.open(project, option["id"], start)
                 await store_state(
-                    c, storage, account, project, option["id"], 0, first, first.save_state()
+                    c, storage, account, project, option["id"], 0, first, await first.save_state()
                 )
                 if last:
                     await store_state(c, storage, account, project, option["id"], last, model)

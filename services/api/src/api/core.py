@@ -2,9 +2,17 @@
 
 The server never computes a model value itself. It passes commands to the core and stores the
 entries and saved states the core returns, exactly as returned (B0.3 hand-off notes).
+
+Every core call runs on a worker thread and is awaited, never on the server's event loop (B0.13
+R21, R22); the core releases Python's lock while it works (T9). Each model has its own lock, so
+two calls on one model never meet in the core, while calls on different models run at the same
+time (R23).
 """
 
+import asyncio
 import json
+import threading
+from collections.abc import Callable
 from typing import Any, cast
 
 import core_py
@@ -36,7 +44,7 @@ def entry_text(entry: Entry) -> str:
     return json.dumps(entry, separators=(",", ":"), ensure_ascii=False)
 
 
-def check_layers(
+async def check_layers(
     office: tuple[str, str] | None = None, project: tuple[str, str] | None = None
 ) -> dict[str, Any]:
     """The core's check of a catalogue's office and project layers, each given as its file
@@ -47,7 +55,8 @@ def check_layers(
         request["office"] = {"file": office[0], "text": office[1]}
     if project is not None:
         request["project"] = {"file": project[0], "text": project[1]}
-    return cast(dict[str, Any], _answer(core_py.check_layers(json.dumps(request))))
+    text = await asyncio.to_thread(core_py.check_layers, json.dumps(request))
+    return cast(dict[str, Any], _answer(text))
 
 
 class Model:
@@ -56,9 +65,19 @@ class Model:
     def __init__(self, inner: Any, opened: OpenAnswer) -> None:
         self._inner = inner
         self.opened = opened
+        self._lock = threading.Lock()
+
+    async def _call(self, method: Callable[..., Any], *args: Any) -> Any:
+        """Runs one call of this model's core on a worker thread, holding the model's lock."""
+
+        def locked() -> Any:
+            with self._lock:
+                return method(*args)
+
+        return await asyncio.to_thread(locked)
 
     @staticmethod
-    def open(
+    async def open(
         project: str, option: str, saved_state: Any = None, entries: list[Entry] | None = None
     ) -> Model:
         """Opens an option from an optional saved state and the entries after it."""
@@ -67,53 +86,58 @@ class Model:
             request["saved_state"] = saved_state
         if entries:
             request["entries"] = entries
-        try:
+
+        def opening() -> tuple[Any, str]:
             inner = core_py.Project.open(json.dumps(request))
+            return inner, inner.opened()
+
+        try:
+            inner, opened = await asyncio.to_thread(opening)
         except ValueError as error:
             _answer(str(error))
             raise
-        return Model(inner, cast(OpenAnswer, _answer(inner.opened())))
+        return Model(inner, cast(OpenAnswer, _answer(opened)))
 
-    def apply(self, command: Any, person: str, time_ms: int) -> ApplyAnswer:
+    async def apply(self, command: Any, person: str, time_ms: int) -> ApplyAnswer:
         request = {"command": command, "author": {"person": person}, "time": time_ms}
-        return cast(ApplyAnswer, _answer(self._inner.apply(json.dumps(request))))
+        return cast(ApplyAnswer, _answer(await self._call(self._inner.apply, json.dumps(request))))
 
-    def step(self, kind: str, person: str, time_ms: int) -> ApplyAnswer:
+    async def step(self, kind: str, person: str, time_ms: int) -> ApplyAnswer:
         """`undo` or `redo`."""
         request = json.dumps({"author": {"person": person}, "time": time_ms})
         method = self._inner.undo if kind == "undo" else self._inner.redo
-        return cast(ApplyAnswer, _answer(method(request)))
+        return cast(ApplyAnswer, _answer(await self._call(method, request)))
 
-    def _query(self, name: str, args: Any = None) -> Any:
+    async def _query(self, name: str, args: Any = None) -> Any:
         request: dict[str, Any] = {"name": name}
         if args is not None:
             request["args"] = args
-        return _answer(self._inner.query(json.dumps(request)))
+        return _answer(await self._call(self._inner.query, json.dumps(request)))
 
-    def elements(self) -> list[Any]:
+    async def elements(self) -> list[Any]:
         """Every element's register row, as the core builds it (D-091)."""
-        return cast(list[Any], self._query("elements"))
+        return cast(list[Any], await self._query("elements"))
 
-    def readiness(self, element: str | None = None) -> list[Any]:
+    async def readiness(self, element: str | None = None) -> list[Any]:
         """Levels and questions of one element, or of all."""
-        return cast(list[Any], self._query("readiness", {"element": element} if element else None))
+        found = await self._query("readiness", {"element": element} if element else None)
+        return cast(list[Any], found)
 
-    def definitions(self) -> dict[str, Any]:
+    async def definitions(self) -> dict[str, Any]:
         """The project's own property definitions."""
-        return cast(dict[str, Any], self._query("definitions"))
+        return cast(dict[str, Any], await self._query("definitions"))
 
-    def steps(self) -> dict[str, int | None]:
+    async def steps(self) -> dict[str, int | None]:
         """The sequences of the command entries undo and redo would act on now, or None."""
-        answer = _answer(self._inner.query(json.dumps({"name": "steps"})))
+        answer = await self._query("steps")
         return {"undo": answer["undo"], "redo": answer["redo"]}
 
-    def state_hash(self) -> str:
-        return str(self._inner.state_hash())
+    async def state_hash(self) -> str:
+        return str(await self._call(self._inner.state_hash))
 
-    def save_state(self) -> Any:
-        return _answer(self._inner.save_state())
+    async def save_state(self) -> Any:
+        return _answer(await self._call(self._inner.save_state))
 
-    def branch(self, option: str, name: str) -> BranchAnswer:
-        return cast(
-            BranchAnswer, _answer(self._inner.branch(json.dumps({"option": option, "name": name})))
-        )
+    async def branch(self, option: str, name: str) -> BranchAnswer:
+        request = json.dumps({"option": option, "name": name})
+        return cast(BranchAnswer, _answer(await self._call(self._inner.branch, request)))

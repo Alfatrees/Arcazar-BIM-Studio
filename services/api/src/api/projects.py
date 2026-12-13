@@ -75,7 +75,7 @@ async def create(
             project,
             option,
         )
-        model = Model.open(project, option)
+        model = await Model.open(project, option)
         await store_state(c, storage, account, project, option, 0, model)
         await register.write_all(c, settings, account, option, model)
         await audit(c, account, project, "project_created")

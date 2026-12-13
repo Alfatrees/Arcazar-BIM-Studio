@@ -239,7 +239,7 @@ class Local:
         async def compare(c: Any, storage: Any, o: dict[str, Any]) -> list[str]:
             p, opt = o["project"].replace("-", ""), o["option"].replace("-", "")
             model = await register.fresh(c, storage, p, opt, o["last"])
-            want = {r["element"]: r for r in model.elements()}
+            want = {r["element"]: r for r in await model.elements()}
             have = {r["element"]: r for r in await register.stored_rows(c, p, opt)}
             found = []
             if await register.definitions_differ(c, opt, model):

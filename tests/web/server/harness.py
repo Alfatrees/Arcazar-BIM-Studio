@@ -99,13 +99,13 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
             super().__init__(model._inner, model.opened)
             self.run = run
 
-        def apply(self, command: Any, person: str, time_ms: int) -> Any:
+        async def apply(self, command: Any, person: str, time_ms: int) -> Any:
             request = {
                 "command": command,
                 "author": {"person": person, "agent_run": self.run},
                 "time": time_ms,
             }
-            answer = json.loads(self._inner.apply(json.dumps(request)))
+            answer = json.loads(await self._call(self._inner.apply, json.dumps(request)))
             if "error" in answer:
                 raise ApiError(422, answer["error"]["code"], answer["error"]["message"])
             return answer["ok"]
