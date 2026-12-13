@@ -13,12 +13,19 @@ const c = (name: string) => control(`top-bar.top-bar.${name}`);
 const use = (name: string) => () => {
   shellStore.getState().use(c(name));
 };
-/** The save state in a few words: saved, being sent, or kept here while offline. */
+/** The save state in a few words: saved, being sent, kept here while offline, or waiting for a
+ * retry of a save the server did not take (B0.13 R25). */
 function saveWords(link: LinkView): string {
   if (link.unsent === 0) return "Saved";
   if (link.connection === "signedOut") return "Sign in again to save";
+  const unsent = String(link.unsent);
+  if (link.retrying === true) {
+    return link.connection === "offline"
+      ? `Offline: ${unsent} unsent, retrying soon`
+      : `Not saved yet: ${unsent} unsent, retrying soon`;
+  }
   if (link.connection === "online") return "Saving…";
-  return `Offline: ${String(link.unsent)} unsent`;
+  return `Offline: ${unsent} unsent`;
 }
 
 const THEME_NAMES = { dark: "Dark", light: "Light", wireframe: "Wireframe" } as const;
