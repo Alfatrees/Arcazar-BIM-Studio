@@ -35,7 +35,7 @@ import { CoreWorker } from "../state/worker/client.js";
 import { shellStore } from "../shell/useShell.js";
 import { Workspace } from "../shell/Workspace.js";
 import { View3D } from "../viewport3d/View3D.js";
-import "./pageLink.js";
+import { setPageLink } from "../state/pageLink.js";
 
 interface ProjectScreenProps {
   project: string;
@@ -190,7 +190,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       );
       const log = liveActionLog(opened, me.user);
       disposeLog = log.dispose;
-      window.arcazar = {
+      setPageLink({
         project,
         apply: (command) => opened.apply(command),
         undo: () => opened.undo(),
@@ -202,7 +202,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
         select: (id) => {
           s().select(id);
         },
-      };
+      });
       const view = new ModelView(linkedModelSource(opened));
       const startView = () => {
         opened.start().then(
@@ -248,7 +248,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       void link?.close();
       disposeLog();
       stopModel();
-      delete window.arcazar;
+      setPageLink(null);
       s().setProject(null, null);
       s().setProjects([]);
       s().setLink({ connection: "connecting", unsent: 0 });

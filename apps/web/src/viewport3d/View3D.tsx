@@ -49,6 +49,7 @@ import {
 import { KIND_TOKEN, tokenColour, tokenNumber } from "./sceneData.js";
 import { NoGraphics } from "./NoGraphics.js";
 import { ViewCube } from "./ViewCube.js";
+import { addHook } from "../state/pageLink.js";
 import "./view3d.css";
 
 const FOV = 40;
@@ -264,26 +265,24 @@ export function View3D() {
   }, [fitCount, fitModel]);
 
   // The test hooks (check V9): the scene's own geometry, and the camera.
-  useEffect(() => {
-    const link = window.arcazar;
-    if (link === undefined) return;
-    link.view3d = {
-      objects: () =>
-        drawn.current.flatMap((d) =>
-          d.batch.ids.map((id) => ({ id, kind: d.batch.kind, ...reportOf(d.batch, id) })),
-        ),
-      objectCount: () => drawn.current.reduce((n, d) => n + d.batch.ids.length, 0),
-      drawingBytes: () => drawingBytes(drawn.current.flatMap((d) => [d.batch.fill, d.batch.lines])),
-      camera: () => ({
-        azimuth: orbitRef.current.azimuth,
-        elevation: orbitRef.current.elevation,
-        distance: orbitRef.current.distance,
+  useEffect(
+    () =>
+      addHook("view3d", {
+        objects: () =>
+          drawn.current.flatMap((d) =>
+            d.batch.ids.map((id) => ({ id, kind: d.batch.kind, ...reportOf(d.batch, id) })),
+          ),
+        objectCount: () => drawn.current.reduce((n, d) => n + d.batch.ids.length, 0),
+        drawingBytes: () =>
+          drawingBytes(drawn.current.flatMap((d) => [d.batch.fill, d.batch.lines])),
+        camera: () => ({
+          azimuth: orbitRef.current.azimuth,
+          elevation: orbitRef.current.elevation,
+          distance: orbitRef.current.distance,
+        }),
       }),
-    };
-    return () => {
-      delete link.view3d;
-    };
-  }, []);
+    [],
+  );
 
   const pick = (e: ReactPointerEvent) => {
     const t = three.current;

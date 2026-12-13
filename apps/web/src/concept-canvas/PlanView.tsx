@@ -85,6 +85,7 @@ import {
   type FreeDrawing,
   type Tool,
 } from "./tools.js";
+import { addHook } from "../state/pageLink.js";
 import "./plan.css";
 
 /** Pixels a press must travel before it is a drag rather than a click. */
@@ -403,22 +404,19 @@ export function PlanView() {
   }, [fitCount, fitView]);
 
   // The test hooks (D-045): where a point of the grid is on the page, and the camera.
-  useEffect(() => {
-    const link = window.arcazar;
-    if (link === undefined) return;
-    link.plan = {
-      toScreen: (x, y) => {
-        const r = root.current?.getBoundingClientRect();
-        const [sx, sy] = toScreen(cam.current, [x, y]);
-        return { x: (r?.left ?? 0) + sx, y: (r?.top ?? 0) + sy };
-      },
-      camera: () => ({ cx: cam.current.cx, cy: cam.current.cy, ppm: cam.current.ppm }),
-      drawingBytes: () => scene.current?.drawingBytes() ?? 0,
-    };
-    return () => {
-      delete link.plan;
-    };
-  }, []);
+  useEffect(
+    () =>
+      addHook("plan", {
+        toScreen: (x, y) => {
+          const r = root.current?.getBoundingClientRect();
+          const [sx, sy] = toScreen(cam.current, [x, y]);
+          return { x: (r?.left ?? 0) + sx, y: (r?.top ?? 0) + sy };
+        },
+        camera: () => ({ cx: cam.current.cx, cy: cam.current.cy, ppm: cam.current.ppm }),
+        drawingBytes: () => scene.current?.drawingBytes() ?? 0,
+      }),
+    [],
+  );
 
   const selected = objects.find((o) => o.id === selection);
   const selectedShape = selected?.answer === undefined ? null : shapeOf(selected.answer.parameters);
