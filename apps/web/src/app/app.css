@@ -96,6 +96,11 @@
 .project-name {
   font-weight: var(--weight-medium);
 }
+.project-number {
+  margin-right: var(--space-3);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .project-date {
   font-size: var(--font-xs);
   color: var(--muted);

@@ -34,6 +34,11 @@ const PLOT_AREAS: Segment<PlotArea>[] = [
 
 const clientId = () => crypto.randomUUID().replaceAll("-", "");
 
+/** A project's number as people read it: P- and at least four digits, P-0001 (B0.13 R26). */
+function projectNumber(n: number): string {
+  return `P-${String(n).padStart(4, "0")}`;
+}
+
 interface ProjectListProps {
   server: ServerClient;
   session: Session;
@@ -147,7 +152,10 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
                     open(p.id);
                   }}
                 >
-                  <span className="project-name">{p.name}</span>
+                  <span className="project-name">
+                    <span className="project-number">{projectNumber(p.project_number)}</span>{" "}
+                    {p.name}
+                  </span>
                   <span className="project-date">
                     Created {new Date(p.created_at).toLocaleDateString()}
                   </span>

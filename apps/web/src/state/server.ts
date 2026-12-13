@@ -70,6 +70,8 @@ export interface Me {
 
 export interface ProjectRecord {
   id: string;
+  /** The project's number in its account, from 1, given by the server (B0.13 R15). */
+  project_number: number;
   name: string;
   location_summary: string;
   current_option: string;
