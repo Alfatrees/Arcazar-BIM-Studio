@@ -15,7 +15,7 @@ editable_by_agent: false
 
 What the application is made of: four layers on one Rust core, a geometry layer assembled from proven permissive libraries, a conventional database, and a repository laid out so each part can be built and tested on its own.
 
-> **Revised 2026-12-12 (D-103).** The design is one Python server that hosts the Rust core, one PostgreSQL 18 database and one file store, with the browser running the same core. Walls, slabs and openings are cut by our own sweep-and-clip kernel (D-109). The authority that orders and checks commands is a Rust library inside the Python server (§11.7). Heavier parts wait for a measured trigger (§11.7). Every library change is named (§11.8). The repository is public and the licence stays proprietary (§11.9). The full architecture, with its diagrams and decision records ADR-001 to ADR-066, is in `docs/plan/15-architecture.md`.
+> **Revised 2026-12-12 (D-103).** The design is one Python server that hosts the Rust core, one PostgreSQL 18 database and one file store, with the browser running the same core. Walls, slabs and openings are cut by our own sweep-and-clip kernel (D-109). The authority that orders and checks commands is a Rust library inside the Python server (§11.7). Heavier parts wait for a measured trigger (§11.7). Every library change is named (§11.8). The repository is public and the licence stays proprietary (§11.9). The full architecture, with its diagrams and decision records ADR-001 to ADR-066, is in `docs/core-build-plan/15-architecture.md`.
 
 ## 11.1 System architecture
 
@@ -37,7 +37,7 @@ Four layers, each calling only the one below. The project core is the product an
 | **Database** | PostgreSQL 18 (D-067) for records, history and the agent journal, with DBOS keeping its workflow records in its own database on the same instance; file storage by content hash for snapshots and files; durable workflows (DBOS Transact) for long jobs once B0.7 lands | Standard, well-understood parts. Detail under Database. |
 | **Voice** | Speech to text in the browser or through the model gateway | Hold-to-talk first, then continuous listening |
 | **Server** | Python for sign-in, payments, jobs, the agent service, self-audit and repair, and documents. The Rust core is called from Python for all calculation, on worker threads with Python's lock released (added in B0.13, D-112). The authority (`core.authority`) is a Rust library inside this server (§11.7). | Python has the AI, IFC, spreadsheet and document libraries. Rust carries the speed path. D-003 stands. |
-| **Agents** | DBOS Transact for durable workflows and Pydantic AI for the loop of model calls and tools. No LangGraph. | One database, workflows that end at human gates, no extra server to run. See `docs/plan/08-agents-context-and-audit.md` §8.11. |
+| **Agents** | DBOS Transact for durable workflows and Pydantic AI for the loop of model calls and tools. No LangGraph. | One database, workflows that end at human gates, no extra server to run. See `docs/core-build-plan/08-agents-context-and-audit.md` §8.11. |
 | **Storage** | Every change saved as a command in an append-only log | Undo, options as branches and the audit trail from one mechanism |
 | **Collaboration** | One person per account until office accounts arrive in B5.10 (D-110). Commands are ordered by the authority library on the server from the start. | Simple and correct |
 | **Billing** | Subscription plans with usage credits for AI and cloud rendering | The two costs that scale with use are metered |
@@ -187,7 +187,7 @@ These are cheap to build in at the start and expensive to add later. Every modul
 4. **The same commands always give the same model.** Replay, tests and collaboration depend on it. From B0.14 two fingerprints prove it: a **state fingerprint** over the stored model only, and a **result fingerprint** over the computed values (D-112).
 5. **Every command carries a format version** with upgrade steps, so a project saved today opens after every future update.
 6. **Saved states at intervals,** so a long history opens quickly.
-7. **One expression engine** serves parameters and quantity formulas. Measurement rules are tested code and are never left to the language model. *Named change (D-103):* rule packs of format 2 add a small rule language, evaluated by the core's rule engine. It is a second, separate expression engine, used only for rules; see `docs/plan/04-site-location-and-rules.md` and `docs/plan/15-architecture.md` section 9.
+7. **One expression engine** serves parameters and quantity formulas. Measurement rules are tested code and are never left to the language model. *Named change (D-103):* rule packs of format 2 add a small rule language, evaluated by the core's rule engine. It is a second, separate expression engine, used only for rules; see `docs/core-build-plan/04-site-location-and-rules.md` and `docs/core-build-plan/15-architecture.md` section 9.
 8. **Any instance can be made unique in one step.** It becomes a named variation of its type, which keeps typical units, floors and blocks tidy.
 9. **Every record carries its project.** No query, tool or cache works without one. Row-level security is switched on and forced on every table that holds account or project data, and a check fails any new table without it (D-105).
 10. **The core knows nothing about the screen.** The browser, the Python server and the tool server all call it the same way.
@@ -344,13 +344,13 @@ Project folders follow the pipeline. Most of what they show is a view of the one
 
 ## 11.7 The server, the authority, and what waits for a trigger
 
-**One server, one database, one file store.** The application server is one always-on Python process. It hosts the Rust core and, inside it, the **authority** (`core.authority`): a pure Rust library with no input or output of its own that orders commands, checks their version, validates them, and applies a proposal by re-executing it. It verifies approval signatures but cannot sign; signing belongs to the approvals component (`server.approvals`), which is a module with its own key file now and its own process, origin and key service at go-live. This is FO-3's default (`docs/plan/12-build-plan.md` § 12.7): a library inside the Python server, not a separate Rust service, so D-003 stands. It needs one always-on instance, locally and at go-live; it does not fit a server that scales to zero or to many copies.
+**One server, one database, one file store.** The application server is one always-on Python process. It hosts the Rust core and, inside it, the **authority** (`core.authority`): a pure Rust library with no input or output of its own that orders commands, checks their version, validates them, and applies a proposal by re-executing it. It verifies approval signatures but cannot sign; signing belongs to the approvals component (`server.approvals`), which is a module with its own key file now and its own process, origin and key service at go-live. This is FO-3's default (`docs/core-build-plan/12-phases-and-packages.md` § 12.7): a library inside the Python server, not a separate Rust service, so D-003 stands. It needs one always-on instance, locally and at go-live; it does not fit a server that scales to zero or to many copies.
 
 The fault this answers is measured: core calls run on the server's request loop today, so one slow call stalls every user. B0.13 moves core calls to worker threads with Python's lock released (D-112).
 
 **The log key is the fence.** Three written conditions make the command log's key enough to keep one writer per project: the insert asserts its predecessor; the command, its change set, its projections and its approval record commit in one transaction; effects outside the database come after the commit or are safe to repeat.
 
-**Local now, cloud at go-live.** D-061 stands: everything is built and tested on this computer, and cloud parts are switched on one by one at a phased go-live, on Google Cloud, Mumbai (D-037). The mapping of each part to its local and cloud form is in `docs/plan/15-architecture.md` section 21.1.
+**Local now, cloud at go-live.** D-061 stands: everything is built and tested on this computer, and cloud parts are switched on one by one at a phased go-live, on Google Cloud, Mumbai (D-037). The mapping of each part to its local and cloud form is in `docs/core-build-plan/15-architecture.md` section 21.1.
 
 **Deferred parts and their triggers.** Each heavier part has one measured trigger. Until it is met, the part is not built and not designed further. All triggers are proposals adopted with the plan (D-103).
 
@@ -379,7 +379,7 @@ The fault this answers is measured: core calls run on the server's request loop 
 
 ## 11.8 Library changes named by the adopted plan
 
-Status words: **in use now** · **at phase or trigger** · **candidate (trial first)** · **dropped**. No library is added to `docs/libraries.md` by this revision; each enters it, with its licence read again on that day, in the package that first uses it. Licences marked *unverified* are from general knowledge (`docs/plan/13-sources.md` §13.1, U-32, U-33).
+Status words: **in use now** · **at phase or trigger** · **candidate (trial first)** · **dropped**. No library is added to `docs/libraries.md` by this revision; each enters it, with its licence read again on that day, in the package that first uses it. Licences marked *unverified* are from general knowledge (`docs/core-build-plan/13-sources.md` §13.1, U-32, U-33).
 
 | Library or service | Status | Licence | Note |
 | --- | --- | --- | --- |
@@ -411,7 +411,7 @@ Status words: **in use now** · **at phase or trigger** · **candidate (trial fi
 | three-gpu-pathtracer, Blender Cycles | Backlog (D-047) | MIT; Apache-2.0 (Blender GPL, server only) | Kept in case customers need physically exact light |
 | Uniclass and OmniClass tables; carbon factor data | Flagged | Not checked | Checked before bundling (B0.16) |
 
-The record of why each architectural choice was made is in the decision records of `docs/plan/15-architecture.md` section 23, notably ADR-013 to ADR-015 (DBOS and Pydantic AI), ADR-008 (the authority in Rust, inside the server), ADR-025 (the renderer port, WebGL2 first) and ADR-060 (our own solid kernel).
+The record of why each architectural choice was made is in the decision records of `docs/core-build-plan/15-architecture.md` section 23, notably ADR-013 to ADR-015 (DBOS and Pydantic AI), ADR-008 (the authority in Rust, inside the server), ADR-025 (the renderer port, WebGL2 first) and ADR-060 (our own solid kernel).
 
 ## 11.9 The repository: public, proprietary, protected
 

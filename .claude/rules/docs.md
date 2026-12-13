@@ -11,7 +11,7 @@ paths:
 ---
 # Documents
 
-- `docs/plan/` is the approved plan. Do not edit it. If it is wrong or out of date, tell the owner.
+- `docs/core-build-plan/` is the approved plan. Do not edit it. If it is wrong or out of date, tell the owner.
 - `docs/process/` changes only with the owner's approval and a decision record.
 - A specification in `docs/specs/` is the contract. During a package it changes only through "When the specification is wrong" in `docs/process/development-workflow.md`. At close, reconcile it with what was built.
 - The log of a package is the only working document. Do not create other planning files, notes or summaries.

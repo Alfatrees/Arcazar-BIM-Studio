@@ -22,14 +22,14 @@ status: draft            # draft → ready when the owner approves the specifica
 owner: Prakash
 updated: <YYYY-MM-DD>
 summary: "<One line: what exists when this is done>"
-modules: [<module ids from docs/plan/14-modules.md that this package builds or changes>]
+modules: [<module ids from docs/core-build-plan/14-modules.md that this package builds or changes>]
 depends_on: [<ids that must be done first>]
 blocks: [<ids waiting on this>]
 parallel_with: [<ids that can be built at the same time>]
 languages: [<rust, typescript, python>]
 paths: [<folders this package may change>]
 plan_refs:
-  - "<docs/plan/NN-file.md § section number and name>"
+  - "<docs/core-build-plan/NN-file.md § section number and name>"
 human_inputs:
   - "<what the owner must supply, and by which step>"
 plan_approval: required
@@ -102,5 +102,5 @@ estimate: "<range in weeks. An estimate, not a deadline>"
 4. Scope lists what is out as carefully as what is in.
 5. `plan_refs` lists the smallest set of plan sections that covers the package.
 6. A package is sized to finish in a few sessions. If its steps number more than about fifteen, split it.
-7. Every package names its modules in `modules`, each from the plan's module map (`docs/plan/14-modules.md`), each with a full contract card under Interfaces. Requirements and checks say which module they belong to; checks that need several modules are marked as integration checks. The pack check enforces the map and the cards (D-076).
+7. Every package names its modules in `modules`, each from the plan's module map (`docs/core-build-plan/14-modules.md`), each with a full contract card under Interfaces. Requirements and checks say which module they belong to; checks that need several modules are marked as integration checks. The pack check enforces the map and the cards (D-076).
 8. The specification says what and how well. It leaves the how to the plan in the log, except where an interface or a library is already decided.

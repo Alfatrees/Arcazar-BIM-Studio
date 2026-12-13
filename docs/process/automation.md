@@ -60,7 +60,7 @@ Claude Code can be run from a script, and from the repository host's automation.
 | The nightly status report | A scripted run of `/project-status` | Read-only |
 | A long, well-specified package | A cloud session started by the owner with `/wp-start <id>` after the plan is approved | It stops at any stop condition and at gate G5 |
 
-Scripted runs are given only the tools they need, and never the permission to merge, to change a check, or to edit `docs/plan/` or `docs/process/`.
+Scripted runs are given only the tools they need, and never the permission to merge, to change a check, or to edit `docs/core-build-plan/` or `docs/process/`.
 
 How to set these up is in the Claude Code documentation: <https://code.claude.com/docs/en/headless> for scripted runs, <https://code.claude.com/docs/en/github-actions> for the repository host, <https://code.claude.com/docs/en/hooks-guide> for hooks, and <https://code.claude.com/docs/en/sub-agents> for subagents. Check the pages when B0.1 is built, because the details change.
 

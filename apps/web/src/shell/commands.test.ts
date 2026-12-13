@@ -12,7 +12,7 @@ import { describe, expect, test } from "vitest";
 import { CORE_FUNCTIONS, CORE_QUERIES, controls, type Control } from "./commands.js";
 import { screenActionIds } from "./actions.js";
 
-const PLAN = new URL("../../../../docs/plan/09-interface.md", import.meta.url);
+const PLAN = new URL("../../../../docs/core-build-plan/09-interface.md", import.meta.url);
 const CORE_API = new URL("../state/generated/core-api.ts", import.meta.url);
 
 interface PlanTool {

@@ -26,4 +26,4 @@ paths:
 - Every control has a browser test. A screen is verified by looking at it: save a screenshot as evidence.
 - Switching project clears the worker, caches and queue of the project left behind.
 
-Full rules: `docs/process/engineering-rules.md`. Interface reference: `docs/plan/09-interface.md`.
+Full rules: `docs/process/engineering-rules.md`. Interface reference: `docs/core-build-plan/09-interface.md`.

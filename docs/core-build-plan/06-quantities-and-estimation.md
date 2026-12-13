@@ -46,7 +46,7 @@ This runs the same logic the application will use. Change the wall type or its s
 
 ## 6.2 Principles
 
-The detail is in `docs/plan/15-architecture.md` section 11.
+The detail is in `docs/core-build-plan/15-architecture.md` section 11.
 
 1. **The core computes every quantity**, from geometry and types, under a measurement pack. Quantities are never typed into a spreadsheet and never produced by a language model.
 2. **Measurement rules are data.** Each measurement pack encodes one method: IS 1200, one pack per part (earthwork, concrete, masonry, plastering, flooring and so on), or an office method. Packs are versioned and pinned per project, like rule packs.
@@ -82,11 +82,11 @@ A tender BOQ is more than a take-off of what is modelled.
 
 The Council of Architecture fee stages ask for a rough estimate at stage 2 and a preliminary estimate at stage 3, so both are part of the first paid product. Cost scenarios are option branches, each with its own BOQ, compared side by side.
 
-Embodied carbon is not built in the web phases: it waits for a measured trigger, listed in `docs/plan/12-build-plan.md`. Materials keep a field for it (`docs/plan/05-model-and-library.md` § 5.1).
+Embodied carbon is not built in the web phases: it waits for a measured trigger, listed in `docs/core-build-plan/12-phases-and-packages.md`. Materials keep a field for it (`docs/core-build-plan/05-model-and-library.md` § 5.1).
 
 ## 6.5 Issue and reconciliation
 
 - **Issuing a BOQ** follows the one issue pattern: checks, a draft export and its check, a seal, approval with the file's fingerprint on the card, the final export, and an archived copy with a row in the issue register. An item with no rate is listed before export; it does not stop a draft.
 - **Reconciliation.** Tender quantities reconcile with the preliminary stage within stated tolerances. Quantities from imported consultant models are kept separate and labelled "from consultant model". The steel allowance is compared with the engineer's bar data when it exists, as a note, never a refusal. No bar schedule total appears in any report before a BBS draft exists.
 - **Rates.** Rate and index dates are shown; old ones are highlighted. An office's rate books are its own data, never public.
-- **Still open.** The current IS 1200 editions and items, and the current schedule of rates, are to be confirmed (`docs/plan/13-sources.md`). The B2 exit test stands: quantities match a hand take-off.
+- **Still open.** The current IS 1200 editions and items, and the current schedule of rates, are to be confirmed (`docs/core-build-plan/13-sources.md`). The B2 exit test stands: quantities match a hand take-off.

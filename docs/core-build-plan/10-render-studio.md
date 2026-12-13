@@ -15,7 +15,7 @@ editable_by_agent: false
 
 > **Changed by D-047 (2026-12-10); body rewritten to it on 2026-12-12 (D-103).** The render engine is an image model, reached through our own `ImageModel` interface in the model gateway. The live Three.js view draws the camera view and gives the model guides: a depth image, edges and a material map. The model renders over them, so the building stays as designed. New and better models (Google's Gemini image models, OpenAI's image models and later ones) are added without changing anything else. Each render records the model, the guides and the prompt. An AI render is always labelled a visualisation. Sun and shadow studies stay computed by the live view, because they are evidence. The browser path tracer and Blender Cycles on cloud graphics servers are no longer built; they are kept in the backlog in case customers ever need physically exact light (§10.4.1).
 
-Cameras, light, materials and movement are set once in a render scene. The live view draws it while designing, and gives an image model the guides it renders over for stills, boards and films. The architecture of this part is in `docs/plan/15-architecture.md` section 14.
+Cameras, light, materials and movement are set once in a render scene. The live view draws it while designing, and gives an image model the guides it renders over for stills, boards and films. The architecture of this part is in `docs/core-build-plan/15-architecture.md` section 14.
 
 ## 10.1 One scene, the live view and image models
 
@@ -38,7 +38,7 @@ One render scene, stored in the project, feeds everything. The route has two par
 | Item | Phase | Note |
 | --- | --- | --- |
 | AI impression from a plain view | B1 | Part of the client presentation in the site and concept studio. Always labelled an impression. Several styles at once for boards; text edits of an image, labelled |
-| Live view with cameras, sun, materials and walkthrough paths; renders from image models guided by the live view | B3 | WebGL2 first; WebGPU only at a measured need (`docs/plan/11-technology.md` §11.7) |
+| Live view with cameras, sun, materials and walkthrough paths; renders from image models guided by the live view | B3 | WebGL2 first; WebGPU only at a measured need (`docs/core-build-plan/11-technology.md` §11.7) |
 | Draft video | B3 | Recorded frame by frame from the live view |
 | Hand-off to other render tools: glTF, USD or IFC with materials, to Twinmotion, Unreal Engine, D5, Lumion, Enscape or V-Ray | B3 | Optional, for studios that keep their own tools |
 | High-resolution stills, series and walkthrough films | B5 | Each job states its cost before it starts |
@@ -73,7 +73,7 @@ Each image vendor's terms, data retention and price are recorded per vendor befo
 5. **Film**: High-resolution frames rendered over the live view's guides, then joined into a video. Any AI video is labelled a visualisation. Its cost is stated before it starts. (B5)
 
 - **Other animations**: A sun study across a day or a year, computed by the live view. A turntable around the building. The construction sequence from the 4D programme, level by level.
-- **Keeping it affordable**: Preview and draft are free and run first. Paid jobs state their cost before starting. Stills come before film in the build, because they carry most of the value for the least cost. Image-model prices are checked on the day (`docs/plan/13-sources.md` §13.1, U-14).
+- **Keeping it affordable**: Preview and draft are free and run first. Paid jobs state their cost before starting. Stills come before film in the build, because they carry most of the value for the least cost. Image-model prices are checked on the day (`docs/core-build-plan/13-sources.md` §13.1, U-14).
 
 ## 10.4 Why this route
 

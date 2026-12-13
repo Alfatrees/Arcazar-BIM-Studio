@@ -24,7 +24,7 @@ from typing import Any
 Module = dict[str, Any]
 ROOT = Path(__file__).resolve().parents[2]
 REGISTER = ROOT / "tools" / "modules" / "modules.toml"
-MODULE_MAP = ROOT / "docs" / "plan" / "14-modules.md"
+MODULE_MAP = ROOT / "docs" / "core-build-plan" / "14-modules.md"
 # Every tracked file under these folders must belong to a module.
 OWNED_ROOTS = ("crates/", "services/", "apps/web/", "infra/", "tools/")
 WEB = ROOT / "apps" / "web"
@@ -85,7 +85,7 @@ def problems(mods: dict[str, Module]) -> list[str]:
     seen: dict[str, str] = {}
     for ident, mod in mods.items():
         if ident not in known:
-            out.append(f"{ident}: not in the plan's module map, docs/plan/14-modules.md")
+            out.append(f"{ident}: not in the plan's module map, docs/core-build-plan/14-modules.md")
         for p in mod.get("paths", []):
             if not (ROOT / p).exists():
                 out.append(f"{ident}: path {p} does not exist")

@@ -90,7 +90,7 @@ errors: list[str] = []
 warnings: list[str] = []
 
 # D-076: the plan's module map, and the fields every contract card carries.
-MODULE_MAP = "docs/plan/14-modules.md"
+MODULE_MAP = "docs/core-build-plan/14-modules.md"
 CARD_FIELDS = ("Job", "Interface", "Owns", "Depends on", "Errors", "If it fails", "Checks")
 
 
@@ -280,12 +280,30 @@ def check_packages(pack: Pack) -> None:
                 )
 
 
+# D-118: the decision log is never edited, so its entries keep the plan's old paths; they are
+# read through the rename. Every other file must use the new paths.
+DECISION_LOG = "docs/decisions/decision-log.md"
+RENAMES = (
+    ("docs/plan/12-build-plan.md", "docs/core-build-plan/12-phases-and-packages.md"),
+    ("docs/plan/", "docs/core-build-plan/"),
+)
+
+
+def renamed(path: str) -> str:
+    if path == "docs/plan":
+        return "docs/core-build-plan"
+    for old, new in RENAMES:
+        if path.startswith(old):
+            return new + path[len(old) :]
+    return path
+
+
 def check_refs(pack: Pack) -> None:
     for rel, (m, body) in pack.items():
         if is_template(m):
             continue
         for ref in m.get("plan_refs") or []:
-            hit = re.match(r"(docs/plan/[\w.-]+\.md)", str(ref))
+            hit = re.match(r"(docs/core-build-plan/[\w.-]+\.md)", str(ref))
             if not hit:
                 errors.append(f"{rel}: plan_ref names no plan file: {ref}")
                 continue
@@ -296,7 +314,7 @@ def check_refs(pack: Pack) -> None:
             for sec in set(re.findall(r"§ ?(\d+\.\d+)", str(ref))):
                 if not re.search(rf"^## {re.escape(sec)} ", plan_body, re.M):
                     errors.append(f"{rel}: section {sec} is not in {hit.group(1)}")
-        if rel.startswith("docs/plan/"):
+        if rel.startswith("docs/core-build-plan/"):
             continue
         for hit in re.finditer(r"`([^`\n]+)`", body):
             p = hit.group(1)
@@ -306,6 +324,8 @@ def check_refs(pack: Pack) -> None:
                 continue
             if p.startswith(CREATED_LATER):
                 continue
+            if rel == DECISION_LOG:
+                p = renamed(p)
             if re.search(r"logs/[\w.]+\.log\.md$", p):
                 continue
             if not os.path.exists(os.path.join(ROOT, p.rstrip("/"))):

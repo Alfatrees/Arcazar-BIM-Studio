@@ -176,7 +176,7 @@ Annotation and sketches. Owner: whoever owns the view. 6 sublayers, 19 sub-subla
 
 ## 7.4 Working together, by phase
 
-Everything before the last group of B5 is one person per account (D-006). Office accounts, share links, comments by others and every feature for several collaborators come at the very end of the web application, after the whole pipeline has worked with one account, tested hands-on on this computer over an extended period (D-110). Every record already carries its account and project, so adding offices later needs no rebuild. The detail is in `docs/plan/15-architecture.md` section 15.
+Everything before the last group of B5 is one person per account (D-006). Office accounts, share links, comments by others and every feature for several collaborators come at the very end of the web application, after the whole pipeline has worked with one account, tested hands-on on this computer over an extended period (D-110). Every record already carries its account and project, so adding offices later needs no rebuild. The detail is in `docs/core-build-plan/15-architecture.md` section 15.
 
 | Need | How | Arrives |
 | --- | --- | --- |

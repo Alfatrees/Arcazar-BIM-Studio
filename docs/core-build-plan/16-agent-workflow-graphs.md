@@ -17,7 +17,7 @@ editable_by_agent: false
 
 **What this is.** Eighteen workflow graphs, WG-00 to WG-17, for the agent system of Arcazar BIM Studio. Each graph says which steps run, in what order, where a model is called, where a person decides, and what happens on a failure. The graphs are written for DBOS Transact (the workflow engine, ADR-013, decided in D-103) with Pydantic AI as the model-and-tool loop (ADR-014, ADR-015). DBOS is the only engine; no other workflow framework is used, not even as a fallback.
 
-**What the product is, in one line.** The first thing sold is the B1 site and concept studio for one UP regulatory family; the B2a sanction set is second. This is a proposal raised to the owner (FO-4, `docs/plan/12-build-plan.md` § 12.7): no market evidence exists and no user has been asked (`docs/plan/01-product-and-decisions.md`). The graphs serve that order, which is why only a few of them belong to the first system.
+**What the product is, in one line.** The first thing sold is the B1 site and concept studio for one UP regulatory family; the B2a sanction set is second. This is a proposal raised to the owner (FO-4, `docs/core-build-plan/12-phases-and-packages.md` § 12.7): no market evidence exists and no user has been asked (`docs/core-build-plan/01-product-and-decisions.md`). The graphs serve that order, which is why only a few of them belong to the first system.
 
 **One person per account until B5.10.** Until the office accounts of B5.10 to B5.12, every account has exactly one person (D-006, D-110). The role names on cards and gates (project owner, editor, office owner, Structural engineer, Licensed technical person, a member of the project) stay, so that nothing is rebuilt when offices arrive; until then the single account holder holds every role, and "office" means that one account. No share link, office invitation or comment by another person appears in any graph before B5.10 to B5.12.
 
@@ -64,7 +64,7 @@ Parts 3, 4, 5 and 6 are produced from one list of nodes and one list of edges, a
 | model, core, io, none, gate | The retry policies, in plain words (section 3.2) |
 | `server.approvals` | The approvals component |
 
-**Decisions this document relies on.** ADR-013 (DBOS), ADR-014 and ADR-015 (Pydantic AI and the model adapter), ADR-031 (delegation grants), ADR-032 (the approvals component signs; the authority verifies), ADR-036 (seal before sign-off), ADR-039 (three consultant paths), ADR-044 (egress), ADR-048 (agent system built in forms), ADR-049 (stage workflows are deterministic code; `advance()`), ADR-050 (the tool layer takes no coordinates), ADR-051 (delegated apply requires every check to pass), ADR-052 (three approval weights), ADR-053 (decisions bound to roles), ADR-054 (regulatory family), ADR-055 (rule values confirmed one by one), ADR-057 (portal spike), ADR-058 (one issue pattern with a declaration), ADR-059 (sandboxed parsers), ADR-062 (core fixes), ADR-063 (one cost model), ADR-065 (tender BOQ), ADR-066 (layout-tier electrical and plumbing). `docs/plan/15-architecture.md` section 8 is the companion text; where the two differ, its numbers stand and this document is corrected.
+**Decisions this document relies on.** ADR-013 (DBOS), ADR-014 and ADR-015 (Pydantic AI and the model adapter), ADR-031 (delegation grants), ADR-032 (the approvals component signs; the authority verifies), ADR-036 (seal before sign-off), ADR-039 (three consultant paths), ADR-044 (egress), ADR-048 (agent system built in forms), ADR-049 (stage workflows are deterministic code; `advance()`), ADR-050 (the tool layer takes no coordinates), ADR-051 (delegated apply requires every check to pass), ADR-052 (three approval weights), ADR-053 (decisions bound to roles), ADR-054 (regulatory family), ADR-055 (rule values confirmed one by one), ADR-057 (portal spike), ADR-058 (one issue pattern with a declaration), ADR-059 (sandboxed parsers), ADR-062 (core fixes), ADR-063 (one cost model), ADR-065 (tender BOQ), ADR-066 (layout-tier electrical and plumbing). `docs/core-build-plan/15-architecture.md` section 8 is the companion text; where the two differ, its numbers stand and this document is corrected.
 
 ## Contents
 
@@ -366,7 +366,7 @@ The same graphs serve every tier. Only one edge changes: `route_apply → auto_a
 
 ### 3.7 Later form: parallel tasks with merge by re-execution
 
-**Phase:** form 3, B2 at the earliest. **Not in the first system.** It is kept as a design, with its faults fixed, because parallel work where useful is one of the owner's goals (told to the owner as FO-6, `docs/plan/12-build-plan.md` § 12.7).
+**Phase:** form 3, B2 at the earliest. **Not in the first system.** It is kept as a design, with its faults fixed, because parallel work where useful is one of the owner's goals (told to the owner as FO-6, `docs/core-build-plan/12-phases-and-packages.md` § 12.7).
 
 **What runs in parallel before this form.**
 
@@ -544,10 +544,10 @@ The stage table that `advance` reads is in WG-00 part 2. In short: P0 brief (WG-
 
 - **Purpose.** Take a project through several stages in order, from a brief and a plot towards the target the person names. The pipeline starts stages. It decides nothing else. Each stage is its own workflow (WG-02 to WG-14) and owns its own decision points. The pipeline only waits for a stage's result row.
 - **Trigger.** A person's request in the agent panel, for example "take this plot and brief to LOD 300". `POST /runs` with an idempotency key starts the pipeline workflow with that key as its workflow ID.
-- **Phase.** B1 (agent system form 2, `docs/plan/12-build-plan.md`). Entry conditions: form 1 has been measured on real tasks; `advance()` is tested for every combination of target, gate mode and decision order; the injection suite includes hidden-text and typed-field cases.
+- **Phase.** B1 (agent system form 2, `docs/core-build-plan/12-phases-and-packages.md`). Entry conditions: form 1 has been measured on real tasks; `advance()` is tested for every combination of target, gate mode and decision order; the injection suite includes hidden-text and typed-field cases.
 - **Tiers.** B1: T0 and T1. Every proposal of every stage goes to a person. T2 (listed command classes) may arrive inside stages at B2. T3 (a signed grant, full automation on request) may arrive at B4 on the entry conditions of section 3.6. At every tier each decision point is a person.
 - **Targets.** Concept (LOD 100), sanction information (label 200, B2a), LOD 300 (B2b), LOD 350 as derived penetrations and sleeves (B4), BBS draft (the LOD 400 group, last in B5). A run covers design stages P0 to P11. P12 and P13 are person-led stages with documents and have no graph.
-- **What a run to LOD 300 asks of a person (target, proposal).** At most eight approvals, at most three of them Confirm, counted as `docs/plan/15-architecture.md` section 20.8 counts them: the plan (Keep); the inputs, confirmed once, together (Confirm: brief, boundary, rule values); the option (Keep); the plans (Keep); the 3D raise (Keep); the pre-size (Confirm, by the engineer); the detailed model (Keep); the drawings and BOQ drafts (Keep). A statutory rule value below A2 is confirmed one by one, as a heavy approval, where it bites. The stage table below draws exactly this: eight approvals, two of them Confirm (D-103).
+- **What a run to LOD 300 asks of a person (target, proposal).** At most eight approvals, at most three of them Confirm, counted as `docs/core-build-plan/15-architecture.md` section 20.8 counts them: the plan (Keep); the inputs, confirmed once, together (Confirm: brief, boundary, rule values); the option (Keep); the plans (Keep); the 3D raise (Keep); the pre-size (Confirm, by the engineer); the detailed model (Keep); the drawings and BOQ drafts (Keep). A statutory rule value below A2 is confirmed one by one, as a heavy approval, where it bites. The stage table below draws exactly this: eight approvals, two of them Confirm (D-103).
 - **How the inputs are confirmed once.** P0 (WG-03) and P1 (WG-02) each seal their branch and write their own card, DP-BRIEF and DP-BOUNDARY, as they always do. In a pipeline run both cards carry the card group `inputs`, so the approvals component holds them instead of showing each alone. When both are sealed, `advance` answers `confirm_inputs` and `show_inputs_card` asks for them to be shown together on one screen, with the rule sheet beside them. One act signs each held card over its own sealed hash, so two decision records are written, each owned by its stage graph, and each starts its own stage's apply. It counts as one Confirm. The group can be signed only while each card was built on the other's current seal: if the person edits the brief on that screen, the P1 card is rebuilt and sealed again first. A rule value below A2 is never on this screen.
 
 ### WG-00.2 State schema (`PipelineState` extends `BaseRunState`)
@@ -4976,7 +4976,7 @@ Across all 18 graphs there are 24 model-call nodes (section 25). Three graphs ha
 
 ### 26.3 Caps, on by default
 
-Proposals, raised to the owner as FO-7 (`docs/plan/12-build-plan.md` § 12.7).
+Proposals, raised to the owner as FO-7 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7).
 
 | Cap | Value |
 | --- | --- |
@@ -5006,7 +5006,7 @@ The B0.7 trial measures cost per run on real tokens, crash recovery, update beha
 
 ## 27 What is unverified
 
-Nothing in this document has been built or run. The list below is what a reader should not take as settled. The full list of unverified points, U-01 to U-42, is in `docs/plan/13-sources.md`.
+Nothing in this document has been built or run. The list below is what a reader should not take as settled. The full list of unverified points, U-01 to U-42, is in `docs/core-build-plan/13-sources.md`.
 
 ### 27.1 Unverified points that bear on these graphs
 

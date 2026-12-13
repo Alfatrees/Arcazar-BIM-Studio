@@ -371,7 +371,7 @@ fn v1_the_self_check_finds_an_unknown_stage_and_a_reserved_prefix() {
 /// Plan 5.2's families, read from the plan itself: each table row whose first cell is bold and
 /// whose second cell (where it is used) is filled. Group rows have their other cells empty.
 fn plan_families() -> Vec<String> {
-    let plan = include_str!("../../../docs/plan/05-model-and-library.md");
+    let plan = include_str!("../../../docs/core-build-plan/05-model-and-library.md");
     let start = plan.find("## 5.2 Element library").expect("5.2");
     let end = plan.find("## 5.3").expect("5.3");
     plan[start..end]
@@ -538,7 +538,7 @@ fn v13_service_runs_are_drawn_as_a_path_at_a_set_height() {
 /// The plan's layer tree (plan 7.1): every kind's layer, to its last part, is in it.
 #[test]
 fn v13_every_layer_is_in_the_plans_layer_tree() {
-    let tree = include_str!("../../../docs/plan/07-layers-and-review.md");
+    let tree = include_str!("../../../docs/core-build-plan/07-layers-and-review.md");
     for k in &c().kinds {
         if let Some(layer) = &k.layer {
             let last = layer.rsplit('/').next().unwrap_or_default();

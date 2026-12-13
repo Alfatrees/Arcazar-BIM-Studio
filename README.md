@@ -18,7 +18,7 @@ This folder holds the development pack for Arcazar BIM Studio. The application i
 | `Arcazar BIM Studio - Core Development Plan.html` | The approved plan, for reading in a browser. It is the visual master. |
 | `CLAUDE.md` | The short rules Claude Code loads at the start of every session. |
 | `docs/00-START-HERE.md` | The map of every document, and the reading order. |
-| `docs/plan/` | The plan as Markdown, one file per section. Reference only. |
+| `docs/core-build-plan/` | The plan as Markdown, one file per section. Reference only. |
 | `docs/process/` | How the work is done: workflow, quality gates, engineering rules, session protocol, templates. |
 | `docs/phases/` | One brief per build phase, B0 to B6, with its work packages and exit test. |
 | `docs/specs/B0/` | The nine detailed specifications for phase B0. Later phases get theirs when they start. |

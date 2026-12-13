@@ -1,4 +1,4 @@
-# The module register (D-076): every module of docs/plan/14-modules.md that has code, the
+# The module register (D-076): every module of docs/core-build-plan/14-modules.md that has code, the
 # files it owns, the modules it depends on and its tests. `tools/modules/modules.py check`
 # proves that every source file has exactly one owner, that every id is in the plan's map,
 # that every test named exists, and that dependencies never loop.

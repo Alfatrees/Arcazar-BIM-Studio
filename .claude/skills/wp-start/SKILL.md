@@ -28,7 +28,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
 ## 1. Understand
 
 1. Read the specification in full.
-2. Read only the plan sections listed under `plan_refs`, and the decisions it cites in `docs/decisions/decision-log.md`. Do not read the rest of `docs/plan/`.
+2. Read only the plan sections listed under `plan_refs`, and the decisions it cites in `docs/decisions/decision-log.md`. Do not read the rest of `docs/core-build-plan/`.
 3. Read `docs/process/engineering-rules.md`.
 4. Look at the code and tests the package touches. Use a subagent for wide searches.
 5. Create the log from `docs/process/templates/work-log.md` at `docs/specs/<phase>/logs/$ARGUMENTS.log.md`.

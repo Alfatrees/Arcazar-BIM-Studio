@@ -4,17 +4,17 @@ title: "The seven build phases at a glance"
 type: index
 status: approved
 owner: Prakash
-updated: 2026-12-12
-summary: "What each phase delivers, its packages, estimate and exit test, and how a phase is started and closed. The one roadmap is docs/plan/12-build-plan.md."
+updated: 2026-12-13
+summary: "What each phase delivers, its packages, estimate and exit test, and how a phase is started and closed. The one roadmap is docs/core-build-plan/12-phases-and-packages.md."
 read_when: "Starting or closing a phase, or checking where a capability belongs."
 ---
 # The seven build phases
 
-The one roadmap is `docs/plan/12-build-plan.md`. These briefs repeat it phase by phase; where a brief and the plan differ, the plan is right and the brief is corrected.
+The one roadmap is `docs/core-build-plan/12-phases-and-packages.md`. These briefs repeat it phase by phase; where a brief and the plan differ, the plan is right and the brief is corrected.
 
 | Phase | Name | Complete job at the end | Packages | Plan 12's estimate | Brief | Detailed specifications |
 | --- | --- | --- | --- | --- | --- | --- |
-| B0 | Foundations and first working slice | An internal proof on this computer: plot, rule sheet for one UP authority, envelope, programme, room planning, feasibility report, one single-task agent, self-audit | 17 (8 built) | 2.5 to 3.5 months | `B0.md` | Written for B0.1 to B0.12 in `docs/specs/B0/`; B0.13 onward as their turn comes |
+| B0 | Foundations and first working slice | An internal proof on this computer: plot, rule sheet for one UP authority, envelope, programme, room planning, feasibility report, one single-task agent, self-audit | 18 (8 built) | 2.5 to 3.5 months | `B0.md` | Written for B0.1 to B0.12 in `docs/specs/B0/`; B0.13 onward as their turn comes |
 | B1 | Site and concept studio | The first paid product: feasibility report and preliminary design set (CoA 1 to 3) | 19 | 4.5 to 6 months | `B1.md` | Written at the start of B1 |
 | B2 | Plans, drawings and quantities | B2a: a sanction set up to 15 m and four storeys (CoA 4). B2b: working drawings and a tender BOQ for a small building (CoA 5 in part) | 14 | 5 to 7 months | `B2.md` | Written at the start of B2 |
 | B3 | 3D BIM, full element library and render studio | Full tender set for a consultant-led building; IFC; renders; sanction set for taller and special buildings (CoA 5 complete) | 8 | 6.5 to 7.5 months | `B3.md` | Written at the start of B3 |
@@ -22,9 +22,9 @@ The one roadmap is `docs/plan/12-build-plan.md`. These briefs repeat it phase by
 | B5 | Delivery, estimation, studio rendering, building services, then working together | A tender-ready package with cost and time, services, the completion set, the BBS draft; then office accounts, share links and comments by others (D-110) | 13 | 4.5 to 6.5 months, then continuing | `B5.md` | Written at the start of B5 |
 | B6 | Mobile application | Voice-directed runs and review on a phone or tablet | 3 | 2 to 3 months | `B6.md` | Written at the start of B6 |
 
-In all 82 packages, 74 still to build. Only B0.13, B0.14, B0.6, B0.8, B0.7 and B0.9 are specified in detail; the packages of B1 to B6 are a provisional list.
+In all 83 packages, 75 still to build. Only B0.13, B0.18, B0.14, B0.6, B0.8, B0.7 and B0.9 are specified in detail; the packages of B1 to B6 are a provisional list.
 
-Plan 12's estimates were made before any pace was measured: the web application, B0 to B5, about 27 to 36 months at 15 to 20 hours of the owner's time a week. Agents build far faster than that assumed; the calendar is now set by the owner's try-outs, his inputs and outside people (`docs/plan/12-build-plan.md` § 12.11). Dates are re-planned at the end of each phase from measured speed (D-039). A phase ends at its exit test, not at a date.
+Plan 12's estimates were made before any pace was measured: the web application, B0 to B5, about 27 to 36 months at 15 to 20 hours of the owner's time a week. Agents build far faster than that assumed; the calendar is now set by the owner's try-outs, his inputs and outside people (`docs/core-build-plan/12-phases-and-packages.md` § 12.11). Dates are re-planned at the end of each phase from measured speed (D-039). A phase ends at its exit test, not at a date.
 
 ## Why only B0 has detailed specifications now
 

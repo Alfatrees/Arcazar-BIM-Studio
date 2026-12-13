@@ -70,7 +70,7 @@ Added 2026-12-12 with the adopted plan (D-103). No unverified point carries a de
 | U-05 | Whether UP has adopted NBCS 2026 for any purpose since August 2026; the Gazette date of the bye-laws | UP Housing Department notifications; a practising licensed person |
 | U-06 | `manifold-rust` giving identical results native and on WebAssembly under the core's maths rules; its coverage of Manifold 4.0 | The B3 trial (D-109): a two-day comparison of fingerprints |
 | U-07 | The 49.1% "rewritten" share of all production code (not reproduced; the share used by the plan is 61% of the Rust core's source lines, 11,899 of 19,539, D-112) | Re-run the mapping with the mapping shown |
-| U-08 | The domain review's full expressiveness test and the count of 14 rule functions | Re-run it against `docs/plan/15-architecture.md` section 9 |
+| U-08 | The domain review's full expressiveness test and the count of 14 rule functions | Re-run it against `docs/core-build-plan/15-architecture.md` section 9 |
 | U-09 | DPDP rule numbers and dates at the Gazette; any date moved in 2026 | Read the Gazette notification |
 | U-10 | CERT-In Directions' status in December 2026 | cert-in.org.in |
 | U-11 | Copyright position on quoting gazetted bye-laws, and on clause numbers plus short quotations of BIS text | A lawyer; BIS's reproduction terms |
@@ -120,7 +120,7 @@ An earlier list of unverified points, kept with its state as of 2026-12-12. Open
 | UV-6 | A text shaper for Indic scripts | Open | Candidates harfrust and krilla are unverified (U-33). Devanagari tested in PDF and in DXF text at B1 |
 | UV-7 | Langfuse core licence | Closed as moot | No self-hosted telemetry stack |
 | UV-8 | Local object storage server licence | **Closed** | MinIO archived 12 February 2026; Garage is AGPL-3.0 and forbidden. Cloud Storage at go-live; the file system locally |
-| UV-9 | OWASP agentic list, exact titles | **Closed** | The published titles ASI01 to ASI10 are used (`docs/plan/15-architecture.md` section 19) |
+| UV-9 | OWASP agentic list, exact titles | **Closed** | The published titles ASI01 to ASI10 are used (`docs/core-build-plan/15-architecture.md` section 19) |
 | UV-10 | UP portal layer and colour manual | Open; carried as U-03 and U-04 | The portal trial at B2 entry settles it |
 | UV-11 | UP 2025 bye-law clause numbers for every packed value; the 21 November 2025 amendment | Open; carried as U-28 | The two worked rules use only clauses the domain review read |
 | UV-12 | NBCS 2026 clause mapping for NBC-cited minimums | Open, reworded | A rule cites the edition the adopting law cites; the NBCS value is guidance (D-103) |
@@ -153,18 +153,18 @@ Known open risks of the adopted plan, not hidden ones. Each says what would sett
 | 4 | **The DBOS licence.** What it requires of production use is unread at source (U-19) | DBOS stands as the owner's choice | Reading the licence and terms at source before go-live |
 | 5 | **Costs.** No figure is measured; the cost estimates were merged from two models and not validated | All cost figures in the plan are estimates | The first built agent stage, measured (B0.7) |
 | 6 | **Counts of the code.** Production code was counted as 37,181 lines by one count and about 39,500 by another | Stated as "about 37,000 to 40,000". The rewrite share used by the plan is 61% of the Rust core's source lines (11,899 of 19,539, D-112) | A count with the method shown, when a figure is next needed |
-| 7 | **Work packages after B0.14.** Most are provisional, named so that every improvement has a destination | Provisional until each phase is planned | `/phase-plan` at the start of each phase (`docs/plan/12-build-plan.md`) |
+| 7 | **Work packages after B0.14.** Most are provisional, named so that every improvement has a destination | Provisional until each phase is planned | `/phase-plan` at the start of each phase (`docs/core-build-plan/12-phases-and-packages.md`) |
 | 8 | **Timing.** No date is promised; estimates of what 3, 6 and 12 months could deliver rest on two unverified assumptions (U-38) | An estimate, not a promise | Re-planning from measured speed at each phase end (D-013, D-039) |
 | 9 | **Where B0.15 sits.** | **Settled (D-104):** after B0.8 and before B0.7, because the agent's second stage uses its parser | — |
-| 10 | **Where the old pipeline register lives.** Stale marking and the generator register in `core.graph`; the stage template and its `advance()` step in `agents.runtime` | A proposal | Checking it against `docs/plan/14-modules.md` when the B1 pipeline packages are specified |
-| 11 | **The change to `web.state` with B0.14.** The browser's core worker already exists and is changed, not rebuilt; the fault is the whole-model re-read on every change (D-112) | A proposal for the content of B0.14 | Specification B0.14, written in B0.13, with `docs/plan/15-architecture.md` section 24 |
-| 12 | **Gate modes and `server.approvals`.** The module map had `server.approvals` in B2; the adopted plan uses it from B0.13 and places gate modes with B1.11 | Recorded in `docs/plan/14-modules.md` | The module's contract card, approved with the specification that first builds it |
+| 10 | **Where the old pipeline register lives.** Stale marking and the generator register in `core.graph`; the stage template and its `advance()` step in `agents.runtime` | A proposal | Checking it against `docs/core-build-plan/14-modules.md` when the B1 pipeline packages are specified |
+| 11 | **The change to `web.state` with B0.14.** The browser's core worker already exists and is changed, not rebuilt; the fault is the whole-model re-read on every change (D-112) | A proposal for the content of B0.14 | Specification B0.14, written in B0.13, with `docs/core-build-plan/15-architecture.md` section 24 |
+| 12 | **Gate modes and `server.approvals`.** The module map had `server.approvals` in B2; the adopted plan uses it from B0.13 and places gate modes with B1.11 | Recorded in `docs/core-build-plan/14-modules.md` | The module's contract card, approved with the specification that first builds it |
 | 13 | **Checks of specification B0.7 that no longer apply to agent form 1** (for example those on the tool server for outside assistants, moved to B1 by D-108) | Never dropped silently | A decision record listing them, for the owner's approval, when B0.7 is revised at its start |
 | 14 | **The cap on packages waiting for the owner's try-out** ("at most two") | Proposed, waiting for the owner (O-13 of the decision log, D-107) | The owner's decision |
 
 ## 13.3 Sources of the adopted plan
 
-The adopted plan (D-103) states, beside every outside fact, how it is known. These labels are used throughout `docs/plan/`:
+The adopted plan (D-103) states, beside every outside fact, how it is known. These labels are used throughout `docs/core-build-plan/`:
 
 | Label | Meaning |
 | --- | --- |
@@ -185,7 +185,7 @@ Main sources read on 12 December 2026 for the agent, technology and interface pa
 | The `manifold-rust` registry page | Measured on its page | Apache-2.0; version 0.19.8 on 9 December 2026; one maintainer |
 | Anthropic Engineering, 25 March 2026, and its August 2026 announcement | Vendor claim | 93% (then 97%) of permission prompts accepted in coding tools; used only as an analogy for approval fatigue |
 | Trade press on Qonic's tool server for outside AI clients (5 November 2026) and Revit 2027 | Trade press | An open tool server is expected in this market, not an advantage |
-| Vendor price pages for AI models and image models, with ₹93 to the US dollar | Vendor claim | The cost estimates of `docs/plan/08-agents-context-and-audit.md` §8.12; to be re-checked on the day (U-14) |
+| Vendor price pages for AI models and image models, with ₹93 to the US dollar | Vendor claim | The cost estimates of `docs/core-build-plan/08-agents-context-and-audit.md` §8.12; to be re-checked on the day (U-14) |
 | The repository and its host's settings, read through the host's command-line tool | Measured, 12 December 2026 | Code sizes, the state of work packages, the protections on the main branch (D-113) |
 
-Sources on Snaptrude and the wider market are listed in `docs/plan/18-market-and-competition.md`.
+Sources on Snaptrude and the wider market are listed in `docs/core-build-plan/18-market-and-competition.md`.

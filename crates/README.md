@@ -1,6 +1,6 @@
 # crates
 
-The Rust workspace: the geometry layer and the project core. All calculation lives here, following `docs/plan/11-technology.md` § 11.6.
+The Rust workspace: the geometry layer and the project core. All calculation lives here, following `docs/core-build-plan/11-technology.md` § 11.6.
 
 | Crate | Since | What it does |
 | --- | --- | --- |

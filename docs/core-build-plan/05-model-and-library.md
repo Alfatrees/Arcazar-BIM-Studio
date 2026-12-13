@@ -6,8 +6,8 @@ section: 5
 status: approved
 owner: Prakash
 updated: 2026-12-12
-summary: "The project model hierarchy, the design graph, compositions, level of development and information completeness, units and the shared component library"
-read_when: "Building the project model (B0.3, B0.14), the design graph, compositions and quantities (B2) or the shared library (B3)"
+summary: "The project model hierarchy, the design graph, compositions, level of development and information completeness, units, the shared component library, and project data with the pinned template library (D-117)"
+read_when: "Building the project model (B0.3, B0.14), project data and pins (B0.13, B0.14), the design graph, compositions and quantities (B2) or the shared library (B3)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 05; revised 2026-12-12 to the adopted plan (D-103)"
 editable_by_agent: false
 ---
@@ -424,7 +424,7 @@ A type's thickness is the sum of its components' thicknesses. It is computed, ne
 | Coordination, LOD 350 | Derived penetrations and sleeves only, from accepted LOD 300 inputs | Sleeve schedules, clash-ready geometry |
 | Fabrication detail, LOD 400 | Only the "BBS draft for checking", from the engineer's detailed bar data, in the last group of B5 | A bar schedule draft for a named engineer to check |
 
-A steel weight before any bar data exists is an allowance on the bill of quantities, marked as such (`docs/plan/06-quantities-and-estimation.md` § 6.3). How the LOD label is given is in 5.8.
+A steel weight before any bar data exists is an allowance on the bill of quantities, marked as such (`docs/core-build-plan/06-quantities-and-estimation.md` § 6.3). How the LOD label is given is in 5.8.
 
 ## 5.4 Shared library
 
@@ -454,11 +454,11 @@ The decision is library first, always. Generating geometry is cheap in Rust eith
 | **Checked before listing** | An automatic audit: the composition is valid, the quantity formulas pass a test take-off, and it has a category, a family and an appearance. A failed item goes back with the reason. |
 | **Status on every item** | Draft, community or verified. A well-used community item can be promoted to verified after a hand check. |
 | **Rights** | The publisher confirms they may share it. A manufacturer's content is published only with permission. |
-| **Versions** | An improved copy becomes a new version. A project keeps the version it used until its designer chooses to update. |
+| **Versions** | An item is never changed in place: an improved copy becomes a new version with its own fingerprint, and old versions are kept. A project keeps the version it pinned until a person approves an upgrade after seeing a preview of what changes (5.9). |
 | **Duplicates** | Near-identical items are grouped, and the most used is shown first. |
 | **Report** | Any user can report a fault in an item. The report goes to the issues list. |
 
-> Your own library arrives with the composition editor in B2. The community shelf, publishing and library-first search arrive in B3. Shared rule sheets, which work the same way, arrive in B1.
+> Saving a programme as a template to your own library arrives in B1. Your own library of types and compositions, with "Save to library", arrives with the composition editor in B2. The community shelf, publishing and library-first search arrive in B3. Shared rule sheets, which work the same way, arrive in B1. How a project pins what it uses, and how saving works, is in 5.9.
 
 ## 5.5 Property catalogue, space types and layers
 
@@ -484,22 +484,22 @@ Every element carries a fixed set of properties for its kind. Each property is r
   - Lengths can be typed in feet and inches (for example 12'6") whatever the project's units. Plot areas also show in ft² and square yards.
 - **Layers across projects**:
   - What a project uses comes from three layers: the standard shelf, your own shelf (your office's sizes, colours and rules, 5.4), and changes for one project. The project wins, then yours, then the standard.
-  - Each project keeps the catalogue version it was made with until you choose to update it.
+  - Each project pins the standard catalogue and your office layer at the versions in force when it is created, and keeps them until a person approves an upgrade after a preview. A change for one project is written to that project's own layer only (5.9).
 
 ## 5.6 The design graph
 
 The model is held as a graph in the core. **Stored** links change only through commands: what contains what, what is on which level, which space fulfils which programme row, what is hosted by what, which type and material an element has, which rule value governs it, who proposed and who approved a change, which comment is anchored to which object, what was sanctioned, and who accepted a pre-size or a consultant's model, with the role they held. **Derived** links are computed by the core and never stored as truth: adjacency, circulation and travel distance, what bounds a space, rule results, quantity lines, clashes, sanction drift, and where every figure came from. No graph database is used; the graph lives in the core.
 
-The first slice of the graph is built with the model core, in B0.14, before the rules that need it. The node and link tables, and when each part arrives, are in `docs/plan/15-architecture.md` section 6.2.
+The first slice of the graph is built with the model core, in B0.14, before the rules that need it. The node and link tables, and when each part arrives, are in `docs/core-build-plan/15-architecture.md` section 6.2.
 
-Other points of the data design, in plain words (detail in `docs/plan/15-architecture.md` section 6):
+Other points of the data design, in plain words (detail in `docs/core-build-plan/15-architecture.md` section 6):
 
 - **Permanent ids.** Every element has a typed id from birth. Elements made inside a command get the same ids when the command is replayed. The IFC identifier is derived from it.
 - **Options are branches.** Options and agent work are both branches: anything can differ.
 - **Free text sits outside the history.** Project names, room names, comments and programme rows are held by reference, so personal text can be erased without rewriting the history.
 - **Two fingerprints.** One for the stored state, one for computed results. B0.14 splits today's single fingerprint, which includes derived values, into these two (D-112).
 - **Numbers.** Authored lengths are stored as whole micrometres; the length tolerance is 1e-6 m.
-- **Isolation.** Every record carries its account and project, and row-level security is forced on every table (D-105).
+- **Isolation.** Every record carries its account and project, every link between records includes both, and row-level security is forced on every table, with separate rules for reading and writing (D-105, D-117; 5.9).
 
 ## 5.7 Classification and area types
 
@@ -520,4 +520,37 @@ The software reports **information completeness**: for each element, how much of
 | LOD 350 | Derived penetrations and sleeves only | A person keeps every derived element and resolves every clash |
 | LOD 400 | Only the "BBS draft for checking" | A named engineer of the party that uses it |
 
-The full matrix by element class and deliverable is in `docs/plan/15-architecture.md` section 7.4. No table derived from the BIMForum LOD Specification is shipped: its licence forbids derivatives.
+The full matrix by element class and deliverable is in `docs/core-build-plan/15-architecture.md` section 7.4. No table derived from the BIMForum LOD Specification is shipped: its licence forbids derivatives.
+
+## 5.9 Project data and the template library (D-117)
+
+*Added 2026-12-12 at the owner's direction (D-117).*
+
+A project is a sealed container. It reads from a library that it can never change, and it writes only to its own records. This section says how, in plain words.
+
+- **Account and project on every record.** Every record of a project carries the account and the project it belongs to, and every link between two records includes both. A record can never point into another project or another account. The database itself enforces this (row-level security, forced, D-105): a request names one project, and inside it only that project's records can be read or written. There are separate rules for reading and for writing. The library is read through its own read-only path, so fetching from it is always free. An office's own library layer can be written only from a request that names no project, so work inside a project can never change it.
+- **Several projects at once.** One person may have two or three projects open, in separate tabs. Each request names its own project, so they never block each other and never mix.
+- **Project number and internal identifier.** Each project gets a number within its account: P-0001, P-0002 and so on. Numbers are never reused, even after a project is deleted. This is the number people see, say and write on drawings. Behind it, each project has an internal identifier, a long random code, which is the database key. The random code cannot be guessed, never collides when a project is exported from one place and imported into another, and stays safe when offices with many accounts arrive (B5.10). Two accounts can each have a P-0001; their internal identifiers differ. Built in B0.13.
+- **The library is read-only and versioned by content.** The core library holds the templates: the standard catalogue that ships with the application, your office layer, and later your own types, compositions and programme templates (5.4). A template is never edited in place. A change makes a new version, identified by a fingerprint of its content; old versions are kept for ever.
+- **The pin, a frozen copy.** When a project is created it records a pin: the fingerprint of the standard catalogue, and the versions of the office layer and of its own project layer. The project computes from those pinned versions for ever. This works as a frozen copy of the library for that project without copying any data. A new catalogue or office version never reaches an existing project by itself. Built in B0.14.
+- **Upgrade only with a preview and approval.** A project moves to newer library versions only when a person asks, sees a preview of every value that would change, and approves. Without that approval the upgrade is refused. Never automatic.
+- **Copy on write.** Changing a type or a value for one project writes to that project's own layer, never to the standard catalogue or to the office layer. Saving the project's own layer moves its pin to the new project-layer version, because that layer belongs to the project.
+- **Save to library.** A person can take a component, type or programme made in a project and press "Save to library". It is copied into the account's library as a new, versioned item, stripped of everything that belongs to the project (the "no project data" rule of 5.4). Other projects can then fetch and pin it. Updating that template makes a new version; projects that use the old one keep it until they are upgraded with approval. Programme templates come first (B1, with the programme tools); types and compositions with your own library (B2); publishing to the community shelf (B3).
+- **Design stage on every change.** Every saved change records the design stage (P0 to P13) it was made in, beside who made it and when (B0.14). A project's records can then be read by component, by detail and by stage.
+
+```text
+  CORE LIBRARY (read-only to projects)        PROJECT P-0001 (internal id: random code)
+  +------------------------------+            +-------------------------------------------+
+  | Standard catalogue           |            | Pin, recorded at creation:                |
+  |   fingerprints a1, b7, ...   |            |   standard a1, office v3, project layer v1|
+  | Office layer   v1 v2 v3 ...  |---- pin -->|                                           |
+  | Programme templates, types,  |            | Project tree: every record keyed by       |
+  | compositions  v1 v2 ...      |            |   (account, project, ...)                 |
+  +------------------------------+            |   model, log (with design stage), layer   |
+          ^         ^                         +-------------------------------------------+
+          |         |                                   |                 |
+          |         +--- upgrade: preview, then a  -----+                 |
+          |              person approves (never automatic)                |
+          |                                                               |
+          +--- new version (v+1), stripped of project data <-- "Save to library"
+```
