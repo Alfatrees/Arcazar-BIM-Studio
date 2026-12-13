@@ -2607,3 +2607,49 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 5. **No acceptance check was changed.** Where a test does more than its check's words (V22 in a temporary folder, V25 holding the retry), the log's reconciliation says so.
 
 **Consequences.** B0.13 is done. B0.18 can start; its plan is approved by the owner at `/wp-start` (G1).
+
+## D-125: The owner's choices for B0.18 and B0.14
+
+| | |
+| --- | --- |
+| Date | 2026-12-14 |
+| Status | accepted |
+| Raised in | Preparing B0.18 and B0.14 for `/wp-start`, after B0.13 closed |
+| Approved by | The owner, answering each question in the session of 2026-12-14 |
+
+**Context.** Both specifications were drafts with open choices. The owner asked to answer them himself, so the build sessions assume nothing.
+
+**Decision.**
+1. **Units** (refines D-122 item 3). A system drop-down with Metric and Imperial. Metric then offers Metres, Centimetres and Millimetres. Imperial has no sub-option: every length is shown in feet and inches as 12′-6 1/2″ (feet mark, hyphen, whole inches, reduced fraction; 0′-6″ under a foot), rounded to 1/8″ at the finest, and never as decimal feet or inches, on drawings and in fields alike. A project saved in decimal feet opens as Imperial. Areas and the plot area follow the system (square metres or square feet, square feet shown with two decimals, as schedules do); no separate land unit (square yards, acres, bigha) for now. **Storage** stays in metres, as the major BIM tools store one exact internal unit and format only for display: the owner asked for feet and inches in the database only if it would not harm calculation, and it would (fractions cannot be summed or multiplied exactly in text, and a value rounded to 1/8″ before adding gathers error). Every sum, area and quantity is computed from the stored values and rounded once, when shown.
+2. **Level names**: Ground, Level 1, Level 2 and so on. **View cube**: Front looks from the south, Back from the north, Right from the east, Left from the west; each face's tooltip gives both.
+3. **Layout and process approved as drafted**: Properties as the third tab of the left dock; Figures hidden until asked for, opening at the bottom left; open panels cover at most 25% of the screen for a new person; the process files, the phase gate in the skills and plan table 9.9 (Share to B5.11, Team and roles to B5.10) changed as B0.18 drafts them. B0.13's try-out fault F1 (the Box tool's Width field under the Project browser) and note N1 (the plan not framing objects after a reload) are repaired in B0.18 (R50, V41).
+4. **DXF survey**: script A's survey step uses the test fixture with its known edge until the owner gives a real survey; the step is then run again with it.
+5. **B0.5's switch test V15** counts requests from the moment leaving the project begins, not from the moment the project menu opens (waiting item 7). The owner approved this change to a check: it measures the same thing without the gap that made it fail once.
+6. **B0.14**: projects saved in the old formats are refused after the rebuild (D-115), with `just db-backup` of the local database taken first; each project is pinned to the template versions it started with (standard catalogue, office layer, project layer), and moves to a newer version only after a person sees a preview and approves.
+7. **B0.14's two contract cards** (`core.graph`, `core.authority`) are approved by Claude on the owner's behalf, each after a fresh reviewer reads it, with the reasons recorded.
+8. **B0.14's try-out** is Claude's browser try-out (D-121 item 1), comparing screenshots before and after; the owner may try at any time.
+9. **Design stage**: a new project starts at P0; the stage changes only by the command `project.set_stage`.
+10. **Package names stay as they are**; every progress report shows the order table of the packages.
+
+**Consequences.** B0.18 and B0.14 are ready for `/wp-start`; their specifications carry these choices. B0.18 gains R50 and V41, R51 and V42, and the module `core.units`.
+
+## D-126: A scale system for views and sheets
+
+| | |
+| --- | --- |
+| Date | 2026-12-14 |
+| Status | accepted |
+| Raised in | The owner's request of 2026-12-14, while preparing B0.18 |
+| Approved by | The owner (the need and its place: B2.6, with the picker early); Claude for the details below, on his instruction to research and fit it |
+
+**Context.** A site may be hundreds of metres across, yet it must be printed on an architectural sheet, with several drawings on one sheet, as presentations and submissions are. The plan has sheets, title blocks, drawing windows (viewports), an office scale list and a scale bar in B2.6 (Drawing set) and the sheet composer the agent drives (plan 15 section 10, plan 16 `build_sheets`). It does not name a scale picker for the working views or the choice of sheet size. The bottom bar today shows the plan's zoom as a ratio ("1:315"), which is a reading, not a setting.
+
+**Decision.**
+1. **View scale picker.** A small control in the bottom bar, beside the window controls (single, split, full screen). Clicked, it opens upward with the standard scales and a slider to move through them, and a field for a custom scale. The scale belongs to each view (plan, section, elevation, detail): it sets how line weights, text and symbols are sized, and sets the scale at which that view is placed on a sheet. Zooming on screen does not change it.
+2. **Standard scales** follow common architectural practice and the standard lists of the major BIM tools. Metric: 1:1, 1:2, 1:5, 1:10, 1:20, 1:25, 1:50, 1:100, 1:200, 1:250, 1:500, 1:1000, 1:1250, 1:2000, 1:2500, 1:5000. Imperial: 12" = 1'-0" (full size) down through 3" = 1'-0", 1 1/2", 1", 3/4", 1/2", 3/8", 1/4", 3/16", 1/8", 3/32", 1/16" = 1'-0", and engineering scales 1" = 10' to 1" = 200'. The list shown follows the project's unit system (D-125 item 1). A custom scale is typed as 1:n (Metric) or as a fraction of an inch to a foot or 1" = n' (Imperial). The office can trim or extend its list (plan 15's office scale list).
+3. **Sheets.** Sheet sizes A4, A3, A2, A1 and A0 (ISO 216), portrait or landscape, with the office's title block; ANSI and ARCH sizes may follow. Any view (plans, sections, elevations, details, schedules, 3D views) is placed on a sheet in a drawing window at its scale; the sheet shows a scale bar and the north point. A view too big for the sheet at its scale is reported plainly with the largest scale that fits; it is never shrunk silently.
+4. **Manual and by the agent.** Every step can be done by hand on screen; the agent and the chat panel can do the same through commands (set a view's scale, pick a sheet size, place a view, fit a set of views to a sheet), which go through the core like every other change and can be undone.
+5. **Where it is built.** All of it in B2.6 (Drawing set), when drawing views and sheets arrive. The bottom-bar picker comes with the first drawing views of B2, early in B2.6, so the views carry their scale before sheets do. Nothing is built for it in B0. Recorded in plan 12's B2.6 row and the backlog of the status file (item 63).
+
+**Consequences.** B2.6's specification, when written, includes the scale system with its checks. Until then the bottom bar keeps its zoom reading.
+
