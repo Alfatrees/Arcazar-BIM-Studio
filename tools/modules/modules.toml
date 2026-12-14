@@ -222,7 +222,7 @@ paths = ["apps/web/src/programme/", "apps/web/tests/programme.spec.ts"]
 # The Programme panel (B0.12 module E): Area schedule, Room list, Area targets and the
 # Adjacency matrix. Opened by the Program tools of the ribbon; off with its session switch.
 depends_on = ["web.design", "web.state", "web.properties", "core.api"]
-vitest = ["src/shell/commands.test.ts"]
+vitest = ["src/shell/commands.test.ts", "src/programme"]
 e2e = ["tests/programme.spec.ts"]
 
 [modules."web.planning"]

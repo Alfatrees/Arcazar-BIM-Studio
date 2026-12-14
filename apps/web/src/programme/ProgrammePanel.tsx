@@ -14,10 +14,11 @@
  * the shared format functions; nothing here adds or measures. Each edit sends one
  * `programme.set` or `adjacency.set`, so undo and redo work as for any command.
  */
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "../design/controls.js";
 import { formatArea, formatLength } from "../format.js";
 import { planted } from "../panels/PanelBoundary.js";
+import { readCount } from "./count.js";
 import type {
   PairRule,
   Programme,
@@ -86,20 +87,46 @@ export function ProgrammePanel({ tab }: { tab: ProgrammeTab }) {
   const tools = useModelTools();
   const read = useProgramme(tools);
   const units = useUnits();
+  // B0.18 T10 review: a change is built from the programme on screen. While one is on its way,
+  // the panel's controls are disabled and a further change is ignored, until the programme
+  // read after it arrives; so two quick changes never build on the same, stale programme.
+  const sending = useRef<Read | null>(null);
+  const [sentFrom, setSentFrom] = useState<Read | null>(null);
   if (tools === null || read === null || units === null)
     return <p className="panel-note">Reading the programme…</p>;
+  const busy = sentFrom !== null && sentFrom === read;
+  const once: ModelTools = {
+    ...tools,
+    apply: (command) => {
+      if (sending.current !== null && sending.current === read) return new Promise(() => {});
+      sending.current = read;
+      setSentFrom(read);
+      return tools.apply(command).catch((e: unknown) => {
+        sending.current = null;
+        setSentFrom(null);
+        throw e;
+      });
+    },
+  };
   const setProgramme = (programme: Programme) =>
-    tools.apply({ name: "programme.set", version: 1, args: { programme } });
-  switch (tab) {
-    case "schedule":
-      return <Schedule tools={tools} read={read} />;
-    case "rooms":
-      return <RoomList read={read} units={units} onChange={setProgramme} />;
-    case "targets":
-      return <Targets read={read} />;
-    case "matrix":
-      return <Matrix tools={tools} read={read} />;
-  }
+    once.apply({ name: "programme.set", version: 1, args: { programme } });
+  const body = () => {
+    switch (tab) {
+      case "schedule":
+        return <Schedule tools={once} read={read} />;
+      case "rooms":
+        return <RoomList read={read} units={units} onChange={setProgramme} />;
+      case "targets":
+        return <Targets read={read} />;
+      case "matrix":
+        return <Matrix tools={once} read={read} />;
+    }
+  };
+  return (
+    <fieldset className="programme-sending" disabled={busy} aria-busy={busy}>
+      {body()}
+    </fieldset>
+  );
 }
 
 function Empty() {
@@ -268,7 +295,12 @@ function AddRoom({
       setError(words(e));
       return;
     }
-    const row: Row2 = { name, type, count: Number.parseInt(count, 10), size: { area: size } };
+    const n = readCount(count);
+    if (typeof n !== "number") {
+      setError(n.refused);
+      return;
+    }
+    const row: Row2 = { name, type, count: n, size: { area: size } };
     onChange(withRow(read.programme, row)).then(
       () => {
         setError(null);
@@ -355,7 +387,13 @@ function RoomList({
   units: ProjectUnits;
   onChange: (p: Programme) => Promise<unknown>;
 }) {
-  const [refused, setRefused] = useState<{ row: number; message: string } | null>(null);
+  // A refusal belongs to the programme it was given for: once the programme changes (an Undo,
+  // a removed row), it is no longer shown, so it never lands beside another room.
+  const [refused, setRefused] = useState<{
+    row: number;
+    message: string;
+    of: Programme | null;
+  } | null>(null);
   const p = read.programme;
   const rows = read.totals?.totals.rows;
   const form = <AddRoom read={read} units={units} onChange={onChange} />;
@@ -372,7 +410,7 @@ function RoomList({
         setRefused(null);
       },
       (e: unknown) => {
-        setRefused({ row: i, message: words(e) });
+        setRefused({ row: i, message: words(e), of: p });
       },
     );
   };
@@ -436,7 +474,9 @@ function RoomList({
                       numeric
                       value={String(r.count)}
                       onCommit={(text) => {
-                        change(i, { count: Number.parseInt(text, 10) });
+                        const n = readCount(text);
+                        if (typeof n === "number") change(i, { count: n });
+                        else setRefused({ row: i, message: n.refused, of: p });
                       }}
                     />
                   </td>
@@ -465,7 +505,7 @@ function RoomList({
                           try {
                             change(i, { size: { area: parseQuantity(text, "area", units) } });
                           } catch (e) {
-                            setRefused({ row: i, message: words(e) });
+                            setRefused({ row: i, message: words(e), of: p });
                           }
                         }}
                       />
@@ -488,7 +528,7 @@ function RoomList({
                     />
                   </td>
                 </tr>
-                {refused?.row === i && (
+                {refused?.row === i && refused.of === p && (
                   <tr>
                     <td colSpan={5}>
                       <p className="programme-error" role="alert" data-room-error={i}>

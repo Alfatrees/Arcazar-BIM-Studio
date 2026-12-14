@@ -209,6 +209,95 @@ test("V12: a second own room of the same name and type is refused beside the for
   expect(await commandNames(page)).toEqual(names);
 });
 
+/** Starts an empty programme on screen and opens the Room list. */
+async function startEmpty(page: Page) {
+  await programTool(page, "Area schedule");
+  const names = await commandNames(page);
+  await panel(page).getByRole("button", { name: "Start empty", exact: true }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  await programTool(page, "Room list");
+}
+
+test("V12: a count that is not a whole number of 1 or more is refused on screen, nothing sent", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, "Programme V12 count");
+  const p = panel(page);
+  await startEmpty(page);
+  let names = await commandNames(page);
+  await addRoom(page, "Store", "store", "4", "1");
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  names = await commandNames(page);
+  const words = "Give a count of 1 or more, as a whole number.";
+  for (const count of ["", "two", "-1", "2.5"]) {
+    // Add room: the words under the form; no command; still one row.
+    await addRoom(page, "Study", "study", "12", count);
+    await expect(p.locator('[data-room-error="new"]')).toHaveText(words);
+    await expect(p.locator("[data-own-row]")).toHaveCount(1);
+    // The count in place: the words beside the row; the count shown is unchanged.
+    const inPlace = p.getByLabel("Store: count");
+    await inPlace.fill(count);
+    await inPlace.press("Enter");
+    await expect(p.locator('[data-room-error="0"]')).toHaveText(words);
+    await expect(inPlace).toHaveValue("1");
+    expect(await commandNames(page)).toEqual(names);
+  }
+  await expect(p.locator('[data-own-row="Store"] [data-required]')).toHaveText("4.00 m²");
+});
+
+test("V12: a double-click on Add room sends one command and adds one row", async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page, "Programme V12 twice quickly");
+  const p = panel(page);
+  await startEmpty(page);
+  const names = await commandNames(page);
+  await p.getByLabel("New room: name").fill("Study");
+  await p.getByLabel("New room: space type").selectOption("study");
+  await p.getByLabel("New room: area").fill("12");
+  await p.getByLabel("New room: count").fill("1");
+  await p.getByRole("button", { name: "Add room", exact: true }).dblclick();
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  await inStep(page);
+  await expect(p.locator("[data-own-row]")).toHaveCount(1);
+  // Nothing else arrives later.
+  await page.waitForTimeout(500);
+  expect(await commandNames(page)).toEqual([...names, "programme.set"]);
+  await expect(p.locator("[data-own-row]")).toHaveCount(1);
+});
+
+test("V12: a refusal beside a row is cleared when the programme changes", async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page, "Programme V12 refusal");
+  const p = panel(page);
+  await startEmpty(page);
+  for (const [name, type, area] of [
+    ["Puja room", "puja_room", "6.5"],
+    ["Store", "store", "4"],
+  ] as const) {
+    const names = await commandNames(page);
+    await addRoom(page, name, type, area, "1");
+    await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  }
+  // Puja room removed: Store is row 1.
+  let names = await commandNames(page);
+  await p.getByRole("button", { name: "Remove Puja room", exact: true }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  await expect(p.locator("[data-own-row]")).toHaveCount(1);
+  // Store given an area of 0: the core's refusal beside Store (row 1).
+  const area = p.getByLabel("Store: area");
+  await area.fill("0");
+  await area.press("Enter");
+  await expect(p.locator('[data-room-error="0"]')).toContainText("area above 0");
+  // Undo: Puja room is back as row 1, and the refusal is not left beside it.
+  names = await commandNames(page);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(p.locator("[data-own-row]")).toHaveCount(2);
+  await expect(p.locator('[data-room-row="0"]')).toHaveAttribute("data-own-row", "Puja room");
+  await expect(p.locator("[data-room-error]")).toHaveCount(0);
+  expect(await commandNames(page)).toEqual(names);
+});
+
 test("V18: a fault in the panel stays in the panel; switched off, the Program tools are gone", async ({
   page,
 }) => {

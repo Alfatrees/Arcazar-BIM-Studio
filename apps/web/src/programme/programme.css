@@ -168,3 +168,10 @@
 .programme-rooms [data-required] {
   white-space: nowrap;
 }
+/* B0.18 T10 review: the panel's controls, disabled while a change is on its way. */
+.programme-sending {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
