@@ -589,7 +589,10 @@ for (const [width, height] of [
     await inStep(page);
     await page.reload();
     await page.locator("[data-plan][data-ready]").waitFor();
-    await expect.poll(() => page.evaluate(() => window.arcazar?.plan !== undefined)).toBe(true);
+    // The plan's link is back once its named read `plan.camera` answers.
+    await expect
+      .poll(() => page.evaluate(() => window.arcazar?.plan?.camera() !== undefined))
+      .toBe(true);
 
     // Each box's screen rectangle, from its corners in metres through `plan.toScreen`.
     const rectOf = async (id: string): Promise<Rect> => {

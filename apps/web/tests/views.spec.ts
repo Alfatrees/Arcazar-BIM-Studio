@@ -3,10 +3,27 @@
  * tab closes the view. Also the rest of T20: the Layers tree shows and hides what is drawn
  * (display only, D-043), and the Figures panel shows the core's site figures (R10).
  */
-import { expect, test } from "@playwright/test";
-import { apply, ask, openPlan, showFigures } from "./canvas.js";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  ask,
+  clickAt,
+  drawn,
+  openPlan,
+  property,
+  selected,
+  showFigures,
+  showProperties,
+  useTool,
+} from "./canvas.js";
 import { inStep } from "./session.js";
 import { SCREENS } from "./workspace.js";
+
+/** Types a value into a field of the tool options and confirms it. */
+async function option(page: Page, name: string, value: string) {
+  const field = page.locator("[data-tool-options]").getByLabel(name, { exact: true });
+  await field.fill(value);
+  await field.press("Enter");
+}
 
 test("V23: a view opened from the browser and its tab appear and disappear together", async ({
   page,
@@ -54,34 +71,25 @@ test("V23: a view opened from the browser and its tab appear and disappear toget
 
 test("T20: Layers show and hide what the plan and 3D draw; solo, set and all", async ({ page }) => {
   await openPlan(page);
-  await apply(page, {
-    name: "sketch.add",
-    version: 1,
-    args: {
-      id: "0193b5000000700080000000000008a1",
-      parent: "site",
-      label: "Box",
-      shape: { box: { centre: [15, 20], width: 10, depth: 20, rotation: 0 } },
-    },
-  });
-  await apply(page, {
-    name: "sketch.add",
-    version: 1,
-    args: {
-      id: "0193b5000000700080000000000008a2",
-      parent: "site",
-      label: "Free shape",
-      shape: {
-        free: {
-          outline: [
-            [0, 0, 0],
-            [10, 0, 0],
-            [0, 10, 0],
-          ],
-        },
-      },
-    },
-  });
+  // A box 10 by 20 centred at (15, 20), placed on screen with Concept > Box, its size typed in
+  // the tool options; its identity is read from the selection.
+  await useTool(page, "Box");
+  await option(page, "Width", "10");
+  await option(page, "Depth", "20");
+  await clickAt(page, [15, 20]);
+  const box = await selected(page);
+  // A free shape, the triangle (0, 0), (10, 0), (0, 10), drawn on screen and closed at its start.
+  await useTool(page, "Free shape");
+  for (const p of [
+    [0, 0],
+    [10, 0],
+    [0, 10],
+    [0, 0],
+  ] as [number, number][]) {
+    await clickAt(page, p);
+  }
+  await selected(page, box);
+  await drawn(page);
   await inStep(page);
   await page.getByRole("tab", { name: "Layers", exact: true }).click();
   const layers = page.locator('[data-panel="left"]');
@@ -98,7 +106,7 @@ test("T20: Layers show and hide what the plan and 3D draw; solo, set and all", a
   await layers.getByRole("button", { name: "Show Bubbles and boxes" }).click();
   await expect.poll(() => shownIn(plan)).toEqual(["boundary", "free"]);
   await expect.poll(() => shownIn(three)).toEqual(["boundary", "free"]);
-  await expect(page.locator('[data-label-for="0193b5000000700080000000000008a1"]')).toHaveCount(0);
+  await expect(page.locator(`[data-label-for="${box}"]`)).toHaveCount(0);
   expect(await ask<string>(page, "history", { from: 1, limit: 1000 })).toEqual(before);
 
   // Solo shows only the chosen layer.
@@ -138,18 +146,18 @@ test("T20 (R10): Figures shows the core's five figures, live", async ({ page }) 
   await expect(fig("far_achieved")).toHaveText("0.00");
   // A box of 10 × 12 = 120 m² with 5 floors: built-up 600 m², coverage 120 / 1200 = 0.10,
   // ratio 600 / 1200 = 0.50.
-  await apply(page, {
-    name: "sketch.add",
-    version: 1,
-    args: {
-      id: "0193b5000000700080000000000008b1",
-      parent: "site",
-      label: "Box",
-      shape: {
-        box: { centre: [10, 10], width: 10, depth: 12, rotation: 0, floors: 5, floor_height: 3 },
-      },
-    },
-  });
+  // The box is placed on screen: Concept > Box with 10 by 12 and a floor height of 3 m typed in
+  // its tool options, a click at (10, 10), then 5 typed as Floors in Properties.
+  await useTool(page, "Box");
+  await option(page, "Width", "10");
+  await option(page, "Depth", "12");
+  await option(page, "Floor height", "3");
+  await clickAt(page, [10, 10]);
+  await selected(page);
+  await showProperties(page);
+  const floors = property(page, "Floors");
+  await floors.fill("5");
+  await floors.press("Enter");
   await expect(fig("footprint_area")).toHaveText("120.00 m²");
   await expect(fig("built_up_area")).toHaveText("600.00 m²");
   await expect(fig("ground_coverage")).toHaveText("0.10");
