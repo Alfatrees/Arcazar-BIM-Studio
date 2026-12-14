@@ -161,3 +161,40 @@ fn entry_point_empty_project_matches_the_shared_fixture() {
     println!("empty project state hash from Rust: {}", p.state_hash());
     assert_eq!(p.state_hash(), f["empty_hash"].as_str().unwrap());
 }
+
+#[test]
+fn b018_a_refusal_carries_its_numbers_across_the_boundary() {
+    // B0.18 review of PR 88, finding 3 (D-127 item 2): the floor-height refusal sends its
+    // limit and the value in metres, so a screen can write them in feet and inches.
+    let mut p = open_empty();
+    let out = parse(&p.apply(
+        &json!({"command": {"name": "block.add", "version": 2, "args": {
+            "id": "0193d000000070008000000000000b01", "parent": "site", "name": "House",
+            "footprint": {"box": {"centre": [0.0, 0.0], "width": 10.0, "depth": 8.0, "rotation": 0.0}},
+            "floors": 2, "floor_height": 120.0, "base_level": 0.0}},
+            "author": {"person": A}, "time": 1})
+        .to_string(),
+    ));
+    let e = &out["error"];
+    assert_eq!(
+        e["detail"],
+        json!({"quantity": "length", "value": 120.0, "above": 0.0, "at_most": 100.0}),
+        "{out}"
+    );
+    assert!(
+        e["message"]
+            .as_str()
+            .unwrap()
+            .contains("120 m was not accepted"),
+        "{out}"
+    );
+    // An error without numbers has no detail.
+    let out = parse(
+        &p.apply(
+            &json!({"command": {"name": "object.delete", "version": 1, "args": {
+            "id": "0193d000000070008000000000000b09"}}, "author": {"person": A}, "time": 2})
+            .to_string(),
+        ),
+    );
+    assert!(out["error"].get("detail").is_none(), "{out}");
+}

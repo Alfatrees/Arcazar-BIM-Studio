@@ -83,11 +83,16 @@ pub struct DisplayData {
 pub const HISTORY_LIMIT: u64 = 1000;
 
 /// An error as it crosses the boundary: its code, its message and, when there is one, the
-/// module's own code (D-091 item 4).
+/// module's own code (D-091 item 4) and the numbers behind the message (B0.18).
 fn error_json(e: &ModelError) -> String {
     let mut error = json!({"code": e.code.as_str(), "message": e.message});
     if let Some(m) = e.module_code {
         error["module"] = json!(m);
+    }
+    // The numbers behind the message, in metres, so a screen can write them in the
+    // project's units (B0.18, D-127 item 2).
+    if let Some(d) = &e.detail {
+        error["detail"] = d.clone();
     }
     model::canonical(&json!({ "error": error }))
 }

@@ -693,6 +693,20 @@ fn check(
         c.check_typed(&def, k, v)?;
         return Ok((def, None));
     }
+    // A block's floor height and a made level's elevation are refused in the core's own
+    // plain words before the catalogue's range (R5; review of PR 88).
+    if let RecRef::Object(o) = r {
+        match (&o.body, c.kind(kind).and_then(|k| field_of(k, id))) {
+            (Body::Block { .. }, Some("floor_height")) => {
+                if let Some(x) = v.as_f64() {
+                    crate::command::floor_height_ok(x)
+                        .map_err(|e| e.with_module_code("core.model.invalid_geometry"))?;
+                }
+            }
+            (Body::Level { .. }, Some("elevation")) => crate::levels::fixed(m, o)?,
+            _ => {}
+        }
+    }
     c.check_value(kind, id, v)?;
     let def = c.property(id).cloned().ok_or_else(|| {
         bad(

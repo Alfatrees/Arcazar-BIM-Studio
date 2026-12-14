@@ -453,7 +453,7 @@ const FLOOR_HEIGHT_MAX: f64 = 100.0;
 /// Refuses a floor-to-floor height of 0 m or less, or above 100 m, in plain words with the
 /// limit and the value (R5); the numbers, in metres, also go in the error's detail so a
 /// screen can write them in feet and inches (D-127 item 2).
-fn floor_height_ok(h: f64) -> Result<(), ModelError> {
+pub(crate) fn floor_height_ok(h: f64) -> Result<(), ModelError> {
     if h.is_finite() && h > 0.0 && h <= FLOOR_HEIGHT_MAX {
         Ok(())
     } else {
@@ -1026,6 +1026,9 @@ impl Command {
             }
             Self::SetParameter(a) => {
                 let o = object(m, &a.id)?;
+                if a.name == "elevation" {
+                    crate::levels::fixed(m, o)?;
+                }
                 let n = set_parameter(o, &a.name, &a.value)?;
                 check_geometry(&n.body)?;
                 follow_blocks(m, Change::replace(&a.id, o, n))
@@ -1076,7 +1079,7 @@ impl Command {
                 Ok(Change::replace(&a.id, o, n))
             }
             Self::Delete(a) => {
-                object(m, &a.id)?;
+                crate::levels::fixed(m, object(m, &a.id)?)?;
                 let changes = m
                     .subtree(&a.id)
                     .into_iter()

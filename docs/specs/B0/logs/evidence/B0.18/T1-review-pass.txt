@@ -1,0 +1,23 @@
+B0.18 T1, review of PR 88: passing runs after the fixes (2026-12-14). ARCAZAR_PG_BIN set to the main checkout's data/postgresql/bin.
+
+$ cargo test -p model --test levels
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+$ cargo test -p core-api --test entry_point
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+$ just fmt -> exit 0;  $ just lint -> exit 0
+
+$ just test-module core.api
+core.api: 0 of 25 test commands failed
+exit=0
+  (includes uv run pytest -q services/hello/tests tests/core_py and tests/localdb: both passed)
+
+$ just test-module core.model
+FAILED: uv run pytest -q tests/localdb
+core.model: 1 of 29 test commands failed
+exit=1
+  The one failure was tests/localdb: 'the database did not start' (a local PostgreSQL set-up under load from
+  parallel worktrees; T1 does not touch it). The same tests passed inside the core.api run just after, and alone:
+$ uv run pytest -q tests/localdb
+34 passed, 1 warning in 367.26s (0:06:07)
+  Every cargo test of core.model passed: 44 test binaries ok, 0 failed (cargo test -p model, --test lod, --test planning, core-api, core-cli, core-wasm).

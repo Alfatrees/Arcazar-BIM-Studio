@@ -838,7 +838,12 @@ export type ValueAnswer = { value: unknown };
 export type ZoneAdd = { id: Id; name: string; parent: Parent; use: string };
 
 /** The error answer of every call. */
-export type ErrorAnswer = { code: ErrorCode; message: string; module?: string };
+export type ErrorAnswer = {
+  code: ErrorCode;
+  detail?: { above: number; at_most: number; quantity: string; value: number };
+  message: string;
+  module?: string;
+};
 
 /** Every call answers this. */
 export type Answer<T> = { ok: T } | { error: ErrorAnswer };

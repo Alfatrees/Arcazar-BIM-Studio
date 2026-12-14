@@ -287,9 +287,11 @@ fn v5_an_impossible_floor_height_is_refused_in_plain_words() {
         assert_eq!(d["value"], value);
         assert_eq!(s.state_hash(), hash);
     }
-    // Through the property panel: 0, 100.01 and 120 m reach the core's own limit.
+    // Through the property panel: every value of 0 m or less, and above 100 m, gets the same
+    // plain refusal with its numbers (review of PR 88, finding 1).
     for (value, typed) in [
         (json!(0.0), "0"),
+        (json!(-1.0), "-1"),
         (json!(100.01), "100.01"),
         (json!(120.0), "120"),
     ] {
@@ -309,6 +311,124 @@ fn v5_an_impossible_floor_height_is_refused_in_plain_words() {
             )
             .unwrap_err();
         assert_plain(&e.message, typed);
+        let d = e.detail.as_ref().expect("the refusal carries its numbers");
+        assert_eq!(
+            (d["above"].clone(), d["at_most"].clone()),
+            (json!(0.0), json!(100.0))
+        );
+        assert_eq!(d["value"], value);
         assert_eq!(s.state_hash(), hash);
     }
+}
+
+// Review of PR 88 ---------------------------------------------------------------------
+
+fn refused(s: &mut Session, c: &Value) -> String {
+    let hash = s.state_hash();
+    let e = s.apply(raw(c), author(), 99).unwrap_err();
+    assert_eq!(s.state_hash(), hash, "the model is unchanged");
+    e.message
+}
+
+#[test]
+fn review_2_a_level_made_with_its_block_follows_the_floors_only() {
+    let mut s = empty();
+    apply(&mut s, &block_add(2), 1);
+    let level1 = level_id(BLOCK, 1);
+    let says = "Level 1 of House comes from the block's floors; change the floors instead";
+    // It cannot be deleted on its own.
+    let m = refused(
+        &mut s,
+        &json!({"name": "object.delete", "version": 1, "args": {"id": level1}}),
+    );
+    assert!(m.contains(says), "{m}");
+    // Nor can its elevation be set, by parameter or by property.
+    let m = refused(
+        &mut s,
+        &json!({"name": "object.set_parameter", "version": 1, "args": {
+            "id": level1, "name": "elevation", "value": 2.0}}),
+    );
+    assert!(m.contains(says), "{m}");
+    let seen = s.sequence();
+    let m = refused(
+        &mut s,
+        &json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
+            {"element": level1, "property": "arc.level.elevation", "value": 2.0, "seen_at": seen}]}}),
+    );
+    assert!(m.contains(says), "{m}");
+    // Its name can change, and deleting the block takes its levels with it.
+    apply(
+        &mut s,
+        &json!({"name": "object.set_parameter", "version": 1, "args": {
+            "id": level1, "name": "name", "value": "First floor"}}),
+        2,
+    );
+    apply(
+        &mut s,
+        &json!({"name": "object.delete", "version": 1, "args": {"id": BLOCK}}),
+        3,
+    );
+    assert!(s.model().objects.is_empty());
+}
+
+#[test]
+fn review_2_a_floor_whose_level_holds_anything_stays() {
+    let mut s = empty();
+    apply(&mut s, &block_add(2), 1);
+    // Two sketch objects on Level 3, no rooms.
+    for (i, id) in [
+        "0193d000000070008000000000000d01",
+        "0193d000000070008000000000000d02",
+    ]
+    .iter()
+    .enumerate()
+    {
+        apply(
+            &mut s,
+            &json!({"name": "sketch.add", "version": 1, "args": {
+                "id": id, "parent": level_id(BLOCK, 3), "label": "s", "target_area": null,
+                "shape": {"bubble": {"centre": [5.0 * i as f64, 0.0], "area": 10.0}}}}),
+            2,
+        );
+    }
+    let m = refused(&mut s, &set_parameter("floors", json!(3)));
+    assert!(
+        m.contains(
+            "Level 3 of House holds 2 other objects; move or delete them before removing the floor"
+        ),
+        "{m}"
+    );
+    assert_eq!(levels(&s, BLOCK).len(), 4);
+}
+
+#[test]
+fn review_4_planning_orders_levels_by_their_height_above_the_datum() {
+    // A block at base level 0.5 m with 4 floors of 3.2 m: made levels at 0.5, 3.7, 6.9 and
+    // 10.1 m above the datum. A level added by level.add at 0.2 m stands 0.2 m above the
+    // base level, at 0.5 + 0.2 = 0.7 m: just above Ground, so Ground is the level below it.
+    let mut s = empty();
+    apply(&mut s, &block_add(2), 1);
+    let mezzanine = "0193d000000070008000000000000e01";
+    apply(
+        &mut s,
+        &json!({"name": "level.add", "version": 1, "args": {
+            "id": mezzanine, "parent": BLOCK, "name": "Mezzanine", "elevation": 0.2}}),
+        2,
+    );
+    apply(
+        &mut s,
+        &json!({"name": "space.place", "version": 1, "args": {
+            "id": ROOM, "level": level_id(BLOCK, 0), "type": "bedroom", "name": "Bedroom",
+            "outline": [[5.0, 6.0, 0.0], [9.0, 6.0, 0.0], [9.0, 9.0, 0.0], [5.0, 9.0, 0.0]]}}),
+        3,
+    );
+    let at =
+        model::planning::LayoutIn::from_model(s.model(), &Id::parse(mezzanine).unwrap()).unwrap();
+    assert_eq!(at.below.len(), 1, "Ground is below the mezzanine");
+    assert_eq!(at.below[0].id, ROOM);
+    assert!(at.upper, "the mezzanine is above the lowest level");
+    let ground =
+        model::planning::LayoutIn::from_model(s.model(), &Id::parse(&level_id(BLOCK, 0)).unwrap())
+            .unwrap();
+    assert!(!ground.upper, "Ground is the lowest level");
 }

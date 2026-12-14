@@ -49,6 +49,34 @@ fn made_levels(m: &Model, block: &Id) -> Vec<(u32, Id, String, f64)> {
     out
 }
 
+/// Refuses a change to a level made with its block other than its name: its place and its
+/// life follow the block's floors (review of PR 88). A level added by `level.add` passes.
+///
+/// # Errors
+///
+/// `InvalidArgument` "Level 1 of House comes from the block's floors; change the floors
+/// instead".
+pub(crate) fn fixed(m: &Model, level: &Object) -> Result<(), ModelError> {
+    let Body::Level {
+        name,
+        floor: Some(_),
+        ..
+    } = &level.body
+    else {
+        return Ok(());
+    };
+    let block = match &level.parent {
+        Parent::Object(b) => match m.objects.get(b).map(|o| &o.body) {
+            Some(Body::Block { name, .. }) => name.as_str(),
+            _ => "its block",
+        },
+        Parent::Site => "its block",
+    };
+    Err(invalid(format!(
+        "{name} of {block} comes from the block's floors; change the floors instead"
+    )))
+}
+
 /// The change that brings `block`'s levels in step with its floors, floor height and base
 /// level in `m`. With `make` it makes them for a new block; otherwise only a block that has
 /// levels made with it is followed, and one without gets none. A floor that comes back gets
@@ -83,10 +111,20 @@ pub(crate) fn follow(m: &Model, block: &Id, make: bool) -> Result<Change, ModelE
             .filter(|o| o.parent == Parent::Object(id.clone()))
             .filter(|o| matches!(o.body, Body::Space { .. }))
             .count();
-        if rooms > 0 {
-            let what = if rooms == 1 { "room" } else { "rooms" };
+        let held = m
+            .objects
+            .values()
+            .filter(|o| o.parent == Parent::Object(id.clone()))
+            .count();
+        let (count, what) = match (rooms, held) {
+            (1, _) => (1, "room"),
+            (r, _) if r > 1 => (r, "rooms"),
+            (_, 1) => (1, "other object"),
+            (_, h) => (h, "other objects"),
+        };
+        if held > 0 {
             return Err(invalid(format!(
-                "{name} of {block_name} holds {rooms} {what}; move or delete them before removing the floor"
+                "{name} of {block_name} holds {count} {what}; move or delete them before removing the floor"
             )));
         }
         for gone in m.subtree(id) {

@@ -119,7 +119,13 @@ pub fn schema() -> Result<String, String> {
             "properties": {
                 "code": {"$ref": "#/$defs/ErrorCode"},
                 "message": {"type": "string"},
-                "module": {"type": "string", "description": "The module's own code, such as core.model.stale_value or core.api.bad_request, when there is one (D-091)."}
+                "module": {"type": "string", "description": "The module's own code, such as core.model.stale_value or core.api.bad_request, when there is one (D-091)."},
+                "detail": {"type": "object", "properties": {
+                    "quantity": {"type": "string", "description": "The kind of quantity, such as length."},
+                    "value": {"type": "number", "description": "The value given, metres."},
+                    "above": {"type": "number", "description": "The value must be more than this, metres."},
+                    "at_most": {"type": "number", "description": "The value must be at most this, metres."}
+                }, "required": ["quantity", "value", "above", "at_most"], "additionalProperties": false, "description": "The numbers behind the message, in metres, when a screen may need to write them in the project's units, such as {quantity, value, above, at_most} of a floor-to-floor height (B0.18, D-127 item 2)."}
             },
             "required": ["code", "message"],
             "additionalProperties": false

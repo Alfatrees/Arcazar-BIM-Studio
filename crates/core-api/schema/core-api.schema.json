@@ -5173,6 +5173,35 @@
       "code": {
         "$ref": "#/$defs/ErrorCode"
       },
+      "detail": {
+        "additionalProperties": false,
+        "description": "The numbers behind the message, in metres, when a screen may need to write them in the project's units, such as {quantity, value, above, at_most} of a floor-to-floor height (B0.18, D-127 item 2).",
+        "properties": {
+          "above": {
+            "description": "The value must be more than this, metres.",
+            "type": "number"
+          },
+          "at_most": {
+            "description": "The value must be at most this, metres.",
+            "type": "number"
+          },
+          "quantity": {
+            "description": "The kind of quantity, such as length.",
+            "type": "string"
+          },
+          "value": {
+            "description": "The value given, metres.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "quantity",
+          "value",
+          "above",
+          "at_most"
+        ],
+        "type": "object"
+      },
       "message": {
         "type": "string"
       },

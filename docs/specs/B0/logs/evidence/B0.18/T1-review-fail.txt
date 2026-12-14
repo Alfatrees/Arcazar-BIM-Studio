@@ -1,0 +1,38 @@
+B0.18 T1, review of PR 88: new and extended tests run before the fixes (2026-12-14).
+
+$ cargo test -p model --test levels
+test v5_an_impossible_floor_height_is_refused_in_plain_words ... FAILED
+test review_2_a_floor_whose_level_holds_anything_stays ... FAILED
+test review_2_a_level_made_with_its_block_follows_the_floors_only ... FAILED
+test review_4_planning_orders_levels_by_their_height_above_the_datum ... FAILED
+test v1_a_block_comes_with_one_level_per_floor_and_one_undo_takes_them_all ... ok
+test v1_version_1_commands_make_no_levels_as_before ... ok
+test v2_levels_follow_the_floors_and_a_floor_with_a_room_stays ... ok
+test v2_the_refusal_counts_rooms_in_plural ... ok
+
+thread 'v5_an_impossible_floor_height_is_refused_in_plain_words' (24168) panicked at crates\model\tests\levels.rs:248:5:
+line 1: Floor-to-floor height (arc.block.floor_height) -1 m cannot be; it must be at least 0 m
+thread 'review_2_a_floor_whose_level_holds_anything_stays' (23496) panicked at crates\model\tests\levels.rs:328:43:
+called `Result::unwrap_err()` on an `Ok` value: Applied { entry: Entry { project: Id("0193d000000070008000000000000001"), option: Id("0193d000000070008000000000000002"), sequence: 4, author: Author { person: Id("0193d000
+thread 'review_2_a_level_made_with_its_block_follows_the_floors_only' (10136) panicked at crates\model\tests\levels.rs:328:43:
+called `Result::unwrap_err()` on an `Ok` value: Applied { entry: Entry { project: Id("0193d000000070008000000000000001"), option: Id("0193d000000070008000000000000002"), sequence: 2, author: Author { person: Id("0193d000
+thread 'review_4_planning_orders_levels_by_their_height_above_the_datum' (19344) panicked at crates\model\tests\levels.rs:427:5:
+assertion `left == right` failed: Ground is below the mezzanine
+test result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+
+$ cargo test -p core-api --test entry_point
+test entry_point_errors_carry_code_and_message ... ok
+test b018_a_refusal_carries_its_numbers_across_the_boundary ... FAILED
+test entry_point_empty_project_matches_the_shared_fixture ... ok
+test entry_point_queries ... ok
+test entry_point_apply_store_and_reopen ... ok
+test entry_point_runs_the_500_step_script ... ok
+
+failures:
+thread 'b018_a_refusal_carries_its_numbers_across_the_boundary' (28412) panicked at crates\core-api\tests\entry_point.rs:179:5:
+assertion `left == right` failed: {"error":{"code":"InvalidArgument","message":"A floor-to-floor height must be more than 0 m and at most 100 m; 120 m was not accepted"}}
+  left: Null
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+error: test failed, to rerun pass `-p core-api --test entry_point`

@@ -211,7 +211,8 @@ pub fn propose(
         }
         let (w, d) = match &r.size {
             Size::Given([w, d]) => (*w, *d),
-            // An own room's area as a square of that area.
+            // Only so every size form is matched (B0.18 T1): an own room is taken as a
+            // square of its area. The totals of own rows are set by core.planning (B0.18 T2).
             Size::Area { area } => (area.sqrt(), area.sqrt()),
             Size::Preset(p) => kind
                 .presets
