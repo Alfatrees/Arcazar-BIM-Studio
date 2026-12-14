@@ -5,11 +5,10 @@
  * the panel editing (V29). A project made in feet shows the panel in feet (V21).
  *
  * The block is 10 × 12.5 m, 2 floors of 3 m. From the catalogue, a block needs its name, floors,
- * floor height and occupancy group for LOD 100; the first three come with `block.add`, so the
- * one open question is the occupancy group, and answering it reaches LOD 100.
+ * floor height and occupancy group for LOD 100; the first three come with the block made on
+ * screen, so the one open question is the occupancy group, and answering it reaches LOD 100.
  */
 import { expect, test, type Page } from "@playwright/test";
-import type { RawCommand } from "../src/state/generated/core-api.js";
 import {
   ask,
   blockOnScreen,
@@ -22,44 +21,21 @@ import {
 import { createProject, inStep, linkReady, signIn, signInPage } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
-const ZONE = "0193c000000070008000000000000d01";
-const BLOCK = "0193c000000070008000000000000d02";
-
-const commands: RawCommand[] = [
-  {
-    name: "zone.add",
-    version: 1,
-    args: { id: ZONE, parent: "site", name: "Z", use: "residential" },
-  },
-  {
-    name: "block.add",
-    version: 1,
-    args: {
-      id: BLOCK,
-      parent: ZONE,
-      name: "Block A",
-      footprint: { box: { centre: [10, 10], width: 10, depth: 12.5, rotation: 0 } },
-      floors: 2,
-      floor_height: 3,
-      base_level: 0,
-    },
-  },
-];
-
-async function withBlock(page: Page): Promise<void> {
+/**
+ * The block made on screen (B0.18 R32): Concept > Box with Width 10 m and Depth 12.5 m typed in
+ * its options (in metres, whatever the project's units), a click on the plan at (15, 20), Floors 2
+ * in Properties, Concept > Promote to > Block. The Box tool's floor height is 3 m. The block is
+ * left selected with the Properties panel showing; its identity is returned.
+ */
+async function withBlock(page: Page): Promise<string> {
   await linkReady(page);
   await inStep(page);
-  for (const c of commands) {
-    await page.evaluate(async (x) => {
-      await window.arcazar?.apply(x);
-    }, c);
-  }
-  await page.evaluate((id) => {
-    window.arcazar?.select(id);
-  }, BLOCK);
+  await page.locator("[data-plan][data-ready]").waitFor();
+  const block = await blockOnScreen(page, [15, 20], 2, { width: "10 m", depth: "12.5 m" });
   await inStep(page);
   // B0.18 (D-121 item 4): the Properties panel is the left dock's third tab.
   await showProperties(page);
+  return block;
 }
 
 const questions = (page: Page) => page.locator('[data-panel="properties"] [data-questions]');
@@ -80,7 +56,7 @@ test("V28: answering a question raises the level; confirming an agent's value cl
   const project = await createProject(request, who, "Questions");
   await signInPage(page, who);
   await page.goto(`/projects/${project}`);
-  await withBlock(page);
+  const block = await withBlock(page);
 
   const q = questions(page);
   await expect(q.locator("[data-level-reached]")).toHaveText("Brief");
@@ -108,6 +84,7 @@ test("V28: answering a question raises the level; confirming an agent's value cl
   expect(await commandNames(page)).toEqual([...before, "object.set_properties"]);
 
   // A stand-in agent run proposes a structural system through the server.
+  // R32 exemption (allow-list): the agent-proposal request, until B0.7 gives proposals a screen.
   const agent = await request.post("/dev/agent-command", {
     headers: who.headers,
     data: {
@@ -118,7 +95,7 @@ test("V28: answering a question raises the level; confirming an agent's value cl
         args: {
           lines: [
             {
-              element: BLOCK,
+              element: block,
               property: "arc.block.structural_system",
               value: "rcc_frame",
               seen_at: 0,
@@ -188,7 +165,7 @@ test("V21: a project made in feet shows the Properties panel in feet", async ({
   await expect(page.locator("[data-shell-ready]")).toBeVisible();
   await page.goto("/");
   await page.getByRole("link", { name: /In feet/ }).click();
-  await withBlock(page);
+  const id = await withBlock(page);
   // An Imperial project shows feet and inches, to the nearest 1/8 in (D-127 item 3, D-125
   // item 1, D-129 item 3; before, "32.808 ft" and "41.010 ft").
   // 10 m / 0.0254 = 393.7008 in = 32 ft 9.7008 in; 0.7008 × 8 = 5.6 → 6/8: 32′-9 3/4″.
@@ -202,7 +179,7 @@ test("V21: a project made in feet shows the Properties panel in feet", async ({
   await property(page, "Width").fill("40");
   await property(page, "Width").press("Enter");
   await expect(property(page, "Width")).toHaveValue("40′-0″");
-  const block = await ask<{ values: Record<string, number> }>(page, "object", { id: BLOCK });
+  const block = await ask<{ values: Record<string, number> }>(page, "object", { id });
   // Footprint 12.192 × 12.5 = 152.4 m².
   expect(Math.abs((block.values.footprint_area ?? 0) - 152.4)).toBeLessThan(1e-9);
   // The unit system question was answered at set-up.
@@ -274,9 +251,13 @@ test("a change never blanks the panel's values while the core answers", async ({
   const project = await createProject(request, who, "No blanking");
   await signInPage(page, who);
   await page.goto(`/projects/${project}`);
-  await withBlock(page);
+  const block = await withBlock(page);
   const width = property(page, "Width");
   await expect(width).toHaveValue("10.000 m");
+  // The block as last seen: the history's position after the set-up made on screen.
+  const { position } = await ask<{ position: number }>(page, "element_properties", {
+    element: block,
+  });
   // Every frame, the width shown, from just before a change until well after it.
   await page.evaluate(() => {
     const seen: string[] = [];
@@ -291,18 +272,26 @@ test("a change never blanks the panel's values while the core answers", async ({
     };
     requestAnimationFrame(each);
   });
-  await page.evaluate(async (id) => {
-    await window.arcazar?.apply({
-      name: "object.set_properties",
-      version: 1,
-      args: { lines: [{ element: id, property: "arc.comments", value: "a note", seen_at: 2 }] },
-    });
-  }, BLOCK);
+  // R32 exemption (allow-list, one `apply`): a change landing from elsewhere is the event under test.
+  await page.evaluate(
+    async ([id, seen]) => {
+      await window.arcazar?.apply({
+        name: "object.set_properties",
+        version: 1,
+        args: {
+          lines: [{ element: id, property: "arc.comments", value: "a note", seen_at: seen }],
+        },
+      });
+    },
+    [block, position] as const,
+  );
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.length))
     .toBeGreaterThanOrEqual(120);
   const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
   expect(seen.filter((v) => v !== "10.000 m")).toEqual([]);
+  // The change was taken, not refused: the note is stored.
+  await expect.poll(() => stored(page, block, "arc.comments")).toBe("a note");
 });
 
 /** Uses an Architecture tool: from the tool bar, or from its group's pop-up when not shown. */
