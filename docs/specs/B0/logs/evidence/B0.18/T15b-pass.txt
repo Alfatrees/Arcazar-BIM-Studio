@@ -72,3 +72,15 @@ clippy, ruff (All checks passed!), mypy (Success: no issues found in 69 source f
 Screenshot: T15b-move-plot.png (Site > Move plot, 12 m east, -5 m north, before Apply)
 
 ## After rebase on main (with #97, #98): tsc --noEmit clean; just test-web src/plot-entry src/shell: 14 files, 92 tests passed; just e2e tests/plot-dxf.spec.ts: 8 passed
+
+## Review fixes (controls check, one move per Apply, Nothing to move., plain far-move words)
+cargo test -p core-api --test move_plot: 4 passed (far-move refusal now asserts the plain sentence, east and south)
+just test-web src/plot-entry/move.test.ts: 9 passed
+just e2e tests/plot-dxf.spec.ts: 9 passed (new: Nothing to move, double click stores one command, far move refused)
+just e2e tests/controls.spec.ts: 76 passed, among them 'site.plot.move-plot (core translateOutline) shows its effect'
+just test-module web.shell:
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+  116 passed (3.3m)
+web.shell: 0 of 2 test commands failed
+fmt-check, eslint, token lint, clippy -p core-api: clean

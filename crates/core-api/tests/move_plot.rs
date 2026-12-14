@@ -142,7 +142,18 @@ fn r26_bad_input_is_refused_in_plain_words() {
     // A move that takes the plot past the coordinate limit (100 km from the pin).
     let (code, message) = refusal(&json!({"outline": square, "dx": 2.0e5, "dy": 0.0}));
     assert_eq!(code, "InvalidArgument");
-    assert!(message.contains("within"), "{message}");
+    // The limit is 100,000 m = 100 km from the pin; a corner at x = 200,010 m is beyond it.
+    assert_eq!(
+        message,
+        "The move would take the plot more than 100 km from the site pin."
+    );
+    // To the south: the corner at y = 0 goes to y = -100,000.5 m, 0.5 m beyond the limit.
+    let (code, message) = refusal(&json!({"outline": square, "dx": 0.0, "dy": -100_000.5}));
+    assert_eq!(code, "InvalidArgument");
+    assert_eq!(
+        message,
+        "The move would take the plot more than 100 km from the site pin."
+    );
 
     // An outline that is not a valid plot: its sides cross.
     let crossed = [

@@ -9,7 +9,7 @@
 use geom2d::local::{GeoPoint, LocalFrame};
 use geom2d::survey::{self, Closing, Misclosure, Traverse};
 use geom2d::{GeomError, Outline, Point2, Region, Shape};
-use model::{ErrorCode, ModelError, PlotClosing, SourceUnits, VertexArr};
+use model::{COORDINATE_LIMIT, ErrorCode, ModelError, PlotClosing, SourceUnits, VertexArr};
 
 use crate::shapes::{
     BearingsRequest, CloseAnswer, CloseRequest, DxfAnswer, DxfOutlineAnswer, DxfRequest,
@@ -178,7 +178,8 @@ pub fn close_traverse(request: &str) -> String {
 /// model is not touched: the screen stores the answer with `site.set_plot`.
 ///
 /// Errors `InvalidArgument` for an outline with no corners, a distance that is not a finite
-/// number, or a corner taken beyond the coordinate limit; `InvalidGeometry` for an outline
+/// number, or a corner taken beyond the coordinate limit ("The move would take the plot more
+/// than 100 km from the site pin."); `InvalidGeometry` for an outline
 /// that is not a valid plot.
 #[must_use]
 pub fn translate_outline(request: &str) -> String {
@@ -204,6 +205,18 @@ pub fn translate_outline(request: &str) -> String {
                 .iter()
                 .map(|v| [v[0] + r.dx, v[1] + r.dy, v[2]])
                 .collect();
+            if moved
+                .iter()
+                .any(|v| v[0].abs() > COORDINATE_LIMIT || v[1].abs() > COORDINATE_LIMIT)
+            {
+                return Err(ModelError::new(
+                    ErrorCode::InvalidArgument,
+                    format!(
+                        "The move would take the plot more than {} km from the site pin.",
+                        COORDINATE_LIMIT / 1000.0
+                    ),
+                ));
+            }
             let shape = model::outline_shape(&moved)?;
             Ok(TranslateAnswer {
                 outline: moved,

@@ -29,7 +29,7 @@ import {
   showProperties,
 } from "./canvas.js";
 import { inStep, linkReady } from "./session.js";
-import { keepInside, openSite, preview, typePin } from "./site.js";
+import { keepInside, openSite, preview, storedPlot, typePin, useSiteTool } from "./site.js";
 import { openWorkspace } from "./workspace.js";
 
 /** What the screen shows, in a form two moments can be compared by. */
@@ -491,6 +491,33 @@ const dxfPlotCheck: Check = async (page, c) => {
   await expect(list.getByRole("radio")).toContainText("891.00 m²");
 };
 
+/** Move plot: a plot set from F5, then moved 10 m east; one `site.set_plot` whose corners are
+ * each the stored corner plus (10, 0). */
+const movePlotCheck: Check = async (page, c) => {
+  await openSite(page);
+  await typePin(page, "26.8467", "80.9462");
+  await useSiteTool(page, "Import a DXF plot");
+  const panel = page.locator('[data-panel="site"]');
+  await panel.getByLabel("DXF file").setInputFiles(fixture("f5-metres.dxf"));
+  await expect(panel.getByRole("radiogroup", { name: "Outlines in the drawing" })).toContainText(
+    "891.00 m²",
+  );
+  await panel.getByRole("button", { name: "Apply" }).click();
+  const old = (await storedPlot(page)).outline;
+  await inStep(page);
+  const before = await commandNames(page);
+  await use(page, c);
+  await panel.getByLabel("Distance east").fill("10");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expectGained(page, before, "site.set_plot");
+  const args = (await lastCommand(page))?.args as { outline: number[][] };
+  expect(args.outline).toHaveLength(old.length);
+  for (const [i, corner] of args.outline.entries()) {
+    expect(Math.abs((corner[0] ?? NaN) - ((old[i]?.[0] ?? NaN) + 10))).toBeLessThan(0.001);
+    expect(Math.abs((corner[1] ?? NaN) - (old[i]?.[1] ?? NaN))).toBeLessThan(0.001);
+  }
+};
+
 /** A typed plot: the screen shows the core's outline of a 10 m square, 100 m² (10 × 10). */
 function typedCheck(method: "sides_angles" | "bearings"): Check {
   return async (page, c) => {
@@ -622,6 +649,7 @@ const NOW: Record<string, Check> = {
   "site.plot.sides-and-angles": typedCheck("sides_angles"),
   "site.plot.bearings-and-distances": typedCheck("bearings"),
   "site.plot.import-a-dxf-plot": dxfPlotCheck,
+  "site.plot.move-plot": movePlotCheck,
   "concept.edit.select": screenCheck(EFFECTS["tool.select"] as Effect),
   "concept.edit.move": moveCheck,
   "concept.edit.rotate": rotateCheck,

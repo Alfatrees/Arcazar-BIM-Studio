@@ -6,9 +6,9 @@
 import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, test } from "vitest";
 import { loadCore } from "../core.js";
-import type { Plot } from "../state/generated/core-api.js";
+import type { Plot, SetPlot } from "../state/generated/core-api.js";
 import { loadUnits, projectUnits } from "../state/units.js";
-import { movedPlot, readDistance } from "./move.js";
+import { movedPlot, moveStoredPlot, readDistance } from "./move.js";
 import { linkedPlotCore } from "./linked-core.js";
 import { testLink, testPlotCore } from "./test-link.js";
 import type { PlotCore } from "./plot-core.js";
@@ -83,7 +83,62 @@ describe("moving the plot through the core", () => {
     expect((await plot.site()).plot?.outline).toEqual(PLOT.outline);
   });
 
-  test("a move past the coordinate limit is refused by the core", async () => {
-    await expect(movedPlot(core, PLOT, 2e5, 0)).rejects.toThrow(/within/);
+  test("a move past the coordinate limit is refused by the core in plain words", async () => {
+    await expect(movedPlot(core, PLOT, 2e5, 0)).rejects.toThrow(
+      "The move would take the plot more than 100 km from the site pin.",
+    );
+  });
+});
+
+describe("Move plot's Apply", () => {
+  const stored: SetPlot[] = [];
+  const store = (plot: SetPlot) => {
+    stored.push(plot);
+    return Promise.resolve(null);
+  };
+
+  test("both distances empty or 0: nothing is sent, and the person is told", async () => {
+    stored.length = 0;
+    for (const [east, north] of [
+      ["", ""],
+      ["0", "0"],
+      ["0", ""],
+    ] as const) {
+      expect(await moveStoredPlot(core, store, east, north, units("m"))).toBe("Nothing to move.");
+    }
+    expect(stored).toEqual([]);
+  });
+
+  test("text that is not a length names its box; nothing is sent", async () => {
+    stored.length = 0;
+    const problem = await moveStoredPlot(core, store, "twelve", "0", units("m"));
+    expect(problem).toMatch(/^Distance east: /);
+    expect(stored).toEqual([]);
+  });
+
+  test("the plot stored now is moved and handed on once; a far move is refused in plain words", async () => {
+    const { link, worker } = testLink(await loadCore(await readFile(wasm)));
+    const plot = linkedPlotCore(link, worker);
+    await plot.apply("site.set_plot", PLOT);
+    stored.length = 0;
+    expect(await moveStoredPlot(plot, store, "12", "-5", units("m"))).toBeNull();
+    expect(stored).toHaveLength(1);
+    // The first corner: -15 + 12 = -3 east, -20 - 5 = -25 north.
+    const [x = NaN, y = NaN] = stored[0]?.outline[0] ?? [];
+    expect(Math.abs(x - -3)).toBeLessThan(0.001);
+    expect(Math.abs(y - -25)).toBeLessThan(0.001);
+    expect(await moveStoredPlot(plot, store, "200000", "0", units("m"))).toBe(
+      "The move would take the plot more than 100 km from the site pin.",
+    );
+    expect(stored).toHaveLength(1);
+  });
+
+  test("with no plot stored, the person is told and nothing is sent", async () => {
+    const { link, worker } = testLink(await loadCore(await readFile(wasm)));
+    stored.length = 0;
+    expect(await moveStoredPlot(linkedPlotCore(link, worker), store, "1", "0", units("m"))).toBe(
+      "There is no plot to move yet. Set the plot first.",
+    );
+    expect(stored).toEqual([]);
   });
 });

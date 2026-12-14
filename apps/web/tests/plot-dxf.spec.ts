@@ -9,6 +9,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { openSite, preview, storedPlot, typePin, useSiteTool } from "./site.js";
+import { commandCount } from "./canvas.js";
 import { inStep } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
@@ -259,4 +260,49 @@ test("a known length that cannot be read is refused; emptying the box clears the
   await panel.getByLabel("Known length").fill("");
   await panel.getByLabel("Known length").press("Enter");
   await expect(panel.getByRole("alert")).toHaveCount(0);
+});
+
+test("Move plot: nothing to move is said, a double click moves once, a far move is refused", async ({
+  page,
+}) => {
+  const panel = page.locator('[data-panel="site"]');
+  // A plot set first: the fixture scaled to 30 m, 1200 m² (no plot was set, so no question).
+  await knownDimension(page, "30");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect.poll(async () => Math.abs((await storedPlot(page)).area - 1200)).toBeLessThan(0.01);
+  await inStep(page);
+  const old = await storedPlot(page);
+  const commands = await commandCount(page);
+
+  await useSiteTool(page, "Move plot");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByRole("alert")).toHaveText("Nothing to move.");
+
+  // A double click on Apply moves the plot 10 m east once: each corner x is old x + 10, not + 20.
+  await panel.getByLabel("Distance east").fill("10");
+  await panel.getByRole("button", { name: "Apply" }).dblclick();
+  await expect
+    .poll(async () =>
+      Math.abs(
+        ((await storedPlot(page)).outline[0]?.[0] ?? NaN) - ((old.outline[0]?.[0] ?? NaN) + 10),
+      ),
+    )
+    .toBeLessThan(0.001);
+  await inStep(page);
+  // One command only: the move, not two.
+  expect(await commandCount(page)).toBe(commands + 1);
+  const moved = await storedPlot(page);
+  for (const [i, corner] of moved.outline.entries()) {
+    expect(Math.abs((corner[0] ?? NaN) - ((old.outline[i]?.[0] ?? NaN) + 10))).toBeLessThan(0.001);
+    expect(Math.abs((corner[1] ?? NaN) - (old.outline[i]?.[1] ?? NaN))).toBeLessThan(0.001);
+  }
+
+  // 200 km east is past the limit of 100 km from the pin: refused in plain words, nothing stored.
+  await panel.getByLabel("Distance east").fill("200000");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByRole("alert")).toHaveText(
+    "The move would take the plot more than 100 km from the site pin.",
+  );
+  expect(await storedPlot(page)).toEqual(moved);
+  expect(await commandCount(page)).toBe(commands + 1);
 });
