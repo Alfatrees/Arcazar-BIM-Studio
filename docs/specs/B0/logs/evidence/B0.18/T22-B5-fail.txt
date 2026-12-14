@@ -97,3 +97,95 @@ keeps it; Escape cancels
 error: recipe `e2e` failed on line 102 with exit code 1
 
 
+
+=== Review additions, 2026-12-14: (a) leaving the window or tab keeps a half-typed value unsent; (b) the B5 test re-checks the count after the app settles ===
+--- BEFORE: just test-web src/design/controls.test.ts (fieldLeft not yet written) ---
+
+just : pnpm --dir apps/web exec vitest run src/design/controls.test.ts
++ ...  catch {} } }; just test-web src/design/controls.test.ts 2>&1 | Tee-O ...
+ 
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a2d63d2126512079c/apps/web
+
+ ❯ src/design/controls.test.ts (5 tests | 1 failed) 8ms
+   ❯ what a field sends when the person finishes with it (5)
+     × leaving the window or tab, not the field, keeps the typed text and sends nothing 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/design/controls.test.ts > what a field sends when the person finishes with it > leaving the window or tab, 
+not the field, keeps the typed text and sends nothing
+TypeError: fieldLeft is not a function
+ ❯ src/design/controls.test.ts:26:12
+     24|
+     25|   test("leaving the window or tab, not the field, keeps the typed text…
+     26|     expect(fieldLeft(false)).toBe("away");
+       |            ^
+     27|     expect(fieldSends("away", "House A", "Block 1")).toBeNull();
+     28|     // Back in the window, leaving the field sends it.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  21:12:32
+   Duration  358ms (transform 49%, import 39%, worker 6%, tests 6%)
+
+error: recipe `test-web` failed on line 99 with exit code 1
+
+--- BEFORE: just e2e tests/typed-values.spec.ts (helpers written, not yet used by Field's blur) ---
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
++ ... ata\postgresql\bin'; just e2e tests/typed-values.spec.ts 2>&1 | Tee-O ...
+ 
+    Finished `release` profile [optimized] target(s) in 0.30s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/typed-values.spec.ts
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+
+Running 7 tests using 1 worker
+
+(node:36628) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\typed-values.spec.ts:34:1 › a typed length or area is read as the field shows it, and Enter 
+alone sends nothing (3.1s)
+  ✓  2 [chromium] › tests\typed-values.spec.ts:63:1 › a bubble's area typed as shown is read whole (2.5s)
+  ✓  3 [chromium] › tests\typed-values.spec.ts:99:1 › V5: an impossible floor-to-floor height is refused in plain 
+words, in metres (3.8s)
+  ✓  4 [chromium] › tests\typed-values.spec.ts:112:1 › V5: an impossible floor-to-floor height is refused in feet and 
+inches in a feet project (2.5s)
+  ✓  5 [chromium] › tests\typed-values.spec.ts:134:1 › tool options show formatted values, read typed ones in the 
+core, refuse non-numbers (2.4s)
+  ✓  6 [chromium] › tests\typed-values.spec.ts:158:1 › B5 (T22): a value typed and left by a click away is kept as 
+Enter keeps it; Escape cancels (3.4s)
+  ✘  7 [chromium] › tests\typed-values.spec.ts:201:1 › T22: leaving the window or tab keeps a half-typed value unsent; 
+back, a click away sends it (2.8s)
+
+
+  1) [chromium] › tests\typed-values.spec.ts:201:1 › T22: leaving the window or tab keeps a half-typed value unsent; 
+back, a click away sends it 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 3
+    Received: 4
+
+      219 |   await expect(name).toHaveValue("House A");
+      220 |   await page.waitForTimeout(1_000);
+    > 221 |   expect(await commandCount(page)).toBe(before);
+          |                                    ^
+      222 |   expect(await stored()).toBe(was);
+      223 |   // Back in the window, at the field, then a click away: sent once.
+      224 |   await name.evaluate((el: HTMLInputElement) => {
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a2d63d2126512079c\apps\web\tests
+\typed-values.spec.ts:221:36
+
+    Error Context: test-results\typed-values-T22-leaving-t-a2b73--back-a-click-away-sends-it-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\typed-values.spec.ts:201:1 › T22: leaving the window or tab keeps a half-typed value unsent; 
+back, a click away sends it 
+  6 passed (54.3s)
+error: recipe `e2e` failed on line 102 with exit code 1
+
+

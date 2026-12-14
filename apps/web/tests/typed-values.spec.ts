@@ -192,5 +192,41 @@ test("B5 (T22): a value typed and left by a click away is kept as Enter keeps it
   // One command for House A and one for House C; none for the unchanged, cancelled or second
   // leaving of the field.
   await expect.poll(() => commandCount(page)).toBe(before + 2);
+  // Once the app has settled, still exactly two: nothing late from the leavings.
+  await page.waitForTimeout(1_000);
   expect(await commandCount(page)).toBe(before + 2);
+  expect(await stored()).toBe("House C");
+});
+
+test("T22: leaving the window or tab keeps a half-typed value unsent; back, a click away sends it", async ({
+  page,
+}) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 2);
+  const name = property(page, "Name");
+  const away = page.locator('[data-panel="properties"] [data-questions] [data-level-reached]');
+  const stored = async () =>
+    (await ask<{ parameters: { name?: string } }>(page, "object", { id: block })).parameters.name;
+  const was = await stored();
+  const before = await commandCount(page);
+  await name.fill("House A");
+  // The window loses focus (another window or tab is chosen): the page no longer has focus when
+  // the field's blur arrives.
+  await name.evaluate((el: HTMLInputElement) => {
+    Object.defineProperty(document, "hasFocus", { value: () => false, configurable: true });
+    el.blur();
+  });
+  await expect(name).toHaveValue("House A");
+  await page.waitForTimeout(1_000);
+  expect(await commandCount(page)).toBe(before);
+  expect(await stored()).toBe(was);
+  // Back in the window, at the field, then a click away: sent once.
+  await name.evaluate((el: HTMLInputElement) => {
+    Reflect.deleteProperty(document, "hasFocus");
+    el.focus();
+  });
+  await expect(name).toHaveValue("House A");
+  await away.click();
+  await expect.poll(stored).toBe("House A");
+  await expect.poll(() => commandCount(page)).toBe(before + 1);
 });

@@ -95,3 +95,46 @@ just e2e tests/planning.spec.ts -g 'V[12][90]:' --repeat-each=3:
 === just test-web: 42 files, 315 tests passed. just fmt-check: clean. just lint (ruff, mypy, eslint, css token lint, tsc): exit 0 ===
 
 
+
+=== Review additions, 2026-12-14: AFTER ===
+--- just test-web ---
+
+   Start at  21:14:15
+   Duration  4.41s (tests 37%, transform 35%, import 24%, worker 3%)
+
+    Isolate  42 workers spawned · ~682ms startup each (spawn + environment, per file)
+             at least ~1.00s faster with isolate: false — reuses workers across files instead of one per file
+
+
+--- just e2e tests/typed-values.spec.ts ---
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
++ ... ata\postgresql\bin'; just e2e tests/typed-values.spec.ts 2>&1 | Tee-O ...
+ 
+    Finished `release` profile [optimized] target(s) in 0.35s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/typed-values.spec.ts
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+
+Running 7 tests using 1 worker
+
+(node:28088) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\typed-values.spec.ts:34:1 › a typed length or area is read as the field shows it, and Enter 
+alone sends nothing (2.6s)
+  ✓  2 [chromium] › tests\typed-values.spec.ts:63:1 › a bubble's area typed as shown is read whole (2.0s)
+  ✓  3 [chromium] › tests\typed-values.spec.ts:99:1 › V5: an impossible floor-to-floor height is refused in plain 
+words, in metres (1.8s)
+  ✓  4 [chromium] › tests\typed-values.spec.ts:112:1 › V5: an impossible floor-to-floor height is refused in feet and 
+inches in a feet project (2.0s)
+  ✓  5 [chromium] › tests\typed-values.spec.ts:134:1 › tool options show formatted values, read typed ones in the 
+core, refuse non-numbers (2.1s)
+  ✓  6 [chromium] › tests\typed-values.spec.ts:158:1 › B5 (T22): a value typed and left by a click away is kept as 
+Enter keeps it; Escape cancels (3.2s)
+  ✓  7 [chromium] › tests\typed-values.spec.ts:201:1 › T22: leaving the window or tab keeps a half-typed value unsent; 
+back, a click away sends it (2.5s)
+
+  7 passed (48.9s)
+
+just fmt-check: clean. eslint: exit 0. tsc --noEmit: exit 0.
+
+
