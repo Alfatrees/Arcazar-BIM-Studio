@@ -597,15 +597,24 @@ test("V21 and V34: six faces chosen by pointer and keyboard, the current one mar
     await expect.poll(() => marked(page)).toEqual([f.name]);
   }
 
-  // A right-button drag to an oblique view: the face marked is the one whose outward direction
-  // is nearest the direction from the model's centre to the camera.
+  // A pan 200 px to the left, so the target moves east of the model's centre, then a
+  // right-button drag to an oblique view: the face marked is the one whose outward direction is
+  // nearest the direction from the model's centre to the camera (not from the target). Here the
+  // two differ: about 80 m from a bearing of 140°, 20° up, the camera is (48.3, −57.6) m from the
+  // target across the ground, and about (67, −58) m from the model's centre, nearer east.
   await cube.getByRole("button", { name: "Front, from the south", exact: true }).click();
   const box = await three.boundingBox();
   if (box === null) throw new Error("no 3D window");
   const from = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.6 };
+  await page.getByRole("button", { name: "Pan", exact: true }).click();
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x - 200, from.y, { steps: 10 });
+  await page.mouse.up();
+  await page.getByRole("button", { name: "Orbit", exact: true }).click();
   await page.mouse.move(from.x, from.y);
   await page.mouse.down({ button: "right" });
-  await page.mouse.move(from.x + 80, from.y + 50, { steps: 8 });
+  await page.mouse.move(from.x + 100, from.y + 50, { steps: 8 });
   await page.mouse.up({ button: "right" });
   await expect.poll(async () => (await readCamera(page)).elevation).toBeGreaterThan(1);
   const c = await readCamera(page);

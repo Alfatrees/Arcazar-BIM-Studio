@@ -65,15 +65,44 @@ describe("orbit", () => {
 
   test("the face nearest the camera's direction (D-125 item 2)", () => {
     // Bearing 180° is from the south: the Front; 0° the Back; 90° east the Right; 270° the Left.
-    expect(nearestFace(180, 0)).toBe("front");
-    expect(nearestFace(0, 0)).toBe("back");
-    expect(nearestFace(90, 0)).toBe("right");
-    expect(nearestFace(270, 0)).toBe("left");
-    expect(nearestFace(135, 90)).toBe("top");
-    expect(nearestFace(135, -90)).toBe("bottom");
+    const at = (azimuth: number, elevation: number) => nearestFace({ ...O, azimuth, elevation });
+    expect(at(180, 0)).toBe("front");
+    expect(at(0, 0)).toBe("back");
+    expect(at(90, 0)).toBe("right");
+    expect(at(270, 0)).toBe("left");
+    expect(at(135, 90)).toBe("top");
+    expect(at(135, -90)).toBe("bottom");
     // Bearing 148°, 20° up: direction (0.498, −0.797, 0.342); the south face's −y is nearest.
-    expect(nearestFace(148, 20)).toBe("front");
+    expect(at(148, 20)).toBe("front");
     // Bearing 135°, 50° up: (0.455, −0.455, 0.766); up is nearest.
-    expect(nearestFace(135, 50)).toBe("top");
+    expect(at(135, 50)).toBe("top");
+  });
+
+  test("after Bottom, a small turn changes the height angle by a small amount (review)", () => {
+    // Bottom looks from straight below, −90°; a turn of 2° up gives −88°, with no jump to the
+    // −10° floor that a drag alone cannot pass.
+    const below: Orbit = { ...O, elevation: -90 };
+    expect(turn(below, 0, 2).elevation).toBeCloseTo(-88, 12);
+    expect(turn(below, 0, -5).elevation).toBeCloseTo(-90, 12);
+    // From above the floor a drag still stops at −10°.
+    expect(turn(O, 0, -200).elevation).toBe(-10);
+  });
+
+  test("the marked face is measured from the model's centre, not the panned target (review)", () => {
+    // Target panned to (10, −10, 0); bearing 40°, level, 20 m. The eye is at
+    // (10 + 20 sin 40°, −10 + 20 cos 40°, 0) = (22.856, 5.321, 0).
+    const o: Orbit = { target: [10, -10, 0], azimuth: 40, elevation: 0, distance: 20 };
+    // From the target the direction is (sin 40°, cos 40°) = (0.643, 0.766): north is nearest.
+    expect(nearestFace(o)).toBe("back");
+    // From the model's centre (0, 0, 0) it is (22.856, 5.321): east is nearest.
+    expect(nearestFace(o, [0, 0, 0])).toBe("right");
+  });
+
+  test("a tie goes to the face named first: Front, Back, Right, Left, Top, Bottom (review)", () => {
+    // The opening view, bearing 135°, 30° up: direction (0.612, −0.612, 0.5); Front (−y) and
+    // Right (+x) are equally near, and Front is named first.
+    expect(nearestFace({ ...O, azimuth: 135, elevation: 30 })).toBe("front");
+    // Bearing 45°, level: Back (+y) and Right (+x) tie; Back is named first.
+    expect(nearestFace({ ...O, azimuth: 45, elevation: 0 })).toBe("back");
   });
 });

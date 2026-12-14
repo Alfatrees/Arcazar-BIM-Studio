@@ -95,6 +95,8 @@ export function View3D() {
   const orbitRef = useRef(orbit);
   orbitRef.current = orbit;
   const framed = useRef(false);
+  /** The middle of the box enclosing everything drawn: the cube judges its face from here. */
+  const [centre, setCentre] = useState<[number, number, number] | undefined>(undefined);
   const drag = useRef<{ id: number; last: [number, number]; pan: boolean } | null>(null);
   /** What a left drag and the arrow keys do: turn about the target, or move sideways. */
   const [mode, setMode] = useState<"orbit" | "pan">("orbit");
@@ -206,6 +208,9 @@ export function View3D() {
       t.model.add(group);
       drawn.current.push({ batch: g, group, mesh, lines });
     }
+    const all = new Box3().setFromObject(t.model);
+    const mid = all.isEmpty() ? undefined : all.getCenter(new Vector3());
+    setCentre(mid === undefined ? undefined : [mid.x, mid.y, mid.z]);
     if (!framed.current && snapshot.objects.some((o) => o.kind === "plot")) {
       framed.current = true;
       const b = new Box3().setFromObject(t.model);
@@ -404,6 +409,7 @@ export function View3D() {
       {noGraphics && <NoGraphics what="3D view" />}
       <ViewCube
         orbit={orbit}
+        centre={centre}
         onChoose={(azimuth, elevation) => {
           setOrbit((o) => ({ ...o, azimuth, elevation }));
         }}

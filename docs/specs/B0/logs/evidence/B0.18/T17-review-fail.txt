@@ -1,0 +1,45 @@
+T17 review fixes, failing first, 2026-12-14 (before the fix).
+
+1) pnpm --dir apps/web exec vitest run src/viewport3d/orbit.test.ts (new and changed unit tests)
+     × the face nearest the camera's direction (D-125 item 2) 28ms
+     × after Bottom, a small turn changes the height angle by a small amount (review) 5ms
+     × the marked face is measured from the model's centre, not the panned target (review) 4ms
+     × a tie goes to the face named first: Front, Back, Right, Left, Top, Bottom (review) 3ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/viewport3d/orbit.test.ts > orbit > the face nearest the camera's direction (D-125 item 2)
+AssertionError: expected 'top' to be 'front' // Object.is equality
+Expected: "front"
+Received: "top"
+ FAIL  src/viewport3d/orbit.test.ts > orbit > after Bottom, a small turn changes the height angle by a small amount (review)
+AssertionError: expected -10 to be close to -88, received difference is 78, but expected 5e-13
+ FAIL  src/viewport3d/orbit.test.ts > orbit > the marked face is measured from the model's centre, not the panned target (review)
+AssertionError: expected 'top' to be 'back' // Object.is equality
+Expected: "back"
+Received: "top"
+ FAIL  src/viewport3d/orbit.test.ts > orbit > a tie goes to the face named first: Front, Back, Right, Left, Top, Bottom (review)
+AssertionError: expected 'top' to be 'front' // Object.is equality
+Expected: "front"
+Received: "top"
+      Tests  4 failed | 7 passed (11)
+
+2) playwright test tests/massing.spec.ts -g V34 (with a pan before the oblique drag; run with the unit test file at its committed state, since the new unit tests call the new nearestFace signature and stop the build's type check)
+Running 1 test using 1 worker
+V34 after the drag: camera {"azimuth":140,"elevation":20.00001220703125,"distance":80,"target":[34.283194161782916,20,0],"fov":40}, nearest face Right, from the east
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+      Array [
+    -   "Right, from the east",
+    +   "Front, from the south",
+      ]
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+      630 |   const nearest = [...FACES_6].sort((a, b) => angle(a.out) - angle(b.out))[0]?.name ?? "";
+      631 |   console.log(`V34 after the drag: camera ${JSON.stringify(c)}, nearest face ${nearest}`);
+    > 632 |   await expect.poll(() => marked(page)).toEqual([nearest]);
+          |                                         ^
+      633 |   await cube.screenshot({ path: `${EVIDENCE}-oblique.png` });
+      634 | });
+      635 |
+  1 failed
+exit=1

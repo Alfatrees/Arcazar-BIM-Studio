@@ -15,6 +15,8 @@ import { nearestFace, SOUTH_EAST, type FaceId, FACE_VIEWS } from "./orbit.js";
 
 interface ViewCubeProps {
   orbit: Orbit;
+  /** The middle of the drawn model, from which the current face is judged (R43). */
+  centre?: [number, number, number];
   onChoose: (azimuth: number, elevation: number) => void;
 }
 
@@ -30,8 +32,8 @@ const FACES: { id: FaceId; letter: string; name: string }[] = [
 
 const HELP = "View cube: Tab to it, the arrow keys move between the six faces, Enter chooses.";
 
-export function ViewCube({ orbit, onChoose }: ViewCubeProps) {
-  const current = nearestFace(orbit.azimuth, orbit.elevation);
+export function ViewCube({ orbit, centre, onChoose }: ViewCubeProps) {
+  const current = nearestFace(orbit, centre);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const stop = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
