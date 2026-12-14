@@ -41,9 +41,8 @@ C3 walked   Adjacency matrix: Living room and Study set adjacent; study dragged 
             planning checks show "Living room should share a wall with a door Study or home
             office, and does not". (Read as: the check appears in the checks shown with the plan;
             the plan itself marks only column conflicts.)
-C4 FAULT    A bedroom drawn inside the living room is placed and the work goes on (walked), but no
-            conflict shows: no marker, no line in the checks. Kept in the failing test
-            "C4 fault: a room drawn over another shows a conflict".
+C4 walked   A bedroom drawn inside the living room is placed and the work goes on (a kitchen is
+            drawn after it). No conflict shows: see "backlog: overlapping rooms check" below.
 C5 not walked  no screen offers a proposal until B0.7 (comment in tryout-c.spec.ts).
 C6 FAULT    The study dragged to 0.2 m off the wall faces of lines A and B stays where let go
             (south edge 12.815, expected 12.615); only the Room tool snaps. The walk records the
@@ -51,6 +50,18 @@ C6 FAULT    The study dragged to 0.2 m off the wall faces of lines A and B stays
             failing test "C6 fault: a room dragged to 0.2 m off a grid line snaps onto it".
 C7 walked   (read as: what an architect sees) each room named with its area on the plan; no fault
             panel, no page error.
+
+backlog: overlapping rooms check (D-130, spec section 10: a fault needing a new feature goes to the backlog)
+------------------------------------------------------------------------------------------------------
+Step C4 asks "Draw or move one room over another on purpose. Does a conflict show?" Seen on
+2026-12-14: a bedroom drawn wholly inside the living room (clicked (6, 13.5) and (10, 16.5), inside
+x 5.115 to 12.885, y 12.615 to 17.385) is placed with no marker on the plan and no line in the
+planning checks about it; the checks listed only "The circulation check could not run ...",
+"Bedroom needs daylight ...", "Living room needs daylight ...", "Study or home office needs
+daylight ...". No check of layout.check looks for rooms over one another; it needs a new core
+check. The test "C4 fault: a room drawn over another shows a conflict" written for it (it failed,
+see the first run below) was removed from PR 110 on the main session's decision; walk C's step 4
+keeps its assertions (the room is accepted and the work goes on).
 
 Run: just e2e tests/tryout-a.spec.ts tests/tryout-b.spec.ts tests/tryout-c.spec.ts
 ------------------------------------------------------------------------------------
@@ -138,7 +149,8 @@ has no outside wall"
 error: recipe `e2e` failed on line 102 with exit code 1
 
 Result: the four walk tests pass (V14, scripts A, B and C); the three fault tests fail, as found,
-and are left failing (not skipped, not marked as expected to fail).
+and are left failing (not skipped, not marked as expected to fail). The C4 fault test was then
+removed (backlog, above); B5 and C6 stay, to be repaired in web.design and web.planning.
 
 Other checks, 2026-12-14
 ------------------------
