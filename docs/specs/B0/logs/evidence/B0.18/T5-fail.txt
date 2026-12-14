@@ -1,0 +1,35 @@
+$ cargo test -q -p model --test catalogue   (before the change)
+error[E0609]: no field `labels` on type `&PropertyDef`
+   --> crates\model\tests\catalogue.rs:839:20
+839 |     let labels = d.labels.as_ref().expect("occupancy has labels");
+error[E0599]: no method named `code` found for struct `std::string::String` in the current scope
+   --> crates\model\tests\catalogue.rs:870:71
+870 |     model::catalogue::read(&borrowed).map_err(|e| format!("{}: {}", e.code(), e.message))
+error[E0609]: no field `message` on type `std::string::String`
+   --> crates\model\tests\catalogue.rs:870:81
+870 |     model::catalogue::read(&borrowed).map_err(|e| format!("{}: {}", e.code(), e.message))
+error[E0609]: no field `labels` on type `&PropertyDef`
+   --> crates\model\tests\catalogue.rs:888:18
+888 |     assert_eq!(d.labels.as_ref().unwrap()["B"], "B Schools");
+error[E0609]: no field `labels` on type `&PropertyDef`
+   --> crates\model\tests\catalogue.rs:889:18
+889 |     assert_eq!(d.labels.as_ref().unwrap().len(), 2);
+error: could not compile `model` (test "catalogue") due to 5 previous errors
+
+$ cargo test -q -p model --test catalogue   (after the labels field and the read check, before the data change)
+b018_v42_the_inch_fractions_offered_are_1_1_2_1_4_1_8 --- FAILED
+b018_v9_each_occupancy_group_has_a_plain_name_and_the_letter_is_stored --- FAILED
+b018_v9_the_usual_floor_to_floor_is_2_7_to_4_5_m --- FAILED
+thread 'b018_v42_the_inch_fractions_offered_are_1_1_2_1_4_1_8' (28448) panicked at crates\model\tests\catalogue.rs:908:5:
+  left: ["1", "1/2", "1/4", "1/8", "1/16"]
+ right: ["1", "1/2", "1/4", "1/8"]
+thread 'b018_v9_each_occupancy_group_has_a_plain_name_and_the_letter_is_stored' (26428) panicked at crates\model\tests\catalogue.rs:839:36:
+thread 'b018_v9_the_usual_floor_to_floor_is_2_7_to_4_5_m' (31620) panicked at crates\model\tests\catalogue.rs:807:5:
+  left: (Some(0.0), Some(100.0))
+ right: (Some(2.7), Some(4.5))
+test result: FAILED. 41 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+# D-129 (retired values), before the change:
+$ cargo test -q -p model --test catalogue
+error[E0609]: no field `retired_values` on type `&PropertyDef`
+   --> crates\model\tests\catalogue.rs:918:18

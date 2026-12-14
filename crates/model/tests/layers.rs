@@ -52,8 +52,8 @@ fn v17_the_standard_alone_is_the_built_in_catalogue() {
     let r = resolve(catalogue(), None, None);
     assert!(r.refused.is_empty());
     assert_eq!(kitchen_m(&r), [2.7, 3.6]);
-    assert_eq!(r.catalogue.catalogue_version, "2.2.0");
-    assert_eq!(r.recorded_version, "2.2.0");
+    assert_eq!(r.catalogue.catalogue_version, "2.3.0");
+    assert_eq!(r.recorded_version, "2.3.0");
 }
 
 #[test]
@@ -106,7 +106,7 @@ fn v17_a_project_keeps_its_recorded_version() {
     let r = resolve(catalogue(), None, Some(("project.json", PROJECT)));
     assert_eq!(r.recorded_version, "2.0.0");
     assert_eq!(r.catalogue.catalogue_version, "2.0.0");
-    assert_eq!(r.standard_version, "2.2.0");
+    assert_eq!(r.standard_version, "2.3.0");
 }
 
 /// The office layer with a fault planted on a known line: line 5 names a space type that does
@@ -181,7 +181,7 @@ fn v18_a_broken_project_layer_is_refused_alone_and_the_office_holds() {
     assert_eq!(kitchen_m(&r), [3.0, 3.9]);
     assert_eq!(wall_fire_stage(&r).as_deref(), Some("lod200"));
     // Without a readable project layer, the version is the standard's.
-    assert_eq!(r.recorded_version, "2.2.0");
+    assert_eq!(r.recorded_version, "2.3.0");
 }
 
 #[test]
