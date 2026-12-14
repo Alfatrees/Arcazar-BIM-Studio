@@ -1,0 +1,86 @@
+B0.18 T18, web.canvas part (R50: fault F1, note N1): failing first
+Command: ARCAZAR_WEB_PORT=4191 pnpm --dir apps/web exec playwright test --project=chromium tests/plan.spec.ts -g R50
+
+Run 1, code of main (f5f0059): Width of the Box options bar is under the left dock
+Running 2 tests using 1 worker
+  ✘  1 [chromium] › tests\plan.spec.ts:288:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1366 by 768 (3.2s)
+  ✘  2 [chromium] › tests\plan.spec.ts:288:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1440 by 900 (3.4s)
+  1) [chromium] › tests\plan.spec.ts:288:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1366 by 768 
+    Error: concept.sketch.box: Width
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 7
+    - Array []
+    + Array [
+    +   "centre",
+    +   "top left",
+    +   "top right",
+    +   "bottom left",
+    +   "bottom right",
+    + ]
+  2) [chromium] › tests\plan.spec.ts:288:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1440 by 900 
+    Error: concept.sketch.box: Width
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 5
+    - Array []
+    + Array [
+    +   "centre",
+    +   "top left",
+    +   "bottom left",
+    + ]
+  2 failed
+
+Run 2, options bar repaired, the opening fit of a project with objects and no plot left out: after a 400 px drag and a reload the boxes lie outside the window and under the left dock
+Running 2 tests using 1 worker
+  ✘  1 [chromium] › tests\plan.spec.ts:288:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1366 by 768 (9.5s)
+  ✘  2 [chromium] › tests\plan.spec.ts:288:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1440 by 900 (9.3s)
+  1) [chromium] › tests\plan.spec.ts:288:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1366 by 768 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 5
+    - Array []
+    + Array [
+    +   "565a658f87d54b1db619aaebf5d3a46b not inside the main window",
+    +   "565a658f87d54b1db619aaebf5d3a46b under left",
+    +   "3f8d68aae0e64861b437e24e042f7403 under left",
+    + ]
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+  2) [chromium] › tests\plan.spec.ts:288:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1440 by 900 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 5
+    - Array []
+    + Array [
+    +   "25ab8f81b7224e74bdf3b2e247e9afa9 not inside the main window",
+    +   "25ab8f81b7224e74bdf3b2e247e9afa9 under left",
+    +   "ece744f735e048d49592393df23911ba under left",
+    + ]
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+  2 failed
+
+Review fix (a dock opened while a tool is armed): failing first, before PlanView measured the panels again on a change
+Command: ARCAZAR_WEB_PORT=4191 pnpm --dir apps/web exec playwright test --project=chromium tests/plan.spec.ts -g "dock opened"
+Running 1 test using 1 worker
+  ✘  1 [chromium] › tests\plan.spec.ts:387:1 › R50: the options bar moves clear of a dock opened while its tool is armed (7.2s)
+  1) [chromium] › tests\plan.spec.ts:387:1 › R50: the options bar moves clear of a dock opened while its tool is armed 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 11
+    - Array []
+    + Array [
+    +   "centre",
+    +   "top left",
+    +   "bottom left",
+    +   "top left",
+    +   "bottom left",
+    +   "top left",
+    +   "bottom left",
+    +   "top left",
+    +   "bottom left",
+    + ]
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+  1 failed
