@@ -20,6 +20,8 @@ export interface ActionEntry {
   words: string;
   /** The exact command or query, as JSON text. */
   exact: string;
+  /** The author's identities, person and agent run, as JSON text: the audit form (D-045). */
+  by: string;
   result: string;
   /** The object the action touched, if any. */
   objectId?: string;
@@ -86,6 +88,7 @@ export function CommandLine({ log, onSelect }: { log: ActionLog; onSelect: (id: 
               <details className="action-details">
                 <summary className="action-summary">Exact form</summary>
                 <code className="action-exact">{e.exact}</code>
+                <code className="action-by">{e.by}</code>
               </details>
             </li>
           ))}

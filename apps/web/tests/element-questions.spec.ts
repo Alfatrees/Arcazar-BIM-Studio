@@ -438,7 +438,9 @@ test("V20: the Properties panel, the Elements tab and the history name nothing b
   await expect(property(page, "Kind")).toHaveValue("Block");
   expectPlain(await textsOf(page, props), "the block's Properties");
 
-  // A grid drawn on the block with the Grid tool, then selected by its line on the plan.
+  // A grid drawn on the block with the Grid tool, then selected on screen. The plan does not
+  // pick a grid by its lines (yet), so it is selected the other way the screen offers: its entry
+  // in the history (the command line), which selects the object an action touched.
   await architectureTool(page, "architecture.datum.grid", "Datum");
   await planOptions(page).getByLabel("Bays across").fill("4, 4");
   await planOptions(page).getByLabel("Bays along").fill("5");
@@ -450,7 +452,16 @@ test("V20: the Properties panel, the Elements tab and the history name nothing b
   );
   expect(grid).toBeDefined();
   await page.keyboard.press("Escape");
+  await page.keyboard.press("F2");
+  await page
+    .locator('[data-panel="commandLine"] .action-entry')
+    .filter({ hasText: "Set the grid" })
+    .click();
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(grid?.id);
   await showProperties(page);
+  await expect(property(page, "Kind")).toHaveValue("Grid");
+  // The core names a grid without a name by its kind and number: the block's grid is the first.
+  await expect(property(page, "Name")).toHaveValue("Grid 1");
   expectPlain(await textsOf(page, props), "the grid's Properties");
 
   // A room drawn on Level 1 with Architecture > Build > Rooms and areas.
@@ -475,9 +486,11 @@ test("V20: the Properties panel, the Elements tab and the history name nothing b
   expectPlain(await textsOf(page, `${props} [data-elements]`), "the Elements tab");
   await page.screenshot({ path: `${SCREENS}/b0-18-v20-elements.png` });
 
-  // The history: the command line (F2).
-  await page.keyboard.press("F2");
+  // The history: the command line (F2), opened when it is not already open, its "Exact form"
+  // disclosures closed as a person first sees them.
   const history = page.locator('[data-panel="commandLine"]');
+  if ((await history.count()) === 0) await page.keyboard.press("F2");
+  await expect(history.locator(".action-details[open]")).toHaveCount(0);
   await expect(history.locator(".action-entry").first()).toBeVisible();
   expectPlain(await textsOf(page, '[data-panel="commandLine"]'), "the history");
 });

@@ -6,14 +6,31 @@
  * words and results are bookkeeping of the history as the core recorded it.
  */
 import type { ActionEntry, ActionLog } from "../panels/CommandLine.js";
-import type { Entry, RawCommand } from "./generated/core-api.js";
+import type { Entry, ProjectInfo, QueryName, RawCommand } from "./generated/core-api.js";
+import { formatQuantity, projectUnits } from "./units.js";
 
 type Args = Record<string, unknown>;
 
 const text = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
 
-/** A command in a few plain words, such as `Add box "Tower"`. */
-export function wordsOf(command: RawCommand): string {
+/** Writes a length (metres) or an area (square metres) in the project's units. */
+export type Write = (value: number, quantity: "length" | "area") => string;
+
+/** The parameters of `object.set_parameter` that are lengths or areas (B0.18 review of T14). */
+const QUANTITY_OF: Record<string, "length" | "area"> = {
+  width: "length",
+  depth: "length",
+  floor_height: "length",
+  base_level: "length",
+  elevation: "length",
+  radius: "length",
+  area: "area",
+  target_area: "area",
+};
+
+/** A command in a few plain words, such as `Add box "Tower"`. With `write`, a length or an
+ * area is written in the project's units by the core's formatter. */
+export function wordsOf(command: RawCommand, write?: Write): string {
   const a = (command.args ?? {}) as Args;
   switch (command.name) {
     case "sketch.add": {
@@ -25,9 +42,15 @@ export function wordsOf(command: RawCommand): string {
       if (a.size !== undefined && a.size !== null) return "Resize";
       if (a.rotate !== undefined && a.rotate !== null) return "Rotate";
       return "Move";
-    case "object.set_parameter":
-      // A parameter's name in words: "floor_height" reads "floor height" (B0.18 R29).
-      return `Set ${text(a.name).replace(/_/g, " ")} to ${text(a.value)}`;
+    case "object.set_parameter": // A parameter's name in words: "floor_height" reads "floor height" (B0.18 R29).
+    {
+      const quantity = QUANTITY_OF[text(a.name)];
+      const value =
+        write !== undefined && quantity !== undefined && typeof a.value === "number"
+          ? write(a.value, quantity)
+          : text(a.value);
+      return `Set ${text(a.name).replace(/_/g, " ")} to ${value}`;
+    }
     case "object.set_outline":
       return "Reshape";
     case "object.delete":
@@ -84,20 +107,30 @@ function objectOf(command: RawCommand | null | undefined): string | undefined {
   return typeof id === "string" ? id : undefined;
 }
 
-/** Who made an entry, for the reader, never by an identity code (B0.18 R29, D-130): "You",
- * "Another person", or an agent run by its number in this history ("Agent run 1"). */
+/** Numbers in the order each first acts in the history, from its first entry, so a number
+ * does not change with what the panel shows. */
+class Numbering {
+  private readonly seen = new Map<string, number>();
+  of(id: string): number {
+    if (!this.seen.has(id)) this.seen.set(id, this.seen.size + 1);
+    return this.seen.get(id) ?? 0;
+  }
+}
+
+/** Who made an entry, for the reader, never by an identity code (B0.18 R29, D-130): "You";
+ * another person as "Person N" (the screen has no way to know another person's name); an agent
+ * run as "Agent run N". The identities stay in the entry's exact form (`by`, D-045). */
 function authorOf(
   entry: Entry,
   me: string,
-  runs: Map<string, number>,
+  runs: Numbering,
+  people: Numbering,
 ): Pick<ActionEntry, "author" | "authorKind"> {
   const run = entry.author.agent_run;
-  if (typeof run === "string") {
-    if (!runs.has(run)) runs.set(run, runs.size + 1);
-    return { author: `Agent run ${String(runs.get(run))}`, authorKind: "agent" };
-  }
+  if (typeof run === "string")
+    return { author: `Agent run ${String(runs.of(run))}`, authorKind: "agent" };
   if (entry.author.person === me) return { author: "You", authorKind: "person" };
-  return { author: "Another person", authorKind: "person" };
+  return { author: `Person ${String(people.of(entry.author.person))}`, authorKind: "person" };
 }
 
 /**
@@ -109,6 +142,7 @@ export function describeHistory(
   history: readonly Entry[],
   me: string,
   formatTime: (ms: number) => string,
+  write?: Write,
 ): ActionEntry[] {
   const done: number[] = [];
   const undone: number[] = [];
@@ -136,23 +170,25 @@ export function describeHistory(
       }
     }
   }
-  const runs = new Map<string, number>();
+  const runs = new Numbering();
+  const people = new Numbering();
   return history.map((e) => {
     const of = target.get(e.sequence);
     const command = of === undefined ? e.command : bySequence.get(of)?.command;
     let words: string;
-    if (e.kind === "command") words = e.command ? wordsOf(e.command) : "Command";
+    if (e.kind === "command") words = e.command ? wordsOf(e.command, write) : "Command";
     else if (e.kind === "upgrade") words = "Upgrade of an older command";
     else {
       const name = e.kind === "undo" ? "Undo" : "Redo";
-      words = command ? `${name}: ${wordsOf(command)}` : name;
+      words = command ? `${name}: ${wordsOf(command, write)}` : name;
     }
     const entry: ActionEntry = {
       sequence: e.sequence,
-      ...authorOf(e, me, runs),
+      ...authorOf(e, me, runs, people),
       time: formatTime(e.time),
       words,
       exact: e.kind === "command" || e.kind === "upgrade" ? JSON.stringify(e.command) : e.kind,
+      by: JSON.stringify(e.author),
       result: e.kind === "command" ? (state.get(e.sequence) ?? "Done") : "Done",
     };
     const object = objectOf(command);
@@ -164,6 +200,7 @@ export function describeHistory(
 /** Where the live log reads the history from: the open project's link. */
 export interface HistorySource {
   history(): Promise<Entry[]>;
+  query<T>(name: QueryName, args?: unknown): Promise<T>;
   subscribe(listener: () => void): () => void;
 }
 
@@ -188,10 +225,13 @@ export function liveActionLog(
   const listeners = new Set<() => void>();
   const read = () => {
     const mine = ++reading;
-    source.history().then(
-      (history) => {
+    Promise.all([source.history(), source.query<ProjectInfo>("project")]).then(
+      ([history, project]) => {
         if (mine !== reading) return;
-        entries = describeHistory(history, me, clock);
+        const units = projectUnits(project);
+        entries = describeHistory(history, me, clock, (value, quantity) =>
+          formatQuantity(value, quantity, units),
+        );
         for (const l of listeners) l();
       },
       () => undefined, // the project is not open yet, or was closed: nothing to show

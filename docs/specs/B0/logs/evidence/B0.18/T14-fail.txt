@@ -828,3 +828,97 @@ Received: "Set floor_height to 3"
 
     Error Context: test-results\element-questions-V20-the--d18c3-tory-name-nothing-by-a-code-chromium\error-context.md
 
+
+== Review of PR 102, item 2 and 3: just test-web src/state/actionLog.test.ts (before the change)
+     × each action in order, with its author, time, words, exact form and result 15ms
+     × the exact form names the author by identity, beside the command (D-045, D-130) 1ms
+     × people other than the reader are numbered by their first action in the history 2ms
+     × a length or an area in the words is written in the project's units by the core 2ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+- Expected
++ Received
+- Expected
++ Received
+Expected: "Set floor height to 12′-0″"
+Received: "Set floor height to 3.6576"
+      Tests  4 failed | 3 passed (7)
+
+== Review item 4: just test-web src/panels/plain.test.ts (before the change)
+     × if the numbers cannot be written, the core's own words are kept 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+CoreRefusal: units: unknown variant `furlong`, expected one of `m`, `mm`, `cm`, `ft_in`, `ft` at line 1 column 19
+    113|   throw new CoreRefusal(answer.error.code, answer.error.message);
+      Tests  1 failed | 7 passed (8)
+
+== Review item 7: just test-web src/panels/propertyCommits.test.ts (before the change)
+   × a name entered after a width is sent after it, in the same queue (review of PR 102) 5ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: commit.command is not a function
+      Tests  1 failed | 2 passed (3)
+
+== Review items 1 and 5, before the change: V20 (grid selected on screen, Kind Grid) and elements-table V12 (occupancy list)
+
+Running 2 tests using 2 workers
+(node:3512) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/2] [chromium] › tests\elements-table.spec.ts:76:1 › V12: answer, edit and undo in the table; the model, Properties 
+and the table agree
+[2/2] [chromium] › tests\element-questions.spec.ts:432:1 › V20: the Properties panel, the Elements tab and the history 
+name nothing by a code
+  1) [chromium] › tests\elements-table.spec.ts:76:1 › V12: answer, edit and undo in the table; the model, Properties 
+and the table agree 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 11
+    + Received  +  1
+    - Array [
+    -   "A Residential",
+    -   "B Educational",
+    -   "C Institutional",
+    -   "D Assembly",
+    -   "E Business",
+    -   "F Mercantile",
+    -   "G Industrial",
+    -   "H Storage",
+    -   "J Hazardous",
+    - ]
+    + Array []
+      103 |       all.filter((o) => (o as HTMLOptionElement).value !== "").map((o) => o.textContent),
+      104 |     );
+    > 105 |   expect(groups).toEqual([
+          |                  ^
+      106 |     "A Residential",
+      107 |     "B Educational",
+      108 |     "C Institutional",
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests
+\elements-table.spec.ts:105:18
+    Error Context: test-results\elements-table-V12-answer--66553-perties-and-the-table-agree-chromium\error-context.md
+  2) [chromium] › tests\element-questions.spec.ts:432:1 › V20: the Properties panel, the Elements tab and the history 
+name nothing by a code 
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator: locator('[data-panel="properties"]').getByLabel('Kind', { exact: true })
+    Expected: "Grid"
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - Expect "toHaveValue" locator('[data-panel="properties"]').getByLabel('Kind', { exact: true }) with timeout 
+5000ms
+      - waiting for locator('[data-panel="properties"]').getByLabel('Kind', { exact: true })
+      460 |   await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(grid?.id);
+      461 |   await showProperties(page);
+    > 462 |   await expect(property(page, "Kind")).toHaveValue("Grid");
+          |                                        ^
+      463 |   // The core names a grid without a name by its kind and number: the block's grid is the first.
+      464 |   await expect(property(page, "Name")).toHaveValue("Grid 1");
+      465 |   expectPlain(await textsOf(page, props), "the grid's Properties");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests
+\element-questions.spec.ts:462:40
+    Error Context: test-results\element-questions-V20-the--d18c3-tory-name-nothing-by-a-code-chromium\error-context.md
+  2 failed
+    [chromium] › tests\element-questions.spec.ts:432:1 › V20: the Properties panel, the Elements tab and the history 
+name nothing by a code 
+    [chromium] › tests\elements-table.spec.ts:76:1 › V12: answer, edit and undo in the table; the model, Properties 
+and the table agree 
+
+

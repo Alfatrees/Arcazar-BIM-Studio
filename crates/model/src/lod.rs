@@ -7,6 +7,8 @@
 //! filled, cumulatively; computed values and agents' proposed values count, and proposed ones
 //! are listed. A level never refuses a command: this module only reads.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -110,9 +112,25 @@ pub fn readiness(
         .into_iter()
         .find(|r| r.id == crate::property::MILESTONE)
         .and_then(|r| r.value.as_str().map(str::to_string));
+    let numbers = numbers(s);
     names
         .iter()
-        .map(|e| Ok(assess(s, c, e, &readings(e)?, phase.as_deref())))
+        .map(|e| Ok(assess(s, c, e, &readings(e)?, phase.as_deref(), &numbers)))
+        .collect()
+}
+
+/// Each object's number among the objects of its kind, in identity order, counted once per
+/// `readiness` call (B0.18 R29).
+fn numbers(s: &Session) -> BTreeMap<&crate::Id, usize> {
+    let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
+    s.model()
+        .objects
+        .iter()
+        .map(|(id, o)| {
+            let n = counts.entry(o.body.kind()).or_insert(0);
+            *n += 1;
+            (id, *n)
+        })
         .collect()
 }
 
@@ -121,23 +139,33 @@ fn filled(v: &Value) -> bool {
 }
 
 /// The element's kind and the name a person reads.
-fn kind_and_name(s: &Session, e: &str, readings: &[PropertyReading]) -> (String, String) {
+fn kind_and_name(
+    s: &Session,
+    e: &str,
+    readings: &[PropertyReading],
+    numbers: &BTreeMap<&crate::Id, usize>,
+) -> (String, String) {
     match e {
         "project" => ("project".into(), "the project".into()),
         "site" => ("site".into(), "the site".into()),
         _ => {
             // Looked up by key, not searched: every row asks (early review of F, finding 8).
-            let body: Option<&Body> = crate::Id::parse(e)
-                .ok()
-                .and_then(|id| s.model().objects.get(&id))
+            let id = crate::Id::parse(e).ok();
+            let body: Option<&Body> = id
+                .as_ref()
+                .and_then(|id| s.model().objects.get(id))
                 .map(|o| &o.body);
+            let number = id.as_ref().and_then(|id| numbers.get(id)).copied();
             let kind = body.map_or("object", Body::kind).to_string();
             let name = readings
                 .iter()
                 .find(|r| r.id == "arc.name")
                 .and_then(|r| r.value.as_str())
                 .filter(|n| !n.trim().is_empty())
-                .map_or_else(|| kind_and_number(s, e, &kind), str::to_string);
+                .map_or_else(
+                    || kind_and_number(&kind, number.unwrap_or(1)),
+                    str::to_string,
+                );
             (kind, name)
         }
     }
@@ -145,15 +173,7 @@ fn kind_and_name(s: &Session, e: &str, readings: &[PropertyReading]) -> (String,
 
 /// The name of an element that has none: its kind and its number among the elements of that
 /// kind, in identity order, such as "Grid 2" (B0.18 R29); never a piece of its identity.
-fn kind_and_number(s: &Session, e: &str, kind: &str) -> String {
-    let me = crate::Id::parse(e).ok();
-    let number = s
-        .model()
-        .objects
-        .iter()
-        .filter(|(_, o)| o.body.kind() == kind)
-        .position(|(id, _)| Some(id) == me.as_ref())
-        .map_or(1, |i| i + 1);
+fn kind_and_number(kind: &str, number: usize) -> String {
     let mut word = kind.chars();
     let word = word.next().map_or_else(String::new, |c| {
         c.to_uppercase().chain(word).collect::<String>()
@@ -167,8 +187,9 @@ fn assess(
     e: &str,
     readings: &[PropertyReading],
     phase: Option<&str>,
+    numbers: &BTreeMap<&crate::Id, usize>,
 ) -> Readiness {
-    let (kind, name) = kind_and_name(s, e, readings);
+    let (kind, name) = kind_and_name(s, e, readings, numbers);
     let value = |id: &str| readings.iter().find(|r| r.id == id).map(|r| &r.value);
     let mut out = Readiness {
         element: e.to_string(),

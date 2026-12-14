@@ -11,7 +11,7 @@
 import { useEffect, useState } from "react";
 import { Button, Field } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
-import { stage } from "../panels/plain.js";
+import { choiceOptions, stage } from "../panels/plain.js";
 import type {
   ElementPropertiesAnswer,
   Row,
@@ -103,18 +103,42 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
                   </div>
                   {cells.map((p) => (
                     <div key={p.property} className="elements-cell" data-cell={p.property}>
-                      <Field
-                        label={p.label}
-                        name={`${r.name}: ${p.label}`}
-                        value={p.text}
-                        {...(p.computed
-                          ? {}
-                          : {
-                              onCommit: (text: string) => {
-                                send(r, p.property, text);
-                              },
-                            })}
-                      />
+                      {p.choice_labels != null && !p.computed ? (
+                        // A choice with names is chosen from its list; the letter is stored
+                        // (B0.18 R28).
+                        <label className="field">
+                          <span className="field-label">{p.label}</span>
+                          <select
+                            className="field-value"
+                            aria-label={`${r.name}: ${p.label}`}
+                            value={p.text}
+                            onChange={(e) => {
+                              const value = e.currentTarget.value;
+                              if (value !== "") send(r, p.property, value);
+                            }}
+                          >
+                            <option value="">not set</option>
+                            {(choiceOptions(p) ?? []).map((o) => (
+                              <option key={o.value} value={o.value}>
+                                {o.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : (
+                        <Field
+                          label={p.label}
+                          name={`${r.name}: ${p.label}`}
+                          value={p.text}
+                          {...(p.computed
+                            ? {}
+                            : {
+                                onCommit: (text: string) => {
+                                  send(r, p.property, text);
+                                },
+                              })}
+                        />
+                      )}
                       {p.note != null && (
                         <p className="panel-note" data-note={p.property}>
                           {p.note}

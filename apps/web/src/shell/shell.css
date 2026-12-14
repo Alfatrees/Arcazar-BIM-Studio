@@ -429,6 +429,7 @@
 }
 .action-time,
 .action-exact,
+.action-by,
 .action-summary {
   font-size: var(--font-xs);
   color: var(--muted);
@@ -439,7 +440,8 @@
 .action-summary {
   cursor: pointer;
 }
-.action-exact {
+.action-exact,
+.action-by {
   display: block;
   overflow-wrap: anywhere;
 }

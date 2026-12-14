@@ -46,6 +46,11 @@ export function plainRefusal(e: unknown, label: string, units: ProjectUnits | nu
   if (!(e instanceof CoreRefusal) || e.detail === undefined || units === null) return message;
   if (units.length === "m" || e.detail.quantity !== "length") return message;
   const write = (metres: number) => formatQuantity(metres, "length", units, "drawing");
-  const above = e.detail.above === 0 ? "0" : write(e.detail.above);
-  return `${label} must be more than ${above} and at most ${write(e.detail.at_most)}; ${write(e.detail.value)} was not accepted.`;
+  try {
+    const above = e.detail.above === 0 ? "0" : write(e.detail.above);
+    return `${label} must be more than ${above} and at most ${write(e.detail.at_most)}; ${write(e.detail.value)} was not accepted.`;
+  } catch {
+    // The numbers could not be written in the project's units: the core's own words stand.
+    return message;
+  }
 }

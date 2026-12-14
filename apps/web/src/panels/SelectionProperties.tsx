@@ -165,24 +165,27 @@ export function SelectionProperties() {
     } else values.push(row("Area", shown("Area"), false));
   }
 
+  // In the same queue as the other fields, so a name entered after a size waits for it.
   const rename = (text: string) => {
-    if (tools === null) return;
-    void (async () => {
-      const seen = await tools.query<ElementPropertiesAnswer>("element_properties", {
-        element: o.id,
+    if (tools === null || commitInOrder === null) return;
+    commitInOrder
+      .command(async () => {
+        const seen = await tools.query<ElementPropertiesAnswer>("element_properties", {
+          element: o.id,
+        });
+        return {
+          name: "object.set_properties",
+          version: 1,
+          args: {
+            lines: [
+              { element: o.id, property: "arc.name", value: text.trim(), seen_at: seen.position },
+            ],
+          },
+        };
+      })
+      .catch((e: unknown) => {
+        shellStore.getState().setStatus(`Name: ${failure(e)}`);
       });
-      await tools.apply({
-        name: "object.set_properties",
-        version: 1,
-        args: {
-          lines: [
-            { element: o.id, property: "arc.name", value: text.trim(), seen_at: seen.position },
-          ],
-        },
-      });
-    })().catch((e: unknown) => {
-      shellStore.getState().setStatus(`Name: ${failure(e)}`);
-    });
   };
 
   const commit = (label: string, text: string) => {

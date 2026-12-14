@@ -13,23 +13,38 @@ export interface CommitTools {
   query: <A>(name: QueryName, args: unknown) => Promise<A>;
 }
 
+/** Sends typed values one at a time, in the order entered: `commit(id, name, read)` for a
+ * parameter, `commit.command(build)` for any other command, such as a name (B0.18). */
+export interface Commit {
+  (id: string, name: string, read: () => Promise<number>): Promise<void>;
+  command: (build: () => Promise<RawCommand>) => Promise<void>;
+}
+
 /**
  * Returns `commit(id, name, read)`: `read` gives the value (the core's reading of the typed
  * text). The returned promise settles when this value is applied, or rejects with why it was not;
- * a refusal does not stop the values entered after it.
+ * a refusal does not stop the values entered after it. `commit.command(build)` puts any other
+ * command in the same queue; `build` runs when its turn comes.
  */
-export function committer(
-  tools: CommitTools,
-): (id: string, name: string, read: () => Promise<number>) => Promise<void> {
+export function committer(tools: CommitTools): Commit {
   let last: Promise<unknown> = Promise.resolve();
-  return (id, name, read) => {
+  const queue = (step: () => Promise<void>): Promise<void> => {
+    const done = last.then(step);
+    last = done.catch(() => undefined);
+    return done;
+  };
+  const commit = (id: string, name: string, read: () => Promise<number>) => {
     const reading = read();
-    const done = last.then(async () => {
+    return queue(async () => {
       const value = await reading;
       const object = await tools.query<ObjectAnswer>("object", { id });
       await tools.apply(propertyCommand(id, shapeOf(object.parameters), name, value));
     });
-    last = done.catch(() => undefined);
-    return done;
   };
+  return Object.assign(commit, {
+    command: (build: () => Promise<RawCommand>) =>
+      queue(async () => {
+        await tools.apply(await build());
+      }),
+  });
 }

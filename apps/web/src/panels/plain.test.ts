@@ -67,6 +67,15 @@ describe("plainRefusal", () => {
       "Floor-to-floor height must be more than 0 and at most 328′-1″; 394′-0″ was not accepted.",
     );
   });
+  test("if the numbers cannot be written, the core's own words are kept", () => {
+    // A unit choice the core cannot read makes the formatter refuse (review of PR 102).
+    const feet = projectUnits(project("ft_in"));
+    const broken = {
+      ...feet,
+      choice: { ...feet.choice, length: "furlong" },
+    } as unknown as typeof feet;
+    expect(plainRefusal(refusal(), "Floor-to-floor height", broken)).toBe(refusal().message);
+  });
   test("a refusal without numbers, or not from the core, is passed on as it is", () => {
     const units = projectUnits(project("ft_in"));
     expect(plainRefusal(new CoreRefusal("InvalidArgument", "Plain."), "X", units)).toBe("Plain.");
