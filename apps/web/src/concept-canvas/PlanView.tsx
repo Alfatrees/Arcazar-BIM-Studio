@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type {
+  CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
   WheelEvent as ReactWheelEvent,
@@ -387,14 +388,19 @@ export function PlanView() {
     map.panBy(c.width / 2 - px, c.height / 2 - py);
   }, [bounds, following, map, setCamera]);
 
-  // The plot opens fitted, when there is no map to follow.
+  // The plot opens fitted, when there is no map to follow. A project that opens with objects
+  // and no plot opens fitted to its objects, clear of the panels (B0.18 R50, note N1).
+  const opened = useRef(false);
   useEffect(() => {
-    if (fitted.current || following || cam.current.width <= 1) return;
-    if (snapshot?.objects.some((o) => o.kind === "plot") === true) {
+    if (fitted.current || following || cam.current.width <= 1 || snapshot === null) return;
+    const opening = !opened.current;
+    opened.current = true;
+    const plot = snapshot.objects.some((o) => o.kind === "plot");
+    if (plot || (opening && bounds() !== null)) {
       fitted.current = true;
       fitView();
     }
-  }, [snapshot, following, fitView]);
+  }, [snapshot, following, fitView, bounds]);
 
   const fits = useRef(fitCount);
   useEffect(() => {
@@ -813,13 +819,17 @@ export function PlanView() {
     ...new Set(objects.filter((o) => shown(o.kind)).map((o) => layerOf(o.kind))),
   ].sort();
   const editing = tool !== null;
-  // The middle of the part of the window that panels leave free, where the planning tools'
-  // options stand (they are wider than the other tools').
-  const freeInsets = planning !== null && root.current !== null ? panelInsets(root.current) : null;
-  const freeMiddle =
+  // The part of the window that panels leave free: every tool's options stand in its middle and
+  // wrap to its width, so no panel covers them (B0.18 R50, fault F1).
+  const hasOptions = planning !== null || tool === "box" || tool === "bubble";
+  const freeInsets = hasOptions && root.current !== null ? panelInsets(root.current) : null;
+  const freeStyle =
     freeInsets === null
-      ? null
-      : freeInsets.left + (c.width - freeInsets.left - freeInsets.right) / 2;
+      ? undefined
+      : ({
+          left: freeInsets.left + (c.width - freeInsets.left - freeInsets.right) / 2,
+          "--free-width": `${String(c.width - freeInsets.left - freeInsets.right)}px`,
+        } as CSSProperties);
   const handles =
     editing && selected !== undefined && selectedShape !== null && shown(selected.kind)
       ? handlesOf(selectedShape, ppm)
@@ -1021,7 +1031,7 @@ export function PlanView() {
       {planning !== null && (
         <div
           className="plan-options planning-options"
-          style={freeMiddle === null ? undefined : { left: freeMiddle }}
+          style={freeStyle}
           data-tool-options
           role="group"
           aria-label="Tool options"
@@ -1030,7 +1040,13 @@ export function PlanView() {
         </div>
       )}
       {(tool === "box" || tool === "bubble") && (
-        <div className="plan-options" data-tool-options role="group" aria-label="Tool options">
+        <div
+          className="plan-options"
+          style={freeStyle}
+          data-tool-options
+          role="group"
+          aria-label="Tool options"
+        >
           {tool === "box" ? (
             <>
               <Field

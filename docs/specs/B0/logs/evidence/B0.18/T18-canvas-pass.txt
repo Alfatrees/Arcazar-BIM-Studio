@@ -1,0 +1,22 @@
+B0.18 T18, web.canvas part: passing
+
+1. ARCAZAR_WEB_PORT=4191 pnpm --dir apps/web exec playwright test --project=chromium tests/plan.spec.ts
+✓  1 [chromium] › tests\plan.spec.ts:23:1 › T17: the plot opens fitted clear of the docked panels (1.8s)
+✓  2 [chromium] › tests\plan.spec.ts:44:1 › T17: pan, zoom and fit (1.8s)
+✓  3 [chromium] › tests\plan.spec.ts:92:1 › T17: select by click, clear by Escape; snap on and off (2.0s)
+✓  4 [chromium] › tests\plan.spec.ts:125:1 › T17: measure two points; the length is the core's (2.8s)
+✓  5 [chromium] › tests\plan.spec.ts:136:1 › T17: with a site pin, the map stays under the plan as it moves (2.4s)
+✓  6 [chromium] › tests\plan.spec.ts:178:1 › T24: the plan bar shows the drawing scale of the plan camera, and follows the zoom (1.4s)
+✓  7 [chromium] › tests\plan.spec.ts:288:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1366 by 768 (5.2s)
+✓  8 [chromium] › tests\plan.spec.ts:288:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1440 by 900 (9.5s)
+8 passed (53.1s)
+
+2. just test-module web.canvas (ARCAZAR_WEB_PORT=4191): exit 0
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+  16 passed (1.1m)
+ Test Files  4 passed (4)
+      Tests  41 passed (41)
+
+3. pnpm --dir apps/web run lint: eslint clean; token lint: 0 literal values outside src/design/tokens.css
+   pnpm --dir apps/web run typecheck: tsc --noEmit clean; prettier --check: All matched files use Prettier code style!

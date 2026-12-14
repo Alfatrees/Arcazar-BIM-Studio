@@ -192,6 +192,9 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  flex-wrap: wrap;
+  /* Placed in the middle of the part panels leave free, and no wider than it (B0.18 R50). */
+  max-width: calc(var(--free-width, 100%) - var(--dock-gap) * 2);
   gap: var(--space-5);
   padding: var(--space-4) var(--space-7);
   border-radius: var(--radius-panel);

@@ -2,8 +2,9 @@
  * B0.5 T17 (R9): the plan window: pan, zoom, snap, select, measure, and zoom-to-fit clear of
  * the docked panels. Each control is shown to have its effect.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { apply, clickAt, openPlan, pixelsPerMetre, screenOf, selected, useTool } from "./canvas.js";
+import { inStep, newPerson, signInByScreen } from "./session.js";
 import { typePin } from "./site.js";
 import { SCREENS } from "./workspace.js";
 
@@ -191,3 +192,191 @@ test("T24: the plan bar shows the drawing scale of the plan camera, and follows 
   await expect(reading).not.toHaveText(before ?? "");
   await expect.poll(async () => (await reading.textContent()) === (await expected())).toBe(true);
 });
+
+/*
+ * B0.18 R50 (fault F1 and note N1 of B0.13's try-out): every tool's options bar stands clear of
+ * the docked panels, and a project with objects and no plot opens framed on them, clear of the
+ * panels. Set up on screen only: a new person signed in on the sign-in screen, a project made on
+ * the projects page; the page link is used for named reads only.
+ */
+
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The area two rectangles share, px². */
+function overlap(a: Rect, b: Rect): number {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+async function newProjectOnScreen(page: Page, width: number, height: number): Promise<void> {
+  await page.setViewportSize({ width, height });
+  await signInByScreen(page, newPerson("frame"));
+  await page.getByLabel("New project name").fill("Frame");
+  await page.getByRole("button", { name: "Create project" }).click();
+  const ready = page.locator("[data-shell-ready]");
+  const link = page.getByRole("link", { name: /Frame/ });
+  await expect(ready.or(link).first()).toBeVisible();
+  if (!(await ready.isVisible())) await link.click();
+  await page.locator("[data-plan][data-ready]").waitFor();
+}
+
+/** Uses a ribbon control: from the tool bar, or from its group's pop-up when not shown there. */
+async function useControl(page: Page, tab: string, group: string, id: string): Promise<void> {
+  await page.getByRole("tab", { name: tab, exact: true }).click();
+  const button = page.locator(`[data-bar="tools"] [data-control="${id}"]`);
+  if ((await button.count()) > 0) {
+    await button.first().click();
+    return;
+  }
+  await page.getByRole("button", { name: `All ${group} tools` }).click();
+  await page.getByRole("dialog").locator(`[data-control="${id}"]`).click();
+}
+
+/** The points of an element, its centre and its corners moved 2 px inwards, where
+ * `elementFromPoint` finds something other than the element or one of its parts. */
+async function coveredPoints(target: Locator): Promise<string[]> {
+  return target.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const points: [string, number, number][] = [
+      ["centre", b.left + b.width / 2, b.top + b.height / 2],
+      ["top left", b.left + 2, b.top + 2],
+      ["top right", b.right - 2, b.top + 2],
+      ["bottom left", b.left + 2, b.bottom - 2],
+      ["bottom right", b.right - 2, b.bottom - 2],
+    ];
+    return points
+      .filter(([, x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        return hit === null || !el.contains(hit);
+      })
+      .map(([name]) => name);
+  });
+}
+
+/** A point of the plan window clear of the left dock, `across` of the way to its right edge. */
+async function freePoint(page: Page, across: number): Promise<{ x: number; y: number }> {
+  const plan = await page.locator('[data-window="plan"]').boundingBox();
+  const left = await page.locator('section[data-panel="left"]').boundingBox();
+  if (plan === null) throw new Error("the plan window is not on screen");
+  const from = left === null ? plan.x : left.x + left.width;
+  return { x: from + (plan.x + plan.width - from) * across, y: plan.y + plan.height / 2 };
+}
+
+async function selectedId(page: Page, other?: string): Promise<string> {
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection() ?? null)).not.toBeNull();
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).not.toBe(other);
+  return (await page.evaluate(() => window.arcazar?.selection())) as string;
+}
+
+/** Tools whose options bar has fields in a new project: their tab, group and control. */
+const OPTION_TOOLS: [string, string, string][] = [
+  ["Concept", "Sketch", "concept.sketch.box"],
+  ["Concept", "Sketch", "concept.sketch.bubble"],
+  ["Architecture", "Datum", "architecture.datum.grid"],
+];
+
+for (const [width, height] of [
+  [1366, 768],
+  [1440, 900],
+] as const) {
+  test(`R50: the options bars, and the frame after a reload, are clear of panels at ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    await newProjectOnScreen(page, width, height);
+
+    for (const [tab, group, id] of OPTION_TOOLS) {
+      await useControl(page, tab, group, id);
+      const bar = page.locator("[data-tool-options]");
+      await expect(bar).toBeVisible();
+      // A field drawn as cells of the bar's grid (`display: contents`) has no box of its own:
+      // its label and its input are found as parts.
+      const all = await bar.locator("label.field, .field-label, button, select, input").all();
+      const parts: Locator[] = [];
+      for (const part of all) {
+        if ((await part.evaluate((e) => getComputedStyle(e).display)) !== "contents") {
+          parts.push(part);
+        }
+      }
+      expect(parts.length, id).toBeGreaterThan(0);
+      for (const part of parts) {
+        const name = (await part.textContent()) ?? (await part.getAttribute("aria-label"));
+        expect(await coveredPoints(part), `${id}: ${String(name)}`).toEqual([]);
+      }
+      await page.keyboard.press("Escape");
+    }
+
+    // The plan dragged 400 px right, then two boxes placed, then the page reloaded.
+    const from = await freePoint(page, 0.1);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 400, from.y, { steps: 10 });
+    await page.mouse.up();
+    await useControl(page, "Concept", "Sketch", "concept.sketch.box");
+    const a = await freePoint(page, 0.3);
+    await page.mouse.click(a.x, a.y);
+    const first = await selectedId(page);
+    const b = await freePoint(page, 0.8);
+    await page.mouse.click(b.x, b.y);
+    const second = await selectedId(page, first);
+    await inStep(page);
+    await page.reload();
+    await page.locator("[data-plan][data-ready]").waitFor();
+    await expect.poll(() => page.evaluate(() => window.arcazar?.plan !== undefined)).toBe(true);
+
+    const rectOf = async (id: string): Promise<Rect> => {
+      const o = (await page.evaluate(
+        async (i) => window.arcazar?.query("object", { id: i }),
+        id,
+      )) as {
+        parameters: { shape: { box: { centre: [number, number]; width: number; depth: number } } };
+      };
+      const { centre, width: w, depth: d } = o.parameters.shape.box;
+      const p = await screenOf(page, [centre[0] - w / 2, centre[1] - d / 2]);
+      const q = await screenOf(page, [centre[0] + w / 2, centre[1] + d / 2]);
+      return {
+        x: Math.min(p.x, q.x),
+        y: Math.min(p.y, q.y),
+        width: Math.abs(q.x - p.x),
+        height: Math.abs(q.y - p.y),
+      };
+    };
+    const problems = async (): Promise<string[]> => {
+      const win = await page.locator('[data-window="plan"]').boundingBox();
+      if (win === null) return ["the plan window is not on screen"];
+      const panels = await page.locator("section[data-panel]").evaluateAll((els) =>
+        els.map((e) => {
+          const r = e.getBoundingClientRect();
+          return {
+            id: e.getAttribute("data-panel") ?? "",
+            x: r.x,
+            y: r.y,
+            width: r.width,
+            height: r.height,
+          };
+        }),
+      );
+      const out: string[] = [];
+      for (const id of [first, second]) {
+        const r = await rectOf(id);
+        const inside =
+          r.x >= win.x - 0.5 &&
+          r.y >= win.y - 0.5 &&
+          r.x + r.width <= win.x + win.width + 0.5 &&
+          r.y + r.height <= win.y + win.height + 0.5;
+        if (!inside) out.push(`${id} not inside the main window`);
+        for (const p of panels) if (overlap(r, p) > 0) out.push(`${id} under ${p.id}`);
+      }
+      return out;
+    };
+    await expect.poll(problems).toEqual([]);
+    await page.screenshot({
+      path: `${SCREENS}/b0-18-frame-${String(width)}x${String(height)}.png`,
+    });
+  });
+}
