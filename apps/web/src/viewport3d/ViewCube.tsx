@@ -1,110 +1,101 @@
 /**
- * B0.5 T19: the view cube, top right of the 3D window. It turns with the camera; a click on a
- * face, or on a compass letter round it, looks from that side. Top looks straight down, and the
- * corner button goes back to the south-east view the window opens with.
+ * B0.5 T19, B0.18 T17: the view cube, top right of the 3D window, within 72 by 72 px (R41).
+ * Its six faces lie unfolded as on a plan, north up: Top in the middle, Back (from the north)
+ * above it, Front (from the south) below, Left (from the west) and Right (from the east) beside
+ * it, Bottom at the lower left; the corner button at the lower right goes back to the
+ * south-east view the window opens with. Every face can be clicked at any time, so each of the
+ * six views is one click away, and its letter is never mirrored (R30). The face nearest the
+ * camera's direction is marked current (R43). Keyboard: Tab to the cube, the arrow keys move
+ * between the faces, Enter chooses.
  */
-import type { CSSProperties } from "react";
+import { useRef, type KeyboardEvent } from "react";
+import { tooltip } from "../design/Tooltip.js";
 import type { Orbit } from "./orbit.js";
-import { SOUTH_EAST } from "./orbit.js";
+import { nearestFace, SOUTH_EAST, type FaceId, FACE_VIEWS } from "./orbit.js";
 
 interface ViewCubeProps {
   orbit: Orbit;
   onChoose: (azimuth: number, elevation: number) => void;
 }
 
-/** How far round the cube the compass letters sit, in % of its size from its centre. */
-const RING = 74;
-
-const SIDES = [
-  { name: "North", letter: "N", azimuth: 0 },
-  { name: "East", letter: "E", azimuth: 90 },
-  { name: "South", letter: "S", azimuth: 180 },
-  { name: "West", letter: "W", azimuth: 270 },
+/** The faces in keyboard order, with the letter drawn, the name (D-125 item 2) and the cell. */
+const FACES: { id: FaceId; letter: string; name: string }[] = [
+  { id: "top", letter: "Top", name: "Top, from above" },
+  { id: "front", letter: "S", name: "Front, from the south" },
+  { id: "right", letter: "E", name: "Right, from the east" },
+  { id: "back", letter: "N", name: "Back, from the north" },
+  { id: "left", letter: "W", name: "Left, from the west" },
+  { id: "bottom", letter: "Btm", name: "Bottom, from below" },
 ];
 
-/** The faces of the cube: where each sits, and the view it gives. */
-const FACES = [
-  { face: "top", text: "TOP", azimuth: null, elevation: 90 },
-  { face: "north", text: "N", azimuth: 0, elevation: 0 },
-  { face: "east", text: "E", azimuth: 90, elevation: 0 },
-  { face: "south", text: "S", azimuth: 180, elevation: 0 },
-  { face: "west", text: "W", azimuth: 270, elevation: 0 },
-];
+const HELP = "View cube: Tab to it, the arrow keys move between the six faces, Enter chooses.";
 
 export function ViewCube({ orbit, onChoose }: ViewCubeProps) {
+  const current = nearestFace(orbit.azimuth, orbit.elevation);
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const stop = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
   };
-  const turned: CSSProperties = {
-    transform: `rotateX(${String(90 - orbit.elevation)}deg) rotateZ(${String(180 - orbit.azimuth)}deg)`,
+  const choose = (id: FaceId) => {
+    const v = FACE_VIEWS[id];
+    onChoose(v.azimuth ?? orbit.azimuth, v.elevation);
   };
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    // The 3D window's own keys (turn, pan, zoom) stay with the window, not the cube.
+    e.stopPropagation();
+    if (step === undefined) return;
+    e.preventDefault();
+    refs.current[(i + step + FACES.length) % FACES.length]?.focus();
+  };
+  const at = Math.max(
+    0,
+    FACES.findIndex((f) => f.id === current),
+  );
   return (
     <div
       className="view-cube"
       role="group"
       aria-label="View cube"
+      aria-description={HELP}
       onPointerDown={stop}
       onPointerUp={stop}
       onWheel={stop}
     >
-      <div className="view-cube-stage" aria-hidden="true">
-        <div className="view-cube-body" style={turned}>
-          {FACES.map((f) => (
-            <div
-              key={f.face}
-              className={`view-cube-face is-${f.face}`}
-              onClick={() => {
-                onChoose(f.azimuth ?? orbit.azimuth, f.elevation);
-              }}
-            >
-              {f.text}
-            </div>
-          ))}
-        </div>
-      </div>
-      {SIDES.map((s) => {
-        // Where the side appears round the cube, seen from the camera's bearing.
-        const at = ((s.azimuth - orbit.azimuth + 180) * Math.PI) / 180;
-        return (
-          <button
-            key={s.name}
-            type="button"
-            className="view-cube-side"
-            aria-label={s.name}
-            style={{
-              left: `${String(50 + RING * Math.sin(at))}%`,
-              top: `${String(50 - RING * Math.cos(at))}%`,
-            }}
-            onClick={() => {
-              onChoose(s.azimuth, 0);
-            }}
-          >
-            {s.letter}
-          </button>
-        );
-      })}
-      <div className="view-cube-buttons">
+      {FACES.map((f, i) => (
         <button
+          key={f.id}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
           type="button"
-          className="view-cube-button"
-          aria-label="Top"
+          className={`view-cube-face is-${f.id}`}
+          aria-label={f.name}
+          aria-current={f.id === current ? "true" : undefined}
+          tabIndex={i === at ? 0 : -1}
+          {...tooltip(f.name)}
           onClick={() => {
-            onChoose(orbit.azimuth, 90);
+            choose(f.id);
+          }}
+          onKeyDown={(e) => {
+            onKeyDown(e, i);
           }}
         >
-          Top
+          <span data-letter>{f.letter}</span>
         </button>
-        <button
-          type="button"
-          className="view-cube-button"
-          aria-label="South-east"
-          onClick={() => {
-            onChoose(SOUTH_EAST.azimuth, SOUTH_EAST.elevation);
-          }}
-        >
-          SE
-        </button>
-      </div>
+      ))}
+      <button
+        type="button"
+        className="view-cube-home"
+        aria-label="South-east"
+        {...tooltip("South-east, the opening view")}
+        onKeyDown={stop}
+        onClick={() => {
+          onChoose(SOUTH_EAST.azimuth, SOUTH_EAST.elevation);
+        }}
+      >
+        <span>SE</span>
+      </button>
     </div>
   );
 }

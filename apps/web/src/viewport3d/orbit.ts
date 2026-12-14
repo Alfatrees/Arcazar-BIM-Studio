@@ -62,12 +62,18 @@ export function pan(o: Orbit, right: number, up: number): Orbit {
   };
 }
 
-/** Looks at a box of the site from the present bearing, far enough to see all of it. */
+/**
+ * Looks at a box of the site from the present bearing, far enough to see all of it. `room` is
+ * how much of the window's half-height, from its centre, the drawing may fill (1 the whole):
+ * the box's bounding sphere is drawn as a disc of at most that radius, so its enclosing square,
+ * and so the drawn area, stays clear of the view cube's corner (B0.18 R42).
+ */
 export function frame(
   o: Orbit,
   min: [number, number, number],
   max: [number, number, number],
   fovDegrees: number,
+  room = 1,
 ): Orbit {
   const target: [number, number, number] = [
     (min[0] + max[0]) / 2,
@@ -75,5 +81,49 @@ export function frame(
     (min[2] + max[2]) / 2,
   ];
   const radius = Math.max(1, Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2);
-  return { ...o, target, distance: (radius / Math.sin(rad(fovDegrees) / 2)) * 1.05 };
+  const half = Math.atan(Math.min(1, room) * Math.tan(rad(fovDegrees) / 2));
+  const distance = Math.max(
+    (radius / Math.sin(rad(fovDegrees) / 2)) * 1.05,
+    radius / Math.sin(half),
+  );
+  return { ...o, target, distance };
+}
+
+/** The six faces of the view cube (B0.18 R43). */
+export type FaceId = "top" | "bottom" | "front" | "back" | "left" | "right";
+
+/**
+ * The view each face gives, and its outward direction (x east, y north, z up). Front looks from
+ * the south, Back from the north, Right from the east, Left from the west (D-125 item 2). Top
+ * and Bottom keep the present bearing (`azimuth` null).
+ */
+export const FACE_VIEWS: Record<
+  FaceId,
+  { azimuth: number | null; elevation: number; out: [number, number, number] }
+> = {
+  top: { azimuth: null, elevation: 90, out: [0, 0, 1] },
+  bottom: { azimuth: null, elevation: -90, out: [0, 0, -1] },
+  front: { azimuth: 180, elevation: 0, out: [0, -1, 0] },
+  back: { azimuth: 0, elevation: 0, out: [0, 1, 0] },
+  left: { azimuth: 270, elevation: 0, out: [-1, 0, 0] },
+  right: { azimuth: 90, elevation: 0, out: [1, 0, 0] },
+};
+
+/** The face whose outward direction is nearest the direction from the target to the camera. */
+export function nearestFace(azimuth: number, elevation: number): FaceId {
+  const d = [
+    Math.cos(rad(elevation)) * Math.sin(rad(azimuth)),
+    Math.cos(rad(elevation)) * Math.cos(rad(azimuth)),
+    Math.sin(rad(elevation)),
+  ];
+  let best: FaceId = "top";
+  let most = -Infinity;
+  for (const [id, f] of Object.entries(FACE_VIEWS) as [FaceId, (typeof FACE_VIEWS)[FaceId]][]) {
+    const c = f.out[0] * (d[0] ?? 0) + f.out[1] * (d[1] ?? 0) + f.out[2] * (d[2] ?? 0);
+    if (c > most) {
+      most = c;
+      best = id;
+    }
+  }
+  return best;
 }

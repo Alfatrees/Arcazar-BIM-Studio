@@ -1,0 +1,55 @@
+T17 passing (web.view3d), 2026-12-14, after the change.
+
+1) pnpm --dir apps/web exec playwright test --project=chromium tests/massing.spec.ts (the 'just e2e tests/massing.spec.ts' run; ARCAZAR_PG_BIN names the local PostgreSQL)
+Running 5 tests using 1 worker
+  ✓  1 [chromium] › tests\massing.spec.ts:71:1 › V9: the 3D boxes have the model's footprint, floors and height (10.6s)
+  ✓  2 [chromium] › tests\massing.spec.ts:194:1 › V9: the 3D view turns, zooms and goes to the view cube's faces; styles switch (13.7s)
+V33 1366x768: cube 72.0 × 72.0 px
+V33 1366x768 default view: model {"left":605.2896034218688,"top":322.82838008830345,"right":760.7103965781313,"bottom":477.7091954797365}, cube {"left":998,"top":164,"right":1070,"bottom":236}, overlap 0 px²
+V33 1366x768 after Fit: model {"left":433.1352566246195,"top":229.6852335873689,"right":932.8647433753805,"bottom":720.1524211220458}, cube {"left":998,"top":164,"right":1070,"bottom":236}, overlap 0 px²
+V33 1920x1080: cube 72.0 × 72.0 px
+V33 1920x1080 default view: model {"left":842.1478091629666,"top":419.3357552332549,"right":1077.8521908370335,"bottom":654.2212302308586}, cube {"left":1552,"top":164,"right":1624,"bottom":236}, overlap 0 px²
+V33 1920x1080 after Fit: model {"left":581.0660514373368,"top":278.0789304073343,"right":1338.9339485626633,"bottom":1021.9000293837647}, cube {"left":1552,"top":164,"right":1624,"bottom":236}, overlap 0 px²
+  ✓  3 [chromium] › tests\massing.spec.ts:436:1 › V33: the view cube fits 72 by 72 px inside the 3D window and the model keeps clear of it (10.4s)
+V34 Top, from above: highlight contrast 7.86 : 1
+V21 Top, from above: letter determinant 1.0000
+V34 Bottom, from below: highlight contrast 7.86 : 1
+V21 Bottom, from below: letter determinant 1.0000
+V34 Front, from the south: highlight contrast 7.86 : 1
+V21 Front, from the south: letter determinant 1.0000
+V34 Back, from the north: highlight contrast 7.86 : 1
+V21 Back, from the north: letter determinant 1.0000
+V34 Left, from the west: highlight contrast 7.86 : 1
+V21 Left, from the west: letter determinant 1.0000
+V34 Right, from the east: highlight contrast 7.86 : 1
+V21 Right, from the east: letter determinant 1.0000
+V34 after the drag: camera {"azimuth":152,"elevation":17.50001220703125,"distance":80,"target":[15,20,0],"fov":40}, nearest face Front, from the south
+  ✓  4 [chromium] › tests\massing.spec.ts:558:1 › V21 and V34: six faces chosen by pointer and keyboard, the current one marked, letters read right (7.8s)
+V40 pan: {"azimuth":135,"elevation":30,"distance":80,"target":[15,20,0],"fov":40} -> {"azimuth":135,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40}
+V40 orbit: {"azimuth":135,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40} -> {"azimuth":55,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40}
+V40 keyboard pan: {"azimuth":55,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40} -> {"azimuth":55,"elevation":30,"distance":80,"target":[-0.9295810195598349,9.641332903000313,0],"fov":40}
+  ✓  5 [chromium] › tests\massing.spec.ts:632:1 › V40: Pan moves the view sideways; Orbit turns it about the target (5.8s)
+  5 passed (3.1m)
+
+Cube size before: 90.5 x 120.3 px. After: 72.0 x 72.0 px at both sizes.
+
+2) just test-module web.view3d
+uv run python tools/modules/modules.py test web.view3d 
+ Test Files  3 passed (3)
+      Tests  19 passed (19)
+  6 passed (1.8m)
+ Test Files  4 passed (4)
+      Tests  41 passed (41)
+web.view3d: 0 of 3 test commands failed
+exit=0
+
+3) just fmt: exit 0
+4) just lint: exit 0
+All checks passed!
+uv run mypy
+Success: no issues found in 69 source files
+pnpm --dir apps/web run lint
+$ eslint . && node lint/check-css.js
+token lint: 0 literal values outside src/design/tokens.css
+pnpm --dir apps/web run typecheck
+$ tsc --noEmit

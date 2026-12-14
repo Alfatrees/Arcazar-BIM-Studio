@@ -3,8 +3,9 @@
  * wireframe, with a view cube. It draws the core's display data as it is (R11); the same
  * snapshot as the plan, refreshed after each command.
  *
- * Mouse: drag (left or right button) turns, middle drag pans, the wheel zooms (plan 9.5).
- * Keyboard: arrows turn, Shift and arrows pan, + and − zoom.
+ * Mouse: with Orbit chosen a left drag turns, with Pan chosen it pans (B0.18 R49); a right drag
+ * always turns and a middle drag always pans; the wheel zooms (plan 9.5).
+ * Keyboard: arrows turn, or pan with Pan chosen; Shift and arrows do the other; + and − zoom.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
@@ -31,6 +32,7 @@ import {
   WebGLRenderer,
   type Material,
 } from "three";
+import { Button } from "../design/controls.js";
 import { panelInsets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
@@ -94,6 +96,8 @@ export function View3D() {
   orbitRef.current = orbit;
   const framed = useRef(false);
   const drag = useRef<{ id: number; last: [number, number]; pan: boolean } | null>(null);
+  /** What a left drag and the arrow keys do: turn about the target, or move sideways. */
+  const [mode, setMode] = useState<"orbit" | "pan">("orbit");
 
   const render = useCallback(() => {
     const t = three.current;
@@ -205,8 +209,9 @@ export function View3D() {
     if (!framed.current && snapshot.objects.some((o) => o.kind === "plot")) {
       framed.current = true;
       const b = new Box3().setFromObject(t.model);
+      const room = roomBesideCube(root.current);
       setOrbit((o) =>
-        frame(o, [b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, Math.max(b.max.z, 3)], FOV),
+        frame(o, [b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, Math.max(b.max.z, 3)], FOV, room),
       );
     }
     render();
@@ -241,7 +246,7 @@ export function View3D() {
     if (t === null) return;
     const [x, y, z] = eye(orbit);
     t.camera.position.set(x, y, z);
-    if (orbit.elevation > 89.99) {
+    if (Math.abs(orbit.elevation) > 89.99) {
       const a = (orbit.azimuth * Math.PI) / 180;
       t.camera.up.set(-Math.sin(a), -Math.cos(a), 0);
     } else t.camera.up.set(0, 0, 1);
@@ -255,7 +260,8 @@ export function View3D() {
     if (t === null) return;
     const b = new Box3().setFromObject(t.model);
     if (b.isEmpty()) return;
-    setOrbit((o) => frame(o, [b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z], FOV));
+    const room = roomBesideCube(root.current);
+    setOrbit((o) => frame(o, [b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z], FOV, room));
   }, []);
   const fits = useRef(fitCount);
   useEffect(() => {
@@ -279,6 +285,8 @@ export function View3D() {
           azimuth: orbitRef.current.azimuth,
           elevation: orbitRef.current.elevation,
           distance: orbitRef.current.distance,
+          target: [...orbitRef.current.target],
+          fov: FOV,
         }),
       }),
     [],
@@ -308,7 +316,11 @@ export function View3D() {
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     root.current?.focus();
-    drag.current = { id: e.pointerId, last: [e.clientX, e.clientY], pan: e.button === 1 };
+    drag.current = {
+      id: e.pointerId,
+      last: [e.clientX, e.clientY],
+      pan: e.button === 1 || (e.button === 0 && mode === "pan"),
+    };
     root.current?.setPointerCapture(e.pointerId);
     e.preventDefault();
   };
@@ -343,8 +355,9 @@ export function View3D() {
     const k = keys[e.key];
     if (k !== undefined) {
       const by = orbitRef.current.distance * 0.05;
+      const panning = mode === "pan" ? !e.shiftKey : e.shiftKey;
       setOrbit((o) =>
-        e.shiftKey ? pan(o, (-k[0] / KEY_TURN) * by, (k[1] / KEY_TURN) * by) : turn(o, k[0], k[1]),
+        panning ? pan(o, (-k[0] / KEY_TURN) * by, (k[1] / KEY_TURN) * by) : turn(o, k[0], k[1]),
       );
     } else if (e.key === "+" || e.key === "=") setOrbit((o) => dolly(o, 0.8));
     else if (e.key === "-") setOrbit((o) => dolly(o, 1.25));
@@ -374,7 +387,7 @@ export function View3D() {
       {...(snapshot === null ? {} : { "data-ready": "" })}
       tabIndex={0}
       role="application"
-      aria-label="3D view: drag to turn, middle drag to pan, wheel to zoom"
+      aria-label="3D view: drag to turn, or to pan with Pan chosen; middle drag pans; wheel zooms"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -395,6 +408,47 @@ export function View3D() {
           setOrbit((o) => ({ ...o, azimuth, elevation }));
         }}
       />
+      <div
+        className="view3d-modes"
+        role="group"
+        aria-label="Drag mode"
+        onPointerDown={(e) => {
+          e.stopPropagation();
+        }}
+        onPointerUp={(e) => {
+          e.stopPropagation();
+        }}
+      >
+        {(["orbit", "pan"] as const).map((m) => (
+          <Button
+            key={m}
+            tone="quiet"
+            label={m === "orbit" ? "Orbit" : "Pan"}
+            pressed={mode === m}
+            onClick={() => {
+              setMode(m);
+            }}
+          >
+            {m === "orbit" ? "Orbit" : "Pan"}
+          </Button>
+        ))}
+      </div>
     </div>
   );
+}
+
+/**
+ * How much of the window's half-height, from its centre, a fitted drawing may fill so that its
+ * enclosing square stays clear of the view cube (B0.18 R42): the room to the cube's left edge or
+ * above its foot, whichever is larger, over the half-height. 1 when there is no cube.
+ */
+function roomBesideCube(el: HTMLElement | null): number {
+  const cube = el?.querySelector(".view-cube");
+  if (el === null || cube === null || cube === undefined) return 1;
+  const w = el.getBoundingClientRect();
+  const c = cube.getBoundingClientRect();
+  const half = w.height / 2;
+  if (half <= 0) return 1;
+  const room = Math.max(c.left - (w.left + w.width / 2), w.top + half - c.bottom) / half;
+  return Math.min(1, Math.max(0.1, room));
 }

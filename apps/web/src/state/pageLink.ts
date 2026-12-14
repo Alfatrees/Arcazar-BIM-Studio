@@ -35,8 +35,15 @@ export interface SceneObjectReport {
 /** The 3D window, while it is open. */
 export interface View3DHook {
   objects(): SceneObjectReport[];
-  /** Where the camera looks from: compass bearing and height angle in degrees, distance in m. */
-  camera(): { azimuth: number; elevation: number; distance: number };
+  /** Where the camera looks from: compass bearing and height angle in degrees, distance in m;
+   * the point it looks at, in metres; and its vertical field of view in degrees. */
+  camera(): {
+    azimuth: number;
+    elevation: number;
+    distance: number;
+    target: [number, number, number];
+    fov: number;
+  };
   /** How many objects the scene draws, without reading them all out. */
   objectCount(): number;
   /** Bytes of drawing data the 3D view gave the graphics library (check V19). */
