@@ -1,0 +1,50 @@
+T17 review fixes, passing, 2026-12-14 (after the fix).
+
+1) pnpm --dir apps/web exec playwright test --project=chromium tests/massing.spec.ts
+Running 5 tests using 1 worker
+  ✓  1 [chromium] › tests\massing.spec.ts:71:1 › V9: the 3D boxes have the model's footprint, floors and height (7.7s)
+  ✓  2 [chromium] › tests\massing.spec.ts:194:1 › V9: the 3D view turns, zooms and goes to the view cube's faces; styles switch (4.4s)
+V33 1366x768: cube 72.0 × 72.0 px
+V33 1366x768 default view: model {"left":605.2896034218688,"top":322.82838008830345,"right":760.7103965781313,"bottom":477.7091954797365}, cube {"left":998,"top":164,"right":1070,"bottom":236}, overlap 0 px²
+V33 1366x768 after Fit: model {"left":433.1352566246195,"top":229.6852335873689,"right":932.8647433753805,"bottom":720.1524211220458}, cube {"left":998,"top":164,"right":1070,"bottom":236}, overlap 0 px²
+V33 1920x1080: cube 72.0 × 72.0 px
+V33 1920x1080 default view: model {"left":842.1478091629666,"top":419.3357552332549,"right":1077.8521908370335,"bottom":654.2212302308586}, cube {"left":1552,"top":164,"right":1624,"bottom":236}, overlap 0 px²
+V33 1920x1080 after Fit: model {"left":581.0660514373368,"top":278.0789304073343,"right":1338.9339485626633,"bottom":1021.9000293837647}, cube {"left":1552,"top":164,"right":1624,"bottom":236}, overlap 0 px²
+  ✓  3 [chromium] › tests\massing.spec.ts:433:1 › V33: the view cube fits 72 by 72 px inside the 3D window and the model keeps clear of it (7.4s)
+V34 Top, from above: highlight contrast 7.86 : 1
+V21 Top, from above: letter determinant 1.0000
+V34 Bottom, from below: highlight contrast 7.86 : 1
+V21 Bottom, from below: letter determinant 1.0000
+V34 Front, from the south: highlight contrast 7.86 : 1
+V21 Front, from the south: letter determinant 1.0000
+V34 Back, from the north: highlight contrast 7.86 : 1
+V21 Back, from the north: letter determinant 1.0000
+V34 Left, from the west: highlight contrast 7.86 : 1
+V21 Left, from the west: letter determinant 1.0000
+V34 Right, from the east: highlight contrast 7.86 : 1
+V21 Right, from the east: letter determinant 1.0000
+V34 after the drag: camera {"azimuth":140,"elevation":20.00001220703125,"distance":80,"target":[34.283194161782916,20,0],"fov":40}, nearest face Right, from the east
+  ✓  4 [chromium] › tests\massing.spec.ts:555:1 › V21 and V34: six faces chosen by pointer and keyboard, the current one marked, letters read right (5.7s)
+V40 pan: {"azimuth":135,"elevation":30,"distance":80,"target":[15,20,0],"fov":40} -> {"azimuth":135,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40}
+V40 orbit: {"azimuth":135,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40} -> {"azimuth":55,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40}
+V40 keyboard pan: {"azimuth":55,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40} -> {"azimuth":55,"elevation":30,"distance":80,"target":[-0.9295810195598349,9.641332903000313,0],"fov":40}
+  ✓  5 [chromium] › tests\massing.spec.ts:636:1 › V40: Pan moves the view sideways; Orbit turns it about the target (4.8s)
+  5 passed (1.3m)
+
+2) just test-module web.view3d
+ Test Files  3 passed (3)
+      Tests  22 passed (22)
+  6 passed (1.3m)
+ Test Files  4 passed (4)
+      Tests  41 passed (41)
+web.view3d: 0 of 3 test commands failed
+
+fmt=0
+e2e=0
+tm=0
+lint=0
+(fmt, e2e, test-module, lint exit codes)
+$ eslint . && node lint/check-css.js
+token lint: 0 literal values outside src/design/tokens.css
+pnpm --dir apps/web run typecheck
+$ tsc --noEmit

@@ -7,7 +7,7 @@ export interface Orbit {
   target: [number, number, number];
   /** Degrees clockwise from north, 0 to 360. */
   azimuth: number;
-  /** Degrees above the ground, −10 to 90. */
+  /** Degrees above the ground, −90 (the cube's Bottom) to 90; a drag alone stops at −10. */
   elevation: number;
   /** Metres from the target. */
   distance: number;
@@ -33,12 +33,16 @@ export function eye(o: Orbit): [number, number, number] {
   ];
 }
 
-/** Turns by degrees of bearing and height. */
+/**
+ * Turns by degrees of bearing and height. A drag stops at −10°; from below that (after the
+ * cube's Bottom, −90°) it never goes lower than it is, and moves up smoothly, with no jump.
+ */
 export function turn(o: Orbit, dAzimuth: number, dElevation: number): Orbit {
+  const floor = Math.max(-90, Math.min(MIN_ELEVATION, o.elevation));
   return {
     ...o,
     azimuth: wrap(o.azimuth + dAzimuth),
-    elevation: Math.min(90, Math.max(MIN_ELEVATION, o.elevation + dElevation)),
+    elevation: Math.min(90, Math.max(floor, o.elevation + dElevation)),
   };
 }
 
@@ -62,12 +66,18 @@ export function pan(o: Orbit, right: number, up: number): Orbit {
   };
 }
 
-/** Looks at a box of the site from the present bearing, far enough to see all of it. */
+/**
+ * Looks at a box of the site from the present bearing, far enough to see all of it. `room` is
+ * how much of the window's half-height, from its centre, the drawing may fill (1 the whole):
+ * the box's bounding sphere is drawn as a disc of at most that radius, so its enclosing square,
+ * and so the drawn area, stays clear of the view cube's corner (B0.18 R42).
+ */
 export function frame(
   o: Orbit,
   min: [number, number, number],
   max: [number, number, number],
   fovDegrees: number,
+  room = 1,
 ): Orbit {
   const target: [number, number, number] = [
     (min[0] + max[0]) / 2,
@@ -75,5 +85,57 @@ export function frame(
     (min[2] + max[2]) / 2,
   ];
   const radius = Math.max(1, Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2);
-  return { ...o, target, distance: (radius / Math.sin(rad(fovDegrees) / 2)) * 1.05 };
+  const half = Math.atan(Math.min(1, room) * Math.tan(rad(fovDegrees) / 2));
+  const distance = Math.max(
+    (radius / Math.sin(rad(fovDegrees) / 2)) * 1.05,
+    radius / Math.sin(half),
+  );
+  return { ...o, target, distance };
+}
+
+/** The six faces of the view cube (B0.18 R43). */
+export type FaceId = "top" | "bottom" | "front" | "back" | "left" | "right";
+
+/**
+ * The view each face gives, and its outward direction (x east, y north, z up). Front looks from
+ * the south, Back from the north, Right from the east, Left from the west (D-125 item 2). Top
+ * and Bottom keep the present bearing (`azimuth` null).
+ */
+export const FACE_VIEWS: Record<
+  FaceId,
+  { azimuth: number | null; elevation: number; out: [number, number, number] }
+> = {
+  top: { azimuth: null, elevation: 90, out: [0, 0, 1] },
+  bottom: { azimuth: null, elevation: -90, out: [0, 0, -1] },
+  front: { azimuth: 180, elevation: 0, out: [0, -1, 0] },
+  back: { azimuth: 0, elevation: 0, out: [0, 1, 0] },
+  left: { azimuth: 270, elevation: 0, out: [-1, 0, 0] },
+  right: { azimuth: 90, elevation: 0, out: [1, 0, 0] },
+};
+
+/** The order a tie between faces is settled in: the face named first wins. Front comes first,
+ * so the opening south-east view, equally near Front and Right, marks Front. */
+const TIE_ORDER: FaceId[] = ["front", "back", "right", "left", "top", "bottom"];
+
+/**
+ * The face whose outward direction is nearest the direction from the model's centre to the
+ * camera (R43); without a centre, from the target. Directions nearer than 1e-9 in cosine are a
+ * tie, settled by `TIE_ORDER`.
+ */
+export function nearestFace(o: Orbit, centre?: [number, number, number]): FaceId {
+  const e = eye(o);
+  const from = centre ?? o.target;
+  const d = [e[0] - from[0], e[1] - from[1], e[2] - from[2]];
+  const n = Math.hypot(d[0] ?? 0, d[1] ?? 0, d[2] ?? 0) || 1;
+  let best: FaceId = "front";
+  let most = -Infinity;
+  for (const id of TIE_ORDER) {
+    const f = FACE_VIEWS[id].out;
+    const c = (f[0] * (d[0] ?? 0) + f[1] * (d[1] ?? 0) + f[2] * (d[2] ?? 0)) / n;
+    if (c > most + 1e-9) {
+      most = c;
+      best = id;
+    }
+  }
+  return best;
 }

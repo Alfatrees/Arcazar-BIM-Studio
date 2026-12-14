@@ -1,0 +1,51 @@
+T17 failing first (web.view3d), 2026-12-14, before the change.
+Command: ARCAZAR_PG_BIN=<bundled postgresql/bin> pnpm --dir apps/web exec playwright test --project=chromium tests/massing.spec.ts -g "V21|V33|V40"
+(the same as 'just e2e tests/massing.spec.ts -g ...'; the variable only names the local PostgreSQL)
+
+Cube size before the change (V33, union of the cube and all its parts, 1366 x 768): 90.5 x 120.3 px (over 72 px).
+
+Running 3 tests using 1 worker
+V33 1366x768: cube 90.5 × 120.3 px
+  ✘  1 [chromium] › tests\massing.spec.ts:424:1 › V33: the view cube fits 72 by 72 px inside the 3D window and the model keeps clear of it (5.9s)
+  ✘  2 [chromium] › tests\massing.spec.ts:545:1 › V21 and V34: six faces chosen by pointer and keyboard, the current one marked, letters read right (2.0m)
+  ✘  3 [chromium] › tests\massing.spec.ts:623:1 › V40: Pan moves the view sideways; Orbit turns it about the target (30.2s)
+  1) [chromium] › tests\massing.spec.ts:424:1 › V33: the view cube fits 72 by 72 px inside the 3D window and the model keeps clear of it 
+    Error: cube width at 1366x768
+    expect(received).toBeLessThanOrEqual(expected)
+    Expected: <= 72
+    Received:    90.50970458984375
+      440 |     const h = cube.bottom - cube.top;
+      441 |     console.log(`V33 ${tag}: cube ${w.toFixed(1)} × ${h.toFixed(1)} px`);
+    > 442 |     expect(w, `cube width at ${tag}`).toBeLessThanOrEqual(72);
+          |                                       ^
+      443 |     expect(h, `cube height at ${tag}`).toBeLessThanOrEqual(72);
+      444 |     expect(cube.left).toBeGreaterThanOrEqual(view.left);
+      445 |     expect(cube.top).toBeGreaterThanOrEqual(view.top);
+  2) [chromium] › tests\massing.spec.ts:545:1 › V21 and V34: six faces chosen by pointer and keyboard, the current one marked, letters read right 
+    Test timeout of 120000ms exceeded.
+    Error: locator.click: Test timeout of 120000ms exceeded.
+    Call log:
+      - waiting for getByRole('group', { name: 'View cube' }).getByRole('button', { name: 'Top, from above', exact: true })
+      553 |   for (const f of FACES_6) {
+      554 |     const face = cube.getByRole("button", { name: f.name, exact: true });
+    > 555 |     await face.click();
+          |                ^
+      556 |     await expect.poll(() => marked(page)).toEqual([f.name]);
+      557 |     // The face's tooltip gives its name and the side it looks from (D-125 item 2).
+      558 |     await expect(face).toHaveAttribute("aria-description", f.name);
+  3) [chromium] › tests\massing.spec.ts:623:1 › V40: Pan moves the view sideways; Orbit turns it about the target 
+    Test timeout of 30000ms exceeded.
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: 'Pan', exact: true })
+      636 |
+      637 |   const start = await readCamera(page);
+    > 638 |   await page.getByRole("button", { name: "Pan", exact: true }).click();
+          |                                                                ^
+      639 |   await expect(page.getByRole("button", { name: "Pan", exact: true })).toHaveAttribute(
+      640 |     "aria-pressed",
+      641 |     "true",
+  3 failed
+    [chromium] › tests\massing.spec.ts:424:1 › V33: the view cube fits 72 by 72 px inside the 3D window and the model keeps clear of it 
+    [chromium] › tests\massing.spec.ts:545:1 › V21 and V34: six faces chosen by pointer and keyboard, the current one marked, letters read right 
+    [chromium] › tests\massing.spec.ts:623:1 › V40: Pan moves the view sideways; Orbit turns it about the target 
