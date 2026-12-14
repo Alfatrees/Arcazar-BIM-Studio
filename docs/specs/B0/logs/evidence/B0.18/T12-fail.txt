@@ -1,0 +1,219 @@
+B0.18 T12 (infra.pipeline): the screen-test scan of R32 / V23, run before the set-ups are rewritten.
+
+Check (4) of V23, 'the scan on the real apps/web/tests reports nothing', written as:
+    def test_v23_the_real_folder_reports_nothing() -> None:
+        reports = scan()
+        assert reports == [], f"{len(reports)} reports:\n" + "\n".join(map(str, reports))
+It is not committed yet (the commit hook runs it and it fails today); the main session adds it
+to tests/pipeline-faults/test_screen_tests.py once the set-ups are rewritten.
+
+Command: uv run pytest tests/pipeline-faults/test_screen_tests.py -q -k real_folder
+(run with the test appended to the file, 2026-12-14). Tail of the output:
+E         
+E         Left contains 105 more items, first extra item: Report(file='controls.spec.ts', line=72, title='every greyed control is disabled, names its phase, and does nothing', kind='storage.write', what='`localStorage.clear()`', via='openWorkspace at workspace.ts:25')
+E         Use -v to get more diff
+
+tests\pipeline-faults\test_screen_tests.py:958: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing
+1 failed, 3 deselected in 3.08s
+
+EVERY REPORT ON TODAY'S apps/web/tests: 105, by spec file.
+Format: file:line "test title": what reaches past the screen (through helper chain at file:line).
+A report at line 1 with no title is a file-level report; a hook's reach is reported at the hook's
+line for every test in its scope.
+
+Summary: spec file | owning module | list of R32 | reports | assertions (expect( and expect.poll( calls)
+  canvas-screens.spec.ts       web.canvas       not try-out  reports   0   assertions 3
+  command-line.spec.ts         web.shell        not try-out  reports   0   assertions 15
+  controls.spec.ts             web.shell        not try-out  reports   3   assertions 81
+  design-system.spec.ts        web.design       not try-out  reports   3   assertions 9
+  element-questions.spec.ts    web.properties   try-out      reports   8   assertions 34
+  elements-table.spec.ts       web.elements     try-out      reports   9   assertions 44
+  hello.spec.ts                web.state        not try-out  reports   0   assertions 1
+  large.spec.ts                web.view3d       not try-out  reports   0   assertions 9
+  layout.spec.ts               web.shell        not try-out  reports  12   assertions 61
+  map.spec.ts                  web.map          try-out      reports   2   assertions 19
+  massing.spec.ts              web.view3d       not try-out  reports   0   assertions 31
+  no-graphics.spec.ts          web.view3d       not try-out  reports   0   assertions 4
+  offline.spec.ts              web.state        not try-out  reports   0   assertions 10
+  open-failure.spec.ts         web.shell        not try-out  reports   0   assertions 3
+  plan.spec.ts                 web.canvas       try-out      reports  13   assertions 33
+  planning.spec.ts             web.planning     try-out      reports  11   assertions 38
+  plot-dxf.spec.ts             web.plot         try-out      reports   4   assertions 29
+  plot-trace.spec.ts           web.plot         try-out      reports   2   assertions 15
+  plot-typed.spec.ts           web.plot         try-out      reports   3   assertions 20
+  programme.spec.ts            web.programme    try-out      reports   2   assertions 24
+  project-number.spec.ts       web.shell        not try-out  reports   0   assertions 4
+  save-retry.spec.ts           web.state        NEITHER      reports   3   assertions 10
+  signin.spec.ts               web.shell        not try-out  reports   0   assertions 17
+  sketch.spec.ts               web.canvas       try-out      reports  10   assertions 60
+  smoke.spec.ts                web.shell        not try-out  reports   0   assertions 13
+  smooth.spec.ts               web.canvas       not try-out  reports   0   assertions 8
+  switch.spec.ts               web.state        try-out      reports   2   assertions 22
+  themes.spec.ts               web.design       not try-out  reports   3   assertions 16
+  two-projects.spec.ts         web.shell        try-out      reports   0   assertions 7
+  typed-values.spec.ts         web.properties   try-out      reports   6   assertions 20
+  views.spec.ts                web.shell        try-out      reports   9   assertions 36
+  worker.spec.ts               web.state        not try-out  reports   0   assertions 3
+
+== controls.spec.ts  (module web.shell; not try-out) : 3 reports
+  controls.spec.ts:72 "every greyed control is disabled, names its phase, and does nothing": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  controls.spec.ts:94 "the greyed panel parts and settings name their phase": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  controls.spec.ts:828 "the settings that work change the screen: theme, density, motion and units": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+
+== design-system.spec.ts  (module web.design; not try-out) : 3 reports
+  design-system.spec.ts:71 "every working control of the top bar, tabs, panels and status bar is reached by keyboard": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  design-system.spec.ts:107 "every working ribbon tool of every tab is reached and used by keyboard": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  design-system.spec.ts:138 "a pop-up opens from its corner arrow by keyboard, and its tools are reached": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+
+== element-questions.spec.ts  (module web.properties; try-out) : 8 reports
+  element-questions.spec.ts:73 "V28: answering a question raises the level; confirming an agent's value clears its mark": the page link's `apply`, not a named read (through withBlock at element-questions.spec.ts:46)
+  element-questions.spec.ts:73 "V28: answering a question raises the level; confirming an agent's value clears its mark": the page link's `select`, not a named read (through withBlock at element-questions.spec.ts:50)
+  element-questions.spec.ts:173 "V21: a project made in feet shows the Properties panel in feet": the page link's `apply`, not a named read (through withBlock at element-questions.spec.ts:46)
+  element-questions.spec.ts:173 "V21: a project made in feet shows the Properties panel in feet": the page link's `select`, not a named read (through withBlock at element-questions.spec.ts:50)
+  element-questions.spec.ts:219 "V21: a project made in centimetres keeps its areas in square metres and its plot in acres": the page link's `apply`, not a named read (through withBlock at element-questions.spec.ts:46)
+  element-questions.spec.ts:219 "V21: a project made in centimetres keeps its areas in square metres and its plot in acres": the page link's `select`, not a named read (through withBlock at element-questions.spec.ts:50)
+  element-questions.spec.ts:246 "a change never blanks the panel's values while the core answers": the page link's `apply`, not a named read (through withBlock at element-questions.spec.ts:46)
+  element-questions.spec.ts:246 "a change never blanks the panel's values while the core answers": the page link's `select`, not a named read (through withBlock at element-questions.spec.ts:50)
+
+== elements-table.spec.ts  (module web.elements; try-out) : 9 reports
+  elements-table.spec.ts:82 "V12: answer, edit and undo in the table; the model, Properties and the table agree": the page link's `apply`, not a named read (through withBlock at elements-table.spec.ts:48)
+  elements-table.spec.ts:82 "V12: answer, edit and undo in the table; the model, Properties and the table agree": the page link's `select`, not a named read (through withBlock at elements-table.spec.ts:52)
+  elements-table.spec.ts:139 "a table edit shows at once, and a second edit right after it is taken": the page link's `apply`, not a named read (through withBlock at elements-table.spec.ts:48)
+  elements-table.spec.ts:139 "a table edit shows at once, and a second edit right after it is taken": the page link's `select`, not a named read (through withBlock at elements-table.spec.ts:52)
+  elements-table.spec.ts:207 "D-100: a value outside its usual range is kept and noted, in the table and in Properties": the page link's `apply`, not a named read (through withBlock at elements-table.spec.ts:48)
+  elements-table.spec.ts:207 "D-100: a value outside its usual range is kept and noted, in the table and in Properties": the page link's `select`, not a named read (through withBlock at elements-table.spec.ts:52)
+  elements-table.spec.ts:213 "D-100: a value outside its usual range is kept and noted, in the table and in Properties": the page link's `apply`, not a named read
+  elements-table.spec.ts:247 "a long Elements list scrolls inside the panel; the panel stays within the window": the page link's `apply`, not a named read (through withBlock at elements-table.spec.ts:48)
+  elements-table.spec.ts:247 "a long Elements list scrolls inside the panel; the panel stays within the window": the page link's `select`, not a named read (through withBlock at elements-table.spec.ts:52)
+
+== layout.spec.ts  (module web.shell; not try-out) : 12 reports
+  layout.spec.ts:11 "closing a view's tab closes its window; opening it brings both back": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "every group's pop-up lists every tool of its group, with names and phases": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "every panel has a solid heading over a glass body": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "the ${p.name} panel minimises, closes, reopens and resizes": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "the File menu lists every File tool": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "the command line opens above the status bar from its button and its key": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "the docks hold their panels at the approved places": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "the four bars have the approved heights": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "the panel buttons are lit, in light green with a green underline, while open": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "the ribbon has all fourteen tabs, services last and greyed": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "the status bar shows level, snap, units, the open views and the window switch": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  layout.spec.ts:11 "the three screen states: open, collapsed with one key, view only": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+
+== map.spec.ts  (module web.map; try-out) : 2 reports
+  map.spec.ts:13 "search, coordinates, a dropped pin, and the pin again after a reload": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+  map.spec.ts:75 "a coordinate that cannot be read is refused in plain words, and nothing is stored": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+
+== plan.spec.ts  (module web.canvas; try-out) : 13 reports
+  plan.spec.ts:23 "T17: the plot opens fitted clear of the docked panels": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  plan.spec.ts:23 "T17: the plot opens fitted clear of the docked panels": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  plan.spec.ts:44 "T17: pan, zoom and fit": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  plan.spec.ts:44 "T17: pan, zoom and fit": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  plan.spec.ts:92 "T17: select by click, clear by Escape; snap on and off": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  plan.spec.ts:92 "T17: select by click, clear by Escape; snap on and off": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  plan.spec.ts:93 "T17: select by click, clear by Escape; snap on and off": the page link's `apply`, not a named read (through apply at canvas.ts:52)
+  plan.spec.ts:125 "T17: measure two points; the length is the core's": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  plan.spec.ts:125 "T17: measure two points; the length is the core's": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  plan.spec.ts:136 "T17: with a site pin, the map stays under the plan as it moves": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  plan.spec.ts:136 "T17: with a site pin, the map stays under the plan as it moves": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  plan.spec.ts:180 "T24: the plan bar shows the drawing scale of the plan camera, and follows the zoom": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  plan.spec.ts:180 "T24: the plan bar shows the drawing scale of the plan camera, and follows the zoom": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+
+== planning.spec.ts  (module web.planning; try-out) : 11 reports
+  planning.spec.ts:110 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": the page link's `apply`, not a named read (through setUp → apply at canvas.ts:52)
+  planning.spec.ts:110 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": the page link's `apply`, not a named read (through setUp → openPlan → apply at canvas.ts:52)
+  planning.spec.ts:110 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": `localStorage.clear()` (through setUp → openPlan → openWorkspace at workspace.ts:25)
+  planning.spec.ts:131 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": the page link's `apply`, not a named read (through apply at canvas.ts:52)
+  planning.spec.ts:157 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": the page link's `apply`, not a named read (through apply at canvas.ts:52)
+  planning.spec.ts:307 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  planning.spec.ts:307 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  planning.spec.ts:308 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:52)
+  planning.spec.ts:309 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:52)
+  planning.spec.ts:313 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:52)
+  planning.spec.ts:344 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:52)
+
+== plot-dxf.spec.ts  (module web.plot; try-out) : 4 reports
+  plot-dxf.spec.ts:20 "a drawing with no units asks for them and does not guess": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+  plot-dxf.spec.ts:20 "text in a drawing is data: nothing happens beyond the outline": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+  plot-dxf.spec.ts:20 "the public survey's known edge is shown within 1 mm": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+  plot-dxf.spec.ts:20 "two outlines are listed by layer and area; the 75 m² one is placed": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+
+== plot-trace.spec.ts  (module web.plot; try-out) : 2 reports
+  plot-trace.spec.ts:72 "F2 traced at its corners lands within a pixel, 1200 m² within 2%": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+  plot-trace.spec.ts:126 "Backspace removes the last corner, Escape cancels, Enter closes": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+
+== plot-typed.spec.ts  (module web.plot; try-out) : 3 reports
+  plot-typed.spec.ts:45 "V4: table 8.1 › by sides and angles: 891 m², misclosure under 1 mm, stored": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+  plot-typed.spec.ts:72 "V4: table 8.1 › by bearings and distances: 891 m², misclosure under 1 mm, stored": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+  plot-typed.spec.ts:100 "V5: table 8.2 › the misclosure is 0.100 m, and each closing gives its own result": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+
+== programme.spec.ts  (module web.programme; try-out) : 2 reports
+  programme.spec.ts:84 "V17: the house template's totals, a count and a relationship by one command each, undone": the page link's `undo`, not a named read
+  programme.spec.ts:97 "V17: the house template's totals, a count and a relationship by one command each, undone": the page link's `undo`, not a named read
+
+== save-retry.spec.ts  (module web.state; in neither list) : 3 reports
+  save-retry.spec.ts:1: a spec file in neither list of R32
+  save-retry.spec.ts:18 "a failed save is retried in the background and nothing is lost": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  save-retry.spec.ts:18 "a failed save is retried in the background and nothing is lost": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+
+== sketch.spec.ts  (module web.canvas; try-out) : 10 reports
+  sketch.spec.ts:47 "V8: table 8.4 with the sketch tools, one command per gesture, undo restores": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  sketch.spec.ts:47 "V8: table 8.4 with the sketch tools, one command per gesture, undo restores": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  sketch.spec.ts:182 "V8: the keyboard reaches the same tools: place, stretch, turn, move and delete": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  sketch.spec.ts:182 "V8: the keyboard reaches the same tools: place, stretch, turn, move and delete": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  sketch.spec.ts:222 "V8: typed dimensions in Properties are exact, and a refused value is explained": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  sketch.spec.ts:222 "V8: typed dimensions in Properties are exact, and a refused value is explained": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  sketch.spec.ts:243 "V8: what is typed in Properties is kept when another change lands before Enter": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  sketch.spec.ts:243 "V8: what is typed in Properties is kept when another change lands before Enter": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  sketch.spec.ts:268 "a selection in a Properties field survives a value that lands before typing": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  sketch.spec.ts:268 "a selection in a Properties field survives a value that lands before typing": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+
+== switch.spec.ts  (module web.state; try-out) : 2 reports
+  switch.spec.ts:26 "V15: after switching project, nothing of the first one remains": the page link's `apply`, not a named read
+  switch.spec.ts:117 "V15: A1's queued changes are in the browser's storage when switching; they are sent, then nothing of A1 remains in any store": the page link's `apply`, not a named read
+
+== themes.spec.ts  (module web.design; not try-out) : 3 reports
+  themes.spec.ts:21 "the ${theme.name} theme switches at once, survives a reload and passes contrast": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  themes.spec.ts:45 "each window's visual style switches between shaded and wireframe and is remembered": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+  themes.spec.ts:61 "the theme can also be chosen on the settings page, with density and reduced motion": `localStorage.clear()` (through openWorkspace at workspace.ts:25)
+
+== typed-values.spec.ts  (module web.properties; try-out) : 6 reports
+  typed-values.spec.ts:33 "a typed length or area is read as the field shows it, and Enter alone sends nothing": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  typed-values.spec.ts:33 "a typed length or area is read as the field shows it, and Enter alone sends nothing": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  typed-values.spec.ts:59 "a bubble's area typed as shown is read whole": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  typed-values.spec.ts:59 "a bubble's area typed as shown is read whole": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  typed-values.spec.ts:79 "tool options show formatted values, read typed ones in the core, refuse non-numbers": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  typed-values.spec.ts:79 "tool options show formatted values, read typed ones in the core, refuse non-numbers": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+
+== views.spec.ts  (module web.shell; try-out) : 9 reports
+  views.spec.ts:14 "V23: a view opened from the browser and its tab appear and disappear together": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  views.spec.ts:14 "V23: a view opened from the browser and its tab appear and disappear together": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  views.spec.ts:56 "T20: Layers show and hide what the plan and 3D draw; solo, set and all": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  views.spec.ts:56 "T20: Layers show and hide what the plan and 3D draw; solo, set and all": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  views.spec.ts:57 "T20: Layers show and hide what the plan and 3D draw; solo, set and all": the page link's `apply`, not a named read (through apply at canvas.ts:52)
+  views.spec.ts:67 "T20: Layers show and hide what the plan and 3D draw; solo, set and all": the page link's `apply`, not a named read (through apply at canvas.ts:52)
+  views.spec.ts:129 "T20 (R10): Figures shows the core's five figures, live": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
+  views.spec.ts:129 "T20 (R10): Figures shows the core's five figures, live": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
+  views.spec.ts:139 "T20 (R10): Figures shows the core's five figures, live": the page link's `apply`, not a named read (through apply at canvas.ts:52)
+
+EXEMPTED BY THE ALLOW-LIST (written in the scan, not reported above):
+  canvas-screens.spec.ts "screens of the plan, the 3D view and the panels: ${theme}" [whole test]: A measurement test (a file that is not a try-out path, R32): screenshots of a scene set through the link and selected through it.
+  command-line.spec.ts "V25: the command line lists every action with its author, and selects on click" [whole test]: The link and an agent's command (`/dev/agent-command`) are the authors the command line must list: they are the event under test (file not a try-out path).
+  controls.spec.ts "${c.id} (${kind ?? ""}) shows its effect" [whole test]: Control coverage (file not a try-out path): each check sets the one scene its control needs through the link, so that every control of the screen is tested on its own.
+  controls.spec.ts "every working control has an effect check, and every check a working control" [whole test]: Control coverage (file not a try-out path): it names the table of effect checks to compare it with the controls; it runs none of them.
+  large.spec.ts "V19: 5,000 boxes over 20 levels open, and the 3D view turns within the thresholds" [whole test]: A measurement test (a file that is not a try-out path, R32): 5,000 boxes are sent to the server to measure opening and turning.
+  massing.spec.ts "V9: the 3D boxes have the model's footprint, floors and height" [whole test]: A measurement test (a file that is not a try-out path, R32): the 3D scene is measured against the model for boxes given exactly.
+  massing.spec.ts "V9: the 3D view turns, zooms and goes to the view cube's faces; styles switch" [whole test]: A measurement test (a file that is not a try-out path, R32): the camera of the 3D view is measured on a scene given exactly.
+  offline.spec.ts "V14: commands made offline survive a reload and reach the server in order" [whole test]: The cache (file not a try-out path): commands are given through the link while the network is cut, and their order on the server is compared.
+  open-failure.spec.ts "a project that cannot be opened says so and opens on Try again" [whole test]: A planted fault (file not a try-out path): the server's answer is damaged on its way.
+  smooth.spec.ts "V10: dragging a box among 200 others stays smooth, unslowed and slowed four times" [whole test]: A measurement test (a file that is not a try-out path, R32): its speed test applies 200 boxes through an alias of the link (R32).
+  element-questions.spec.ts "V29: a fault in the questions shows its message with Report, and the panel still edits" [whole test]: Planted fault: `arcazar.plant` makes the questions throw.
+  elements-table.spec.ts "V27: a fault in the table shows its message with Report; switched off, it is hidden" [whole test]: Planted fault and switch-off: `arcazar.plant` and the register's switch (`/dev/register-off`).
+  planning.spec.ts "V20: a failed check, a thrown view and the switch each leave the rest working" [whole test]: Planted fault and switch-off: `arcazar.plant` and `arcazar.off`.
+  programme.spec.ts "V18: a fault in the panel stays in the panel; switched off, the Program tools are gone" [whole test]: Planted fault and switch-off: `arcazar.plant` and `arcazar.off`.
+  element-questions.spec.ts "V28: answering a question raises the level; confirming an agent's value clears its mark" [only request POST /dev/agent-command]: Agent proposal: no screen makes an agent's value until B0.7.
+  sketch.spec.ts "V8: what is typed in Properties is kept when another change lands before Enter" [only link.undo x1]: A change lands from elsewhere while a person types: the event under test, which no screen action can make without moving the focus.
+  sketch.spec.ts "a selection in a Properties field survives a value that lands before typing" [only link.undo x1]: A change lands from elsewhere while a person types: the event under test, which no screen action can make without moving the focus.
+  element-questions.spec.ts "a change never blanks the panel's values while the core answers" [only link.apply x1]: A change lands from elsewhere while the panel is open: the event under test, which no screen action can make without moving the focus.

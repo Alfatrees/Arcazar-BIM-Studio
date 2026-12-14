@@ -1,0 +1,24 @@
+B0.18 T12 (infra.pipeline): passing runs, 2026-12-14.
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 33%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 66%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [100%]
+============================= 3 passed in 11.53s ==============================
+
+$ just test-module infra.pipeline   (ARCAZAR_PG_BIN set to the main checkout's data/postgresql/bin: the worktree has no bundled PostgreSQL)
+uv run python tools/modules/modules.py test infra.pipeline 
+# infra.pipeline: its own tests
+$ uv run pytest -q tests/pipeline-faults tests/tools tests/web/server
+206 passed, 1 warning in 207.76s (0:03:27)
+infra.pipeline: 0 of 1 test commands failed
+
+$ just lint
+ruff: All checks passed! / mypy: Success: no issues found in 69 source files / eslint, token lint and tsc: exit 0
+
+$ just modules
+module register: 35 modules, 0 problems
+$ python tools/pack-check/pack_check.py
+pack check: 85 files, 0 errors, 0 warnings
+
+Check (4) of V23 (the real folder reports nothing) is not yet in the file: it fails today with 105 reports (T12-fail.txt).
