@@ -1,16 +1,11 @@
 /**
  * B0.12 module F (R17, R19): the commands of the Room, Promote to Room and Grid tools. Each tool
  * makes one command. A room's edges go where the core's `planning.snap` puts them; typed bays
- * are read by the core as the field shows them.
+ * are read by the core in the project's units, as the field shows them (B0.18 R11).
  */
-import type {
-  Axis2,
-  GridStart,
-  QuantityAnswer,
-  RawCommand,
-  Snapped,
-} from "../state/generated/core-api.js";
+import type { Axis2, GridStart, RawCommand, Snapped } from "../state/generated/core-api.js";
 import type { ModelTools } from "../state/modelContext.js";
+import { formatQuantity, parseQuantity, type ProjectUnits } from "../state/units.js";
 import { usePlanning } from "./store.js";
 
 type Point = [number, number];
@@ -118,36 +113,51 @@ export function promoteRoom(id: string): RawCommand {
   };
 }
 
-/** Bays typed as "4.2, 4.2, 3.6", each read by the core as a length. */
-async function bays(tools: ModelTools, name: string, text: string): Promise<number[]> {
-  const parts = text
-    .split(",")
+/** Bay widths as a list in the field: "4.2, 4.2, 3.6". When a width itself is written with a
+ * comma (6,096 mm), the list is written with semicolons, and a list with a semicolon is read
+ * by semicolons. */
+function splitBays(text: string): string[] {
+  return text
+    .split(text.includes(";") ? ";" : ",")
     .map((t) => t.trim())
     .filter((t) => t !== "");
-  if (parts.length === 0) throw new Error(`${name}: type the bay widths, such as 4.2, 4.2, 3.6.`);
-  const read = await Promise.all(
-    parts.map((t) =>
-      tools.call<QuantityAnswer>("readQuantity", { text: t, kind: "length", display_units: "m" }),
-    ),
-  );
-  return read.map((r) => r.value);
+}
+
+/** Bay widths (metres) written in the project's units, as a field shows them. */
+export function showBays(values: number[], units: ProjectUnits): string {
+  const shown = values.map((v) => formatQuantity(v, "length", units, "field"));
+  return shown.join(shown.some((t) => t.includes(",")) ? "; " : ", ");
+}
+
+/** An example of a bay list, the widths 4.2, 4.2 and 3.6 m in the project's units. */
+export function exampleBays(units: ProjectUnits): string {
+  return showBays([4.2, 4.2, 3.6], units);
+}
+
+/** Bays typed in a field, each read by the core in the project's units: metres. A width that
+ * does not read throws the core's words. */
+export function readBays(name: string, text: string, units: ProjectUnits): number[] {
+  const parts = splitBays(text);
+  if (parts.length === 0)
+    throw new Error(`${name}: type the bay widths, such as ${exampleBays(units)}.`);
+  return parts.map((t) => parseQuantity(t, "length", units));
 }
 
 /** `grid.set` on a block from the clicked point, where the core's `grid.start` puts it: on the
  * block's corner or edge when the click is near one (B0.18 R7, R12); the block's grid is changed
- * if it has one. */
+ * if it has one. The bay fields then show the widths as the core read them. */
 export async function gridCommand(
   tools: ModelTools,
   id: string,
   block: string,
   at: Point,
+  units: ProjectUnits,
 ): Promise<RawCommand> {
-  const { choice, grids } = usePlanning.getState();
-  const [across, along, start] = await Promise.all([
-    bays(tools, "Bays across", choice.across),
-    bays(tools, "Bays along", choice.along),
-    tools.query<GridStart>("grid.start", { block, at }),
-  ]);
+  const { choice, grids, choose } = usePlanning.getState();
+  const across = readBays("Bays across", choice.across, units);
+  const along = readBays("Bays along", choice.along, units);
+  const start = await tools.query<GridStart>("grid.start", { block, at });
+  choose({ across: showBays(across, units), along: showBays(along, units), written: units });
   return {
     name: "grid.set",
     version: 1,

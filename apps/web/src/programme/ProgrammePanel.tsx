@@ -7,8 +7,9 @@
  * B0.18 (R13): the programme can start empty as well as from a template, and the Room list
  * offers "Add room" (a name, a space type, an area and a count): the architect's own room. An
  * own row's name, type, area and count can be edited, and the row removed. The core's refusal
- * is shown beside the row or the form. Areas typed and shown here go through the one units
- * function (`state/units.ts`).
+ * is shown beside the row or the form. Every length and area typed and shown here (the
+ * schedule, the room list, the targets and the totals) goes through the one units function
+ * (`state/units.ts`), in the project's units (B0.18 R14).
  *
  * Every figure comes from the core (`programme.totals`, `relations`, `templates`) and is shown by
  * the shared format functions; nothing here adds or measures. Each edit sends one
@@ -16,7 +17,6 @@
  */
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "../design/controls.js";
-import { formatArea, formatLength } from "../format.js";
 import { planted } from "../panels/PanelBoundary.js";
 import { readCount } from "./count.js";
 import type {
@@ -113,11 +113,11 @@ export function ProgrammePanel({ tab }: { tab: ProgrammeTab }) {
   const body = () => {
     switch (tab) {
       case "schedule":
-        return <Schedule tools={once} read={read} />;
+        return <Schedule tools={once} read={read} units={units} />;
       case "rooms":
         return <RoomList read={read} units={units} onChange={setProgramme} />;
       case "targets":
-        return <Targets read={read} />;
+        return <Targets read={read} units={units} />;
       case "matrix":
         return <Matrix tools={once} read={read} />;
     }
@@ -137,7 +137,7 @@ function Empty() {
   );
 }
 
-function Schedule({ tools, read }: { tools: ModelTools; read: Read }) {
+function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units: ProjectUnits }) {
   const [chosen, setChosen] = useState(read.programme?.template ?? "");
   const use = () => {
     void (async () => {
@@ -204,20 +204,20 @@ function Schedule({ tools, read }: { tools: ModelTools; read: Read }) {
                 >
                   <th scope="row">{rowName(r)}</th>
                   <td>{r.count}</td>
-                  <td data-row-area>{formatArea(r.area)}</td>
+                  <td data-row-area>{formatQuantity(r.area, "area", units)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <dl className="programme-totals">
             <dt>Carpet area</dt>
-            <dd data-total="carpet">{formatArea(t.carpet)}</dd>
+            <dd data-total="carpet">{formatQuantity(t.carpet, "area", units)}</dd>
             <dt>Circulation</dt>
-            <dd data-total="circulation">{formatArea(t.circulation)}</dd>
+            <dd data-total="circulation">{formatQuantity(t.circulation, "area", units)}</dd>
             <dt>Gross area</dt>
-            <dd data-total="gross">{formatArea(t.gross)}</dd>
+            <dd data-total="gross">{formatQuantity(t.gross, "area", units)}</dd>
             <dt>Outdoor, not counted</dt>
-            <dd data-total="outdoor">{formatArea(t.outdoor)}</dd>
+            <dd data-total="outdoor">{formatQuantity(t.outdoor, "area", units)}</dd>
           </dl>
         </>
       )}
@@ -511,7 +511,8 @@ function RoomList({
                       />
                     ) : (
                       <span aria-label={`${name}: size`}>
-                        {formatLength(r.width, "m")} by {formatLength(r.depth, "m")}
+                        {formatQuantity(r.width, "length", units, "field")} by{" "}
+                        {formatQuantity(r.depth, "length", units, "field")}
                       </span>
                     )}
                   </td>
@@ -547,7 +548,7 @@ function RoomList({
   );
 }
 
-function Targets({ read }: { read: Read }) {
+function Targets({ read, units }: { read: Read; units: ProjectUnits }) {
   const rows = read.totals?.totals.rows;
   if (rows === undefined) return <Empty />;
   const placed = read.totals?.placed ?? {};
@@ -564,8 +565,8 @@ function Targets({ read }: { read: Read }) {
         {rows.map((r, i) => (
           <tr key={i} data-target-row={i}>
             <th scope="row">{rowName(r)}</th>
-            <td data-target>{formatArea(r.area)}</td>
-            <td data-drawn>{formatArea(placed[r.type] ?? 0)}</td>
+            <td data-target>{formatQuantity(r.area, "area", units)}</td>
+            <td data-drawn>{formatQuantity(placed[r.type] ?? 0, "area", units)}</td>
           </tr>
         ))}
       </tbody>

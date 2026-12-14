@@ -8,12 +8,16 @@
  * shown. With the Select tool, a room is picked by clicking it and moved by dragging it (or its
  * name, with the arrow keys); its corners and the middles of its sides are grips. A drag previews
  * here and becomes one `space.reshape` on release.
+ *
+ * B0.18 R11 and R51: a room's area, and the length of each side of the selected room as the
+ * core's `measure` gives it, are shown in the project's units by the one units function.
  */
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { formatArea } from "../format.js";
 import { planted } from "../panels/PanelBoundary.js";
+import type { MeasureAnswer } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
+import { formatQuantity, useUnits } from "../state/units.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import {
   draggedOutline,
@@ -70,6 +74,7 @@ export function PlanningLayer({
   const grids = usePlanning((s) => s.grids);
   const chosen = usePlanning((s) => s.choice.level);
   const selection = useShell((s) => s.selection);
+  const units = useUnits();
   const layer = useRef<HTMLDivElement>(null);
   const drag = useRef<RoomDrag | null>(null);
   const [preview, setPreview] = useState<{ room: string; outline: Vertex[] } | null>(null);
@@ -79,6 +84,28 @@ export function PlanningLayer({
   }, [spaces]);
 
   const shown = shownRooms({ levels, spaces }, chosen);
+  // The selected room's sides, each measured by the core, first corner to second and so on.
+  const measured = shown.find((s) => s.id === selection);
+  const [sides, setSides] = useState<{ room: string; lengths: number[] } | null>(null);
+  useEffect(() => {
+    setSides(null);
+    const outline = measured?.outline;
+    if (tools === null || measured === undefined || !outline || outline.length < 2) return;
+    let live = true;
+    const points = [...outline, ...outline.slice(0, 1)].map(([x, y]) => [x, y]);
+    tools
+      .call<MeasureAnswer>("measure", { points })
+      .then((a) => {
+        if (live) setSides({ room: measured.id, lengths: a.lengths });
+      })
+      .catch((e: unknown) => {
+        shellStore.getState().setStatus(failure(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [tools, measured]);
+
   const conflicts = usePlanning((s) => s.conflicts).filter((c) =>
     shown.some((r) => r.id === c.space),
   );
@@ -222,7 +249,7 @@ export function PlanningLayer({
         const words = (
           <>
             <span>{r.name}</span>
-            <span>{formatArea(r.area)}</span>
+            {units !== null && <span>{formatQuantity(r.area, "area", units)}</span>}
           </>
         );
         return picked?.id === r.id ? (
@@ -254,6 +281,25 @@ export function PlanningLayer({
           </span>
         );
       })}
+      {units !== null &&
+        rooms
+          .filter((r) => r.id === sides?.room && preview?.room !== r.id)
+          .flatMap((r) =>
+            r.at.map((a, i) => {
+              const b = r.at[(i + 1) % r.at.length] ?? a;
+              const length = sides?.lengths[i];
+              return length === undefined ? null : (
+                <span
+                  key={`${r.id}:${String(i)}`}
+                  className="planning-side"
+                  data-room-side={`${r.id}:${String(i)}`}
+                  style={{ left: (a[0] + b[0]) / 2, top: (a[1] + b[1]) / 2 }}
+                >
+                  {formatQuantity(length, "length", units)}
+                </span>
+              );
+            }),
+          )}
       {picked !== undefined &&
         roomHandles(picked.outline).map((h) => {
           const [x, y] = sp(h.at);

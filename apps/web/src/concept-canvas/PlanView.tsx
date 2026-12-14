@@ -24,18 +24,12 @@ import type {
   WheelEvent as ReactWheelEvent,
 } from "react";
 import { Field } from "../design/controls.js";
-import { formatArea, formatLength } from "../format.js";
 import { usePin, useSite } from "../plot-entry/site.js";
 import { SiteMap } from "../plot-entry/SiteMap.js";
 import { NoGraphics } from "../viewport3d/NoGraphics.js";
-import type {
-  MeasureAnswer,
-  Place,
-  QuantityAnswer,
-  QuantityKind,
-  RawCommand,
-} from "../state/generated/core-api.js";
+import type { MeasureAnswer, Place, Quantity, RawCommand } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
+import { formatQuantity, parseQuantity, useUnits } from "../state/units.js";
 import type { DrawnObject } from "../state/modelView.js";
 import { CoreRefusal } from "../state/worker/client.js";
 import { control } from "../shell/commands.js";
@@ -210,30 +204,31 @@ export function PlanView() {
   const [hover, setHover] = useState<Point | null>(null);
   const [measure, setMeasure] = useState<{ points: Point[]; total?: number }>({ points: [] });
   const [options, setOptions] = useState({ width: 10, depth: 10, floorHeight: 3, area: 50 });
-  /** The options as last read, and the core's reading of a typed option still on its way:
-   * placing waits for it, so a value typed and entered just before placing is the one used. */
+  /** The options as last read: a value typed and entered just before placing is the one used. */
   const optionsNow = useRef(options);
-  const optionRead = useRef<Promise<void>>(Promise.resolve());
-  /** A typed tool option, read by the core as the field shows it (B0.5 review); a value that
-   * is not more than nought is refused in words. */
+  /** The project's units: the tool options and the labels are shown and read in them (B0.18
+   * R15, R51), by the one units function. */
+  const units = useUnits();
+  /** A typed tool option, read by the core in the project's units as the field shows it (B0.5
+   * review, B0.18 R15); a value that is not more than nought is refused in words. */
   const readOption = (
     text: string,
-    kind: QuantityKind,
+    quantity: Quantity,
     name: string,
     next: (current: typeof options, value: number) => typeof options,
   ) => {
-    if (tools === null) return;
-    optionRead.current = tools
-      .call<QuantityAnswer>("readQuantity", { text, kind, display_units: "m" })
-      .then((r) => {
-        if (r.value > 0) {
-          optionsNow.current = next(optionsNow.current, r.value);
-          setOptions(optionsNow.current);
-        } else shellStore.getState().setStatus(`${name}: type a value more than nought.`);
-      })
-      .catch((e: unknown) => {
-        shellStore.getState().setStatus(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-      });
+    if (units === null) return;
+    let value: number;
+    try {
+      value = parseQuantity(text, quantity, units);
+    } catch (e) {
+      shellStore.getState().setStatus(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+      return;
+    }
+    if (value > 0) {
+      optionsNow.current = next(optionsNow.current, value);
+      setOptions(optionsNow.current);
+    } else shellStore.getState().setStatus(`${name}: type a value more than nought.`);
   };
   const east = useRef<{ origin: Place; east: Place } | null>(null);
   const [follow, setFollow] = useState(false);
@@ -574,7 +569,8 @@ export function PlanView() {
       s().setStatus("Grid: click inside a block.");
       return;
     }
-    gridCommand(tools, newId(), hit, snapped(at)).then((c) => run(c), failed);
+    if (units !== null)
+      gridCommand(tools, newId(), hit, snapped(at), units).then((c) => run(c), failed);
   };
 
   const worldAt = (e: { clientX: number; clientY: number }): Point => {
@@ -590,18 +586,15 @@ export function PlanView() {
 
   const place = (at: Point) => {
     const id = newId();
-    const kind = tool;
-    void optionRead.current.then(() => {
-      const o = optionsNow.current;
-      if (kind === "box")
-        void run(addBox(id, at, o), () => {
-          choose(id);
-        });
-      else if (kind === "bubble")
-        void run(addBubble(id, at, o.area), () => {
-          choose(id);
-        });
-    });
+    const o = optionsNow.current;
+    if (tool === "box")
+      void run(addBox(id, at, o), () => {
+        choose(id);
+      });
+    else if (tool === "bubble")
+      void run(addBubble(id, at, o.area), () => {
+        choose(id);
+      });
   };
 
   const measureClick = (p: Point) => {
@@ -634,12 +627,9 @@ export function PlanView() {
       setDrawing(c.state);
       if (c.closed !== null) {
         const id = newId();
-        const closed = c.closed;
-        void optionRead.current.then(() =>
-          run(addFree(id, closed, optionsNow.current.floorHeight), () => {
-            choose(id);
-          }),
-        );
+        void run(addFree(id, c.closed, optionsNow.current.floorHeight), () => {
+          choose(id);
+        });
       }
       return;
     }
@@ -819,11 +809,9 @@ export function PlanView() {
         const id = newId();
         const points = drawing.points;
         setDrawing(EMPTY_FREE);
-        void optionRead.current.then(() =>
-          run(addFree(id, points, optionsNow.current.floorHeight), () => {
-            choose(id);
-          }),
-        );
+        void run(addFree(id, points, optionsNow.current.floorHeight), () => {
+          choose(id);
+        });
       } else if (planning === "room" && roomShape === "outline" && drawing.points.length >= 3)
         placeOutline(drawing.points);
       else return;
@@ -1010,7 +998,7 @@ export function PlanView() {
           if (o.answer === undefined || !shown(o.kind)) return null;
           const shape = shapeOf(o.answer.parameters);
           const area = o.answer.values.area ?? o.answer.values.footprint_area;
-          if (shape === null || area === undefined) return null;
+          if (shape === null || area === undefined || units === null) return null;
           const at =
             preview?.object === o.id && preview.outline !== undefined
               ? labelAt({ type: "free", outline: preview.outline.map(([x, y]) => [x, y, 0]) })
@@ -1023,11 +1011,11 @@ export function PlanView() {
               data-label-for={o.id}
               style={{ left: x, top: y }}
             >
-              {formatArea(area)}
+              {formatQuantity(area, "area", units)}
             </span>
           );
         })}
-        {measure.total !== undefined && measure.points.length === 2 && (
+        {measure.total !== undefined && measure.points.length === 2 && units !== null && (
           <span
             className="plan-label is-measure"
             data-measure
@@ -1036,7 +1024,8 @@ export function PlanView() {
               top: (sp(measure.points[0] ?? [0, 0])[1] + sp(measure.points[1] ?? [0, 0])[1]) / 2,
             }}
           >
-            {formatLength(measure.total)}
+            {/* A measurement keeps the precision of a typed field: to the millimetre or 1/8″. */}
+            {formatQuantity(measure.total, "length", units, "field")}
           </span>
         )}
       </div>
@@ -1087,7 +1076,7 @@ export function PlanView() {
           <PlanningOptions tool={planning} />
         </div>
       )}
-      {(tool === "box" || tool === "bubble") && (
+      {(tool === "box" || tool === "bubble") && units !== null && (
         <div
           className="plan-options"
           style={freeStyle}
@@ -1099,21 +1088,21 @@ export function PlanView() {
             <>
               <Field
                 label="Width"
-                value={formatLength(options.width, "m")}
+                value={formatQuantity(options.width, "length", units, "field")}
                 onCommit={(t) => {
                   readOption(t, "length", "Width", (o, v) => ({ ...o, width: v }));
                 }}
               />
               <Field
                 label="Depth"
-                value={formatLength(options.depth, "m")}
+                value={formatQuantity(options.depth, "length", units, "field")}
                 onCommit={(t) => {
                   readOption(t, "length", "Depth", (o, v) => ({ ...o, depth: v }));
                 }}
               />
               <Field
                 label="Floor height"
-                value={formatLength(options.floorHeight, "m")}
+                value={formatQuantity(options.floorHeight, "length", units, "field")}
                 onCommit={(t) => {
                   readOption(t, "length", "Floor height", (o, v) => ({ ...o, floorHeight: v }));
                 }}
@@ -1122,7 +1111,7 @@ export function PlanView() {
           ) : (
             <Field
               label="Area"
-              value={formatArea(options.area)}
+              value={formatQuantity(options.area, "area", units, "field")}
               onCommit={(t) => {
                 readOption(t, "area", "Area", (o, v) => ({ ...o, area: v }));
               }}

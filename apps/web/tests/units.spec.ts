@@ -2,14 +2,37 @@
  * B0.18 units on screen (D-122 item 3, D-125 item 1). T7 (`web.shell`, `web.plot`): one unit
  * system drop-down on the projects page and in Manage > Project information and units, areas
  * that follow it, plain unit names, and the status bar in the project's units (R16, R21, R23,
- * R46; checks V37, V17 and the status-bar and Project-information part of V11). The box tool,
- * plan labels, grid, rooms and programme parts of V11 and V37 come with T8 and T9.
+ * R46; checks V37, V17 and the status-bar and Project-information part of V11). T8 (`web.canvas`,
+ * `web.planning`, `web.programme`): the box tool, the block's area label, the grid's bay fields,
+ * a room's sides and area, and the Programme panel in the project's units (R11, R14, R15, R51;
+ * the rest of V11 and V37's room part).
+ *
+ * Hand calculation (1 ft = 0.3048 m, 1 ft² = 0.09290304 m², exact):
+ * - the V11 box, 20 by 30 ft typed in feet: 6.096 by 9.144 m, 600 ft² = 55.741824 m², shown
+ *   55.74 m²; centred on the click at (15, 20), its south-west corner is (11.952, 15.428);
+ * - the grid's bays, 10 ft each: 3.048 m;
+ * - the V11 room, 10 by 10 ft, from 5 ft to 15 ft east and north of that corner, so that each
+ *   side is 5 ft (1.524 m) from the nearest grid line, beyond the core's 0.3 m snap:
+ *   3.048 by 3.048 m, 100 ft² = 9.290304 m², shown 9.29 m²;
+ * - the Programme's own row, 100 ft² × 1: 100.00 ft², 9.29 m²;
+ * - the V37 block, 10 by 12 ft centred at (15, 20): x 13.476 to 16.524, y 18.1712 to 21.8288;
+ *   the room drawn on its corners is 3.048 by 3.6576 m, 120 ft² = 11.14836 m², shown 11.15 m².
  *
  * Only the screen is used (R32): a person signs in and creates projects on the projects page.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { ask } from "./canvas.js";
-import { newPerson, signInByScreen } from "./session.js";
+import type { Entry, GridAnswer, SpaceInfo } from "../src/state/generated/core-api.js";
+import {
+  ask,
+  blockOnScreen,
+  clickAt,
+  label,
+  property,
+  selected,
+  showProperties,
+  useTool,
+} from "./canvas.js";
+import { linkReady, newPerson, signInByScreen } from "./session.js";
 import { keepInside } from "./site.js";
 
 /** The code words a person must never see (V17). Case matters: "Metric" is a plain name. */
@@ -204,4 +227,233 @@ test("the units are loaded before a project's screens; a failed load says so and
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.locator("[data-shell-ready]")).toBeVisible();
   await expect(page.locator('[data-bar="status"]')).toContainText("Metres");
+});
+
+/** Lengths and areas compared with a hand calculation: 1e-6 m and 1e-6 m². */
+const EXACT = 1e-6;
+/** Any metric unit written after a number. */
+const METRIC = /\d\s?(m|m²|cm|mm)(\b|$)/;
+/** Any feet or inches written after a number. */
+const IMPERIAL = /ft²|′|″/;
+
+/** The plan, drawn and ready, once the project has opened. */
+async function planReady(page: Page): Promise<void> {
+  await linkReady(page);
+  await page.locator("[data-plan][data-ready]").waitFor();
+}
+
+const options = (page: Page) => page.locator("[data-plan] .plan-options");
+const programme = (page: Page) => page.locator('[data-panel="programme"]');
+const roomLabel = (page: Page, id: string) =>
+  page.locator(`[data-plan] [data-space-label="${id}"]`);
+const roomSides = (page: Page, id: string) =>
+  page.locator(`[data-plan] [data-room-side^="${id}:"]`);
+
+async function commandNames(page: Page): Promise<string[]> {
+  const history = await ask<Entry[]>(page, "history", { from: 1, limit: 1000 });
+  return history.filter((e) => e.kind === "command").map((e) => e.command?.name ?? "");
+}
+
+/** Arms an Architecture tool, through its group's pop-up when the group is folded. */
+async function architectureTool(page: Page, id: string, group: string): Promise<void> {
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const onBar = page.locator(`[data-bar="tools"] [data-control="${id}"]`);
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: `All ${group} tools` }).click();
+    await page.getByRole("dialog").locator(`[data-control="${id}"]`).click();
+  } else {
+    await onBar.click();
+  }
+}
+
+/** Opens a Program tool of the Concept tab, through its group's pop-up when it is folded. */
+async function programTool(page: Page, name: string): Promise<void> {
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  const id = `concept.program.${name.toLowerCase().replaceAll(" ", "-")}`;
+  const onBar = page.locator(`[data-bar="tools"] [data-control="${id}"]`);
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: "All Program tools" }).click();
+    await page.getByRole("dialog").locator(`[data-control="${id}"]`).click();
+  } else {
+    await onBar.click();
+  }
+}
+
+/** A rectangular room by two corners with Architecture > Build > Rooms and areas: one
+ * `space.place`; the room's identity (it is selected when placed). */
+async function drawRoom(
+  page: Page,
+  a: [number, number],
+  b: [number, number],
+  other: string,
+): Promise<string> {
+  await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  const before = await commandNames(page);
+  await clickAt(page, a);
+  await clickAt(page, b);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  return selected(page, other);
+}
+
+/** Changes the unit system in Manage > Project information and units, and applies it. */
+async function changeUnits(
+  page: Page,
+  system: "Metric" | "Imperial",
+  length?: "Metres" | "Centimetres" | "Millimetres",
+) {
+  const panel = await projectInformation(page);
+  await panel.getByLabel("Unit system", { exact: true }).selectOption(system);
+  if (length !== undefined)
+    await panel.getByLabel("Length unit", { exact: true }).selectOption(length);
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByText("Stored with the project.")).toBeVisible();
+  return panel;
+}
+
+/** The box tool's three size fields, read with the tool armed. */
+async function boxFields(page: Page): Promise<string[]> {
+  await page.keyboard.press("Escape");
+  await useTool(page, "Box");
+  const out: string[] = [];
+  for (const name of ["Width", "Depth", "Floor height"])
+    out.push(await options(page).getByLabel(name, { exact: true }).inputValue());
+  await page.keyboard.press("Escape");
+  return out;
+}
+
+/** The Grid tool's two bay fields, read with the tool armed. */
+async function bayFields(page: Page): Promise<string[]> {
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  const out = [
+    await options(page).getByLabel("Bays across").inputValue(),
+    await options(page).getByLabel("Bays along").inputValue(),
+  ];
+  await page.keyboard.press("Escape");
+  return out;
+}
+
+test("V11 (box tool, block label, grid, room and Programme): every place in the project's units", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await newProject(page, "Units on screens", "Imperial");
+  await planReady(page);
+
+  // The box tool: 20 by 30 ft typed in feet; the core holds 6.096 by 9.144 m.
+  const block = await blockOnScreen(page, [15, 20], 1, { width: "20'", depth: "30'" });
+  const box = await ask<{ values: Record<string, number> }>(page, "object", { id: block });
+  expect(Math.abs((box.values.footprint_area ?? 0) - 55.741824)).toBeLessThan(EXACT);
+  // The box's sizes: in Properties and in the box tool's own fields.
+  await showProperties(page);
+  await expect(property(page, "Width")).toHaveValue("20′-0″");
+  await expect(property(page, "Depth")).toHaveValue("30′-0″");
+  const [width, depth, floor] = await boxFields(page);
+  expect([width, depth]).toEqual(["20′-0″", "30′-0″"]);
+  expect(floor).toMatch(/^\d+′-\d+( \d\/\d)?″$/);
+  // The block's area label: 20 × 30 = 600 ft².
+  await expect(label(page, block)).toHaveText("600.00 ft²");
+
+  // The grid: bays of 10 ft typed in feet, started on the block's south-west corner.
+  const [x0, y0] = [11.952, 15.428];
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("10', 10'");
+  await options(page).getByLabel("Bays along").fill("10', 10', 10'");
+  let before = await commandNames(page);
+  await clickAt(page, [x0 + 0.1, y0 + 0.1]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  const gridId = (await ask<{ id: string; kind: string }[]>(page, "children", { id: block })).find(
+    (c) => c.kind === "grid",
+  )?.id;
+  const grid = await ask<GridAnswer>(page, "grid", { id: gridId });
+  for (const bay of [...grid.across, ...grid.along])
+    expect(Math.abs(bay - 3.048)).toBeLessThan(EXACT);
+  expect(await bayFields(page)).toEqual(["10′-0″, 10′-0″", "10′-0″, 10′-0″, 10′-0″"]);
+
+  // A room 10 by 10 ft: its label 100.00 ft², its four sides 10′-0″.
+  const room = await drawRoom(page, [x0 + 1.524, y0 + 1.524], [x0 + 4.572, y0 + 4.572], block);
+  const space = await ask<SpaceInfo>(page, "space", { id: room });
+  expect(Math.abs(space.area - 9.290304)).toBeLessThan(1e-4);
+  await expect(roomLabel(page, room)).toContainText("100.00 ft²");
+  await expect(roomSides(page, room)).toHaveText(["10′-0″", "10′-0″", "10′-0″", "10′-0″"]);
+
+  // The Programme: start empty, one own row of 100 ft²; the Room list and the totals.
+  const p = programme(page);
+  await programTool(page, "Area schedule");
+  before = await commandNames(page);
+  await p.getByRole("button", { name: "Start empty", exact: true }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...before, "programme.set"]);
+  await programTool(page, "Room list");
+  await p.getByLabel("New room: name").fill("Study");
+  await p.getByLabel("New room: space type").selectOption("study");
+  await p.getByLabel("New room: area").fill("100");
+  await p.getByLabel("New room: count").fill("1");
+  before = await commandNames(page);
+  await p.getByRole("button", { name: "Add room", exact: true }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...before, "programme.set"]);
+  await expect(p.locator('[data-own-row="Study"] [data-required]')).toHaveText("100.00 ft²");
+  await programTool(page, "Area schedule");
+  await expect(p.locator('[data-schedule-row="Study"] [data-row-area]')).toHaveText("100.00 ft²");
+  await expect(p.locator('[data-total="carpet"]')).toHaveText("100.00 ft²");
+  for (const total of ["circulation", "gross", "outdoor"])
+    await expect(p.locator(`[data-total="${total}"]`)).toHaveText(/^[\d,]+\.\d\d ft²$/);
+  await programTool(page, "Area targets");
+  await expect(p.locator("[data-target]").first()).toHaveText("100.00 ft²");
+  await expect(p.locator("[data-drawn]").first()).toHaveText(/^[\d,]+\.\d\d ft²$/);
+  // No place shows metres or square metres.
+  await expect(p).not.toContainText(METRIC);
+  await expect(page.locator("[data-plan] .plan-labels")).not.toContainText(METRIC);
+  await expect(page.locator("[data-plan] .planning-layer")).not.toContainText(METRIC);
+  await page.screenshot({ path: "../../docs/specs/B0/logs/evidence/B0.18/T8-V11-imperial.png" });
+
+  // Manage > Project information and units: Metric, Metres; every place read again.
+  await changeUnits(page, "Metric", "Metres");
+  await expect(label(page, block)).toHaveText("55.74 m²");
+  expect((await boxFields(page)).slice(0, 2)).toEqual(["6.096 m", "9.144 m"]);
+  expect(await bayFields(page)).toEqual(["3.048 m, 3.048 m", "3.048 m, 3.048 m, 3.048 m"]);
+  await expect(roomLabel(page, room)).toContainText("9.29 m²");
+  await useTool(page, "Select");
+  await clickAt(page, [x0 + 3, y0 + 3]);
+  await expect(roomSides(page, room)).toHaveText(["3.05 m", "3.05 m", "3.05 m", "3.05 m"]);
+  await programTool(page, "Area schedule");
+  await expect(p.locator('[data-total="carpet"]')).toHaveText("9.29 m²");
+  await programTool(page, "Room list");
+  await expect(p.locator('[data-own-row="Study"] [data-required]')).toHaveText("9.29 m²");
+  await expect(p.getByLabel("Study: area")).toHaveValue(/^9\.29\d* m²$/);
+  await expect(p).not.toContainText(IMPERIAL);
+  await expect(page.locator("[data-plan] .plan-labels")).not.toContainText(IMPERIAL);
+  await expect(page.locator("[data-plan] .planning-layer")).not.toContainText(IMPERIAL);
+  await page.screenshot({ path: "../../docs/specs/B0/logs/evidence/B0.18/T8-V11-metric.png" });
+});
+
+test("V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m²", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await newProject(page, "Room in feet", "Imperial");
+  await planReady(page);
+  const block = await blockOnScreen(page, [15, 20], 1, { width: "10'", depth: "12'" });
+  const room = await drawRoom(page, [13.476, 18.1712], [16.524, 21.8288], block);
+  const space = await ask<SpaceInfo>(page, "space", { id: room });
+  expect(Math.abs(space.area - 11.14836)).toBeLessThan(1e-4);
+  // The room's sides, south, east, north and west, and its area 10 × 12 = 120 ft².
+  await expect(roomSides(page, room)).toHaveText(["10′-0″", "12′-0″", "10′-0″", "12′-0″"]);
+  await expect(roomLabel(page, room)).toContainText("120.00 ft²");
+  await expect(roomLabel(page, room)).not.toContainText(METRIC);
+  await page.screenshot({ path: "../../docs/specs/B0/logs/evidence/B0.18/T8-V37-room-feet.png" });
+
+  // Metric, Centimetres: the area follows, 120 × 0.09290304 = 11.148 m².
+  const panel = await projectInformation(page);
+  await expect(panel.getByLabel("Plot area unit", { exact: true })).toHaveText("Square feet");
+  await changeUnits(page, "Metric", "Centimetres");
+  await expect(panel.getByLabel("Plot area unit", { exact: true })).toHaveText("Square metres");
+  await expect(roomLabel(page, room)).toContainText("11.15 m²");
+  await expect(roomLabel(page, room)).not.toContainText(IMPERIAL);
+  await useTool(page, "Select");
+  await clickAt(page, [15, 20]);
+  await expect(roomSides(page, room)).toHaveCount(4);
+  for (const side of await roomSides(page, room).allTextContents()) expect(side).toMatch(/ cm$/);
+  await page.screenshot({ path: "../../docs/specs/B0/logs/evidence/B0.18/T8-V37-room-metric.png" });
 });
