@@ -46,18 +46,15 @@ describe("sign-in", () => {
   });
 
   test("a refused development sign-in says why in plain words", async () => {
+    const REFUSED =
+      'A test person\'s name is 1 to 40 characters: letters, digits, spaces and hyphens, not starting or ending with a space. "!" is not allowed.';
     const fetcher = () =>
       Promise.resolve(
-        new Response(
-          JSON.stringify({
-            error: { code: "invalid_person", message: "A test person's name is 1 to 40 letters." },
-          }),
-          { status: 422 },
-        ),
+        new Response(JSON.stringify({ error: { code: "invalid_person", message: REFUSED } }), {
+          status: 422,
+        }),
       );
-    await expect(developmentSignIn(fetcher).signIn("Ada Lovelace")).rejects.toThrow(
-      "A test person's name is 1 to 40 letters.",
-    );
+    await expect(developmentSignIn(fetcher).signIn("Prakash!")).rejects.toThrow(REFUSED);
   });
 
   test("without the harness, the development provider says the server cannot be reached", async () => {

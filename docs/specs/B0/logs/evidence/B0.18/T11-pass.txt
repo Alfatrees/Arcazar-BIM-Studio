@@ -1,0 +1,25 @@
+$ just test-py tests/web/server/test_harness.py
+11 passed, 1 warning in 39.62s
+
+$ just e2e tests/signin.spec.ts
+  ✓  1 [chromium] › tests\signin.spec.ts:17:1 › V1: each person sees only their own projects, even by typed address (3.7s)
+  ✓  2 [chromium] › tests\signin.spec.ts:67:1 › V1: the project list is the server's list for the account (1.4s)
+  ✓  3 [chromium] › tests\signin.spec.ts:77:1 › V22: a real name signs in, and a refused name is told the rule (1.8s)
+  3 passed (1.2m)
+
+$ just test-module infra.pipeline
+# infra.pipeline: its own tests
+$ uv run pytest -q tests/pipeline-faults tests/tools tests/web/server
+206 passed, 1 warning in 415.68s (0:06:55)
+infra.pipeline: 0 of 1 test commands failed
+
+$ just fmt      (no file changed)
+$ just lint
+cargo clippy ... Finished; ruff: All checks passed!; mypy: Success: no issues found in 69 source files;
+eslint and token lint: 0 literal values outside src/design/tokens.css; tsc --noEmit: no errors
+
+V22: "Prakash", "Prakash Rai", "prakash-2" (and a 40-character name) are accepted, each its own
+account, and signing in again as "Prakash Rai" opens the same account. "Prakash!" is refused with
+'... letters, digits, spaces and hyphens, not starting or ending with a space. "!" is not
+allowed.' " Prakash", "Prakash " and a 41-character name are refused with the rule named. The
+sign-in screen shows the same message (browser test 3).
