@@ -70,3 +70,5 @@ module register: 35 modules, 0 problems
 clippy, ruff (All checks passed!), mypy (Success: no issues found in 69 source files), eslint, token lint (0 literal values), tsc --noEmit: exit 0
 
 Screenshot: T15b-move-plot.png (Site > Move plot, 12 m east, -5 m north, before Apply)
+
+## After rebase on main (with #97, #98): tsc --noEmit clean; just test-web src/plot-entry src/shell: 14 files, 92 tests passed; just e2e tests/plot-dxf.spec.ts: 8 passed
