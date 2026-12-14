@@ -254,6 +254,10 @@ test("a change never blanks the panel's values while the core answers", async ({
   const block = await withBlock(page);
   const width = property(page, "Width");
   await expect(width).toHaveValue("10.000 m");
+  // The block as last seen: the history's position after the set-up made on screen.
+  const { position } = await ask<{ position: number }>(page, "element_properties", {
+    element: block,
+  });
   // Every frame, the width shown, from just before a change until well after it.
   await page.evaluate(() => {
     const seen: string[] = [];
@@ -267,10 +271,6 @@ test("a change never blanks the panel's values while the core answers", async ({
       if (seen.length < 120) requestAnimationFrame(each);
     };
     requestAnimationFrame(each);
-  });
-  // The block as last seen: the history's position after the set-up made on screen.
-  const { position } = await ask<{ position: number }>(page, "element_properties", {
-    element: block,
   });
   // R32 exemption (allow-list, one `apply`): a change landing from elsewhere is the event under test.
   await page.evaluate(
@@ -290,6 +290,8 @@ test("a change never blanks the panel's values while the core answers", async ({
     .toBeGreaterThanOrEqual(120);
   const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
   expect(seen.filter((v) => v !== "10.000 m")).toEqual([]);
+  // The change was taken, not refused: the note is stored.
+  await expect.poll(() => stored(page, block, "arc.comments")).toBe("a note");
 });
 
 /** Uses an Architecture tool: from the tool bar, or from its group's pop-up when not shown. */

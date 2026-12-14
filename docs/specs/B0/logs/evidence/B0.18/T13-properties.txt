@@ -3,7 +3,9 @@ B0.18 T13, module web.properties: apps/web/tests/element-questions.spec.ts set-u
 
 Assertion count (occurrences of "expect(" and "expect.poll(" in the file):
   before (origin/main a0ef0f1): 57
-  after  (this branch):         57   unchanged; no expected value changed.
+  after  (this branch):         58   one more, none fewer; no existing assertion or value changed.
+  The one added (review N2): in "a change never blanks", an expect.poll that the note
+  "a note" was stored (query element_properties), so a refused edit cannot pass silently.
 
 Scan before (origin/main a0ef0f1): 8 reports
   element-questions.spec.ts:83  V28: link.apply and link.select through withBlock
@@ -16,7 +18,9 @@ Concept > Box with Width 10 m and Depth 12.5 m typed in its options, a click on 
 (15, 20), Floors 2 in Properties, Concept > Promote to > Block (floor height the Box's 3 m). The
 block is selected by that click (no link select). Its identity is returned and used where the
 fixed identity was. In "a change never blanks", seen_at is the block's position read through the
-named read query("element_properties") instead of the fixed 2, since the history now differs.
+named read query("element_properties") instead of the fixed 2, since the history now differs;
+it is read before the frame recorder starts (review N1), so the change lands inside the 120
+recorded frames.
 
 Exemptions kept (R32 allow-list, each with a one-line comment in the test):
   V28 "answering a question raises the level; ...": the POST /dev/agent-command request
@@ -29,4 +33,4 @@ Scan after:
 0 reports for element-questions.spec.ts
 
 Checks on this branch: just fmt-check pass; just lint pass; just e2e tests/element-questions.spec.ts
-7 passed (port 4191); just test-module web.properties: 0 of 7 test commands failed.
+7 passed (port 4191; again after N1 and N2: 7 passed, fmt-check, eslint and tsc on the file pass); just test-module web.properties: 0 of 7 test commands failed.
