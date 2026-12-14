@@ -73,3 +73,22 @@ test("V1: the project list is the server's list for the account", async ({ page,
   await expect(page.getByRole("link", { name: /C1/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /C2/ })).toBeVisible();
 });
+
+test("V22: a real name signs in, and a refused name is told the rule", async ({ page }) => {
+  // B0.18 R31 (fault 7, D-119 item 5): capitals, spaces and hyphens are a name's own letters.
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.getByLabel("Test person").fill("Prakash!");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("letters, digits, spaces and hyphens");
+  await expect(alert).toContainText('"!"');
+  await expect(page).toHaveURL(/\/sign-in$/);
+
+  await page.getByLabel("Test person").fill("Prakash Rai");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
+  await page.goto("/settings");
+  await page.locator('[data-control="settings.application.account"]').click();
+  await expect(page.locator(".settings-body")).toContainText("Prakash Rai");
+});

@@ -60,7 +60,13 @@ Send = Callable[[MutableMapping[str, Any]], Awaitable[None]]
 Asgi = Callable[[Scope, Receive, Send], Awaitable[None]]
 
 FOLDER_PREFIX = "arcazar-web-harness-"
-PERSON = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+# A test person's name (B0.18 R31, D-119 item 5): letters of either case, digits, spaces and
+# hyphens, 1 to 40 of them, not starting or ending with a space.
+PERSON_RULE = (
+    "A test person's name is 1 to 40 characters: letters, digits, spaces and hyphens,"
+    " not starting or ending with a space."
+)
+PERSON_CHARACTER = re.compile(r"[A-Za-z0-9 -]")
 TOKEN_SECONDS = 12 * 3600
 
 
@@ -111,16 +117,30 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
                 raise ApiError(422, answer["error"]["code"], answer["error"]["message"])
             return answer["ok"]
 
+    def person_refusal(person: str) -> str | None:
+        """Why `person` is not a test person's name, in plain words, or None when it is one."""
+        wrong = next((c for c in person if not PERSON_CHARACTER.fullmatch(c)), None)
+        if wrong is not None:
+            return f'{PERSON_RULE} "{wrong}" is not allowed.'
+        if not 1 <= len(person) <= 40:
+            return f"{PERSON_RULE} This name has {len(person)}."
+        if person != person.strip(" "):
+            return PERSON_RULE
+        return None
+
     def refusal(status: int, code: str, message: str) -> JSONResponse:
         return JSONResponse({"error": {"code": code, "message": message}}, status_code=status)
 
     @dev.post("/dev/sign-in")
     async def dev_sign_in(body: SignInBody) -> Response:
-        if not PERSON.match(body.person):
-            return refusal(422, "invalid_person", "A test person's name is 1 to 40 letters.")
+        refused = person_refusal(body.person)
+        if refused is not None:
+            return refusal(422, "invalid_person", refused)
+        # The account is found by the name itself (the token's subject); the address only has to
+        # be a valid one, so its spaces become hyphens.
         token = issuer.token(
             body.person,
-            email=f"{body.person}@test.invalid",
+            email=f"{body.person.lower().replace(' ', '-')}@test.invalid",
             name=body.person,
             expires_at=int(time.time()) + TOKEN_SECONDS,
         )

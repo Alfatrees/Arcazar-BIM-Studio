@@ -1,0 +1,28 @@
+$ just test-py tests/web/server/test_harness.py   (before the change)
+E       AssertionError: {"error":{"code":"invalid_person","message":"A test person's name is 1 to 40 letters."}}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+E           AssertionError: A test person's name is 1 to 40 letters.
+E           assert 'letters, digits, spaces and hyphens' in "A test person's name is 1 to 40 letters."
+E           AssertionError: ' Prakash'
+E           assert 'letters, digits, spaces and hyphens' in "A test person's name is 1 to 40 letters."
+FAILED tests/web/server/test_harness.py::test_sign_in_accepts_capitals_spaces_and_hyphens
+FAILED tests/web/server/test_harness.py::test_sign_in_refusal_names_the_rule_and_the_character
+FAILED tests/web/server/test_harness.py::test_sign_in_refusal_names_the_rule_for_spaces_and_length
+3 failed, 8 passed, 1 warning in 51.38s
+error: recipe `test-py` failed on line 96 with exit code 1
+
+$ just e2e tests/signin.spec.ts   (before the change)
+  ✓  1 [chromium] › tests\signin.spec.ts:17:1 › V1: each person sees only their own projects, even by typed address (4.1s)
+  ✓  2 [chromium] › tests\signin.spec.ts:67:1 › V1: the project list is the server's list for the account (1.6s)
+  ✘  3 [chromium] › tests\signin.spec.ts:77:1 › V22: a real name signs in, and a refused name is told the rule (5.8s)
+    Error: expect(locator).toContainText(expected) failed
+    Locator: getByRole('alert')
+    Expected substring: "letters, digits, spaces and hyphens"
+    Received string:    "A test person's name is 1 to 40 letters."
+  1 failed
+  2 passed (1.5m)
+
+Why they fail: the harness still allows only lower-case letters, digits and hyphens, and its
+refusal does not name the rule or the character refused (fault 7). The tests are sound: the
+other 8 harness tests and the 2 V1 browser tests pass.
