@@ -1,0 +1,109 @@
+B0.18 T9 (web.planning): tests run before the change, 2026-12-14, on origin/main 0c6322a with only the new tests added.
+
+== Browser tests: pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts tests/rooms-by-hand.spec.ts -g "V10|V7|V39"
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 3 tests using 2 workers
+
+  ✘  1 [chromium] › tests\planning.spec.ts:392:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (1.7s)
+  ✘  2 [chromium] › tests\rooms-by-hand.spec.ts:53:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (1.8s)
+  ✘  3 [chromium] › tests\planning.spec.ts:423:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (2.3s)
+
+
+  1) [chromium] › tests\planning.spec.ts:392:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 5
+    + Received  + 1
+
+    - Array [
+    -   "Ground",
+    -   "Level 1",
+    -   "Level 2",
+    - ]
+    + Array []
+
+      396 |   const block = await blockOnScreen(page, [15, 20], 3);
+      397 |   const levels = await levelsOf(page, block);
+    > 398 |   expect(levels.map((l) => l.name)).toEqual(["Ground", "Level 1", "Level 2"]);
+          |                                     ^
+      399 |
+      400 |   await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+      401 |   const list = options(page).getByLabel("Level");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad54cf458121b3941\apps\web\tests\planning.spec.ts:398:37
+
+    Error Context: test-results\planning-V10-the-Level-lis-afbad-om-goes-on-the-floor-chosen-chromium\error-context.md
+
+  2) [chromium] › tests\planning.spec.ts:423:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 0.001
+    Received:   0.1999999999999993
+
+      447 |   expect(lines.lines.map((l) => l.label)).toEqual(["1", "2", "3", "A", "B"]);
+      448 |   // Expected 10 and 15 (the corner), tolerance 1 mm.
+    > 449 |   expect(Math.abs((lines.lines[0]?.start[0] ?? 0) - 10)).toBeLessThan(1e-3);
+          |                                                          ^
+      450 |   expect(Math.abs((lines.lines[3]?.start[1] ?? 0) - 15)).toBeLessThan(1e-3);
+      451 |   await inStep(page);
+      452 | });
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad54cf458121b3941\apps\web\tests\planning.spec.ts:449:58
+
+    Error Context: test-results\planning-V7-the-Grid-tool--7fbf6-arts-the-grid-on-the-corner-chromium\error-context.md
+
+  3) [chromium] › tests\rooms-by-hand.spec.ts:53:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "Level 1"
+    Received: undefined
+
+      61 |     .click();
+      62 |   const level1 = (await levelsOf(page, block))[1];
+    > 63 |   expect(level1?.name).toBe("Level 1");
+         |                        ^
+      64 |
+      65 |   // Architecture > Build > Rooms and areas, Level 1 chosen; no programme is set.
+      66 |   await page.keyboard.press("Escape");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad54cf458121b3941\apps\web\tests\rooms-by-hand.spec.ts:63:24
+
+    Error Context: test-results\rooms-by-hand-V39-rooms-dr-ac3b6-reshaped-renamed-and-undone-chromium\error-context.md
+
+  3 failed
+    [chromium] › tests\planning.spec.ts:392:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen 
+    [chromium] › tests\planning.spec.ts:423:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner 
+    [chromium] › tests\rooms-by-hand.spec.ts:53:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone 
+
+== Unit tests: pnpm --dir apps/web exec vitest run src/planning
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ad54cf458121b3941/apps/web
+
+ ❯ src/planning/rooms.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/planning/rooms.test.ts [ src/planning/rooms.test.ts ]
+Error: Cannot find module './rooms.js' imported from C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ad54cf458121b3941/apps/web/src/planning/rooms.test.ts
+ ❯ src/planning/rooms.test.ts:6:1
+      4|  */
+      5| import { describe, expect, test } from "vitest";
+      6| import { draggedOutline, nudge, reshapeCommand, roomHandles, type Vert…
+       | ^
+      7| import { shownRooms, type LevelRow, type SpaceRow } from "./store.js";
+      8|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 passed (1)
+   Start at  14:51:05
+   Duration  900ms (tests 39%, transform 36%, import 19%, worker 6%)
+

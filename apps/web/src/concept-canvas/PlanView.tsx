@@ -75,6 +75,7 @@ import { usePlanning } from "../planning/store.js";
 import {
   gridCommand,
   missing,
+  outlineRoomCommand,
   planningToolOf,
   promoteRoom,
   roomCommand,
@@ -194,6 +195,7 @@ export function PlanView() {
   const planning = planningOff ? null : planningToolOf(activeTool);
   const [roomStart, setRoomStart] = useState<Point | null>(null);
   const focus = usePlanning((p) => p.focus);
+  const roomShape = usePlanning((p) => p.choice.shape);
   const s = shellStore.getState;
 
   const root = useRef<HTMLDivElement>(null);
@@ -483,12 +485,12 @@ export function PlanView() {
       });
   }, [tool, selection, run, choose, s]);
 
-  // Leaving a tool drops what it was drawing.
+  // Leaving a tool, or changing the Room tool's shape, drops what it was drawing.
   useEffect(() => {
     setDrawing(EMPTY_FREE);
     setMeasure({ points: [] });
     setRoomStart(null);
-  }, [tool, activeTool]);
+  }, [tool, activeTool, roomShape]);
 
   // A finding chosen in the planning checks centres the plan on its point.
   const focused = useRef(focus?.n ?? 0);
@@ -498,6 +500,15 @@ export function PlanView() {
     const el = root.current;
     if (el !== null) setCamera(centreOn(cam.current, focus.at, panelInsets(el)));
   }, [focus, setCamera]);
+
+  /** A room of any outline, by its corners: one command; the room is selected. */
+  const placeOutline = (corners: Point[]) => {
+    const id = newId();
+    setDrawing(EMPTY_FREE);
+    void run(outlineRoomCommand(id, corners), () => {
+      choose(id);
+    });
+  };
 
   /** A click with the Room, Promote to Room or Grid tool: one command each. */
   const planningClick = (e: ReactPointerEvent, at: Point) => {
@@ -511,6 +522,17 @@ export function PlanView() {
     const failed = (err: unknown) => {
       s().setStatus(message(err));
     };
+    if (planning === "room" && roomShape === "outline") {
+      // Any outline (B0.18 R48): corners as clicked, closed on the first corner or with Enter.
+      const c = freeClick(drawing, at, 10 / ppm);
+      setDrawing(c.state);
+      if (c.closed !== null) placeOutline(c.closed);
+      else
+        s().setStatus(
+          "Room: click the next corner; click the first corner or press Enter to close.",
+        );
+      return;
+    }
     if (planning === "room") {
       if (roomStart === null) {
         setRoomStart(at);
@@ -685,7 +707,8 @@ export function PlanView() {
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (tool === "free" || tool === "measure") setHover(snapped(worldAt(e)));
-    if (planning === "room" && roomStart !== null) setHover(worldAt(e));
+    if (planning === "room" && (roomStart !== null || drawing.points.length > 0))
+      setHover(worldAt(e));
     if (d === null || d.id !== e.pointerId) return;
     const at = screenAt(e);
     if (d.kind === "pan") {
@@ -801,8 +824,10 @@ export function PlanView() {
             choose(id);
           }),
         );
-      } else return;
-    } else if (e.key === "Backspace" && tool === "free") {
+      } else if (planning === "room" && roomShape === "outline" && drawing.points.length >= 3)
+        placeOutline(drawing.points);
+      else return;
+    } else if (e.key === "Backspace" && (tool === "free" || planning === "room")) {
       setDrawing({ points: drawing.points.slice(0, -1) });
     } else if ((e.key === "Delete" || e.key === "Backspace") && selection !== null) {
       const id = selection;
@@ -896,7 +921,12 @@ export function PlanView() {
         <div className="planning-host">
           <PlanningData />
           <PanelBoundary code="web.planning.failed" message="This panel stopped working." showError>
-            <PlanningLayer sp={sp} />
+            <PlanningLayer
+              sp={sp}
+              ws={(p) => toWorld(c, p)}
+              editable={tool === "select" || tool === "move"}
+              step={step ?? 0.1}
+            />
           </PanelBoundary>
         </div>
       )}

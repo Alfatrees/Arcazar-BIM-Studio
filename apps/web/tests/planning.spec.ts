@@ -26,9 +26,12 @@ import type { Entry, RawCommand, SpaceInfo } from "../src/state/generated/core-a
 import {
   apply,
   ask,
+  blockOnScreen,
   clickAt,
   drawn,
+  levelsOf,
   openPlan,
+  screenOf,
   selected,
   showProperties,
   useTool,
@@ -376,5 +379,74 @@ test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", asyn
   await drawn(page);
   await expect(markers).toHaveCount(0);
   await page.screenshot({ path: `${SCREENS}/b0-12-planning-flow.png` });
+  await inStep(page);
+});
+
+/**
+ * B0.18 V10 (R10): a block made on screen with 3 floors offers each floor in the Level list of
+ * Architecture > Build > Rooms and areas, with no programme; a room drawn with "Level 2" chosen
+ * stands on that level. Set up through the screen only: Concept > Box clicked at (15, 20) (the
+ * box tool's 10 by 10 m), Floors 3 in Properties, Concept > Promote to > Block. The block is named
+ * after the box, "Box"; its levels are "Ground", "Level 1" and "Level 2" (R1).
+ */
+test("V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen", async ({
+  page,
+}) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 3);
+  const levels = await levelsOf(page, block);
+  expect(levels.map((l) => l.name)).toEqual(["Ground", "Level 1", "Level 2"]);
+
+  await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+  const list = options(page).getByLabel("Level");
+  await expect(list.locator("option")).toHaveText(["Box, Ground", "Box, Level 1", "Box, Level 2"]);
+  await list.selectOption({ label: "Box, Level 2" });
+  const before = await commandNames(page);
+  await clickAt(page, [12, 17]);
+  await clickAt(page, [16, 20]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  const room = await selected(page, block);
+  const info = await ask<SpaceInfo>(page, "space", { id: room });
+  expect(info.level).toBe(levels[2]?.id);
+  await page.screenshot({ path: `${SCREENS}/b0-18-v10-level-list.png` });
+  await inStep(page);
+});
+
+/**
+ * B0.18 V7, browser part (R12): the Grid tool clicked 0.2 m off a corner of a block made on
+ * screen starts the grid on that corner. The block is the box tool's 10 by 10 m at (15, 20):
+ * x 10 to 20, y 15 to 25, so its south-west corner is (10, 15). The plan is zoomed in on the
+ * corner with the mouse wheel first, to at least 80 px a metre, so that 0.2 m is more than the
+ * plan's own snapping reach of 10 px and its grid step is finer than 0.25 m, and only the core's grid start (0.3 m, R7) can put the grid on the corner. Read from
+ * the core: line 1 at x = 10 and line A at y = 15, each within 1 mm.
+ */
+test("V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner", async ({
+  page,
+}) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 3);
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4, 4");
+  await options(page).getByLabel("Bays along").fill("5");
+  const corner = await screenOf(page, [10, 15]);
+  await page.mouse.move(corner.x, corner.y);
+  await page.mouse.wheel(0, -1500);
+  await expect
+    .poll(() => page.evaluate(() => window.arcazar?.plan?.camera().ppm ?? 0))
+    .toBeGreaterThanOrEqual(80);
+  const before = await commandNames(page);
+  await clickAt(page, [10.2, 15.2]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  const grid = (await ask<{ id: string; kind: string }[]>(page, "children", { id: block })).find(
+    (c) => c.kind === "grid",
+  );
+  expect(grid).toBeDefined();
+  const lines = await ask<{ lines: { label: string; start: [number, number] }[] }>(page, "grid", {
+    id: grid?.id,
+  });
+  expect(lines.lines.map((l) => l.label)).toEqual(["1", "2", "3", "A", "B"]);
+  // Expected 10 and 15 (the corner), tolerance 1 mm.
+  expect(Math.abs((lines.lines[0]?.start[0] ?? 0) - 10)).toBeLessThan(1e-3);
+  expect(Math.abs((lines.lines[3]?.start[1] ?? 0) - 15)).toBeLessThan(1e-3);
   await inStep(page);
 });

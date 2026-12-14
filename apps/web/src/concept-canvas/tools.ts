@@ -81,8 +81,10 @@ export function addFree(id: string, points: Point[], floorHeight = 3): RawComman
   });
 }
 
+/** `sketch.promote` to a block, at version 2: the block comes with one level per floor (B0.18
+ * R1, R10), so its floors are offered in the Level list. */
 export function promote(id: string): RawCommand {
-  return { name: "sketch.promote", version: 1, args: { id, kind: "block" } };
+  return { name: "sketch.promote", version: 2, args: { id, kind: "block" } };
 }
 
 export function remove(id: string): RawCommand {

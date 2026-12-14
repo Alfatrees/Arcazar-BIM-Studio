@@ -1,0 +1,119 @@
+B0.18 T9, review of pull request 98: runs after the fixes, 2026-12-14.
+
+== Browser: rooms-by-hand, planning, plan, sketch, canvas-screens (web.canvas), typed-values, element-questions (web.properties)
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 33 tests using 7 workers
+
+  ✓   4 [chromium] › tests\plan.spec.ts:23:1 › T17: the plot opens fitted clear of the docked panels (3.1s)
+  ✓   2 [chromium] › tests\typed-values.spec.ts:31:1 › a typed length or area is read as the field shows it, and Enter alone sends nothing (4.4s)
+  ✓   1 [chromium] › tests\canvas-screens.spec.ts:21:3 › screens of the plan, the 3D view and the panels: Dark (5.5s)
+  ✓   8 [chromium] › tests\plan.spec.ts:44:1 › T17: pan, zoom and fit (3.2s)
+  ✓   7 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (6.7s)
+  ✓   9 [chromium] › tests\typed-values.spec.ts:60:1 › a bubble's area typed as shown is read whole (3.5s)
+  ✓   5 [chromium] › tests\element-questions.spec.ts:67:1 › V28: answering a question raises the level; confirming an agent's value clears its mark (8.0s)
+  ✓   3 [chromium] › tests\planning.spec.ts:119:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (8.6s)
+  ✓  11 [chromium] › tests\plan.spec.ts:92:1 › T17: select by click, clear by Escape; snap on and off (4.2s)
+  ✓  10 [chromium] › tests\canvas-screens.spec.ts:21:3 › screens of the plan, the 3D view and the panels: Light (6.5s)
+  ✓  13 [chromium] › tests\typed-values.spec.ts:79:1 › tool options show formatted values, read typed ones in the core, refuse non-numbers (4.6s)
+  ✓  12 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (6.4s)
+  ✓  14 [chromium] › tests\element-questions.spec.ts:139:1 › V29: a fault in the questions shows its message with Report, and the panel still edits (5.3s)
+  ✓  16 [chromium] › tests\plan.spec.ts:125:1 › T17: measure two points; the length is the core's (3.6s)
+  ✓   6 [chromium] › tests\sketch.spec.ts:44:1 › V8: table 8.4 with the sketch tools, one command per gesture, undo restores (14.5s)
+  ✓  17 [chromium] › tests\canvas-screens.spec.ts:21:3 › screens of the plan, the 3D view and the panels: Wireframe (6.8s)
+  ✓  18 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (5.3s)
+  ✓  20 [chromium] › tests\plan.spec.ts:136:1 › T17: with a site pin, the map stays under the plan as it moves (4.6s)
+  ✓  19 [chromium] › tests\element-questions.spec.ts:164:1 › V21: a project made in feet shows the Properties panel in feet (5.7s)
+  ✓  15 [chromium] › tests\planning.spec.ts:256:1 › V20: a failed check, a thrown view and the switch each leave the rest working (11.5s)
+  ✓  21 [chromium] › tests\sketch.spec.ts:181:1 › V8: the keyboard reaches the same tools: place, stretch, turn, move and delete (5.5s)
+  ✓  22 [chromium] › tests\plan.spec.ts:178:1 › T24: the plan bar shows the drawing scale of the plan camera, and follows the zoom (2.0s)
+  ✓  23 [chromium] › tests\element-questions.spec.ts:206:1 › V21: a project made in centimetres keeps its areas in square metres and its plot in acres (4.9s)
+  ✓  25 [chromium] › tests\sketch.spec.ts:222:1 › V8: typed dimensions in Properties are exact, and a refused value is explained (4.7s)
+  ✓  24 [chromium] › tests\planning.spec.ts:320:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (8.9s)
+  ✓  28 [chromium] › tests\sketch.spec.ts:241:1 › V8: what is typed in Properties is kept when another change lands before Enter (5.3s)
+  ✓  27 [chromium] › tests\element-questions.spec.ts:245:1 › a change never blanks the panel's values while the core answers (8.0s)
+  ✓  26 [chromium] › tests\plan.spec.ts:290:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1366 by 768 (11.2s)
+  ✓  29 [chromium] › tests\planning.spec.ts:392:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (3.8s)
+  ✓  30 [chromium] › tests\sketch.spec.ts:267:1 › a selection in a Properties field survives a value that lands before typing (3.8s)
+  ✓  32 [chromium] › tests\planning.spec.ts:423:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (3.1s)
+  ✓  31 [chromium] › tests\plan.spec.ts:290:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1440 by 900 (5.9s)
+  ✓  33 [chromium] › tests\plan.spec.ts:387:1 › R50: the options bar moves clear of a dock opened while its tool is armed (2.4s)
+
+  33 passed (1.1m)
+
+== just test-module web.planning
+﻿just : uv run python tools/modules/modules.py test web.planning 
+At line:1 char:712
++ ... resql\bin'; just test-module web.planning *> C:\Users\arpra\AppData\L ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (uv run python t...t web.planning :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# web.planning: its own tests
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts src/planning
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ad54cf458121b3941/apps/web
+
+
+ Test Files  4 passed (4)
+      Tests  22 passed (22)
+   Start at  15:28:58
+   Duration  325ms (transform 33%, tests 31%, import 28%, worker 7%)
+
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts tests/rooms-by-hand.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 8 tests using 2 workers
+
+(node:28688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (4.9s)
+  ✓  2 [chromium] › tests\planning.spec.ts:119:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (6.6s)
+  ✓  3 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (3.8s)
+  ✓  5 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (3.2s)
+  ✓  4 [chromium] › tests\planning.spec.ts:256:1 › V20: a failed check, a thrown view and the switch each leave the rest working (6.5s)
+  ✓  6 [chromium] › tests\planning.spec.ts:320:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (3.5s)
+  ✓  7 [chromium] › tests\planning.spec.ts:392:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (1.9s)
+  ✓  8 [chromium] › tests\planning.spec.ts:423:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (1.9s)
+
+  8 passed (43.9s)
+# web.canvas: depends on web.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ad54cf458121b3941/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+   Start at  15:29:44
+   Duration  785ms (transform 60%, tests 20%, import 17%, worker 3%)
+
+# web.shell: depends on web.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ad54cf458121b3941/apps/web
+
+
+ Test Files  4 passed (4)
+      Tests  45 passed (45)
+   Start at  15:29:46
+   Duration  646ms (tests 44%, transform 30%, import 21%, worker 4%)
+
+web.planning: 0 of 4 test commands failed
+
+== just test-web: 35 files, 257 tests passed. just lint: exit 0. just fmt-check: clean.

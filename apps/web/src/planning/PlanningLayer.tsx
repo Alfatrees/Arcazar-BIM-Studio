@@ -3,13 +3,31 @@
  * its type's colour from the catalogue, with its name and the area the core measured; each grid
  * line carries its labelled bubbles; each conflict is a marker at the crossing the core found.
  * Positions come from the core in site metres and are only placed on the screen here.
+ *
+ * B0.18 R10 and R48: on the block of the level chosen in the Level list, that level's rooms are
+ * shown. With the Select tool, a room is picked by clicking it and moved by dragging it (or its
+ * name, with the arrow keys); its corners and the middles of its sides are grips. A drag previews
+ * here and becomes one `space.reshape` on release.
  */
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
 import { formatArea } from "../format.js";
 import { planted } from "../panels/PanelBoundary.js";
-import { groundRooms, usePlanning } from "./store.js";
+import { useModelTools } from "../state/modelContext.js";
+import { shellStore, useShell } from "../shell/useShell.js";
+import {
+  draggedOutline,
+  nudge,
+  reshapeCommand,
+  roomHandles,
+  type Point,
+  type Vertex,
+} from "./rooms.js";
+import { shownRooms, usePlanning, type SpaceRow } from "./store.js";
 import "./planning.css";
 
-type Point = [number, number];
+/** Pixels a press must travel before it is a drag rather than a click. */
+const DRAG_PX = 3;
 
 /** The middle of a room's extent on the screen, where its name and area are placed. */
 function middle(points: Point[]): Point {
@@ -18,28 +36,160 @@ function middle(points: Point[]): Point {
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
 }
 
-export function PlanningLayer({ sp }: { sp: (p: Point) => Point }) {
+interface RoomDrag {
+  pointer: number;
+  room: string;
+  handle: string;
+  outline: Vertex[];
+  start: Point;
+  from: Point;
+  moved: boolean;
+}
+
+const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export function PlanningLayer({
+  sp,
+  ws,
+  editable = false,
+  step = 0.1,
+}: {
+  /** A point of the site to the plan's pixels. */
+  sp: (p: Point) => Point;
+  /** A point of the plan's pixels to the site. */
+  ws?: (p: Point) => Point;
+  /** Whether rooms can be picked, moved and reshaped: the Select tool is armed. */
+  editable?: boolean;
+  /** How far an arrow key moves a grip, metres: the plan's own step. */
+  step?: number;
+}) {
   if (planted("web.planning.view")) throw new Error("A fault planted by a test.");
+  const tools = useModelTools();
   const levels = usePlanning((s) => s.levels);
   const spaces = usePlanning((s) => s.spaces);
   const grids = usePlanning((s) => s.grids);
-  const shown = groundRooms({ levels, spaces });
+  const chosen = usePlanning((s) => s.choice.level);
+  const selection = useShell((s) => s.selection);
+  const layer = useRef<HTMLDivElement>(null);
+  const drag = useRef<RoomDrag | null>(null);
+  const [preview, setPreview] = useState<{ room: string; outline: Vertex[] } | null>(null);
+  // A drag's preview stays until the core's answer is read back.
+  useEffect(() => {
+    setPreview(null);
+  }, [spaces]);
+
+  const shown = shownRooms({ levels, spaces }, chosen);
   const conflicts = usePlanning((s) => s.conflicts).filter((c) =>
     shown.some((r) => r.id === c.space),
   );
-  const rooms = shown.flatMap((s) =>
-    s.outline == null ? [] : [{ ...s, at: s.outline.map((v) => sp([v[0], v[1]])) }],
-  );
+  const outlineOf = (s: SpaceRow): Vertex[] | null =>
+    preview?.room === s.id ? preview.outline : (s.outline ?? null);
+  const rooms = shown.flatMap((s) => {
+    const outline = outlineOf(s);
+    return outline === null ? [] : [{ ...s, outline, at: outline.map((v) => sp([v[0], v[1]])) }];
+  });
+  const picked = editable ? rooms.find((r) => r.id === selection) : undefined;
+  // A press on a room is the room's only when nothing else is selected: with a block (or any
+  // other object) selected, a press inside it goes to the plan, which drags that object.
+  const pickable = editable && (selection === null || spaces.some((s) => s.id === selection));
+
+  const local = (e: { clientX: number; clientY: number }): Point => {
+    const r = layer.current?.getBoundingClientRect();
+    return [e.clientX - (r?.left ?? 0), e.clientY - (r?.top ?? 0)];
+  };
+  const reshape = (room: string, outline: Vertex[]) => {
+    if (tools === null) return;
+    setPreview({ room, outline });
+    tools.apply(reshapeCommand(room, outline)).catch((e: unknown) => {
+      setPreview(null);
+      shellStore.getState().setStatus(failure(e));
+    });
+  };
+  const pick = (r: { id: string; name: string }) => {
+    if (selection === r.id) return;
+    shellStore.getState().select(r.id);
+    shellStore
+      .getState()
+      .setStatus(
+        `Selected ${r.name}: drag it, a corner or a side; arrow keys on a grip; rename it in Properties.`,
+      );
+  };
+  const press = (
+    e: PointerEvent,
+    r: { id: string; name: string; outline: Vertex[] },
+    handle: string,
+  ) => {
+    if (e.button !== 0 || ws === undefined) return;
+    e.stopPropagation();
+    pick(r);
+    const at = local(e);
+    drag.current = {
+      pointer: e.pointerId,
+      room: r.id,
+      handle,
+      outline: r.outline,
+      start: at,
+      from: ws(at),
+      moved: false,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const travel = (d: RoomDrag, e: PointerEvent): Vertex[] | null => {
+    const at = local(e);
+    if (!d.moved && Math.hypot(at[0] - d.start[0], at[1] - d.start[1]) < DRAG_PX) return null;
+    d.moved = true;
+    if (ws === undefined) return null;
+    const to = ws(at);
+    return draggedOutline(d.outline, d.handle, [to[0] - d.from[0], to[1] - d.from[1]]);
+  };
+  const move = (e: PointerEvent) => {
+    const d = drag.current;
+    if (d === null || d.pointer !== e.pointerId) return;
+    e.stopPropagation();
+    const outline = travel(d, e);
+    if (outline !== null) setPreview({ room: d.room, outline });
+  };
+  const release = (e: PointerEvent) => {
+    const d = drag.current;
+    if (d === null || d.pointer !== e.pointerId) return;
+    e.stopPropagation();
+    drag.current = null;
+    const outline = d.moved ? travel(d, e) : null;
+    if (outline !== null) reshape(d.room, outline);
+  };
+  const cancel = () => {
+    drag.current = null;
+    setPreview(null);
+  };
+  const key = (e: KeyboardEvent, r: { id: string; outline: Vertex[] }, handle: string) => {
+    const by = nudge(e.key, step);
+    if (by === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    reshape(r.id, draggedOutline(r.outline, handle, by));
+  };
+  const grip = { onPointerMove: move, onPointerUp: release, onPointerCancel: cancel };
+
   return (
-    <div className="planning-layer">
+    <div ref={layer} className="planning-layer">
       <svg aria-hidden="true">
         {rooms.map((r) => (
           <polygon
             key={r.id}
-            className="planning-room"
+            className={`planning-room${pickable ? " is-editable" : ""}${
+              picked?.id === r.id ? " is-selected" : ""
+            }`}
             data-space={r.id}
             fill={r.colour ?? undefined}
             points={r.at.map((p) => p.join(",")).join(" ")}
+            {...(pickable
+              ? {
+                  onPointerDown: (e: PointerEvent<SVGPolygonElement>) => {
+                    press(e, r, "move");
+                  },
+                  ...grip,
+                }
+              : {})}
           />
         ))}
         {grids.map((g) => (
@@ -69,18 +219,67 @@ export function PlanningLayer({ sp }: { sp: (p: Point) => Point }) {
       </svg>
       {rooms.map((r) => {
         const [x, y] = middle(r.at);
-        return (
+        const words = (
+          <>
+            <span>{r.name}</span>
+            <span>{formatArea(r.area)}</span>
+          </>
+        );
+        return picked?.id === r.id ? (
+          <button
+            key={r.id}
+            type="button"
+            className="planning-label is-grip"
+            data-space-label={r.id}
+            aria-label={`Move ${r.name}: drag, or arrow keys`}
+            style={{ left: x, top: y }}
+            onPointerDown={(e) => {
+              press(e, r, "move");
+            }}
+            onKeyDown={(e) => {
+              key(e, r, "move");
+            }}
+            {...grip}
+          >
+            {words}
+          </button>
+        ) : (
           <span
             key={r.id}
             className="planning-label"
             data-space-label={r.id}
             style={{ left: x, top: y }}
           >
-            <span>{r.name}</span>
-            <span>{formatArea(r.area)}</span>
+            {words}
           </span>
         );
       })}
+      {picked !== undefined &&
+        roomHandles(picked.outline).map((h) => {
+          const [x, y] = sp(h.at);
+          const n = Number(h.id.replace(/\D/g, "")) + 1;
+          return (
+            <button
+              key={h.id}
+              type="button"
+              className={`plan-handle planning-grip ${h.kind === "corner" ? "is-vertex" : "is-edge"}`}
+              data-room-handle={h.id}
+              aria-label={
+                h.kind === "corner"
+                  ? `Move corner ${String(n)} of ${picked.name}: drag, or arrow keys`
+                  : `Move side ${String(n)} of ${picked.name}: drag, or arrow keys`
+              }
+              style={{ left: x, top: y }}
+              onPointerDown={(e) => {
+                press(e, picked, h.id);
+              }}
+              onKeyDown={(e) => {
+                key(e, picked, h.id);
+              }}
+              {...grip}
+            />
+          );
+        })}
       <svg aria-hidden="true">
         {conflicts.map((c, i) => {
           const [x, y] = sp(c.point);

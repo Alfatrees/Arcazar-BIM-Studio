@@ -226,12 +226,12 @@ vitest = ["src/shell/commands.test.ts"]
 e2e = ["tests/programme.spec.ts"]
 
 [modules."web.planning"]
-paths = ["apps/web/src/planning/", "apps/web/tests/planning.spec.ts"]
+paths = ["apps/web/src/planning/", "apps/web/tests/planning.spec.ts", "apps/web/tests/rooms-by-hand.spec.ts"]
 # Rooms, grids and conflict markers on the plan, the Room, Promote to Room and Grid tools, and
 # the planning checks panel (B0.12 module F). Its own error boundary; off with its session switch.
 depends_on = ["web.design", "web.state", "web.properties", "core.api"]
-vitest = ["src/shell/commands.test.ts"]
-e2e = ["tests/planning.spec.ts"]
+vitest = ["src/shell/commands.test.ts", "src/planning"]
+e2e = ["tests/planning.spec.ts", "tests/rooms-by-hand.spec.ts"]
 
 [modules."web.elements"]
 paths = ["apps/web/src/elements/"]
@@ -242,7 +242,7 @@ vitest = ["src/elements"]
 e2e = ["tests/elements-table.spec.ts"]
 
 [modules."web.properties"]
-paths = ["apps/web/src/panels/Properties.tsx", "apps/web/src/panels/SelectionProperties.tsx", "apps/web/src/panels/propertyCommits.ts", "apps/web/src/panels/propertyCommits.test.ts", "apps/web/src/panels/ElementQuestions.tsx", "apps/web/src/panels/PanelBoundary.tsx", "apps/web/src/panels/planted.test.ts"]
+paths = ["apps/web/src/panels/Properties.tsx", "apps/web/src/panels/SelectionProperties.tsx", "apps/web/src/panels/RoomProperties.tsx", "apps/web/src/panels/propertyCommits.ts", "apps/web/src/panels/propertyCommits.test.ts", "apps/web/src/panels/ElementQuestions.tsx", "apps/web/src/panels/PanelBoundary.tsx", "apps/web/src/panels/planted.test.ts"]
 # B0.11 D1 (D-097): levels, questions and Confirm; values shown and read through core.units.
 depends_on = ["web.design", "web.state", "core.api", "core.units"]
 vitest = ["src/panels"]

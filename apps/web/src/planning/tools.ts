@@ -3,7 +3,13 @@
  * makes one command. A room's edges go where the core's `planning.snap` puts them; typed bays
  * are read by the core as the field shows them.
  */
-import type { Axis2, QuantityAnswer, RawCommand, Snapped } from "../state/generated/core-api.js";
+import type {
+  Axis2,
+  GridStart,
+  QuantityAnswer,
+  RawCommand,
+  Snapped,
+} from "../state/generated/core-api.js";
 import type { ModelTools } from "../state/modelContext.js";
 import { usePlanning } from "./store.js";
 
@@ -27,7 +33,6 @@ export function missing(tool: PlanningTool): string | null {
   const { choice, levels, types } = usePlanning.getState();
   if (tool === "grid") return null;
   if (levels.length === 0) return "add a level to a block first";
-  if (types.length === 0) return "use a template in the Area schedule first";
   if (!levels.some((l) => l.id === choice.level)) return "choose a level";
   if (!types.some((t) => t.type === choice.type)) return "choose a room type";
   return null;
@@ -55,7 +60,7 @@ export async function roomCommand(
   a: Point,
   b: Point,
 ): Promise<RawCommand> {
-  const { choice, types } = usePlanning.getState();
+  const { choice } = usePlanning.getState();
   const [x0, x1] = await Promise.all(
     [Math.min(a[0], b[0]), Math.max(a[0], b[0])].map((x) => snap(tools, choice.level, "across", x)),
   );
@@ -69,13 +74,36 @@ export async function roomCommand(
       id,
       level: choice.level,
       type: choice.type,
-      name: types.find((t) => t.type === choice.type)?.label ?? choice.type,
+      name: chosenName(),
       outline: [
         [x0, y0, 0],
         [x1, y0, 0],
         [x1, y1, 0],
         [x0, y1, 0],
       ],
+    },
+  };
+}
+
+/** The name a room of the chosen type is given: its type's label. */
+function chosenName(): string {
+  const { choice, types } = usePlanning.getState();
+  return types.find((t) => t.type === choice.type)?.label ?? choice.type;
+}
+
+/** `space.place`: a room of any outline, by its corners as clicked, on the chosen level; drawn
+ * by hand, it needs no programme row (B0.18 R48). */
+export function outlineRoomCommand(id: string, corners: Point[]): RawCommand {
+  const { choice } = usePlanning.getState();
+  return {
+    name: "space.place",
+    version: 1,
+    args: {
+      id,
+      level: choice.level,
+      type: choice.type,
+      name: chosenName(),
+      outline: corners.map(([x, y]) => [x, y, 0]),
     },
   };
 }
@@ -105,7 +133,9 @@ async function bays(tools: ModelTools, name: string, text: string): Promise<numb
   return read.map((r) => r.value);
 }
 
-/** `grid.set` on a block from the clicked point; the block's grid is changed if it has one. */
+/** `grid.set` on a block from the clicked point, where the core's `grid.start` puts it: on the
+ * block's corner or edge when the click is near one (B0.18 R7, R12); the block's grid is changed
+ * if it has one. */
 export async function gridCommand(
   tools: ModelTools,
   id: string,
@@ -113,13 +143,20 @@ export async function gridCommand(
   at: Point,
 ): Promise<RawCommand> {
   const { choice, grids } = usePlanning.getState();
-  const [across, along] = await Promise.all([
+  const [across, along, start] = await Promise.all([
     bays(tools, "Bays across", choice.across),
     bays(tools, "Bays along", choice.along),
+    tools.query<GridStart>("grid.start", { block, at }),
   ]);
   return {
     name: "grid.set",
     version: 1,
-    args: { id: grids.find((g) => g.block === block)?.id ?? id, block, origin: at, across, along },
+    args: {
+      id: grids.find((g) => g.block === block)?.id ?? id,
+      block,
+      origin: start.at,
+      across,
+      along,
+    },
   };
 }

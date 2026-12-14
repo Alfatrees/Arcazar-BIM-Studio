@@ -1,0 +1,118 @@
+/**
+ * B0.18 R48 and R10: rooms moved and reshaped by a drag, and the rooms the plan shows on the floor
+ * chosen in the Level list. Expected values are worked out by hand beside each check.
+ */
+import { describe, expect, test } from "vitest";
+import { draggedOutline, nudge, reshapeCommand, roomHandles, type Vertex } from "./rooms.js";
+import { shownRooms, type LevelRow, type SpaceRow } from "./store.js";
+
+/** The V39 rectangle, (0, 0) to (4, 3), corners anticlockwise from the south-west. */
+const RECT: Vertex[] = [
+  [0, 0, 0],
+  [4, 0, 0],
+  [4, 3, 0],
+  [0, 3, 0],
+];
+
+describe("a drag on a room", () => {
+  test("moving takes every corner along: 1 m east gives x from 1 to 5", () => {
+    expect(draggedOutline(RECT, "move", [1, 0])).toEqual([
+      [1, 0, 0],
+      [5, 0, 0],
+      [5, 3, 0],
+      [1, 3, 0],
+    ]);
+  });
+
+  test("a corner takes only that corner", () => {
+    expect(draggedOutline(RECT, "corner2", [1, 2])).toEqual([
+      [0, 0, 0],
+      [4, 0, 0],
+      [5, 5, 0],
+      [0, 3, 0],
+    ]);
+  });
+
+  test("the east side (side 1, from (4, 0) to (4, 3)) moves square to itself only", () => {
+    // Travel (1, 0.4): the side runs north, so only the 1 m east moves it; the 0.4 m is along it.
+    const out = draggedOutline(RECT, "side1", [1, 0.4]);
+    expect(out[0]).toEqual([0, 0, 0]);
+    expect(out[3]).toEqual([0, 3, 0]);
+    for (const [v, x, y] of [
+      [out[1], 5, 0],
+      [out[2], 5, 3],
+    ] as const) {
+      expect(Math.abs((v?.[0] ?? NaN) - x)).toBeLessThan(1e-12);
+      expect(Math.abs((v?.[1] ?? NaN) - y)).toBeLessThan(1e-12);
+    }
+  });
+
+  test("the last side joins the last corner to the first", () => {
+    // Side 3 runs from (0, 3) to (0, 0): 1 m west moves corners 3 and 0.
+    const out = draggedOutline(RECT, "side3", [-1, 0]);
+    expect(out.map((v) => v[0])).toEqual([-1, 4, 4, -1]);
+  });
+
+  test("an arc's bulge stays with its corner", () => {
+    const arc: Vertex[] = [
+      [0, 0, 0.5],
+      [4, 0, 0],
+      [4, 3, 0],
+    ];
+    expect(draggedOutline(arc, "move", [1, 1])[0]).toEqual([1, 1, 0.5]);
+  });
+
+  test("the grips are the corners, then the middle of each side", () => {
+    expect(roomHandles(RECT).map((h) => [h.id, h.at])).toEqual([
+      ["corner0", [0, 0]],
+      ["corner1", [4, 0]],
+      ["corner2", [4, 3]],
+      ["corner3", [0, 3]],
+      ["side0", [2, 0]],
+      ["side1", [4, 1.5]],
+      ["side2", [2, 3]],
+      ["side3", [0, 1.5]],
+    ]);
+  });
+
+  test("an arrow key is a travel of the plan's step; other keys are none", () => {
+    expect(nudge("ArrowRight", 0.1)).toEqual([0.1, 0]);
+    expect(nudge("ArrowDown", 0.25)).toEqual([0, -0.25]);
+    expect(nudge("a", 0.1)).toBeNull();
+  });
+
+  test("the drag becomes one space.reshape", () => {
+    expect(reshapeCommand("r", RECT)).toEqual({
+      name: "space.reshape",
+      version: 1,
+      args: { id: "r", outline: RECT },
+    });
+  });
+});
+
+describe("the rooms the plan shows", () => {
+  const level = (id: string, block: string, elevation: number): LevelRow => ({
+    id,
+    block,
+    label: `${block}, ${id}`,
+    elevation,
+  });
+  const room = (id: string, on: string): SpaceRow => ({
+    id,
+    level: on,
+    area: 1,
+    elevation: 0,
+    name: id,
+  });
+  const levels = [level("g", "A", 0), level("l1", "A", 3), level("g2", "B", 0)];
+  const spaces = [room("r-g", "g"), room("r-l1", "l1"), room("r-g2", "g2")];
+  const ids = (chosen: string) => shownRooms({ levels, spaces }, chosen).map((s) => s.id);
+
+  test("with no floor chosen, each block's lowest floor", () => {
+    expect(ids("")).toEqual(["r-g", "r-g2"]);
+  });
+
+  test("with a floor chosen, that floor on its block and the lowest on the others", () => {
+    expect(ids("l1")).toEqual(["r-l1", "r-g2"]);
+  });
+});

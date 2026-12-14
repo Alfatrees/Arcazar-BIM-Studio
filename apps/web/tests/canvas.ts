@@ -191,3 +191,68 @@ export async function expectFiguresEqualCore(page: Page): Promise<void> {
     await expect(page.locator(`[data-figure="${name}"]`), name).toHaveText(text);
   }
 }
+
+/**
+ * A block made on screen (B0.18): Concept > Box with the size typed in its options, a click on the
+ * plan at `at` (the box's centre), Floors typed in Properties, then Concept > Promote to > Block.
+ * Nothing reaches past the screen but the named reads. Returns the block's identity.
+ */
+export async function blockOnScreen(
+  page: Page,
+  at: [number, number],
+  floors: number,
+  size?: { width: string; depth: string },
+): Promise<string> {
+  await useTool(page, "Box");
+  if (size !== undefined)
+    for (const [name, value] of [
+      ["Width", size.width],
+      ["Depth", size.depth],
+    ] as const) {
+      const field = page.locator("[data-plan] .plan-options").getByLabel(name, { exact: true });
+      await field.fill(value);
+      await field.press("Enter");
+    }
+  await clickAt(page, at);
+  const id = await selected(page);
+  await showProperties(page);
+  const field = property(page, "Floors");
+  await field.fill(String(floors));
+  await field.press("Enter");
+  await expect
+    .poll(async () => {
+      const o = await ask<{ parameters: { shape?: Record<string, { floors?: number | null }> } }>(
+        page,
+        "object",
+        { id },
+      );
+      return Object.values(o.parameters.shape ?? {})[0]?.floors;
+    })
+    .toBe(floors);
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  const promote = page.locator('[data-bar="tools"] [data-control="concept.promote-to.block"]');
+  if ((await promote.count()) === 0) {
+    await page.getByRole("button", { name: "All Promote to tools" }).click();
+    await page.getByRole("dialog").locator('[data-control="concept.promote-to.block"]').click();
+  } else {
+    await promote.click();
+  }
+  await expect
+    .poll(async () => (await ask<{ kind: string }>(page, "object", { id })).kind)
+    .toBe("block");
+  await drawn(page);
+  return id;
+}
+
+/** A block's levels as the core holds them, lowest first: identity and name. */
+export async function levelsOf(page: Page, block: string): Promise<{ id: string; name: string }[]> {
+  const children = await ask<{ id: string; kind: string }[]>(page, "children", { id: block });
+  const out: { id: string; name: string; elevation: number }[] = [];
+  for (const c of children.filter((x) => x.kind === "level")) {
+    const o = await ask<{ parameters: { name: string; elevation: number } }>(page, "object", {
+      id: c.id,
+    });
+    out.push({ id: c.id, name: o.parameters.name, elevation: o.parameters.elevation });
+  }
+  return out.sort((a, b) => a.elevation - b.elevation).map(({ id, name }) => ({ id, name }));
+}

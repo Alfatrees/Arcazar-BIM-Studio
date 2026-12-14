@@ -124,3 +124,24 @@
   bottom: calc(var(--status-space) + var(--panel-ai-height) + var(--dock-gap) * 2);
   max-height: calc(var(--panel-ai-height) * 3);
 }
+/* B0.18 R48: rooms picked and dragged with the Select tool; the selected room's grips. */
+.planning-room.is-editable {
+  pointer-events: visiblePainted;
+  cursor: grab;
+}
+.planning-room.is-selected {
+  stroke: var(--sel);
+  stroke-width: var(--underline);
+}
+.planning-label.is-grip {
+  pointer-events: auto;
+  border: none;
+  font-family: inherit;
+  cursor: grab;
+}
+.planning-label.is-grip:focus-visible {
+  outline: var(--focus-width) solid var(--sel);
+}
+.planning-grip {
+  pointer-events: auto;
+}
