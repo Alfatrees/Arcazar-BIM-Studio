@@ -173,6 +173,13 @@ fn read(catalogue: &Catalogue, file: &str, text: &str) -> Result<Template, Templ
                 ));
             }
             Size::Given([w, d]) if w.is_finite() && d.is_finite() && *w > 0.0 && *d > 0.0 => {}
+            Size::Area { area } if area.is_finite() && *area > 0.0 => {}
+            Size::Area { area } => {
+                return Err(fault(
+                    line,
+                    format!("{}: an area of {area} m² cannot be", r.space_type),
+                ));
+            }
             Size::Given([w, d]) => {
                 return Err(fault(
                     line,

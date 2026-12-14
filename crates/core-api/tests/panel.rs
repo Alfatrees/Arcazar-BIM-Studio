@@ -97,14 +97,16 @@ fn values_are_shown_in_the_projects_units() {
         ["10.000 m", "100.00 m²"]
     );
     in_feet(&mut p);
-    // 3.81 m / 0.3048 = 12.5 ft; 9.290304 m² / 0.09290304 = 100 ft² (areas follow feet).
+    // 3.81 m / 0.3048 = 12.5 ft = 12 ft 6 in; 9.290304 m² / 0.09290304 = 100 ft² (areas
+    // follow feet). A saved decimal-feet unit is shown as feet and inches (D-127 item 3,
+    // B0.18; before, "12.50 ft").
     assert_eq!(
         show(
             &p,
             &json!([{"value": 3.81, "quantity": "length", "context": "drawing"},
                     {"value": 9.290_304, "quantity": "area", "context": "drawing"}])
         ),
-        ["12.50 ft", "100.00 ft²"]
+        ["12′ 6″", "100.00 ft²"]
     );
 }
 
@@ -162,8 +164,10 @@ fn an_elements_properties_come_shown_with_the_position_they_were_read_at() {
     assert_eq!(a["position"], 4, "{a}");
     assert_eq!(line(&a, "arc.block.occupancy_group")["proposed"], true);
     assert_eq!(line(&a, "arc.block.occupancy_group")["text"], "A");
-    // 10 m / 0.3048 = 32.808 398… ft, to 0.001 in a field: 32.808 ft.
-    assert_eq!(line(&a, "arc.width")["text"], "32.808 ft");
+    // 10 m / 0.3048 = 32.808 398… ft = 32 ft 9.7008 in; 0.7008 × 16 = 11.2, so to 1/16 in in
+    // a field: 32′ 9 11/16″. A saved decimal-feet unit is shown as feet and inches (D-127
+    // item 3, B0.18; before, "32.808 ft").
+    assert_eq!(line(&a, "arc.width")["text"], "32′ 9 11/16″");
     let none = ask(
         &p,
         "element_properties",

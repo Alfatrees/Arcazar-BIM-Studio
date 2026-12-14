@@ -76,8 +76,8 @@ pub struct SpaceInfo {
     pub colour: Option<String>,
     /// The area inside its outline, m²; 0 when it has no outline.
     pub area: f64,
-    /// The height of its floor above the site datum: the block's base level plus the
-    /// level's elevation, metres.
+    /// The height of its floor above the site datum, metres: the elevation of a level made
+    /// with its block (B0.18), else the block's base level plus the level's elevation.
     pub elevation: f64,
     /// The level it stands on.
     pub level: Option<Id>,
@@ -409,11 +409,15 @@ impl Model {
         let (level, elevation) = match &o.parent {
             Parent::Object(l) => {
                 let lv = self.objects.get(l);
-                let z = match lv.map(|x| &x.body) {
-                    Some(Body::Level { elevation, .. }) => *elevation,
-                    _ => 0.0,
+                let (z, made) = match lv.map(|x| &x.body) {
+                    Some(Body::Level {
+                        elevation, floor, ..
+                    }) => (*elevation, floor.is_some()),
+                    _ => (0.0, false),
                 };
+                // A level made with its block (B0.18) stands above the site datum already.
                 let base = match lv.map(|x| &x.parent) {
+                    _ if made => 0.0,
                     Some(Parent::Object(b)) => match self.objects.get(b).map(|x| &x.body) {
                         Some(Body::Block { base_level, .. }) => *base_level,
                         _ => 0.0,

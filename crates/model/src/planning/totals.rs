@@ -67,6 +67,8 @@ pub struct ProgrammeOut {
 fn size_of(r: &Row) -> Result<(f64, f64), ModelError> {
     match &r.size {
         Size::Given([w, d]) => Ok((*w, *d)),
+        // An own room's area as a square of that area, so width × depth is the area.
+        Size::Area { area } => Ok((area.sqrt(), area.sqrt())),
         Size::Preset(p) => catalogue()
             .space_type(&r.space_type)
             .and_then(|t| t.presets.get(p))

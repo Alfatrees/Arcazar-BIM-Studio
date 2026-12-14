@@ -567,6 +567,7 @@ export type Row = {
 export type Row2 = {
   count: number;
   level?: string | null;
+  name?: string | null;
   size: Size;
   type: string;
   unit?: string | null;
@@ -668,8 +669,8 @@ export type SidesAnglesRequest = {
 /** The answer to the `site` question: the stored location and plot. */
 export type SiteAnswer = { location?: LocationAnswer | null; plot?: Plot | null };
 
-/** A size: a preset of the space type (`S`, `M` or `L`), or a clear width by depth in metres. */
-export type Size = string | [number, number];
+/** A size: a preset of the space type (`S`, `M` or `L`), a clear width by depth in metres, or an area in square metres (B0.18). */
+export type Size = string | [number, number] | { area: number };
 
 /** New width and depth of a box. */
 export type Size2 = { depth: number; width: number };

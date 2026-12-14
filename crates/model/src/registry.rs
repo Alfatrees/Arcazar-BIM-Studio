@@ -8,7 +8,8 @@ use crate::entry::RawCommand;
 use crate::error::{ErrorCode, ModelError, invalid};
 use crate::id::Id;
 
-/// Every command of B0, each at format version 1 (B0.12's five included).
+/// Every command of B0, each at format version 1 (B0.12's five included), except those
+/// of [`WITH_LEVELS`], at version 2.
 pub const COMMANDS: &[&str] = &[
     "project.set_info",
     "site.set_location",
@@ -36,6 +37,12 @@ pub const COMMANDS: &[&str] = &[
     "space.reshape",
     "grid.set",
 ];
+
+/// The commands whose version 2 makes a block's levels (B0.18, D-127 item 6). Version 2
+/// changes what the command does, not its arguments, so version 1 is read as it is, with
+/// no upgrade step and no `upgrade` entry: a history recorded before B0.18 replays to the
+/// state it recorded, without levels (R3).
+pub const WITH_LEVELS: &[&str] = &["block.add", "sketch.promote"];
 
 /// The test command of check V5 at version 1: `label` was renamed `text` in version 2.
 #[derive(Deserialize)]
@@ -70,7 +77,9 @@ impl Registry {
     /// The current format version of a command, or `None` if it is not known.
     #[must_use]
     pub fn current_version(&self, name: &str) -> Option<u32> {
-        if COMMANDS.contains(&name) {
+        if WITH_LEVELS.contains(&name) {
+            Some(2)
+        } else if COMMANDS.contains(&name) {
             Some(1)
         } else if name == "test.label" {
             self.test_label
@@ -103,10 +112,13 @@ impl Registry {
             ));
         }
         let mut a = raw.args.clone();
-        for from in raw.version..current {
-            a = upgrade(&raw.name, from, a)?;
+        let same_arguments = WITH_LEVELS.contains(&raw.name.as_str());
+        if !same_arguments {
+            for from in raw.version..current {
+                a = upgrade(&raw.name, from, a)?;
+            }
         }
-        let upgraded = (raw.version < current).then(|| RawCommand {
+        let upgraded = (raw.version < current && !same_arguments).then(|| RawCommand {
             name: raw.name.clone(),
             version: current,
             args: a.clone(),
@@ -118,7 +130,10 @@ impl Registry {
             "site.set_plot" => Command::SetPlot(args(n, &a)?),
             "site.set_edge" => Command::SetEdge(args(n, &a)?),
             "zone.add" => Command::ZoneAdd(args(n, &a)?),
-            "block.add" => Command::BlockAdd(args(n, &a)?),
+            "block.add" => Command::BlockAdd(crate::command::BlockAdd {
+                levels: raw.version >= 2,
+                ..args(n, &a)?
+            }),
             "level.add" => Command::LevelAdd(args(n, &a)?),
             "space.add" => Command::SpaceAdd(args(n, &a)?),
             "sketch.add" => Command::SketchAdd(args(n, &a)?),
@@ -127,7 +142,10 @@ impl Registry {
             "object.set_outline" => Command::SetOutline(args(n, &a)?),
             "object.reparent" => Command::Reparent(args(n, &a)?),
             "object.delete" => Command::Delete(args(n, &a)?),
-            "sketch.promote" => Command::Promote(args(n, &a)?),
+            "sketch.promote" => Command::Promote(crate::command::Promote {
+                levels: raw.version >= 2,
+                ..args(n, &a)?
+            }),
             "object.set_properties" => Command::SetProperties(args(n, &a)?),
             "property.define" => Command::Define(args(n, &a)?),
             "property.retire" => Command::Retire(args(n, &a)?),

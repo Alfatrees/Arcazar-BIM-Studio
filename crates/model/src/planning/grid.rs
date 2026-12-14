@@ -211,6 +211,8 @@ pub fn propose(
         }
         let (w, d) = match &r.size {
             Size::Given([w, d]) => (*w, *d),
+            // An own room's area as a square of that area.
+            Size::Area { area } => (area.sqrt(), area.sqrt()),
             Size::Preset(p) => kind
                 .presets
                 .get(p)

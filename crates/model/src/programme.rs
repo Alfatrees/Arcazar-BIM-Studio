@@ -11,7 +11,8 @@ use crate::error::ModelError;
 use crate::object::{Model, ProjectInfo};
 use crate::property::bad;
 
-/// A size: a preset of the space type (`S`, `M` or `L`), or a clear width by depth in metres.
+/// A size: a preset of the space type (`S`, `M` or `L`), a clear width by depth in metres,
+/// or an area in square metres (B0.18).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(untagged)]
@@ -20,13 +21,25 @@ pub enum Size {
     Preset(String),
     /// `[width, depth]`, metres.
     Given([f64; 2]),
+    /// `{"area": a}`: the architect's own area, m² (B0.18).
+    Area {
+        /// Area of one space, m², above 0.
+        area: f64,
+    },
 }
+
+/// The longest name of an own room, in characters.
+pub const NAME_MAX: usize = 80;
 
 /// One row of the programme: so many spaces of one type and size.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Row {
+    /// The architect's own name for the room, 1 to 80 characters (B0.18). Not written when
+    /// absent, so programmes saved before read and write as they were.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// The space type, from the space-type library.
     #[serde(rename = "type")]
     pub space_type: String,
@@ -158,6 +171,14 @@ pub fn relations(m: &Model) -> Vec<PairRule> {
     out
 }
 
+/// The refusal of an own room without a name or an area above 0 (R4).
+fn own_room() -> ModelError {
+    bad(
+        "core.model.invalid_programme",
+        "An own room needs a name and an area above 0 m²",
+    )
+}
+
 pub(crate) fn plan_programme(m: &Model, a: &ProgrammeSet) -> Result<Change, ModelError> {
     if let Some(p) = &a.programme {
         if !(p.circulation.is_finite() && p.circulation >= 0.0 && p.circulation <= 10.0) {
@@ -175,6 +196,20 @@ pub(crate) fn plan_programme(m: &Model, a: &ProgrammeSet) -> Result<Change, Mode
                 bad(code, format!("row {}: {}", i + 1, e.message))
             };
             known_type(&r.space_type).map_err(at)?;
+            if let Some(n) = &r.name {
+                let chars = n.chars().count();
+                if n.trim().is_empty() {
+                    return Err(at(own_room()));
+                }
+                if chars > NAME_MAX {
+                    return Err(at(bad(
+                        "core.model.invalid_programme",
+                        format!(
+                            "A room's name can have at most {NAME_MAX} characters; this one has {chars}"
+                        ),
+                    )));
+                }
+            }
             if r.count == 0 {
                 return Err(at(bad(
                     "core.model.invalid_programme",
@@ -188,6 +223,12 @@ pub(crate) fn plan_programme(m: &Model, a: &ProgrammeSet) -> Result<Change, Mode
                         "core.model.invalid_programme",
                         format!("size {s:?} is not S, M or L, or a width by depth"),
                     )));
+                }
+                Size::Area { area } => {
+                    let named = r.name.as_deref().is_some_and(|n| !n.trim().is_empty());
+                    if !(named && area.is_finite() && *area > 0.0 && *area <= 1e8) {
+                        return Err(at(own_room()));
+                    }
                 }
                 Size::Given([w, d]) => {
                     if !(w.is_finite()

@@ -474,6 +474,12 @@ pub enum Body {
         name: String,
         /// Elevation, metres.
         elevation: f64,
+        /// The floor of its block it was made for, from 0 for the ground floor (B0.18): set
+        /// on a level made with its block, which then follows the block's floors, floor
+        /// height and base level, and its elevation is above the site datum. Absent on a
+        /// level added by `level.add`, and not written then, so older state hashes stay.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        floor: Option<u32>,
     },
     /// A room or area.
     Space {

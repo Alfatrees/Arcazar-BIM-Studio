@@ -1,0 +1,314 @@
+//! B0.18 checks V1 and V2 (R1, R2), and the core part of V5 (R5): a block made by
+//! `block.add` or by promotion of a sketch at version 2 has one level per floor, made in
+//! the same change; its levels follow its floors, floor height and base level; removing a
+//! floor that holds a room is refused in plain words; an impossible floor height is
+//! refused in plain words. Expected values are worked by hand beside each check.
+
+mod common;
+
+use common::{apply, author, empty, raw};
+use model::{Body, Entry, Id, Parent, Session};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+const BLOCK: &str = "0193d000000070008000000000000b01";
+const SKETCH: &str = "0193d000000070008000000000000b02";
+const ROOM: &str = "0193d000000070008000000000000b03";
+const OLD: &str = "0193d000000070008000000000000b04";
+
+/// The identity a level of floor `i` of `block` must have: the first 32 hex digits of
+/// SHA-256 of "<block>/level/<i>" (B0.18 log, section 3), worked here without the model.
+fn level_id(block: &str, i: u32) -> String {
+    let digest = Sha256::digest(format!("{block}/level/{i}").as_bytes());
+    digest
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>()[..32]
+        .to_string()
+}
+
+/// The levels under `block`, lowest first: (identity, name, elevation).
+fn levels(s: &Session, block: &str) -> Vec<(String, String, f64)> {
+    let parent = Parent::Object(Id::parse(block).unwrap());
+    let mut out: Vec<(String, String, f64)> = s
+        .model()
+        .objects
+        .iter()
+        .filter(|(_, o)| o.parent == parent)
+        .filter_map(|(id, o)| match &o.body {
+            Body::Level {
+                name, elevation, ..
+            } => Some((id.as_str().to_string(), name.clone(), *elevation)),
+            _ => None,
+        })
+        .collect();
+    out.sort_by(|a, b| a.2.total_cmp(&b.2));
+    out
+}
+
+fn block_add(version: u32) -> Value {
+    json!({"name": "block.add", "version": version, "args": {
+        "id": BLOCK, "parent": "site", "name": "House",
+        "footprint": {"box": {"centre": [10.0, 10.0], "width": 12.0, "depth": 10.0, "rotation": 0.0}},
+        "floors": 4, "floor_height": 3.2, "base_level": 0.5}})
+}
+
+fn set_parameter(name: &str, value: Value) -> Value {
+    json!({"name": "object.set_parameter", "version": 1, "args": {
+        "id": BLOCK, "name": name, "value": value}})
+}
+
+/// Checks the levels' names and elevations, each elevation within 1 mm.
+fn assert_levels(s: &Session, block: &str, expected: &[(&str, f64)]) {
+    let got = levels(s, block);
+    assert_eq!(got.len(), expected.len(), "levels: {got:?}");
+    for (i, ((id, name, z), (want_name, want_z))) in got.iter().zip(expected).enumerate() {
+        let i = u32::try_from(i).unwrap();
+        assert_eq!(id, &level_id(block, i), "identity of floor {i}");
+        assert_eq!(name, want_name, "name of floor {i}");
+        assert!(
+            (z - want_z).abs() <= 0.001,
+            "floor {i}: expected {want_z} m, got {z} m, tolerance 1 mm"
+        );
+    }
+}
+
+#[test]
+fn v1_a_block_comes_with_one_level_per_floor_and_one_undo_takes_them_all() {
+    let mut s = empty();
+    apply(&mut s, &block_add(2), 1);
+    // 0.5 + i × 3.2: 0.5, 3.7, 6.9, 10.1 m.
+    assert_levels(
+        &s,
+        BLOCK,
+        &[
+            ("Ground", 0.5),
+            ("Level 1", 3.7),
+            ("Level 2", 6.9),
+            ("Level 3", 10.1),
+        ],
+    );
+    s.undo(author(), 2).unwrap();
+    assert!(s.model().objects.is_empty(), "the block and its levels go");
+
+    // A box sketch with 2 floors of 3 m, promoted: 0 + i × 3: 0 and 3 m.
+    apply(
+        &mut s,
+        &json!({"name": "sketch.add", "version": 1, "args": {
+            "id": SKETCH, "parent": "site", "label": "Studio", "target_area": null,
+            "shape": {"box": {"centre": [30.0, 30.0], "width": 8.0, "depth": 6.0, "rotation": 0.0,
+                              "floors": 2, "floor_height": 3.0}}}}),
+        3,
+    );
+    apply(
+        &mut s,
+        &json!({"name": "sketch.promote", "version": 2, "args": {"id": SKETCH, "kind": "block"}}),
+        4,
+    );
+    assert_levels(&s, SKETCH, &[("Ground", 0.0), ("Level 1", 3.0)]);
+    s.undo(author(), 5).unwrap();
+    assert!(levels(&s, SKETCH).is_empty(), "the levels go with the undo");
+    assert!(matches!(
+        s.model().objects[&Id::parse(SKETCH).unwrap()].body,
+        Body::Sketch { .. }
+    ));
+}
+
+#[test]
+fn v1_version_1_commands_make_no_levels_as_before() {
+    let mut s = empty();
+    let mut v1 = block_add(1);
+    v1["args"]["id"] = json!(OLD);
+    apply(&mut s, &v1, 1);
+    assert!(levels(&s, OLD).is_empty());
+    // A block without levels gets none when its floors change.
+    apply(
+        &mut s,
+        &json!({"name": "object.set_parameter", "version": 1, "args": {
+            "id": OLD, "name": "floors", "value": 6}}),
+        2,
+    );
+    assert!(levels(&s, OLD).is_empty());
+}
+
+#[test]
+fn v2_levels_follow_the_floors_and_a_floor_with_a_room_stays() {
+    let mut s = empty();
+    apply(&mut s, &block_add(2), 1);
+    apply(&mut s, &set_parameter("floors", json!(6)), 2);
+    assert_eq!(levels(&s, BLOCK).len(), 6);
+    apply(&mut s, &set_parameter("floor_height", json!(3.0)), 3);
+    // 0.5 + i × 3.0: 0.5, 3.5, 6.5, 9.5, 12.5, 15.5 m.
+    assert_levels(
+        &s,
+        BLOCK,
+        &[
+            ("Ground", 0.5),
+            ("Level 1", 3.5),
+            ("Level 2", 6.5),
+            ("Level 3", 9.5),
+            ("Level 4", 12.5),
+            ("Level 5", 15.5),
+        ],
+    );
+    // A room on Level 3 (floor 3).
+    apply(
+        &mut s,
+        &json!({"name": "space.place", "version": 1, "args": {
+            "id": ROOM, "level": level_id(BLOCK, 3), "type": "bedroom", "name": "Bedroom",
+            "outline": [[5.0, 6.0, 0.0], [9.0, 6.0, 0.0], [9.0, 9.0, 0.0], [5.0, 9.0, 0.0]]}}),
+        4,
+    );
+    let hash = s.state_hash();
+    let e = s
+        .apply(raw(&set_parameter("floors", json!(2))), author(), 5)
+        .unwrap_err();
+    for part in ["Level 3", "House", "1 room"] {
+        assert!(e.message.contains(part), "{part:?} not in {:?}", e.message);
+    }
+    assert!(!e.message.contains("1 rooms"), "{}", e.message);
+    assert_eq!(s.state_hash(), hash, "the model is unchanged");
+
+    apply(
+        &mut s,
+        &json!({"name": "object.delete", "version": 1, "args": {"id": ROOM}}),
+        6,
+    );
+    apply(&mut s, &set_parameter("floors", json!(2)), 7);
+    assert_levels(&s, BLOCK, &[("Ground", 0.5), ("Level 1", 3.5)]);
+
+    // The base level moves every level: 1.0 + i × 3.0: 1.0 and 4.0 m.
+    let seen = s.sequence();
+    apply(
+        &mut s,
+        &json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
+            {"element": BLOCK, "property": "arc.block.base_level", "value": 1.0, "seen_at": seen}]}}),
+        8,
+    );
+    assert_levels(&s, BLOCK, &[("Ground", 1.0), ("Level 1", 4.0)]);
+    // Floors through the property panel too: 3 floors, 1.0 + 2 × 3.0 = 7.0 m.
+    let seen = s.sequence();
+    apply(
+        &mut s,
+        &json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
+            {"element": BLOCK, "property": "arc.block.floors", "value": 3, "seen_at": seen}]}}),
+        9,
+    );
+    assert_levels(
+        &s,
+        BLOCK,
+        &[("Ground", 1.0), ("Level 1", 4.0), ("Level 2", 7.0)],
+    );
+
+    // Replaying the whole history gives the same identities and the same state hash.
+    let entries: Vec<Entry> = s.history().to_vec();
+    let (replayed, upgrades) =
+        Session::open(common::project(), common::option(), None, entries).unwrap();
+    assert!(upgrades.is_empty());
+    assert_eq!(replayed.state_hash(), s.state_hash());
+    assert_eq!(levels(&replayed, BLOCK), levels(&s, BLOCK));
+}
+
+#[test]
+fn v2_the_refusal_counts_rooms_in_plural() {
+    let mut s = empty();
+    apply(&mut s, &block_add(2), 1);
+    for (i, id) in [
+        "0193d000000070008000000000000c01",
+        "0193d000000070008000000000000c02",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let x = 5.0 * i as f64;
+        apply(
+            &mut s,
+            &json!({"name": "space.place", "version": 1, "args": {
+                "id": id, "level": level_id(BLOCK, 3), "type": "bedroom", "name": "Bedroom",
+                "outline": [[x, 0.0, 0.0], [x + 4.0, 0.0, 0.0], [x + 4.0, 3.0, 0.0], [x, 3.0, 0.0]]}}),
+            2,
+        );
+    }
+    let e = s
+        .apply(raw(&set_parameter("floors", json!(3))), author(), 3)
+        .unwrap_err();
+    assert!(
+        e.message.contains(
+            "Level 3 of House holds 2 rooms; move or delete them before removing the floor"
+        ),
+        "{}",
+        e.message
+    );
+}
+
+/// The words a plain refusal must not contain (V5).
+const CODE_WORDS: &[&str] = &["floor_height", "invalid", "must be from", "{", "}", "_"];
+
+fn assert_plain(message: &str, typed: &str) {
+    assert!(message.contains("more than 0"), "{message}");
+    assert!(message.contains("at most 100 m"), "{message}");
+    assert!(message.contains(&format!("{typed} m")), "{message}");
+    for w in CODE_WORDS {
+        assert!(!message.contains(w), "{w:?} in {message:?}");
+    }
+}
+
+#[test]
+fn v5_an_impossible_floor_height_is_refused_in_plain_words() {
+    for (value, typed) in [
+        (json!(0.0), "0"),
+        (json!(-1.0), "-1"),
+        (json!(100.01), "100.01"),
+        (json!(120.0), "120"),
+    ] {
+        // Through block.add.
+        let mut s = empty();
+        let mut c = block_add(1);
+        c["args"]["floor_height"] = value.clone();
+        let e = s.apply(raw(&c), author(), 1).unwrap_err();
+        assert_plain(&e.message, typed);
+        assert!(s.model().objects.is_empty());
+        // Through a change of the block's floor height: refused, the height unchanged.
+        apply(&mut s, &block_add(1), 2);
+        let hash = s.state_hash();
+        let e = s
+            .apply(
+                raw(&set_parameter("floor_height", value.clone())),
+                author(),
+                3,
+            )
+            .unwrap_err();
+        assert_plain(&e.message, typed);
+        // The limit and the value cross as numbers, so a screen can write them in feet.
+        let d = e.detail.as_ref().expect("the refusal carries its numbers");
+        assert_eq!(d["quantity"], "length");
+        assert_eq!(d["above"], 0.0);
+        assert_eq!(d["at_most"], 100.0);
+        assert_eq!(d["value"], value);
+        assert_eq!(s.state_hash(), hash);
+    }
+    // Through the property panel: 0, 100.01 and 120 m reach the core's own limit.
+    for (value, typed) in [
+        (json!(0.0), "0"),
+        (json!(100.01), "100.01"),
+        (json!(120.0), "120"),
+    ] {
+        let mut s = empty();
+        apply(&mut s, &block_add(1), 1);
+        let hash = s.state_hash();
+        let seen = s.sequence();
+        let e = s
+            .apply(
+                raw(
+                    &json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
+                    {"element": BLOCK, "property": "arc.block.floor_height", "value": value,
+                     "seen_at": seen}]}}),
+                ),
+                author(),
+                2,
+            )
+            .unwrap_err();
+        assert_plain(&e.message, typed);
+        assert_eq!(s.state_hash(), hash);
+    }
+}

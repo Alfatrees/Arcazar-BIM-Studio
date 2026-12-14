@@ -510,7 +510,8 @@ impl Session {
                     (self.property_changed_at(e, p) > seen_at)
                         .then(|| self.property(e, p).map_or(Value::Null, |r| r.value))
                 };
-                property::plan_set(&self.model, a, &author, Some(&fresh))?
+                let set = property::plan_set(&self.model, a, &author, Some(&fresh))?;
+                crate::command::follow_blocks(&self.model, set)?
             }
             _ => cmd.plan(&self.model, &author)?,
         };

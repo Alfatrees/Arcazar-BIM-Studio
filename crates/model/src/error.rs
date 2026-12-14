@@ -60,6 +60,10 @@ pub struct ModelError {
     /// The module's own code, `<module>.<error>` (plan 14), such as
     /// `core.catalogue.wrong_type`, where the module gives one.
     pub module_code: Option<&'static str>,
+    /// The numbers behind the message, when a screen may need to write them in other units
+    /// (B0.18, D-127 item 2), such as `{"quantity": "length", "value": 120, "above": 0,
+    /// "at_most": 100}` in metres. `None` for most errors.
+    pub detail: Option<serde_json::Value>,
 }
 
 impl ModelError {
@@ -69,6 +73,7 @@ impl ModelError {
             code,
             message: message.into(),
             module_code: None,
+            detail: None,
         }
     }
 
@@ -76,6 +81,13 @@ impl ModelError {
     #[must_use]
     pub fn with_module_code(mut self, module_code: &'static str) -> Self {
         self.module_code = Some(module_code);
+        self
+    }
+
+    /// The same error, carrying the numbers behind its message.
+    #[must_use]
+    pub fn with_detail(mut self, detail: serde_json::Value) -> Self {
+        self.detail = Some(detail);
         self
     }
 }
