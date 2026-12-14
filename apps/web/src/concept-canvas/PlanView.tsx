@@ -1111,7 +1111,8 @@ export function PlanView() {
           ) : (
             <Field
               label="Area"
-              value={formatQuantity(options.area, "area", units, "field")}
+              // Areas to 0.01, as Properties shows them.
+              value={formatQuantity(options.area, "area", units)}
               onCommit={(t) => {
                 readOption(t, "area", "Area", (o, v) => ({ ...o, area: v }));
               }}
