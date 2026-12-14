@@ -1,0 +1,46 @@
+# T15b failing run (tests first, before translate_outline exists): cargo test -p core-api --test move_plot
+error[E0432]: unresolved import `core_api::translate_outline`
+ --> crates\core-api\tests\move_plot.rs:6:5
+  |
+6 | use core_api::translate_outline;
+  |     ^^^^^^^^^^-----------------
+  |               |
+  |               no `translate_outline` in the root
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `core-api` (test "move_plot") due to 1 previous error
+
+# just test-web src/plot-entry/move.test.ts (before move.ts exists)
+ FAIL  src/plot-entry/move.test.ts: Failed to resolve import "./move.js"
+ Test Files  1 failed (1)
+      Tests  no tests
+
+# just e2e tests/plot-dxf.spec.ts -g V18 (move.test.ts set aside so the build compiles; before the Move plot control exists)
+
+
+  1) [chromium] › tests\plot-dxf.spec.ts:161:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot, Move plot moves it 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-bar="tools"]').getByRole('button', { name: 'Move plot', exact: true })
+
+
+       at site.ts:107
+
+      105 | export async function useSiteTool(page: Page, name: string): Promise<void> {
+      106 |   await page.getByRole("tab", { name: "Site", exact: true }).click();
+    > 107 |   await page.locator('[data-bar="tools"]').getByRole("button", { name, exact: true }).click();
+          |                                                                                       ^
+      108 |   await expect(page.locator('[data-panel="site"]')).toBeVisible();
+      109 | }
+      110 |
+        at useSiteTool (C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a7e9e96e77b78d891\apps\web\tests\site.ts:107:87)
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a7e9e96e77b78d891\apps\web\tests\plot-dxf.spec.ts:207:3
+
+    Error Context: test-results\plot-dxf-V18-a-DXF-over-a--54acc-DXF-plot-Move-plot-moves-it-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\plot-dxf.spec.ts:161:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot, Move plot moves it 
+error: recipe `e2e` failed on line 102 with exit code 1

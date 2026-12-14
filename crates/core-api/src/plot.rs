@@ -14,7 +14,8 @@ use model::{ErrorCode, ModelError, PlotClosing, SourceUnits, VertexArr};
 use crate::shapes::{
     BearingsRequest, CloseAnswer, CloseRequest, DxfAnswer, DxfOutlineAnswer, DxfRequest,
     DxfSkippedAnswer, MisclosureAnswer, NorthAngleAnswer, NorthAngleRequest, Place,
-    SidesAnglesRequest, ToGeoAnswer, ToGeoRequest, ToLocalAnswer, ToLocalRequest, TraverseAnswer,
+    SidesAnglesRequest, ToGeoAnswer, ToGeoRequest, ToLocalAnswer, ToLocalRequest, TranslateAnswer,
+    TranslateRequest, TraverseAnswer,
 };
 use crate::{read, respond};
 
@@ -166,6 +167,47 @@ pub fn close_traverse(request: &str) -> String {
                 perimeter: geom2d::perimeter(&shape),
                 edge_lengths: edge_lengths(&outline),
                 misclosure: misclosure(t.misclosure()),
+            })
+        }),
+    )
+}
+
+/// `translate_outline`: [`crate::shapes::TranslateRequest`] →
+/// [`crate::shapes::TranslateAnswer`] (B0.18 R26, Move plot). Every corner moves by `dx` east
+/// and `dy` north, metres; bulges are kept, so arcs stay arcs and the area is unchanged. The
+/// model is not touched: the screen stores the answer with `site.set_plot`.
+///
+/// Errors `InvalidArgument` for an outline with no corners, a distance that is not a finite
+/// number, or a corner taken beyond the coordinate limit; `InvalidGeometry` for an outline
+/// that is not a valid plot.
+#[must_use]
+pub fn translate_outline(request: &str) -> String {
+    respond(
+        read::<TranslateRequest>("translate_outline", request).and_then(|r| {
+            if r.outline.is_empty() {
+                return Err(ModelError::new(
+                    ErrorCode::InvalidArgument,
+                    "There is no plot outline to move.",
+                ));
+            }
+            for (way, d) in [("east", r.dx), ("north", r.dy)] {
+                if !d.is_finite() {
+                    return Err(ModelError::new(
+                        ErrorCode::InvalidArgument,
+                        format!("The distance {way} must be a number of metres."),
+                    ));
+                }
+            }
+            model::outline_shape(&r.outline)?;
+            let moved: Vec<VertexArr> = r
+                .outline
+                .iter()
+                .map(|v| [v[0] + r.dx, v[1] + r.dy, v[2]])
+                .collect();
+            let shape = model::outline_shape(&moved)?;
+            Ok(TranslateAnswer {
+                outline: moved,
+                area: geom2d::area(&shape),
             })
         }),
     )

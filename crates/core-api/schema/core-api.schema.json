@@ -5014,6 +5014,69 @@
       ],
       "type": "object"
     },
+    "TranslateAnswer": {
+      "description": "The answer to `translate_outline`.",
+      "properties": {
+        "area": {
+          "description": "Its area, m²: the same as before the move.",
+          "format": "double",
+          "type": "number"
+        },
+        "outline": {
+          "description": "The outline moved, `[x, y, bulge]`, ready for `site.set_plot`: every corner moved by\nthe distances, every bulge kept, so arcs stay arcs.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline",
+        "area"
+      ],
+      "type": "object"
+    },
+    "TranslateRequest": {
+      "additionalProperties": false,
+      "description": "`translate_outline` (B0.18 R26, Move plot): an outline and the distances to move it by.",
+      "properties": {
+        "dx": {
+          "description": "Distance east, metres; negative moves west.",
+          "format": "double",
+          "type": "number"
+        },
+        "dy": {
+          "description": "Distance north, metres; negative moves south.",
+          "format": "double",
+          "type": "number"
+        },
+        "outline": {
+          "description": "The outline, `[x, y, bulge]` metres, as the stored plot has it.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline",
+        "dx",
+        "dy"
+      ],
+      "type": "object"
+    },
     "TraverseAnswer": {
       "description": "The answer to `traverse_sides_angles` and `traverse_bearings`.",
       "properties": {
@@ -5546,6 +5609,12 @@
     },
     "TotalsArgs": {
       "$ref": "#/$defs/TotalsArgs"
+    },
+    "TranslateAnswer": {
+      "$ref": "#/$defs/TranslateAnswer"
+    },
+    "TranslateRequest": {
+      "$ref": "#/$defs/TranslateRequest"
     },
     "TraverseAnswer": {
       "$ref": "#/$defs/TraverseAnswer"

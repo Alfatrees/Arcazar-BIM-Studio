@@ -10,6 +10,7 @@ import { control } from "../shell/commands.js";
 import { PANEL_LIMITS } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { DxfForm } from "./DxfForm.js";
+import { MoveForm } from "./MoveForm.js";
 import { CoordinatesForm, NorthForm, PinForm, SearchForm } from "./LocationForms.js";
 import { ProjectInfoForm } from "./ProjectInfoForm.js";
 import { useSite } from "./site.js";
@@ -38,6 +39,8 @@ function Form({ tool }: { tool: SiteTool }) {
       return <DxfForm />;
     case "dxf_shape":
       return <DxfForm as="shape" />;
+    case "move":
+      return <MoveForm />;
     case "info":
       return <ProjectInfoForm />;
   }

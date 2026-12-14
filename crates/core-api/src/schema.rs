@@ -17,7 +17,7 @@ use crate::shapes::{
     MeasureAnswer, MeasureRequest, NorthAngleAnswer, NorthAngleRequest, ObjectAnswer, OpenAnswer,
     OpenRequest, OptionsAnswer, QuantityAnswer, QuantityRequest, QueryRequest, ScriptAnswer,
     ScriptRequest, SidesAnglesRequest, SiteAnswer, StepRequest, StepsAnswer, ToGeoAnswer,
-    ToGeoRequest, ToLocalAnswer, ToLocalRequest, TraverseAnswer,
+    ToGeoRequest, ToLocalAnswer, ToLocalRequest, TranslateAnswer, TranslateRequest, TraverseAnswer,
 };
 
 fn add<T: JsonSchema>(g: &mut SchemaGenerator, shapes: &mut BTreeMap<String, Schema>) {
@@ -58,6 +58,8 @@ pub fn schema() -> Result<String, String> {
     add::<TraverseAnswer>(&mut g, &mut shapes);
     add::<CloseRequest>(&mut g, &mut shapes);
     add::<CloseAnswer>(&mut g, &mut shapes);
+    add::<TranslateRequest>(&mut g, &mut shapes);
+    add::<TranslateAnswer>(&mut g, &mut shapes);
     add::<DxfRequest>(&mut g, &mut shapes);
     add::<DxfAnswer>(&mut g, &mut shapes);
     add::<DisplayIndex>(&mut g, &mut shapes);

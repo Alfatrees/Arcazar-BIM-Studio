@@ -27,6 +27,8 @@ import type {
   ToGeoRequest,
   ToLocalAnswer,
   ToLocalRequest,
+  TranslateAnswer,
+  TranslateRequest,
   TraverseAnswer,
 } from "../state/generated/core-api.js";
 
@@ -56,6 +58,8 @@ export interface PlotCore {
   traverseBearings(request: BearingsRequest): Promise<TraverseAnswer>;
   /** A traverse made into an outline as the person chose: area, perimeter, edge lengths. */
   closeTraverse(request: CloseRequest): Promise<CloseAnswer>;
+  /** An outline moved by distances east and north (Move plot), its arcs and area kept. */
+  translateOutline(request: TranslateRequest): Promise<TranslateAnswer>;
   /** The closed outlines of a DXF drawing. Errors `UnitsNeeded` and `UnreadableFile`. */
   readDxf(bytes: Uint8Array, request: DxfRequest): Promise<DxfAnswer>;
   /** Applies one command to the open project. */

@@ -820,6 +820,12 @@ export type Transform = {
   size?: Size2 | null;
 };
 
+/** The answer to `translate_outline`. */
+export type TranslateAnswer = { area: number; outline: [number, number, number][] };
+
+/** `translate_outline` (B0.18 R26, Move plot): an outline and the distances to move it by. */
+export type TranslateRequest = { dx: number; dy: number; outline: [number, number, number][] };
+
 /** The answer to `traverse_sides_angles` and `traverse_bearings`. */
 export type TraverseAnswer = {
   angular_misclosure_deg?: number | null;

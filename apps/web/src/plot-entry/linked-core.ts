@@ -40,6 +40,7 @@ export function linkedPlotCore(link: ProjectLink, worker: CoreWorker): PlotCore 
     traverseSidesAngles: free("traverseSidesAngles"),
     traverseBearings: free("traverseBearings"),
     closeTraverse: free("closeTraverse"),
+    translateOutline: free("translateOutline"),
     // The worker takes the bytes it is sent; the form keeps its own to read again with other
     // units or rotation, so a copy is sent.
     readDxf: (bytes, request) => asCoreError(() => worker.readDxf(bytes.slice(), request)),

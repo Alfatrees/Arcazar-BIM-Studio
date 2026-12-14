@@ -1342,6 +1342,21 @@ class Transform(TypedDict):
     size: NotRequired[Size2 | None]
 
 
+class TranslateAnswer(TypedDict):
+    """The answer to `translate_outline`."""
+
+    area: float
+    outline: list[list[float]]
+
+
+class TranslateRequest(TypedDict):
+    """`translate_outline` (B0.18 R26, Move plot): an outline and the distances to move it by."""
+
+    dx: float
+    dy: float
+    outline: list[list[float]]
+
+
 class TraverseAnswer(TypedDict):
     """The answer to `traverse_sides_angles` and `traverse_bearings`."""
 
