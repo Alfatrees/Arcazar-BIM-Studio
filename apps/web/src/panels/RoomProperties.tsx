@@ -82,6 +82,7 @@ export function RoomProperties({ id }: { id: string }) {
   };
   return (
     <Properties
+      object={id}
       values={
         room.area === null
           ? [

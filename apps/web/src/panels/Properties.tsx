@@ -15,13 +15,18 @@ export interface PropertyValue {
 }
 
 interface PropertiesProps {
+  /** The object the values belong to. Each field is keyed by it and its label, so a change of
+   * selection gives a new box: text typed for one object is never shown over, or sent to,
+   * another. Text left by a click away was sent to its object by the leaving; text still in a box
+   * when the selection changes some other way is dropped with the box (B0.18 T22). */
+  object?: string;
   values?: PropertyValue[];
   onCommit?: (label: string, text: string) => void;
   /** More of the panel under the values: the levels and questions (B0.11 D1). */
   children?: ReactNode;
 }
 
-export function Properties({ values, onCommit, children }: PropertiesProps) {
+export function Properties({ object, values, onCommit, children }: PropertiesProps) {
   const later = (id: string) => control(`panels.properties.${id}`);
   const composition = later("composition-and-quantities");
   const ai = later("change-with-ai");
@@ -34,7 +39,7 @@ export function Properties({ values, onCommit, children }: PropertiesProps) {
       ) : (
         values.map((v) => (
           <Field
-            key={v.label}
+            key={`${object ?? ""}:${v.label}`}
             label={v.label}
             value={v.value}
             {...(v.editable && onCommit
