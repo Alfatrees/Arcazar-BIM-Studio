@@ -1,0 +1,15 @@
+# T15b review fixes: the same tests with every fix restored
+
+## cargo test -p core-api --test move_plot
+test r26_a_plot_moved_12_m_east_and_minus_5_m_north ... ok
+test r26_a_plot_with_an_arc_keeps_its_arc_and_area ... ok
+test r26_bad_input_is_refused_in_plain_words ... ok
+test r26_a_move_of_nothing_leaves_every_corner ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+## just test-web src/plot-entry/move.test.ts
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+
+## just e2e tests/plot-dxf.spec.ts
+  9 passed (48.3s)
