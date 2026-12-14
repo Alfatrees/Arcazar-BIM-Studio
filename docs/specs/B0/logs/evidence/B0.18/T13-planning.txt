@@ -1,0 +1,48 @@
+B0.18 T13, module web.planning: the set-ups of apps/web/tests/planning.spec.ts and apps/web/tests/rooms-by-hand.spec.ts through the screen (R32; V23).
+
+Scan: tests/pipeline-faults/test_screen_tests.py of branch wp/B0.18-T12-screen-scan at 5204987 (draft pull request 84), run from a copy outside the repository on apps/web/tests of branch wp/B0.18-T13-planning, 2026-12-14. In that copy only, rooms-by-hand.spec.ts is added to R32's list of try-out files (the decision recorded for T12/T13: rooms-by-hand joins the try-out list); without it the scan reports the file as "a spec file in neither list of R32". The scan itself is not changed on this branch.
+
+What was rewritten (planning.spec.ts):
+- setUp: the two blocks are made on screen (Concept > Box with Width and Depth typed, a click at the centre, Floors 2 in Properties, Concept > Promote to > Block), then named "House" and "Annexe" in Properties; their ground levels come from the core's own levels (R1). The house template is set in the Programme panel (Concept > Program > Area schedule, Template house-3bed, Use template, one programme.set), and the panel is closed again.
+- V19: the V5 grid is drawn with the Grid tool, clicked 0.2 m inside the Annexe's corner as V9 does (one grid.set); "Bedroom 2" is drawn with the Room tool at the same corners and renamed in Properties; the promoted room's level is compared with the Annexe's ground level read from the core.
+- V9: the Annexe and the template as above; the bedroom is put back between the lines by dragging it 1.2 m west and 1.2 m south with Select (one space.reshape), in place of applying space.reshape through the page link.
+- No expected value changed. No test, assertion or step removed.
+rooms-by-hand.spec.ts: already through the screen; not changed.
+
+Scan before (origin/main a0ef0f1, the copy with rooms-by-hand on the try-out list):
+Total reports: 32
+planning.spec.ts: reports 7; assertions (expect( and expect.poll( calls) 46
+   planning.spec.ts:122 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": the page link's `apply`, not a named read (through setUp → apply at canvas.ts:74)
+   planning.spec.ts:143 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+   planning.spec.ts:169 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+   planning.spec.ts:322 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+   planning.spec.ts:323 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+   planning.spec.ts:327 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+   planning.spec.ts:358 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+rooms-by-hand.spec.ts: reports 0; assertions (expect( and expect.poll( calls) 32
+
+Scan after (this branch):
+Total reports: 25
+planning.spec.ts: reports 0; assertions (expect( and expect.poll( calls) 51
+rooms-by-hand.spec.ts: reports 0; assertions (expect( and expect.poll( calls) 32
+The remaining 25 reports are in other modules' files (element-questions, elements-table, layout, plan, switch, views), owned by other T13 pull requests. Exemptions kept: V20 "a failed check, a thrown view and the switch each leave the rest working" stays exempt on the scan's allow-list as a planted-fault and switch-off test (its sessionStorage arcazar.plant and arcazar.off settings); its set-up now also goes through the screen.
+
+Assertion counts (expect( and expect.poll( calls):
+  Counted as the scan's summary counts (one line each):            planning 46 before, 51 after; rooms-by-hand 32 before, 32 after.
+  Counted allowing a line break between expect and .poll:          planning 39 + 9 = 48 before, 40 + 15 = 55 after; rooms-by-hand 19 + 13 = 32 before and after.
+  Never fewer. The added ones are waits for each on-screen step (nothing selected, the block's name stored, its ground level, programme.set, grid.set, the room's name, the one reshape).
+
+Browser run (port 4195): just e2e tests/planning.spec.ts tests/rooms-by-hand.spec.ts
+  ✓  2 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (5.6s)
+  ✓  3 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (4.6s)
+  ✓  1 [chromium] › tests\planning.spec.ts:149:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (12.4s)
+  ✓  4 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (3.6s)
+  ✓  5 [chromium] › tests\planning.spec.ts:279:1 › V20: a failed check, a thrown view and the switch each leave the rest working (8.2s)
+  ✓  6 [chromium] › tests\planning.spec.ts:343:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (5.4s)
+  ✓  7 [chromium] › tests\planning.spec.ts:404:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (2.1s)
+  ✓  8 [chromium] › tests\planning.spec.ts:435:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (2.0s)
+  8 passed (55.3s)
+
+Other checks on this branch: just fmt-check exit 0; just lint exit 0 (clippy, ruff, mypy, eslint, token lint, tsc); just test-module web.planning: "web.planning: 0 of 4 test commands failed" (vitest planning 29 passed; the two browser files 8 passed; web.canvas 28 passed; web.shell 48 passed).
+
+For T12 (not changed here): the V23 plant test of the scan copy, run on this branch's tests, does not report plant 1. That plant appends `await apply(page, …)` to planning.spec.ts and relies on the file importing `apply` from canvas.ts; after this rewrite planning.spec.ts no longer imports `apply` (an unused import fails eslint), so the call does not resolve to canvas.ts. Plants 2 to 7 are reported as expected. The plant (or the scan) needs to bring its own import before T12 merges after this pull request.

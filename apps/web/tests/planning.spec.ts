@@ -16,21 +16,29 @@
  *     C-3 at (1 + 8.4, 27 + 7.2) = (9.4, 34.2), 1.2 m from its nearest edge (> 0.23 m): one
  *     marker, "Column at grid C-3 stands inside Bedroom 2, 1.2 m from its edge".
  *
+ * B0.18 T13 (R32): every set-up is made through the screen. Each block is Concept > Box with its
+ * Width and Depth typed in the tool's options and clicked at its centre, Floors 2 in Properties,
+ * Concept > Promote to > Block, then renamed in Properties; its lowest level is "Ground" (R1). The
+ * house template is chosen in the Programme panel (Concept > Program > Area schedule, Use
+ * template). The V5 grid is drawn with the Grid tool and "Bedroom 2" with the Room tool, renamed
+ * in Properties; the V9 bedroom is put back between lines by dragging it with Select.
+ *
  * V20: `layout.check` failing (planted) leaves "Planning checks are unavailable" in the panel
  * while rooms can still be placed; the planning view throwing (planted) shows "This panel stopped
  * working" while the ribbon and Properties respond; switched off for the session, the planning
  * tools and drawing are gone and the rest works.
  */
 import { expect, test, type Page } from "@playwright/test";
-import type { Entry, RawCommand, SpaceInfo } from "../src/state/generated/core-api.js";
+import type { Entry, SpaceInfo } from "../src/state/generated/core-api.js";
 import {
-  apply,
   ask,
   blockOnScreen,
   clickAt,
+  drag,
   drawn,
   levelsOf,
   openPlan,
+  property,
   screenOf,
   selected,
   showProperties,
@@ -39,54 +47,76 @@ import {
 import { inStep } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
-const BLOCK_1 = "0193c00000007000800000020000000b";
-const LEVEL_1 = "0193c00000007000800000020000000c";
-const BLOCK_2 = "0193c00000007000800000020000000d";
-const LEVEL_2 = "0193c00000007000800000020000000e";
-const GRID_2 = "0193c00000007000800000020000000f";
-const BEDROOM_2 = "0193c000000070008000000200000010";
-
-const block = (
-  id: string,
-  name: string,
-  centre: [number, number],
-  width: number,
-  depth: number,
-): RawCommand => ({
-  name: "block.add",
-  version: 1,
-  args: {
-    id,
-    parent: "site",
-    name,
-    footprint: { box: { centre, width, depth, rotation: 0 } },
-    floors: 2,
-    floor_height: 3,
-    base_level: 0,
-  },
-});
-const level = (id: string, parent: string): RawCommand => ({
-  name: "level.add",
-  version: 1,
-  args: { id, parent, name: "Ground", elevation: 0 },
-});
-
 async function commandNames(page: Page): Promise<string[]> {
   const history = await ask<Entry[]>(page, "history", { from: 1, limit: 1000 });
   return history.filter((e) => e.kind === "command").map((e) => e.command?.name ?? "");
 }
 
-/** Plot F2, the two blocks and their levels, and the house template as the programme. */
+/**
+ * A block made on screen with nothing selected first, `width` by `depth` m centred on `at`, two
+ * floors, then named in Properties. Returns the block and its lowest level, "Ground".
+ */
+async function namedBlock(
+  page: Page,
+  name: string,
+  at: [number, number],
+  width: string,
+  depth: string,
+): Promise<{ block: string; ground: string }> {
+  // Select, then a click on the plan east of the plot, where nothing stands: nothing selected.
+  await useTool(page, "Select");
+  await clickAt(page, [34, 20]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection() ?? null)).toBeNull();
+  const block = await blockOnScreen(page, at, 2, { width, depth });
+  const field = property(page, "Name");
+  await field.fill(name);
+  await field.press("Enter");
+  await expect
+    .poll(
+      async () =>
+        (await ask<{ parameters: { name?: string } }>(page, "object", { id: block })).parameters
+          .name,
+    )
+    .toBe(name);
+  await drawn(page);
+  const ground = (await levelsOf(page, block))[0];
+  expect(ground?.name).toBe("Ground");
+  return { block, ground: ground?.id ?? "" };
+}
+
+/** The house template as the programme: Concept > Program > Area schedule, Template, Use
+ * template (one `programme.set`), then the Programme panel closed again. */
+async function houseTemplate(page: Page) {
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  const tool = page.locator('[data-bar="tools"] [data-control="concept.program.area-schedule"]');
+  if ((await tool.count()) === 0) {
+    await page.getByRole("button", { name: "All Program tools" }).click();
+    await page
+      .getByRole("dialog")
+      .locator('[data-control="concept.program.area-schedule"]')
+      .click();
+  } else {
+    await tool.click();
+  }
+  const panel = page.locator('[data-panel="programme"]');
+  await panel.getByLabel("Template").selectOption("house-3bed");
+  const before = await commandNames(page);
+  await panel.getByRole("button", { name: "Use template" }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...before, "programme.set"]);
+  await page.getByRole("button", { name: "Close Programme" }).click();
+  await drawn(page);
+}
+
+/** Plot F2, the two blocks made on screen, and the house template as the programme. Block 1,
+ * "House", x 1 to 21, y 1 to 26: 20 by 25 m at (11, 13.5). Block 2, "Annexe", x 1 to 29, y 27 to
+ * 39: 28 by 12 m at (15, 33). */
 async function setUp(page: Page) {
   await openPlan(page);
-  await apply(page, block(BLOCK_1, "House", [11, 13.5], 20, 25));
-  await apply(page, level(LEVEL_1, BLOCK_1));
-  await apply(page, block(BLOCK_2, "Annexe", [15, 33], 28, 12));
-  await apply(page, level(LEVEL_2, BLOCK_2));
-  const made = await ask<{ programme: unknown }>(page, "programme.from_template", {
-    template: "house-3bed",
-  });
-  await apply(page, { name: "programme.set", version: 1, args: { programme: made.programme } });
+  await namedBlock(page, "House", [11, 13.5], "20", "25");
+  const annexe = await namedBlock(page, "Annexe", [15, 33], "28", "12");
+  await houseTemplate(page);
+  return annexe;
 }
 
 /** Arms a tool of the Architecture tab, through its group's pop-up when the group is folded. */
@@ -119,7 +149,7 @@ async function drawRoom(page: Page, type: string, a: [number, number], b: [numbe
 test("V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan", async ({
   page,
 }) => {
-  await setUp(page);
+  const annexe = await setUp(page);
 
   // The V4 grid on block 1, by the Grid tool: one grid.set.
   await architectureTool(page, "architecture.datum.grid", "Datum");
@@ -139,18 +169,15 @@ test("V19: rooms in their colour with name and area, the grid with bubbles, conf
       .sort(),
   );
 
-  // The V5 grid on block 2, through the page's link as an agent would.
-  await apply(page, {
-    name: "grid.set",
-    version: 1,
-    args: {
-      id: GRID_2,
-      block: BLOCK_2,
-      origin: [1, 27],
-      across: [4.2, 4.2, 4.2],
-      along: [3.6, 3.6, 3.6],
-    },
-  });
+  // The V5 grid on block 2, by the Grid tool from (1, 27): clicked 0.2 m inside the block's
+  // corner, which the plan snaps onto the corner (as in V9 below). One grid.set.
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4.2, 4.2, 4.2");
+  await options(page).getByLabel("Bays along").fill("3.6, 3.6, 3.6");
+  const beforeGrid2 = await commandNames(page);
+  await clickAt(page, [1.2, 27.2]);
+  await expect.poll(() => commandNames(page)).toEqual([...beforeGrid2, "grid.set"]);
+  await drawn(page);
 
   // The V3 bedroom by the Room tool: its colour, its name and 15.12 m².
   await drawRoom(page, "bedroom", [15.5, 28], [19.1, 32.2]);
@@ -165,23 +192,17 @@ test("V19: rooms in their colour with name and area, the grid with bubbles, conf
   await expect(words).toContainText("15.12 m²");
   await expect(page.locator("[data-plan] [data-conflict]")).toHaveCount(0);
 
-  // The moved V5 bedroom: one marker at C-3.
-  await apply(page, {
-    name: "space.place",
-    version: 1,
-    args: {
-      id: BEDROOM_2,
-      level: LEVEL_2,
-      type: "bedroom",
-      name: "Bedroom 2",
-      outline: [
-        [6.4, 31.8, 0],
-        [10.6, 31.8, 0],
-        [10.6, 35.4, 0],
-        [6.4, 35.4, 0],
-      ],
-    },
-  });
+  // The moved V5 bedroom, by the Room tool and named "Bedroom 2" in Properties: one marker at C-3.
+  await drawRoom(page, "bedroom", [6.4, 31.8], [10.6, 35.4]);
+  const bedroom2 = await selected(page, room);
+  await showProperties(page);
+  const bedroomName = property(page, "Name");
+  await bedroomName.fill("Bedroom 2");
+  await bedroomName.press("Enter");
+  await expect
+    .poll(async () => (await ask<SpaceInfo>(page, "space", { id: bedroom2 })).name)
+    .toBe("Bedroom 2");
+  await drawn(page);
   await expect(page.locator("[data-plan] [data-conflict]")).toHaveCount(1);
   await page.screenshot({ path: `${SCREENS}/b0-12-planning-plan.png` });
 
@@ -221,7 +242,9 @@ test("V19: rooms in their colour with name and area, the grid with bubbles, conf
     .toBe("centred");
   await page.screenshot({ path: `${SCREENS}/b0-12-planning-checks.png` });
 
-  // Promote to Room: a sketch box on block 2 becomes a room of the chosen type.
+  // Promote to Room: a sketch box on block 2 becomes a room of the chosen type. The box is the
+  // selection once it differs from what is selected now ("Bedroom 2", or what the finding picked).
+  const was = await page.evaluate(() => window.arcazar?.selection() ?? undefined);
   await useTool(page, "Box");
   for (const [name, value] of [
     ["Width", "3"],
@@ -232,7 +255,7 @@ test("V19: rooms in their colour with name and area, the grid with bubbles, conf
     await field.press("Enter");
   }
   await clickAt(page, [24, 36]);
-  const box = await selected(page, room);
+  const box = await selected(page, typeof was === "string" ? was : room);
   await page.getByRole("tab", { name: "Concept", exact: true }).click();
   const promote = page.locator('[data-bar="tools"] [data-control="concept.promote-to.room"]');
   if ((await promote.count()) === 0) {
@@ -249,7 +272,7 @@ test("V19: rooms in their colour with name and area, the grid with bubbles, conf
   await expect(page.locator(`[data-plan] [data-space="${box}"]`)).toBeVisible();
   const promoted = await ask<SpaceInfo>(page, "space", { id: box });
   expect(promoted.space_type).toBe("utility");
-  expect(promoted.level).toBe(LEVEL_2);
+  expect(promoted.level).toBe(annexe.ground);
   await inStep(page);
 });
 
@@ -319,12 +342,8 @@ test("V20: a failed check, a thrown view and the switch each leave the rest work
  */
 test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", async ({ page }) => {
   await openPlan(page);
-  await apply(page, block(BLOCK_2, "Annexe", [15, 33], 28, 12));
-  await apply(page, level(LEVEL_2, BLOCK_2));
-  const made = await ask<{ programme: unknown }>(page, "programme.from_template", {
-    template: "house-3bed",
-  });
-  await apply(page, { name: "programme.set", version: 1, args: { programme: made.programme } });
+  const annexe = await namedBlock(page, "Annexe", [15, 33], "28", "12");
+  await houseTemplate(page);
 
   await architectureTool(page, "architecture.datum.grid", "Datum");
   await options(page).getByLabel("Bays across").fill("4.2, 4.2, 4.2");
@@ -334,9 +353,9 @@ test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", asyn
   await clickAt(page, [1.2, 27.2]);
   await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
   await drawn(page);
-  const grid = (await ask<{ id: string; kind: string }[]>(page, "children", { id: BLOCK_2 })).find(
-    (c) => c.kind === "grid",
-  );
+  const grid = (
+    await ask<{ id: string; kind: string }[]>(page, "children", { id: annexe.block })
+  ).find((c) => c.kind === "grid");
   expect(grid).toBeDefined();
   const lines = await ask<{ lines: { label: string; start: [number, number] }[] }>(page, "grid", {
     id: grid?.id,
@@ -353,21 +372,14 @@ test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", asyn
   await expect(markers).toHaveCount(1);
   await expect(checks(page)).toContainText("Column at grid C-3 stands inside Bedroom");
 
-  // Fixed: between lines 2 and 3, B and C (x 5.2 to 9.4, y 30.6 to 34.2). No conflict.
+  // Fixed: between lines 2 and 3, B and C (x 5.2 to 9.4, y 30.6 to 34.2), by dragging the room
+  // 1.2 m west and 1.2 m south with Select, pressed at (7.6, 33), clear of every grid line. No
+  // conflict.
+  await useTool(page, "Select");
   before = await commandNames(page);
-  await apply(page, {
-    name: "space.reshape",
-    version: 1,
-    args: {
-      id: room,
-      outline: [
-        [5.2, 30.6, 0],
-        [9.4, 30.6, 0],
-        [9.4, 34.2, 0],
-        [5.2, 34.2, 0],
-      ],
-    },
-  });
+  await drag(page, await screenOf(page, [7.6, 33]), await screenOf(page, [6.4, 31.8]));
+  await expect.poll(async () => (await commandNames(page)).length).toBe(before.length + 1);
+  await drawn(page);
   expect(await commandNames(page)).toEqual([...before, "space.reshape"]);
   await expect(markers).toHaveCount(0);
   await expect(page.locator(`[data-plan] [data-space-label="${room}"]`)).toContainText("15.12 m²");
