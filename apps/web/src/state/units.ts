@@ -97,8 +97,9 @@ function loaded(): Core {
 
 /** A length (metres), an area or the plot area (square metres) as text in the project's units,
  * by the core: 12′-6 1/2″, 600.00 ft², 6.10 m. `context` is `drawing` (labels and drawings) or
- * `field` (a field being edited). A value the core cannot show answers in its own words, "This
- * value cannot be shown." */
+ * `field` (a field being edited). A value the core cannot show (not a number) answers in the
+ * core's own words, "This value cannot be shown."; any other refusal, such as a request the
+ * screen got wrong, throws `CoreRefusal`. */
 export function formatQuantity(
   value: number,
   quantity: Quantity,
@@ -107,7 +108,9 @@ export function formatQuantity(
 ): string {
   const text = loaded().formatQuantity(value, quantity, JSON.stringify(units.choice), context);
   const answer = JSON.parse(text) as Answer<string>;
-  return "ok" in answer ? answer.ok : answer.error.message;
+  if ("ok" in answer) return answer.ok;
+  if (answer.error.module === "core.units.not_a_number") return answer.error.message;
+  throw new CoreRefusal(answer.error.code, answer.error.message);
 }
 
 /** Text typed in a field, read by the core in the project's units: metres or square metres.

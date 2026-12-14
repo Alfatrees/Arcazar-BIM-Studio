@@ -10,7 +10,7 @@
 import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, test } from "vitest";
 import { loadCore, type Core } from "../core.js";
-import type { Answer, ProjectInfo, Units } from "./generated/core-api.js";
+import type { Answer, Context, ProjectInfo, Quantity, Units } from "./generated/core-api.js";
 import { ModelView, type ModelSource } from "./modelView.js";
 import {
   formatQuantity,
@@ -62,6 +62,19 @@ function saved(units: Units, properties: ProjectInfo["properties"] = {}): Projec
   };
 }
 
+interface BlockAnswer {
+  parameters: { footprint: { box: { width: number } } };
+  values: { footprint_area: number };
+}
+
+/** The fixtures' block, as the core's `object` answer gives it. */
+function blockOf(p: ReturnType<Core["openProject"]>): BlockAnswer {
+  const request = { name: "object", args: { id: "0193d0000000700080000000000003b2" } };
+  const a = JSON.parse(p.query(JSON.stringify(request))) as Answer<BlockAnswer>;
+  if (!("ok" in a)) throw new Error(`object refused: ${a.error.message}`);
+  return a.ok;
+}
+
 const PERSON = "0193d0000000700080000000000003a3";
 const given = { by: "person", person: PERSON, proposed: false } as const;
 
@@ -75,15 +88,22 @@ describe("V38: an old feet project opens as Imperial, feet and inches", () => {
       const u = projectUnits(info(p));
       expect(u.system).toBe("imperial");
       expect(u.length).toBe("ft_in");
+      // The block's width and footprint area as the core holds them, not typed here.
+      const block = blockOf(p);
+      const width = block.parameters.footprint.box.width;
+      const area = block.values.footprint_area;
+      // The fixture's block is 6.096 by 9.144 m: 6.096 × 9.144 = 55.741824 m², to 1e-9.
+      expect(width).toBe(6.096);
+      expect(Math.abs(area - 55.741824)).toBeLessThanOrEqual(1e-9);
       // 6.096 m ÷ 0.3048 = 20 ft exactly: 20′-0″, never 20.00 ft.
-      const length = formatQuantity(6.096, "length", u);
+      const length = formatQuantity(width, "length", u);
       expect(length).toBe("20′-0″");
       expect(length).not.toContain("ft");
-      expect(formatQuantity(6.096, "length", u, "field")).toBe("20′-0″");
+      expect(formatQuantity(width, "length", u, "field")).toBe("20′-0″");
       // 55.741824 m² ÷ 0.09290304 = 600 ft² (20 × 30 ft), two decimals. The ft fixture saved
       // its areas as m² separately; areas follow the system (R46, D-127 item 3).
-      expect(formatQuantity(55.741824, "area", u)).toBe("600.00 ft²");
-      expect(formatQuantity(55.741824, "plot_area", u)).toBe("600.00 ft²");
+      expect(formatQuantity(area, "area", u)).toBe("600.00 ft²");
+      expect(formatQuantity(area, "plot_area", u)).toBe("600.00 ft²");
       // Reading the screen's units changed nothing either.
       expect(p.stateHash()).toBe(old.state_hash);
     });
@@ -107,6 +127,8 @@ describe("V38: an old feet project opens as Imperial, feet and inches", () => {
     const view = new ModelView(source);
     await view.refresh();
     expect(view.current()?.project?.units).toBe("ft_in");
+    // The unit as saved stays beside it, for the one command that stores the project's info.
+    expect(view.current()?.savedUnits).toBe("ft");
     expect(p.stateHash()).toBe(old.state_hash);
   });
 });
@@ -227,5 +249,98 @@ describe("R51 and metric: values written by the core's formatter", () => {
     expect(refusal).toBeInstanceOf(CoreRefusal);
     expect((refusal as CoreRefusal).code).toBe("InvalidArgument");
     expect((refusal as CoreRefusal).message).toContain("is not a length I can read");
+  });
+});
+
+describe("the screens and the core's own show path write the same text", () => {
+  const AGENT = { person: PERSON, agent_run: "0193d0000000700080000000000003a4" };
+  type Line = [property: string, value: string, by?: "agent"];
+  const setUps: [Units, Line[], "international" | "indian"][] = [
+    ["m", [["arc.project.area_unit", "ft2"]], "international"],
+    [
+      "cm",
+      [
+        ["arc.project.area_unit", "ft2"],
+        ["arc.project.plot_area_unit", "acre"],
+      ],
+      "international",
+    ],
+    ["mm", [["arc.project.area_unit", "m2"]], "indian"],
+    ["ft", [], "international"],
+    ["ft", [["arc.project.area_unit", "m2"]], "international"],
+    ["ft_in", [], "international"],
+    [
+      "ft_in",
+      [
+        ["arc.project.inch_fraction", "1/2"],
+        ["arc.project.inch_fraction", "1/4", "agent"],
+      ],
+      "international",
+    ],
+    ["ft_in", [["arc.project.inch_fraction", "1/16"]], "international"],
+  ];
+  // Lengths and areas of every kind: under a foot, with a fraction, whole feet, long, tiny.
+  const lengths = [0.1524, 3.8227, 6.096, 12.3456, 0.003, 1234.5678];
+  const areas = [55.741824, 1234.5678, 0.5];
+
+  for (const [unit, lines, grouping] of setUps) {
+    const label = lines.map(([p, v, by]) => `${p}=${v}${by === undefined ? "" : ` by ${by}`}`);
+    test(`${unit} ${grouping} ${label.join(", ")}`, () => {
+      const p = core.openProject(
+        JSON.stringify({
+          project: "0193d0000000700080000000000003c1",
+          option: "0193d0000000700080000000000003c2",
+        }),
+      );
+      let seen = 0;
+      const apply = (command: unknown, author: unknown) => {
+        const a = JSON.parse(
+          p.apply(JSON.stringify({ command, author, time: 1797206400000 + seen })),
+        ) as Answer<{ entry: { sequence: number } }>;
+        if (!("ok" in a)) throw new Error(`refused: ${a.error.message}`);
+        seen = a.ok.entry.sequence;
+      };
+      apply(
+        {
+          name: "project.set_info",
+          version: 1,
+          args: { name: "P", units: unit, number_format: { decimals: 2, grouping } },
+        },
+        { person: PERSON },
+      );
+      for (const [property, value, by] of lines) {
+        apply(
+          {
+            name: "object.set_properties",
+            version: 1,
+            args: { lines: [{ element: "project", property, value, seen_at: seen }] },
+          },
+          by === "agent" ? AGENT : { person: PERSON },
+        );
+      }
+      const u = projectUnits(info(p));
+      const items = (["drawing", "field"] as const).flatMap((context) => [
+        ...lengths.map((value) => ({ value, quantity: "length" as const, context })),
+        ...areas.map((value) => ({ value, quantity: "area" as const, context })),
+        ...areas.map((value) => ({ value, quantity: "plot_area" as const, context })),
+      ]);
+      const shown = JSON.parse(
+        p.query(JSON.stringify({ name: "show", args: { values: items } })),
+      ) as Answer<{ texts: string[] }>;
+      if (!("ok" in shown)) throw new Error(`show refused: ${shown.error.message}`);
+      const ours = items.map((i) => formatQuantity(i.value, i.quantity, u, i.context));
+      expect(ours).toEqual(shown.ok.texts);
+    });
+  }
+});
+
+describe("formatQuantity's refusals", () => {
+  test("only 'cannot be shown' is answered in words; a wrong request is an error", () => {
+    const u = projectUnits(saved("m"));
+    expect(formatQuantity(Number.POSITIVE_INFINITY, "length", u)).toBe(
+      "This value cannot be shown.",
+    );
+    expect(() => formatQuantity(1, "volume" as Quantity, u)).toThrow(CoreRefusal);
+    expect(() => formatQuantity(1, "length", u, "poster" as Context)).toThrow(CoreRefusal);
   });
 });

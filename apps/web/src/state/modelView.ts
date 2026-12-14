@@ -10,6 +10,7 @@ import type {
   ObjectAnswer,
   ProjectInfo,
   QueryName,
+  Units,
 } from "./generated/core-api.js";
 import { setGrouping } from "../format.js";
 import type { ProjectLink } from "./link.js";
@@ -31,8 +32,12 @@ export interface ModelSnapshot {
   objects: DrawnObject[];
   /** The core's `site_totals`; empty before there is a plot. */
   totals: Record<string, number>;
-  /** The project's name, units and number format (the core's `project` answer). */
+  /** The project's name, units and number format (the core's `project` answer), its length
+   * unit as the screens see it: a project saved in `ft` is feet and inches (R47). */
   project?: ProjectInfo;
+  /** The project's length unit as saved. Only the command that stores the project's
+   * information sends it back, so a unit is stored only when a person chooses one (R47). */
+  savedUnits?: Units;
 }
 
 /** What the view asks of the open project. */
@@ -129,8 +134,7 @@ export class ModelView {
     }
     const hasPlot = objects.some((o) => o.kind === "plot");
     const totals = hasPlot ? await this.source.query<Record<string, number>>("site_totals") : {};
-    // Its length unit as the screens see it: a project saved in `ft` is feet and inches (R47).
-    const project = shownProject(await this.source.query<ProjectInfo>("project"));
+    const saved = await this.source.query<ProjectInfo>("project");
     return {
       hash,
       positions: d.positions,
@@ -138,7 +142,8 @@ export class ModelView {
       lines: d.lines,
       objects,
       totals,
-      project,
+      project: shownProject(saved),
+      savedUnits: saved.units,
     };
   }
 }

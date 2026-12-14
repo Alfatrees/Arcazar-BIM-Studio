@@ -6,8 +6,9 @@
  * checks every value; any refusal or fault is shown in words.
  */
 import { useEffect, useState } from "react";
-import type { Grouping, ProjectInfo } from "../state/generated/core-api.js";
+import type { Grouping, ProjectInfo, SetInfo } from "../state/generated/core-api.js";
 import { useSnapshot } from "../state/modelContext.js";
+import type { ModelSnapshot } from "../state/modelView.js";
 import { ApplyButton, Note, Problem } from "./parts.js";
 import { useSite } from "./site.js";
 
@@ -16,9 +17,28 @@ const GROUPINGS: [Grouping, string][] = [
   ["indian", "12,34,567"],
 ];
 
+/** What Apply stores: the name and grouping typed, and the length unit and decimals as saved,
+ * never as shown, so a project saved in `ft` keeps `ft` until a unit is chosen (R47). */
+export function projectInfoArgs(
+  snapshot: ModelSnapshot,
+  name: string,
+  grouping: Grouping,
+): SetInfo {
+  const { project: held, savedUnits } = snapshot;
+  if (held === undefined || savedUnits === undefined) {
+    throw new Error("The project's information has not arrived yet.");
+  }
+  return {
+    name,
+    units: savedUnits,
+    number_format: { ...held.number_format, grouping },
+  };
+}
+
 export function ProjectInfoForm() {
   const site = useSite();
-  const held: ProjectInfo | undefined = useSnapshot()?.project;
+  const snapshot = useSnapshot();
+  const held: ProjectInfo | undefined = snapshot?.project;
   const [name, setName] = useState(held?.name ?? "");
   const [grouping, setGrouping] = useState<Grouping>(
     held?.number_format.grouping ?? "international",
@@ -34,14 +54,10 @@ export function ProjectInfoForm() {
   }, [held, touched]);
 
   const apply = async () => {
-    if (held === undefined) return;
+    if (snapshot === null || held === undefined) return;
     setStored(false);
     try {
-      await site.core.apply("project.set_info", {
-        name,
-        units: held.units,
-        number_format: { ...held.number_format, grouping },
-      });
+      await site.core.apply("project.set_info", projectInfoArgs(snapshot, name, grouping));
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e));
       return;
