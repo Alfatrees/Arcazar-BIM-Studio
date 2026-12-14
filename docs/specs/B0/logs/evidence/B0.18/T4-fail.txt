@@ -1,0 +1,62 @@
+$ cargo test -p units   (B0.18 T4, V42 tests written before the code)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+thread 'fields_show_more_digits_than_drawings' (29516) panicked at crates\units\tests\units.rs:158:5:
+  left: "12′ 6 1/16″"
+ right: "12′-6″"
+thread 'review_2_a_length_too_large_for_inches_is_not_shown_wrong' (22744) panicked at crates\units\tests\units.rs:276:5:
+  left: "32,808′ 4 3/4″"
+ right: "32,808′-4 3/4″"
+thread 'review_6_an_unknown_inch_fraction_falls_back_to_an_eighth' (23676) panicked at crates\units\tests\units.rs:324:9:
+  left: "12′ 6 1/4″"
+ right: "12′-6 1/4″"
+thread 'v14_feet_and_inches_from_metres' (22112) panicked at crates\units\tests\units.rs:49:5:
+  left: "12′ 6″"
+ right: "12′-6″"
+thread 'feet_and_inches_round_to_the_projects_fraction' (26144) panicked at crates\units\tests\units.rs:104:5:
+  left: "12′ 6 1/4″"
+ right: "12′-6 1/4″"
+thread 'v20_unreadable_text_is_refused_in_words' (6600) panicked at crates\units\tests\units.rs:338:5:
+  left: "12 ft 6 x is not a length I can read. Try 12.5 m or 12′ 6″."
+ right: "12 ft 6 x is not a length I can read. Try 12.5 m or 12′-6″."
+thread 'v42_feet_and_inches_as_architects_write_them' (8816) panicked at crates\units\tests\units.rs:448:9:
+  left: "12′ 6″"
+ right: "12′-6″"
+thread 'v42_minus_sign_before_the_feet_and_grouped_feet' (4124) panicked at crates\units\tests\units.rs:483:5:
+  left: "−12′ 6 1/2″"
+ right: "−12′-6 1/2″"
+thread 'v42_feet_and_inches_are_read_back_as_shown' (3136) panicked at crates\units\tests\units.rs:32:52:
+12'-6 1/2": 12'-6 1/2" is not a length I can read. Try 12.5 m or 12′ 6″.
+    feet_and_inches_round_to_the_projects_fraction
+    fields_show_more_digits_than_drawings
+    review_2_a_length_too_large_for_inches_is_not_shown_wrong
+    review_6_an_unknown_inch_fraction_falls_back_to_an_eighth
+    v14_feet_and_inches_from_metres
+    v20_unreadable_text_is_refused_in_words
+    v42_feet_and_inches_are_read_back_as_shown
+    v42_feet_and_inches_as_architects_write_them
+    v42_minus_sign_before_the_feet_and_grouped_feet
+test result: FAILED. 16 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo test -p core-wasm --test units
+error[E0432]: unresolved imports `core_wasm::format_quantity`, `core_wasm::parse_quantity`
+error: could not compile `core-wasm` (test "units") due to 1 previous error
+
+Note: the v20 failure above came from a first draft that also changed the refusal's example
+("Try 12.5 m or 12′ 6″.") to the hyphen form. That change was withdrawn before the code was
+written, because B0.11's V20 fixes that message exactly; the test keeps its original text.
+
+--- Review of PR #85, tests written before the fixes (2026-12-14) ---
+$ cargo test -p units --test units
+thread 'v20_unreadable_text_is_refused_in_words' (12416) panicked at crates\units\tests\units.rs:340:5:
+  left: "12 ft 6 x is not a length I can read. Try 12.5 m or 12′ 6″."
+ right: "12 ft 6 x is not a length I can read. Try 12.5 m or 12′-6″."
+thread 'v42_square_feet_have_two_decimals_in_fields_too' (896) panicked at crates\units\tests\units.rs:552:13:
+  left: "125.000 ft²"
+ right: "125.00 ft²"
+thread 'v42_the_refusals_give_the_example_as_shown' (15980) panicked at crates\units\tests\units.rs:570:5:
+  left: "Type a length, such as 12.5 m or 12′ 6″."
+ right: "Type a length, such as 12.5 m or 12′-6″."
+    v20_unreadable_text_is_refused_in_words
+    v42_square_feet_have_two_decimals_in_fields_too
+    v42_the_refusals_give_the_example_as_shown
+test result: FAILED. 24 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

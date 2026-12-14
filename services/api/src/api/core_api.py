@@ -44,6 +44,10 @@ class ApplyRequest(TypedDict):
     time: int
 
 
+# The unit areas are shown and typed in.
+type AreaUnit = Literal["m2"] | Literal["ft2"] | Literal["yd2"] | Literal["acre"] | Literal["ha"]
+
+
 class Author(TypedDict):
     """Who made a change: a person, or an agent run started by a person."""
 
@@ -499,6 +503,10 @@ class LayoutIn(TypedDict):
 
 # A level of the model by identity, or a layout given in full.
 type LayoutRef = Id | LayoutIn
+
+
+# The unit lengths are shown and typed in.
+type LengthUnit = Literal["m"] | Literal["mm"] | Literal["cm"] | Literal["ft_in"] | Literal["ft"]
 
 
 class LevelAdd(TypedDict):
@@ -1301,6 +1309,20 @@ class TraverseAnswer(TypedDict):
     angular_misclosure_deg: NotRequired[float | None]
     misclosure: MisclosureAnswer
     points: list[list[float]]
+
+
+class UnitChoice(TypedDict):
+    """The project's choice of units (D-071), read from the model."""
+
+    area: AreaUnit
+    grouping: UnitGrouping
+    inch_fraction: int
+    length: LengthUnit
+    plot_area: AreaUnit
+
+
+# How digits are grouped.
+type UnitGrouping = Literal["international"] | Literal["indian"]
 
 
 # Display units of the project.

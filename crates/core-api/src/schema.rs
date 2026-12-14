@@ -103,6 +103,8 @@ pub fn schema() -> Result<String, String> {
     add::<model::lod::Readiness>(&mut g, &mut shapes);
     add::<model::ProjectInfo>(&mut g, &mut shapes);
     add::<model::ErrorCode>(&mut g, &mut shapes);
+    // The project's units, as `formatQuantity` and `parseQuantity` take them (B0.18).
+    add::<units::UnitChoice>(&mut g, &mut shapes);
     let commands = model::argument_schemas(&mut g);
     let defs: BTreeMap<String, Value> = g.take_definitions(true).into_iter().collect();
     let doc = json!({

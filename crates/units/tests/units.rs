@@ -46,7 +46,7 @@ fn v14_metres_on_a_drawing_have_two_decimals() {
 #[test]
 fn v14_feet_and_inches_from_metres() {
     // 3.81 / 0.3048 = 12.5 ft = 12 ft 6 in.
-    assert_eq!(drawing(3.81, Quantity::Length, &feet_inches()), "12′ 6″");
+    assert_eq!(drawing(3.81, Quantity::Length, &feet_inches()), "12′-6″");
 }
 
 #[test]
@@ -101,23 +101,23 @@ fn each_length_unit_has_its_drawing_precision() {
 fn feet_and_inches_round_to_the_projects_fraction() {
     let mut u = feet_inches();
     // 12 ft 6 1/4 in = 150.25 in × 0.0254 = 3.81635 m.
-    assert_eq!(drawing(3.81635, Quantity::Length, &u), "12′ 6 1/4″");
+    assert_eq!(drawing(3.81635, Quantity::Length, &u), "12′-6 1/4″");
     // 12 ft 6 1/2 in = 150.5 in × 0.0254 = 3.8227 m.
-    assert_eq!(drawing(3.8227, Quantity::Length, &u), "12′ 6 1/2″");
+    assert_eq!(drawing(3.8227, Quantity::Length, &u), "12′-6 1/2″");
     // To the whole inch, 150.25 in rounds to 150 in.
     u.inch_fraction = 1;
-    assert_eq!(drawing(3.81635, Quantity::Length, &u), "12′ 6″");
+    assert_eq!(drawing(3.81635, Quantity::Length, &u), "12′-6″");
     // 12 ft exactly = 3.6576 m: zero inches are shown.
-    assert_eq!(drawing(3.6576, Quantity::Length, &feet_inches()), "12′ 0″");
+    assert_eq!(drawing(3.6576, Quantity::Length, &feet_inches()), "12′-0″");
     // 3.6575 m = 143.996 in, which rounds up to 144 in: 12′ 0″, never 11′ 12″.
-    assert_eq!(drawing(3.6575, Quantity::Length, &feet_inches()), "12′ 0″");
+    assert_eq!(drawing(3.6575, Quantity::Length, &feet_inches()), "12′-0″");
     // Under a foot: 6 in = 0.1524 m; and below zero.
-    assert_eq!(drawing(0.1524, Quantity::Length, &feet_inches()), "0′ 6″");
-    assert_eq!(drawing(-0.1524, Quantity::Length, &feet_inches()), "−0′ 6″");
+    assert_eq!(drawing(0.1524, Quantity::Length, &feet_inches()), "0′-6″");
+    assert_eq!(drawing(-0.1524, Quantity::Length, &feet_inches()), "−0′-6″");
     // A thousand feet = 304.8 m: the feet are grouped.
     assert_eq!(
         drawing(304.8, Quantity::Length, &feet_inches()),
-        "1,000′ 0″"
+        "1,000′-0″"
     );
 }
 
@@ -152,8 +152,10 @@ fn fields_show_more_digits_than_drawings() {
     // 12.3456 m: to the millimetre in a field, to the centimetre on a drawing.
     assert_eq!(f(12.3456, &metric()), "12.346 m");
     assert_eq!(drawing(12.3456, Quantity::Length, &metric()), "12.35 m");
-    // A field shows feet and inches to 1/16 in: 150.0625 in = 3.811 587 5 m.
-    assert_eq!(f(3.8115875, &feet_inches()), "12′ 6 1/16″");
+    // A field shows feet and inches to the project's fraction, never finer than 1/8 in
+    // (D-125 item 1; it showed 1/16 before): 3.811 524 m = 150.06 in, nearest 150 in eighths
+    // (1,200.48 eighths), where 1/16 would give 150 1/16 in.
+    assert_eq!(f(3.811524, &feet_inches()), "12′-6″");
 }
 
 // Reading --------------------------------------------------------------------------------
@@ -218,16 +220,20 @@ fn a_shown_value_reads_back() {
     // (fields show one decimal more than drawings): length per unit, in metres; area 3
     // decimals of the area unit, so 0.0005 × its factor in m² (ft²: 0.0005 × 0.09290304).
     let cases = [0.0, 0.3, 1.0, 2.75, 12.5, 37.123, 104.999, 999.0];
-    let half_inch_32 = 0.0254 / 32.0; // 1/32 in = 0.000 793 75 m
+    // Fields show feet and inches to 1/8 in at the finest (D-125 item 1), so half the last
+    // digit is 1/16 in = 0.001 587 5 m.
+    let half_inch_16 = 0.0254 / 16.0;
     for (u, length_tol, area_tol) in [
         (metric(), 0.0005, 0.0005),
-        (feet_inches(), half_inch_32, 0.0005 * 0.092_903_04),
+        // Square feet show two decimals in fields too (R51), so half the last digit is
+        // 0.005 ft².
+        (feet_inches(), half_inch_16, 0.005 * 0.092_903_04),
         (choice(LengthUnit::Mm, AreaUnit::M2), 0.000_05, 0.0005),
         (choice(LengthUnit::Cm, AreaUnit::M2), 0.000_05, 0.0005),
         (
             choice(LengthUnit::Ft, AreaUnit::Ft2),
             0.0005 * 0.3048,
-            0.0005 * 0.092_903_04,
+            0.005 * 0.092_903_04,
         ),
     ] {
         for v in cases {
@@ -271,7 +277,7 @@ fn review_2_a_length_too_large_for_inches_is_not_shown_wrong() {
     // remaining 38 eighths are 4 in and 6/8 = 4 3/4 in.
     assert_eq!(
         format(10_000.0, Quantity::Length, &feet_inches(), Context::Drawing).unwrap(),
-        "32,808′ 4 3/4″"
+        "32,808′-4 3/4″"
     );
 }
 
@@ -319,7 +325,7 @@ fn review_6_an_unknown_inch_fraction_falls_back_to_an_eighth() {
         u.inch_fraction = f;
         assert_eq!(
             drawing(3.81635, Quantity::Length, &u),
-            "12′ 6 1/4″",
+            "12′-6 1/4″",
             "fraction {f}"
         );
     }
@@ -333,7 +339,7 @@ fn v20_unreadable_text_is_refused_in_words() {
     assert_eq!(e.code, "core.units.unreadable");
     assert_eq!(
         e.message,
-        "12 ft 6 x is not a length I can read. Try 12.5 m or 12′ 6″."
+        "12 ft 6 x is not a length I can read. Try 12.5 m or 12′-6″."
     );
     for t in [
         "",
@@ -401,4 +407,165 @@ fn review_close_a_value_too_large_for_its_unit_is_not_shown_as_infinity() {
     assert_eq!(e.code, "core.units.not_a_number");
     // An ordinary value still shows: 12.5 m = 12,500 mm.
     assert_eq!(drawing(12.5, Quantity::Length, &mm), "12,500 mm");
+}
+
+// V42 (B0.18, R51, D-125 item 1): feet and inches as architects write them ----------------
+
+/// True when the text has a decimal point followed by a foot or inch mark or word, such as
+/// "12.5 ft", "6.25 in", "12.5′" or "6.5″". A square-foot area ("125.00 ft²") is an area,
+/// not decimal feet, and is not counted.
+fn has_decimal_feet_or_inches(text: &str) -> bool {
+    let c: Vec<char> = text.chars().collect();
+    (0..c.len()).any(|i| {
+        if c[i] != '.' {
+            return false;
+        }
+        let mut j = i + 1;
+        while j < c.len() && c[j].is_ascii_digit() {
+            j += 1;
+        }
+        while j < c.len() && c[j] == ' ' {
+            j += 1;
+        }
+        let rest: String = c[j..].iter().collect();
+        (rest.starts_with("ft") && !rest.starts_with("ft²"))
+            || rest.starts_with("in")
+            || rest.starts_with('′')
+            || rest.starts_with('″')
+            || rest.starts_with('\'')
+            || rest.starts_with('"')
+    })
+}
+
+#[test]
+fn v42_feet_and_inches_as_architects_write_them() {
+    let mut shown = Vec::new();
+    for context in [Context::Drawing, Context::Field] {
+        let at = |v: f64, fraction: u32| {
+            let mut u = feet_inches();
+            u.inch_fraction = fraction;
+            format(v, Quantity::Length, &u, context).unwrap()
+        };
+        // 3.81 / 0.0254 = 150 in = 12 ft 6 in.
+        assert_eq!(at(3.81, 8), "12′-6″", "{context:?}");
+        // 3.8227 / 0.0254 = 150.5 in = 12 ft 6 1/2 in.
+        assert_eq!(at(3.8227, 8), "12′-6 1/2″", "{context:?}");
+        // 0.1524 / 0.0254 = 6 in: under a foot, 0′-6″.
+        assert_eq!(at(0.1524, 8), "0′-6″", "{context:?}");
+        // 3.811524 / 0.0254 = 150.06 in; × 8 = 1,200.48 eighths, nearest 1,200 = 150 in. At a
+        // saved 1/16 it would be 960.96 sixteenths = 150 1/16 in, so 1/16 is not used: still
+        // shown to the eighth, 12′-6″.
+        assert_eq!(at(3.811524, 8), "12′-6″", "{context:?}");
+        assert_eq!(at(3.811524, 16), "12′-6″", "{context:?} saved 1/16");
+        // One length 0.30734 / 0.0254 = 12.1 in; × 8 = 96.8, nearest 97 eighths = 12 1/8 in.
+        let one = 0.30734;
+        assert_eq!(at(one, 8), "1′-0 1/8″", "{context:?}");
+        // The sum of three stored lengths, 0.92202 m = 36.3 in; × 8 = 290.4, nearest 290
+        // eighths = 36 1/4 in = 3′-0 1/4″, rounded once. Adding three shown values
+        // (3 × 12 1/8 = 36 3/8 in) would give 3′-0 3/8″.
+        let sum = one + one + one;
+        assert_eq!(at(sum, 8), "3′-0 1/4″", "{context:?}");
+        for v in [3.81, 3.8227, 0.1524, 3.811524, one, sum] {
+            shown.push(at(v, 8));
+            shown.push(at(v, 16));
+        }
+    }
+    // A 3.048 by 3.81 m rectangle: 10 ft × 12.5 ft = 125 ft² (11.6129 m² / 0.09290304).
+    let area = format(
+        3.048 * 3.81,
+        Quantity::Area,
+        &feet_inches(),
+        Context::Drawing,
+    )
+    .unwrap();
+    assert_eq!(area, "125.00 ft²");
+    shown.push(area);
+    for t in &shown {
+        assert!(
+            !has_decimal_feet_or_inches(t),
+            "{t} has decimal feet or inches"
+        );
+    }
+}
+
+#[test]
+fn v42_minus_sign_before_the_feet_and_grouped_feet() {
+    // −(12 ft 6 1/2 in) = −3.8227 m; 1,000 ft 6 in = 304.8 + 0.1524 = 304.9524 m.
+    assert_eq!(
+        drawing(-3.8227, Quantity::Length, &feet_inches()),
+        "−12′-6 1/2″"
+    );
+    assert_eq!(
+        drawing(304.9524, Quantity::Length, &feet_inches()),
+        "1,000′-6″"
+    );
+}
+
+#[test]
+fn v42_feet_and_inches_are_read_back_as_shown() {
+    let fi = feet_inches();
+    // 12 ft 6 1/2 in = 150.5 in × 0.0254 = 3.8227 m, typed in the hyphen form.
+    for t in [
+        "12'-6 1/2\"",
+        "12′-6 1/2″",
+        "12' - 6 1/2\"",
+        "12′ -6 1/2″",
+        "12'- 6 1/2\"",
+    ] {
+        reads(t, Quantity::Length, &fi, 3.8227);
+    }
+    // 0 ft 6 in = 0.1524 m; 12 ft 0 in = 3.6576 m; −12 ft 6 in = −3.81 m.
+    reads("0′-6″", Quantity::Length, &fi, 0.1524);
+    reads("12′-0″", Quantity::Length, &fi, 3.6576);
+    reads("−12′-6″", Quantity::Length, &fi, -3.81);
+    // 1,000 ft 6 in = 304.9524 m.
+    reads("1,000′-6″", Quantity::Length, &fi, 304.9524);
+    // A hyphen with nothing after it, or two, is refused.
+    for t in ["12'-", "12'--6\"", "12'-6\"-"] {
+        let e = parse(t, Quantity::Length, &fi).unwrap_err();
+        assert_eq!(e.code, "core.units.unreadable", "{t}");
+    }
+}
+
+#[test]
+fn v42_every_shown_length_reads_back_to_its_eighth() {
+    // What is shown reads back within half an eighth of an inch: 1/16 in = 0.0015875 m.
+    let fi = feet_inches();
+    for v in [
+        0.0, 0.1524, 0.30734, 3.81, 3.8227, 3.811524, 12.5, 304.9524, -3.8227,
+    ] {
+        let shown = format(v, Quantity::Length, &fi, Context::Field).unwrap();
+        let back = parse(&shown, Quantity::Length, &fi).unwrap();
+        assert!(
+            (back - v).abs() <= 0.0254 / 16.0 + 1e-12,
+            "{v} m shown {shown} read {back}, tolerance 1/16 in"
+        );
+    }
+}
+
+#[test]
+fn v42_square_feet_have_two_decimals_in_fields_too() {
+    // R51: areas in square feet are shown with two decimals, on drawings and in fields.
+    // 3.048 × 3.81 m = 11.6129 m² / 0.09290304 = 125 ft².
+    for c in [Context::Drawing, Context::Field] {
+        for q in [Quantity::Area, Quantity::PlotArea] {
+            assert_eq!(
+                format(3.048 * 3.81, q, &feet_inches(), c).unwrap(),
+                "125.00 ft²",
+                "{q:?} {c:?}"
+            );
+        }
+    }
+    // Square metres keep one more digit in a field: 125 m² → "125.000 m²".
+    assert_eq!(
+        format(125.0, Quantity::Area, &metric(), Context::Field).unwrap(),
+        "125.000 m²"
+    );
+}
+
+#[test]
+fn v42_the_refusals_give_the_example_as_shown() {
+    // R51: the example in a refusal is written as lengths are shown, 12′-6″.
+    let e = parse("", Quantity::Length, &feet_inches()).unwrap_err();
+    assert_eq!(e.message, "Type a length, such as 12.5 m or 12′-6″.");
 }

@@ -33,7 +33,7 @@ pub enum LengthUnit {
     /// Centimetres, one decimal on drawings.
     #[serde(rename = "cm")]
     Cm,
-    /// Feet and inches, 12′ 6 1/2″, to the project's fraction of an inch.
+    /// Feet and inches, 12′-6 1/2″, to the project's fraction of an inch, 1/8 at the finest.
     #[serde(rename = "ft_in")]
     FtIn,
     /// Decimal feet, two decimals on drawings.
@@ -100,6 +100,8 @@ impl AreaUnit {
 /// How digits are grouped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+// Named apart from the model's own `Grouping` in the boundary's generated types (B0.18).
+#[cfg_attr(feature = "schema", schemars(rename = "UnitGrouping"))]
 #[serde(rename_all = "lowercase")]
 pub enum Grouping {
     /// 1,234,567.
@@ -119,7 +121,8 @@ pub struct UnitChoice {
     pub area: AreaUnit,
     /// The plot's area.
     pub plot_area: AreaUnit,
-    /// Feet and inches are rounded to 1/`inch_fraction` inch: 1, 2, 4, 8 or 16.
+    /// Feet and inches are rounded to 1/`inch_fraction` inch: 1, 2, 4 or 8. Any other value,
+    /// among them a saved 16, is shown to 1/8 (D-125 item 1).
     pub inch_fraction: u32,
     /// How digits are grouped.
     pub grouping: Grouping,
@@ -145,7 +148,8 @@ pub enum Quantity {
 pub enum Context {
     /// On a drawing or a label: the precision of D-071 item 3.
     Drawing,
-    /// In a field being edited: one more digit, and feet and inches to 1/16 in.
+    /// In a field being edited: one more digit; feet and inches and square feet as on a
+    /// drawing (D-125 item 1).
     Field,
 }
 
@@ -168,7 +172,7 @@ fn unreadable(message: impl Into<String>) -> UnitsError {
 // Showing --------------------------------------------------------------------------------
 
 /// `value_si` (metres or square metres) as text in the project's units: "12.50 m",
-/// "12′ 6 1/2″", "1,345.49 ft²".
+/// "12′-6 1/2″", "1,345.49 ft²".
 ///
 /// # Errors
 ///
@@ -198,10 +202,9 @@ pub fn format(
             LengthUnit::Mm => format!("{} mm", number(scaled(value_si * 1000.0)?, d(0), g)),
             LengthUnit::Cm => format!("{} cm", number(scaled(value_si * 100.0)?, d(1), g)),
             LengthUnit::Ft => format!("{} ft", number(scaled(value_si / FOOT)?, d(2), g)),
-            LengthUnit::FtIn => {
-                let den = if field { 16 } else { u.inch_fraction };
-                feet_inches(value_si, den, g).ok_or_else(cannot)?
-            }
+            // Feet and inches are never finer than 1/8 in, on drawings and in fields alike
+            // (D-125 item 1).
+            LengthUnit::FtIn => feet_inches(value_si, u.inch_fraction, g).ok_or_else(cannot)?,
         },
         Quantity::Area | Quantity::PlotArea => {
             let unit = if q == Quantity::Area {
@@ -209,9 +212,12 @@ pub fn format(
             } else {
                 u.plot_area
             };
+            // Square feet have two decimals in fields too, as schedules show them (R51,
+            // D-125 item 1); other area units one more digit in a field.
+            let places = if unit == AreaUnit::Ft2 { 2 } else { d(2) };
             format!(
                 "{} {}",
-                number(scaled(value_si / unit.factor())?, d(2), g),
+                number(scaled(value_si / unit.factor())?, places, g),
                 unit.symbol()
             )
         }
@@ -259,11 +265,13 @@ fn gcd(a: u64, b: u64) -> u64 {
 /// The largest count of inch fractions held exactly: 2^53.
 const EXACT: f64 = 9_007_199_254_740_992.0;
 
-/// Metres as feet and inches rounded to 1/`den` inch: 12′ 6 1/2″. `None` when the count of
+/// Metres as feet and inches rounded to 1/`den` inch, as architects write them: 12′-6 1/2″,
+/// 0′-6″ under a foot, 12′-0″ for whole feet (D-125 item 1). `None` when the count of
 /// fractions is too large to be exact (review of F, finding 2).
 fn feet_inches(metres: f64, den: u32, g: Grouping) -> Option<String> {
-    // Only 1, 1/2, 1/4, 1/8 and 1/16 inch are offered; anything else is 1/8 (D-090 item 6).
-    let den: u64 = if matches!(den, 1 | 2 | 4 | 8 | 16) {
+    // Only 1, 1/2, 1/4 and 1/8 inch are offered; anything else, a saved 1/16 among them, is
+    // 1/8 (D-090 item 6, D-125 item 1).
+    let den: u64 = if matches!(den, 1 | 2 | 4 | 8) {
         u64::from(den)
     } else {
         8
@@ -281,10 +289,10 @@ fn feet_inches(metres: f64, den: u32, g: Grouping) -> Option<String> {
     let sign = if metres < 0.0 && n > 0 { "−" } else { "" };
     let feet = group(&feet.to_string(), g);
     Some(if part == 0 {
-        format!("{sign}{feet}′ {inches}″")
+        format!("{sign}{feet}′-{inches}″")
     } else {
         let k = gcd(part, den);
-        format!("{sign}{feet}′ {inches} {}/{}″", part / k, den / k)
+        format!("{sign}{feet}′-{inches} {}/{}″", part / k, den / k)
     })
 }
 
@@ -470,10 +478,23 @@ fn parts(text: &str, squared: bool) -> Option<(f64, Vec<Part>)> {
             .chars()
             .filter(|c| !c.is_whitespace())
             .collect();
-        out.push(Part {
-            value,
-            unit: typed(&unit)?,
-        });
+        let unit = typed(&unit)?;
+        out.push(Part { value, unit });
+        // The hyphen between feet and inches, 12′-6 1/2″ (D-127 item 5): a number must follow.
+        if unit == Typed::Feet && unit_start < at && s[at - 1] == b'\'' {
+            while at < s.len() && s[at] == b' ' {
+                at += 1;
+            }
+            if at < s.len() && s[at] == b'-' {
+                at += 1;
+                while at < s.len() && s[at] == b' ' {
+                    at += 1;
+                }
+                if at >= s.len() || !s[at].is_ascii_digit() {
+                    return None;
+                }
+            }
+        }
     }
     (!out.is_empty()).then_some((sign, out))
 }
@@ -484,7 +505,7 @@ fn parts(text: &str, squared: bool) -> Option<(f64, Vec<Part>)> {
 /// # Errors
 ///
 /// `core.units.unreadable`, naming the text and an example: "12 ft 6 x is not a length I
-/// can read. Try 12.5 m or 12′ 6″."; also for a unit of the other kind, and a number too
+/// can read. Try 12.5 m or 12′-6″."; also for a unit of the other kind, and a number too
 /// large to hold.
 pub fn parse(text: &str, q: Quantity, u: &UnitChoice) -> Result<f64, UnitsError> {
     let shown = text.trim();
@@ -501,13 +522,13 @@ pub fn parse(text: &str, q: Quantity, u: &UnitChoice) -> Result<f64, UnitsError>
             ))
         } else if shown.is_empty() {
             unreadable(if length {
-                "Type a length, such as 12.5 m or 12′ 6″."
+                "Type a length, such as 12.5 m or 12′-6″."
             } else {
                 "Type an area, such as 200 m² or 2,150 ft²."
             })
         } else if length {
             unreadable(format!(
-                "{shown} is not a length I can read. Try 12.5 m or 12′ 6″."
+                "{shown} is not a length I can read. Try 12.5 m or 12′-6″."
             ))
         } else {
             unreadable(format!(

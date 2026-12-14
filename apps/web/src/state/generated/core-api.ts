@@ -22,6 +22,9 @@ export type ApplyAnswer = {
 /** `apply`: one command. */
 export type ApplyRequest = { author: Author; command: RawCommand; time: number };
 
+/** The unit areas are shown and typed in. */
+export type AreaUnit = "m2" | "ft2" | "yd2" | "acre" | "ha";
+
 /** Who made a change: a person, or an agent run started by a person. */
 export type Author = { agent_run?: Id | null; person: Id };
 
@@ -324,6 +327,9 @@ export type LayoutIn = {
 
 /** A level of the model by identity, or a layout given in full. */
 export type LayoutRef = Id | LayoutIn;
+
+/** The unit lengths are shown and typed in. */
+export type LengthUnit = "m" | "mm" | "cm" | "ft_in" | "ft";
 
 /** `level.add`. */
 export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent };
@@ -801,6 +807,18 @@ export type TraverseAnswer = {
   misclosure: MisclosureAnswer;
   points: [number, number][];
 };
+
+/** The project's choice of units (D-071), read from the model. */
+export type UnitChoice = {
+  area: AreaUnit;
+  grouping: UnitGrouping;
+  inch_fraction: number;
+  length: LengthUnit;
+  plot_area: AreaUnit;
+};
+
+/** How digits are grouped. */
+export type UnitGrouping = "international" | "indian";
 
 /** Display units of the project. */
 export type Units = "m" | "mm" | "ft" | "cm" | "ft_in";
