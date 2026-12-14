@@ -97,7 +97,7 @@ test("T17: select by click, clear by Escape; snap on and off", async ({ page }) 
   await useTool(page, "Select");
   await page.locator("[data-plan]").focus();
   await page.keyboard.press("Escape");
-  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBeNull();
+  await page.waitForFunction(() => window.arcazar?.selection() === null);
   await clickAt(page, [15, 20]);
   expect(await selected(page)).toBe(box);
   await expect(page.locator(`[data-plan] [data-selection="${box}"]`)).toBeVisible();
@@ -114,6 +114,8 @@ test("T17: select by click, clear by Escape; snap on and off", async ({ page }) 
   await snap.click();
   await expect(snap).toHaveAttribute("aria-pressed", "false");
   await useTool(page, "Box");
+  // Depth back to 10 m, so that this is the 10 by 10 box the test placed before.
+  await option(page, "Depth", "10");
   await clickAt(page, [7.3, 8.6]);
   const id = await selected(page);
   const answer = (await page.evaluate(

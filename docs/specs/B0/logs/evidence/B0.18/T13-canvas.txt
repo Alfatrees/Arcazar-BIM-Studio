@@ -4,9 +4,10 @@ B0.18 T13, module web.canvas: apps/web/tests/plan.spec.ts set-ups through the sc
 Assertion count: occurrences of "expect(" and "expect.poll(" in the code, counting "expect" and
 ".poll(" written over two lines as one (comments and strings left out).
   plan.spec.ts  before (origin/main ff95be0): 48 (34 expect, 14 expect.poll)
-                after  (this branch):         49 (34 expect, 15 expect.poll)   one added, none removed
-No expected value changed. The one added is a wait that the selection is empty after Escape,
-before the click that the test checks selects the box.
+                after  (this branch):         48 (34 expect, 14 expect.poll)   unchanged
+No expected value changed. The wait that the selection is empty after Escape, before the click
+that the test checks selects the box, is a set-up wait, not an assertion:
+`page.waitForFunction(() => window.arcazar?.selection() === null)` (named read `selection`).
 
 Scan before (origin/main ff95be0; plan.spec.ts and canvas.ts are the same as at 5aa9155): 2 reports
   plan.spec.ts:94  T17: select by click, clear by Escape; snap on and off: the page link's `apply`, not a named read (through apply at canvas.ts:74)
@@ -19,6 +20,9 @@ Rewrite:
   0193b5000000700080000000000007a1. Because placing it selects it, the test then arms Select,
   focuses the plan and presses Escape, waits until nothing is selected, and only then clicks at
   (15, 20): the click is what selects it, as before. The checks after it are unchanged.
+  The snap-off box at (7.3, 8.6) was placed before with the Box tool's defaults, 10 by 10. The
+  options now hold Depth 20 from the first box, so Depth is typed back to 10 m before that click:
+  it is the same 10 by 10 box as before.
   R50: the plan-link wait `window.arcazar?.plan !== undefined` becomes the named read
   `window.arcazar?.plan?.camera() !== undefined` (log, T13 decision: plan-link waits become an
   allowed wait in their own files; the scan is not widened). Still one expect.poll, still toBe(true).
@@ -27,7 +31,11 @@ Rewrite:
 Scan after (this branch): 0 reports for plan.spec.ts.
 
 Checks on this branch:
-  just e2e tests/plan.spec.ts (port 4191): first run 8 passed, 1 failed: the new wait for an empty
+  After the fresh review (rebased on origin/main ff95be0; nothing-selected wait made a set-up wait,
+  Depth typed back to 10 m): just e2e tests/plan.spec.ts (port 4191): 9 passed, none failed or
+  skipped (43.6 s). just fmt-check: passed. eslint and tsc on the file: passed. Scan: 0 reports.
+  Assertions 48.
+  Earlier runs, before the review: just e2e tests/plan.spec.ts (port 4191): first run 8 passed, 1 failed: the new wait for an empty
     selection failed because Escape was pressed with the focus on the ribbon button, not the plan.
     Fixed by focusing the plan first (as the pan test of the same file does). Second run: 9 passed,
     none failed or skipped (43.8 s).
