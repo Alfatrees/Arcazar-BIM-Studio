@@ -7,6 +7,7 @@ The DXF drawings of B0.5 check V6, table 8.3 of `docs/specs/B0/B0.5-web-shell-ma
 | `f5-metres.dxf` | Written by hand in B0.5. Shape F5 of B0.2 on layer PLOT, `$INSUNITS` 6 (metres). |
 | `f5-millimetres.dxf` | Written by hand. The same shape in millimetres, `$INSUNITS` 4. |
 | `f7-arc.dxf` | Written by hand. Shape F7, its arc edge stored as a bulge of 1 (a half circle). |
+| `known-dimension.dxf` | Written by hand in B0.18 (check V8, R8). A plot drawn 1 : 1000 too small: a closed rectangle 0.03 by 0.04 drawing units on layer PLOT, `$INSUNITS` 6. With edge 0 (0.03) known to be 30 m the factor is 30 ÷ 0.03 = 1000, so the edges are 30 m and 40 m and the area 0.0012 × 1000² = 1200 m². |
 | `two-outlines.dxf` | Written by hand. F1 as an LWPOLYLINE on PLOT-A, F3 moved 50 m east as an old-style POLYLINE on PLOT-B, and loose lines, an open polyline and text that must be ignored. |
 | `no-units.dxf` | Written by hand. F1 with no `$INSUNITS`: the reader must ask for the unit. |
 | `hostile-text.dxf` | Written by hand. F1 with text that tries to give instructions, run a script or name system files. It must have no effect. |

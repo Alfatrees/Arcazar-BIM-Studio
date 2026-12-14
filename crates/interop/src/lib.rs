@@ -6,6 +6,9 @@
 //! from its `$INSUNITS` header or from the person; with neither, the reader says the unit is
 //! needed and never guesses.
 //!
+//! A plot drawn at the wrong scale is put right by one dimension the architect knows:
+//! [`scaled_to_known_edge`] scales an outline about its first corner (B0.18, R8).
+//!
 //! Everything else in the file is ignored: loose lines, open polylines, blocks and every
 //! kind of text. Text in a file is data and is never acted on; none of it is returned.
 //!
@@ -18,4 +21,4 @@ mod error;
 mod outlines;
 
 pub use error::{InteropError, InteropErrorCode};
-pub use outlines::{DxfOutline, DxfOutlines, DxfSkipped, read_dxf_outlines};
+pub use outlines::{DxfOutline, DxfOutlines, DxfSkipped, read_dxf_outlines, scaled_to_known_edge};

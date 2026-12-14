@@ -1,0 +1,161 @@
+B0.18 T3 (core.interop with core.api): passing runs, 2026-12-14.
+
+$ cargo test -p interop --test fixtures -- v8 --nocapture
+V8: edges [30.0, 40.0, 30.0, 40.0] m, area 1200 m², perimeter 140 m
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.03s
+
+$ cargo test -p core-api --test plot
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+$ just test-module core.interop   (ARCAZAR_PG_BIN set to the bundled PostgreSQL)
+$ cargo test --locked -p interop
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ uv run pytest -q tests/dxf
+4 passed in 0.12s
+$ cargo test --locked -p core-api
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo test --locked -p core-cli
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo test --locked -p core-wasm
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ uv run pytest -q services/hello/tests tests/core_py
+6 passed in 21.87s
+$ pnpm --dir apps/web exec vitest run src/planning-contract.test.ts
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+$ uv run pytest -q tests/localdb
+ERROR tests/localdb/test_localdb.py::test_a_backup_leaves_out_a_save_cut_short_before_its_name
+FAILED tests/localdb/test_localdb.py::test_v5_run_sets_up_on_first_use_then_reuses
+1 failed, 32 passed, 1 warning, 1 error in 648.33s (0:10:48)
+$ uv run pytest -q tests/server/test_migrations.py tests/server/test_register_tables.py
+25 passed in 259.69s (0:04:19)
+$ uv run pytest -q tests/server/test_signin.py tests/server/test_key_fetch.py tests/isolation
+55 passed, 1 warning in 155.25s (0:02:35)
+$ uv run pytest -q tests/server/test_faults.py tests/server/test_no_secrets.py tests/server/test_speed.py
+6 passed, 1 warning in 285.18s (0:04:45)
+$ uv run pytest -q tests/server/test_approvals.py
+10 passed, 1 warning in 87.89s (0:01:27)
+$ uv run pytest -q tests/server/test_storage.py tests/server/test_uploads_are_data.py tests/server/test_export_import.py tests/server/test_google_cloud.py
+33 passed, 1 warning in 40.34s
+$ uv run pytest -q tests/server/test_jobs.py
+10 passed, 1 warning in 42.67s
+$ uv run pytest -q tests/server/test_library.py
+7 passed, 1 warning in 21.71s
+$ uv run pytest -q tests/server/test_projects.py tests/server/test_reopen.py tests/server/test_sequences.py tests/server/test_undo_target.py tests/server/test_register.py
+27 passed, 1 warning in 124.78s (0:02:04)
+$ uv run pytest -q tests/server/test_register.py tests/server/test_register_tables.py tests/server/test_register_tools.py tests/server/test_register_close.py
+38 passed, 1 warning in 79.40s (0:01:19)
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+$ pnpm --dir apps/web exec vitest run src/elements
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+$ uv run pytest -q tests/web/test_derive_misclosure.py
+2 passed in 0.05s
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+ Test Files  4 passed (4)
+      Tests  29 passed (29)
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+$ pnpm --dir apps/web exec vitest run src/panels
+
+$ just test-module core.api
+$ cargo test --locked -p core-api
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo test --locked -p core-cli
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo test --locked -p core-wasm
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ uv run pytest -q services/hello/tests tests/core_py
+6 passed in 12.14s
+$ pnpm --dir apps/web exec vitest run src/planning-contract.test.ts
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+$ uv run pytest -q tests/localdb
+ERROR tests/localdb/test_localdb.py::test_two_backups_in_one_second_are_both_kept
+ERROR tests/localdb/test_localdb.py::test_v12_check_names_exactly_the_table_whose_forcing_was_removed
+ERROR tests/localdb/test_localdb.py::test_a_rebuild_uses_the_options_last_change_as_it_stands_when_rebuilding
+31 passed, 1 warning, 3 errors in 517.29s (0:08:37)
+$ uv run pytest -q tests/server/test_migrations.py tests/server/test_register_tables.py
+25 passed in 93.97s (0:01:33)
+$ uv run pytest -q tests/server/test_signin.py tests/server/test_key_fetch.py tests/isolation
+55 passed, 1 warning in 87.33s (0:01:27)
+$ uv run pytest -q tests/server/test_faults.py tests/server/test_no_secrets.py tests/server/test_speed.py
+6 passed, 1 warning in 177.60s (0:02:57)
+$ uv run pytest -q tests/server/test_approvals.py
+10 passed, 1 warning in 42.45s
+$ uv run pytest -q tests/server/test_storage.py tests/server/test_uploads_are_data.py tests/server/test_export_import.py tests/server/test_google_cloud.py
+33 passed, 1 warning in 44.92s
+$ uv run pytest -q tests/server/test_jobs.py
+10 passed, 1 warning in 52.20s
+$ uv run pytest -q tests/server/test_library.py
+7 passed, 1 warning in 28.41s
+$ uv run pytest -q tests/server/test_projects.py tests/server/test_reopen.py tests/server/test_sequences.py tests/server/test_undo_target.py tests/server/test_register.py
+27 passed, 1 warning in 87.70s (0:01:27)
+$ uv run pytest -q tests/server/test_register.py tests/server/test_register_tables.py tests/server/test_register_tools.py tests/server/test_register_close.py
+38 passed, 1 warning in 71.51s (0:01:11)
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+$ pnpm --dir apps/web exec vitest run src/elements
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+$ uv run pytest -q tests/web/test_derive_misclosure.py
+2 passed in 0.03s
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+ Test Files  4 passed (4)
+      Tests  29 passed (29)
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+$ pnpm --dir apps/web exec vitest run src/panels
+ Test Files  2 passed (2)
+      Tests  4 passed (4)
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+ Test Files  4 passed (4)
+      Tests  41 passed (41)
+$ pnpm --dir apps/web exec vitest run src/state src/core.test.ts
+
+Note: the one failing command in both runs is infra.localdb's tests (a dependant's quick tests that
+start PostgreSQL), each time different tests ("the database did not start") while several
+builders run on this machine; T3 changes no Python source except the generated types file.
+
+$ just fmt
+FMT_EXIT=0
+$ just lint
+LINT_EXIT=0

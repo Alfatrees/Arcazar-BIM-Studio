@@ -5,8 +5,8 @@
 //! (shoelace), F7 200 + π·25/2 m², F1 100 m², F3 75 m²; and for the public survey from
 //! `tests/dxf/derive_public_survey.py`, computed from the registry's published coordinates.
 
-use geom2d::{LengthUnit, Outline, Point2};
-use interop::{DxfOutlines, InteropErrorCode, read_dxf_outlines};
+use geom2d::{LengthUnit, Outline, Point2, Vertex};
+use interop::{DxfOutline, DxfOutlines, InteropErrorCode, read_dxf_outlines, scaled_to_known_edge};
 
 /// Areas against a formula, straight edges (quality gates).
 const AREA: f64 = 1e-6;
@@ -288,4 +288,88 @@ fn dxf_garbage_is_refused_without_a_panic() {
     }
     let e = read_dxf_outlines(b"not a drawing", Some(LengthUnit::Metres)).unwrap_err();
     assert_eq!(e.code, InteropErrorCode::UnreadableFile);
+}
+
+// B0.18 check V8 (R8): a plot scaled by one dimension the architect knows -----------------
+
+#[test]
+fn v8_dxf_scaled_by_a_known_dimension() {
+    // tests/dxf/known-dimension.dxf: a rectangle 0.03 by 0.04 m as drawn, 1 : 1000 too small.
+    // Edge 0 runs (0, 0) → (0.03, 0); known to be 30 m, so the factor is 30 / 0.03 = 1000:
+    // edges 30, 40, 30, 40 m and the area 0.03 × 0.04 × 1000² = 1200 m².
+    let o = &read("known-dimension.dxf", None).outlines[0];
+    let s = scaled_to_known_edge(o, 0, 30.0).unwrap_or_else(|e| panic!("{e}"));
+    let edges: Vec<f64> = s.outline.edges().map(|e| e.length()).collect();
+    println!(
+        "V8: edges {edges:?} m, area {} m², perimeter {} m",
+        s.area, s.perimeter
+    );
+    for (got, expected) in edges.iter().zip([30.0, 40.0, 30.0, 40.0]) {
+        assert!(
+            (got - expected).abs() <= 1e-3,
+            "edge {got} m, expected {expected} m, tolerance 1 mm"
+        );
+    }
+    assert_eq!(edges.len(), 4);
+    assert!(
+        (s.area - 1200.0).abs() <= 0.01,
+        "area {} m², expected 1200 m², tolerance 0.01 m²",
+        s.area
+    );
+    // Perimeter 2 × (30 + 40) = 140 m.
+    assert!(
+        (s.perimeter - 140.0).abs() <= 1e-3,
+        "perimeter {}",
+        s.perimeter
+    );
+    // Scaled about its first corner: the first corner stays where the drawing has it, (0, 0).
+    let first = absolute(&s.outline, s.centre)[0];
+    assert!(
+        first.0.hypot(first.1) <= LENGTH,
+        "first corner moved to {first:?}"
+    );
+    // The centre of the 30 by 40 m rectangle is (15, 20) in the drawing's coordinates.
+    assert!(
+        (s.centre.x - 15.0).hypot(s.centre.y - 20.0) <= 1e-3,
+        "centre {:?}",
+        s.centre
+    );
+}
+
+#[test]
+fn v8_a_known_length_of_zero_is_refused() {
+    let o = &read("known-dimension.dxf", None).outlines[0];
+    for bad in [0.0, -30.0, f64::NAN, f64::INFINITY] {
+        let e = scaled_to_known_edge(o, 0, bad).unwrap_err();
+        assert_eq!(e.code, InteropErrorCode::Invalid, "{bad}");
+        assert_eq!(e.message, "The known length must be more than 0", "{bad}");
+    }
+}
+
+#[test]
+fn v8_an_edge_with_no_length_or_not_in_the_outline_is_refused() {
+    // An outline with a repeated corner, made by hand: edge 1 runs (10, 0) → (10, 0), length 0.
+    let o = DxfOutline {
+        layer: "X".to_string(),
+        outline: Outline::new(vec![
+            Vertex::new(0.0, 0.0, 0.0),
+            Vertex::new(10.0, 0.0, 0.0),
+            Vertex::new(10.0, 0.0, 0.0),
+            Vertex::new(10.0, 10.0, 0.0),
+        ]),
+        centre: Point2::new(0.0, 0.0),
+        area: 50.0,
+        perimeter: 34.142_135_623_730_95,
+        has_arcs: false,
+    };
+    let e = scaled_to_known_edge(&o, 1, 30.0).unwrap_err();
+    assert_eq!(e.code, InteropErrorCode::Invalid);
+    assert_eq!(e.message, "That edge has no length in the drawing");
+    let o = &read("known-dimension.dxf", None).outlines[0];
+    let e = scaled_to_known_edge(o, 4, 30.0).unwrap_err();
+    assert_eq!(e.code, InteropErrorCode::Invalid);
+    assert_eq!(
+        e.message,
+        "That edge is not in the outline: it has edges 0 to 3"
+    );
 }

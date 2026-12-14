@@ -588,6 +588,23 @@ pub struct DxfRequest {
     /// default 0.
     #[serde(default)]
     pub rotation_deg: Option<f64>,
+    /// One dimension the person knows (B0.18, R8): the named outline comes back scaled about
+    /// its first corner so that the edge has this length; the other outlines are as drawn.
+    #[serde(default)]
+    pub known: Option<KnownEdge>,
+}
+
+/// A known dimension of a DXF plot: which edge of which outline, and its true length.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct KnownEdge {
+    /// The outline, by its place in the answer's `outlines`, from 0.
+    pub outline: usize,
+    /// The edge, from 0: edge `i` runs from vertex `i` to the next, as in `edge_lengths`.
+    pub edge: usize,
+    /// The edge's true length, metres; more than 0.
+    pub length: f64,
 }
 
 /// One closed outline of a DXF drawing.

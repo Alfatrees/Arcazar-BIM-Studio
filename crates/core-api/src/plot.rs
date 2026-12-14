@@ -183,10 +183,29 @@ pub fn north_angle(request: &str) -> String {
     )
 }
 
+/// An error of the drawing reader as an answer; a value that cannot be used carries the
+/// module code `core.interop.invalid`.
+fn interop_error(e: interop::InteropError) -> ModelError {
+    match e.code {
+        interop::InteropErrorCode::UnitsNeeded => {
+            ModelError::new(ErrorCode::UnitsNeeded, e.message)
+        }
+        interop::InteropErrorCode::UnreadableFile => {
+            ModelError::new(ErrorCode::UnreadableFile, e.message)
+        }
+        interop::InteropErrorCode::Invalid => {
+            ModelError::new(ErrorCode::InvalidArgument, e.message)
+                .with_module_code("core.interop.invalid")
+        }
+    }
+}
+
 /// `read_dxf`: the drawing's bytes and a [`crate::shapes::DxfRequest`] →
 /// [`crate::shapes::DxfAnswer`]. Errors `UnitsNeeded` and `UnreadableFile` as in
 /// `interop::read_dxf_outlines`; `InvalidArgument` for a request that cannot be read or a
-/// rotation that is not finite. The rotation is typed in degrees; the answer gives it in
+/// rotation that is not finite, for a `known` outline not in the drawing, and (module code
+/// `core.interop.invalid`) for a known length that is not more than 0 or an edge with no
+/// length, as in `interop::scaled_to_known_edge`. The rotation is typed in degrees; the answer gives it in
 /// radians, for `site.set_plot`.
 #[must_use]
 pub fn read_dxf(bytes: &[u8], request: &str) -> String {
@@ -198,13 +217,21 @@ pub fn read_dxf(bytes: &[u8], request: &str) -> String {
                 "read_dxf: the rotation must be a finite number of degrees",
             ));
         }
-        let d = interop::read_dxf_outlines(bytes, r.units.map(|u| u.0)).map_err(|e| {
-            let code = match e.code {
-                interop::InteropErrorCode::UnitsNeeded => ErrorCode::UnitsNeeded,
-                interop::InteropErrorCode::UnreadableFile => ErrorCode::UnreadableFile,
-            };
-            ModelError::new(code, e.message)
-        })?;
+        let mut d =
+            interop::read_dxf_outlines(bytes, r.units.map(|u| u.0)).map_err(interop_error)?;
+        if let Some(k) = r.known {
+            let count = d.outlines.len();
+            let o = d.outlines.get_mut(k.outline).ok_or_else(|| {
+                ModelError::new(
+                    ErrorCode::InvalidArgument,
+                    format!(
+                        "read_dxf: there is no outline {} in the drawing; it has {count}",
+                        k.outline
+                    ),
+                )
+            })?;
+            *o = interop::scaled_to_known_edge(o, k.edge, k.length).map_err(interop_error)?;
+        }
         Ok(DxfAnswer {
             file_units: d.file_units.map(SourceUnits),
             units: SourceUnits(d.units),
