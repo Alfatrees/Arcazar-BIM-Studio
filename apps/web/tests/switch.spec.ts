@@ -3,7 +3,7 @@
  * storage and the network log. Nothing of A1 remains, and no request after the switch names A1.
  */
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Request } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
 import { createProject, inStep, linkReady, signIn, signInPage, storedRecords } from "./session.js";
 
@@ -45,10 +45,11 @@ test("V15: after switching project, nothing of the first one remains", async ({
       ),
   );
 
-  // From here on every request is recorded.
-  const requests: string[] = [];
+  // From here on every request is recorded; those counted are the ones that start from the
+  // moment leaving A1 begins, the mark the application sets (`arcazar.leave`, D-125 item 5).
+  const seen: Request[] = [];
   page.on("request", (r) => {
-    requests.push(`${r.method()} ${r.url()} ${r.postData() ?? ""}`);
+    seen.push(r);
   });
 
   await page.getByRole("button", { name: "Switch project" }).click();
@@ -90,8 +91,17 @@ test("V15: after switching project, nothing of the first one remains", async ({
   expect(JSON.stringify(stored)).not.toContain(a1);
   expect(JSON.stringify(await page.evaluate(storedRecords))).not.toContain(a1);
 
-  // Give any timer of the old project time to fire, then read the network log.
+  // Give any timer of the old project time to fire, then read the network log from the mark:
+  // the mark's time since 1970, in milliseconds, as each request's start time is.
   await page.waitForTimeout(4000);
+  const leftAt = await page.evaluate(() => {
+    const mark = performance.getEntriesByName("arcazar.leave", "mark").at(-1);
+    return mark === undefined ? null : performance.timeOrigin + mark.startTime;
+  });
+  expect(leftAt, "the application marks the moment leaving begins").not.toBeNull();
+  const requests = seen
+    .filter((r) => r.timing().startTime >= (leftAt ?? Infinity))
+    .map((r) => `${r.method()} ${r.url()} ${r.postData() ?? ""}`);
   expect(requests.length).toBeGreaterThan(0);
   expect(requests.filter((r) => r.includes(a1))).toEqual([]);
 });

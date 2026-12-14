@@ -92,3 +92,44 @@ test("V22: a real name signs in, and a refused name is told the rule", async ({ 
   await page.locator('[data-control="settings.application.account"]').click();
   await expect(page.locator(".settings-body")).toContainText("Prakash Rai");
 });
+
+test("V15: a project's address keeps its sign-in in a new tab, and opens after sign-in when signed out", async ({
+  browser,
+}) => {
+  // B0.18 R19 (fault 13). Signed in on screen, a project made and open.
+  const person = newPerson("tab");
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const first = await context.newPage();
+  await signInByScreen(first, person);
+  await first.getByLabel("New project name").fill("Tabbed house");
+  await first.getByRole("button", { name: "Create project" }).click();
+  // The new project opens by itself (R18), or from its link on the projects page.
+  const ready = first.locator("[data-shell-ready]");
+  const link = first.getByRole("link", { name: /Tabbed house/ });
+  await expect(ready.or(link).first()).toBeVisible();
+  if (!(await ready.isVisible())) await link.click();
+  await expect(first).toHaveURL(/\/projects\/[0-9a-f]{32}$/);
+  const address = first.url();
+
+  // A second tab of the same browser: the project, with no sign-in screen.
+  const second = await context.newPage();
+  await second.goto(address);
+  await expect(second.locator("[data-shell-ready]")).toBeVisible();
+  await expect(second).toHaveURL(address);
+  await expect(second.getByRole("button", { name: "Switch project" })).toContainText(
+    "Tabbed house",
+  );
+  await expect(second.getByLabel("Test person")).toHaveCount(0);
+
+  // A third browser, signed out: the sign-in screen, then that project.
+  const third = await (
+    await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  ).newPage();
+  await third.goto(address);
+  await expect(third).toHaveURL(/\/sign-in$/);
+  await third.getByLabel("Test person").fill(person);
+  await third.getByRole("button", { name: "Sign in" }).click();
+  await expect(third).toHaveURL(address);
+  await expect(third.locator("[data-shell-ready]")).toBeVisible();
+  await expect(third.getByRole("button", { name: "Switch project" })).toContainText("Tabbed house");
+});
