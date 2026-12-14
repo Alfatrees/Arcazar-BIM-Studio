@@ -1,11 +1,15 @@
 /**
+ * B0.18 checks V8 (browser part, R24) and V18 (R25): a plot scaled by one known dimension, and
+ * an import over a plot already set asks first.
+ *
  * B0.5 check V6 (R7): DXF import in the browser. The reader is the core's; the screen lists
  * the outlines with layer and area, asks for units when the file has none, never acts on text,
  * and shows the public survey's known edge (92.6174 m, `tests/dxf/README.md`) within 1 mm.
  */
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { openSite, storedPlot, typePin, useSiteTool } from "./site.js";
+import { openSite, preview, storedPlot, typePin, useSiteTool } from "./site.js";
+import { inStep } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
 const fixture = (name: string) =>
@@ -101,4 +105,100 @@ test("the public survey's known edge is shown within 1 mm", async ({ page }) => 
   const plot = await storedPlot(page);
   expect(Math.abs(plot.area - 3275.73)).toBeLessThan(0.01);
   expect(Math.abs((plot.entry.rotation as number) - Math.PI / 6)).toBeLessThan(1e-12);
+});
+
+/** The fixture of V8 (`tests/dxf/known-dimension.dxf`): a rectangle 0.03 by 0.04 drawing units
+ * in metres, drawn 1 : 1000 too small. Edge 1 is 0.03 and is known to be 30 m, so the factor is
+ * 30 / 0.03 = 1000: the edges are 30 and 40 m and the area 0.0012 x 1000^2 = 1200 m². */
+async function knownDimension(page: Page, length: string) {
+  await chooseFile(page, "known-dimension.dxf");
+  const panel = page.locator('[data-panel="site"]');
+  await expect(panel.getByRole("radiogroup", { name: "Outlines in the drawing" })).toContainText(
+    "PLOT",
+  );
+  await panel.getByLabel("Known edge").selectOption({ label: "Edge 1, 0.030 m" });
+  await panel.getByLabel("Known length").fill(length);
+  await panel.getByLabel("Known length").press("Enter");
+}
+
+/** Each edge's length from the corners stored, worked out here: the distance between corners. */
+const sides = (outline: number[][]) =>
+  outline.map((p, i) => {
+    const q = outline[(i + 1) % outline.length] ?? [];
+    return Math.hypot((q[0] ?? NaN) - (p[0] ?? NaN), (q[1] ?? NaN) - (p[1] ?? NaN));
+  });
+
+test("V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused", async ({
+  page,
+}) => {
+  const panel = page.locator('[data-panel="site"]');
+  await knownDimension(page, "0");
+  await expect(panel.getByRole("alert")).toContainText("The known length must be more than 0");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByRole("alert")).toContainText("The known length must be more than 0");
+  await expect(page.locator("[data-site-plot]")).toHaveCount(0);
+
+  await panel.getByLabel("Known length").fill("30");
+  await panel.getByLabel("Known length").press("Enter");
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  await expect.poll(async () => Math.abs((await preview(page)).area - 1200)).toBeLessThan(0.01);
+  const shown = await preview(page);
+  for (const [i, expected] of [30, 40, 30, 40].entries()) {
+    expect(Math.abs((shown.edges[i] ?? NaN) - expected)).toBeLessThan(0.001);
+  }
+  await page.screenshot({ path: `${SCREENS}/plot-dxf-known-dark.png` });
+  await panel.getByRole("button", { name: "Apply" }).click();
+  const plot = await storedPlot(page);
+  expect(Math.abs(plot.area - 1200)).toBeLessThan(0.01);
+  const stored = sides(plot.outline);
+  expect(stored).toHaveLength(4);
+  for (const [i, expected] of [30, 40, 30, 40].entries()) {
+    expect(Math.abs((stored[i] ?? NaN) - expected)).toBeLessThan(0.001);
+  }
+  expect(plot.entry).toMatchObject({ method: "dxf", source_units: "m" });
+});
+
+test("V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot", async ({
+  page,
+}) => {
+  const panel = page.locator('[data-panel="site"]');
+  // A plot traced on the map: four clicks about the map's centre, closed with Enter.
+  await useSiteTool(page, "Trace on the map");
+  const map = page.locator("[data-map]");
+  await expect(map).toHaveAttribute("data-zoom", "19");
+  const box = await map.boundingBox();
+  if (box === null) throw new Error("the map is not on screen");
+  const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  for (const [dx, dy] of [
+    [0, 0],
+    [120, 0],
+    [120, -90],
+    [0, -90],
+  ] as const) {
+    await page.mouse.click(c.x + dx, c.y + dy);
+  }
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await preview(page)).outline.length).toBe(4);
+  await panel.getByRole("button", { name: "Apply" }).click();
+  const traced = await storedPlot(page);
+  expect(traced.entry).toMatchObject({ method: "trace" });
+
+  // The DXF plot over it: the question comes first; Keep stores nothing.
+  await knownDimension(page, "30");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  const question = panel.getByRole("alertdialog", { name: "Replace the plot?" });
+  await expect(question).toContainText("This replaces the plot already set. Replace it?");
+  await page.screenshot({ path: `${SCREENS}/plot-dxf-replace-dark.png` });
+  await question.getByRole("button", { name: "Keep" }).click();
+  await expect(question).toHaveCount(0);
+  await inStep(page);
+  expect(await storedPlot(page)).toEqual(traced);
+
+  // Replace: the DXF plot is stored.
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await question.getByRole("button", { name: "Replace" }).click();
+  await expect.poll(async () => (await storedPlot(page)).entry.method).toBe("dxf");
+  const replaced = await storedPlot(page);
+  expect(Math.abs(replaced.area - 1200)).toBeLessThan(0.01);
+  expect(replaced.outline).toHaveLength(4);
 });

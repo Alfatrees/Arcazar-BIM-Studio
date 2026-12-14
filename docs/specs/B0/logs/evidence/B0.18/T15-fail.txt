@@ -1,0 +1,214 @@
+﻿B0.18 T15 (web.plot, web.map): failing runs before the change, 2026-12-14, on wp/B0.18-T15-plot-map from origin/main d789208.
+
+== just test-web src/map src/plot-entry ==
+just : pnpm --dir apps/web exec vitest run src/map src/plot-entry
+At line:1 char:682
++ ... | Out-Null; just test-web src/map src/plot-entry *> "$env:TEMP\..\..\ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pnpm --dir apps... src/plot-entry:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a749ffb642cf8fb3d/apps/web
+
+ ❯ src/plot-entry/control-names.test.ts (2 tests | 1 failed) 28ms
+   × no text on the Site screens names a control that does not exist 21ms
+ ❯ src/map/address-search.test.ts (8 tests | 1 failed) 79ms
+   ❯ each distinct place once (B0.18 R27) (2)
+     × a place answered twice, as a point and as an area, is listed once 16ms
+ ❯ src/plot-entry/address.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/plot-entry/address.test.ts [ src/plot-entry/address.test.ts ]
+Error: Cannot find module './address.js' imported from C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/work
+trees/agent-a749ffb642cf8fb3d/apps/web/src/plot-entry/address.test.ts
+ ❯ src/plot-entry/address.test.ts:9:1
+      7| import { expect, test } from "vitest";
+      8| import { loadCore } from "../core.js";
+      9| import { addressText, readAddress, storeAddress } from "./address.js";
+       | ^
+     10| import { MemoryServer, testPlotCore } from "./test-link.js";
+     11|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/map/address-search.test.ts > each distinct place once (B0.18 R27) > a place answered twice, as a point and 
+as an area, is listed once
+AssertionError: expected [ Array(3) ] to deeply equal [ Array(2) ]
+
+- Expected
++ Received
+
+@@ -6,10 +6,18 @@
+        "latitude": 26.8508,
+        "longitude": 80.9993,
+      },
+    },
+    {
++     "detail": "Lucknow, Uttar Pradesh, India",
++     "label": "Gomti Nagar",
++     "place": {
++       "latitude": 26.8511,
++       "longitude": 80.9989,
++     },
++   },
++   {
+      "detail": "Gomti Nagar, Lucknow, Uttar Pradesh, India",
+      "label": "Vibhuti Khand",
+      "place": {
+        "latitude": 26.8633,
+        "longitude": 80.9893,
+
+ ❯ src/map/address-search.test.ts:168:26
+    166|     s.type("Gomti");
+    167|     await vi.advanceTimersByTimeAsync(SEARCH_RULES.pauseMs);
+    168|     expect(shown.at(-1)).toEqual([GOMTI, VIBHUTI]);
+       |                          ^
+    169|   });
+    170|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/plot-entry/control-names.test.ts > no text on the Site screens names a control that does not exist
+AssertionError: expected [ 'LocationForms.tsx: Drop pin' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "LocationForms.tsx: Drop pin",
++ ]
+
+ ❯ src/plot-entry/control-names.test.ts:76:43
+     74|
+     75| test("no text on the Site screens names a control that does not exist"…
+     76|   expect(staleNames(await screenTexts())).toEqual([]);
+       |                                           ^
+     77| });
+     78|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 6 passed (9)
+      Tests  2 failed | 52 passed (54)
+   Start at  13:41:39
+   Duration  1.17s (import 41%, transform 36%, tests 21%, worker 2%)
+
+error: recipe `test-web` failed on line 99 with exit code 1
+
+== playwright (chromium) tests/plot-dxf.spec.ts tests/map.spec.ts -g 'V8|V18|V19' (address.test.ts held aside: it imports the module not yet written, which stops the type check of the build) ==
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+ 
+[WebServer] (node:25828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[WebServer] [PLUGIN_TIMINGS] JavaScript callbacks ran for 3.1s of the 3.5s build (89%).
+[WebServer] 
+[WebServer]   total  %build  calls    avg   max  callback
+[WebServer]    2.0s     56%      1   2.0s  2.0s  plugin vite:worker-import-meta-url · transform
+[WebServer]    1.9s     53%      1   1.9s  1.9s  plugin vite:asset · load
+[WebServer]    1.0s     29%      8  129ms  1.0s  plugin vite:css-post · renderChunk
+[WebServer]       -       -     16      -     -  plugin vite:css · transform
+[WebServer]       -       -      4      -     -  plugin vite:build-html · transform
+[WebServer] 
+[WebServer] A "-" means calls of that hook overlapped, so their times include other work.
+[WebServer] To see how much CPU time that hook uses, run the build with `node --cpu-prof`.
+[WebServer] Some callbacks overlapped, so the rows add up to more than 3.1s.
+[WebServer] 
+[WebServer] Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+[WebServer] 
+
+Running 3 tests using 2 workers
+
+(node:24628) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6256) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [chromium] › tests\map.spec.ts:81:1 › V19: a place answered twice is listed once; the chosen place is the address after a reload (7.6s)
+  ✘  1 [chromium] › tests\plot-dxf.spec.ts:131:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused (30.0s)
+(node:32168) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  3 [chromium] › tests\plot-dxf.spec.ts:161:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot (30.1s)
+
+
+  1) [chromium] › tests\map.spec.ts:81:1 › V19: a place answered twice is listed once; the chosen place is the address after a reload 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('[data-panel="site"]').getByRole('listbox', { name: 'Places found' }).getByRole('option')
+    Expected: 2
+    Received: 3
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('[data-panel="site"]').getByRole('listbox', { name: 'Places found' }).getByRole('option') with timeout 5000ms
+      - waiting for locator('[data-panel="site"]').getByRole('listbox', { name: 'Places found' }).getByRole('option')
+        5 × locator resolved to 0 elements
+          - unexpected value "0"
+        9 × locator resolved to 3 elements
+          - unexpected value "3"
+
+
+      90 |   await panel.getByRole("searchbox", { name: "Search an address" }).fill("Gomti");
+      91 |   const results = panel.getByRole("listbox", { name: "Places found" });
+    > 92 |   await expect(results.getByRole("option")).toHaveCount(2);
+         |                                             ^
+      93 |   await expect(results.getByRole("option", { name: "Gomti Nagar", exact: true })).toHaveCount(1);
+      94 |   await results.getByRole("option", { name: "Gomti Nagar", exact: true }).click();
+      95 |   expect(await storedPin(page)).toEqual(GOMTI);
+
+    Error Context: test-results\map-V19-a-place-answered-t-3eb42--the-address-after-a-reload-chromium\error-context.md
+
+  2) [chromium] › tests\plot-dxf.spec.ts:131:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-panel="site"]').getByLabel('Known edge')
+
+
+      117 |     "PLOT",
+      118 |   );
+    > 119 |   await panel.getByLabel("Known edge").selectOption({ label: "Edge 1, 0.030 m" });
+          |                                        ^
+      120 |   await panel.getByLabel("Known length").fill(length);
+      121 |   await panel.getByLabel("Known length").press("Enter");
+      122 | }
+
+    Error Context: test-results\plot-dxf-V8-a-plot-scaled--07904-nown-length-of-0-is-refused-chromium\error-context.md
+
+  3) [chromium] › tests\plot-dxf.spec.ts:161:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.selectOption: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-panel="site"]').getByLabel('Known edge')
+
+
+      117 |     "PLOT",
+      118 |   );
+    > 119 |   await panel.getByLabel("Known edge").selectOption({ label: "Edge 1, 0.030 m" });
+          |                                        ^
+      120 |   await panel.getByLabel("Known length").fill(length);
+      121 |   await panel.getByLabel("Known length").press("Enter");
+      122 | }
+
+    Error Context: test-results\plot-dxf-V18-a-DXF-over-a--86b53-Replace-stores-the-DXF-plot-chromium\error-context.md
+
+  3 failed
+    [chromium] › tests\map.spec.ts:81:1 › V19: a place answered twice is listed once; the chosen place is the address after a reload 
+    [chromium] › tests\plot-dxf.spec.ts:131:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused 
+    [chromium] › tests\plot-dxf.spec.ts:161:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot 

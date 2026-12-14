@@ -146,3 +146,35 @@ describe("the searcher keeps to the light-use rules", () => {
     expect(Date.now() - first).toBeGreaterThanOrEqual(SEARCH_RULES.minGapMs);
   });
 });
+
+describe("each distinct place once (B0.18 R27)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("a place answered twice, as a point and as an area, is listed once", async () => {
+    // Photon often answers one place twice: its point and its outline, a few metres apart,
+    // with the same name and the same district, city, state and country.
+    const twice: AddressResult = { ...GOMTI, place: { latitude: 26.8511, longitude: 80.9989 } };
+    const search = { search: () => Promise.resolve([GOMTI, twice, VIBHUTI]) };
+    const shown: AddressResult[][] = [];
+    const s = createSearcher(search, (r) => shown.push(r));
+    s.type("Gomti");
+    await vi.advanceTimersByTimeAsync(SEARCH_RULES.pauseMs);
+    expect(shown.at(-1)).toEqual([GOMTI, VIBHUTI]);
+  });
+
+  test("two places with the same name in different towns are both listed", async () => {
+    const elsewhere: AddressResult = { ...GOMTI, detail: "Kanpur, Uttar Pradesh, India" };
+    const search = { search: () => Promise.resolve([GOMTI, elsewhere]) };
+    const shown: AddressResult[][] = [];
+    const s = createSearcher(search, (r) => shown.push(r));
+    s.type("Gomti");
+    await vi.advanceTimersByTimeAsync(SEARCH_RULES.pauseMs);
+    expect(shown.at(-1)).toEqual([GOMTI, elsewhere]);
+  });
+});

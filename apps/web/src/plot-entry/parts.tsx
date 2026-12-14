@@ -58,6 +58,15 @@ export function Note({ children }: { children: ReactNode }) {
   return <p className="site-note">{children}</p>;
 }
 
+/** The project's address, as stored (B0.18 R27). Nothing when none is stored. */
+export function AddressLine({ address }: { address: string | null }) {
+  return address === null ? null : (
+    <p className="site-note" data-site-address>
+      Address: {address}
+    </p>
+  );
+}
+
 /** The solid green button that stores the result. Marked unavailable until there is one. */
 export function ApplyButton({ ready, onApply }: { ready: boolean; onApply: () => void }) {
   return (

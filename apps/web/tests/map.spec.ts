@@ -6,7 +6,7 @@
  */
 import { expect, test } from "@playwright/test";
 import { inStep } from "./session.js";
-import { GOMTI, openSite, storedPin, typePin, useSiteTool } from "./site.js";
+import { GOMTI, GOMTI_TWICE, openSite, storedPin, typePin, useSiteTool } from "./site.js";
 import { SCREENS } from "./workspace.js";
 
 test("search, coordinates, a dropped pin, and the pin again after a reload", async ({ page }) => {
@@ -76,4 +76,37 @@ test("a coordinate that cannot be read is refused in plain words, and nothing is
   await typePin(page, "91° N", "80.9462");
   await expect(page.locator('[data-panel="site"]')).toContainText("between -90 and 90");
   await expect(page.locator("[data-site-location]")).toContainText("No site pin yet");
+});
+
+test("V19: a place answered twice is listed once; the chosen place is the address after a reload", async ({
+  page,
+}) => {
+  await openSite(page, GOMTI_TWICE);
+  const panel = page.locator('[data-panel="site"]');
+  const address = "Gomti Nagar, Lucknow, Uttar Pradesh, India";
+
+  // The recorded answer holds Gomti Nagar twice and Vibhuti Khand once: two places.
+  await useSiteTool(page, "Search an address");
+  await panel.getByRole("searchbox", { name: "Search an address" }).fill("Gomti");
+  const results = panel.getByRole("listbox", { name: "Places found" });
+  await expect(results.getByRole("option")).toHaveCount(2);
+  await expect(results.getByRole("option", { name: "Gomti Nagar", exact: true })).toHaveCount(1);
+  await results.getByRole("option", { name: "Gomti Nagar", exact: true }).click();
+  expect(await storedPin(page)).toEqual(GOMTI);
+  await expect(panel.locator("[data-site-address]")).toHaveText(`Address: ${address}`);
+
+  // Reload: the address comes back from the stored project, in the Site panel and in Project
+  // information and units.
+  await inStep(page);
+  await page.reload();
+  await page.locator("[data-map][data-ready]").waitFor();
+  await useSiteTool(page, "Search an address");
+  await expect(panel.locator("[data-site-address]")).toHaveText(`Address: ${address}`);
+  await page.getByRole("tab", { name: "Manage", exact: true }).click();
+  await page
+    .locator('[data-bar="tools"]')
+    .getByRole("button", { name: "Project information and units", exact: true })
+    .click();
+  await expect(panel.locator("[data-site-address]")).toHaveText(`Address: ${address}`);
+  await page.screenshot({ path: `${SCREENS}/site-address-dark.png` });
 });

@@ -87,6 +87,21 @@ export function fakeSearch(entries: AddressResult[]): AddressSearch {
   };
 }
 
+/**
+ * Each distinct place once (B0.18 R27): Photon often answers one place twice, as its point and
+ * as its outline, a few metres apart. Two results with the same name and the same "where it is"
+ * cannot be told apart by the person, so the first is kept and the later ones are left out.
+ */
+function distinct(results: AddressResult[]): AddressResult[] {
+  const seen = new Set<string>();
+  return results.filter((r) => {
+    const key = `${r.label}\n${r.detail}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export interface Searcher {
   /** The words in the box have changed. */
   type(text: string): void;
@@ -96,7 +111,7 @@ export interface Searcher {
 
 /**
  * Keeps a search box to the light-use rules: results are given to `show` for the latest words
- * only; an error is given to `fail`.
+ * only, each distinct place once; an error is given to `fail`.
  */
 export function createSearcher(
   search: AddressSearch,
@@ -121,7 +136,7 @@ export function createSearcher(
     const words = latest;
     search.search(words, controller.signal).then(
       (results) => {
-        if (words === latest && !controller.signal.aborted) show(results);
+        if (words === latest && !controller.signal.aborted) show(distinct(results));
       },
       (e: unknown) => {
         if (!controller.signal.aborted) fail(e instanceof Error ? e.message : String(e));

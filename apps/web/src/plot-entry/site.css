@@ -118,6 +118,26 @@
   opacity: var(--later-opacity);
 }
 
+/* Known dimension of a DXF plot (B0.18 R24): the edge and its true length, grouped. */
+.site-known {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The question before a plot is replaced (B0.18 R25). */
+.site-question {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  line-height: var(--line-body);
+}
+
 /* The plot as the core computed it. */
 .plot-preview {
   display: grid;

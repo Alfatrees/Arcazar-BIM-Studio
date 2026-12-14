@@ -6,10 +6,17 @@
  *
  * The Concept tab's Import a DXF drawing uses the same form (`as="shape"`): the chosen outline
  * becomes a free shape of one 3 m floor, placed the same way, and is selected (B0.5 T24).
+ *
+ * B0.18 (R24, R25): a plot drawn at the wrong scale is scaled by one dimension the person knows:
+ * an edge picked from the edge list and its true length typed in the project's length unit. The
+ * core reads the length and scales the outline. When a plot is already set, Apply first asks
+ * before replacing it; Keep stores nothing.
  */
 import { useEffect, useRef, useState } from "react";
-import { formatArea } from "../format.js";
-import type { SourceUnits } from "../state/generated/core-api.js";
+import { formatArea, formatLength } from "../format.js";
+import type { DxfAnswer, SetPlot, SourceUnits } from "../state/generated/core-api.js";
+import { loadUnits, parseQuantity, useUnits, type ProjectUnits } from "../state/units.js";
+import { CoreRefusal } from "../state/worker/client.js";
 import { dxfPlotCommand, readDrawing, UNIT_NAMES, type DrawingRead } from "./dxf.js";
 import { CoreError } from "./plot-core.js";
 import { ApplyButton, Note, PlotPreview, Problem, TextBox } from "./parts.js";
@@ -22,6 +29,24 @@ const UNITS = Object.keys(UNIT_NAMES) as SourceUnits[];
 /** A new free shape's floor height, as the Free shape tool gives one, metres. */
 const SHAPE_FLOOR_HEIGHT = 3;
 
+/** The core's units function, loaded once for this form. Start-up does not load it yet (B0.18
+ * T7 will), so the form loads it when it first opens. */
+let unitsLoading: Promise<void> | null = null;
+const unitsReady = () => (unitsLoading ??= loadUnits());
+
+/** A known length typed in the project's unit, in metres as the core reads it; the core's words
+ * when it cannot read it; null when nothing is typed. */
+function knownLength(text: string, units: ProjectUnits | null): number | string | null {
+  if (text.trim() === "") return null;
+  if (units === null) return "The project's units have not arrived yet; try again in a moment.";
+  try {
+    return parseQuantity(text, "length", units);
+  } catch (e) {
+    if (e instanceof CoreRefusal) return e.message;
+    throw e;
+  }
+}
+
 export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   const site = useSite();
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
@@ -33,6 +58,26 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   const [problem, setProblem] = useState<string | null>(null);
   const asked = useRef(0);
   const { setPreview } = site;
+  const projectUnits = useUnits();
+  const [loaded, setLoaded] = useState(false);
+  // Known dimension (R24): the edge picked, the length typed, and the length as last committed.
+  const [knownEdge, setKnownEdge] = useState(0);
+  const [knownText, setKnownText] = useState("");
+  const [known, setKnown] = useState<number | null>(null);
+  const [scaled, setScaled] = useState<DxfAnswer | null>(null);
+  // R25: the plot waiting for Replace or Keep.
+  const [pending, setPending] = useState<SetPlot | null>(null);
+
+  useEffect(() => {
+    if (as !== "plot") return;
+    let live = true;
+    void unitsReady().then(() => {
+      if (live) setLoaded(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [as]);
 
   useEffect(() => {
     if (file === null) return;
@@ -45,10 +90,77 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   }, [site.core, file, units, rotation]);
 
   const outlines = read?.kind === "outlines" ? read.answer : null;
-  const outline = chosen === null ? undefined : outlines?.outlines[chosen];
+  const drawn = chosen === null ? undefined : outlines?.outlines[chosen];
+
+  /** The drawing read again with the known edge at `length` metres: the core scales it. */
+  const readScaled = async (length: number): Promise<DxfAnswer | string> => {
+    if (file === null || chosen === null) return "Choose an outline first.";
+    try {
+      return await site.core.readDxf(file.bytes, {
+        units,
+        rotation_deg: rotation,
+        known: { outline: chosen, edge: knownEdge, length },
+      });
+    } catch (e) {
+      if (e instanceof CoreError) return e.message;
+      throw e;
+    }
+  };
+
+  useEffect(() => {
+    setScaled(null);
+    if (known === null || drawn === undefined) return;
+    let live = true;
+    void readScaled(known).then((a) => {
+      if (!live) return;
+      if (typeof a === "string") setProblem(a);
+      else {
+        setProblem(null);
+        setScaled(a);
+      }
+    });
+    return () => {
+      live = false;
+    };
+    // `drawn` changes with the file, its units, the rotation and the outline chosen, which
+    // `readScaled` reads.
+  }, [known, knownEdge, drawn]);
+
+  const outline = (chosen === null ? undefined : scaled?.outlines[chosen]) ?? drawn;
   useEffect(() => {
     setPreview(outline?.outline ?? null);
   }, [outline, setPreview]);
+
+  const commitKnown = () => {
+    const length = knownLength(knownText, loaded ? projectUnits : null);
+    // The same length again (Enter, then leaving the box) changes nothing, and the message of
+    // the core about it stays.
+    if (length === known) return;
+    if (typeof length === "string") {
+      setProblem(length);
+      setKnown(null);
+      return;
+    }
+    setProblem(null);
+    setKnown(length);
+  };
+
+  /** The plot as it is to be stored: scaled by the length typed now, when one is typed. */
+  const plotToStore = async (): Promise<SetPlot | string | null> => {
+    if (drawn === undefined || outlines === null || chosen === null) return null;
+    const length = knownLength(knownText, loaded ? projectUnits : null);
+    if (typeof length === "string") return length;
+    if (length === null) return dxfPlotCommand(drawn, outlines);
+    const answer = await readScaled(length);
+    if (typeof answer === "string") return answer;
+    const o = answer.outlines[chosen];
+    return o === undefined ? null : dxfPlotCommand(o, answer);
+  };
+
+  const storePlot = (plot: SetPlot) => {
+    setPending(null);
+    void site.setPlot(plot).then(setProblem);
+  };
 
   const commitRotation = () => {
     const degrees = Number(rotationText.trim());
@@ -76,6 +188,8 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
             void f.arrayBuffer().then((buffer) => {
               setUnits(null);
               setChosen(null);
+              setKnownEdge(0);
+              setKnown(null);
               setRead(null);
               setFile({ name: f.name, bytes: new Uint8Array(buffer) });
             });
@@ -157,6 +271,44 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
           <Note>Turned about the pin, counter-clockwise. 0 keeps the drawing&apos;s north up.</Note>
         </>
       )}
+      {as === "plot" && drawn !== undefined && (
+        <fieldset className="site-known">
+          <legend className="site-field-label">Known dimension</legend>
+          <label className="site-field is-wide">
+            <span className="site-field-label">Known edge</span>
+            <select
+              className="site-input site-select"
+              value={knownEdge}
+              onChange={(e) => {
+                setKnownEdge(Number(e.currentTarget.value));
+              }}
+            >
+              {drawn.edge_lengths.map((length, i) => (
+                <option key={i} value={i}>
+                  {`Edge ${String(i + 1)}, ${formatLength(length, "m")}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <TextBox
+            label="Known length"
+            value={knownText}
+            unit={
+              projectUnits === null || projectUnits.length === "ft_in"
+                ? undefined
+                : projectUnits.length
+            }
+            onChange={setKnownText}
+            onCommit={commitKnown}
+            wide
+          />
+          <Note>
+            The edge&apos;s true length, in the project&apos;s unit. The plot is scaled about its
+            first corner so that edge has that length. Leave it empty to keep the drawing&apos;s own
+            size.
+          </Note>
+        </fieldset>
+      )}
       {outline !== undefined && (
         <PlotPreview
           outline={outline.outline}
@@ -167,12 +319,47 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
         />
       )}
       <Problem text={problem} />
+      {pending !== null && (
+        <div className="site-question" role="alertdialog" aria-label="Replace the plot?">
+          <p>This replaces the plot already set. Replace it?</p>
+          <div className="site-actions">
+            <button
+              type="button"
+              className="button tone-accent"
+              onClick={() => {
+                storePlot(pending);
+              }}
+            >
+              Replace
+            </button>
+            <button
+              type="button"
+              className="button tone-chip"
+              autoFocus
+              onClick={() => {
+                setPending(null);
+              }}
+            >
+              Keep
+            </button>
+          </div>
+        </div>
+      )}
       <ApplyButton
         ready={outline !== undefined && outlines !== null}
         onApply={() => {
           if (outline === undefined || outlines === null) return;
           if (as === "plot") {
-            void site.setPlot(dxfPlotCommand(outline, outlines)).then(setProblem);
+            void plotToStore().then((plot) => {
+              if (plot === null) return;
+              if (typeof plot === "string") {
+                setProblem(plot);
+                return;
+              }
+              setProblem(null);
+              if (site.info?.plot != null) setPending(plot);
+              else storePlot(plot);
+            });
             return;
           }
           const id = newId();

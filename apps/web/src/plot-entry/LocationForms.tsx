@@ -1,12 +1,14 @@
 /**
  * The Location group of the Site tab (B0.5 T13, R2): search an address, type coordinates, drop
- * the pin, and set north. Each stores the site pin with `site.set_location`.
+ * the pin, and set north. Each stores the site pin with `site.set_location`. The place chosen in
+ * the search is also kept as the project's address (B0.18 R27).
  */
 import { useEffect, useMemo, useState } from "react";
 import { formatAngle, formatPlace } from "../format.js";
 import { createSearcher, type AddressResult } from "../map/address-search.js";
 import { parseCoordinate } from "../map/coordinates.js";
-import { ApplyButton, Note, Problem, TextBox } from "./parts.js";
+import { addressText } from "./address.js";
+import { AddressLine, ApplyButton, Note, Problem, TextBox } from "./parts.js";
 import { useSite } from "./site.js";
 
 export function SearchForm() {
@@ -34,7 +36,7 @@ export function SearchForm() {
   );
 
   const choose = async (r: AddressResult) => {
-    setProblem(await site.setLocation(r.place, true));
+    setProblem((await site.setLocation(r.place, true)) ?? (await site.setAddress(addressText(r))));
   };
   const enough = text.trim().length >= 3;
   return (
@@ -84,9 +86,10 @@ export function SearchForm() {
           ))}
         </ul>
       )}
+      <AddressLine address={site.address} />
       <Note>
-        Choose a place, then use Drop pin to put the pin on the plot itself. Search by Photon, ©
-        OpenStreetMap contributors.
+        The place chosen sets the site pin and is kept as the project&apos;s address. Search by
+        Photon, © OpenStreetMap contributors.
       </Note>
     </div>
   );
