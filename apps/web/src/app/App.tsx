@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
 import { ServerClient } from "../state/server.js";
 import { Settings } from "../shell/Settings.js";
+import { UNITS_FAILED, unitsGate, useUnitsGate } from "../shell/unitsGate.js";
 import { useShell } from "../shell/useShell.js";
 import { ProjectList } from "./ProjectList.js";
 import { ProjectScreen } from "./ProjectScreen.js";
@@ -28,6 +29,7 @@ export function App() {
   // The page asked for before signing in, opened once signed in (B0.18 R19).
   const [wanted, setWanted] = useState<string | null>(null);
   const focusRequest = useShell((s) => s.focusRequest);
+  const units = useUnitsGate();
   const server = useMemo(
     () => (session === null ? null : new ServerClient(session.token)),
     [session],
@@ -121,6 +123,22 @@ export function App() {
   const project = PROJECT_PATH.exec(path)?.[1];
   if (project !== undefined) {
     sessionStorage.setItem(LAST, project);
+    // A project's screens format values: they wait for the units function (B0.18 T7).
+    if (units === "loading") return null;
+    if (units === "failed") {
+      return (
+        <main className="entry" data-page="failed">
+          <section className="entry-card">
+            <p className="entry-alert" role="alert">
+              {UNITS_FAILED}
+            </p>
+            <button type="button" className="button tone-chip" onClick={unitsGate.retry}>
+              Retry
+            </button>
+          </section>
+        </main>
+      );
+    }
     return (
       <ProjectScreen
         key={project}

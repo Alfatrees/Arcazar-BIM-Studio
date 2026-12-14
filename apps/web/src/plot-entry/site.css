@@ -68,6 +68,10 @@
   background: var(--surface);
   color: var(--text);
 }
+/* A value that follows another choice and is not chosen itself, such as the area unit. */
+.site-value {
+  color: var(--text);
+}
 .site-unit {
   min-width: var(--space-9);
   color: var(--muted);

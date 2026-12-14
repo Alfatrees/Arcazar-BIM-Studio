@@ -20,7 +20,7 @@ interface Props {
  * setting `arcazar.plant` lists the parts, separated by commas. Always false in a production
  * build, which never reads the setting (B0.13 R27). */
 export function planted(part: string): boolean {
-  // Written in place, not through `isTestBuild()`, so a production build drops the rest (V22).
+  // The build mode is read here, in place, so a production build drops the rest (V22).
   if (import.meta.env.MODE !== "testbuild") return false;
   try {
     return (sessionStorage.getItem("arcazar.plant") ?? "").split(",").includes(part);

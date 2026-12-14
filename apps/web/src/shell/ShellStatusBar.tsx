@@ -1,20 +1,21 @@
 /**
  * The status bar, 28 px: messages and prompts, the level, snap and units, the command line's
- * button, the open views as tabs, and the one, two or four window switch.
+ * button, the open views as tabs, and the one, two or four window switch. The units are the open
+ * project's, in plain names, areas following the system (B0.18 R16, R21, R46).
  */
 import { IconButton } from "../design/controls.js";
 import { Menu } from "../design/Menu.js";
 import { StatusDivider, StatusMessage, StatusReading, ViewTabs } from "../design/StatusBar.js";
+import { areaName, lengthName } from "../plot-entry/unitSystem.js";
+import { useUnits } from "../state/units.js";
 import { control } from "./commands.js";
 import { VIEWS, type ViewId } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
-const UNIT_NAMES = { m: "Metres", mm: "Millimetres" } as const;
-
 export function ShellStatusBar() {
   const status = useShell((s) => s.status);
   const snap = useShell((s) => s.snap);
-  const unit = useShell((s) => s.lengthUnit);
+  const units = useUnits();
   const views = useShell((s) => s.views);
   const active = useShell((s) => s.activeView);
   const windows = useShell((s) => s.windows);
@@ -27,7 +28,11 @@ export function ShellStatusBar() {
       <StatusMessage>{status}</StatusMessage>
       <StatusReading>Level: Ground</StatusReading>
       <StatusReading>Snap: {snap ? "on" : "off"}</StatusReading>
-      <StatusReading>{UNIT_NAMES[unit]}</StatusReading>
+      {units !== null && (
+        <StatusReading>
+          {lengthName(units.length)} · {areaName(units.system)}
+        </StatusReading>
+      )}
       <IconButton
         icon="terminal"
         size="sm"

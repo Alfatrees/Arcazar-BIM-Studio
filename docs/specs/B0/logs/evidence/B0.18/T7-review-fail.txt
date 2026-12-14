@@ -1,0 +1,155 @@
+B0.18 T7 review of PR 97 (M1, N1, N5): failing run, 2026-12-14, before the fixes.
+The moved load test (unitsGate.test.ts) and the centimetres area-unit check pass already: that behaviour was built in the first round.
+
+== just test-web src/plot-entry/unitSystem.test.ts src/shell/unitsGate.test.ts ==
+﻿just : pnpm --dir apps/web exec vitest run src/plot-entry/unitSystem.test.ts src/shell/unitsGate.test.ts
+ 
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a96e5550120b6f83a/apps/web
+
+ ❯ src/plot-entry/unitSystem.test.ts (12 tests | 5 failed) 19ms
+   ❯ the unit system property follows a system chosen (review of PR 97, M1) (3)
+     × Imperial to Metric stores the unit, then arc.project.unit_system as metric 7ms
+     × Metric to Imperial stores imperial 1ms
+     × no system chosen, or the same system, stores no unit system (R47) 1ms
+   ❯ a choice is kept until the project shows it (review of PR 97, N1) (2)
+     × a choice the saved unit does not yet hold is kept, so a second Apply sends it again 0ms
+     × once the saved unit is the choice, the choice is let go 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/plot-entry/unitSystem.test.ts > the unit system property follows a system chosen (review of PR 97, M1) > 
+Imperial to Metric stores the unit, then arc.project.unit_system as metric
+TypeError: storeProjectInfo is not a function
+ ❯ src/plot-entry/unitSystem.test.ts:101:11
+     99|   test("Imperial to Metric stores the unit, then arc.project.unit_syst…
+    100|     const { sent, core } = recording();
+    101|     await storeProjectInfo(core, snapshot("ft_in", "ft_in"), "P", "int…
+       |           ^
+    102|     expect(sent.map(([n]) => n)).toEqual(["project.set_info", "object.…
+    103|     expect((sent[0]?.[1] as { units: string }).units).toBe("cm");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/plot-entry/unitSystem.test.ts > the unit system property follows a system chosen (review of PR 97, M1) > 
+Metric to Imperial stores imperial
+TypeError: storeProjectInfo is not a function
+ ❯ src/plot-entry/unitSystem.test.ts:112:11
+    110|   test("Metric to Imperial stores imperial", async () => {
+    111|     const { sent, core } = recording();
+    112|     await storeProjectInfo(core, snapshot("m", "m"), "P", "internation…
+       |           ^
+    113|     expect(sent[1]?.[1]).toMatchObject({ lines: [{ value: "imperial" }…
+    114|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/plot-entry/unitSystem.test.ts > the unit system property follows a system chosen (review of PR 97, M1) > no 
+system chosen, or the same system, stores no unit system (R47)
+TypeError: storeProjectInfo is not a function
+ ❯ src/plot-entry/unitSystem.test.ts:117:11
+    115|   test("no system chosen, or the same system, stores no unit system (R…
+    116|     const none = recording();
+    117|     await storeProjectInfo(none.core, snapshot("ft_in", "ft"), "P", "i…
+       |           ^
+    118|     expect(none.sent.map(([n]) => n)).toEqual(["project.set_info"]);
+    119|     const same = recording();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/plot-entry/unitSystem.test.ts > a choice is kept until the project shows it (review of PR 97, N1) > a 
+choice the saved unit does not yet hold is kept, so a second Apply sends it again
+TypeError: pendingChoice is not a function
+ ❯ src/plot-entry/unitSystem.test.ts:128:12
+    126|   test("a choice the saved unit does not yet hold is kept, so a second…
+    127|     // Applied Centimetres; the snapshot still holds the old saved m.
+    128|     expect(pendingChoice("cm", "m")).toBe("cm");
+       |            ^
+    129|     // An old ft project: choosing Imperial (ft_in) is kept until ft_i…
+    130|     expect(pendingChoice("ft_in", "ft")).toBe("ft_in");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/plot-entry/unitSystem.test.ts > a choice is kept until the project shows it (review of PR 97, N1) > once 
+the saved unit is the choice, the choice is let go
+TypeError: pendingChoice is not a function
+ ❯ src/plot-entry/unitSystem.test.ts:133:12
+    131|   });
+    132|   test("once the saved unit is the choice, the choice is let go", () =…
+    133|     expect(pendingChoice("cm", "cm")).toBeNull();
+       |            ^
+    134|     expect(pendingChoice(null, "m")).toBeNull();
+    135|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  5 failed | 10 passed (15)
+   Start at  15:14:58
+   Duration  858ms (transform 61%, import 27%, tests 9%, worker 3%)
+
+error: recipe `test-web` failed on line 99 with exit code 1
+
+
+== just e2e tests/units.spec.ts tests/element-questions.spec.ts (unitSystem.test.ts set aside so the build compiles) ==
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+ 
+    Finished `release` profile [optimized] target(s) in 2.55s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/units.spec.ts tests/element-questions.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:13816) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 9 tests using 2 workers
+
+(node:30176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30424) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\units.spec.ts:83:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (4.4s)
+  ✓  3 [chromium] › tests\units.spec.ts:128:1 › V17: every unit is shown in a plain name, and the area units are never empty (2.5s)
+  ✓  2 [chromium] › tests\element-questions.spec.ts:67:1 › V28: answering a question raises the level; confirming an agent's value clears its mark (7.3s)
+  ✓  5 [chromium] › tests\element-questions.spec.ts:139:1 › V29: a fault in the questions shows its message with Report, and the panel still edits (2.8s)
+  ✓  6 [chromium] › tests\element-questions.spec.ts:164:1 › V21: a project made in feet shows the Properties panel in feet (2.8s)
+  ✘  4 [chromium] › tests\units.spec.ts:163:1 › V11 (status bar and Project information): the status bar follows the project's units (7.8s)
+  ✓  7 [chromium] › tests\element-questions.spec.ts:207:1 › V21: a project made in centimetres keeps its areas and its plot area in square metres (2.6s)
+(node:26816) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  9 [chromium] › tests\units.spec.ts:186:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (2.8s)
+  ✓  8 [chromium] › tests\element-questions.spec.ts:253:1 › a change never blanks the panel's values while the core answers (5.5s)
+
+
+  1) [chromium] › tests\units.spec.ts:163:1 › V11 (status bar and Project information): the status bar follows the project's units 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "metric"
+    Received: "imperial"
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      181 |   await expect(bar).not.toContainText(/feet|Feet|ft/);
+      182 |   // The property follows the system chosen (review of PR 97, M1).
+    > 183 |   await expect.poll(() => unitSystemProperty(page)).toBe("metric");
+          |                                                     ^
+      184 | });
+      185 |
+      186 | test("the units are loaded before a project's screens; a failed load says so and can be tried again", async ({
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a96e5550120b6f83a\apps\web\tests\units.spec.ts:183:53
+
+    Error Context: test-results\units-V11-status-bar-and-P-3da72-follows-the-project-s-units-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\units.spec.ts:163:1 › V11 (status bar and Project information): the status bar follows the project's units 
+  8 passed (1.1m)
+error: recipe `e2e` failed on line 102 with exit code 1
+

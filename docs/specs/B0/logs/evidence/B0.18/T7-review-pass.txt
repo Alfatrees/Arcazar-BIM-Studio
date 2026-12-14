@@ -1,0 +1,48 @@
+B0.18 T7 review of PR 97 (M1, N1, N5): passing runs, 2026-12-14, after the fixes. Port 4194.
+tsc --noEmit: no errors; eslint on the changed folders: no problems; prettier: formatted.
+
+== just test-web ==
+ Test Files  35 passed (35)
+      Tests  260 passed (260)
+
+== just e2e tests/element-questions.spec.ts tests/units.spec.ts ==
+  ✓  2 [chromium] › tests\units.spec.ts:83:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (3.8s)
+  ✓  1 [chromium] › tests\element-questions.spec.ts:67:1 › V28: answering a question raises the level; confirming an agent's value clears its mark (4.4s)
+  ✓  4 [chromium] › tests\element-questions.spec.ts:139:1 › V29: a fault in the questions shows its message with Report, and the panel still edits (2.7s)
+  ✓  3 [chromium] › tests\units.spec.ts:128:1 › V17: every unit is shown in a plain name, and the area units are never empty (3.4s)
+  ✓  6 [chromium] › tests\units.spec.ts:163:1 › V11 (status bar and Project information): the status bar follows the project's units (2.5s)
+  ✓  5 [chromium] › tests\element-questions.spec.ts:164:1 › V21: a project made in feet shows the Properties panel in feet (3.0s)
+  ✓  7 [chromium] › tests\units.spec.ts:186:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (2.4s)
+  ✓  8 [chromium] › tests\element-questions.spec.ts:207:1 › V21: a project made in centimetres keeps its areas and its plot area in square metres (2.9s)
+  ✓  9 [chromium] › tests\element-questions.spec.ts:253:1 › a change never blanks the panel's values while the core answers (5.2s)
+  9 passed (43.9s)
+
+== just test-module web.plot (includes plot-dxf.spec.ts, the DXF form without its own units loading) ==
+# web.plot: its own tests
+ Test Files  9 passed (9)
+      Tests  49 passed (49)
+  ✓   1 [chromium] › tests\plot-trace.spec.ts:71:1 › F2 traced at its corners lands within a pixel, 1200 m² within 2% (4.2s)
+  ✓   3 [chromium] › tests\plot-dxf.spec.ts:28:1 › two outlines are listed by layer and area; the 75 m² one is placed (4.3s)
+  ✓   2 [chromium] › tests\plot-typed.spec.ts:44:3 › V4: table 8.1 › by sides and angles: 891 m², misclosure under 1 mm, stored (4.5s)
+  ✓   5 [chromium] › tests\plot-dxf.spec.ts:46:1 › a drawing with no units asks for them and does not guess (2.9s)
+  ✓   4 [chromium] › tests\plot-trace.spec.ts:125:1 › Backspace removes the last corner, Escape cancels, Enter closes (3.5s)
+  ✓   6 [chromium] › tests\plot-typed.spec.ts:71:3 › V4: table 8.1 › by bearings and distances: 891 m², misclosure under 1 mm, stored (4.4s)
+  ✓   7 [chromium] › tests\plot-dxf.spec.ts:64:1 › text in a drawing is data: nothing happens beyond the outline (3.4s)
+  ✓   8 [chromium] › tests\plot-typed.spec.ts:96:3 › V5: table 8.2 › the misclosure is 0.100 m, and each closing gives its own result (4.0s)
+  ✓   9 [chromium] › tests\plot-dxf.spec.ts:88:1 › the public survey's known edge is shown within 1 mm (3.6s)
+  ✓  10 [chromium] › tests\plot-dxf.spec.ts:131:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused (2.2s)
+  ✓  11 [chromium] › tests\plot-dxf.spec.ts:161:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot (3.0s)
+  ✓  12 [chromium] › tests\plot-dxf.spec.ts:206:1 › the question closes when what would be stored changes; Replace stores what is shown (2.6s)
+  ✓  13 [chromium] › tests\plot-dxf.spec.ts:230:1 › a known length that cannot be read is refused; emptying the box clears the refusal (1.8s)
+  13 passed (48.9s)
+# web.shell: depends on web.plot or shares its group, quick tests
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+web.plot: 0 of 4 test commands failed
+
+== just test-module web.shell (includes units.spec.ts and controls.spec.ts) ==
+# web.shell: its own tests
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+  115 passed (3.2m)
+web.shell: 0 of 2 test commands failed
