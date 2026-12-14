@@ -1,0 +1,194 @@
+$ just test-module data.catalogue
+$ cargo test --locked -p model --test catalogue --test spaces
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+data.catalogue: 0 of 1 test commands failed
+
+$ just test-module core.catalogue   (summary: cargo, pytest and vitest lines)
+$ cargo test --locked -p model --lib --test catalogue --test spaces --test layers --test ids
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\catalogue.rs (target\debug\build\model/0f256aad7f9994f9\out\catalogue-0f256aad7f9994f9.exe)
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+     Running tests\ids.rs (target\debug\build\model/99242606b00855d3\out\ids-99242606b00855d3.exe)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests\layers.rs (target\debug\build\model/0855c945242ec657\out\layers-0855c945242ec657.exe)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+     Running tests\spaces.rs (target\debug\build\model/31e4cd48e25f13e5\out\spaces-31e4cd48e25f13e5.exe)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+$ uv run pytest -q tests/catalogue
+7 passed in 17.00s
+$ cargo test --locked -p core-api
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\canvas.rs (target\debug\build\core-api/ae897a0f8b570070\out\canvas-ae897a0f8b570070.exe)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests\coordinate.rs (target\debug\build\core-api/5292ba5aece28fee\out\coordinate-5292ba5aece28fee.exe)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+     Running tests\entry_point.rs (target\debug\build\core-api/6d71af535687bfc9\out\entry_point-6d71af535687bfc9.exe)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+     Running tests\layers.rs (target\debug\build\core-api/197cf21f6c9cca31\out\layers-197cf21f6c9cca31.exe)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+     Running tests\panel.rs (target\debug\build\core-api/f61fc372002f1b36\out\panel-f61fc372002f1b36.exe)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running tests\planning.rs (target\debug\build\core-api/46349979e5bad6bc\out\planning-46349979e5bad6bc.exe)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests\plot.rs (target\debug\build\core-api/0de975d7a856bf27\out\plot-0de975d7a856bf27.exe)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests\quantity.rs (target\debug\build\core-api/43a84c25585e3875\out\quantity-43a84c25585e3875.exe)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests\register.rs (target\debug\build\core-api/c000ef05a83e8be0\out\register-c000ef05a83e8be0.exe)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests\steps.rs (target\debug\build\core-api/6019d13438e87dd1\out\steps-6019d13438e87dd1.exe)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo test --locked -p core-cli
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo test --locked -p core-wasm
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ uv run pytest -q services/hello/tests tests/core_py
+FAILED tests/core_py/test_lock_released.py::test_v19_two_scripts_on_two_threads_run_at_once
+FAILED tests/core_py/test_lock_released.py::test_v19_two_applies_on_two_projects_run_at_once
+2 failed, 4 passed in 15.13s
+$ pnpm --dir apps/web exec vitest run src/planning-contract.test.ts
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+$ cargo test --locked -p model --test lod
+     Running tests\lod.rs (target\debug\build\model/7602dd5993a6b338\out\lod-7602dd5993a6b338.exe)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+$ cargo test --locked -p model
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\bad_commands.rs (target\debug\build\model/7990eae2a7185f09\out\bad_commands-7990eae2a7185f09.exe)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+     Running tests\catalogue.rs (target\debug\build\model/0f256aad7f9994f9\out\catalogue-0f256aad7f9994f9.exe)
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+     Running tests\entries.rs (target\debug\build\model/23cff79626375b7a\out\entries-23cff79626375b7a.exe)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+     Running tests\format_versions.rs (target\debug\build\model/7ad3e58e8184c9cc\out\format_versions-7ad3e58e8184c9cc.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests\fuzz.rs (target\debug\build\model/2f8d6c3ea025046a\out\fuzz-2f8d6c3ea025046a.exe)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\identities.rs (target\debug\build\model/31b7c1930b35bf2b\out\identities-31b7c1930b35bf2b.exe)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests\ids.rs (target\debug\build\model/99242606b00855d3\out\ids-99242606b00855d3.exe)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests\layers.rs (target\debug\build\model/0855c945242ec657\out\layers-0855c945242ec657.exe)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+     Running tests\lod.rs (target\debug\build\model/7602dd5993a6b338\out\lod-7602dd5993a6b338.exe)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running tests\measures.rs (target\debug\build\model/20f5437cbc47ce9a\out\measures-20f5437cbc47ce9a.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+     Running tests\no_screen.rs (target\debug\build\model/a33581d4ef1fd5c8\out\no_screen-a33581d4ef1fd5c8.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
+     Running tests\options.rs (target\debug\build\model/0af2f8a81162f7a5\out\options-0af2f8a81162f7a5.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests\planning.rs (target\debug\build\model/75362ec10179172b\out\planning-75362ec10179172b.exe)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests\planning_model.rs (target\debug\build\model/58ca543f79cdd84b\out\planning_model-58ca543f79cdd84b.exe)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+     Running tests\plot_entry.rs (target\debug\build\model/ae1d0631c3fca820\out\plot_entry-ae1d0631c3fca820.exe)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+     Running tests\properties.rs (target\debug\build\model/f584c521e0c687c4\out\properties-f584c521e0c687c4.exe)
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+     Running tests\regeneration.rs (target\debug\build\model/133cd1ee08f095fd\out\regeneration-133cd1ee08f095fd.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests\replay.rs (target\debug\build\model/c6eaf83bfed1d816\out\replay-c6eaf83bfed1d816.exe)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.29s
+     Running tests\spaces.rs (target\debug\build\model/31e4cd48e25f13e5\out\spaces-31e4cd48e25f13e5.exe)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+$ just test-module core.model   (summary)
+$ cargo test --locked -p model
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.76s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ uv run pytest -q tests/model
+4 passed in 0.12s
+$ cargo test --locked -p core-api
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo test --locked -p core-cli
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo test --locked -p core-wasm
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ uv run pytest -q services/hello/tests tests/core_py
+6 passed in 25.65s
+$ pnpm --dir apps/web exec vitest run src/planning-contract.test.ts
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+$ cargo test --locked -p model --test lod
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+$ cargo test --locked -p model --test planning
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+$ uv run pytest -q tests/localdb
+32 passed, 1 warning, 2 errors in 560.83s (0:09:20)
+$ uv run pytest -q tests/server/test_migrations.py tests/server/test_register_tables.py
+25 passed in 110.07s (0:01:50)
+$ uv run pytest -q tests/server/test_signin.py tests/server/test_key_fetch.py tests/isolation
+55 passed, 1 warning in 77.49s (0:01:17)
+$ uv run pytest -q tests/server/test_faults.py tests/server/test_no_secrets.py tests/server/test_speed.py
+FAILED tests/server/test_speed.py::test_append_on_a_10000_command_project_is_under_50_ms_at_p95
+1 failed, 5 passed, 1 warning in 328.59s (0:05:28)
+$ uv run pytest -q tests/server/test_approvals.py
+10 passed, 1 warning in 60.24s (0:01:00)
+$ uv run pytest -q tests/server/test_storage.py tests/server/test_uploads_are_data.py tests/server/test_export_import.py tests/server/test_google_cloud.py
+33 passed, 1 warning in 76.76s (0:01:16)
+$ uv run pytest -q tests/server/test_jobs.py
+10 passed, 1 warning in 47.16s
+$ uv run pytest -q tests/server/test_library.py
+7 passed, 1 warning in 19.86s
+$ uv run pytest -q tests/server/test_projects.py tests/server/test_reopen.py tests/server/test_sequences.py tests/server/test_undo_target.py tests/server/test_register.py
+27 passed, 1 warning in 110.43s (0:01:50)
+$ uv run pytest -q tests/server/test_register.py tests/server/test_register_tables.py tests/server/test_register_tools.py tests/server/test_register_close.py
+38 passed, 1 warning in 81.66s (0:01:21)
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+$ pnpm --dir apps/web exec vitest run src/elements
+
+# The failed commands above, run again alone with ARCAZAR_PG_BIN set (machine shared with other builders):
+$ uv run pytest -q tests/localdb ; uv run pytest -q services/hello/tests tests/core_py ; uv run pytest -q tests/server/test_faults.py tests/server/test_no_secrets.py tests/server/test_speed.py
+34 passed, 1 warning in 766.46s (0:12:46)
+FAILED tests/core_py/test_lock_released.py::test_v19_two_scripts_on_two_threads_run_at_once
+1 failed, 5 passed in 19.21s
+6 passed, 1 warning in 242.86s (0:04:02)
+# test_lock_released (V19, two threads under 1.5x one thread) is a timing test: which of its two cases fails changes between runs (ratios 1.42 to 2.20) while other builders run test suites on the same machine; it does not read the catalogue.
+
+$ cargo clippy --locked -p model --all-targets -- -D warnings
+Finished, no warnings
+$ just modules
+module register: 35 modules, 0 problems
+$ python tools/pack-check/pack_check.py
+pack check: 84 files, 0 errors, 0 warnings

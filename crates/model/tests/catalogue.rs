@@ -796,3 +796,111 @@ fn d100_the_usual_range_is_never_outside_what_is_possible() {
         }
     }
 }
+
+// --- B0.18: the owner's floor-to-floor range, occupancy names and inch fractions. ---
+
+#[test]
+fn b018_v9_the_usual_floor_to_floor_is_2_7_to_4_5_m() {
+    // D-121 item 3: the owner's usual 3.0 m, usual from 2.7 m to 4.5 m. What is possible is
+    // unchanged: more than nothing (min 0), no upper limit in the catalogue.
+    let d = c().property("arc.block.floor_height").unwrap();
+    assert_eq!((d.usual_min, d.usual_max), (Some(2.7), Some(4.5)));
+    assert_eq!((d.min, d.max), (Some(0.0), None));
+    // 3.0 m is usual: no note. 4.6 m and 2.6 m are unusual: kept, with a note (D-100).
+    for (x, unusual) in [(3.0, false), (4.6, true), (2.6, true)] {
+        c().check_value("block", "arc.block.floor_height", &json!(x))
+            .unwrap_or_else(|e| panic!("{x} m is refused: {e:?}"));
+        assert_eq!(Catalogue::unusual(d, x), unusual, "{x} m");
+    }
+}
+
+/// The NBC groups by letter, written out by hand (R28).
+const OCCUPANCY: &[(&str, &str)] = &[
+    ("A", "A Residential"),
+    ("B", "B Educational"),
+    ("C", "C Institutional"),
+    ("D", "D Assembly"),
+    ("E", "E Business"),
+    ("F", "F Mercantile"),
+    ("G", "G Industrial"),
+    ("H", "H Storage"),
+    ("J", "J Hazardous"),
+];
+
+#[test]
+fn b018_v9_each_occupancy_group_has_a_plain_name_and_the_letter_is_stored() {
+    let resolved = model::catalogue::resolve(c(), None, None);
+    let d = resolved
+        .catalogue
+        .property("arc.block.occupancy_group")
+        .unwrap();
+    let values: Vec<&str> = OCCUPANCY.iter().map(|(v, _)| *v).collect();
+    assert_eq!(d.values.as_deref().unwrap(), values.as_slice());
+    let labels = d.labels.as_ref().expect("occupancy has labels");
+    let got: Vec<(&str, &str)> = labels
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect();
+    assert_eq!(got, OCCUPANCY);
+    // The stored value stays the letter: the name is not a value.
+    c().check_value("block", "arc.block.occupancy_group", &json!("B"))
+        .unwrap();
+    refused(c().check_value(
+        "block",
+        "arc.block.occupancy_group",
+        &json!("B Educational"),
+    ));
+}
+
+/// The catalogue's sources with `change` applied to properties.json.
+fn sources_with(change: impl Fn(&mut serde_json::Value)) -> Vec<(&'static str, String)> {
+    model::catalogue::SOURCES
+        .iter()
+        .map(|(name, text)| {
+            let mut text = (*text).to_string();
+            if *name == "properties.json" {
+                let mut v: serde_json::Value = serde_json::from_str(&text).unwrap();
+                change(&mut v);
+                text = v.to_string();
+            }
+            (*name, text)
+        })
+        .collect()
+}
+
+fn read_with(change: impl Fn(&mut serde_json::Value)) -> Result<Catalogue, String> {
+    let owned = sources_with(change);
+    let borrowed: Vec<(&str, &str)> = owned.iter().map(|(n, t)| (*n, t.as_str())).collect();
+    model::catalogue::read(&borrowed).map_err(|e| format!("{}: {}", e.code(), e.message))
+}
+
+fn occupancy(v: &mut serde_json::Value) -> &mut serde_json::Value {
+    v.as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|p| p["id"] == "arc.block.occupancy_group")
+        .unwrap()
+}
+
+#[test]
+fn b018_d127_labels_for_some_values_are_accepted() {
+    let c = read_with(|v| {
+        occupancy(v)["labels"] = json!({"A": "A Homes", "B": "B Schools"});
+    })
+    .expect("labels for its own values are accepted");
+    let d = c.property("arc.block.occupancy_group").unwrap();
+    assert_eq!(d.labels.as_ref().unwrap()["B"], "B Schools");
+    assert_eq!(d.labels.as_ref().unwrap().len(), 2);
+}
+
+#[test]
+fn b018_d127_a_label_for_a_value_not_in_values_is_refused_when_read() {
+    let e = read_with(|v| {
+        occupancy(v)["labels"] = json!({"A": "A Residential", "K": "K Unknown"});
+    })
+    .expect_err("K is not one of its values");
+    assert_eq!(
+        e,
+        "core.catalogue.invalid: Occupancy (NBC group) has a name for K, which is not one of its values"
+    );
+}

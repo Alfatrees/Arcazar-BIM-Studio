@@ -25,6 +25,10 @@ pub struct CatalogueError {
 }
 
 impl CatalogueError {
+    pub(crate) fn new(code: &'static str, message: String) -> Self {
+        Self { code, message }
+    }
+
     /// The code, such as `core.catalogue.unreadable_file`.
     #[must_use]
     pub fn code(&self) -> &'static str {

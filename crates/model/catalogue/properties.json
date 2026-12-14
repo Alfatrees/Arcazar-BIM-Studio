@@ -672,8 +672,8 @@
   "type": "number",
   "unit": "m",
   "min": 0,
-  "usual_min": 0,
-  "usual_max": 100,
+  "usual_min": 2.7,
+  "usual_max": 4.5,
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -710,6 +710,17 @@
    "H",
    "J"
   ],
+  "labels": {
+   "A": "A Residential",
+   "B": "B Educational",
+   "C": "C Institutional",
+   "D": "D Assembly",
+   "E": "E Business",
+   "F": "F Mercantile",
+   "G": "G Industrial",
+   "H": "H Storage",
+   "J": "J Hazardous"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {

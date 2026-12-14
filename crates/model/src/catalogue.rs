@@ -46,6 +46,11 @@ pub struct PropertyDef {
     pub unit: Option<String>,
     /// Allowed values of a `choice`.
     pub values: Option<Vec<String>>,
+    /// A plain name for some or all of `values`, such as "A Residential" for `A`, shown beside
+    /// the value; the value stored is unchanged. A name for anything not in `values` is refused
+    /// when the catalogue is read (D-127 item 7).
+    #[serde(default)]
+    pub labels: Option<BTreeMap<String, String>>,
     /// Smallest possible value, inclusive: below it the value cannot exist, such as a negative
     /// size or a count below one, and is refused (D-100).
     pub min: Option<f64>,
@@ -368,9 +373,33 @@ struct TypesFile {
 /// Reads the catalogue from its sources. An error names the file and what is wrong in it.
 ///
 /// # Errors
-/// A file that does not read, or a kind module or type file whose own name disagrees with its
-/// contents.
-pub fn read(sources: &[(&str, &str)]) -> Result<Catalogue, String> {
+/// `core.catalogue.unreadable_file`: a file that does not read, or a kind module or type file
+/// whose own name disagrees with its contents. `core.catalogue.invalid`: a property with a name
+/// for something that is not one of its values (D-127 item 7).
+pub fn read(sources: &[(&str, &str)]) -> Result<Catalogue, CatalogueError> {
+    let c = read_files(sources)
+        .map_err(|m| CatalogueError::new("core.catalogue.unreadable_file", m))?;
+    for p in &c.properties {
+        let values = p.values.as_deref().unwrap_or_default();
+        if let Some(k) = p
+            .labels
+            .iter()
+            .flat_map(BTreeMap::keys)
+            .find(|k| !values.contains(k))
+        {
+            return Err(CatalogueError::new(
+                "core.catalogue.invalid",
+                format!(
+                    "{} has a name for {k}, which is not one of its values",
+                    p.label
+                ),
+            ));
+        }
+    }
+    Ok(c)
+}
+
+fn read_files(sources: &[(&str, &str)]) -> Result<Catalogue, String> {
     fn parse<T: serde::de::DeserializeOwned>(name: &str, text: &str) -> Result<T, String> {
         serde_json::from_str(text).map_err(|e| format!("{name}: {e}"))
     }
