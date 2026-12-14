@@ -2691,3 +2691,22 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 4. **R32's exemptions.** Planted-fault and switch-off tests in try-out files are exempt as whole tests, the plain reading of R32. A test whose only reach is the storage clear of `openWorkspace` is not allow-listed, because R32 removes that clear.
 
 **Consequences.** R32 in the B0.18 specification lists `save-retry` among the files that are not try-out paths. The scan reads its lists from the specification.
+
+## D-129: B0.18 build choices: levels, retired inch fraction, test changes the owner's rules require, a Name field
+
+| | |
+| --- | --- |
+| Date | 2026-12-14 |
+| Status | accepted |
+| Raised in | B0.18, T1, T4, T5 and T18 and their fresh reviews (`docs/specs/B0/logs/B0.18.log.md` sections 6 and 8) |
+| Approved by | Claude, under the owner's instruction of 2026-12-14 to decide on his behalf with reasons recorded; reversible by him |
+
+**Decision.**
+1. **Levels (T1).** Version 1 of `block.add` and `sketch.promote` is read as it is, with no upgrade entry, so every recorded history replays to its recorded hash (R3). This departs from the wording of engineering rule 2.5 ("an upgrade step from each earlier version") for these two commands only, because an upgrade entry would change what old histories replay to. A level made with a block is placed above the site datum; a room on it does not add the block's base level again. A level removed when floors are reduced comes back under its old identity when floors grow again (a fresh object, made the same way every time). A level made by a block cannot be deleted or moved by hand: its floors decide it.
+2. **The 1/16″ fraction is retired, not removed (T5).** A choice property may list `retired_values`: a retired value still passes the check, so a history that chose 1/16″ replays; screens offer only 1, 1/2, 1/4 and 1/8; a retired value is shown at 1/8″ (D-125 item 1). The catalogue moves from 2.2.0 to 2.3.0 by its own rule, and the tests that name the version follow.
+3. **Expected values that the owner's rules change (V3, engineering rule 5.3).** R3 and V3 ask that existing tests pass unedited. These edits follow from D-125 item 1 and D-127 item 3, which are the owner's rules for showing units, and are not weakenings: in `crates/model/tests/unit_choice.rs`, areas follow the length system (three values); in `crates/core-api/tests/panel.rs`, decimal feet are shown as feet and inches (two values); in `crates/units/tests/units.rs`, the hyphen form 12′-6″, the field case moved to V42's own value 3.811524 m, and the read-back tolerance widened from 1/32″ to 1/16″, half of the 1/8″ step a field now shows. No recorded state hash or fixture changed.
+4. **Square feet show two decimals in fields too** (R51 over the older rule of one more digit in fields, for this unit only).
+5. **A Name field in Properties (T18, V35).** A block has no Name field in Properties, yet V35 and scripts A and B ask to type one. The specification's step 6 says `web.properties` is not changed, which contradicts V35. The missing field is a repair of a built screen and is added in `web.properties` (T14); V35's Name step is added to its test there, and V35 counts as passed only then.
+6. **Panels (T18).** Options bars sit in the free part of the plan and wrap to fit, so no dock covers them (R50); the plan is framed on the project's objects when it opens without a plot. When Figures and the left dock are both open, Figures covers the lower part of the left dock's body but never its tabs (R45); the owner may want this changed.
+
+**Consequences.** The B0.18 specification is reconciled at close with items 1, 2 and 5 (the `core.catalogue` card gains `retired_values`; the `web.properties` card gains the Name field).
