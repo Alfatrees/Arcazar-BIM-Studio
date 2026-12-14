@@ -88,6 +88,7 @@ pub fn schema() -> Result<String, String> {
     add::<crate::shapes::ConflictsArgs>(&mut g, &mut shapes);
     add::<crate::shapes::ProposeArgs>(&mut g, &mut shapes);
     add::<crate::shapes::SnapArgs>(&mut g, &mut shapes);
+    add::<crate::shapes::GridStartArgs>(&mut g, &mut shapes);
     add::<crate::shapes::GridAnswer>(&mut g, &mut shapes);
     add::<crate::shapes::TotalsAnswer>(&mut g, &mut shapes);
     add::<crate::shapes::TemplateInfo>(&mut g, &mut shapes);
@@ -98,6 +99,7 @@ pub fn schema() -> Result<String, String> {
     add::<model::planning::Conflict>(&mut g, &mut shapes);
     add::<model::planning::Proposal>(&mut g, &mut shapes);
     add::<model::planning::Snapped>(&mut g, &mut shapes);
+    add::<model::planning::GridStart>(&mut g, &mut shapes);
     add::<model::planning::Finding>(&mut g, &mut shapes);
     add::<crate::register::Row>(&mut g, &mut shapes);
     add::<model::lod::Readiness>(&mut g, &mut shapes);

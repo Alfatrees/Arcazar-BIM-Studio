@@ -288,6 +288,12 @@ export type GridSet = {
   origin: [number, number];
 };
 
+/** Where a grid starts (B0.18 R7). */
+export type GridStart = { at: [number, number]; to?: string | null };
+
+/** Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts. */
+export type GridStartArgs = { at: [number, number]; block: string };
+
 /** How digits are grouped when a number is shown. */
 export type Grouping = "international" | "indian";
 
@@ -580,7 +586,9 @@ export type RowTotal = {
   depth: number;
   label: string;
   level?: string | null;
+  name?: string | null;
   outdoor: boolean;
+  placed?: number | null;
   type: string;
   unit?: string | null;
   width: number;
@@ -905,6 +913,7 @@ export type QueryName =
   | "planning.conflicts"
   | "grid.propose"
   | "planning.snap"
+  | "grid.start"
   | "layout.check"
   | "templates"
   | "relations";

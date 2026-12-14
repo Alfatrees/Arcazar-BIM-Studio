@@ -899,6 +899,17 @@ pub struct SnapArgs {
     pub exclude: Option<String>,
 }
 
+/// Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct GridStartArgs {
+    /// The block's identity.
+    pub block: String,
+    /// The point clicked, site metres.
+    pub at: [f64; 2],
+}
+
 /// The answer to `grid`: its lines and bays.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -918,7 +929,7 @@ pub struct GridAnswer {
 pub struct TotalsAnswer {
     /// The programme's figures.
     pub totals: model::planning::Totals,
-    /// Area drawn on the plan per space type, m².
+    /// Area drawn on the plan per space type, m². An own row's rooms are in its `placed`.
     pub placed: BTreeMap<String, f64>,
 }
 

@@ -1723,6 +1723,57 @@
       ],
       "type": "object"
     },
+    "GridStart": {
+      "description": "Where a grid starts (B0.18 R7).",
+      "properties": {
+        "at": {
+          "description": "The grid's origin, site metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "to": {
+          "description": "What it moved onto, \"the corner of the block\" or \"the edge of the block\", or `None`\nwhen it stays at the point clicked.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "type": "object"
+    },
+    "GridStartArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts.",
+      "properties": {
+        "at": {
+          "description": "The point clicked, site metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "block": {
+          "description": "The block's identity.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "block",
+        "at"
+      ],
+      "type": "object"
+    },
     "Grouping": {
       "description": "How digits are grouped when a number is shown.",
       "oneOf": [
@@ -3466,9 +3517,24 @@
             "null"
           ]
         },
+        "name": {
+          "description": "The architect's own name for the room, for an own row (B0.18); not written otherwise.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "outdoor": {
           "description": "True for outdoor spaces, which are not carpet.",
           "type": "boolean"
+        },
+        "placed": {
+          "description": "For an own row, read with the model ([`totals_placed`]): the area of the rooms made\nfrom it, m². Not written for template rows (B0.18).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "type": {
           "description": "Its space type.",
@@ -4851,7 +4917,7 @@
             "format": "double",
             "type": "number"
           },
-          "description": "Area drawn on the plan per space type, m².",
+          "description": "Area drawn on the plan per space type, m². An own row's rooms are in its `placed`.",
           "type": "object"
         },
         "totals": {
@@ -5240,6 +5306,7 @@
     "planning.conflicts",
     "grid.propose",
     "planning.snap",
+    "grid.start",
     "layout.check",
     "templates",
     "relations"
@@ -5316,6 +5383,12 @@
     },
     "GridAnswer": {
       "$ref": "#/$defs/GridAnswer"
+    },
+    "GridStart": {
+      "$ref": "#/$defs/GridStart"
+    },
+    "GridStartArgs": {
+      "$ref": "#/$defs/GridStartArgs"
     },
     "HistoryArgs": {
       "$ref": "#/$defs/HistoryArgs"

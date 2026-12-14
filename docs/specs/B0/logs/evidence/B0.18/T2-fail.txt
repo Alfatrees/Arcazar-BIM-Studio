@@ -1,0 +1,44 @@
+# B0.18 T2, failing run before the repair (2026-12-14): cargo test -p model --test planning
+# The new checks V6 and V7 fail against stubs (totals_placed = totals, grid_start = the point clicked).
+# v6_the_house_3bed_totals_equal_those_before_the_repair is the guard that must stay green.
+
+test v1_an_unknown_template_or_no_copies_is_a_planning_error ... ok
+test v1_the_three_bedroom_house_totals_equal_the_hand_sum ... ok
+test v5_a_crossing_inside_the_wall_zone_is_not_counted ... ok
+test v5_moved_both_ways_one_column_stands_inside ... ok
+test v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it ... FAILED
+test v7_an_edge_80_mm_off_a_line_snaps_115_mm_from_it ... ok
+test v6_the_house_3bed_totals_equal_those_before_the_repair ... ok
+test v14_bad_input_gives_a_planning_error_and_editing_goes_on ... ok
+test v5_a_parking_area_counts_none_and_a_living_room_is_preferred ... ok
+test v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them ... FAILED
+test v6_a_three_bedroom_house_gets_residential_bays_on_300_mm_the_same_every_time ... ok
+test v6_the_ranges_are_the_specifications ... ok
+test v5_a_bedroom_between_lines_has_no_conflict ... ok
+test v5_moved_one_way_the_columns_stay_in_its_own_walls ... ok
+test v7_an_edge_snaps_onto_a_nearer_space_edge_and_a_far_edge_stays ... ok
+test v8_the_checks_report_and_never_stop_an_edit ... ok
+
+failures:
+
+---- v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it stdout ----
+
+thread 'v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it' (11400) panicked at crates\model\tests\planning.rs:574:5:
+GridStart { at: [1.2, 1.1], to: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them stdout ----
+
+thread 'v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them' (30724) panicked at crates\model\tests\planning.rs:529:9:
+assertion `left == right` failed
+  left: None
+ right: Some("Puja room")
+
+
+failures:
+    v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them
+    v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it
+
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p model --test planning`

@@ -53,3 +53,64 @@ fn relations_start_from_the_library_and_show_the_project_s_change() {
     let list = ok(&p.query(&json!({"name": "relations"}).to_string()));
     assert_eq!(relation(&list, "kitchen", "dining"), "apart");
 }
+
+fn apply(p: &mut Project, command: Value, time: u64) {
+    ok(&p.apply(&json!({"command": command, "author": {"person": A}, "time": time}).to_string()));
+}
+
+#[test]
+fn b018_grid_start_and_own_row_totals_through_the_entry_point() {
+    // B0.18 T2 (R6, R7): the read-outs the screen asks. A block from (1, 1) to (21, 26).
+    let block = "0193c000000070008000000000000001";
+    let level = "0193c000000070008000000000000002";
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    apply(
+        &mut p,
+        json!({"name": "block.add", "version": 1, "args": {"id": block, "parent": "site",
+            "name": "Block", "footprint": {"box": {"centre": [11.0, 13.5], "width": 20.0,
+            "depth": 25.0, "rotation": 0.0}}, "floors": 1, "floor_height": 3.0,
+            "base_level": 0.0}}),
+        1,
+    );
+    // 0.224 m off the corner (1, 1): the grid starts at the corner.
+    let g = ok(&p.query(
+        &json!({"name": "grid.start", "args": {"block": block, "at": [1.2, 1.1]}}).to_string(),
+    ));
+    assert!((g["at"][0].as_f64().unwrap() - 1.0).abs() < 0.001, "{g}");
+    assert!((g["at"][1].as_f64().unwrap() - 1.0).abs() < 0.001, "{g}");
+    assert_eq!(g["to"], "the corner of the block");
+    // Not a block: refused with a planning code.
+    let e: Value = serde_json::from_str(&p.query(
+        &json!({"name": "grid.start", "args": {"block": level, "at": [1.0, 1.0]}}).to_string(),
+    ))
+    .unwrap();
+    assert!(e.get("error").is_some(), "{e}");
+    // An own Study row of 12 m² × 2 = 24 m² required, one Study of 3.6 × 3.4 = 12.24 m² drawn.
+    apply(
+        &mut p,
+        json!({"name": "level.add", "version": 1, "args": {"id": level, "parent": block,
+            "name": "Ground", "elevation": 0.0}}),
+        2,
+    );
+    apply(
+        &mut p,
+        json!({"name": "programme.set", "version": 1, "args": {"programme": {"circulation": 0.3,
+            "rows": [{"name": "Study", "type": "study", "count": 2, "size": {"area": 12.0}}]}}}),
+        3,
+    );
+    apply(
+        &mut p,
+        json!({"name": "space.place", "version": 1, "args": {"id": "0193c000000070008000000000000010",
+            "level": level, "type": "study", "name": "Study", "outline": [[2.0, 2.0, 0.0],
+            [5.6, 2.0, 0.0], [5.6, 5.4, 0.0], [2.0, 5.4, 0.0]]}}),
+        4,
+    );
+    let t = ok(&p.query(&json!({"name": "programme.totals"}).to_string()));
+    let row = &t["totals"]["rows"][0];
+    assert_eq!(row["name"], "Study");
+    assert!((row["area"].as_f64().unwrap() - 24.0).abs() < 0.01, "{t}");
+    assert!(
+        (row["placed"].as_f64().unwrap() - 12.24).abs() < 0.01,
+        "{t}"
+    );
+}

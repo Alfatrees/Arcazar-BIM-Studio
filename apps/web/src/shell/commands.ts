@@ -44,6 +44,8 @@ const QUERY_SET: Record<QueryName, true> = {
   "planning.conflicts": true,
   "grid.propose": true,
   "planning.snap": true,
+  // B0.18 T2 (R7): where a grid clicked on a block starts.
+  "grid.start": true,
   "layout.check": true,
   templates: true,
   relations: true,

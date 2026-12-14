@@ -491,3 +491,188 @@ fn placed_area_per_type_is_the_sum_of_the_drawn_outlines() {
     assert!(near("common_toilet", 3.6));
     assert_eq!(p.len(), 6);
 }
+
+// B0.18 V6 (R6): totals of own rows ------------------------------------------------------
+
+/// The totals of the house-3bed template, written on 2026-12-14 by the unchanged code of
+/// main (60528d8), before B0.18 T2. The repair must leave them exactly as they were.
+const HOUSE_3BED_TOTALS_BEFORE: &str = r#"
+{"rows":[{"type":"foyer","label":"Foyer","count":1,"width":2.1,"depth":2.7,"area":5.670000000000001,"outdoor":false,"level":"ground","unit":null},{"type":"living_room","label":"Living room","count":1,"width":4.2,"depth":5.4,"area":22.680000000000003,"outdoor":false,"level":"ground","unit":null},{"type":"dining","label":"Dining","count":1,"width":3.0,"depth":3.6,"area":10.8,"outdoor":false,"level":"ground","unit":null},{"type":"kitchen","label":"Kitchen","count":1,"width":2.7,"depth":3.6,"area":9.72,"outdoor":false,"level":"ground","unit":null},{"type":"utility","label":"Utility and wash area","count":1,"width":1.5,"depth":2.4,"area":3.5999999999999996,"outdoor":false,"level":"ground","unit":null},{"type":"bedroom","label":"Bedroom","count":1,"width":3.3,"depth":3.9,"area":12.87,"outdoor":false,"level":"ground","unit":null},{"type":"common_toilet","label":"Common toilet","count":1,"width":1.5,"depth":2.4,"area":3.5999999999999996,"outdoor":false,"level":"ground","unit":null},{"type":"puja_room","label":"Puja room","count":1,"width":1.5,"depth":2.1,"area":3.1500000000000004,"outdoor":false,"level":"ground","unit":null},{"type":"staircase_hall","label":"Staircase hall","count":1,"width":2.7,"depth":5.4,"area":14.580000000000002,"outdoor":false,"level":"ground","unit":null},{"type":"staircase_hall","label":"Staircase hall","count":1,"width":2.7,"depth":5.4,"area":14.580000000000002,"outdoor":false,"level":"first","unit":null},{"type":"master_bedroom","label":"Master bedroom","count":1,"width":4.2,"depth":4.5,"area":18.900000000000002,"outdoor":false,"level":"first","unit":null},{"type":"attached_toilet","label":"Attached toilet","count":2,"width":1.8,"depth":2.7,"area":9.72,"outdoor":false,"level":"first","unit":null},{"type":"bedroom","label":"Bedroom","count":1,"width":3.3,"depth":3.9,"area":12.87,"outdoor":false,"level":"first","unit":null},{"type":"dressing","label":"Dressing","count":1,"width":1.8,"depth":2.7,"area":4.86,"outdoor":false,"level":"first","unit":null},{"type":"family_lounge","label":"Family lounge","count":1,"width":3.6,"depth":4.5,"area":16.2,"outdoor":false,"level":"first","unit":null},{"type":"passage","label":"Passage","count":1,"width":1.2,"depth":4.5,"area":5.3999999999999995,"outdoor":false,"level":"first","unit":null},{"type":"balcony","label":"Balcony","count":1,"width":1.5,"depth":3.0,"area":4.5,"outdoor":true,"level":"first","unit":null}],"spaces":18,"carpet":169.20000000000002,"outdoor":4.5,"circulation":16.92,"gross":186.12}"#;
+
+/// The programme of B0.18 V4: three own rows and no template.
+fn own_programme() -> serde_json::Value {
+    json!({"circulation": 0.3, "rows": [
+        {"name": "Puja room", "type": "puja_room", "count": 1, "size": {"area": 6.5}},
+        {"name": "Study", "type": "study", "count": 2, "size": {"area": 12.0}},
+        {"name": "Store", "type": "store", "count": 1, "size": {"area": 4.0}}]})
+}
+
+#[test]
+fn v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them() {
+    // The V8 house's block and ground level, the programme of V4, one Study placed at
+    // 3.6 × 3.4 m = 12.24 m², and a room of the same type with another name (not made from
+    // the Study row: a room made from an own row carries its name and type).
+    let mut s = v8_house(false);
+    apply(
+        &mut s,
+        &json!({"name": "programme.set", "version": 1, "args": {"programme": own_programme()}}),
+        11,
+    );
+    place(
+        &mut s,
+        20,
+        GROUND,
+        "study",
+        "Study",
+        rect(4.0, 4.0, 3.6, 3.4),
+    );
+    place(
+        &mut s,
+        21,
+        GROUND,
+        "study",
+        "Library",
+        rect(8.0, 4.0, 2.0, 2.0),
+    );
+    let p = s.model().project.programme.clone().unwrap();
+    let t = planning::totals_placed(&p, s.model()).unwrap();
+    // Required: Puja room 6.5 × 1 = 6.5; Study 12 × 2 = 24.0; Store 4 × 1 = 4.0 m².
+    let want = [
+        ("Puja room", 6.5, 0.0),
+        ("Study", 24.0, 12.24),
+        ("Store", 4.0, 0.0),
+    ];
+    assert_eq!(t.rows.len(), 3);
+    for (r, (name, area, placed)) in t.rows.iter().zip(want) {
+        assert_eq!(r.name.as_deref(), Some(name));
+        assert!((r.area - area).abs() < 0.01, "{name}: required {}", r.area);
+        let got = r.placed.expect("an own row is counted against");
+        assert!((got - placed).abs() < 0.01, "{name}: placed {got}");
+    }
+    // Carpet 6.5 + 24 + 4 = 34.5 m²; circulation 30% = 10.35 m²; gross 44.85 m²; 4 spaces.
+    assert_eq!(t.spaces, 4);
+    assert!((t.carpet - 34.5).abs() < 1e-9, "carpet {}", t.carpet);
+    assert!((t.gross - 44.85).abs() < 1e-9, "gross {}", t.gross);
+    // The totals without the model give the same required areas.
+    let plain = planning::totals(&p).unwrap();
+    for (a, b) in plain.rows.iter().zip(&t.rows) {
+        assert!((a.area - b.area).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn v6_the_house_3bed_totals_equal_those_before_the_repair() {
+    let before: serde_json::Value = serde_json::from_str(HOUSE_3BED_TOTALS_BEFORE).unwrap();
+    let out = from_template("house-3bed", 1).unwrap();
+    assert_eq!(serde_json::to_value(&out.totals).unwrap(), before);
+    // Read with a model that has rooms drawn, template rows are not counted per row: their
+    // totals stay as before (the drawn area per type is `placed`, as today).
+    let s = v8_house(true);
+    let t = planning::totals_placed(&out.programme, s.model()).unwrap();
+    assert_eq!(serde_json::to_value(&t).unwrap(), before);
+}
+
+// B0.18 V7 (R7): the grid starts at a block's corner or edge ------------------------------
+
+#[test]
+fn v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it() {
+    // A block from (1, 1) to (21, 26): centre (11, 13.5), 20 m by 25 m.
+    let mut s = empty();
+    apply(
+        &mut s,
+        &json!({"name": "block.add", "version": 1, "args": {"id": BLOCK, "parent": "site",
+            "name": "Block", "footprint": {"box": {"centre": [11.0, 13.5], "width": 20.0,
+            "depth": 25.0, "rotation": 0.0}}, "floors": 1, "floor_height": 3.0, "base_level": 0.0}}),
+        1,
+    );
+    let f = planning::block_footprint(s.model(), &Id::parse(BLOCK).unwrap()).unwrap();
+    let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.001;
+    // (1.2, 1.1) is √(0.2² + 0.1²) = 0.224 m from the corner (1, 1): within 0.3 m.
+    let g = planning::grid_start(&f, [1.2, 1.1]).unwrap();
+    assert!(near(g.at, [1.0, 1.0]), "{g:?}");
+    assert!(g.to.as_deref().unwrap_or("").contains("corner"), "{g:?}");
+    // (10, 1.25) is 0.25 m from the edge y = 1 and 9 m from any corner: the nearest point of
+    // that edge is (10, 1).
+    let g = planning::grid_start(&f, [10.0, 1.25]).unwrap();
+    assert!(near(g.at, [10.0, 1.0]), "{g:?}");
+    assert!(g.to.as_deref().unwrap_or("").contains("edge"), "{g:?}");
+    // (10, 10) is 9 m from the nearest edge: it stays where it was clicked.
+    let g = planning::grid_start(&f, [10.0, 10.0]).unwrap();
+    assert!(near(g.at, [10.0, 10.0]), "{g:?}");
+    assert_eq!(g.to, None);
+    // Just outside 0.3 m of the edge (0.31 m), it stays too; outside the block, 0.2 m off
+    // the edge x = 21, it moves onto it.
+    let g = planning::grid_start(&f, [10.0, 1.31]).unwrap();
+    assert!(near(g.at, [10.0, 1.31]), "{g:?}");
+    let g = planning::grid_start(&f, [21.2, 13.0]).unwrap();
+    assert!(near(g.at, [21.0, 13.0]), "{g:?}");
+    // A point that is not a number is a planning error, never a panic.
+    let e = planning::grid_start(&f, [f64::NAN, 1.0]).unwrap_err();
+    assert_eq!(e.module_code, Some("core.planning.invalid_input"));
+    // Something that is not a block has no footprint.
+    let e = planning::block_footprint(s.model(), &Id::parse(GROUND).unwrap()).unwrap_err();
+    assert_eq!(e.module_code, Some("core.planning.invalid_input"));
+}
+
+/// A block of `width` by `depth` m centred at `centre`, turned by `rotation` radians, read
+/// back as the footprint `grid.start` uses.
+fn block_footprint_of(centre: [f64; 2], width: f64, depth: f64, rotation: f64) -> Vec<[f64; 3]> {
+    let mut s = empty();
+    apply(
+        &mut s,
+        &json!({"name": "block.add", "version": 1, "args": {"id": BLOCK, "parent": "site",
+            "name": "Block", "footprint": {"box": {"centre": centre, "width": width,
+            "depth": depth, "rotation": rotation}}, "floors": 1, "floor_height": 3.0,
+            "base_level": 0.0}}),
+        1,
+    );
+    planning::block_footprint(s.model(), &Id::parse(BLOCK).unwrap()).unwrap()
+}
+
+#[test]
+fn v7_on_a_turned_block_the_start_moves_onto_its_corner_and_its_edge() {
+    // A 10 m by 6 m block centred at (5, 5), turned 30° counter-clockwise. A point at
+    // (u, v) in the block's own axes is at centre + (u cos θ − v sin θ, u sin θ + v cos θ).
+    let (c, w, d, t) = ([5.0, 5.0], 10.0, 6.0, std::f64::consts::PI / 6.0);
+    let f = block_footprint_of(c, w, d, t);
+    let at = |u: f64, v: f64| {
+        [
+            c[0] + u * t.cos() - v * t.sin(),
+            c[1] + u * t.sin() + v * t.cos(),
+        ]
+    };
+    let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.001;
+    // The corner (u, v) = (5, 3). A click 0.2 m beyond it along the outward diagonal, whose
+    // unit vector in the block's axes is (5, 3) / √34, is 0.2 m from the corner.
+    let k = 0.2 / 34f64.sqrt();
+    let g = planning::grid_start(&f, at(5.0 + 5.0 * k, 3.0 + 3.0 * k)).unwrap();
+    assert!(near(g.at, at(5.0, 3.0)), "{g:?} against {:?}", at(5.0, 3.0));
+    assert_eq!(g.to.as_deref(), Some("the corner of the block"));
+    // The right edge u = 5, at v = 0.5 (near its middle): a click 0.2 m outside it, at
+    // (5.2, 0.5), is 2.5 m from the nearest corner (5, 3); the nearest point of the edge is
+    // (5, 0.5).
+    let g = planning::grid_start(&f, at(5.2, 0.5)).unwrap();
+    assert!(near(g.at, at(5.0, 0.5)), "{g:?} against {:?}", at(5.0, 0.5));
+    assert_eq!(g.to.as_deref(), Some("the edge of the block"));
+}
+
+#[test]
+fn v7_exactly_0_3_m_from_a_corner_snaps_and_0_302_m_does_not() {
+    // The block from (1, 1) to (21, 26). Outward from the corner (1, 1) along the diagonal
+    // (−1, −1) / √2: at distance r the point is (1 − r/√2, 1 − r/√2). Its nearest point on
+    // either edge is the corner itself, so its distance to the block is r.
+    let f = block_footprint_of([11.0, 13.5], 20.0, 25.0, 0.0);
+    let off = |r: f64| {
+        let s = r / std::f64::consts::SQRT_2;
+        [1.0 - s, 1.0 - s]
+    };
+    let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.001;
+    // r = 0.3 m: "within 0.3 m", so it starts at the corner.
+    let g = planning::grid_start(&f, off(0.3)).unwrap();
+    assert!(near(g.at, [1.0, 1.0]), "{g:?}");
+    assert_eq!(g.to.as_deref(), Some("the corner of the block"));
+    // r = 0.302 m: outside, so it stays where it was clicked.
+    let g = planning::grid_start(&f, off(0.302)).unwrap();
+    assert!(near(g.at, off(0.302)), "{g:?}");
+    assert_eq!(g.to, None);
+}

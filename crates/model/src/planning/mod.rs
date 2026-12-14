@@ -20,8 +20,8 @@ use crate::id::Id;
 use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
 
 pub use checks::{Finding, PairResult, Score, adjacency_score, layout_check};
-pub use grid::{Conflict, Proposal, Snapped, conflicts, propose, snap};
-pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, placed, totals};
+pub use grid::{Conflict, GridStart, Proposal, Snapped, conflicts, grid_start, propose, snap};
+pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, placed, totals, totals_placed};
 
 /// How much a finding matters, from the space type's need or the check's kind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -210,17 +210,7 @@ impl LayoutIn {
             .map(|(_, l)| spaces_of(l))
             .unwrap_or_default();
         let footprint = match parent {
-            Parent::Object(b) => match m.objects.get(b).map(|o| &o.body) {
-                Some(Body::Block {
-                    footprint: Footprint::Box(bx),
-                    ..
-                }) => Some(geom::box_outline(bx)),
-                Some(Body::Block {
-                    footprint: Footprint::Free { outline },
-                    ..
-                }) => Some(outline.clone()),
-                _ => None,
-            },
+            Parent::Object(b) => block_footprint(m, b).ok(),
             Parent::Site => None,
         };
         let here = above_datum(m, lv);
@@ -232,6 +222,26 @@ impl LayoutIn {
             footprint,
             upper: here > lowest,
         })
+    }
+}
+
+/// The footprint of the model's block `id`, `[x, y, bulge]` in site metres: a box's four
+/// corners, or a free shape's outline.
+///
+/// # Errors
+///
+/// `core.planning.invalid_input` when `id` is not a block.
+pub fn block_footprint(m: &Model, id: &Id) -> Result<Vec<VertexArr>, ModelError> {
+    match m.objects.get(id).map(|o| &o.body) {
+        Some(Body::Block {
+            footprint: Footprint::Box(bx),
+            ..
+        }) => Ok(geom::box_outline(bx)),
+        Some(Body::Block {
+            footprint: Footprint::Free { outline },
+            ..
+        }) => Ok(outline.clone()),
+        _ => Err(invalid("that is not a block")),
     }
 }
 

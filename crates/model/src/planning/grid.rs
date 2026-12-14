@@ -1,6 +1,6 @@
 //! Column conflicts (R5), grid proposals (R6) and snapping (R7).
 
-use geom2d::math::{cos, sin};
+use geom2d::math::{cos, dist, sin};
 use geom2d::tolerance::LENGTH;
 use geom2d::{Containment, Point2};
 use serde::{Deserialize, Serialize};
@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 use super::{GridIn, LayoutIn, Severity, invalid, length_ok, place};
 use crate::catalogue::catalogue;
 use crate::error::ModelError;
+use crate::geom;
 use crate::grid::{Axis, labels};
+use crate::object::VertexArr;
 use crate::programme::{Programme, Size};
 use crate::templates::GridRange;
 
@@ -330,5 +332,53 @@ pub fn snap(
             to: Some(why),
         },
         None => Snapped { at, to: None },
+    })
+}
+
+/// Where a grid starts (B0.18 R7).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct GridStart {
+    /// The grid's origin, site metres.
+    pub at: [f64; 2],
+    /// What it moved onto, "the corner of the block" or "the edge of the block", or `None`
+    /// when it stays at the point clicked.
+    pub to: Option<String>,
+}
+
+/// Where a grid clicked at `at` starts on a block whose footprint is `footprint` (`[x, y,
+/// bulge]`, site metres): exactly at a corner within 0.3 m; otherwise at the nearest point
+/// of an edge within 0.3 m (an arc edge too); otherwise at `at`. The nearest wins.
+///
+/// # Errors
+///
+/// `core.planning.invalid_input` for a footprint that is not one simple loop, or a point
+/// that is not a pair of numbers.
+pub fn grid_start(footprint: &[VertexArr], at: [f64; 2]) -> Result<GridStart, ModelError> {
+    if !(at[0].is_finite() && at[1].is_finite()) {
+        return Err(invalid("the grid's start must be a pair of numbers"));
+    }
+    let shape = geom::outline_shape(footprint).map_err(|e| invalid(&e.message))?;
+    let p = Point2::new(at[0], at[1]);
+    let within = SNAP_DISTANCE + LENGTH;
+    let nearest = |points: Vec<Point2>| {
+        points
+            .into_iter()
+            .map(|q| (dist(p, q), q))
+            .filter(|(d, _)| *d <= within)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, q)| q)
+    };
+    let corner = nearest(shape.edges().map(|e| e.start).collect());
+    let (q, to) = match corner {
+        Some(q) => (q, Some("the corner of the block")),
+        None => match nearest(shape.edges().map(|e| e.closest_point(p)).collect()) {
+            Some(q) => (q, Some("the edge of the block")),
+            None => (p, None),
+        },
+    };
+    Ok(GridStart {
+        at: [q.x, q.y],
+        to: to.map(str::to_string),
     })
 }
