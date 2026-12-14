@@ -132,6 +132,9 @@ async function architectureTool(page: Page, id: string, group: string) {
   }
 }
 
+/** Corners compared within 1 mm after a drag, as in rooms-by-hand.spec.ts. */
+const LENGTH = 1e-3;
+
 const options = (page: Page) => page.locator("[data-plan] .plan-options");
 const checks = (page: Page) => page.locator('[data-panel="planning"]');
 
@@ -336,9 +339,9 @@ test("V20: a failed check, a thrown view and the switch each leave the rest work
 /**
  * V9, the whole flow (R9): the house template, a block with its level, the V5 grid drawn with the
  * Grid tool, a bedroom drawn with the Room tool where it meets column C-3 (one conflict, by the
- * hand count in the log), the bedroom put back between lines by the same command an agent uses
- * (`space.reshape`; corners on crossings, no conflict), then Undo (the conflict is back) and Redo
- * (gone again). Every step is one command.
+ * hand count in the log), the bedroom put back between lines by dragging it with Select (one
+ * `space.reshape`; its four corners on the crossings within 1 mm, no conflict), then Undo (the
+ * conflict is back) and Redo (gone again). Every step is one command.
  */
 test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", async ({ page }) => {
   await openPlan(page);
@@ -381,6 +384,20 @@ test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", asyn
   await expect.poll(async () => (await commandNames(page)).length).toBe(before.length + 1);
   await drawn(page);
   expect(await commandNames(page)).toEqual([...before, "space.reshape"]);
+  // Where the room landed, as the core holds it: four corners, each on its crossing within 1 mm
+  // (LENGTH, the tolerance of the drags in rooms-by-hand.spec.ts): 6.4 - 1.2 = 5.2,
+  // 10.6 - 1.2 = 9.4, 31.8 - 1.2 = 30.6, 35.4 - 1.2 = 34.2.
+  const outline = (await ask<SpaceInfo>(page, "space", { id: room })).outline ?? [];
+  expect(outline).toHaveLength(4);
+  for (const [x, y] of [
+    [5.2, 30.6],
+    [9.4, 30.6],
+    [9.4, 34.2],
+    [5.2, 34.2],
+  ] as const) {
+    const off = Math.min(...outline.map((v) => Math.hypot(v[0] - x, v[1] - y)));
+    expect(off, `corner (${String(x)}, ${String(y)})`).toBeLessThan(LENGTH);
+  }
   await expect(markers).toHaveCount(0);
   await expect(page.locator(`[data-plan] [data-space-label="${room}"]`)).toContainText("15.12 m²");
 
