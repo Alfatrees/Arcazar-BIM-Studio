@@ -98,7 +98,7 @@ Adopted by the owner on 2026-12-14 (D-125 item 3), from D-107 and D-121 item 1.
 - Write in the log, for each step: what was done and what happened. Check each number shown by hand calculation, and write the expected value beside the shown one. Save a screenshot of every fault, and give its path in the log.
 - The try-out **passes** when every step can be done and no critical or high fault is open in the package's own scope.
 - A fault found is logged with its severity and fixed inside its module, with a test that fails first. Then the try-out is run again.
-- Until the try-out has passed, the package is `in-review`, not `done`. There is no limit on how many packages may wait for a try-out (D-121 item 2).
+- Until the try-out has passed, or the owner has waived it in writing, the package is `in-review`, not `done`. There is no limit on how many packages may wait for a try-out (D-121 item 2).
 - The owner may try any package at any time. What he finds is logged as a fault in the same way.
 
 ## Step 7. Reconcile and close

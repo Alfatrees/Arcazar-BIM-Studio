@@ -60,7 +60,7 @@ For each work package, write `docs/specs/$ARGUMENTS/<id>-<short-name>.md` from t
 
 ## 6. Hand to the owner
 
-1. Fill in `docs/status/$ARGUMENTS.md` from `docs/process/templates/phase-status.md` (the file already exists as a placeholder; keep its pointer to the phase gate).
+1. Fill in `docs/status/$ARGUMENTS.md` from `docs/process/templates/phase-status.md` (the file already exists as a placeholder; keep its pointer to the phase gate). Keep "Owner inputs, dated" as the first section, filled with every input the owner must supply and the date each is needed by (§ 12.5, D-125 item 3).
 2. Update `docs/phases/$ARGUMENTS.md`: set its status to `ready`, and replace the outline table's entries with links to the specifications.
 3. Give the owner a plain-language summary of each package: what it delivers, what he must supply, what he will try at the end, and the estimate.
 4. Wait for his approval. Then set each specification's status to `ready`, and commit on a branch `plan/$ARGUMENTS` through a pull request.

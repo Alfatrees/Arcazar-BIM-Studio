@@ -21,7 +21,8 @@ Read only. Change no file.
    - **Where we are:** the phase, how many packages are done out of how many, and the package in progress with its tasks done out of total.
    - **What can start now:** packages whose dependencies are all done.
    - **Blocked:** each blocked package and what would unblock it.
-   - **Waiting on you:** every other open item under "Waiting on the owner", every package waiting for a try-out, and every unanswered question.
+   - **Waiting on you:** every other open item under "Waiting on the owner", and every unanswered question.
+   - **Waiting for Claude's try-out (D-121 item 1):** every package that is `in-review` with only the try-out pending. Claude runs these; the owner may try any of them, but need not.
    - **Checks:** for the package in progress, which acceptance checks have passed so far.
    - **Next step:** the one command to run next, such as `/wp-start B0.2`.
 5. Keep it to one screen. No file contents, no code.
