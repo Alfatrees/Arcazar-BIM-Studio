@@ -7,18 +7,18 @@ Check (4) of V23, 'the scan on the real apps/web/tests reports nothing', written
 It is not committed yet (the commit hook runs it and it fails today); the main session adds it
 to tests/pipeline-faults/test_screen_tests.py once the set-ups are rewritten.
 
-Command: uv run pytest tests/pipeline-faults/test_screen_tests.py -q -k real_folder
+Command: uv run pytest tests/pipeline-faults/test_screen_tests.py -q (all four checks)
 (run with the test appended to the file, 2026-12-14). Tail of the output:
 E         
-E         Left contains 105 more items, first extra item: Report(file='controls.spec.ts', line=72, title='every greyed control is disabled, names its phase, and does nothing', kind='storage.write', what='`localStorage.clear()`', via='openWorkspace at workspace.ts:25')
+E         Left contains 111 more items, first extra item: Report(file='controls.spec.ts', line=72, title='every greyed control is disabled, names its phase, and does nothing', kind='storage.write', what='`localStorage.clear()`', via='openWorkspace at workspace.ts:25')
 E         Use -v to get more diff
 
-tests\pipeline-faults\test_screen_tests.py:958: AssertionError
+tests\pipeline-faults\test_screen_tests.py:992: AssertionError
 =========================== short test summary info ===========================
 FAILED tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing
-1 failed, 3 deselected in 3.08s
+1 failed, 3 passed in 71.25s (0:01:11)
 
-EVERY REPORT ON TODAY'S apps/web/tests: 105, by spec file.
+EVERY REPORT ON TODAY'S apps/web/tests: 111, by spec file.
 Format: file:line "test title": what reaches past the screen (through helper chain at file:line).
 A report at line 1 with no title is a file-level report; a hook's reach is reported at the hook's
 line for every test in its scope.
@@ -34,7 +34,7 @@ Summary: spec file | owning module | list of R32 | reports | assertions (expect(
   large.spec.ts                web.view3d       not try-out  reports   0   assertions 9
   layout.spec.ts               web.shell        not try-out  reports  12   assertions 61
   map.spec.ts                  web.map          try-out      reports   2   assertions 19
-  massing.spec.ts              web.view3d       not try-out  reports   0   assertions 31
+  massing.spec.ts              web.view3d       not try-out  reports   6   assertions 67
   no-graphics.spec.ts          web.view3d       not try-out  reports   0   assertions 4
   offline.spec.ts              web.state        not try-out  reports   0   assertions 10
   open-failure.spec.ts         web.shell        not try-out  reports   0   assertions 3
@@ -46,7 +46,7 @@ Summary: spec file | owning module | list of R32 | reports | assertions (expect(
   programme.spec.ts            web.programme    try-out      reports   2   assertions 24
   project-number.spec.ts       web.shell        not try-out  reports   0   assertions 4
   save-retry.spec.ts           web.state        NEITHER      reports   3   assertions 10
-  signin.spec.ts               web.shell        not try-out  reports   0   assertions 17
+  signin.spec.ts               web.shell        not try-out  reports   0   assertions 23
   sketch.spec.ts               web.canvas       try-out      reports  10   assertions 60
   smoke.spec.ts                web.shell        not try-out  reports   0   assertions 13
   smooth.spec.ts               web.canvas       not try-out  reports   0   assertions 8
@@ -105,6 +105,14 @@ Summary: spec file | owning module | list of R32 | reports | assertions (expect(
 == map.spec.ts  (module web.map; try-out) : 2 reports
   map.spec.ts:13 "search, coordinates, a dropped pin, and the pin again after a reload": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
   map.spec.ts:75 "a coordinate that cannot be read is refused in plain words, and nothing is stored": `localStorage.clear()` (through openSite → openWorkspace at workspace.ts:25)
+
+== massing.spec.ts  (module web.view3d; not try-out) : 6 reports
+  massing.spec.ts:441 "V33: the view cube fits 72 by 72 px inside the 3D window and the model keeps clear of it": the page link's `apply`, not a named read (through blockOnScreen → openPlan → apply at canvas.ts:52)
+  massing.spec.ts:441 "V33: the view cube fits 72 by 72 px inside the 3D window and the model keeps clear of it": `localStorage.clear()` (through blockOnScreen → openPlan → openWorkspace at workspace.ts:25)
+  massing.spec.ts:559 "V21 and V34: six faces chosen by pointer and keyboard, the current one marked, letters read right": the page link's `apply`, not a named read (through blockOnScreen → openPlan → apply at canvas.ts:52)
+  massing.spec.ts:559 "V21 and V34: six faces chosen by pointer and keyboard, the current one marked, letters read right": `localStorage.clear()` (through blockOnScreen → openPlan → openWorkspace at workspace.ts:25)
+  massing.spec.ts:637 "V40: Pan moves the view sideways; Orbit turns it about the target": the page link's `apply`, not a named read (through blockOnScreen → openPlan → apply at canvas.ts:52)
+  massing.spec.ts:637 "V40: Pan moves the view sideways; Orbit turns it about the target": `localStorage.clear()` (through blockOnScreen → openPlan → openWorkspace at workspace.ts:25)
 
 == plan.spec.ts  (module web.canvas; try-out) : 13 reports
   plan.spec.ts:23 "T17: the plot opens fitted clear of the docked panels": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
