@@ -8,9 +8,10 @@ import { createProject, signIn, signInPage } from "./session.js";
 export const SCREENS = "test-results/screens";
 
 /**
- * Opens the workspace at the reference size, 1440 by 900, with nothing remembered. Since T9 the
- * workspace belongs to a project: a new test person signs in and a new project is opened. With
- * a `path`, that page is opened next, as a person would go there from the project.
+ * Opens the workspace at the reference size, 1440 by 900, with nothing remembered: every test
+ * has a fresh browser context, so its storage starts empty (B0.18 R32: no storage is cleared).
+ * Since T9 the workspace belongs to a project: a new test person signs in and a new project is
+ * opened. With a `path`, that page is opened next, as a person would go there from the project.
  */
 export async function openWorkspace(page: Page, path?: string): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -21,10 +22,6 @@ export async function openWorkspace(page: Page, path?: string): Promise<void> {
     await page.locator("[data-shell-ready]").waitFor();
     await page.goto(path);
   }
-  await page.evaluate(() => {
-    localStorage.clear();
-  });
-  await page.reload();
   await page.locator("[data-shell-ready]").waitFor();
 }
 

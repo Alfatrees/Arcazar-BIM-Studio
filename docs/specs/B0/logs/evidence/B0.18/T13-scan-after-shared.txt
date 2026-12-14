@@ -1,0 +1,104 @@
+B0.18 T13 step 2: the screen-test scan of R32 (V23), the scan file of branch wp/B0.18-T12-screen-scan at 5204987, run 2026-12-14 on apps/web/tests of branch wp/B0.18-T13-shared-setups, after the shared helpers were rewritten (workspace.ts: no localStorage.clear; canvas.ts: openPlan types the plot F2 on screen). Before: 127 reports (T13-scan-before.txt). Spec files unchanged, so every assertion count is the same as before.
+
+Browser runs of every spec file on this branch (port 4195, 2026-12-14): plan + sketch 14 passed; controls, layout, design-system, themes, canvas-screens, save-retry 112 passed; map, plot-typed, plot-trace, plot-dxf, massing, planning, rooms-by-hand, typed-values, views 36 passed; element-questions, elements-table, programme, switch, two-projects, units, tryout-a, signin, smoke, command-line, open-failure, no-graphics, offline, hello, project-number 36 passed; smooth (timing project, alone) 1 passed. Total 199 passed, none failed or skipped.
+
+Total reports: 33
+
+Summary: spec file | owning module (tools/modules/modules.toml) | list of R32 | reports | assertions (expect( and expect.poll( calls)
+  canvas-screens.spec.ts       web.canvas       not try-out  reports   0   assertions 3
+  command-line.spec.ts         web.shell        not try-out  reports   0   assertions 15
+  controls.spec.ts             web.shell        not try-out  reports   0   assertions 85
+  design-system.spec.ts        web.design       not try-out  reports   0   assertions 9
+  element-questions.spec.ts    web.properties   try-out      reports   8   assertions 37
+  elements-table.spec.ts       web.elements     try-out      reports   9   assertions 44
+  hello.spec.ts                web.state        not try-out  reports   0   assertions 1
+  large.spec.ts                web.view3d       not try-out  reports   0   assertions 8
+  layout.spec.ts               web.shell        not try-out  reports   1   assertions 110
+  map.spec.ts                  web.map          try-out      reports   0   assertions 24
+  massing.spec.ts              web.view3d       not try-out  reports   0   assertions 64
+  no-graphics.spec.ts          web.view3d       not try-out  reports   0   assertions 4
+  offline.spec.ts              web.state        not try-out  reports   0   assertions 10
+  open-failure.spec.ts         web.shell        not try-out  reports   0   assertions 3
+  plan.spec.ts                 web.canvas       try-out      reports   2   assertions 45
+  planning.spec.ts             web.planning     try-out      reports   7   assertions 46
+  plot-dxf.spec.ts             web.plot         try-out      reports   0   assertions 69
+  plot-trace.spec.ts           web.plot         try-out      reports   0   assertions 13
+  plot-typed.spec.ts           web.plot         try-out      reports   0   assertions 18
+  programme.spec.ts            web.programme    try-out      reports   0   assertions 68
+  project-number.spec.ts       web.shell        not try-out  reports   0   assertions 5
+  rooms-by-hand.spec.ts        web.planning     neither      reports   1   assertions 32
+  save-retry.spec.ts           web.state        not try-out  reports   0   assertions 10
+  signin.spec.ts               web.shell        not try-out  reports   0   assertions 34
+  sketch.spec.ts               web.canvas       try-out      reports   0   assertions 59
+  smoke.spec.ts                web.shell        not try-out  reports   0   assertions 11
+  smooth.spec.ts               web.canvas       not try-out  reports   0   assertions 8
+  switch.spec.ts               web.state        try-out      reports   2   assertions 23
+  themes.spec.ts               web.design       not try-out  reports   0   assertions 16
+  tryout-a.spec.ts             web.shell        try-out      reports   0   assertions 3
+  two-projects.spec.ts         web.shell        try-out      reports   0   assertions 9
+  typed-values.spec.ts         web.properties   try-out      reports   0   assertions 19
+  units.spec.ts                web.shell        try-out      reports   0   assertions 52
+  views.spec.ts                web.shell        try-out      reports   3   assertions 36
+  worker.spec.ts               web.state        not try-out  reports   0   assertions 3
+
+By owning module:
+  web.canvas       reports   2
+  web.design       reports   0
+  web.elements     reports   9
+  web.map          reports   0
+  web.planning     reports   8
+  web.plot         reports   0
+  web.programme    reports   0
+  web.properties   reports   8
+  web.shell        reports   4
+  web.state        reports   2
+  web.view3d       reports   0
+
+== element-questions.spec.ts  (module web.properties; try-out) : 8 reports
+  element-questions.spec.ts:75 "V28: answering a question raises the level; confirming an agent's value clears its mark": the page link's `apply`, not a named read (through withBlock at element-questions.spec.ts:46)
+  element-questions.spec.ts:75 "V28: answering a question raises the level; confirming an agent's value clears its mark": the page link's `select`, not a named read (through withBlock at element-questions.spec.ts:50)
+  element-questions.spec.ts:179 "V21: a project made in feet shows the Properties panel in feet": the page link's `apply`, not a named read (through withBlock at element-questions.spec.ts:46)
+  element-questions.spec.ts:179 "V21: a project made in feet shows the Properties panel in feet": the page link's `select`, not a named read (through withBlock at element-questions.spec.ts:50)
+  element-questions.spec.ts:225 "V21: a project made in centimetres keeps its areas and its plot area in square metres": the page link's `apply`, not a named read (through withBlock at element-questions.spec.ts:46)
+  element-questions.spec.ts:225 "V21: a project made in centimetres keeps its areas and its plot area in square metres": the page link's `select`, not a named read (through withBlock at element-questions.spec.ts:50)
+  element-questions.spec.ts:265 "a change never blanks the panel's values while the core answers": the page link's `apply`, not a named read (through withBlock at element-questions.spec.ts:46)
+  element-questions.spec.ts:265 "a change never blanks the panel's values while the core answers": the page link's `select`, not a named read (through withBlock at element-questions.spec.ts:50)
+
+== elements-table.spec.ts  (module web.elements; try-out) : 9 reports
+  elements-table.spec.ts:84 "V12: answer, edit and undo in the table; the model, Properties and the table agree": the page link's `apply`, not a named read (through withBlock at elements-table.spec.ts:48)
+  elements-table.spec.ts:84 "V12: answer, edit and undo in the table; the model, Properties and the table agree": the page link's `select`, not a named read (through withBlock at elements-table.spec.ts:52)
+  elements-table.spec.ts:141 "a table edit shows at once, and a second edit right after it is taken": the page link's `apply`, not a named read (through withBlock at elements-table.spec.ts:48)
+  elements-table.spec.ts:141 "a table edit shows at once, and a second edit right after it is taken": the page link's `select`, not a named read (through withBlock at elements-table.spec.ts:52)
+  elements-table.spec.ts:209 "D-100: a value outside its usual range is kept and noted, in the table and in Properties": the page link's `apply`, not a named read (through withBlock at elements-table.spec.ts:48)
+  elements-table.spec.ts:209 "D-100: a value outside its usual range is kept and noted, in the table and in Properties": the page link's `select`, not a named read (through withBlock at elements-table.spec.ts:52)
+  elements-table.spec.ts:215 "D-100: a value outside its usual range is kept and noted, in the table and in Properties": the page link's `apply`, not a named read
+  elements-table.spec.ts:249 "a long Elements list scrolls inside the panel; the panel stays within the window": the page link's `apply`, not a named read (through withBlock at elements-table.spec.ts:48)
+  elements-table.spec.ts:249 "a long Elements list scrolls inside the panel; the panel stays within the window": the page link's `select`, not a named read (through withBlock at elements-table.spec.ts:52)
+
+== layout.spec.ts  (module web.shell; not try-out) : 1 reports
+  layout.spec.ts:579 "V41: the options bar and the framing after a reload are clear of panels, at ${String(width)} by ${String(height)}": the page link's `plan`, not a named read
+
+== plan.spec.ts  (module web.canvas; try-out) : 2 reports
+  plan.spec.ts:94 "T17: select by click, clear by Escape; snap on and off": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  plan.spec.ts:333 "R50: the options bars, and the frame after a reload, are clear of panels at ${String(width)} by ${String(height)}": the page link's `plan`, not a named read
+
+== planning.spec.ts  (module web.planning; try-out) : 7 reports
+  planning.spec.ts:122 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": the page link's `apply`, not a named read (through setUp → apply at canvas.ts:74)
+  planning.spec.ts:143 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  planning.spec.ts:169 "V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  planning.spec.ts:322 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  planning.spec.ts:323 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  planning.spec.ts:327 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  planning.spec.ts:358 "V9: template, rooms on a grid, a conflict, fixed, undone and redone": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+
+== rooms-by-hand.spec.ts  (module web.planning; neither) : 1 reports
+  rooms-by-hand.spec.ts:1: a spec file in neither list of R32
+
+== switch.spec.ts  (module web.state; try-out) : 2 reports
+  switch.spec.ts:26 "V15: after switching project, nothing of the first one remains": the page link's `apply`, not a named read
+  switch.spec.ts:134 "V15: A1's queued changes are in the browser's storage when switching; they are sent, then nothing of A1 remains in any store": the page link's `apply`, not a named read
+
+== views.spec.ts  (module web.shell; try-out) : 3 reports
+  views.spec.ts:57 "T20: Layers show and hide what the plan and 3D draw; solo, set and all": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  views.spec.ts:67 "T20: Layers show and hide what the plan and 3D draw; solo, set and all": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  views.spec.ts:141 "T20 (R10): Figures shows the core's five figures, live": the page link's `apply`, not a named read (through apply at canvas.ts:74)

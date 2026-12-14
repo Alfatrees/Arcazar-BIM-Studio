@@ -8,33 +8,55 @@
  */
 import { expect, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
-import { keepInside } from "./site.js";
+import { keepInside, useSiteTool } from "./site.js";
 import { inStep, linkReady } from "./session.js";
 import { openWorkspace } from "./workspace.js";
 
-/** The plot F2 of B0.2: a 30 by 40 m rectangle, area 1200 m². */
-export const F2: RawCommand = {
-  name: "site.set_plot",
-  version: 1,
-  args: {
-    outline: [
-      [0, 0, 0],
-      [30, 0, 0],
-      [30, 40, 0],
-      [0, 40, 0],
-    ],
-    edges: [{ role: "front" }, { role: "side" }, { role: "rear" }, { role: "side" }],
-  },
-};
+/**
+ * The plot F2 of B0.2, a 30 by 40 m rectangle of 1200 m² with corners (0, 0), (30, 0),
+ * (30, 40) and (0, 40), as its four sides are typed in Site > Bearings and distances from the
+ * start point (0, 0): bearings clockwise from north, metres.
+ */
+const F2_SIDES: [string, string][] = [
+  ["30", "90"],
+  ["40", "0"],
+  ["30", "270"],
+  ["40", "180"],
+];
 
-/** Opens a new project at 1440 by 900 with the plan drawn; with `plot`, F2 is set first. */
+/** Types F2 on screen (Site > Bearings and distances, Apply), then closes the Site panel and
+ * goes back to the Concept tab, where the plan opens. */
+async function typeF2(page: Page): Promise<void> {
+  await useSiteTool(page, "Bearings and distances");
+  const panel = page.locator('[data-panel="site"]');
+  for (const [i, [length, bearing]] of F2_SIDES.entries()) {
+    await panel.getByLabel(`Side ${String(i + 1)} length`).fill(length);
+    await panel.getByLabel(`Side ${String(i + 1)} bearing`).fill(bearing);
+  }
+  // 30 × 40 = 1200 m², within 0.01 m².
+  const previewArea = async () =>
+    Number(await page.locator("[data-plot-preview]").getAttribute("data-area"));
+  await expect.poll(async () => Math.abs((await previewArea()) - 1200)).toBeLessThan(0.01);
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect
+    .poll(async () =>
+      Math.abs((await ask<{ plot_area: number }>(page, "site_totals")).plot_area - 1200),
+    )
+    .toBeLessThan(0.01);
+  await panel.getByRole("button", { name: "Close Bearings and distances" }).click();
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  await drawn(page);
+}
+
+/** Opens a new project at 1440 by 900 with the plan drawn; with `plot`, F2 is typed first on
+ * screen. */
 export async function openPlan(page: Page, plot = true): Promise<void> {
   await keepInside(page);
   await openWorkspace(page);
   await linkReady(page);
   await inStep(page);
   await page.locator("[data-plan][data-ready]").waitFor();
-  if (plot) await apply(page, F2);
+  if (plot) await typeF2(page);
 }
 
 /** Waits until the plan, if open, draws the core's present state; a large change may be given
