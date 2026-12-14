@@ -4,8 +4,9 @@
  * (`tests/web/server/harness.py`) for a token for a named test person. The Identity Platform
  * provider is named here and arrives with the deployment.
  *
- * The session is kept in the browser's session storage: it ends when the tab is closed, and the
- * token is never written anywhere else.
+ * The session is kept in the tab's session storage and, so that a project's address opened in a
+ * new tab of the same browser needs no second sign-in (B0.18 R19), in the browser's local
+ * storage too. Signing out removes it from both; the token is never written anywhere else.
  */
 
 /** A signed-in session: who, and the token the server checks. */
@@ -73,25 +74,40 @@ export function chosenSignIn(): SignIn {
 
 const KEY = "arcazar.session";
 
-/** Keeps the session in a storage, normally the browser's session storage. */
+/** Keeps the session in the tab's storage, normally the browser's session storage, and in a
+ * storage shared by the browser's tabs, normally its local storage. A tab keeps the person it
+ * signed in as; a new tab starts with the browser's last sign-in. */
 export class SessionKeeper {
-  constructor(private readonly storage: Storage) {}
+  constructor(
+    private readonly storage: Storage,
+    private readonly shared?: Storage,
+  ) {}
 
   /** The session, or null when signed out or when what is stored cannot be read. */
   current(): Session | null {
-    try {
-      const found = JSON.parse(this.storage.getItem(KEY) ?? "null") as Session | null;
-      return typeof found?.token === "string" && typeof found.person === "string" ? found : null;
-    } catch {
-      return null;
-    }
+    const own = read(this.storage);
+    if (own !== null) return own;
+    const found = this.shared === undefined ? null : read(this.shared);
+    if (found !== null) this.storage.setItem(KEY, JSON.stringify(found));
+    return found;
   }
 
   keep(session: Session): void {
     this.storage.setItem(KEY, JSON.stringify(session));
+    this.shared?.setItem(KEY, JSON.stringify(session));
   }
 
   end(): void {
     this.storage.removeItem(KEY);
+    this.shared?.removeItem(KEY);
+  }
+}
+
+function read(storage: Storage): Session | null {
+  try {
+    const found = JSON.parse(storage.getItem(KEY) ?? "null") as Session | null;
+    return typeof found?.token === "string" && typeof found.person === "string" ? found : null;
+  } catch {
+    return null;
   }
 }

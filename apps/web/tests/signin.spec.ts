@@ -29,6 +29,9 @@ test("V1: each person sees only their own projects, even by typed address", asyn
 
   await page.getByLabel("New project name").fill("A1 of account one");
   await page.getByRole("button", { name: "Create project" }).click();
+  // Creating a project opens it (B0.18 R18); back on the projects page it is listed.
+  await expect(page.locator("[data-shell-ready]")).toBeVisible();
+  await page.goto("/");
   const row = page.getByRole("link", { name: /A1 of account one/ });
   await expect(row).toBeVisible();
   await expect(page.getByText("B1 of account two")).toHaveCount(0);

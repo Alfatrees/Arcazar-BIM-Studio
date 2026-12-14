@@ -12,7 +12,7 @@ import { ProjectList } from "./ProjectList.js";
 import { ProjectScreen } from "./ProjectScreen.js";
 import { SignInScreen } from "./SignInScreen.js";
 
-const keeper = new SessionKeeper(sessionStorage);
+const keeper = new SessionKeeper(sessionStorage, localStorage);
 const LAST = "arcazar.lastProject";
 const PROJECT_PATH = /^\/projects\/([^/]+)$/;
 
@@ -20,6 +20,8 @@ export function App() {
   const [path, setPath] = useState(location.pathname);
   const [session, setSession] = useState<Session | null>(() => keeper.current());
   const [notice, setNotice] = useState<string | null>(null);
+  // The page asked for before signing in, opened once signed in (B0.18 R19).
+  const [wanted, setWanted] = useState<string | null>(null);
   const focusRequest = useShell((s) => s.focusRequest);
   const server = useMemo(
     () => (session === null ? null : new ServerClient(session.token)),
@@ -51,8 +53,14 @@ export function App() {
   }, [focusRequest, path]);
   const needsSession = path !== "/sign-in";
   useEffect(() => {
-    if (needsSession && session === null) go("/sign-in", true);
-    if (!needsSession && session !== null) go("/", true);
+    if (needsSession && session === null) {
+      if (PROJECT_PATH.test(path)) setWanted(path);
+      go("/sign-in", true);
+    }
+    if (!needsSession && session !== null) {
+      go(wanted ?? "/", true);
+      setWanted(null);
+    }
   }, [needsSession, session]);
 
   if (session === null) {

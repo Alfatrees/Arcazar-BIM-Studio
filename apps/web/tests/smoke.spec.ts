@@ -30,9 +30,11 @@ test("V20: sign in, open a project, add a box, see it in 3D", async ({ page, bro
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
 
-  // Create a project and open it.
+  // Create a project; it opens (B0.18 R18). Then open it again from its link on the projects page.
   await page.getByLabel("New project name").fill(`Smoke in ${browserName}`);
   await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page.locator("[data-shell-ready]")).toBeVisible();
+  await page.goto("/");
   await page.getByRole("link", { name: new RegExp(`Smoke in ${browserName}`) }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f]{32}$/);
   await page.locator("[data-plan][data-ready]").waitFor();

@@ -1,6 +1,6 @@
 /**
  * The person's projects (B0.5 T9, R1): only those of their own account, as the server lists them.
- * A project is created here and opened from here. B0.11 D1 (R14, D-097): a new project asks for
+ * A project is created here, and opens once made (B0.18 R18), or is opened from here. B0.11 D1 (R14, D-097): a new project asks for
  * its units; the choice becomes the project's first commands.
  */
 import { useEffect, useState } from "react";
@@ -119,8 +119,8 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
         },
         clientId(),
       );
-      setProjects((before) => [...(before ?? []), made]);
-      setName("");
+      // Creating a project opens it (B0.18 R18).
+      open(made.id);
     } catch (e) {
       fail(e);
     }

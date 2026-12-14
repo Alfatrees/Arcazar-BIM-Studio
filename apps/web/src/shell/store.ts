@@ -157,7 +157,7 @@ export interface ShellState {
   fitView: (window: WindowKind) => void;
 }
 
-const READY = "Ready.";
+export const READY = "Ready.";
 
 const PANELS: Record<PanelId, PanelState> = {
   left: { open: true, minimised: false, width: 260, height: 560 },

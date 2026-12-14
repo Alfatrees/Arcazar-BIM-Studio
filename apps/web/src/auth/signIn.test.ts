@@ -68,6 +68,21 @@ describe("sign-in", () => {
     await expect(provider.signIn("ada")).rejects.toThrow(/arrives with the deployment/);
   });
 
+  test("a new tab starts with the browser's last sign-in, and signing out ends it in both (B0.18 R19)", () => {
+    const shared = memoryStorage();
+    const first = memoryStorage();
+    const ada = { person: "ada", token: "t-1", provider: "development" } as const;
+    new SessionKeeper(first, shared).keep(ada);
+    const second = memoryStorage();
+    expect(new SessionKeeper(second, shared).current()).toEqual(ada);
+    // The tab keeps it as its own: a later sign-in elsewhere does not change who this tab is.
+    new SessionKeeper(memoryStorage(), shared).keep({ ...ada, person: "bo", token: "t-2" });
+    expect(new SessionKeeper(second, shared).current()).toEqual(ada);
+    new SessionKeeper(first, shared).end();
+    expect(new SessionKeeper(first, shared).current()).toBeNull();
+    expect(new SessionKeeper(memoryStorage(), shared).current()).toBeNull();
+  });
+
   test("a damaged session in storage counts as signed out", () => {
     const storage = memoryStorage();
     storage.setItem("arcazar.session", "{not json");

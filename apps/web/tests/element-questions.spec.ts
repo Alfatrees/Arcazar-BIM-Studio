@@ -171,6 +171,9 @@ test("V21: a project made in feet shows the Properties panel in feet", async ({
   await page.getByLabel("New project name").fill("In feet");
   await page.getByRole("radio", { name: "Feet", exact: true }).click();
   await page.getByRole("button", { name: "Create project" }).click();
+  // Creating a project opens it (B0.18 R18); it is opened again from its link, as before.
+  await expect(page.locator("[data-shell-ready]")).toBeVisible();
+  await page.goto("/");
   await page.getByRole("link", { name: /In feet/ }).click();
   await withBlock(page);
   // A project saved in decimal feet shows feet and inches, to the nearest 1/8 in (D-127 item 3,
@@ -220,6 +223,9 @@ test("V21: a project made in centimetres keeps its areas in square metres and it
     .getByRole("radio", { name: "Acres", exact: true })
     .click();
   await page.getByRole("button", { name: "Create project" }).click();
+  // Creating a project opens it (B0.18 R18); it is opened again from its link, as before.
+  await expect(page.locator("[data-shell-ready]")).toBeVisible();
+  await page.goto("/");
   await page.getByRole("link", { name: /In centimetres/ }).click();
   await withBlock(page);
   // 10 m = 1,000 cm.
