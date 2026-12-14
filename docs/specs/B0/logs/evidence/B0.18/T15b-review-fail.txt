@@ -1,0 +1,83 @@
+# T15b review fixes: each new test seen failing with its fix taken out (temporary local edits, not committed)
+
+## (1) Apply-in-flight guard taken out of MoveForm.tsx (the moving.current return and !busy); just e2e tests/plot-dxf.spec.ts -g "double click"
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › tests\plot-dxf.spec.ts:265:1 › Move plot: nothing to move is said, a double click moves once, a far move is refused (3.7s)
+
+
+  1) [chromium] › tests\plot-dxf.spec.ts:265:1 › Move plot: nothing to move is said, a double click moves once, a far move is refused 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 3
+    Received: 4
+
+      291 |   await inStep(page);
+      292 |   // One command only: the move, not two.
+    > 293 |   expect(await commandCount(page)).toBe(commands + 1);
+          |                                    ^
+      294 |   const moved = await storedPlot(page);
+      295 |   for (const [i, corner] of moved.outline.entries()) {
+      296 |     expect(Math.abs((corner[0] ?? NaN) - ((old.outline[i]?.[0] ?? NaN) + 10))).toBeLessThan(0.001);
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a7e9e96e77b78d891\apps\web\tests\plot-dxf.spec.ts:293:36
+
+    Error Context: test-results\plot-dxf-Move-plot-nothing-b202c--once-a-far-move-is-refused-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\plot-dxf.spec.ts:265:1 › Move plot: nothing to move is said, a double click moves once, a far move is refused 
+error: recipe `e2e` failed on line 102 with exit code 1
+
+## (2) The "Nothing to move." line taken out of moveStoredPlot (move.ts)
+### just test-web src/plot-entry/move.test.ts
+     × both distances empty or 0: nothing is sent, and the person is told 8ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/plot-entry/move.test.ts > Move plot's Apply > both distances empty or 0: nothing is sent, and the person is told
+Expected: "Nothing to move."
+Received: "There is no plot to move yet. Set the plot first."
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 passed (9)
+### just e2e tests/plot-dxf.spec.ts -g "double click"
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › tests\plot-dxf.spec.ts:265:1 › Move plot: nothing to move is said, a double click moves once, a far move is refused (9.2s)
+
+
+  1) [chromium] › tests\plot-dxf.spec.ts:265:1 › Move plot: nothing to move is said, a double click moves once, a far move is refused 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('[data-panel="site"]').getByRole('alert')
+    Expected: "Nothing to move."
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveText" locator('[data-panel="site"]').getByRole('alert') with timeout 5000ms
+      - waiting for locator('[data-panel="site"]').getByRole('alert')
+
+
+      277 |   await useSiteTool(page, "Move plot");
+      278 |   await panel.getByRole("button", { name: "Apply" }).click();
+    > 279 |   await expect(panel.getByRole("alert")).toHaveText("Nothing to move.");
+          |                                          ^
+      280 |
+      281 |   // A double click on Apply moves the plot 10 m east once: each corner x is old x + 10, not + 20.
+      282 |   await panel.getByLabel("Distance east").fill("10");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a7e9e96e77b78d891\apps\web\tests\plot-dxf.spec.ts:279:42
+
+    Error Context: test-results\plot-dxf-Move-plot-nothing-b202c--once-a-far-move-is-refused-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\plot-dxf.spec.ts:265:1 › Move plot: nothing to move is said, a double click moves once, a far move is refused 
+error: recipe `e2e` failed on line 102 with exit code 1
+
+## (3) The far-move check taken out of translate_outline (the old message of the coordinate check comes back); cargo test -p core-api --test move_plot
+test r26_a_plot_with_an_arc_keeps_its_arc_and_area ... ok
+test r26_a_move_of_nothing_leaves_every_corner ... ok
+test r26_a_plot_moved_12_m_east_and_minus_5_m_north ... ok
+test r26_bad_input_is_refused_in_plain_words ... FAILED
+thread 'r26_bad_input_is_refused_in_plain_words' (4956) panicked at crates\core-api\tests\move_plot.rs:146:5:
+  left: "vertex 0 x 200000 is not a finite number within 100000 m of the origin"
+ right: "The move would take the plot more than 100 km from the site pin."
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

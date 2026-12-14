@@ -66,6 +66,7 @@ export const CORE_FUNCTIONS = [
   "traverseSidesAngles",
   "traverseBearings",
   "closeTraverse",
+  "translateOutline",
   "readDxf",
 ] as const satisfies readonly CoreFunctionName[];
 export type CoreFunction = (typeof CORE_FUNCTIONS)[number];
@@ -315,6 +316,13 @@ export const controls: readonly Control[] = [
       "now",
       core("readDxf"),
       { prompt: "Import a DXF plot: choose a file, then pick the outline." },
+    ],
+    [
+      "Move plot",
+      "move",
+      "now",
+      core("translateOutline"),
+      { prompt: "Move plot: type how far to move the plot east and north, then Apply." },
     ],
   ]),
   ...group("Site", "Edges", [["Edge roles and road widths", "edges", "B0.6"]]),

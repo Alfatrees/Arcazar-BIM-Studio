@@ -576,6 +576,30 @@ pub struct CloseAnswer {
     pub misclosure: MisclosureAnswer,
 }
 
+/// `translate_outline` (B0.18 R26, Move plot): an outline and the distances to move it by.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct TranslateRequest {
+    /// The outline, `[x, y, bulge]` metres, as the stored plot has it.
+    pub outline: Vec<model::VertexArr>,
+    /// Distance east, metres; negative moves west.
+    pub dx: f64,
+    /// Distance north, metres; negative moves south.
+    pub dy: f64,
+}
+
+/// The answer to `translate_outline`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TranslateAnswer {
+    /// The outline moved, `[x, y, bulge]`, ready for `site.set_plot`: every corner moved by
+    /// the distances, every bulge kept, so arcs stay arcs.
+    pub outline: Vec<model::VertexArr>,
+    /// Its area, m²: the same as before the move.
+    pub area: f64,
+}
+
 /// `read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]

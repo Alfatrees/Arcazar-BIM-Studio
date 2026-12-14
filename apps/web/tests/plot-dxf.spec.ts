@@ -1,6 +1,6 @@
 /**
- * B0.18 checks V8 (browser part, R24) and V18 (R25): a plot scaled by one known dimension, and
- * an import over a plot already set asks first.
+ * B0.18 checks V8 (browser part, R24) and V18 (R25, R26): a plot scaled by one known dimension,
+ * an import over a plot already set asks first, and Move plot moves it by typed distances.
  *
  * B0.5 check V6 (R7): DXF import in the browser. The reader is the core's; the screen lists
  * the outlines with layer and area, asks for units when the file has none, never acts on text,
@@ -9,6 +9,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { openSite, preview, storedPlot, typePin, useSiteTool } from "./site.js";
+import { commandCount } from "./canvas.js";
 import { inStep } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
@@ -158,7 +159,7 @@ test("V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length
   expect(plot.entry).toMatchObject({ method: "dxf", source_units: "m" });
 });
 
-test("V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot", async ({
+test("V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot, Move plot moves it", async ({
   page,
 }) => {
   const panel = page.locator('[data-panel="site"]');
@@ -201,6 +202,29 @@ test("V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores t
   const replaced = await storedPlot(page);
   expect(Math.abs(replaced.area - 1200)).toBeLessThan(0.01);
   expect(replaced.outline).toHaveLength(4);
+
+  // Move plot (R26): 12 m east and −5 m north. Each corner is expected at its old position plus
+  // (12, −5), worked out here; the area is the replaced plot's, 1200 m².
+  await useSiteTool(page, "Move plot");
+  await panel.getByLabel("Distance east").fill("12");
+  await panel.getByLabel("Distance north").fill("-5");
+  await page.screenshot({ path: `${SCREENS}/plot-move-dark.png` });
+  await panel.getByRole("button", { name: "Apply" }).click();
+  const first = replaced.outline[0] ?? [];
+  await expect
+    .poll(async () =>
+      Math.abs(((await storedPlot(page)).outline[0]?.[0] ?? NaN) - ((first[0] ?? NaN) + 12)),
+    )
+    .toBeLessThan(0.001);
+  const moved = await storedPlot(page);
+  expect(moved.outline).toHaveLength(replaced.outline.length);
+  for (const [i, corner] of moved.outline.entries()) {
+    const old = replaced.outline[i] ?? [];
+    expect(Math.abs((corner[0] ?? NaN) - ((old[0] ?? NaN) + 12))).toBeLessThan(0.001);
+    expect(Math.abs((corner[1] ?? NaN) - ((old[1] ?? NaN) - 5))).toBeLessThan(0.001);
+  }
+  expect(Math.abs(moved.area - replaced.area)).toBeLessThan(0.01);
+  expect(moved.entry).toEqual(replaced.entry);
 });
 
 test("the question closes when what would be stored changes; Replace stores what is shown", async ({
@@ -236,4 +260,49 @@ test("a known length that cannot be read is refused; emptying the box clears the
   await panel.getByLabel("Known length").fill("");
   await panel.getByLabel("Known length").press("Enter");
   await expect(panel.getByRole("alert")).toHaveCount(0);
+});
+
+test("Move plot: nothing to move is said, a double click moves once, a far move is refused", async ({
+  page,
+}) => {
+  const panel = page.locator('[data-panel="site"]');
+  // A plot set first: the fixture scaled to 30 m, 1200 m² (no plot was set, so no question).
+  await knownDimension(page, "30");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect.poll(async () => Math.abs((await storedPlot(page)).area - 1200)).toBeLessThan(0.01);
+  await inStep(page);
+  const old = await storedPlot(page);
+  const commands = await commandCount(page);
+
+  await useSiteTool(page, "Move plot");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByRole("alert")).toHaveText("Nothing to move.");
+
+  // A double click on Apply moves the plot 10 m east once: each corner x is old x + 10, not + 20.
+  await panel.getByLabel("Distance east").fill("10");
+  await panel.getByRole("button", { name: "Apply" }).dblclick();
+  await expect
+    .poll(async () =>
+      Math.abs(
+        ((await storedPlot(page)).outline[0]?.[0] ?? NaN) - ((old.outline[0]?.[0] ?? NaN) + 10),
+      ),
+    )
+    .toBeLessThan(0.001);
+  await inStep(page);
+  // One command only: the move, not two.
+  expect(await commandCount(page)).toBe(commands + 1);
+  const moved = await storedPlot(page);
+  for (const [i, corner] of moved.outline.entries()) {
+    expect(Math.abs((corner[0] ?? NaN) - ((old.outline[i]?.[0] ?? NaN) + 10))).toBeLessThan(0.001);
+    expect(Math.abs((corner[1] ?? NaN) - (old.outline[i]?.[1] ?? NaN))).toBeLessThan(0.001);
+  }
+
+  // 200 km east is past the limit of 100 km from the pin: refused in plain words, nothing stored.
+  await panel.getByLabel("Distance east").fill("200000");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByRole("alert")).toHaveText(
+    "The move would take the plot more than 100 km from the site pin.",
+  );
+  expect(await storedPlot(page)).toEqual(moved);
+  expect(await commandCount(page)).toBe(commands + 1);
 });

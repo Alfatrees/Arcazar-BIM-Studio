@@ -18,6 +18,7 @@ import init, {
   runScript,
   toGeo,
   toLocal,
+  translateOutline,
   traverseBearings,
   traverseSidesAngles,
 } from "./wasm/core_wasm.js";
@@ -65,6 +66,8 @@ export interface Core {
   traverseBearings(request: string): string;
   /** A traverse made into an outline: as typed, by a straight edge, or by the compass rule. */
   closeTraverse(request: string): string;
+  /** An outline moved by distances east and north, its arcs kept (Move plot). */
+  translateOutline(request: string): string;
   /** The closed outlines of a DXF drawing given as bytes. */
   readDxf(bytes: Uint8Array, request: string): string;
   /** The closed outlines of a DXF drawing given as text. */
@@ -92,6 +95,7 @@ export async function loadCore(bytes?: BufferSource): Promise<Core> {
     traverseSidesAngles,
     traverseBearings,
     closeTraverse,
+    translateOutline,
     readDxf,
     readDxfText,
   };

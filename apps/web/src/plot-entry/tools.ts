@@ -16,6 +16,7 @@ export type SiteTool =
   | "bearings"
   | "dxf"
   | "dxf_shape"
+  | "move"
   | "info";
 
 const ENTRIES: [id: string, tool: SiteTool][] = [
@@ -28,6 +29,7 @@ const ENTRIES: [id: string, tool: SiteTool][] = [
   ["site.plot.sides-and-angles", "sides_angles"],
   ["site.plot.bearings-and-distances", "bearings"],
   ["site.plot.import-a-dxf-plot", "dxf"],
+  ["site.plot.move-plot", "move"],
   ["file.import.dxf-plot", "dxf"],
   ["concept.sketch.import-a-dxf-drawing", "dxf_shape"],
   ["manage.manage.project-information-and-units", "info"],
