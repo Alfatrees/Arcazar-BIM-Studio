@@ -3,29 +3,53 @@
  * storage and the network log. Nothing of A1 remains, and no request after the switch names A1.
  */
 import { readFile } from "node:fs/promises";
-import { expect, test, type Request } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
+import { clickAt, property, selected, showProperties, typeF2, useTool } from "./canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage, storedRecords } from "./session.js";
+import { keepInside } from "./site.js";
 
 const tableFile = new URL("../../../tests/web/table-8-4-commands.json", import.meta.url);
+
+/**
+ * The first three commands of table 8.4, made on screen (B0.18 R32): the plot F2 typed in Site >
+ * Bearings and distances (`site.set_plot`, 30 by 40 m); Concept > Box with Width 10 m and Depth
+ * 20 m typed in its options and a click on the plan at (15, 20) (`sketch.add`); then Width 12
+ * typed in Properties (`object.transform`). Each is one command.
+ */
+async function threeOnScreen(page: Page): Promise<void> {
+  await page.locator("[data-plan][data-ready]").waitFor();
+  await typeF2(page);
+  await page.locator("[data-plan][data-ready]").waitFor();
+  await useTool(page, "Box");
+  for (const [name, value] of [
+    ["Width", "10 m"],
+    ["Depth", "20 m"],
+  ] as const) {
+    const field = page.locator("[data-plan] .plan-options").getByLabel(name, { exact: true });
+    await field.fill(value);
+    await field.press("Enter");
+  }
+  await clickAt(page, [15, 20]);
+  await selected(page);
+  await showProperties(page);
+  await property(page, "Width").fill("12");
+  await property(page, "Width").press("Enter");
+}
 
 test("V15: after switching project, nothing of the first one remains", async ({
   page,
   request,
 }) => {
-  const table = JSON.parse(await readFile(tableFile, "utf8")) as { commands: RawCommand[] };
   const who = await signIn(request);
   const a1 = await createProject(request, who, "A1 first");
   const a2 = await createProject(request, who, "A2 second");
+  await keepInside(page);
   await signInPage(page, who);
   await page.goto(`/projects/${a1}`);
   await linkReady(page);
   await inStep(page);
-  for (const command of table.commands.slice(0, 3)) {
-    await page.evaluate(async (c) => {
-      await window.arcazar?.apply(c);
-    }, command);
-  }
+  await threeOnScreen(page);
   await page.keyboard.press("F2");
   await expect(page.locator(".action-entry")).toHaveCount(3);
   await inStep(page);
@@ -124,16 +148,13 @@ test("V15: A1's queued changes are in the browser's storage when switching; they
   const who = await signIn(request);
   const a1 = await createProject(request, who, "A1 queued");
   const a2 = await createProject(request, who, "A2 next");
+  await keepInside(page);
   await signInPage(page, who);
   await page.goto(`/projects/${a1}`);
   await linkReady(page);
   await inStep(page);
   await page.route("**/api/v1/**", (route) => route.abort("internetdisconnected"));
-  for (const command of table.commands.slice(0, 3)) {
-    await page.evaluate(async (c) => {
-      await window.arcazar?.apply(c);
-    }, command);
-  }
+  await threeOnScreen(page);
   const save = page.locator('[data-control="top-bar.top-bar.save-state"]');
   await expect(save).toHaveAttribute("data-unsent", "3");
   // A1's data is in the browser's storage now: the check below can see it.
