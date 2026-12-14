@@ -116,7 +116,7 @@ async function knownDimension(page: Page, length: string) {
   await expect(panel.getByRole("radiogroup", { name: "Outlines in the drawing" })).toContainText(
     "PLOT",
   );
-  await panel.getByLabel("Known edge").selectOption({ label: "Edge 1, 0.030 m" });
+  await panel.getByLabel("Known edge").selectOption({ label: "Edge 1, 0.03 m" });
   await panel.getByLabel("Known length").fill(length);
   await panel.getByLabel("Known length").press("Enter");
 }
@@ -201,4 +201,39 @@ test("V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores t
   const replaced = await storedPlot(page);
   expect(Math.abs(replaced.area - 1200)).toBeLessThan(0.01);
   expect(replaced.outline).toHaveLength(4);
+});
+
+test("the question closes when what would be stored changes; Replace stores what is shown", async ({
+  page,
+}) => {
+  const panel = page.locator('[data-panel="site"]');
+  // A plot set first: the fixture scaled to 30 m, 1200 m² (no plot was set, so no question).
+  await knownDimension(page, "30");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect.poll(async () => Math.abs((await storedPlot(page)).area - 1200)).toBeLessThan(0.01);
+
+  // Apply again: the question. Then the known length changes while it is open: it closes, so
+  // Replace can never store the plot worked out before the change.
+  await panel.getByRole("button", { name: "Apply" }).click();
+  const question = panel.getByRole("alertdialog", { name: "Replace the plot?" });
+  await expect(question).toBeVisible();
+  await panel.getByLabel("Known length").fill("60");
+  await panel.getByLabel("Known length").press("Enter");
+  await expect(question).toHaveCount(0);
+  // Edge 1 at 60 m: factor 60 / 0.03 = 2000, so 60 by 80 m, 0.0012 x 2000^2 = 4800 m².
+  await expect.poll(async () => Math.abs((await preview(page)).area - 4800)).toBeLessThan(0.01);
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await question.getByRole("button", { name: "Replace" }).click();
+  await expect.poll(async () => Math.abs((await storedPlot(page)).area - 4800)).toBeLessThan(0.01);
+});
+
+test("a known length that cannot be read is refused; emptying the box clears the refusal", async ({
+  page,
+}) => {
+  const panel = page.locator('[data-panel="site"]');
+  await knownDimension(page, "thirty");
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await panel.getByLabel("Known length").fill("");
+  await panel.getByLabel("Known length").press("Enter");
+  await expect(panel.getByRole("alert")).toHaveCount(0);
 });

@@ -1,0 +1,237 @@
+﻿B0.18 T15, review of pull request 96 (items 1 to 7): passing runs after the fixes, 2026-12-14.
+
+
+== playwright tests/plot-dxf.spec.ts tests/map.spec.ts ==
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+ 
+[WebServer] (node:15492) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 11 tests using 2 workers
+
+(node:12716) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests\plot-dxf.spec.ts:28:1 › two outlines are listed by layer and area; the 75 m² one is placed (2.0s)
+  ✓   2 [chromium] › tests\map.spec.ts:12:1 › search, coordinates, a dropped pin, and the pin again after a reload (3.5s)
+  ✓   3 [chromium] › tests\plot-dxf.spec.ts:46:1 › a drawing with no units asks for them and does not guess (1.7s)
+  ✓   4 [chromium] › tests\map.spec.ts:72:1 › a coordinate that cannot be read is refused in plain words, and nothing is stored (977ms)
+  ✓   5 [chromium] › tests\plot-dxf.spec.ts:64:1 › text in a drawing is data: nothing happens beyond the outline (1.6s)
+  ✓   7 [chromium] › tests\plot-dxf.spec.ts:88:1 › the public survey's known edge is shown within 1 mm (2.1s)
+  ✓   6 [chromium] › tests\map.spec.ts:81:1 › V19: a place answered twice is listed once; the chosen place is the address after a reload (3.3s)
+  ✓   8 [chromium] › tests\plot-dxf.spec.ts:131:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused (2.0s)
+  ✓   9 [chromium] › tests\plot-dxf.spec.ts:161:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot (2.3s)
+  ✓  10 [chromium] › tests\plot-dxf.spec.ts:206:1 › the question closes when what would be stored changes; Replace stores what is shown (2.2s)
+  ✓  11 [chromium] › tests\plot-dxf.spec.ts:230:1 › a known length that cannot be read is refused; emptying the box clears the refusal (1.5s)
+
+  11 passed (37.0s)
+
+== just lint ==
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+ 
+    Finished `release` profile [optimized] target(s) in 1.09s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+cargo doc --locked --no-deps -p geom2d -p spatial
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.46s
+   Generated C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a749ffb642cf8fb3d\target\doc\g
+eom2d\index.html and 1 other file
+cargo clippy --locked --workspace --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.61s
+cargo clippy --locked -p core-py --features python -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.76s
+cargo clippy --locked -p core-wasm --target wasm32-unknown-unknown -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.66s
+cargo clippy --locked -p geom2d --all-targets --features crosscheck,slow,wasm-check -- -D warnings
+warning: unused dependency `clipper2`
+  --> crates\geom2d\Cargo.toml:30:1
+   |
+30 | clipper2 = { workspace = true, optional = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `clipper2`
+help: to still use for development builds, move to `dev-dependencies`
+warning: `geom2d` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.96s
+cargo clippy --locked -p geom2d --features wasm-check --target wasm32-unknown-unknown -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.23s
+uv run ruff check .
+All checks passed!
+uv run mypy
+Success: no issues found in 69 source files
+pnpm --dir apps/web run lint
+$ eslint . && node lint/check-css.js
+token lint: 0 literal values outside src/design/tokens.css
+pnpm --dir apps/web run typecheck
+$ tsc --noEmit
+
+== just test-web ==
+just : pnpm --dir apps/web exec vitest run 
+ 
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a749ffb642cf8fb3d/apps/web
+
+
+ Test Files  33 passed (33)
+      Tests  246 passed (246)
+   Start at  14:20:12
+   Duration  2.26s (tests 46%, transform 27%, import 24%, worker 3%)
+
+    Isolate  33 workers spawned · ~435ms startup each (spawn + environment, per file)
+
+
+== just test-module web.map ==
+just : uv run python tools/modules/modules.py test web.map 
+ 
+# web.map: its own tests
+$ pnpm --dir apps/web exec vitest run src/map
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a749ffb642cf8fb3d/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  23 passed (23)
+   Start at  14:20:15
+   Duration  320ms (tests 52%, transform 22%, import 20%, worker 5%)
+
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/map.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:32448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 3 tests using 1 worker
+
+(node:28204) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\map.spec.ts:12:1 › search, coordinates, a dropped pin, and the pin again after a reload (3.3s)
+  ✓  2 [chromium] › tests\map.spec.ts:72:1 › a coordinate that cannot be read is refused in plain words, and nothing is stored (1.0s)
+  ✓  3 [chromium] › tests\map.spec.ts:81:1 › V19: a place answered twice is listed once; the chosen place is the address after a reload (2.8s)
+
+  3 passed (27.4s)
+# web.plot: depends on web.map or shares its group, quick tests
+$ uv run pytest -q tests/web/test_derive_misclosure.py
+..                                                                       [100%]
+2 passed in 0.04s
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a749ffb642cf8fb3d/apps/web
+
+
+ Test Files  8 passed (8)
+      Tests  38 passed (38)
+   Start at  14:20:46
+   Duration  630ms (tests 58%, import 20%, transform 18%, worker 4%)
+
+# web.shell: depends on web.map or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a749ffb642cf8fb3d/apps/web
+
+
+ Test Files  4 passed (4)
+      Tests  45 passed (45)
+   Start at  14:20:47
+   Duration  517ms (tests 62%, import 20%, transform 12%, worker 6%)
+
+web.map: 0 of 5 test commands failed
+
+== just test-module web.plot ==
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a749ffb642cf8fb3d/apps/web
+
+
+ Test Files  8 passed (8)
+      Tests  38 passed (38)
+   Start at  14:20:49
+   Duration  598ms (tests 51%, transform 26%, import 20%, worker 3%)
+
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/plot-typed.spec.ts tests/plot-trace.spec.ts tests/plot-dxf.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:8016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 13 tests using 3 workers
+
+(node:6868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests\plot-dxf.spec.ts:28:1 › two outlines are listed by layer and area; the 75 m² one is placed (2.7s)
+corner 1: 66.6 mm off; one pixel 133.2 mm
+corner 2: 76.1 mm off; one pixel 133.2 mm
+corner 3: 85.7 mm off; one pixel 133.2 mm
+corner 4: 77.3 mm off; one pixel 133.2 mm
+  ✓   2 [chromium] › tests\plot-trace.spec.ts:71:1 › F2 traced at its corners lands within a pixel, 1200 m² within 2% (2.7s)
+  ✓   3 [chromium] › tests\plot-typed.spec.ts:44:3 › V4: table 8.1 › by sides and angles: 891 m², misclosure under 1 mm, stored (2.9s)
+  ✓   4 [chromium] › tests\plot-dxf.spec.ts:46:1 › a drawing with no units asks for them and does not guess (2.0s)
+  ✓   5 [chromium] › tests\plot-trace.spec.ts:125:1 › Backspace removes the last corner, Escape cancels, Enter closes (2.1s)
+  ✓   6 [chromium] › tests\plot-typed.spec.ts:71:3 › V4: table 8.1 › by bearings and distances: 891 m², misclosure under 1 mm, stored (2.8s)
+  ✓   7 [chromium] › tests\plot-dxf.spec.ts:64:1 › text in a drawing is data: nothing happens beyond the outline (2.1s)
+  ✓   8 [chromium] › tests\plot-typed.spec.ts:96:3 › V5: table 8.2 › the misclosure is 0.100 m, and each closing gives its own result (2.5s)
+  ✓   9 [chromium] › tests\plot-dxf.spec.ts:88:1 › the public survey's known edge is shown within 1 mm (2.1s)
+  ✓  10 [chromium] › tests\plot-dxf.spec.ts:131:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused (2.1s)
+  ✓  11 [chromium] › tests\plot-dxf.spec.ts:161:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot (2.4s)
+  ✓  12 [chromium] › tests\plot-dxf.spec.ts:206:1 › the question closes when what would be stored changes; Replace stores what is shown (2.0s)
+  ✓  13 [chromium] › tests\plot-dxf.spec.ts:230:1 › a known length that cannot be read is refused; emptying the box clears the refusal (1.4s)
+
+  13 passed (37.5s)
+# web.shell: depends on web.plot or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a749ffb642cf8fb3d/apps/web
+
+
+ Test Files  4 passed (4)
+      Tests  45 passed (45)
+   Start at  14:21:29
+   Duration  576ms (tests 61%, import 22%, transform 11%, worker 6%)
+
+web.plot: 0 of 4 test commands failed
+
+== just modules ==
+just : uv run python tools/modules/modules.py check
+ 
+module register: 35 modules, 0 problems
+
+== just e2e (whole chromium suite, once): 181 passed, 1 failed ==
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  ✘   16 [chromium] › tests\elements-table.spec.ts:130:1 › a table edit shows at once, and a second edit right after it is taken (14.4s)
+  ✓   45 [chromium] › tests\planning.spec.ts:253:1 › V20: a failed check, a thrown view and the switch each leave the rest working (12.1s)
+  ✓   67 [chromium] › tests\save-retry.spec.ts:17:1 › a failed save is retried in the background and nothing is lost (11.6s)
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+    Error: expect(locator).toHaveValue(expected) failed
+    > 147 |   await expect(cell(page, "Width")).toHaveValue("12.000 m", { timeout: 2000 });
+  1 failed
+  181 passed (5.6m)
+error: recipe `e2e` failed on line 102 with exit code 1
+
+== elements-table.spec.ts re-run once, nothing changed ==
+  ✓  1 [chromium] › tests\elements-table.spec.ts:76:1 › V12: answer, edit and undo in the table; the model, Properties and the table agree (6.3s)
+  ✓  2 [chromium] › tests\elements-table.spec.ts:130:1 › a table edit shows at once, and a second edit right after it is taken (3.0s)
+  ✓  3 [chromium] › tests\elements-table.spec.ts:157:1 › V27: a fault in the table shows its message with Report; switched off, it is hidden (2.3s)
+  ✓  4 [chromium] › tests\elements-table.spec.ts:199:1 › D-100: a value outside its usual range is kept and noted, in the table and in Properties (2.2s)
+  ✓  5 [chromium] › tests\elements-table.spec.ts:239:1 › a long Elements list scrolls inside the panel; the panel stays within the window (1.4s)
+  5 passed (51.2s)

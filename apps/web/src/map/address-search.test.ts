@@ -178,3 +178,40 @@ describe("each distinct place once (B0.18 R27)", () => {
     expect(shown.at(-1)).toEqual([GOMTI, elsewhere]);
   });
 });
+
+describe("two places of the same name in one locality (review of pull request 96)", () => {
+  const temple = (street: string, postcode: string) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [80.99, 26.85] },
+    properties: {
+      name: "Hanuman Mandir",
+      street,
+      postcode,
+      district: "Gomti Nagar",
+      city: "Lucknow",
+      country: "India",
+    },
+  });
+
+  test("their street and postcode tell them apart, and both are listed", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    try {
+      const answer = {
+        type: "FeatureCollection",
+        features: [temple("Vipul Khand Road", "226010"), temple("Patrakarpuram Road", "226016")],
+      };
+      const fetchFn = () => Promise.resolve(new Response(JSON.stringify(answer)));
+      const shown: AddressResult[][] = [];
+      const s = createSearcher(photonSearch(fetchFn), (r) => shown.push(r));
+      s.type("Hanuman Mandir");
+      await vi.advanceTimersByTimeAsync(SEARCH_RULES.pauseMs);
+      expect(shown.at(-1)?.map((r) => [r.label, r.detail])).toEqual([
+        ["Hanuman Mandir", "Vipul Khand Road, 226010, Gomti Nagar, Lucknow, India"],
+        ["Hanuman Mandir", "Patrakarpuram Road, 226016, Gomti Nagar, Lucknow, India"],
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -15,9 +15,10 @@ import {
 import type { AddressSearch } from "../map/address-search.js";
 import type { MapHandle } from "../map/MapView.js";
 import type { Place, SetPlot, SiteAnswer } from "../state/generated/core-api.js";
-import { readAddress, storeAddress } from "./address.js";
+import { storeAddress } from "./address.js";
 import type { VertexArr } from "./plot-core.js";
 import { CoreError, type PlotCore } from "./plot-core.js";
+import { readSite } from "./site-read.js";
 import { EMPTY_TRACE, type TraceState } from "./trace.js";
 
 /** The zoom the map goes to for a site: the closest whole zoom showing a 30 by 40 m plot whole. */
@@ -83,11 +84,11 @@ export function SiteProvider(p: { core: PlotCore; search: AddressSearch; childre
   const [trace, setTrace] = useState<TraceState>(EMPTY_TRACE);
 
   const refresh = useCallback(async () => {
-    const [i, t, a] = await Promise.all([core.site(), core.siteTotals(), readAddress(core)]);
-    setInfo(i);
-    setTotals(t);
-    setAddressShown(a);
-    return i;
+    const read = await readSite(core);
+    setInfo(read.info);
+    setTotals(read.totals);
+    setAddressShown(read.address);
+    return read.info;
   }, [core]);
 
   useEffect(() => {

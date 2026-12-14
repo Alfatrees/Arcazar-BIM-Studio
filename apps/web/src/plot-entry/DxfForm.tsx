@@ -13,26 +13,33 @@
  * before replacing it; Keep stores nothing.
  */
 import { useEffect, useRef, useState } from "react";
-import { formatArea, formatLength } from "../format.js";
+import { formatArea } from "../format.js";
 import type { DxfAnswer, SetPlot, SourceUnits } from "../state/generated/core-api.js";
 import { loadUnits, parseQuantity, useUnits, type ProjectUnits } from "../state/units.js";
 import { CoreRefusal } from "../state/worker/client.js";
-import { dxfPlotCommand, readDrawing, UNIT_NAMES, type DrawingRead } from "./dxf.js";
+import {
+  dxfPlotCommand,
+  edgeLabel,
+  loadedOnce,
+  readDrawing,
+  UNIT_NAMES,
+  type DrawingRead,
+} from "./dxf.js";
 import { CoreError } from "./plot-core.js";
 import { ApplyButton, Note, PlotPreview, Problem, TextBox } from "./parts.js";
 import { newId } from "../concept-canvas/tools.js";
 import { shellStore } from "../shell/useShell.js";
 import { useSite } from "./site.js";
+import { hasStoredPlot } from "./site-read.js";
 
 const UNITS = Object.keys(UNIT_NAMES) as SourceUnits[];
 
 /** A new free shape's floor height, as the Free shape tool gives one, metres. */
 const SHAPE_FLOOR_HEIGHT = 3;
 
-/** The core's units function, loaded once for this form. Start-up does not load it yet (B0.18
- * T7 will), so the form loads it when it first opens. */
-let unitsLoading: Promise<void> | null = null;
-const unitsReady = () => (unitsLoading ??= loadUnits());
+/** The core's units function, loaded once for this form; a failed load is tried again the next
+ * time the form opens. Start-up does not load it yet (B0.18 T7 will), so the form loads it. */
+const unitsReady = loadedOnce(() => loadUnits());
 
 /** A known length typed in the project's unit, in metres as the core reads it; the core's words
  * when it cannot read it; null when nothing is typed. */
@@ -71,9 +78,20 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   useEffect(() => {
     if (as !== "plot") return;
     let live = true;
-    void unitsReady().then(() => {
-      if (live) setLoaded(true);
-    });
+    unitsReady().then(
+      () => {
+        if (live) setLoaded(true);
+      },
+      (e: unknown) => {
+        if (live) {
+          setProblem(
+            `The project's units could not be loaded, so a known length cannot be read: ${
+              e instanceof Error ? e.message : String(e)
+            }`,
+          );
+        }
+      },
+    );
     return () => {
       live = false;
     };
@@ -127,12 +145,24 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   }, [known, knownEdge, drawn]);
 
   const outline = (chosen === null ? undefined : scaled?.outlines[chosen]) ?? drawn;
+
+  // A question open about a plot worked out before any of these changed would store the old
+  // one: it closes, and Apply asks again with what is shown now.
+  useEffect(() => {
+    setPending(null);
+  }, [file, units, rotation, rotationText, chosen, knownEdge, knownText]);
   useEffect(() => {
     setPreview(outline?.outline ?? null);
   }, [outline, setPreview]);
 
   const commitKnown = () => {
     const length = knownLength(knownText, loaded ? projectUnits : null);
+    // An emptied box: the drawing's own size again, and no refusal of what was typed before.
+    if (length === null) {
+      setProblem(null);
+      setKnown(null);
+      return;
+    }
     // The same length again (Enter, then leaving the box) changes nothing, and the message of
     // the core about it stays.
     if (length === known) return;
@@ -285,7 +315,9 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
             >
               {drawn.edge_lengths.map((length, i) => (
                 <option key={i} value={i}>
-                  {`Edge ${String(i + 1)}, ${formatLength(length, "m")}`}
+                  {loaded && projectUnits !== null
+                    ? edgeLabel(i, length, projectUnits)
+                    : `Edge ${String(i + 1)}`}
                 </option>
               ))}
             </select>
@@ -356,9 +388,17 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
                 setProblem(plot);
                 return;
               }
-              setProblem(null);
-              if (site.info?.plot != null) setPending(plot);
-              else storePlot(plot);
+              void hasStoredPlot(site.core).then(
+                (stored) => {
+                  setProblem(null);
+                  if (stored) setPending(plot);
+                  else storePlot(plot);
+                },
+                (e: unknown) => {
+                  if (!(e instanceof CoreError)) throw e;
+                  setProblem(e.message);
+                },
+              );
             });
             return;
           }

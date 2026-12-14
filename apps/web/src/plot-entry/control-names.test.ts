@@ -41,7 +41,9 @@ async function screenTexts(): Promise<[file: string, text: string][]> {
 function staleNames(texts: [file: string, text: string][]): string[] {
   const tabs = RIBBON_TABS.map((t) => t.name).join("|");
   const byTab = new RegExp(`\\b(${tabs})\\s*(?:>|,)\\s*([A-Z][^.;:"'<>{}()]*)`, "g");
-  const byUse = /\buse\s+([A-Z][^.;:"'<>{}()]*)/g;
+  // "use" or "Use" at the start of a sentence; the name itself starts with a capital, as the
+  // ribbon's names do, so ordinary words after "use" are not read as names.
+  const byUse = /\b[Uu]se\s+([A-Z][^.;:"'<>{}()]*)/g;
   const found: string[] = [];
   for (const [file, text] of texts) {
     if (/drop pin/i.test(text)) found.push(`${file}: Drop pin`);
@@ -63,12 +65,15 @@ test("the scan finds a planted stale name, in each of its forms", () => {
       ["planted.tsx", "Choose a place, then use Drop pin to put the pin on the plot."],
       ["planted.tsx", "Open Site > Pin tool and click."],
       ["planted.tsx", "Then use Magic wand."],
+      ["planted.tsx", "Use Drop pin. Use Magic lasso."],
       ["planted.tsx", "Open Site > Trace on the map, or use Coordinates."],
     ]),
   ).toEqual([
     "planted.tsx: Drop pin",
     "planted.tsx: Site > Pin tool and click",
     "planted.tsx: use Magic wand",
+    "planted.tsx: Drop pin",
+    "planted.tsx: use Magic lasso",
   ]);
 });
 

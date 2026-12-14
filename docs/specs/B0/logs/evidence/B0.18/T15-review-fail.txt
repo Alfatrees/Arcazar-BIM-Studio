@@ -1,0 +1,161 @@
+﻿B0.18 T15, review of pull request 96 (items 1 to 7): failing runs before the fixes, 2026-12-14, branch wp/B0.18-T15-plot-map rebased on origin/main a036838.
+
+== just test-web src/map src/plot-entry ==
+just : pnpm --dir apps/web exec vitest run src/map src/plot-entry
+At line:1 char:587
++ ... tch {} } }; just test-web src/map src/plot-entry *> "$env:TEMP\t15r-u ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pnpm --dir apps... src/plot-entry:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a749ffb642cf8fb3d/apps/web
+
+ ❯ src/plot-entry/control-names.test.ts (2 tests | 1 failed) 49ms
+   × the scan finds a planted stale name, in each of its forms 13ms
+ ❯ src/map/address-search.test.ts (9 tests | 1 failed) 66ms
+   ❯ two places of the same name in one locality (review of pull request 96) (1)
+     × their street and postcode tell them apart, and both are listed 7ms
+ ❯ src/plot-entry/site-read.test.ts (0 test)
+ ❯ src/plot-entry/dxf.test.ts (10 tests | 2 failed) 101ms
+   ❯ Known dimension (B0.18 R24) (2)
+     × each edge of the list is written in the project's units by the shared function 3ms
+     × a load that fails is tried again the next time, and its problem is given 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/plot-entry/site-read.test.ts [ src/plot-entry/site-read.test.ts ]
+Error: Cannot find module './site-read.js' imported from C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/wo
+rktrees/agent-a749ffb642cf8fb3d/apps/web/src/plot-entry/site-read.test.ts
+ ❯ src/plot-entry/site-read.test.ts:10:1
+      8| import { loadCore, type Core } from "../core.js";
+      9| import { CoreError, type PlotCore } from "./plot-core.js";
+     10| import { hasStoredPlot, readSite } from "./site-read.js";
+       | ^
+     11| import { MemoryServer, testPlotCore } from "./test-link.js";
+     12|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/map/address-search.test.ts > two places of the same name in one locality (review of pull request 96) > 
+their street and postcode tell them apart, and both are listed
+AssertionError: expected [ [ 'Hanuman Mandir', …(1) ] ] to deeply equal [ [ 'Hanuman Mandir', …(1) ], …(1) ]
+
+- Expected
++ Received
+
+  [
+    [
+      "Hanuman Mandir",
+-     "Vipul Khand Road, 226010, Gomti Nagar, Lucknow, India",
+-   ],
+-   [
+-     "Hanuman Mandir",
+-     "Patrakarpuram Road, 226016, Gomti Nagar, Lucknow, India",
++     "Gomti Nagar, Lucknow, India",
+    ],
+  ]
+
+ ❯ src/map/address-search.test.ts:209:61
+    207|       s.type("Hanuman Mandir");
+    208|       await vi.advanceTimersByTimeAsync(SEARCH_RULES.pauseMs);
+    209|       expect(shown.at(-1)?.map((r) => [r.label, r.detail])).toEqual([
+       |                                                             ^
+    210|         ["Hanuman Mandir", "Vipul Khand Road, 226010, Gomti Nagar, Luc…
+    211|         ["Hanuman Mandir", "Patrakarpuram Road, 226016, Gomti Nagar, L…
+
+
+ Test Files  4 failed | 6 passed (10)
+      Tests  4 failed | 55 passed (59)
+   Start at  14:13:40
+   Duration  736ms (transform 54%, tests 27%, import 16%, worker 3%)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/plot-entry/control-names.test.ts > the scan finds a planted stale name, in each of its forms
+AssertionError: expected [ 'planted.tsx: Drop pin', …(3) ] to deeply equal [ 'planted.tsx: Drop pin', …(4) ]
+
+- Expected
++ Received
+
+  [
+    "planted.tsx: Drop pin",
+    "planted.tsx: Site > Pin tool and click",
+    "planted.tsx: use Magic wand",
+    "planted.tsx: Drop pin",
+-   "planted.tsx: use Pin tool",
+  ]
+
+ ❯ src/plot-entry/control-names.test.ts:69:5
+     67|       ["planted.tsx", "Open Site > Trace on the map, or use Coordinate…
+     68|     ]),
+     69|   ).toEqual([
+       |     ^
+     70|     "planted.tsx: Drop pin",
+     71|     "planted.tsx: Site > Pin tool and click",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/plot-entry/dxf.test.ts > Known dimension (B0.18 R24) > each edge of the list is written in the project's 
+units by the shared function
+TypeError: edgeLabel is not a function
+ ❯ src/plot-entry/dxf.test.ts:109:12
+    107|   test("each edge of the list is written in the project's units by the…
+    108|     // Metres, two decimals in a drawing: 0.03 m.
+    109|     expect(edgeLabel(0, 0.03, units("m"))).toBe("Edge 1, 0.03 m");
+       |            ^
+    110|     // Feet and inches to 1/8″: 0.03 m = 0.03 / 0.0254 = 1.181″, neare…
+    111|     expect(edgeLabel(0, 0.03, units("ft_in"))).toBe("Edge 1, 0′-1 1/8″…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/plot-entry/dxf.test.ts > Known dimension (B0.18 R24) > a load that fails is tried again the next time, and 
+its problem is given
+TypeError: loadedOnce is not a function
+ ❯ src/plot-entry/dxf.test.ts:118:19
+    116|   test("a load that fails is tried again the next time, and its proble…
+    117|     let calls = 0;
+    118|     const ready = loadedOnce(() => {
+       |                   ^
+    119|       calls += 1;
+    120|       return calls === 1 ? Promise.reject(new Error("network down")) :…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+error: recipe `test-web` failed on line 99 with exit code 1
+
+== playwright tests/plot-dxf.spec.ts (site-read.test.ts and the new dxf.test.ts held aside: they import what is not yet written, which stops the build's type check). V8, V18 and the two new tests fail at the edge list, which still writes 0.030 m, not the shared function's 0.03 m ==
+  ✓  1 [chromium] › tests\plot-dxf.spec.ts:28:1 › two outlines are listed by layer and area; the 75 m² one is placed (2.7s)
+  ✓  2 [chromium] › tests\plot-dxf.spec.ts:46:1 › a drawing with no units asks for them and does not guess (1.4s)
+  ✓  3 [chromium] › tests\plot-dxf.spec.ts:64:1 › text in a drawing is data: nothing happens beyond the outline (2.4s)
+  ✓  4 [chromium] › tests\plot-dxf.spec.ts:88:1 › the public survey's known edge is shown within 1 mm (2.9s)
+  ✘  5 [chromium] › tests\plot-dxf.spec.ts:131:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused (30.1s)
+  ✘  6 [chromium] › tests\plot-dxf.spec.ts:161:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot (30.1s)
+  ✘  7 [chromium] › tests\plot-dxf.spec.ts:206:1 › the question closes when what would be stored changes; Replace stores what is shown (30.1s)
+  ✘  8 [chromium] › tests\plot-dxf.spec.ts:230:1 › a known length that cannot be read is refused; emptying the box clears the refusal (30.1s)
+    Error: locator.selectOption: Test timeout of 30000ms exceeded.
+    [pid=7684][err] [1214/141607.915:ERROR:gpu\command_buffer\service\gl_utils.cc:431] [.WebGL-0x684c00626000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+    [pid=7684][err] [1214/141607.920:ERROR:gpu\command_buffer\service\gl_utils.cc:431] [.WebGL-0x684c02058600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+    [pid=7684][err] [1214/141607.929:ERROR:gpu\command_buffer\service\gl_utils.cc:431] [.WebGL-0x684c0205b600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+    [pid=7684][err] [1214/141607.952:ERROR:gpu\command_buffer\service\gl_utils.cc:431] [.WebGL-0x684c02058600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+    > 119 |   await panel.getByLabel("Known edge").selectOption({ label: "Edge 1, 0.03 m" });
+  4 failed
+  4 passed (2.8m)
+
+== the two new browser tests again, with the old edge label put in for this run only, to show each fails on its own step: the question stays open after the known length changes (item 1); the refusal stays after the box is emptied (item 4) ==
+  ✘  1 [chromium] › tests\plot-dxf.spec.ts:206:1 › the question closes when what would be stored changes; Replace stores what is shown (6.9s)
+  ✘  2 [chromium] › tests\plot-dxf.spec.ts:230:1 › a known length that cannot be read is refused; emptying the box clears the refusal (6.4s)
+    Error: expect(locator).toHaveCount(expected) failed
+    Expected: 0
+    Received: 1
+           - unexpected value "1"
+    > 222 |   await expect(question).toHaveCount(0);
+    Error: expect(locator).toHaveCount(expected) failed
+    Expected: 0
+    Received: 1
+           - unexpected value "1"
+    > 238 |   await expect(panel.getByRole("alert")).toHaveCount(0);
+  2 failed

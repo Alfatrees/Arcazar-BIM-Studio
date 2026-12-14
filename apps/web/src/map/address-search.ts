@@ -64,7 +64,11 @@ function readFeature(f: PhotonFeature): AddressResult {
   };
   const street = [text("street"), text("housenumber")].filter(Boolean).join(" ");
   const label = text("name") ?? (street === "" ? "Unnamed place" : street);
+  // The street and postcode come first, so two places of one name in one district can be told
+  // apart, by the person and by the list (each distinct place once).
   const detail = [
+    street === "" ? undefined : street,
+    text("postcode"),
     text("district") ?? text("locality"),
     text("city"),
     text("state"),
@@ -89,8 +93,10 @@ export function fakeSearch(entries: AddressResult[]): AddressSearch {
 
 /**
  * Each distinct place once (B0.18 R27): Photon often answers one place twice, as its point and
- * as its outline, a few metres apart. Two results with the same name and the same "where it is"
- * cannot be told apart by the person, so the first is kept and the later ones are left out.
+ * as its outline, a few metres apart, with different map identities. Two results with the same
+ * name and the same "where it is" (street and number, postcode, district, city, state and
+ * country) cannot be told apart by the person, so the first is kept and the later ones are left
+ * out.
  */
 function distinct(results: AddressResult[]): AddressResult[] {
   const seen = new Set<string>();
