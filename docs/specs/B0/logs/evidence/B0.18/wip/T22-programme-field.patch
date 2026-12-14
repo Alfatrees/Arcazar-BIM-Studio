@@ -1,0 +1,222 @@
+diff --git a/apps/web/src/programme/ProgrammePanel.tsx b/apps/web/src/programme/ProgrammePanel.tsx
+index 0e76ea4..12bd6ca 100644
+--- a/apps/web/src/programme/ProgrammePanel.tsx
++++ b/apps/web/src/programme/ProgrammePanel.tsx
+@@ -16,7 +16,7 @@
+  * `programme.set` or `adjacency.set`, so undo and redo work as for any command.
+  */
+ import { Fragment, useEffect, useRef, useState } from "react";
+-import { Button, IconButton } from "../design/controls.js";
++import { Button, fieldLeft, fieldSends, IconButton, type FieldEnd } from "../design/controls.js";
+ import { planted } from "../panels/PanelBoundary.js";
+ import { readCount } from "./count.js";
+ import type {
+@@ -227,7 +227,8 @@ function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units
+ 
+ const PRESETS = ["S", "M", "L"];
+ 
+-/** A value typed in place: Enter sends it, Escape puts the shown one back. */
++/** A value typed in place: Enter or leaving the box sends it, Escape puts the shown one back;
++ * leaving the window or tab keeps it unsent. The same rule as the Properties fields (B0.18 T22). */
+ function CellInput({
+   name,
+   value,
+@@ -242,6 +243,11 @@ function CellInput({
+   onCommit: (text: string) => void;
+ }) {
+   const [typed, setTyped] = useState<string | null>(null);
++  const finish = (end: FieldEnd, text: string | null) => {
++    if (end !== "away") setTyped(null);
++    const sent = fieldSends(end, text, value);
++    if (sent !== null) onCommit(sent);
++  };
+   return (
+     <input
+       className={`field-value ${className}`}
+@@ -252,14 +258,11 @@ function CellInput({
+         setTyped(e.currentTarget.value);
+       }}
+       onBlur={() => {
+-        setTyped(null);
++        finish(fieldLeft(document.hasFocus()), typed);
+       }}
+       onKeyDown={(e) => {
+-        if (e.key === "Escape") setTyped(null);
+-        if (e.key !== "Enter") return;
+-        const text = e.currentTarget.value;
+-        setTyped(null);
+-        if (text !== value) onCommit(text);
++        if (e.key === "Enter") finish("enter", e.currentTarget.value);
++        if (e.key === "Escape") finish("escape", typed);
+       }}
+     />
+   );
+diff --git a/apps/web/tests/programme.spec.ts b/apps/web/tests/programme.spec.ts
+index 3859a73..529f701 100644
+--- a/apps/web/tests/programme.spec.ts
++++ b/apps/web/tests/programme.spec.ts
+@@ -341,3 +341,47 @@ test("V18: a fault in the panel stays in the panel; switched off, the Program to
+   await page.locator('[data-control="view.panels.figures"]').first().click();
+   await expect(page.locator('[data-panel="figures"]')).toHaveCount(0);
+ });
++
++test("T22: an area typed in place and left by a click is kept as Enter keeps it; Escape cancels", async ({
++  page,
++}) => {
++  // Review of the B5 repair: a cell of the Room list dropped what was typed when it was left.
++  // It now behaves as the Properties fields do (pull request 111).
++  test.setTimeout(90_000);
++  await open(page, "Programme T22 leave");
++  const p = panel(page);
++  const required = p.locator('[data-own-row="Store"] [data-required]');
++  const away = p.locator("thead").first();
++  await startEmpty(page);
++  let names = await commandNames(page);
++  await addRoom(page, "Store", "store", "4", "1");
++  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
++  const area = p.getByLabel("Store: area");
++
++  // Typed and left by a click: one programme.set; Store requires 5 m² (5 × 1).
++  names = await commandNames(page);
++  await area.fill("5");
++  await away.click();
++  await expect(area).not.toBeFocused();
++  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
++  await expect(required).toHaveText("5.00 m²");
++
++  // Left with the value as shown: nothing. Escape: the shown value comes back, and leaving
++  // afterwards sends nothing.
++  const shown = await area.inputValue();
++  await area.click();
++  await away.click();
++  await area.fill("7");
++  await area.press("Escape");
++  await expect(area).toHaveValue(shown);
++  await away.click();
++  // Enter, then a click away: sent once. Store requires 6 m² (6 × 1).
++  await area.fill("6");
++  await area.press("Enter");
++  await away.click();
++  await expect(required).toHaveText("6.00 m²");
++  await page.waitForTimeout(1_000);
++  // Two commands since the add: one for 5 and one for 6.
++  expect(await commandNames(page)).toEqual([...names, "programme.set", "programme.set"]);
++  await expect(required).toHaveText("6.00 m²");
++});
+diff --git a/docs/specs/B0/logs/evidence/B0.18/T22-fields-web.programme.txt b/docs/specs/B0/logs/evidence/B0.18/T22-fields-web.programme.txt
+new file mode 100644
+index 0000000..9fa0ea1
+--- /dev/null
++++ b/docs/specs/B0/logs/evidence/B0.18/T22-fields-web.programme.txt
+@@ -0,0 +1,111 @@
++﻿B0.18 T22, web.programme: runs BEFORE the fix, 2026-12-14, branch wp/B0.18-T22-programme (from main, with PR 111 merged).
++
++=== just e2e tests/programme.spec.ts -g 'T22' ===
++just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
++At line:1 char:1064
+++ ... ding utf8 $ev; just e2e tests/programme.spec.ts -g "T22" 2>&1 | Tee-O ...
+++                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
++    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
++    + FullyQualifiedErrorId : NativeCommandError
++ 
++    Finished `release` profile [optimized] target(s) in 1.68s
++wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
++pnpm --dir apps/web exec playwright test --project=chromium tests/programme.spec.ts -g T22
++[WebServer] $ [WebServer] tsc --noEmit && vite build --mode testbuild --outDir dist-dev
++[WebServer] (node:2888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
++[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
++[WebServer] [plugin builtin:vite-reporter] 
++[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
++[WebServer] - Using dynamic import() to code-split the application
++[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
++https://rolldown.rs/reference/OutputOptions.codeSplitting
++[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
++[WebServer] [PLUGIN_TIMINGS] JavaScript callbacks ran for 2.7s of the 3.2s build (86%).
++[WebServer] 
++[WebServer]   total  %build  calls   avg   max  callback
++[WebServer]    1.4s     45%      1  1.4s  1.4s  plugin vite:worker-import-meta-url · transform
++[WebServer]       -       -     16     -     -  plugin vite:css · transform
++[WebServer]       -       -      4     -     -  plugin vite:build-html · transform
++[WebServer] 
++[WebServer] A "-" means calls of that hook overlapped, so their times include other work.
++[WebServer] To see how much CPU time that hook uses, run the build with `node --cpu-prof`.
++[WebServer] 
++[WebServer] Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
++[WebServer] 
++
++Running 1 test using 1 worker
++
++(node:23284) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
++(Use `node --trace-warnings ...` to show where the warning was created)
++  ✘  1 [chromium] › tests\programme.spec.ts:345:1 › T22: an area typed in place and left by a click is kept as Enter keeps it; Escape cancels (6.4s)
++
++
++  1) [chromium] › tests\programme.spec.ts:345:1 › T22: an area typed in place and left by a click is kept as Enter keeps it; Escape cancels 
++
++    Error: expect(received).toEqual(expected) // deep equality
++
++    - Expected  - 1
++    + Received  + 0
++
++      Array [
++        "programme.set",
++        "programme.set",
++    -   "programme.set",
++      ]
++
++    Call Log:
++    - Timeout 5000ms exceeded while waiting on the predicate
++
++      364 |   await away.click();
++      365 |   await expect(area).not.toBeFocused();
++    > 366 |   await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
++          |                                               ^
++      367 |   await expect(required).toHaveText("5.00 m²");
++      368 |
++      369 |   // Left with the value as shown: nothing. Escape: the shown value comes back, and leaving
++        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\apps\web\tests\programme.spec.ts:366:47
++
++    Error Context: test-results\programme-T22-an-area-type-97b10-ter-keeps-it-Escape-cancels-chromium\error-context.md
++
++  1 failed
++    [chromium] › tests\programme.spec.ts:345:1 › T22: an area typed in place and left by a click is kept as Enter keeps it; Escape cancels 
++error: recipe `e2e` failed on line 102 with exit code 1
++
++
++B0.18 T22, web.programme: runs AFTER the fix (CellInput finishes through fieldSends/fieldLeft of web.design).
++
++=== just e2e tests/programme.spec.ts ===
++just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
++At line:1 char:1055
+++ ... end -Encoding utf8 $ev; just e2e tests/programme.spec.ts 2>&1 | Tee-O ...
+++                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
++    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
++    + FullyQualifiedErrorId : NativeCommandError
++ 
++    Finished `release` profile [optimized] target(s) in 0.17s
++wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
++pnpm --dir apps/web exec playwright test --project=chromium tests/programme.spec.ts
++[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
++[WebServer] (node:28152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
++[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
++[WebServer] [plugin builtin:vite-reporter] 
++[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
++[WebServer] - Using dynamic import() to code-split the application
++[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
++https://rolldown.rs/reference/OutputOptions.codeSplitting
++[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
++
++Running 8 tests using 1 worker
++
++(node:26900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
++(Use `node --trace-warnings ...` to show where the warning was created)
++  ✓  1 [chromium] › tests\programme.spec.ts:65:1 › V17: the house template's totals, a count and a relationship by one command each, undone (4.7s)
++  ✓  2 [chromium] › tests\programme.spec.ts:123:1 › V12: own rooms added, edited and removed on screen, one command each, undone (3.5s)
++  ✓  3 [chromium] › tests\programme.spec.ts:190:1 › V12: a second own room of the same name and type is refused beside the form (2.0s)
++  ✓  4 [chromium] › tests\programme.spec.ts:221:1 › V12: a count that is not a whole number of 1 or more is refused on screen, nothing sent (2.2s)
++  ✓  5 [chromium] › tests\programme.spec.ts:249:1 › V12: a double-click on Add room sends one command and adds one row (2.6s)
++  ✓  6 [chromium] › tests\programme.spec.ts:269:1 › V12: a refusal beside a row is cleared when the programme changes (2.0s)
++  ✓  7 [chromium] › tests\programme.spec.ts:301:1 › V18: a fault in the panel stays in the panel; switched off, the Program tools are gone (2.7s)
++  ✓  8 [chromium] › tests\programme.spec.ts:345:1 › T22: an area typed in place and left by a click is kept as Enter keeps it; Escape cancels (3.1s)
++
++  8 passed (55.5s)

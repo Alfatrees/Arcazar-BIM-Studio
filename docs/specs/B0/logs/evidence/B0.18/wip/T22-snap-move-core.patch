@@ -1,0 +1,640 @@
+diff --git a/apps/web/src/shell/commands.ts b/apps/web/src/shell/commands.ts
+index e9c44f4..ee5c822 100644
+--- a/apps/web/src/shell/commands.ts
++++ b/apps/web/src/shell/commands.ts
+@@ -44,6 +44,8 @@ const QUERY_SET: Record<QueryName, true> = {
+   "planning.conflicts": true,
+   "grid.propose": true,
+   "planning.snap": true,
++  // B0.18 T22 (fault C6): where a dragged room's moved edges snap.
++  "planning.snap_move": true,
+   // B0.18 T2 (R7): where a grid clicked on a block starts.
+   "grid.start": true,
+   "layout.check": true,
+diff --git a/apps/web/src/state/generated/core-api.ts b/apps/web/src/state/generated/core-api.ts
+index cfdd60b..cb2fa0d 100644
+--- a/apps/web/src/state/generated/core-api.ts
++++ b/apps/web/src/state/generated/core-api.ts
+@@ -724,6 +724,20 @@ export type SnapArgs = {
+   wall?: number;
+ };
+ 
++/** How far a room dragged on the plan travels so its moved edges sit where they snap (B0.18 T22), site metres each way. */
++export type SnapMove = { across: number; along: number };
++
++/** Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved edges snap. */
++export type SnapMoveArgs = {
++  across: number[];
++  along: number[];
++  exclude?: string | null;
++  grid: GridRef;
++  layout: LayoutRef;
++  outline: [number, number, number][];
++  wall?: number;
++};
++
+ /** Where an edge goes. */
+ export type Snapped = { at: number; to?: string | null };
+ 
+@@ -923,6 +937,7 @@ export type QueryName =
+   | "planning.conflicts"
+   | "grid.propose"
+   | "planning.snap"
++  | "planning.snap_move"
+   | "grid.start"
+   | "layout.check"
+   | "templates"
+diff --git a/crates/core-api/schema/core-api.schema.json b/crates/core-api/schema/core-api.schema.json
+index 313c1ae..e5b2de2 100644
+--- a/crates/core-api/schema/core-api.schema.json
++++ b/crates/core-api/schema/core-api.schema.json
+@@ -4418,6 +4418,93 @@
+       ],
+       "type": "object"
+     },
++    "SnapMove": {
++      "description": "How far a room dragged on the plan travels so its moved edges sit where they snap\n(B0.18 T22), site metres each way.",
++      "properties": {
++        "across": {
++          "description": "The travel of the corners moved across (their x), metres; 0 when they stay.",
++          "format": "double",
++          "type": "number"
++        },
++        "along": {
++          "description": "The travel of the corners moved along (their y), metres; 0 when they stay.",
++          "format": "double",
++          "type": "number"
++        }
++      },
++      "required": [
++        "across",
++        "along"
++      ],
++      "type": "object"
++    },
++    "SnapMoveArgs": {
++      "additionalProperties": false,
++      "description": "Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved\nedges snap.",
++      "properties": {
++        "across": {
++          "description": "The corners (by place in the outline) the drag moves across, their x.",
++          "items": {
++            "format": "uint",
++            "minimum": 0,
++            "type": "integer"
++          },
++          "type": "array"
++        },
++        "along": {
++          "description": "The corners the drag moves along, their y.",
++          "items": {
++            "format": "uint",
++            "minimum": 0,
++            "type": "integer"
++          },
++          "type": "array"
++        },
++        "exclude": {
++          "default": null,
++          "description": "The space being dragged, left out.",
++          "type": [
++            "string",
++            "null"
++          ]
++        },
++        "grid": {
++          "$ref": "#/$defs/GridRef",
++          "description": "The grid."
++        },
++        "layout": {
++          "$ref": "#/$defs/LayoutRef",
++          "description": "The level or layout whose space edges may be snapped to."
++        },
++        "outline": {
++          "description": "The room's outline as dragged, `[x, y, bulge]` in site metres.",
++          "items": {
++            "items": {
++              "format": "double",
++              "type": "number"
++            },
++            "maxItems": 3,
++            "minItems": 3,
++            "type": "array"
++          },
++          "type": "array"
++        },
++        "wall": {
++          "default": 0.23,
++          "description": "Wall thickness, metres; 0.23 when not given.",
++          "format": "double",
++          "type": "number"
++        }
++      },
++      "required": [
++        "layout",
++        "grid",
++        "outline",
++        "across",
++        "along"
++      ],
++      "type": "object"
++    },
+     "Snapped": {
+       "description": "Where an edge goes.",
+       "properties": {
+@@ -5397,6 +5484,7 @@
+     "planning.conflicts",
+     "grid.propose",
+     "planning.snap",
++    "planning.snap_move",
+     "grid.start",
+     "layout.check",
+     "templates",
+@@ -5584,6 +5672,12 @@
+     "SnapArgs": {
+       "$ref": "#/$defs/SnapArgs"
+     },
++    "SnapMove": {
++      "$ref": "#/$defs/SnapMove"
++    },
++    "SnapMoveArgs": {
++      "$ref": "#/$defs/SnapMoveArgs"
++    },
+     "Snapped": {
+       "$ref": "#/$defs/Snapped"
+     },
+diff --git a/crates/core-api/src/lib.rs b/crates/core-api/src/lib.rs
+index 8ce2730..0b124da 100644
+--- a/crates/core-api/src/lib.rs
++++ b/crates/core-api/src/lib.rs
+@@ -61,6 +61,7 @@ pub const QUERIES: &[&str] = &[
+     "planning.conflicts",
+     "grid.propose",
+     "planning.snap",
++    "planning.snap_move",
+     "grid.start",
+     "layout.check",
+     "templates",
+@@ -261,7 +262,7 @@ impl Project {
+     /// `steps` (the entries undo and redo would act on) or `project` (name, units, number
+     /// format); and for planning (B0.12) `space`, `grid`, `programme.from_template`,
+     /// `programme.totals`, `adjacency.score`, `planning.conflicts`, `grid.propose`,
+-    /// `planning.snap`, `grid.start` (B0.18), `layout.check`, `templates`, `relations` and
++    /// `planning.snap`, `planning.snap_move` (B0.18), `grid.start` (B0.18), `layout.check`, `templates`, `relations` and
+     /// `space_types` (B0.18), which compute and never change the model.
+     /// Short answers only, never geometry in bulk.
+     pub fn query(&self, request: &str) -> String {
+@@ -550,6 +551,19 @@ impl Project {
+                         a.exclude.as_deref(),
+                     )?))
+                 }
++                "planning.snap_move" => {
++                    let a: shapes::SnapMoveArgs = read_args(&r.name, &args)?;
++                    let m = self.session.model();
++                    to(serde_json::to_value(model::planning::snap_move(
++                        &layout_of(m, a.layout)?,
++                        &grid_of(m, a.grid)?,
++                        &a.outline,
++                        &a.across,
++                        &a.along,
++                        a.wall,
++                        a.exclude.as_deref(),
++                    )?))
++                }
+                 "grid.start" => {
+                     let a: shapes::GridStartArgs = read_args(&r.name, &args)?;
+                     let m = self.session.model();
+diff --git a/crates/core-api/src/schema.rs b/crates/core-api/src/schema.rs
+index 28266e4..e2db711 100644
+--- a/crates/core-api/src/schema.rs
++++ b/crates/core-api/src/schema.rs
+@@ -90,6 +90,7 @@ pub fn schema() -> Result<String, String> {
+     add::<crate::shapes::ConflictsArgs>(&mut g, &mut shapes);
+     add::<crate::shapes::ProposeArgs>(&mut g, &mut shapes);
+     add::<crate::shapes::SnapArgs>(&mut g, &mut shapes);
++    add::<crate::shapes::SnapMoveArgs>(&mut g, &mut shapes);
+     add::<crate::shapes::GridStartArgs>(&mut g, &mut shapes);
+     add::<crate::shapes::GridAnswer>(&mut g, &mut shapes);
+     add::<crate::shapes::TotalsAnswer>(&mut g, &mut shapes);
+@@ -102,6 +103,7 @@ pub fn schema() -> Result<String, String> {
+     add::<model::planning::Conflict>(&mut g, &mut shapes);
+     add::<model::planning::Proposal>(&mut g, &mut shapes);
+     add::<model::planning::Snapped>(&mut g, &mut shapes);
++    add::<model::planning::SnapMove>(&mut g, &mut shapes);
+     add::<model::planning::GridStart>(&mut g, &mut shapes);
+     add::<model::planning::Finding>(&mut g, &mut shapes);
+     add::<crate::register::Row>(&mut g, &mut shapes);
+diff --git a/crates/core-api/src/shapes.rs b/crates/core-api/src/shapes.rs
+index f3920ea..6ae2615 100644
+--- a/crates/core-api/src/shapes.rs
++++ b/crates/core-api/src/shapes.rs
+@@ -923,6 +923,30 @@ pub struct SnapArgs {
+     pub exclude: Option<String>,
+ }
+ 
++/// Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved
++/// edges snap.
++#[derive(Debug, Clone, Serialize, Deserialize)]
++#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
++#[serde(deny_unknown_fields)]
++pub struct SnapMoveArgs {
++    /// The level or layout whose space edges may be snapped to.
++    pub layout: LayoutRef,
++    /// The grid.
++    pub grid: GridRef,
++    /// The room's outline as dragged, `[x, y, bulge]` in site metres.
++    pub outline: Vec<model::VertexArr>,
++    /// The corners (by place in the outline) the drag moves across, their x.
++    pub across: Vec<usize>,
++    /// The corners the drag moves along, their y.
++    pub along: Vec<usize>,
++    /// Wall thickness, metres; 0.23 when not given.
++    #[serde(default = "wall")]
++    pub wall: f64,
++    /// The space being dragged, left out.
++    #[serde(default)]
++    pub exclude: Option<String>,
++}
++
+ /// Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts.
+ #[derive(Debug, Clone, Serialize, Deserialize)]
+ #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+diff --git a/crates/core-api/tests/planning.rs b/crates/core-api/tests/planning.rs
+index c0840c4..1a267a6 100644
+--- a/crates/core-api/tests/planning.rs
++++ b/crates/core-api/tests/planning.rs
+@@ -132,3 +132,27 @@ fn b018_grid_start_and_own_row_totals_through_the_entry_point() {
+         "{t}"
+     );
+ }
++
++#[test]
++fn b018_snap_move_through_the_entry_point() {
++    // B0.18 T22 (fault C6): a grid given in full from (0, 0), bays 4.2 across and 3.6 along;
++    // 0.23 m walls put the faces along at 3.715 and 7.085 (and 7.315). A room 3.97 by 3.37 m
++    // dragged to y 3.915 to 7.285 goes back −0.2 m (both edges seated) rather than +0.03 m
++    // (one); its x edges, 4.315 and 8.285, are on faces already: no travel across.
++    let p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
++    let outline = [
++        [4.315, 3.915, 0.0],
++        [8.285, 3.915, 0.0],
++        [8.285, 7.285, 0.0],
++        [4.315, 7.285, 0.0],
++    ];
++    let m = ok(&p.query(
++        &json!({"name": "planning.snap_move", "args": {
++            "layout": {"spaces": []},
++            "grid": {"origin": [0.0, 0.0], "across": [4.2, 4.2, 4.2], "along": [3.6, 3.6, 3.6]},
++            "outline": outline, "across": [0, 1, 2, 3], "along": [0, 1, 2, 3]}})
++        .to_string(),
++    ));
++    assert!((m["along"].as_f64().unwrap() + 0.2).abs() < 1e-9, "{m}");
++    assert!(m["across"].as_f64().unwrap().abs() < 1e-9, "{m}");
++}
+diff --git a/crates/core-api/tests/plot.rs b/crates/core-api/tests/plot.rs
+index cd34771..916eb69 100644
+--- a/crates/core-api/tests/plot.rs
++++ b/crates/core-api/tests/plot.rs
+@@ -268,6 +268,8 @@ fn plot_query_names_are_all_answered() {
+             "planning.conflicts",
+             "grid.propose",
+             "planning.snap",
++            // B0.18 T22 (fault C6): where a dragged room's moved edges snap.
++            "planning.snap_move",
+             // B0.18 T2 (R7): where a grid clicked on a block starts.
+             "grid.start",
+             "layout.check",
+diff --git a/crates/model/src/planning/grid.rs b/crates/model/src/planning/grid.rs
+index 7f13825..400e335 100644
+--- a/crates/model/src/planning/grid.rs
++++ b/crates/model/src/planning/grid.rs
+@@ -265,31 +265,16 @@ pub fn propose(
+     Ok(out)
+ }
+ 
+-/// Where an edge at `at` (an x for lines across, a y for lines along, site metres) goes: half
+-/// a wall off the nearest grid line, or onto another space's edge, whichever is nearer within
+-/// 0.3 m; otherwise it stays. Spaces named `exclude` are left out (the one being drawn).
+-///
+-/// # Errors
+-///
+-/// `core.planning.invalid_input` for bad outlines, bays or wall, or a turned grid (snapping
+-/// to a turned grid comes later).
+-pub fn snap(
+-    layout: &LayoutIn,
++/// The places an edge running square to `axis` may snap to: half a wall off each grid line,
++/// either side, and the straight edges of the spaces other than `exclude`.
++fn snap_places(
++    placed: &[super::Placed<'_>],
++    l: &Lines,
+     grid: &GridIn,
+     axis: Axis,
+-    at: f64,
+     wall: f64,
+     exclude: Option<&str>,
+-) -> Result<Snapped, ModelError> {
+-    let placed = place(&layout.spaces)?;
+-    let l = lines(grid)?;
+-    length_ok(wall, "a wall of")?;
+-    if !at.is_finite() {
+-        return Err(invalid("the edge's place must be a number"));
+-    }
+-    if grid.rotation.abs() > 1e-12 {
+-        return Err(invalid("snapping to a turned grid comes later"));
+-    }
++) -> Vec<(f64, String)> {
+     let (base, offsets, names) = match axis {
+         Axis::Across => (grid.origin[0], &l.xs, &l.la),
+         Axis::Along => (grid.origin[1], &l.ys, &l.lb),
+@@ -317,24 +302,145 @@ pub fn snap(
+             }
+         }
+     }
+-    let best = places
+-        .into_iter()
++    places
++}
++
++/// The place nearest `at` within 0.3 m; the lower one when two are as near.
++fn nearest(places: &[(f64, String)], at: f64) -> Option<&(f64, String)> {
++    places
++        .iter()
+         .filter(|(x, _)| (x - at).abs() <= SNAP_DISTANCE + LENGTH)
+         .min_by(|a, b| {
+             (a.0 - at)
+                 .abs()
+                 .total_cmp(&(b.0 - at).abs())
+                 .then(a.0.total_cmp(&b.0))
+-        });
+-    Ok(match best {
++        })
++}
++
++/// Where an edge at `at` (an x for lines across, a y for lines along, site metres) goes: half
++/// a wall off the nearest grid line, or onto another space's edge, whichever is nearer within
++/// 0.3 m; otherwise it stays. Spaces named `exclude` are left out (the one being drawn).
++///
++/// # Errors
++///
++/// `core.planning.invalid_input` for bad outlines, bays or wall, or a turned grid (snapping
++/// to a turned grid comes later).
++pub fn snap(
++    layout: &LayoutIn,
++    grid: &GridIn,
++    axis: Axis,
++    at: f64,
++    wall: f64,
++    exclude: Option<&str>,
++) -> Result<Snapped, ModelError> {
++    let placed = place(&layout.spaces)?;
++    let l = lines(grid)?;
++    length_ok(wall, "a wall of")?;
++    if !at.is_finite() {
++        return Err(invalid("the edge's place must be a number"));
++    }
++    if grid.rotation.abs() > 1e-12 {
++        return Err(invalid("snapping to a turned grid comes later"));
++    }
++    let places = snap_places(&placed, &l, grid, axis, wall, exclude);
++    Ok(match nearest(&places, at) {
+         Some((x, why)) => Snapped {
+-            at: x,
+-            to: Some(why),
++            at: *x,
++            to: Some(why.clone()),
+         },
+         None => Snapped { at, to: None },
+     })
+ }
+ 
++/// How far a room dragged on the plan travels so its moved edges sit where they snap
++/// (B0.18 T22), site metres each way.
++#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
++#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
++pub struct SnapMove {
++    /// The travel of the corners moved across (their x), metres; 0 when they stay.
++    pub across: f64,
++    /// The travel of the corners moved along (their y), metres; 0 when they stay.
++    pub along: f64,
++}
++
++/// The travel along one axis of moved corners at `edges` (one value a corner): of the
++/// travels that snap one of them (as [`snap`] would), the one that puts the most of them on a
++/// place (within the core's `LENGTH`), the shorter when as many, the lower when as short; 0
++/// with none within 0.3 m.
++fn travel(places: &[(f64, String)], edges: &[f64]) -> f64 {
++    let seated = |by: f64| {
++        edges
++            .iter()
++            .filter(|e| nearest(places, *e + by).is_some_and(|p| (p.0 - (*e + by)).abs() <= LENGTH))
++            .count()
++    };
++    let mut best: Option<(usize, f64)> = None;
++    for e in edges {
++        let Some(p) = nearest(places, *e) else {
++            continue;
++        };
++        let by = p.0 - e;
++        let n = seated(by);
++        let better = best.is_none_or(|(m, b)| {
++            n > m || (n == m && by.abs().total_cmp(&b.abs()).then(by.total_cmp(&b)).is_lt())
++        });
++        if better {
++            best = Some((n, by));
++        }
++    }
++    best.map_or(0.0, |(_, by)| by)
++}
++
++/// How far a room dragged to `outline` (`[x, y, bulge]`, site metres) travels so its moved
++/// edges snap as a drawn room's do (B0.18 T22, fault C6). The corners in `across` move
++/// together across (x), those in `along` along (y); each axis takes the travel that seats the
++/// most of those corners half a wall off a grid line or on another space's edge, the shorter
++/// when as many, so a moved room keeps its size. Nothing within 0.3 m, or a turned grid
++/// (snapping to one comes later): no travel, the room stays as dropped. The space `exclude`
++/// (the one dragged) is left out of the places.
++///
++/// # Errors
++///
++/// `core.planning.invalid_input` for bad outlines, bays or wall, a corner that is not in the
++/// outline, or a corner that is not a number.
++pub fn snap_move(
++    layout: &LayoutIn,
++    grid: &GridIn,
++    outline: &[VertexArr],
++    across: &[usize],
++    along: &[usize],
++    wall: f64,
++    exclude: Option<&str>,
++) -> Result<SnapMove, ModelError> {
++    let placed = place(&layout.spaces)?;
++    let l = lines(grid)?;
++    length_ok(wall, "a wall of")?;
++    let edges = |corners: &[usize], k: usize| -> Result<Vec<f64>, ModelError> {
++        corners
++            .iter()
++            .map(|&i| match outline.get(i) {
++                Some(v) if v[k].is_finite() => Ok(v[k]),
++                Some(_) => Err(invalid("a moved corner's place must be a number")),
++                None => Err(invalid(&format!("the room has no corner {i}"))),
++            })
++            .collect()
++    };
++    let (xs, ys) = (edges(across, 0)?, edges(along, 1)?);
++    if grid.rotation.abs() > 1e-12 {
++        return Ok(SnapMove {
++            across: 0.0,
++            along: 0.0,
++        });
++    }
++    let go =
++        |axis: Axis, at: &[f64]| travel(&snap_places(&placed, &l, grid, axis, wall, exclude), at);
++    Ok(SnapMove {
++        across: go(Axis::Across, &xs),
++        along: go(Axis::Along, &ys),
++    })
++}
++
+ /// Where a grid starts (B0.18 R7).
+ #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+ #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+diff --git a/crates/model/src/planning/mod.rs b/crates/model/src/planning/mod.rs
+index 2a6b5c1..93ac99f 100644
+--- a/crates/model/src/planning/mod.rs
++++ b/crates/model/src/planning/mod.rs
+@@ -20,7 +20,10 @@ use crate::id::Id;
+ use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
+ 
+ pub use checks::{Finding, PairResult, Score, adjacency_score, layout_check};
+-pub use grid::{Conflict, GridStart, Proposal, Snapped, conflicts, grid_start, propose, snap};
++pub use grid::{
++    Conflict, GridStart, Proposal, SnapMove, Snapped, conflicts, grid_start, propose, snap,
++    snap_move,
++};
+ pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, placed, totals, totals_placed};
+ 
+ /// How much a finding matters, from the space type's need or the check's kind.
+diff --git a/crates/model/tests/planning.rs b/crates/model/tests/planning.rs
+index cf50a06..e9fa979 100644
+--- a/crates/model/tests/planning.rs
++++ b/crates/model/tests/planning.rs
+@@ -676,3 +676,89 @@ fn v7_exactly_0_3_m_from_a_corner_snaps_and_0_302_m_does_not() {
+     assert!(near(g.at, off(0.302)), "{g:?}");
+     assert_eq!(g.to, None);
+ }
++
++// B0.18 T22 (fault C6): a moved room's edges travel together to where they snap -------------
++//
++// The V5 grid from (0, 0): lines across at x 0, 4.2, 8.4, 12.6 and along at y 0, 3.6, 7.2,
++// 10.8. With 0.23 m walls an edge snaps half a wall, 0.115 m, off a line: the faces along are
++// at y 3.485, 3.715, 7.085, 7.315 and so on; across at x 4.085, 4.315, 8.285, 8.515.
++// A room seated in the bay 2 to 3, B to C, is x 4.315 to 8.285, y 3.715 to 7.085.
++
++const ALL: [usize; 4] = [0, 1, 2, 3];
++
++#[test]
++fn t22_a_room_moved_0_2_m_off_its_bay_goes_back_by_the_travel_that_seats_both_edges() {
++    // Dragged 0.2 m north: y 3.915 to 7.285. The core offers −0.2 for the south edge (onto
++    // 3.715) and +0.03 for the north edge (onto 7.315). Moved −0.2 both edges sit on faces
++    // (3.715 and 7.085); moved +0.03 only the north one does (3.945 is 0.23 from 3.715): −0.2.
++    // Across, the edges are already on the faces 4.315 and 8.285: no travel.
++    let moved = rect(4.315, 3.915, 3.97, 3.37);
++    let m =
++        planning::snap_move(&level(vec![]), &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
++    assert!((m.along - -0.2).abs() < TOL, "{m:?}");
++    assert!(m.across.abs() < TOL, "{m:?}");
++}
++
++#[test]
++fn t22_an_edge_within_the_core_length_of_a_place_counts_as_seated() {
++    // The same room 3.3700005 m deep (0.5 µm more, under the core's 1 µm LENGTH): y 3.915 to
++    // 7.2850005. Moved −0.2 the north edge is at 7.0850005, 0.5 µm from 7.085: seated, so −0.2
++    // still seats two edges against one for +0.0299995.
++    let moved = rect(4.315, 3.915, 3.97, 3.370_000_5);
++    let m =
++        planning::snap_move(&level(vec![]), &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
++    assert!((m.along - -0.2).abs() < TOL, "{m:?}");
++}
++
++#[test]
++fn t22_a_room_dropped_more_than_0_3_m_from_every_place_stays() {
++    // x 5.0 to 7.5: 0.685 m from 4.315 and 0.785 m from 8.285. y 4.5 to 6.5: 0.785 m from
++    // 3.715 and 0.585 m from 7.085. Nothing within 0.3 m: no travel either way.
++    let moved = rect(5.0, 4.5, 2.5, 2.0);
++    let m =
++        planning::snap_move(&level(vec![]), &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
++    assert_eq!((m.across, m.along), (0.0, 0.0));
++}
++
++#[test]
++fn t22_the_moved_room_is_left_out_of_the_places_it_snaps_to() {
++    // Room r stood at x 5.0 to 7.5 (far from every face, as above) and is dragged 0.2 m east:
++    // x 5.2 to 7.7. Its own old edges, 5.0 and 7.5, are 0.2 m away; nothing else is within
++    // 0.3 m (8.285 is 0.585 from 7.7). Left out, it stays as dropped; counted, it would go
++    // back −0.2 m onto its old place.
++    let l = level(vec![space(
++        "r",
++        "Room",
++        "bedroom",
++        rect(5.0, 4.5, 2.5, 2.0),
++    )]);
++    let moved = rect(5.2, 4.5, 2.5, 2.0);
++    let m = planning::snap_move(&l, &v5_grid(), &moved, &ALL, &ALL, WALL, Some("r")).unwrap();
++    assert_eq!(m.across, 0.0, "{m:?}");
++    let m = planning::snap_move(&l, &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
++    assert!((m.across - -0.2).abs() < TOL, "{m:?}");
++}
++
++#[test]
++fn t22_a_side_drag_snaps_only_the_side_and_only_square_to_it() {
++    // The north side (corners 2 and 3) of a room x 4.4 to 7.5, y 3.715, dragged to y 7.285:
++    // 0.03 m from the face 7.315 and 0.2 m from 7.085. It goes +0.03. Nothing moves across,
++    // though its west edge, 4.4, is 0.085 m from the face 4.315: no corner is asked to.
++    let moved = rect(4.4, 3.715, 3.1, 3.57);
++    let m =
++        planning::snap_move(&level(vec![]), &v5_grid(), &moved, &[], &[2, 3], WALL, None).unwrap();
++    assert!((m.along - 0.03).abs() < TOL, "{m:?}");
++    assert_eq!(m.across, 0.0, "{m:?}");
++}
++
++#[test]
++fn t22_a_turned_grid_leaves_the_room_as_dropped_and_a_bad_corner_is_a_planning_error() {
++    let mut turned = v5_grid();
++    turned.rotation = 0.3;
++    let moved = rect(4.315, 3.915, 3.97, 3.37);
++    let m = planning::snap_move(&level(vec![]), &turned, &moved, &ALL, &ALL, WALL, None).unwrap();
++    assert_eq!((m.across, m.along), (0.0, 0.0));
++    let e =
++        planning::snap_move(&level(vec![]), &v5_grid(), &moved, &[4], &[], WALL, None).unwrap_err();
++    assert_eq!(e.module_code, Some("core.planning.invalid_input"));
++}
+diff --git a/services/api/src/api/core_api.py b/services/api/src/api/core_api.py
+index 4f37a80..fc74100 100644
+--- a/services/api/src/api/core_api.py
++++ b/services/api/src/api/core_api.py
+@@ -1181,6 +1181,25 @@ class SnapArgs(TypedDict):
+     wall: NotRequired[float]
+ 
+ 
++class SnapMove(TypedDict):
++    """How far a room dragged on the plan travels so its moved edges sit where they snap (B0.18 T22), site metres each way."""
++
++    across: float
++    along: float
++
++
++class SnapMoveArgs(TypedDict):
++    """Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved edges snap."""
++
++    across: list[int]
++    along: list[int]
++    exclude: NotRequired[str | None]
++    grid: GridRef
++    layout: LayoutRef
++    outline: list[list[float]]
++    wall: NotRequired[float]
++
++
+ class Snapped(TypedDict):
+     """Where an edge goes."""
+ 
