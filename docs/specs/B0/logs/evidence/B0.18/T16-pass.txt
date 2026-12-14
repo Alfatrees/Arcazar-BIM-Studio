@@ -129,3 +129,19 @@ V16 1440x900: left 260x560, ai 260x76; covered 165360 of 1059840 px² = 0.1560
 
 # The whole browser suite (chromium, every file but the timing ones), once, on 7681517:
   177 passed (4.0m)
+
+# Review of PR 94, M1: requests with no answer are counted too (switch.spec.ts V15).
+# A temporary plant, not committed: on leaving, the application raised an A1 request
+# (GET /api/v1/projects/<A1>/history?after=0) and the test held it with page.route so it got no answer.
+# With the start-time filter of 3bf3132 the planted request had startTime 0 and was missed:
+#   PLANT at end {"startTime":0,...,"responseStart":-1,"responseEnd":-1}
+#   1 passed   (wrongly: the late A1 request was not counted)
+# With the new count (the browser's start time when answered, else the time the request was seen
+# by the test, against the mark's Date.now()):
+#   x V15: after switching project, nothing of the first one remains
+#   + "GET http://localhost:4191/api/v1/projects/3a1214feab404e66b207727fb9bd6ff7/history?after=0 "
+#   1 failed   (rightly)
+# Plant removed: switch.spec.ts 8 times over: 16 passed.
+# M2: tests/tryout-a.spec.ts added to web.shell's e2e list. just modules: 35 modules, 0 problems.
+# just test-module web.shell: vitest 45 passed; browser 111 passed; 0 of 2 test commands failed.
+# just test-web src/shell src/auth: 45 passed.

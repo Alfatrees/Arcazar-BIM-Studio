@@ -171,8 +171,9 @@ export function ProjectScreen(props: ProjectScreenProps) {
         s().setStatus(failure(e));
       };
       const leaveFor = (path: string) => {
-        // The moment leaving the project begins, for B0.5's V15 (D-125 item 5).
-        performance.mark("arcazar.leave", { detail: { project } });
+        // The moment leaving the project begins, for B0.5's V15 (D-125 item 5), on the clock of
+        // `Date.now()`.
+        performance.mark("arcazar.leave", { detail: { project, at: Date.now() } });
         void opened.leave().then(({ left, message }) => {
           if (left) go(path);
           else if (message !== undefined) s().setStatus(message);
