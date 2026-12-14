@@ -32,6 +32,7 @@ import { openIdbQueue } from "../state/idbQueue.js";
 import { ProjectLink } from "../state/link.js";
 import { ServerError, type Me, type ServerClient } from "../state/server.js";
 import { CoreWorker } from "../state/worker/client.js";
+import { READY } from "../shell/store.js";
 import { shellStore } from "../shell/useShell.js";
 import { Workspace } from "../shell/Workspace.js";
 import { View3D } from "../viewport3d/View3D.js";
@@ -170,6 +171,9 @@ export function ProjectScreen(props: ProjectScreenProps) {
         s().setStatus(failure(e));
       };
       const leaveFor = (path: string) => {
+        // The moment leaving the project begins, for B0.5's V15 (D-125 item 5), on the clock of
+        // `Date.now()`.
+        performance.mark("arcazar.leave", { detail: { project, at: Date.now() } });
         void opened.leave().then(({ left, message }) => {
           if (left) go(path);
           else if (message !== undefined) s().setStatus(message);
@@ -222,11 +226,26 @@ export function ProjectScreen(props: ProjectScreenProps) {
         );
       };
       startView();
+      // B0.18 R17 (fault 8): what the core refused is noted; when a later change succeeds and
+      // the status bar still shows that refusal, the status bar goes back to Ready.
+      let refusal: string | null = null;
+      const noted = <T,>(answer: Promise<T>): Promise<T> =>
+        answer.catch((e: unknown) => {
+          refusal = failure(e);
+          throw e;
+        });
       const model: ModelTools = {
         view,
-        apply: (command) => opened.apply(command),
-        query: (name, args) => opened.query(name, args),
-        call: (fn, request) => worker.call(fn, request),
+        apply: (command) =>
+          noted(opened.apply(command)).then((done) => {
+            if (refusal !== null && refusal !== "" && s().status.includes(refusal)) {
+              s().setStatus(READY);
+            }
+            refusal = null;
+            return done;
+          }),
+        query: (name, args) => noted(opened.query(name, args)),
+        call: (fn, request) => noted(worker.call(fn, request)),
       };
       setScreen({
         state: "open",

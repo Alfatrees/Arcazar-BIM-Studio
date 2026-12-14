@@ -624,3 +624,86 @@ for (const [width, height] of [
     await page.screenshot({ path: `${EVIDENCE}/T18-V41-${size}-reload.png` });
   });
 }
+
+/*
+ * B0.18 checks V13 and V16 (R17, R20; faults 8 and 15). Each starts from the layout a new person
+ * gets, as above, and is done on screen only.
+ */
+
+test("V13: after an action that succeeds, the status bar holds no text of an earlier refusal", async ({
+  page,
+}) => {
+  await newPersonsProject(page, 1440, 900);
+  const status = page.locator("[data-status-message]");
+  // A box made on screen, and its Properties shown in the left dock.
+  await useControl(page, "Concept", "Sketch", "concept.sketch.box");
+  const at = await freePoint(page, 0.5);
+  await page.mouse.click(at.x, at.y);
+  await selectedId(page);
+  await leftTabs(page).nth(2).click();
+  const width = page.locator('[data-panel="properties"]').getByLabel("Width", { exact: true });
+  // Refused: a width of nought. The core says why, and the status bar shows it.
+  await width.fill("0");
+  await width.press("Enter");
+  await expect(status).toContainText(/width 0/i);
+  const refusal = (await status.textContent()) ?? "";
+  expect(refusal.length).toBeGreaterThan(0);
+  // Succeeds: a width of 12 m, which the box then has.
+  await width.fill("12");
+  await width.press("Enter");
+  await expect(width).toHaveValue(/^12(\.0+)? m$/);
+  // The refusal's text is gone from the status bar.
+  await expect(status).not.toContainText(refusal);
+  await expect(status).not.toContainText(/width 0/i);
+  await page.screenshot({ path: `${EVIDENCE}/T16-V13-status-cleared.png` });
+});
+
+for (const [width, height] of [
+  [1366, 768],
+  [1440, 900],
+] as const) {
+  test(`V16: the open floating panels cover at most 25% of the main window, at ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    await newPersonsProject(page, width, height);
+    const main = await page.locator(".windows").boundingBox();
+    if (main === null) throw new Error("the main window is not on screen");
+    // Each open panel's rectangle cut to the main window; then the area of their union, so an
+    // overlap is counted once: the plane is cut at every panel edge, and each cell inside any
+    // panel is added.
+    const cut = (await openPanels(page))
+      .map((p) => {
+        const x0 = Math.max(p.r.x, main.x);
+        const y0 = Math.max(p.r.y, main.y);
+        const x1 = Math.min(p.r.x + p.r.width, main.x + main.width);
+        const y1 = Math.min(p.r.y + p.r.height, main.y + main.height);
+        return { id: p.id, x0, y0, x1, y1 };
+      })
+      .filter((r) => r.x1 > r.x0 && r.y1 > r.y0);
+    expect(cut.length).toBeGreaterThan(0);
+    const xs = [...new Set(cut.flatMap((r) => [r.x0, r.x1]))].sort((a, b) => a - b);
+    const ys = [...new Set(cut.flatMap((r) => [r.y0, r.y1]))].sort((a, b) => a - b);
+    let covered = 0;
+    for (let i = 0; i + 1 < xs.length; i++) {
+      for (let j = 0; j + 1 < ys.length; j++) {
+        const [xa, xb, ya, yb] = [xs[i] ?? 0, xs[i + 1] ?? 0, ys[j] ?? 0, ys[j + 1] ?? 0];
+        if (cut.some((r) => r.x0 <= xa && xb <= r.x1 && r.y0 <= ya && yb <= r.y1)) {
+          covered += (xb - xa) * (yb - ya);
+        }
+      }
+    }
+    const share = covered / (main.width * main.height);
+    // The measurement, for the log.
+    console.log(
+      `V16 ${String(width)}x${String(height)}: ${cut.map((r) => `${r.id} ${String(r.x1 - r.x0)}x${String(r.y1 - r.y0)}`).join(", ")}; covered ${String(covered)} of ${String(main.width * main.height)} px² = ${share.toFixed(4)}`,
+    );
+    // At most a quarter of the main window: covered ≤ 0.25 × width × height.
+    expect(
+      share,
+      `panels ${cut.map((r) => r.id).join(", ")} cover ${share.toFixed(3)}`,
+    ).toBeLessThanOrEqual(0.25);
+    await page.screenshot({
+      path: `${EVIDENCE}/T16-V16-${String(width)}x${String(height)}.png`,
+    });
+  });
+}

@@ -4,8 +4,11 @@
  * (`tests/web/server/harness.py`) for a token for a named test person. The Identity Platform
  * provider is named here and arrives with the deployment.
  *
- * The session is kept in the browser's session storage: it ends when the tab is closed, and the
- * token is never written anywhere else.
+ * The session is kept in the tab's session storage only: it ends when the tab is closed, and the
+ * token is never written anywhere else. So that a project's address opened in a new tab of the
+ * same browser needs no second sign-in (B0.18 R19), a new tab with no session asks the open tabs
+ * over a broadcast channel, and an open signed-in tab hands its session over. Signing out in one
+ * tab tells every tab to end its session.
  */
 
 /** A signed-in session: who, and the token the server checks. */
@@ -73,25 +76,89 @@ export function chosenSignIn(): SignIn {
 
 const KEY = "arcazar.session";
 
-/** Keeps the session in a storage, normally the browser's session storage. */
+/** What open tabs say to each other on the session channel. */
+type SessionMessage = { kind: "ask" } | { kind: "session"; session: Session } | { kind: "end" };
+
+/** The name of the channel the application's tabs share. */
+export const SESSION_CHANNEL = "arcazar-session";
+
+/** Keeps the session in a storage, normally the tab's session storage. With a channel shared by
+ * the browser's open tabs, it answers a new tab's request with its session, takes a session
+ * handed over, and hears a sign-out made in another tab. */
 export class SessionKeeper {
-  constructor(private readonly storage: Storage) {}
+  private readonly ended = new Set<() => void>();
+
+  constructor(
+    private readonly storage: Storage,
+    private readonly channel?: BroadcastChannel,
+  ) {
+    channel?.addEventListener("message", (e: MessageEvent<SessionMessage>) => {
+      if (e.data.kind === "ask") {
+        const own = this.current();
+        if (own !== null) channel.postMessage({ kind: "session", session: own });
+      } else if (e.data.kind === "end") {
+        this.storage.removeItem(KEY);
+        for (const told of this.ended) told();
+      }
+    });
+  }
 
   /** The session, or null when signed out or when what is stored cannot be read. */
   current(): Session | null {
     try {
-      const found = JSON.parse(this.storage.getItem(KEY) ?? "null") as Session | null;
-      return typeof found?.token === "string" && typeof found.person === "string" ? found : null;
+      return valid(JSON.parse(this.storage.getItem(KEY) ?? "null"));
     } catch {
       return null;
     }
+  }
+
+  /** The tab's session, or else one an open tab hands over within `wait` milliseconds, kept as
+   * this tab's own; null when no open tab is signed in. */
+  handOver(wait = 500): Promise<Session | null> {
+    const own = this.current();
+    const channel = this.channel;
+    if (own !== null || channel === undefined) return Promise.resolve(own);
+    return new Promise((resolve) => {
+      const done = (session: Session | null) => {
+        clearTimeout(timer);
+        channel.removeEventListener("message", heard);
+        if (session !== null) this.keep(session);
+        resolve(session);
+      };
+      const heard = (e: MessageEvent<SessionMessage>) => {
+        if (e.data.kind === "session") {
+          const session = valid(e.data.session);
+          if (session !== null) done(session);
+        }
+      };
+      const timer = setTimeout(() => {
+        done(null);
+      }, wait);
+      channel.addEventListener("message", heard);
+      channel.postMessage({ kind: "ask" } satisfies SessionMessage);
+    });
   }
 
   keep(session: Session): void {
     this.storage.setItem(KEY, JSON.stringify(session));
   }
 
+  /** Ends the session in this tab and tells the other open tabs to end theirs. */
   end(): void {
     this.storage.removeItem(KEY);
+    this.channel?.postMessage({ kind: "end" } satisfies SessionMessage);
   }
+
+  /** Calls `told` when another tab signs out; returns the way to stop. */
+  onEnded(told: () => void): () => void {
+    this.ended.add(told);
+    return () => {
+      this.ended.delete(told);
+    };
+  }
+}
+
+function valid(found: unknown): Session | null {
+  const s = found as Partial<Session> | null;
+  return typeof s?.token === "string" && typeof s.person === "string" ? (s as Session) : null;
 }

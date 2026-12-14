@@ -73,12 +73,16 @@ test("V29: two projects in two tabs keep their histories apart", async ({ browse
   for (const name of ["Project P", "Project Q"]) {
     await tab1.getByLabel("New project name").fill(name);
     await tab1.getByRole("button", { name: "Create project" }).click();
+    // Creating a project opens it (B0.18 R18); back on the projects page it is listed.
+    await expect(tab1.locator("[data-shell-ready]")).toBeVisible();
+    await tab1.goto("/");
     await expect(tab1.getByRole("link", { name: new RegExp(name) })).toBeVisible();
   }
   const p = await openByScreen(tab1, "Project P");
-  // The sign-in is kept per tab, so the second tab signs in on the screen too, as the same person.
+  // A second tab of the same browser keeps the sign-in (B0.18 R19): the same person's projects.
   const tab2 = await context.newPage();
-  await signInByScreen(tab2, person);
+  await tab2.goto("/");
+  await expect(tab2.getByRole("heading", { name: "Your projects" })).toBeVisible();
   const q = await openByScreen(tab2, "Project Q");
 
   // In turn: one box in P, two in Q, one more in P.

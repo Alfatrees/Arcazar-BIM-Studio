@@ -7,6 +7,19 @@ import {
   SessionKeeper,
 } from "./signIn.js";
 
+/** The channel open tabs share, as the application opens it. */
+const channel = () => new BroadcastChannel("arcazar-session-test");
+
+/** Every key and value of a storage, as one text. */
+function everyValue(storage: Storage): string {
+  const out: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i) ?? "";
+    out.push(key, storage.getItem(key) ?? "");
+  }
+  return out.join("\n");
+}
+
 /** A stand-in for the browser's session storage. */
 function memoryStorage(): Storage {
   const items = new Map<string, string>();
@@ -66,6 +79,67 @@ describe("sign-in", () => {
     const provider = identityPlatformSignIn();
     expect(provider.name).toBe("identity-platform");
     await expect(provider.signIn("ada")).rejects.toThrow(/arrives with the deployment/);
+  });
+
+  test("a new tab is handed the session by an open tab, and the token never reaches local storage (B0.18 R19)", async () => {
+    const local = memoryStorage();
+    vi.stubGlobal("localStorage", local);
+    const [one, two] = [channel(), channel()];
+    try {
+      const first = new SessionKeeper(memoryStorage(), one);
+      const ada = { person: "ada", token: "t-secret", provider: "development" } as const;
+      first.keep(ada);
+      expect(everyValue(local)).not.toContain("t-secret");
+      // A new tab with no session asks; the open tab answers; the new tab keeps it as its own.
+      const ownStorage = memoryStorage();
+      const second = new SessionKeeper(ownStorage, two);
+      expect(second.current()).toBeNull();
+      expect(await second.handOver(500)).toEqual(ada);
+      expect(second.current()).toEqual(ada);
+      expect(ownStorage.getItem("arcazar.session")).toContain("t-secret");
+      expect(local.length).toBe(0);
+      expect(everyValue(local)).not.toContain("t-secret");
+    } finally {
+      one.close();
+      two.close();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test("with no open signed-in tab, the hand-over gives up within its wait and counts as signed out", async () => {
+    const lonely = channel();
+    try {
+      const keeper = new SessionKeeper(memoryStorage(), lonely);
+      const began = Date.now();
+      expect(await keeper.handOver(200)).toBeNull();
+      expect(Date.now() - began).toBeLessThan(1000);
+    } finally {
+      lonely.close();
+    }
+  });
+
+  test("signing out in one tab ends the session in the other tabs", async () => {
+    const [one, two] = [channel(), channel()];
+    try {
+      const ada = { person: "ada", token: "t-1", provider: "development" } as const;
+      const firstStorage = memoryStorage();
+      const secondStorage = memoryStorage();
+      const first = new SessionKeeper(firstStorage, one);
+      const second = new SessionKeeper(secondStorage, two);
+      first.keep(ada);
+      second.keep(ada);
+      const told = new Promise<void>((done) => {
+        second.onEnded(done);
+      });
+      first.end();
+      await told;
+      expect(first.current()).toBeNull();
+      expect(second.current()).toBeNull();
+      expect(secondStorage.getItem("arcazar.session")).toBeNull();
+    } finally {
+      one.close();
+      two.close();
+    }
   });
 
   test("a damaged session in storage counts as signed out", () => {

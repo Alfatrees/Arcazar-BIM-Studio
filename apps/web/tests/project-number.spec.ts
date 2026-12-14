@@ -11,6 +11,9 @@ test("V24: the projects page shows P-0001 and P-0002 beside the two names", asyn
   for (const name of ["First house", "Second house"]) {
     await page.getByLabel("New project name").fill(name);
     await page.getByRole("button", { name: "Create project" }).click();
+    // Creating a project opens it (B0.18 R18); back on the projects page it is listed.
+    await expect(page.locator("[data-shell-ready]")).toBeVisible();
+    await page.goto("/");
     await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
   }
   await page.goto("/");

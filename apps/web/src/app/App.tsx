@@ -4,7 +4,7 @@
  * needs a session; without one the person is sent to sign in.
  */
 import { useEffect, useMemo, useState } from "react";
-import { chosenSignIn, SessionKeeper, type Session } from "../auth/signIn.js";
+import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
 import { ServerClient } from "../state/server.js";
 import { Settings } from "../shell/Settings.js";
 import { useShell } from "../shell/useShell.js";
@@ -12,14 +12,21 @@ import { ProjectList } from "./ProjectList.js";
 import { ProjectScreen } from "./ProjectScreen.js";
 import { SignInScreen } from "./SignInScreen.js";
 
-const keeper = new SessionKeeper(sessionStorage);
+const keeper = new SessionKeeper(
+  sessionStorage,
+  typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(SESSION_CHANNEL),
+);
 const LAST = "arcazar.lastProject";
 const PROJECT_PATH = /^\/projects\/([^/]+)$/;
 
 export function App() {
   const [path, setPath] = useState(location.pathname);
   const [session, setSession] = useState<Session | null>(() => keeper.current());
+  // A tab with no session first asks the open tabs for theirs (B0.18 R19), briefly.
+  const [asking, setAsking] = useState(() => keeper.current() === null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The page asked for before signing in, opened once signed in (B0.18 R19).
+  const [wanted, setWanted] = useState<string | null>(null);
   const focusRequest = useShell((s) => s.focusRequest);
   const server = useMemo(
     () => (session === null ? null : new ServerClient(session.token)),
@@ -38,6 +45,20 @@ export function App() {
     go("/sign-in");
   };
   useEffect(() => {
+    if (asking) {
+      void keeper.handOver().then((handed) => {
+        if (handed !== null) setSession(handed);
+        setAsking(false);
+      });
+    }
+    // Another tab signed out: this tab's session has ended too (it is not said again).
+    return keeper.onEnded(() => {
+      sessionStorage.removeItem(LAST);
+      setSession(null);
+      go("/sign-in");
+    });
+  }, []);
+  useEffect(() => {
     const back = () => {
       setPath(location.pathname);
     };
@@ -51,10 +72,18 @@ export function App() {
   }, [focusRequest, path]);
   const needsSession = path !== "/sign-in";
   useEffect(() => {
-    if (needsSession && session === null) go("/sign-in", true);
-    if (!needsSession && session !== null) go("/", true);
-  }, [needsSession, session]);
+    if (asking) return;
+    if (needsSession && session === null) {
+      if (PROJECT_PATH.test(path)) setWanted(path);
+      go("/sign-in", true);
+    }
+    if (!needsSession && session !== null) {
+      go(wanted ?? "/", true);
+      setWanted(null);
+    }
+  }, [needsSession, session, asking]);
 
+  if (asking) return null;
   if (session === null) {
     if (needsSession) return null;
     return (

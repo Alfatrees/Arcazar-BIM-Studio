@@ -1,0 +1,144 @@
+﻿pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
+ 
+[WebServer] (node:29960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 7 tests using 4 workers
+
+(node:30340) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15612) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10412) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests\tryout-a.spec.ts:8:1 › V14: creating a project on the projects page opens its workspace, with no other click (5.8s)
+  ✘  3 [chromium] › tests\switch.spec.ts:12:1 › V15: after switching project, nothing of the first one remains (6.2s)
+  ✘  2 [chromium] › tests\signin.spec.ts:96:1 › V15: a project's address keeps its sign-in in a new tab, and opens after sign-in when signed out (6.3s)
+  ✘  4 [chromium] › tests\layout.spec.ts:633:1 › V13: after an action that succeeds, the status bar holds no text of an earlier refusal (6.8s)
+(node:548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  6 [chromium] › tests\layout.spec.ts:665:3 › V16: the open floating panels cover at most 25% of the main window, at 1366 by 768 (1.2s)
+  ✓  5 [chromium] › tests\switch.spec.ts:109:1 › V15: A1's queued changes are in the browser's storage when switching; they are sent, then nothing of A1 remains in any store (2.7s)
+  ✓  7 [chromium] › tests\layout.spec.ts:665:3 › V16: the open floating panels cover at most 25% of the main window, at 1440 by 900 (1.3s)
+
+
+  1) [chromium] › tests\layout.spec.ts:633:1 › V13: after an action that succeeds, the status bar holds no text of an earlier refusal 
+
+    Error: expect(locator).not.toContainText(expected) failed
+
+    Locator: locator('[data-status-message]')
+    Expected substring: not "width 0 must be above 0 m and at most 100000 m"
+    Received string: "width 0 must be above 0 m and at most 100000 m"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "not toContainText" locator('[data-status-message]') with timeout 5000ms
+      - waiting for locator('[data-status-message]')
+        14 × locator resolved to <span role="status" class="status-message" data-status-message="true">width 0 must be above 0 m and at most 100000 m</span>
+           - unexpected value "width 0 must be above 0 m and at most 100000 m"
+
+
+      654 |   await expect(width).toHaveValue(/^12(\.0+)? m$/);
+      655 |   // The refusal's text is gone from the status bar.
+    > 656 |   await expect(status).not.toContainText(refusal);
+          |                            ^
+      657 |   await expect(status).not.toContainText(/width 0/i);
+      658 |   await page.screenshot({ path: `${EVIDENCE}/T16-V13-status-cleared.png` });
+      659 | });
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-adf10b1d6e41db0f8\apps\web\tests\layout.spec.ts:656:28
+
+    Error Context: test-results\layout-V13-after-an-action-b0478--text-of-an-earlier-refusal-chromium\error-context.md
+
+  2) [chromium] › tests\signin.spec.ts:96:1 › V15: a project's address keeps its sign-in in a new tab, and opens after sign-in when signed out 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-shell-ready]')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('[data-shell-ready]') with timeout 5000ms
+      - waiting for locator('[data-shell-ready]')
+
+
+      115 |   const second = await context.newPage();
+      116 |   await second.goto(address);
+    > 117 |   await expect(second.locator("[data-shell-ready]")).toBeVisible();
+          |                                                      ^
+      118 |   await expect(second).toHaveURL(address);
+      119 |   await expect(second.getByRole("button", { name: "Switch project" })).toContainText(
+      120 |     "Tabbed house",
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-adf10b1d6e41db0f8\apps\web\tests\signin.spec.ts:117:54
+
+    Error Context: test-results\signin-V15-a-project-s-add-be95e-ter-sign-in-when-signed-out-chromium\error-context.md
+
+  3) [chromium] › tests\switch.spec.ts:12:1 › V15: after switching project, nothing of the first one remains 
+
+    Error: the application marks the moment leaving begins
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+       99 |     return mark === undefined ? null : performance.timeOrigin + mark.startTime;
+      100 |   });
+    > 101 |   expect(leftAt, "the application marks the moment leaving begins").not.toBeNull();
+          |                                                                         ^
+      102 |   const requests = seen
+      103 |     .filter((r) => r.timing().startTime >= (leftAt ?? Infinity))
+      104 |     .map((r) => `${r.method()} ${r.url()} ${r.postData() ?? ""}`);
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-adf10b1d6e41db0f8\apps\web\tests\switch.spec.ts:101:73
+
+    Error Context: test-results\switch-V15-after-switching-a8870-ng-of-the-first-one-remains-chromium\error-context.md
+
+  4) [chromium] › tests\tryout-a.spec.ts:8:1 › V14: creating a project on the projects page opens its workspace, with no other click 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/projects\/[0-9a-f]{32}$/
+    Received string:  "http://localhost:4191/"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        14 × locator resolved to <html lang="en" data-theme="dark" data-density="compact" data-reduced-motion="false">…</html>
+           - unexpected value "http://localhost:4191/"
+
+
+      14 |   await page.getByRole("button", { name: "Create project" }).click();
+      15 |   // No other click: the workspace of the project just made, its name in the top bar.
+    > 16 |   await expect(page).toHaveURL(/\/projects\/[0-9a-f]{32}$/);
+         |                      ^
+      17 |   await expect(page.locator("[data-shell-ready]")).toBeVisible();
+      18 |   await expect(page.getByRole("button", { name: "Switch project" })).toContainText("A1 house");
+      19 |   await page.screenshot({ path: "../../docs/specs/B0/logs/evidence/B0.18/T16-V14-opened.png" });
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-adf10b1d6e41db0f8\apps\web\tests\tryout-a.spec.ts:16:22
+
+    Error Context: test-results\tryout-a-V14-creating-a-pr-0a261-rkspace-with-no-other-click-chromium\error-context.md
+
+  4 failed
+    [chromium] › tests\layout.spec.ts:633:1 › V13: after an action that succeeds, the status bar holds no text of an earlier refusal 
+    [chromium] › tests\signin.spec.ts:96:1 › V15: a project's address keeps its sign-in in a new tab, and opens after sign-in when signed out 
+    [chromium] › tests\switch.spec.ts:12:1 › V15: after switching project, nothing of the first one remains 
+    [chromium] › tests\tryout-a.spec.ts:8:1 › V14: creating a project on the projects page opens its workspace, with no other click 
+  3 passed (39.5s)
+
+# B0.18 T16, tests first, 2026-12-14, on origin/main e2730ec plus the new tests.
+# V13, V14, V15 (signin) and V15 (switch, counted from the leave mark) fail for the missing feature.
+# V16 passes on main already: T18 (pull request 89) moved Properties into the left dock and closed Figures by default.
+# Measured, second run with the measurement printed:
+# V16 1366x768: left 260x560, ai 260x76; covered 165360 of 825064 px2 = 0.2004
+# V16 1440x900: left 260x560, ai 260x76; covered 165360 of 1059840 px2 = 0.1560

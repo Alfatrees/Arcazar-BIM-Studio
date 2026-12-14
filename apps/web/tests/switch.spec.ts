@@ -3,7 +3,7 @@
  * storage and the network log. Nothing of A1 remains, and no request after the switch names A1.
  */
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Request } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
 import { createProject, inStep, linkReady, signIn, signInPage, storedRecords } from "./session.js";
 
@@ -45,10 +45,12 @@ test("V15: after switching project, nothing of the first one remains", async ({
       ),
   );
 
-  // From here on every request is recorded.
-  const requests: string[] = [];
+  // From here on every request is recorded, with the time it was seen here; those counted are
+  // the ones raised from the moment leaving A1 begins, the mark the application sets
+  // (`arcazar.leave`, D-125 item 5), answered or not.
+  const seen: { r: Request; at: number }[] = [];
   page.on("request", (r) => {
-    requests.push(`${r.method()} ${r.url()} ${r.postData() ?? ""}`);
+    seen.push({ r, at: Date.now() });
   });
 
   await page.getByRole("button", { name: "Switch project" }).click();
@@ -90,8 +92,23 @@ test("V15: after switching project, nothing of the first one remains", async ({
   expect(JSON.stringify(stored)).not.toContain(a1);
   expect(JSON.stringify(await page.evaluate(storedRecords))).not.toContain(a1);
 
-  // Give any timer of the old project time to fire, then read the network log.
+  // Give any timer of the old project time to fire, then read the network log from the mark.
+  // Times are milliseconds since 1970 on the computer's one clock (`Date.now()` in the page when
+  // the mark is set). A request that was answered has the browser's own start time; one with no
+  // answer (failed, aborted or still waiting) has none (0), and counts by when it was seen here,
+  // which is never before it was raised, so no request raised after the mark is missed.
   await page.waitForTimeout(4000);
+  const leftAt = await page.evaluate(() => {
+    const mark = performance.getEntriesByName("arcazar.leave", "mark").at(-1) as
+      PerformanceMark | undefined;
+    return (mark?.detail as { at?: number } | undefined)?.at ?? null;
+  });
+  expect(leftAt, "the application marks the moment leaving begins").not.toBeNull();
+  const raised = ({ r, at }: { r: Request; at: number }) =>
+    r.timing().startTime > 0 ? r.timing().startTime : at;
+  const requests = seen
+    .filter((s) => raised(s) >= (leftAt ?? Infinity))
+    .map(({ r }) => `${r.method()} ${r.url()} ${r.postData() ?? ""}`);
   expect(requests.length).toBeGreaterThan(0);
   expect(requests.filter((r) => r.includes(a1))).toEqual([]);
 });
