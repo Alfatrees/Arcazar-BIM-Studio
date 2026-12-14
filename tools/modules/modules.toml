@@ -214,6 +214,8 @@ e2e = [
     "tests/project-number.spec.ts",
     "tests/two-projects.spec.ts",
     "tests/tryout-a.spec.ts",
+    "tests/tryout-b.spec.ts",
+    "tests/tryout-c.spec.ts",
     "tests/units.spec.ts",
 ]
 
