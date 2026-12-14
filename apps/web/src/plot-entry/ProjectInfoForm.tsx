@@ -7,13 +7,14 @@
  * core checks every value; any refusal or fault is shown in words.
  */
 import { useEffect, useState } from "react";
-import type { Grouping, ProjectInfo, SetInfo } from "../state/generated/core-api.js";
+import type { Grouping, ProjectInfo, SetInfo, Units } from "../state/generated/core-api.js";
 import { useSnapshot } from "../state/modelContext.js";
 import type { ModelSnapshot } from "../state/modelView.js";
 import { shownLength, type ShownLength } from "../state/units.js";
 import { AddressLine, ApplyButton, Note, Problem } from "./parts.js";
+import type { PlotCore } from "./plot-core.js";
 import { useSite } from "./site.js";
-import { UnitSystemFields } from "./unitSystem.js";
+import { systemOf, UnitSystemFields } from "./unitSystem.js";
 
 const GROUPINGS: [Grouping, string][] = [
   ["international", "1,234,567"],
@@ -40,6 +41,39 @@ export function projectInfoArgs(
   };
 }
 
+/** A unit chosen and not yet saved is kept, so a second Apply before the project's new state
+ * arrives sends the choice again, not the old saved unit; once saved, it is let go. */
+export function pendingChoice(
+  chosen: ShownLength | null,
+  saved: Units | undefined,
+): ShownLength | null {
+  return chosen !== null && chosen === saved ? null : chosen;
+}
+
+/** Stores what Apply sends. When a different system is chosen, the project's
+ * `arc.project.unit_system` (IFC `Arcazar_Project.UnitSystem`) follows, as on the projects page,
+ * read against the project as it is now. The core has no way to make the two commands one undo
+ * step, so they are two (review of PR 97, M1); nothing is stored for a system not chosen (R47). */
+export async function storeProjectInfo(
+  core: PlotCore,
+  snapshot: ModelSnapshot,
+  name: string,
+  grouping: Grouping,
+  chosen?: ShownLength,
+): Promise<void> {
+  await core.apply("project.set_info", projectInfoArgs(snapshot, name, grouping, chosen));
+  const held = snapshot.project;
+  if (chosen === undefined || held === undefined) return;
+  const system = systemOf(chosen);
+  if (system === systemOf(shownLength(held.units))) return;
+  const { position } = await core.projectProperties();
+  await core.apply("object.set_properties", {
+    lines: [
+      { element: "project", property: "arc.project.unit_system", value: system, seen_at: position },
+    ],
+  });
+}
+
 export function ProjectInfoForm() {
   const site = useSite();
   const snapshot = useSnapshot();
@@ -59,15 +93,17 @@ export function ProjectInfoForm() {
     setName(held.name);
     setGrouping(held.number_format.grouping);
   }, [held, touched]);
+  // A unit chosen is let go only once the project has saved it (review of PR 97, N1).
+  const saved = snapshot?.savedUnits;
+  useEffect(() => {
+    setChosen((c) => pendingChoice(c, saved));
+  }, [saved]);
 
   const apply = async () => {
     if (snapshot === null || held === undefined) return;
     setStored(false);
     try {
-      await site.core.apply(
-        "project.set_info",
-        projectInfoArgs(snapshot, name, grouping, chosen ?? undefined),
-      );
+      await storeProjectInfo(site.core, snapshot, name, grouping, chosen ?? undefined);
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e));
       return;
@@ -75,7 +111,6 @@ export function ProjectInfoForm() {
     setProblem(null);
     setStored(true);
     setTouched(false);
-    setChosen(null);
   };
 
   return (

@@ -30,6 +30,7 @@ export function fakePlotCore(failures: Partial<Record<Call | "apply", ErrorAnswe
     apply: fail("apply"),
     site: fail("site"),
     siteProperties: fail("siteProperties"),
+    projectProperties: fail("projectProperties"),
     siteTotals: fail("siteTotals"),
     subscribe: () => () => undefined,
   };

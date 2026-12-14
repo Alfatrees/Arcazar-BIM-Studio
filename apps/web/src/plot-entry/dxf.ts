@@ -76,16 +76,3 @@ export function dxfPlotCommand(outline: DxfOutlineAnswer, drawing: DxfAnswer): S
 export function edgeLabel(index: number, metres: number, units: ProjectUnits): string {
   return `Edge ${String(index + 1)}, ${formatQuantity(metres, "length", units)}`;
 }
-
-/**
- * `load` run once and its promise kept; a load that fails is forgotten, so the next call tries
- * again, and its error reaches the caller.
- */
-export function loadedOnce(load: () => Promise<void>): () => Promise<void> {
-  let loading: Promise<void> | null = null;
-  return () =>
-    (loading ??= load().catch((e: unknown) => {
-      loading = null;
-      throw e;
-    }));
-}

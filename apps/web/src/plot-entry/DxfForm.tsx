@@ -15,16 +15,9 @@
 import { useEffect, useRef, useState } from "react";
 import { formatArea } from "../format.js";
 import type { DxfAnswer, SetPlot, SourceUnits } from "../state/generated/core-api.js";
-import { loadUnits, parseQuantity, useUnits, type ProjectUnits } from "../state/units.js";
+import { parseQuantity, useUnits, type ProjectUnits } from "../state/units.js";
 import { CoreRefusal } from "../state/worker/client.js";
-import {
-  dxfPlotCommand,
-  edgeLabel,
-  loadedOnce,
-  readDrawing,
-  UNIT_NAMES,
-  type DrawingRead,
-} from "./dxf.js";
+import { dxfPlotCommand, edgeLabel, readDrawing, UNIT_NAMES, type DrawingRead } from "./dxf.js";
 import { CoreError } from "./plot-core.js";
 import { ApplyButton, Note, PlotPreview, Problem, TextBox } from "./parts.js";
 import { newId } from "../concept-canvas/tools.js";
@@ -36,10 +29,6 @@ const UNITS = Object.keys(UNIT_NAMES) as SourceUnits[];
 
 /** A new free shape's floor height, as the Free shape tool gives one, metres. */
 const SHAPE_FLOOR_HEIGHT = 3;
-
-/** The core's units function, loaded once for this form; a failed load is tried again the next
- * time the form opens. Start-up does not load it yet (B0.18 T7 will), so the form loads it. */
-const unitsReady = loadedOnce(() => loadUnits());
 
 /** A known length typed in the project's unit, in metres as the core reads it; the core's words
  * when it cannot read it; null when nothing is typed. */
@@ -66,7 +55,6 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   const asked = useRef(0);
   const { setPreview } = site;
   const projectUnits = useUnits();
-  const [loaded, setLoaded] = useState(false);
   // Known dimension (R24): the edge picked, the length typed, and the length as last committed.
   const [knownEdge, setKnownEdge] = useState(0);
   const [knownText, setKnownText] = useState("");
@@ -74,28 +62,6 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   const [scaled, setScaled] = useState<DxfAnswer | null>(null);
   // R25: the plot waiting for Replace or Keep.
   const [pending, setPending] = useState<SetPlot | null>(null);
-
-  useEffect(() => {
-    if (as !== "plot") return;
-    let live = true;
-    unitsReady().then(
-      () => {
-        if (live) setLoaded(true);
-      },
-      (e: unknown) => {
-        if (live) {
-          setProblem(
-            `The project's units could not be loaded, so a known length cannot be read: ${
-              e instanceof Error ? e.message : String(e)
-            }`,
-          );
-        }
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [as]);
 
   useEffect(() => {
     if (file === null) return;
@@ -156,7 +122,7 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   }, [outline, setPreview]);
 
   const commitKnown = () => {
-    const length = knownLength(knownText, loaded ? projectUnits : null);
+    const length = knownLength(knownText, projectUnits);
     // An emptied box: the drawing's own size again, and no refusal of what was typed before.
     if (length === null) {
       setProblem(null);
@@ -178,7 +144,7 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   /** The plot as it is to be stored: scaled by the length typed now, when one is typed. */
   const plotToStore = async (): Promise<SetPlot | string | null> => {
     if (drawn === undefined || outlines === null || chosen === null) return null;
-    const length = knownLength(knownText, loaded ? projectUnits : null);
+    const length = knownLength(knownText, projectUnits);
     if (typeof length === "string") return length;
     if (length === null) return dxfPlotCommand(drawn, outlines);
     const answer = await readScaled(length);
@@ -315,7 +281,7 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
             >
               {drawn.edge_lengths.map((length, i) => (
                 <option key={i} value={i}>
-                  {loaded && projectUnits !== null
+                  {projectUnits !== null
                     ? edgeLabel(i, length, projectUnits)
                     : `Edge ${String(i + 1)}`}
                 </option>

@@ -65,6 +65,9 @@ export interface PlotCore {
   /** The `element_properties` question of the site: its properties as shown, such as the
    * address, and the history position they were read at. */
   siteProperties(): Promise<ElementPropertiesAnswer>;
+  /** The same question of the project: its properties, such as the unit system, and the history
+   * position they were read at. */
+  projectProperties(): Promise<ElementPropertiesAnswer>;
   /** The `site_totals` question: the plot area and the other site figures, by name. */
   siteTotals(): Promise<Record<string, number>>;
   /** Calls back when the project's state may have changed, for example when the server put the

@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, test } from "vitest";
 import { loadCore } from "../core.js";
 import { loadUnits, projectUnits } from "../state/units.js";
-import { dxfPlotCommand, edgeLabel, loadedOnce, readDrawing, UNIT_NAMES } from "./dxf.js";
+import { dxfPlotCommand, edgeLabel, readDrawing, UNIT_NAMES } from "./dxf.js";
 import { testPlotCore } from "./test-link.js";
 import type { PlotCore } from "./plot-core.js";
 
@@ -111,17 +111,5 @@ describe("Known dimension (B0.18 R24)", () => {
     expect(edgeLabel(0, 0.03, units("ft_in"))).toBe("Edge 1, 0′-1 1/8″");
     // 3.8227 m = 150.5″ = 12′ 6 1/2″.
     expect(edgeLabel(3, 3.8227, units("ft_in"))).toBe("Edge 4, 12′-6 1/2″");
-  });
-
-  test("a load that fails is tried again the next time, and its problem is given", async () => {
-    let calls = 0;
-    const ready = loadedOnce(() => {
-      calls += 1;
-      return calls === 1 ? Promise.reject(new Error("network down")) : Promise.resolve();
-    });
-    await expect(ready()).rejects.toThrow("network down");
-    await expect(ready()).resolves.toBeUndefined();
-    await expect(ready()).resolves.toBeUndefined();
-    expect(calls).toBe(2);
   });
 });

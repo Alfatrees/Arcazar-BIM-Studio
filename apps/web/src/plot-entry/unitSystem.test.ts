@@ -5,7 +5,8 @@
  */
 import { describe, expect, test } from "vitest";
 import type { ModelSnapshot } from "../state/modelView.js";
-import { projectInfoArgs } from "./ProjectInfoForm.js";
+import type { PlotCore } from "./plot-core.js";
+import { pendingChoice, projectInfoArgs, storeProjectInfo } from "./ProjectInfoForm.js";
 import {
   areaName,
   chosenUnits,
@@ -74,5 +75,62 @@ describe("Apply in Project information (R47)", () => {
   test("a unit chosen is stored", () => {
     expect(projectInfoArgs(snapshot, "Old", "international", "cm").units).toBe("cm");
     expect(projectInfoArgs(snapshot, "Old", "international", "ft_in").units).toBe("ft_in");
+  });
+});
+
+describe("the unit system property follows a system chosen (review of PR 97, M1)", () => {
+  const snapshot = (units: string, saved: string) =>
+    ({
+      project: { name: "P", units, number_format: { decimals: 2, grouping: "international" } },
+      savedUnits: saved,
+    }) as unknown as ModelSnapshot;
+  /** A core that records what is applied; the project's properties were read at position 7. */
+  function recording() {
+    const sent: [string, unknown][] = [];
+    const core = {
+      apply: (name: string, args: unknown) => {
+        sent.push([name, args]);
+        return Promise.resolve();
+      },
+      projectProperties: () => Promise.resolve({ position: 7, properties: [] }),
+    } as unknown as PlotCore;
+    return { sent, core };
+  }
+  test("Imperial to Metric stores the unit, then arc.project.unit_system as metric", async () => {
+    const { sent, core } = recording();
+    await storeProjectInfo(core, snapshot("ft_in", "ft_in"), "P", "international", "cm");
+    expect(sent.map(([n]) => n)).toEqual(["project.set_info", "object.set_properties"]);
+    expect((sent[0]?.[1] as { units: string }).units).toBe("cm");
+    expect(sent[1]?.[1]).toEqual({
+      lines: [
+        { element: "project", property: "arc.project.unit_system", value: "metric", seen_at: 7 },
+      ],
+    });
+  });
+  test("Metric to Imperial stores imperial", async () => {
+    const { sent, core } = recording();
+    await storeProjectInfo(core, snapshot("m", "m"), "P", "international", "ft_in");
+    expect(sent[1]?.[1]).toMatchObject({ lines: [{ value: "imperial" }] });
+  });
+  test("no system chosen, or the same system, stores no unit system (R47)", async () => {
+    const none = recording();
+    await storeProjectInfo(none.core, snapshot("ft_in", "ft"), "P", "international");
+    expect(none.sent.map(([n]) => n)).toEqual(["project.set_info"]);
+    const same = recording();
+    await storeProjectInfo(same.core, snapshot("m", "m"), "P", "international", "mm");
+    expect(same.sent.map(([n]) => n)).toEqual(["project.set_info"]);
+  });
+});
+
+describe("a choice is kept until the project shows it (review of PR 97, N1)", () => {
+  test("a choice the saved unit does not yet hold is kept, so a second Apply sends it again", () => {
+    // Applied Centimetres; the snapshot still holds the old saved m.
+    expect(pendingChoice("cm", "m")).toBe("cm");
+    // An old ft project: choosing Imperial (ft_in) is kept until ft_in is saved (R47).
+    expect(pendingChoice("ft_in", "ft")).toBe("ft_in");
+  });
+  test("once the saved unit is the choice, the choice is let go", () => {
+    expect(pendingChoice("cm", "cm")).toBeNull();
+    expect(pendingChoice(null, "m")).toBeNull();
   });
 });

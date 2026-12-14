@@ -38,3 +38,24 @@ test("a failed load is reported, and Retry loads again", async () => {
   expect(gate.current()).toBe("ready");
   expect(seen).toEqual(["failed", "loading", "ready"]);
 });
+
+test("once loaded, neither Retry nor another start loads again (moved from dxf.test.ts)", async () => {
+  // T15's `loadedOnce` test: a failed load is tried again, its problem is given, and a load that
+  // worked is kept. The DXF form's own loading is gone; start-up loads the units through this gate.
+  let calls = 0;
+  const gate = createUnitsGate(() => {
+    calls += 1;
+    return calls === 1 ? Promise.reject(new Error("network down")) : Promise.resolve();
+  });
+  gate.start();
+  await new Promise((r) => setTimeout(r, 0));
+  expect(gate.current()).toBe("failed");
+  gate.retry();
+  await new Promise((r) => setTimeout(r, 0));
+  expect(gate.current()).toBe("ready");
+  gate.retry();
+  gate.start();
+  await new Promise((r) => setTimeout(r, 0));
+  expect(calls).toBe(2);
+  expect(gate.current()).toBe("ready");
+});

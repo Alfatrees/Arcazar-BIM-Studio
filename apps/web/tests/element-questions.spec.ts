@@ -233,6 +233,13 @@ test("V21: a project made in centimetres keeps its areas and its plot area in sq
   );
   const text = (id: string) => shown.properties.find((p) => p.property === id)?.text;
   expect(text("arc.project.unit_system")).toBe("metric");
+  // The projects page stores no area unit of its own: areas follow the system (B0.18 R46).
+  expect(
+    shown.properties.some((p) => p.property === "arc.project.area_unit" && p.text !== ""),
+  ).toBe(false);
+  expect(
+    shown.properties.some((p) => p.property === "arc.project.plot_area_unit" && p.text !== ""),
+  ).toBe(false);
   // Manage > Project information and units shows the area units that follow Metric.
   await page.getByRole("tab", { name: "Manage", exact: true }).click();
   await page

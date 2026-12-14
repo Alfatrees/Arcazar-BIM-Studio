@@ -8,6 +8,7 @@
  * Only the screen is used (R32): a person signs in and creates projects on the projects page.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { ask } from "./canvas.js";
 import { newPerson, signInByScreen } from "./session.js";
 import { keepInside } from "./site.js";
 
@@ -53,6 +54,16 @@ async function projectInformation(page: Page) {
   const panel = page.locator('[data-panel="site"]');
   await expect(panel.getByLabel("Project name")).toBeVisible();
   return panel;
+}
+
+/** The project's `arc.project.unit_system`, as the core shows it. */
+async function unitSystemProperty(page: Page): Promise<string | undefined> {
+  const shown = await ask<{ properties: { property: string; text: string }[] }>(
+    page,
+    "element_properties",
+    { element: "project" },
+  );
+  return shown.properties.find((p) => p.property === "arc.project.unit_system")?.text;
 }
 
 /** No control chooses an area or a plot area unit (R46). */
@@ -158,6 +169,8 @@ test("V11 (status bar and Project information): the status bar follows the proje
   await expect(bar).toContainText("Square feet");
   // No metric unit in an Imperial project.
   await expect(bar).not.toContainText(/Metres|metres|\bm²|\bm\b/);
+  // The unit system property (IFC Arcazar_Project.UnitSystem) as the projects page stored it.
+  expect(await unitSystemProperty(page)).toBe("imperial");
   // Manage > Project information and units: Metric, Metres; areas follow (R46).
   const panel = await projectInformation(page);
   await panel.getByLabel("Unit system", { exact: true }).selectOption("Metric");
@@ -166,6 +179,8 @@ test("V11 (status bar and Project information): the status bar follows the proje
   await expect(bar).toContainText("Metres");
   await expect(bar).toContainText("Square metres");
   await expect(bar).not.toContainText(/feet|Feet|ft/);
+  // The property follows the system chosen (review of PR 97, M1).
+  await expect.poll(() => unitSystemProperty(page)).toBe("metric");
 });
 
 test("the units are loaded before a project's screens; a failed load says so and can be tried again", async ({
