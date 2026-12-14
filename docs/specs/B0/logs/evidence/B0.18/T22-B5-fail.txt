@@ -1,0 +1,99 @@
+﻿B0.18 T22, fault B5 (web.design): runs BEFORE the fix, 2026-12-14, branch wp/B0.18-T22-field-blur.
+Field's ending logic moved into fieldSends (leaving still sends nothing); the new tests fail on that behaviour.
+
+=== just test-web src/design/controls.test.ts ===
+just : pnpm --dir apps/web exec vitest run src/design/controls.test.ts
+At line:1 char:760
++ ... 18 | Out-Null; just test-web src/design/controls.test.ts 2>&1 | Tee-O ...
++                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pnpm --dir apps...ontrols.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a2d63d2126512079c/apps/web
+
+ ❯ src/design/controls.test.ts (4 tests | 1 failed) 7ms
+   ❯ what a field sends when the person finishes with it (4)
+     × leaving sends the typed text exactly as Enter does 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/design/controls.test.ts > what a field sends when the person finishes with it > leaving sends the typed 
+text exactly as Enter does
+AssertionError: expected null to be 'House A' // Object.is equality
+
+- Expected:
+"House A"
+
++ Received:
+null
+
+ ❯ src/design/controls.test.ts:12:55
+     10|   test("leaving sends the typed text exactly as Enter does", () => {
+     11|     expect(fieldSends("enter", "House A", "Block 1")).toBe("House A");
+     12|     expect(fieldSends("leave", "House A", "Block 1")).toBe("House A");
+       |                                                       ^
+     13|   });
+     14|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  20:48:15
+   Duration  426ms (transform 50%, import 45%, tests 3%, worker 2%)
+
+error: recipe `test-web` failed on line 99 with exit code 1
+
+=== just e2e tests/typed-values.spec.ts -g B5 ===
+
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:830
++ ... gresql\bin'; just e2e tests/typed-values.spec.ts -g "B5" 2>&1 | Tee-O ...
++                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.20s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/typed-values.spec.ts -g B5
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+
+Running 1 test using 1 worker
+
+(node:34344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests\typed-values.spec.ts:158:1 › B5 (T22): a value typed and left by a click away is kept as 
+Enter keeps it; Escape cancels (6.8s)
+
+
+  1) [chromium] › tests\typed-values.spec.ts:158:1 › B5 (T22): a value typed and left by a click away is kept as Enter 
+keeps it; Escape cancels 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "House A"
+    Received: "Box"
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      173 |   await away.click();
+      174 |   await expect(name).not.toBeFocused();
+    > 175 |   await expect.poll(stored).toBe("House A");
+          |                             ^
+      176 |   await expect(name).toHaveValue("House A");
+      177 |   await expect.poll(() => commandCount(page)).toBe(before + 1);
+      178 |
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a2d63d2126512079c\apps\web\tests
+\typed-values.spec.ts:175:29
+
+    Error Context: test-results\typed-values-B5-T22-a-valu-bf387-ter-keeps-it-Escape-cancels-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\typed-values.spec.ts:158:1 › B5 (T22): a value typed and left by a click away is kept as Enter 
+keeps it; Escape cancels 
+error: recipe `e2e` failed on line 102 with exit code 1
+
+

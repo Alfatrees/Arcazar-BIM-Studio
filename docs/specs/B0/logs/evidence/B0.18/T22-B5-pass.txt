@@ -1,0 +1,97 @@
+﻿B0.18 T22, fault B5 (web.design): runs AFTER the fix, 2026-12-14, branch wp/B0.18-T22-field-blur.
+Fix: fieldSends sends on leaving as on Enter; Escape still sends nothing.
+
+=== just test-web src/design ===
+
+just : pnpm --dir apps/web exec vitest run src/design
++ ... g = 'PlainText' } catch {} } }; just test-web src/design 2>&1 | Tee-O ...
+ 
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a2d63d2126512079c/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  20:51:52
+   Duration  1.03s (import 76%, tests 13%, transform 10%, worker 1%)
+
+
+=== just e2e tests/typed-values.spec.ts (new test B5 (T22) plus the existing five) ===
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
++ ... ata\postgresql\bin'; just e2e tests/typed-values.spec.ts 2>&1 | Tee-O ...
+ 
+    Finished `release` profile [optimized] target(s) in 0.11s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/typed-values.spec.ts
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+
+Running 6 tests using 1 worker
+
+(node:26652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\typed-values.spec.ts:34:1 › a typed length or area is read as the field shows it, and Enter 
+alone sends nothing (2.2s)
+  ✓  2 [chromium] › tests\typed-values.spec.ts:63:1 › a bubble's area typed as shown is read whole (1.7s)
+  ✓  3 [chromium] › tests\typed-values.spec.ts:99:1 › V5: an impossible floor-to-floor height is refused in plain 
+words, in metres (1.3s)
+  ✓  4 [chromium] › tests\typed-values.spec.ts:112:1 › V5: an impossible floor-to-floor height is refused in feet and 
+inches in a feet project (1.5s)
+  ✓  5 [chromium] › tests\typed-values.spec.ts:134:1 › tool options show formatted values, read typed ones in the 
+core, refuse non-numbers (1.7s)
+  ✓  6 [chromium] › tests\typed-values.spec.ts:158:1 › B5 (T22): a value typed and left by a click away is kept as 
+Enter keeps it; Escape cancels (1.9s)
+
+  6 passed (33.6s)
+
+=== PR 110's tests/tryout-b.spec.ts, copied in for this run only and not committed: just e2e tests/tryout-b.spec.ts ===
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
++ ... pp\data\postgresql\bin'; just e2e tests/tryout-b.spec.ts 2>&1 | Tee-O ...
+ 
+    Finished `release` profile [optimized] target(s) in 0.12s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/tryout-b.spec.ts
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+
+Running 2 tests using 1 worker
+
+(node:29060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (4.3s)
+  ✓  2 [chromium] › tests\tryout-b.spec.ts:167:1 › B5 fault: a Name typed in Properties and left by a click away is 
+kept (7.5s)
+
+  2 passed (39.5s)
+
+=== just test-module web.design (tail) ===
+# web.view3d: depends on web.design or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/viewport3d
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a2d63d2126512079c/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  22 passed (22)
+   Start at  20:54:20
+   Duration  409ms (import 50%, transform 37%, tests 7%, worker 5%)
+
+web.design: 0 of 12 test commands failed
+
+
+
+=== just e2e element-questions elements-table typed-values planning units sketch layout design-system themes rooms-by-hand plan massing (one run, while another builder's run used the machine) ===
+
+  ✘   6 [chromium] › tests\planning.spec.ts:152:1 › V19: rooms in their colour with name and area, the grid with 
+bubbles, conflicts as markers, a finding centres the plan (30.5s)
+  ✘  34 [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the 
+rest working (30.0s)
+  2 failed
+  82 passed (2.8m)
+The two planning failures were timeouts waiting for the plan (no field was involved at the failing line). Rerun alone:
+just e2e tests/planning.spec.ts:
+  5 passed (54.0s)
+just e2e tests/planning.spec.ts -g 'V[12][90]:' --repeat-each=3:
+  9 passed (51.1s)
+
+=== just test-web: 42 files, 315 tests passed. just fmt-check: clean. just lint (ruff, mypy, eslint, css token lint, tsc): exit 0 ===
+
+

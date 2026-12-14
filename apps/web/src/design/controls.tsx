@@ -108,14 +108,25 @@ interface FieldProps {
   /** The accessible name, when it says more than the label shown (a table's "Block A: Width"). */
   name?: string;
   value: string;
-  /** Called with the typed text when the value is confirmed with a change. Without it the box
-   * is read-only. Enter on the value as shown sends nothing. */
+  /** Called with the typed text when the value is confirmed with a change, by Enter or by
+   * leaving the box. Without it the box is read-only. The value as shown sends nothing. */
   onCommit?: (text: string) => void;
 }
 
+/** How the person finishes with a field: Enter, Escape, or leaving it (a click or Tab away). */
+export type FieldEnd = "enter" | "escape" | "leave";
+
+/** The text a field sends when the person finishes with it, or null: Enter and leaving send what
+ * was typed when it differs from the value shown; Escape sends nothing. The typed text is then
+ * dropped, and the box shows the value again until the change lands. */
+export function fieldSends(end: FieldEnd, typed: string | null, shown: string): string | null {
+  if (end === "escape" || typed === null || typed === shown) return null;
+  return typed;
+}
+
 /** A labelled value in a small box, editable where the core allows. What the person types is
- * kept until Enter sends it, or Escape or leaving the box drops it, even when the value shown
- * changes meanwhile (B0.5 T26). Otherwise the box follows the value. */
+ * kept until Enter or leaving the box sends it (B0.18 T22), or Escape drops it, even when the
+ * value shown changes meanwhile (B0.5 T26). Otherwise the box follows the value. */
 type InputProps = InputHTMLAttributes<HTMLInputElement> & { value: string };
 
 /** An input whose whole-text selection survives a change of its value: what is typed next
@@ -155,6 +166,11 @@ class KeptSelectionInput extends Component<InputProps> {
 
 export function Field({ label, name, value, onCommit }: FieldProps) {
   const [typed, setTyped] = useState<string | null>(null);
+  const finish = (end: FieldEnd, text: string | null) => {
+    setTyped(null);
+    const sent = fieldSends(end, text, value);
+    if (onCommit && sent !== null) onCommit(sent);
+  };
   return (
     <label className="field">
       <span className="field-label">{label}</span>
@@ -167,14 +183,11 @@ export function Field({ label, name, value, onCommit }: FieldProps) {
           setTyped(e.currentTarget.value);
         }}
         onBlur={() => {
-          setTyped(null);
+          finish("leave", typed);
         }}
         onKeyDown={(e) => {
-          if (e.key === "Escape") setTyped(null);
-          if (e.key !== "Enter") return;
-          const text = e.currentTarget.value;
-          setTyped(null);
-          if (onCommit && text !== value) onCommit(text);
+          if (e.key === "Enter") finish("enter", e.currentTarget.value);
+          if (e.key === "Escape") finish("escape", typed);
         }}
       />
     </label>
