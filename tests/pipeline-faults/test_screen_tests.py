@@ -98,6 +98,7 @@ NOT_TRYOUT = tuple(
         "design-system",
         "themes",
         "project-number",
+        "save-retry",
     )
 )
 

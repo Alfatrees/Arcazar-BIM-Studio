@@ -10,15 +10,15 @@ to tests/pipeline-faults/test_screen_tests.py once the set-ups are rewritten.
 Command: uv run pytest tests/pipeline-faults/test_screen_tests.py -q (all four checks)
 (run with the test appended to the file, 2026-12-14). Tail of the output:
 E         
-E         Left contains 111 more items, first extra item: Report(file='controls.spec.ts', line=72, title='every greyed control is disabled, names its phase, and does nothing', kind='storage.write', what='`localStorage.clear()`', via='openWorkspace at workspace.ts:25')
+E         Left contains 110 more items, first extra item: Report(file='controls.spec.ts', line=72, title='every greyed control is disabled, names its phase, and does nothing', kind='storage.write', what='`localStorage.clear()`', via='openWorkspace at workspace.ts:25')
 E         Use -v to get more diff
 
-tests\pipeline-faults\test_screen_tests.py:992: AssertionError
+tests\pipeline-faults\test_screen_tests.py:993: AssertionError
 =========================== short test summary info ===========================
 FAILED tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing
-1 failed, 3 passed in 71.25s (0:01:11)
+1 failed, 3 passed in 11.64s
 
-EVERY REPORT ON TODAY'S apps/web/tests: 111, by spec file.
+EVERY REPORT ON TODAY'S apps/web/tests: 110, by spec file.
 Format: file:line "test title": what reaches past the screen (through helper chain at file:line).
 A report at line 1 with no title is a file-level report; a hook's reach is reported at the hook's
 line for every test in its scope.
@@ -45,7 +45,7 @@ Summary: spec file | owning module | list of R32 | reports | assertions (expect(
   plot-typed.spec.ts           web.plot         try-out      reports   3   assertions 20
   programme.spec.ts            web.programme    try-out      reports   2   assertions 24
   project-number.spec.ts       web.shell        not try-out  reports   0   assertions 4
-  save-retry.spec.ts           web.state        NEITHER      reports   3   assertions 10
+  save-retry.spec.ts           web.state        not try-out  reports   2   assertions 10
   signin.spec.ts               web.shell        not try-out  reports   0   assertions 23
   sketch.spec.ts               web.canvas       try-out      reports  10   assertions 60
   smoke.spec.ts                web.shell        not try-out  reports   0   assertions 13
@@ -161,8 +161,7 @@ Summary: spec file | owning module | list of R32 | reports | assertions (expect(
   programme.spec.ts:84 "V17: the house template's totals, a count and a relationship by one command each, undone": the page link's `undo`, not a named read
   programme.spec.ts:97 "V17: the house template's totals, a count and a relationship by one command each, undone": the page link's `undo`, not a named read
 
-== save-retry.spec.ts  (module web.state; in neither list) : 3 reports
-  save-retry.spec.ts:1: a spec file in neither list of R32
+== save-retry.spec.ts  (module web.state; not try-out) : 2 reports
   save-retry.spec.ts:18 "a failed save is retried in the background and nothing is lost": the page link's `apply`, not a named read (through openPlan → apply at canvas.ts:52)
   save-retry.spec.ts:18 "a failed save is retried in the background and nothing is lost": `localStorage.clear()` (through openPlan → openWorkspace at workspace.ts:25)
 
