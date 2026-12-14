@@ -184,3 +184,10 @@ web.plot: 0 of 4 test commands failed
 - The whole suite: 180 passed, 1 failed (two-projects V29, its 30 s budget used up while waiting for the
   save state under nine workers; the page showed "Saved"). Re-run once unchanged: passed in 5.9 s. It
   also passed in the web.shell module run (18.0 s).
+
+== After rebasing on main (T15 #96, T2 #95; one import line in ProjectInfoForm.tsx merged by hand) ==
+- tsc: no errors; prettier --check: all files formatted
+- just test-web: Test Files 35 passed (35); Tests 255 passed (255)
+- just test-module web.plot: vitest 45 passed; browser 13 passed; web.shell quick 47 passed; 0 of 4 commands failed
+- just test-module web.shell: vitest 47 passed; browser 115 passed; 0 of 2 commands failed
+- just e2e tests/element-questions.spec.ts: 5 passed
