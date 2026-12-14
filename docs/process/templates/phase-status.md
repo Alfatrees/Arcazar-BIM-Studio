@@ -4,7 +4,7 @@ title: "Template: phase status file"
 type: template
 status: approved
 owner: Prakash
-updated: 2026-12-06
+updated: 2026-12-14
 summary: "Copied to docs/status/<phase>.md when a phase starts. The first file every session reads."
 read_when: "Running /phase-plan."
 ---
@@ -27,6 +27,11 @@ summary: "Live state of the phase. Read first in every session."
 
 **Phase state:** <not started | in progress | exit test pending | complete>
 **Current package:** <id, or "none">
+
+## Owner inputs, dated
+Always the first section (plan § 12.5, D-125 item 3). `/project-status` shows it first.
+| # | Input | Blocks | Needed by | What goes ahead without it |
+| --- | --- | --- | --- | --- |
 
 ## Work packages
 | Id | Package | Status | Depends on | Branch | Last update |

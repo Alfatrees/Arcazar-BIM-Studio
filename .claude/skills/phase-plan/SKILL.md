@@ -7,7 +7,8 @@ metadata:
   pack-id: SKILL-PHASE-PLAN
   type: skill
   owner: Prakash
-  updated: "2026-12-06"
+  updated: "2026-12-14"
+  decision: "D-125 item 3 (the phase gate, approved by the owner on 2026-12-14)"
 ---
 # Plan phase $ARGUMENTS
 
@@ -15,7 +16,12 @@ This writes specifications. It writes no product code.
 
 ## 1. Preconditions. Stop if any is not met.
 
-1. The previous phase's status file shows its exit test passed, with evidence.
+1. The phase before has passed its **phase gate** (D-118 item 3; rule 14 of `docs/core-build-plan/12-phases-and-packages.md` § 12.2, applied here by rule 10). Its status file must show all three, with evidence:
+   1. every package of that phase is `done`;
+   2. its exit test has passed;
+   3. the owner has used its capabilities on real work in at least three sittings on three different days, with no serious fault left open.
+
+   If any of the three is missing, refuse. Write no specification for this phase. Tell the owner which condition is not met.
 2. `docs/phases/$ARGUMENTS.md` exists.
 
 ## 2. Read
@@ -54,7 +60,7 @@ For each work package, write `docs/specs/$ARGUMENTS/<id>-<short-name>.md` from t
 
 ## 6. Hand to the owner
 
-1. Create `docs/status/$ARGUMENTS.md` from `docs/process/templates/phase-status.md`.
+1. Fill in `docs/status/$ARGUMENTS.md` from `docs/process/templates/phase-status.md` (the file already exists as a placeholder; keep its pointer to the phase gate). Keep "Owner inputs, dated" as the first section, filled with every input the owner must supply and the date each is needed by (§ 12.5, D-125 item 3).
 2. Update `docs/phases/$ARGUMENTS.md`: set its status to `ready`, and replace the outline table's entries with links to the specifications.
 3. Give the owner a plain-language summary of each package: what it delivers, what he must supply, what he will try at the end, and the estimate.
 4. Wait for his approval. Then set each specification's status to `ready`, and commit on a branch `plan/$ARGUMENTS` through a pull request.
