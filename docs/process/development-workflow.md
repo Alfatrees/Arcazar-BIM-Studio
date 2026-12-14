@@ -4,7 +4,7 @@ title: "Development workflow: the seven steps of a work package"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-10
+updated: 2026-12-14
 summary: "The fixed sequence every work package follows, with the stop conditions. No step is skipped, shortened or reordered."
 read_when: "Starting, verifying or closing any work package."
 ---
@@ -85,15 +85,28 @@ There are no other planning files. Anything that would otherwise become a new do
 - The reviewer answers three questions: does the change meet every requirement and check, does it break any engineering rule, and is anything in the change not asked for by the specification. It reports gaps in correctness, not style.
 - Fix every finding or record why it is not a defect. Re-run the checks and tests of what each fix touched (tiers 1 and 2), not the whole of step 5. The pipeline runs everything on the pull request.
 - Where the specification says `human_acceptance: required`, give the owner the exact steps to try the result, and wait for his answer.
-- **Output:** log section "Review", with findings and their resolution.
-- **Gate G5:** no open finding, and owner acceptance where required.
+- Run the package's try-out (see "The try-out" below).
+- **Output:** log section "Review", with findings and their resolution, and the try-out's results.
+- **Gate G5:** no open finding, the try-out has passed or the owner has waived it in writing, and owner acceptance where required.
+
+## The try-out
+
+Adopted by the owner on 2026-12-14 (D-125 item 3), from D-107 and D-121 item 1.
+
+- Every package that changes a screen has a **try-out script** in its specification: five to ten steps, about ten minutes. It is written with the specification, before building starts.
+- Claude runs the script in the browser, as a person would. The session takes five to ten minutes. Use only the controls on the screen: no hidden command, test hook or direct server call. Try every feature the package touches. Look at the layout too: where each panel sits, what it covers, and whether the model stays in view.
+- Write in the log, for each step: what was done and what happened. Check each number shown by hand calculation, and write the expected value beside the shown one. Save a screenshot of every fault, and give its path in the log.
+- The try-out **passes** when every step can be done and no critical or high fault is open in the package's own scope.
+- A fault found is logged with its severity and fixed inside its module, with a test that fails first. Then the try-out is run again.
+- Until the try-out has passed, the package is `in-review`, not `done`. There is no limit on how many packages may wait for a try-out (D-121 item 2).
+- The owner may try any package at any time. What he finds is logged as a fault in the same way.
 
 ## Step 7. Reconcile and close
 
 - Compare what was built with the specification. Where they differ for a good reason, update the specification and add a decision record. The specification must describe what exists.
 - Update `docs/libraries.md` for every library added or upgraded.
 - Update `CLAUDE.md` only if a command or a rule that every session needs has changed.
-- Update the phase status file: set the package to `done`, write the hand-off note, list what the next package should know.
+- Update the phase status file: set the package to `done`, write the hand-off note, list what the next package should know. A package that changes a screen is set to `done` only when its try-out has passed or the owner's written waiver is in the log (D-125 item 3).
 - Merge the branch through a pull request with the pipeline green.
 - **Output:** specification and status file updated, branch merged.
 

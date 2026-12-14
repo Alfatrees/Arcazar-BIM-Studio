@@ -1,0 +1,7 @@
+$ python tools/pack-check/pack_check.py
+pack check: 90 files, 0 errors, 0 warnings
+
+Documents only (R34, R35, R36): no test fails first for a document (brief).
+Files changed: docs/process/development-workflow.md, docs/process/quality-gates.md,
+.claude/skills/wp-close/SKILL.md, .claude/skills/project-status/SKILL.md, .claude/skills/phase-plan/SKILL.md,
+docs/status/B1.md to B6.md (new), docs/00-START-HERE.md. Each cites D-125 item 3 and sets updated: 2026-12-14.

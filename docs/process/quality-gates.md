@@ -4,7 +4,7 @@ title: "Quality gates, test tiers and evidence"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-10
+updated: 2026-12-14
 summary: "The six gates a work package passes, the checks behind each, the phase exit gate, and what counts as evidence."
 read_when: "Before verifying or closing a work package, and when setting up the pipeline."
 ---
@@ -19,10 +19,23 @@ read_when: "Before verifying or closing a work package, and when setting up the 
 | G2 Tests fail first | Tests and Build | Each automatable acceptance check has a test that fails because the feature is missing. | Claude |
 | G3 Local checks | Build and Verify | Format, lint, type checks, unit tests and the package's own tests all pass locally. | Claude |
 | G4 Verified | Verify and Review | Every acceptance check passes in this session. The pipeline is green. Evidence is in the log. | Claude |
-| G5 Reviewed | Review and Close | The independent review has no open finding. Owner acceptance is given where the specification requires it. | Owner |
+| G5 Reviewed | Review and Close | The independent review has no open finding. The try-out has passed, or the owner has waived it in writing (see "Who may accept" below). Owner acceptance is given where the specification requires it. | Claude for the review and the try-out; the owner for a waiver and where his acceptance is required |
 | Phase exit | Last package and next phase | The phase's exit test, in `docs/phases/<phase>.md`, passes end to end, run by the owner or in front of him. | Owner |
+| Phase gate | One phase and the next | Every package of the phase is `done`; its exit test has passed; and the owner has used the phase's capabilities on real work in at least three sittings on three different days, with no serious fault left open (D-118 item 3). | Owner |
 
 A gate that fails sends the work back to the step before it. A gate is never waived by an agent.
+
+## Who may accept: the acceptance gate
+
+Adopted by the owner on 2026-12-14 (D-125 item 3), from D-107 and D-121 item 1. It replaces the owner-only part of D-107.
+
+A package that changes a screen leaves `in-review` and may become `done` in one of three ways:
+
+1. **Claude's try-out has passed.** Claude ran the package's try-out script in the browser under D-121 item 1, with on-screen controls only. Every step could be done, and no critical or high fault is open in the package's own scope. The results are in the log.
+2. **The owner's own try-out has passed**, on the same terms, and is recorded in the log.
+3. **The owner has waived the try-out in writing** for that package, and the waiver is recorded in the log.
+
+Nothing else counts. An assumption that the try-out would pass is not a try-out. The owner may try any package at any time; what he finds is logged as a fault and fixed inside its module, with a test that fails first.
 
 ## What every change must pass
 
@@ -103,6 +116,7 @@ A green pipeline run on the exact commit being verified is evidence for the suit
 - [ ] The pipeline is green on the branch.
 - [ ] The independent review has no open finding.
 - [ ] Owner acceptance is recorded where required.
+- [ ] For a package that changes a screen: a passed try-out, or the owner's written waiver, is recorded in the log.
 - [ ] The specification matches what was built.
 - [ ] `docs/libraries.md` and the decision log are up to date.
 - [ ] The phase status file is updated with a hand-off note.
@@ -112,6 +126,7 @@ A green pipeline run on the exact commit being verified is evidence for the suit
 
 - [ ] Every work package in the phase is `done`.
 - [ ] The phase exit test passes, run with the owner.
+- [ ] The owner has used the phase's capabilities on real work in at least three sittings on three different days, with no serious fault left open (the phase gate, D-118 item 3).
 - [ ] The agent evaluation suite has been run and its scores recorded.
 - [ ] Open issues are listed in the status file with a decision on each: fix now, carry forward or drop.
 - [ ] The next phase's brief has been reviewed against what was learned, and its specifications written with `/phase-plan`.

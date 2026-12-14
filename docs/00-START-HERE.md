@@ -4,7 +4,7 @@ title: "Start here: map of the development pack"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-14
 summary: "Every document in the pack, the order to read them, and the front matter every file carries."
 read_when: "First session, and whenever you are unsure where something is."
 ---
@@ -71,7 +71,8 @@ docs/
 │  └─ B0/                              nine detailed work-package specifications
 │     └─ logs/                         one log per package, created by /wp-start
 ├─ status/
-│  └─ B0.md                            the live status of the current phase
+│  ├─ B0.md                            the live status of the current phase
+│  └─ B1.md … B6.md                    one per later phase; "not started" until /phase-plan fills it
 ├─ design/                             the design system file, created by work package B0.5
 └─ decisions/
    └─ decision-log.md                  decisions taken, with reasons
