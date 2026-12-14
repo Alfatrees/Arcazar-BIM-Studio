@@ -464,4 +464,8 @@ fn v8_read_dxf_scaled_by_a_known_dimension() {
         &json!({"known": {"outline": 3, "edge": 0, "length": 30.0}}).to_string(),
     ));
     assert_eq!(refused["error"]["code"], "InvalidArgument", "{refused}");
+    assert_eq!(
+        refused["error"]["module"], "core.api.bad_request",
+        "{refused}"
+    );
 }

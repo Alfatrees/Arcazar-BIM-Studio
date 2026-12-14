@@ -229,6 +229,7 @@ pub fn read_dxf(bytes: &[u8], request: &str) -> String {
                         k.outline
                     ),
                 )
+                .with_module_code(crate::BAD_REQUEST)
             })?;
             *o = interop::scaled_to_known_edge(o, k.edge, k.length).map_err(interop_error)?;
         }

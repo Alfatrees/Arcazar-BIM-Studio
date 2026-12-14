@@ -373,3 +373,18 @@ fn v8_an_edge_with_no_length_or_not_in_the_outline_is_refused() {
         "That edge is not in the outline: it has edges 0 to 3"
     );
 }
+
+#[test]
+fn v8_a_known_length_too_large_to_hold_is_refused() {
+    // Review of #91: 1e200 m / 0.03 m = 3.3e201, and the area 0.0012 × (3.3e201)² overflows
+    // f64 (largest about 1.8e308) to infinity: refused in words, never answered with nulls.
+    let o = &read("known-dimension.dxf", None).outlines[0];
+    for bad in [1e200, f64::MAX] {
+        let e = scaled_to_known_edge(o, 0, bad).unwrap_err();
+        assert_eq!(e.code, InteropErrorCode::Invalid, "{bad}");
+        assert_eq!(
+            e.message, "The known length is too large: the plot would be too big to hold",
+            "{bad}"
+        );
+    }
+}

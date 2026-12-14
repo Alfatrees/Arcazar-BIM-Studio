@@ -190,7 +190,9 @@ fn outline(p: &RawPolyline, scale: f64) -> Result<Option<DxfOutline>, String> {
 /// `Invalid` "The known length must be more than 0" when `known` is not a finite number above
 /// zero; `Invalid` "That edge has no length in the drawing" when the edge's drawn length is
 /// within the length tolerance of zero; `Invalid` "That edge is not in the outline: it has
-/// edges 0 to n" when there is no edge `edge`.
+/// edges 0 to n" when there is no edge `edge`; `Invalid` "The known length is too large: the
+/// plot would be too big to hold" when the factor, the area, the perimeter or a coordinate
+/// would not be a finite number.
 pub fn scaled_to_known_edge(
     o: &DxfOutline,
     edge: usize,
@@ -233,12 +235,29 @@ pub fn scaled_to_known_edge(
             .map(|v| Vertex::new(v.x * k, v.y * k, v.bulge))
             .collect(),
     );
+    let (area, perimeter) = (o.area * k * k, o.perimeter * k);
+    // A known length so large that the plot cannot be held is refused, never answered with
+    // numbers that are not finite (review of #91).
+    let finite = k.is_finite()
+        && area.is_finite()
+        && perimeter.is_finite()
+        && centre.x.is_finite()
+        && centre.y.is_finite()
+        && outline
+            .vertices()
+            .iter()
+            .all(|v| v.x.is_finite() && v.y.is_finite());
+    if !finite {
+        return Err(invalid(
+            "The known length is too large: the plot would be too big to hold".to_string(),
+        ));
+    }
     Ok(DxfOutline {
         layer: o.layer.clone(),
         outline,
         centre,
-        area: o.area * k * k,
-        perimeter: o.perimeter * k,
+        area,
+        perimeter,
         has_arcs: o.has_arcs,
     })
 }
