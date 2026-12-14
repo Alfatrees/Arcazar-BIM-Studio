@@ -1,0 +1,43 @@
+B0.18 T13, module web.elements: apps/web/tests/elements-table.spec.ts set-ups through the screen (R32, V23).
+2026-12-14. Scan: tests/pipeline-faults/test_screen_tests.py of branch wp/B0.18-T12-screen-scan (PR 84), run from a copy outside the repository on this branch's apps/web/tests, reports of this file shown.
+
+Assertion count (occurrences of "expect(" and "expect.poll(" in the file):
+  before (origin/main a0ef0f1): 45
+  after  (this branch):         45   unchanged; no expected value changed.
+
+Scan before (origin/main a0ef0f1): 9 reports
+  elements-table.spec.ts:84  V12: link.apply and link.select through withBlock
+  elements-table.spec.ts:157 a table edit shows at once: link.apply and link.select through withBlock
+  elements-table.spec.ts:225 D-100: link.apply and link.select through withBlock
+  elements-table.spec.ts:231 D-100: link.apply (the fire resistance of 600 min)
+  elements-table.spec.ts:265 a long Elements list: link.apply and link.select through withBlock
+
+Rewrite: withBlock now makes the block on screen with blockOnScreen (apps/web/tests/canvas.ts):
+Concept > Box with Width 10 m and Depth 12.5 m typed in its options, a click on the plan at
+(15, 20), Floors 2 in Properties, Concept > Promote to > Block (floor height the Box's 3 m), then
+Name "Block A" typed in Properties. Selected by that click. Used by V12, "a table edit shows at
+once", V27 and D-100. The returned identity replaces the fixed one.
+
+Exemptions: V27 (planted fault and switch-off) is exempt as a whole test; its set-up is now on
+screen too. No other exemption applies in this file.
+
+NOT YET ON SCREEN (stopped, for the owner; 3 reports remain):
+  1. D-100 "a value outside its usual range ...": the link apply that sets the block's fire
+     resistance to 600 min. No screen sets it today: arc.fire_rating is required for a block only
+     from LOD 350, the block's target is LOD 100 and no screen changes the target, so neither the
+     Properties questions nor the Elements table show a fire resistance field; typing commands
+     in the command line arrives in B1.
+  2. "a long Elements list scrolls ...": its set-up of a zone and a block of no levels (link apply
+     and select, kept in withBlockByLink). Made on screen, the list holds 5 rows (Site, Block A,
+     Level 1, Ground, Project), not the expected 4 (site, zone, block, project): no screen adds a
+     zone, and a block made on screen has one level per floor. The expected 4 is not changed.
+
+Scan after:
+  elements-table.spec.ts:212 "D-100: a value outside its usual range is kept and noted, in the table and in Properties": link.apply: the page link's `apply`, not a named read
+  elements-table.spec.ts:292 "a long Elements list scrolls inside the panel; the panel stays within the window": link.apply: the page link's `apply`, not a named read (through withBlockByLink at elements-table.spec.ts:271)
+  elements-table.spec.ts:292 "a long Elements list scrolls inside the panel; the panel stays within the window": link.select: the page link's `select`, not a named read (through withBlockByLink at elements-table.spec.ts:275)
+3 reports for elements-table.spec.ts
+
+Checks on this branch: just fmt-check pass; just lint pass (after removing an unused variable);
+just e2e tests/elements-table.spec.ts 5 passed (port 4191); just test-module web.elements: 0 of 2
+test commands failed.
