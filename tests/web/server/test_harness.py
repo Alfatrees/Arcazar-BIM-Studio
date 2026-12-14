@@ -55,16 +55,16 @@ RULE = "letters, digits, spaces and hyphens"
 
 def test_sign_in_accepts_capitals_spaces_and_hyphens(harness: Any) -> None:
     # B0.18 R31, V22 (fault 7, D-119 item 5): a person's real name signs in.
-    accounts = set()
+    accounts: dict[str, str] = {}
     for person in ["Prakash", "Prakash Rai", "prakash-2", "a" * 40]:
         me = harness.get("/api/v1/me", headers=sign_in(harness, person))
         assert me.status_code == 200, (person, me.text)
         assert me.json()["name"] == person
         assert " " not in me.json()["email"], "the test address stays a valid address"
-        accounts.add(me.json()["account"])
-    assert len(accounts) == 4, "each test person has an account of their own"
+        accounts[person] = me.json()["account"]
+    assert len(set(accounts.values())) == 4, "each test person has an account of their own"
     again = harness.get("/api/v1/me", headers=sign_in(harness, "Prakash Rai")).json()
-    assert again["account"] in accounts, "signing in again opens the same account"
+    assert again["account"] == accounts["Prakash Rai"], "signing in again opens the same account"
 
 
 def test_sign_in_refusal_names_the_rule_and_the_character(harness: Any) -> None:
@@ -78,10 +78,17 @@ def test_sign_in_refusal_names_the_rule_and_the_character(harness: Any) -> None:
 
 
 def test_sign_in_refusal_names_the_rule_for_spaces_and_length(harness: Any) -> None:
-    for person in [" Prakash", "Prakash ", "a" * 41, ""]:
+    for person, named in [
+        (" Prakash", "A space at the start is not allowed."),
+        ("Prakash ", "A space at the end is not allowed."),
+        ("a" * 41, "This name has 41."),
+        ("", "This name has 0."),
+    ]:
         answer = harness.post("/dev/sign-in", json={"person": person})
         assert answer.status_code == 422, repr(person)
-        assert RULE in answer.json()["error"]["message"], repr(person)
+        message = answer.json()["error"]["message"]
+        assert RULE in message, repr(person)
+        assert named in message, (repr(person), message)
 
 
 def test_projects_stay_in_their_account(harness: Any) -> None:

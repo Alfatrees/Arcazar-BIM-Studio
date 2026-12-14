@@ -124,8 +124,10 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
             return f'{PERSON_RULE} "{wrong}" is not allowed.'
         if not 1 <= len(person) <= 40:
             return f"{PERSON_RULE} This name has {len(person)}."
-        if person != person.strip(" "):
-            return PERSON_RULE
+        if person.startswith(" "):
+            return f"{PERSON_RULE} A space at the start is not allowed."
+        if person.endswith(" "):
+            return f"{PERSON_RULE} A space at the end is not allowed."
         return None
 
     def refusal(status: int, code: str, message: str) -> JSONResponse:
