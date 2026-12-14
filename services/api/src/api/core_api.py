@@ -898,6 +898,7 @@ class Row2(TypedDict):
 
     count: int
     level: NotRequired[str | None]
+    name: NotRequired[str | None]
     size: Size
     type: str
     unit: NotRequired[str | None]
@@ -1084,8 +1085,14 @@ class SiteAnswer(TypedDict):
     plot: NotRequired[Plot | None]
 
 
-# A size: a preset of the space type (`S`, `M` or `L`), or a clear width by depth in metres.
-type Size = str | list[float]
+class SizeArea(TypedDict):
+    """`{"area": a}`: the architect's own area, m² (B0.18)."""
+
+    area: float
+
+
+# A size: a preset of the space type (`S`, `M` or `L`), a clear width by depth in metres, or an area in square metres (B0.18).
+type Size = str | list[float] | SizeArea
 
 
 class Size2(TypedDict):
@@ -1353,10 +1360,20 @@ class ZoneAdd(TypedDict):
     use: str
 
 
+class ErrorAnswerAbove(TypedDict):
+    """The numbers behind the message, in metres, when a screen may need to write them in the project's units, such as {quantity, value, above, at_most} of a floor-to-floor height (B0.18, D-127 item 2)."""
+
+    above: float
+    at_most: float
+    quantity: str
+    value: float
+
+
 class ErrorAnswer(TypedDict):
     """The error answer of every call."""
 
     code: ErrorCode
+    detail: NotRequired[ErrorAnswerAbove]
     message: str
     module: NotRequired[str]
 

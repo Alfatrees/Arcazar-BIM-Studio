@@ -1,0 +1,150 @@
+B0.18 T1 (core.model): passing runs after the feature, 2026-12-14, branch wp/B0.18-T1-core-model.
+
+$ cargo test -p model --test levels
+  (1 test binaries: 5 passed, 0 failed)
+$ cargo test -p model --test programme_own
+  (1 test binaries: 3 passed, 0 failed)
+$ cargo test -p model --test unit_choice
+  (1 test binaries: 5 passed, 0 failed)
+
+$ just test-module core.model   (ARCAZAR_PG_BIN set to the main checkout's data/postgresql/bin)
+$ cargo test --locked -p model
+  (24 test binaries: 170 passed, 0 failed)
+$ uv run pytest -q tests/model
+4 passed in 0.14s
+$ cargo test --locked -p core-api
+  (10 test binaries: 56 passed, 0 failed)
+$ cargo test --locked -p core-cli
+$ cargo test --locked -p core-wasm
+$ uv run pytest -q services/hello/tests tests/core_py
+6 passed in 20.38s
+$ pnpm --dir apps/web exec vitest run src/planning-contract.test.ts
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+$ cargo test --locked -p model --test lod
+  (1 test binaries: 12 passed, 0 failed)
+$ cargo test --locked -p model --test planning
+  (1 test binaries: 17 passed, 0 failed)
+$ uv run pytest -q tests/localdb
+34 passed, 1 warning in 599.48s (0:09:59)
+$ uv run pytest -q tests/server/test_migrations.py tests/server/test_register_tables.py
+25 passed in 119.52s (0:01:59)
+$ uv run pytest -q tests/server/test_signin.py tests/server/test_key_fetch.py tests/isolation
+55 passed, 1 warning in 90.70s (0:01:30)
+$ uv run pytest -q tests/server/test_faults.py tests/server/test_no_secrets.py tests/server/test_speed.py
+6 passed, 1 warning in 230.93s (0:03:50)
+$ uv run pytest -q tests/server/test_approvals.py
+10 passed, 1 warning in 24.17s
+$ uv run pytest -q tests/server/test_storage.py tests/server/test_uploads_are_data.py tests/server/test_export_import.py tests/server/test_google_cloud.py
+33 passed, 1 warning in 89.06s (0:01:29)
+$ uv run pytest -q tests/server/test_jobs.py
+10 passed, 1 warning in 47.57s
+$ uv run pytest -q tests/server/test_library.py
+7 passed, 1 warning in 23.27s
+$ uv run pytest -q tests/server/test_projects.py tests/server/test_reopen.py tests/server/test_sequences.py tests/server/test_undo_target.py tests/server/test_register.py
+27 passed, 1 warning in 94.77s (0:01:34)
+$ uv run pytest -q tests/server/test_register.py tests/server/test_register_tables.py tests/server/test_register_tools.py tests/server/test_register_close.py
+38 passed, 1 warning in 97.33s (0:01:37)
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+$ pnpm --dir apps/web exec vitest run src/elements
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+$ uv run pytest -q tests/web/test_derive_misclosure.py
+2 passed in 0.08s
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+ Test Files  4 passed (4)
+      Tests  29 passed (29)
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+$ pnpm --dir apps/web exec vitest run src/panels
+ Test Files  2 passed (2)
+      Tests  4 passed (4)
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+ Test Files  4 passed (4)
+      Tests  41 passed (41)
+$ pnpm --dir apps/web exec vitest run src/state src/core.test.ts
+ Test Files  6 passed (6)
+      Tests  42 passed (42)
+$ pnpm --dir apps/web exec vitest run src/viewport3d
+ Test Files  3 passed (3)
+      Tests  16 passed (16)
+core.model: 0 of 29 test commands failed
+
+$ just test-module core.api
+$ cargo test --locked -p core-api
+  (10 test binaries: 56 passed, 0 failed)
+$ cargo test --locked -p core-cli
+$ cargo test --locked -p core-wasm
+$ uv run pytest -q services/hello/tests tests/core_py
+FAILED tests/core_py/test_lock_released.py::test_v19_two_scripts_on_two_threads_run_at_once
+1 failed, 5 passed in 17.05s
+$ pnpm --dir apps/web exec vitest run src/planning-contract.test.ts
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+$ uv run pytest -q tests/localdb
+34 passed, 1 warning in 663.99s (0:11:03)
+$ uv run pytest -q tests/server/test_migrations.py tests/server/test_register_tables.py
+25 passed in 128.12s (0:02:08)
+$ uv run pytest -q tests/server/test_signin.py tests/server/test_key_fetch.py tests/isolation
+55 passed, 1 warning in 95.24s (0:01:35)
+$ uv run pytest -q tests/server/test_faults.py tests/server/test_no_secrets.py tests/server/test_speed.py
+6 passed, 1 warning in 317.03s (0:05:17)
+$ uv run pytest -q tests/server/test_approvals.py
+10 passed, 1 warning in 91.81s (0:01:31)
+$ uv run pytest -q tests/server/test_storage.py tests/server/test_uploads_are_data.py tests/server/test_export_import.py tests/server/test_google_cloud.py
+33 passed, 1 warning in 70.31s (0:01:10)
+$ uv run pytest -q tests/server/test_jobs.py
+10 passed, 1 warning in 49.14s
+$ uv run pytest -q tests/server/test_library.py
+7 passed, 1 warning in 23.92s
+$ uv run pytest -q tests/server/test_projects.py tests/server/test_reopen.py tests/server/test_sequences.py tests/server/test_undo_target.py tests/server/test_register.py
+27 passed, 1 warning in 117.02s (0:01:57)
+$ uv run pytest -q tests/server/test_register.py tests/server/test_register_tables.py tests/server/test_register_tools.py tests/server/test_register_close.py
+38 passed, 1 warning in 74.07s (0:01:14)
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+$ pnpm --dir apps/web exec vitest run src/elements
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+$ uv run pytest -q tests/web/test_derive_misclosure.py
+2 passed in 0.07s
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+ Test Files  4 passed (4)
+      Tests  29 passed (29)
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+$ pnpm --dir apps/web exec vitest run src/panels
+ Test Files  2 passed (2)
+      Tests  4 passed (4)
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+ Test Files  4 passed (4)
+      Tests  41 passed (41)
+$ pnpm --dir apps/web exec vitest run src/state src/core.test.ts
+ Test Files  6 passed (6)
+      Tests  42 passed (42)
+$ pnpm --dir apps/web exec vitest run src/viewport3d
+ Test Files  3 passed (3)
+      Tests  16 passed (16)
+FAILED: uv run pytest -q services/hello/tests tests/core_py
+core.api: 1 of 25 test commands failed
+error: recipe `test-module` failed on line 111 with exit code 1
+
+The one failing command is the timing test test_lock_released.py (core-py, untouched by T1): it compares two
+threads against 1.5 x one thread and fails when the machine is loaded (11 compilers of parallel worktrees were
+running). Its earlier full run in this session passed (6 passed); run alone three times: 3 passed, 3 passed, 2 failed.
+
+$ just fmt -> exit 0;  $ just lint -> exit 0 (clippy -D warnings on the workspace, ruff, mypy, eslint, tsc)
+
+V3: git diff HEAD -- tests/fixtures tests/model/*.json (existing) and every recorded 64-hex state hash: no change.
+(empty line above = no change)

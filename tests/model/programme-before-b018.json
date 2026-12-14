@@ -1,0 +1,154 @@
+{
+ "note": "Written on 2026-12-14 by the unchanged code of main (d31cbe5), before B0.18: an empty project with one programme.set (version 1), its saved state and its state hash. B0.18 check V4 reads it with the new code. Do not edit or regenerate.",
+ "programme": {
+  "circulation": 0.3,
+  "rows": [
+   {
+    "count": 1,
+    "level": "ground",
+    "size": "M",
+    "type": "foyer"
+   },
+   {
+    "count": 2,
+    "level": "first",
+    "size": "L",
+    "type": "bedroom"
+   },
+   {
+    "count": 1,
+    "size": [
+     2.7,
+     3.6
+    ],
+    "type": "kitchen"
+   },
+   {
+    "count": 1,
+    "size": "S",
+    "type": "store",
+    "unit": "flat"
+   }
+  ],
+  "template": "house-3bed"
+ },
+ "saved": {
+  "changed": {
+   "project": 1
+  },
+  "format": 3,
+  "model": {
+   "objects": {},
+   "project": {
+    "name": "",
+    "number_format": {
+     "decimals": 2,
+     "grouping": "international"
+    },
+    "programme": {
+     "circulation": 0.3,
+     "rows": [
+      {
+       "count": 1,
+       "level": "ground",
+       "size": "M",
+       "type": "foyer"
+      },
+      {
+       "count": 2,
+       "level": "first",
+       "size": "L",
+       "type": "bedroom"
+      },
+      {
+       "count": 1,
+       "size": [
+        2.7,
+        3.6
+       ],
+       "type": "kitchen"
+      },
+      {
+       "count": 1,
+       "size": "S",
+       "type": "store",
+       "unit": "flat"
+      }
+     ],
+     "template": "house-3bed"
+    },
+    "units": "m"
+   },
+   "site": {
+    "location": null,
+    "plot": null
+   },
+   "used": []
+  },
+  "option": "0193d000000070008000000000000002",
+  "project": "0193d000000070008000000000000001",
+  "property_changed": {
+   "project": {}
+  },
+  "redo": [],
+  "sequence": 1,
+  "undo": [
+   {
+    "change": {
+     "project": [
+      {
+       "name": "",
+       "number_format": {
+        "decimals": 2,
+        "grouping": "international"
+       },
+       "units": "m"
+      },
+      {
+       "name": "",
+       "number_format": {
+        "decimals": 2,
+        "grouping": "international"
+       },
+       "programme": {
+        "circulation": 0.3,
+        "rows": [
+         {
+          "count": 1,
+          "level": "ground",
+          "size": "M",
+          "type": "foyer"
+         },
+         {
+          "count": 2,
+          "level": "first",
+          "size": "L",
+          "type": "bedroom"
+         },
+         {
+          "count": 1,
+          "size": [
+           2.7,
+           3.6
+          ],
+          "type": "kitchen"
+         },
+         {
+          "count": 1,
+          "size": "S",
+          "type": "store",
+          "unit": "flat"
+         }
+        ],
+        "template": "house-3bed"
+       },
+       "units": "m"
+      }
+     ]
+    },
+    "sequence": 1
+   }
+  ]
+ },
+ "state_hash": "69998ee4781f0543d4d29bba9d49d76f1cb168bf59a05411692cdb1c725b7a02"
+}

@@ -3406,6 +3406,13 @@
             "null"
           ]
         },
+        "name": {
+          "description": "The architect's own name for the room, 1 to 80 characters (B0.18). Not written when\nabsent, so programmes saved before read and write as they were.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "size": {
           "$ref": "#/$defs/Size",
           "description": "Its size."
@@ -4076,9 +4083,23 @@
           "maxItems": 2,
           "minItems": 2,
           "type": "array"
+        },
+        {
+          "description": "`{\"area\": a}`: the architect's own area, m² (B0.18).",
+          "properties": {
+            "area": {
+              "description": "Area of one space, m², above 0.",
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "area"
+          ],
+          "type": "object"
         }
       ],
-      "description": "A size: a preset of the space type (`S`, `M` or `L`), or a clear width by depth in metres."
+      "description": "A size: a preset of the space type (`S`, `M` or `L`), a clear width by depth in metres,\nor an area in square metres (B0.18)."
     },
     "Size2": {
       "additionalProperties": false,
@@ -4469,7 +4490,7 @@
           ]
         },
         "elevation": {
-          "description": "The height of its floor above the site datum: the block's base level plus the\nlevel's elevation, metres.",
+          "description": "The height of its floor above the site datum, metres: the elevation of a level made\nwith its block (B0.18), else the block's base level plus the level's elevation.",
           "format": "double",
           "type": "number"
         },
@@ -5151,6 +5172,35 @@
     "properties": {
       "code": {
         "$ref": "#/$defs/ErrorCode"
+      },
+      "detail": {
+        "additionalProperties": false,
+        "description": "The numbers behind the message, in metres, when a screen may need to write them in the project's units, such as {quantity, value, above, at_most} of a floor-to-floor height (B0.18, D-127 item 2).",
+        "properties": {
+          "above": {
+            "description": "The value must be more than this, metres.",
+            "type": "number"
+          },
+          "at_most": {
+            "description": "The value must be at most this, metres.",
+            "type": "number"
+          },
+          "quantity": {
+            "description": "The kind of quantity, such as length.",
+            "type": "string"
+          },
+          "value": {
+            "description": "The value given, metres.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "quantity",
+          "value",
+          "above",
+          "at_most"
+        ],
+        "type": "object"
       },
       "message": {
         "type": "string"

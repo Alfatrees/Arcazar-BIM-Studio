@@ -173,16 +173,19 @@ test("V21: a project made in feet shows the Properties panel in feet", async ({
   await page.getByRole("button", { name: "Create project" }).click();
   await page.getByRole("link", { name: /In feet/ }).click();
   await withBlock(page);
-  // 10 m / 0.3048 = 32.808 4 ft; 12.5 m / 0.3048 = 41.010 5 ft; to 0.001 ft in a field.
-  await expect(property(page, "Width")).toHaveValue("32.808 ft");
-  await expect(property(page, "Depth")).toHaveValue("41.010 ft");
+  // A project saved in decimal feet shows feet and inches, to the nearest 1/8 in (D-127 item 3,
+  // D-125 item 1, D-129 item 3; before, "32.808 ft" and "41.010 ft").
+  // 10 m / 0.0254 = 393.7008 in = 32 ft 9.7008 in; 0.7008 × 8 = 5.6 → 6/8: 32′-9 3/4″.
+  // 12.5 m / 0.0254 = 492.126 in = 41 ft 0.126 in; 0.126 × 8 = 1.008 → 1/8: 41′-0 1/8″.
+  await expect(property(page, "Width")).toHaveValue("32′-9 3/4″");
+  await expect(property(page, "Depth")).toHaveValue("41′-0 1/8″");
   // Areas follow too (review of the close): 10 × 12.5 = 125 m²; 1 ft² = 0.092 903 04 m²;
   // 125 / 0.092 903 04 = 1,345.489 ft², shown to two decimals.
   await expect(property(page, "Footprint")).toHaveValue("1,345.49 ft²");
-  // A bare number typed is feet: 40 ft = 12.192 m, shown back as 40.000 ft.
+  // A bare number typed is feet: 40 ft = 12.192 m, shown back as 40′-0″ (before, "40.000 ft").
   await property(page, "Width").fill("40");
   await property(page, "Width").press("Enter");
-  await expect(property(page, "Width")).toHaveValue("40.000 ft");
+  await expect(property(page, "Width")).toHaveValue("40′-0″");
   const block = await ask<{ values: Record<string, number> }>(page, "object", { id: BLOCK });
   // Footprint 12.192 × 12.5 = 152.4 m².
   expect(Math.abs((block.values.footprint_area ?? 0) - 152.4)).toBeLessThan(1e-9);

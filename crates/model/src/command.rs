@@ -153,6 +153,12 @@ pub struct BlockAdd {
     pub floor_height: f64,
     /// Base level, metres.
     pub base_level: f64,
+    /// Whether the block comes with one level per floor: true at format version 2
+    /// (B0.18), false at version 1, which replays as it was recorded. Set by the registry
+    /// from the version, never given in the arguments.
+    #[serde(skip)]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub levels: bool,
 }
 
 /// `level.add`.
@@ -345,6 +351,11 @@ pub struct Promote {
     /// For a room: its space type, when given.
     #[serde(default, rename = "type", skip_serializing_if = "Option::is_none")]
     pub space_type: Option<String>,
+    /// For a block: whether it comes with one level per floor, as [`BlockAdd::levels`]:
+    /// true at format version 2 (B0.18). Set by the registry, never given.
+    #[serde(skip)]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub levels: bool,
 }
 
 /// `test.label` at its current version 2: sets a sketch object's label. Test kit only.
@@ -436,13 +447,25 @@ fn floors_ok(f: u32) -> Result<(), ModelError> {
     }
 }
 
-fn floor_height_ok(h: f64) -> Result<(), ModelError> {
-    if h.is_finite() && h > 0.0 && h <= 100.0 {
+/// The highest floor-to-floor height the core takes, metres (backlog 48).
+const FLOOR_HEIGHT_MAX: f64 = 100.0;
+
+/// Refuses a floor-to-floor height of 0 m or less, or above 100 m, in plain words with the
+/// limit and the value (R5); the numbers, in metres, also go in the error's detail so a
+/// screen can write them in feet and inches (D-127 item 2).
+pub(crate) fn floor_height_ok(h: f64) -> Result<(), ModelError> {
+    if h.is_finite() && h > 0.0 && h <= FLOOR_HEIGHT_MAX {
         Ok(())
     } else {
         Err(invalid(format!(
-            "floor height {h} must be above 0 m and at most 100 m"
-        )))
+            "A floor-to-floor height must be more than 0 m and at most {FLOOR_HEIGHT_MAX} m; {h} m was not accepted"
+        ))
+        .with_detail(serde_json::json!({
+            "quantity": "length",
+            "value": h,
+            "above": 0.0,
+            "at_most": FLOOR_HEIGHT_MAX,
+        })))
     }
 }
 
@@ -662,6 +685,7 @@ fn set_parameter(o: &Object, name: &str, v: &Value) -> Result<Object, ModelError
         Body::Level {
             name: nm,
             elevation,
+            ..
         } => match name {
             "name" => *nm = str_value(v, name)?,
             "elevation" => *elevation = num_value(v, name)?,
@@ -780,6 +804,32 @@ fn transform(o: &Object, t: &Transform) -> Result<Object, ModelError> {
     Ok(n)
 }
 
+/// `change`, followed by the levels of every block whose floors, floor height or base
+/// level it changes (B0.18, R2), as one change.
+pub(crate) fn follow_blocks(m: &Model, change: Change) -> Result<Change, ModelError> {
+    let storeys = |o: &Option<Object>| match o.as_ref().map(|o| &o.body) {
+        Some(Body::Block {
+            floors,
+            floor_height,
+            base_level,
+            ..
+        }) => Some((*floors, floor_height.to_bits(), base_level.to_bits())),
+        _ => None,
+    };
+    let moved: Vec<Id> = change
+        .objects
+        .iter()
+        .filter(|c| c.before.is_some() && storeys(&c.after).is_some())
+        .filter(|c| storeys(&c.before) != storeys(&c.after))
+        .map(|c| c.id.clone())
+        .collect();
+    let mut out = change;
+    for id in moved {
+        out = crate::layout::then(m, out, |after| crate::levels::follow(after, &id, false))?;
+    }
+    Ok(out)
+}
+
 impl Command {
     /// Validates the command against the model and returns its change set. Never changes
     /// the model. `author` is who gives the command: property values record it (D-088).
@@ -811,7 +861,7 @@ impl Command {
 
     fn plan_records(&self, m: &Model, author: &Author) -> Result<Change, ModelError> {
         match self {
-            Self::SetProperties(a) => property::plan_set(m, a, author, None),
+            Self::SetProperties(a) => follow_blocks(m, property::plan_set(m, a, author, None)?),
             Self::Define(a) => property::plan_define(m, a),
             Self::Retire(a) => property::plan_retire(m, a),
             Self::Confirm(a) => property::plan_confirm(m, a, author),
@@ -914,7 +964,12 @@ impl Command {
                     floor_height: a.floor_height,
                     base_level: a.base_level,
                 };
-                add(m, &a.id, &a.parent, body)
+                let block = add(m, &a.id, &a.parent, body)?;
+                if a.levels {
+                    crate::layout::then(m, block, |after| crate::levels::follow(after, &a.id, true))
+                } else {
+                    Ok(block)
+                }
             }
             Self::LevelAdd(a) => add(
                 m,
@@ -923,6 +978,7 @@ impl Command {
                 Body::Level {
                     name: a.name.clone(),
                     elevation: a.elevation,
+                    floor: None,
                 },
             ),
             Self::SpaceAdd(a) => add(
@@ -970,9 +1026,12 @@ impl Command {
             }
             Self::SetParameter(a) => {
                 let o = object(m, &a.id)?;
+                if a.name == "elevation" {
+                    crate::levels::fixed(m, o)?;
+                }
                 let n = set_parameter(o, &a.name, &a.value)?;
                 check_geometry(&n.body)?;
-                Ok(Change::replace(&a.id, o, n))
+                follow_blocks(m, Change::replace(&a.id, o, n))
             }
             Self::Transform(a) => {
                 let o = object(m, &a.id)?;
@@ -1020,7 +1079,7 @@ impl Command {
                 Ok(Change::replace(&a.id, o, n))
             }
             Self::Delete(a) => {
-                object(m, &a.id)?;
+                crate::levels::fixed(m, object(m, &a.id)?)?;
                 let changes = m
                     .subtree(&a.id)
                     .into_iter()
@@ -1110,7 +1169,12 @@ impl Command {
                     },
                 };
                 check_geometry(&n.body)?;
-                Ok(Change::replace(&a.id, o, n))
+                let block = Change::replace(&a.id, o, n);
+                if a.levels {
+                    crate::layout::then(m, block, |after| crate::levels::follow(after, &a.id, true))
+                } else {
+                    Ok(block)
+                }
             }
             Self::TestLabel(a) => {
                 let o = object(m, &a.id)?;

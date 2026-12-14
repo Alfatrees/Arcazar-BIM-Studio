@@ -84,18 +84,52 @@ fn the_unit_choice_comes_from_the_project() {
         0,
     );
     let u = s.unit_choice();
+    // D-127 item 3: areas follow the length system, whatever area unit was saved, so the
+    // saved square yards are shown in square feet (B0.18; before, Yd2).
     assert_eq!(
         (u.length, u.area, u.plot_area, u.inch_fraction, u.grouping),
         (
             LengthUnit::FtIn,
             AreaUnit::Ft2,
-            AreaUnit::Yd2,
+            AreaUnit::Ft2,
             16,
             Grouping::Indian
         )
     );
+    // D-127 item 3: a saved area unit of square metres in a feet project is not used
+    // (B0.18; before, M2).
     set(&mut s, "arc.project.area_unit", json!("m2"));
-    assert_eq!(s.unit_choice().area, AreaUnit::M2);
+    assert_eq!(s.unit_choice().area, AreaUnit::Ft2);
+}
+
+#[test]
+fn d127_areas_follow_the_length_system_and_decimal_feet_show_as_feet_and_inches() {
+    let mut s = empty();
+    // A metric project with square feet saved for both areas: shown in square metres.
+    set(&mut s, "arc.project.area_unit", json!("ft2"));
+    set(&mut s, "arc.project.plot_area_unit", json!("acre"));
+    let u = s.unit_choice();
+    assert_eq!(
+        (u.length, u.area, u.plot_area),
+        (LengthUnit::M, AreaUnit::M2, AreaUnit::M2)
+    );
+    // A saved length unit of decimal feet is shown as feet and inches; nothing saved changes.
+    let hash = s.state_hash();
+    apply(
+        &mut s,
+        &json!({"name": "project.set_info", "version": 1, "args": {"name": "P", "units": "ft",
+            "number_format": {"decimals": 2, "grouping": "international"}}}),
+        0,
+    );
+    assert_ne!(s.state_hash(), hash);
+    let hash = s.state_hash();
+    let u = s.unit_choice();
+    assert_eq!(
+        (u.length, u.area, u.plot_area),
+        (LengthUnit::FtIn, AreaUnit::Ft2, AreaUnit::Ft2)
+    );
+    assert_eq!(s.model().project.units, Units::Feet);
+    assert_eq!(s.state_hash(), hash);
 }
 
 #[test]
@@ -120,7 +154,30 @@ fn review_9_an_agents_unconfirmed_unit_is_not_used_until_a_person_confirms_it() 
             {"element": "project", "property": "arc.project.area_unit"}]}}),
         2,
     );
-    assert_eq!(s.unit_choice().area, AreaUnit::Ft2);
+    // D-127 item 3: areas follow the length system, so even the confirmed square feet are
+    // not used in a metric project (B0.18; before, Ft2).
+    assert_eq!(s.unit_choice().area, AreaUnit::M2);
+    // The unit choice still read from a property, the inch fraction, waits for a person in
+    // the same way (keeps this review's point after D-127 item 3).
+    let seen = s.sequence();
+    s.apply(
+        raw(
+            &json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
+            {"element": "project", "property": "arc.project.inch_fraction", "value": "1/16",
+             "seen_at": seen}]}}),
+        ),
+        common::agent(),
+        3,
+    )
+    .unwrap();
+    assert_eq!(s.unit_choice().inch_fraction, 8);
+    apply(
+        &mut s,
+        &json!({"name": "property.confirm", "version": 1, "args": {"lines": [
+            {"element": "project", "property": "arc.project.inch_fraction"}]}}),
+        4,
+    );
+    assert_eq!(s.unit_choice().inch_fraction, 16);
 }
 
 #[test]

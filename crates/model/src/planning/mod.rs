@@ -157,11 +157,13 @@ impl LayoutIn {
     ///
     /// `core.planning.invalid_input` when `id` is not a level.
     pub fn from_model(m: &Model, id: &Id) -> Result<Self, ModelError> {
-        let Some(Object {
-            body: Body::Level { elevation, .. },
-            parent,
-            ..
-        }) = m.objects.get(id)
+        let Some(
+            lv @ Object {
+                body: Body::Level { .. },
+                parent,
+                ..
+            },
+        ) = m.objects.get(id)
         else {
             return Err(invalid("that is not a level"));
         };
@@ -193,7 +195,7 @@ impl LayoutIn {
             .iter()
             .filter(|(_, o)| o.parent == *parent)
             .filter_map(|(lid, o)| match o.body {
-                Body::Level { elevation, .. } => Some((elevation, lid)),
+                Body::Level { .. } => Some((above_datum(m, o), lid)),
                 _ => None,
             })
             .collect();
@@ -221,14 +223,38 @@ impl LayoutIn {
             },
             Parent::Site => None,
         };
-        let lowest = levels.first().map_or(*elevation, |(z, _)| *z);
+        let here = above_datum(m, lv);
+        let lowest = levels.first().map_or(here, |(z, _)| *z);
         Ok(Self {
             spaces: spaces_of(id),
             below,
             above,
             footprint,
-            upper: *elevation > lowest,
+            upper: here > lowest,
         })
+    }
+}
+
+/// A level's height above the site datum, metres: a level made with its block (B0.18)
+/// stands there already; one added by `level.add` stands above its block's base level.
+fn above_datum(m: &Model, level: &Object) -> f64 {
+    match (&level.body, &level.parent) {
+        (
+            Body::Level {
+                elevation,
+                floor: Some(_),
+                ..
+            },
+            _,
+        ) => *elevation,
+        (Body::Level { elevation, .. }, Parent::Object(b)) => {
+            match m.objects.get(b).map(|o| &o.body) {
+                Some(Body::Block { base_level, .. }) => elevation + base_level,
+                _ => *elevation,
+            }
+        }
+        (Body::Level { elevation, .. }, Parent::Site) => *elevation,
+        _ => 0.0,
     }
 }
 

@@ -483,8 +483,10 @@ fn write_field(r: &mut Rec, def: &PropertyDef, field: &str, v: &Value) -> Result
 // Units ----------------------------------------------------------------------------------
 
 /// The project's choice of units for `core.units` (D-090): the length unit from the core's
-/// own field; the area, plot area and inch fraction from their confirmed properties, else the length
-/// unit's system (square feet for feet, square metres otherwise), the area unit, and 1/8 in.
+/// own field, a saved decimal-feet unit shown as feet and inches; the area and plot area
+/// following the length system (square feet for feet, square metres otherwise), whatever
+/// area units an older project saved (D-127 item 3); the inch fraction from its confirmed
+/// property, else 1/8 in. Display only: nothing saved changes.
 pub(crate) fn unit_choice(m: &Model) -> units::UnitChoice {
     use units::{AreaUnit, LengthUnit};
     let p = &m.project;
@@ -492,8 +494,7 @@ pub(crate) fn unit_choice(m: &Model) -> units::UnitChoice {
         crate::object::Units::Metres => LengthUnit::M,
         crate::object::Units::Millimetres => LengthUnit::Mm,
         crate::object::Units::Centimetres => LengthUnit::Cm,
-        crate::object::Units::Feet => LengthUnit::Ft,
-        crate::object::Units::FeetInches => LengthUnit::FtIn,
+        crate::object::Units::Feet | crate::object::Units::FeetInches => LengthUnit::FtIn,
     };
     // An agent's proposal waits for a person: it would change how every value is shown
     // (early review of F, finding 9).
@@ -503,17 +504,12 @@ pub(crate) fn unit_choice(m: &Model) -> units::UnitChoice {
             .filter(|r| !r.given.proposed)
             .and_then(|r| r.value.as_str())
     };
-    let imperial = matches!(length, LengthUnit::Ft | LengthUnit::FtIn);
-    let area = text("arc.project.area_unit")
-        .and_then(AreaUnit::from_name)
-        .unwrap_or(if imperial {
-            AreaUnit::Ft2
-        } else {
-            AreaUnit::M2
-        });
-    let plot_area = text("arc.project.plot_area_unit")
-        .and_then(AreaUnit::from_name)
-        .unwrap_or(area);
+    let area = if length == LengthUnit::FtIn {
+        AreaUnit::Ft2
+    } else {
+        AreaUnit::M2
+    };
+    let plot_area = area;
     let inch_fraction = match text("arc.project.inch_fraction") {
         Some("1") => 1,
         Some("1/2") => 2,
@@ -696,6 +692,20 @@ fn check(
         let def = as_def(id, d);
         c.check_typed(&def, k, v)?;
         return Ok((def, None));
+    }
+    // A block's floor height and a made level's elevation are refused in the core's own
+    // plain words before the catalogue's range (R5; review of PR 88).
+    if let RecRef::Object(o) = r {
+        match (&o.body, c.kind(kind).and_then(|k| field_of(k, id))) {
+            (Body::Block { .. }, Some("floor_height")) => {
+                if let Some(x) = v.as_f64() {
+                    crate::command::floor_height_ok(x)
+                        .map_err(|e| e.with_module_code("core.model.invalid_geometry"))?;
+                }
+            }
+            (Body::Level { .. }, Some("elevation")) => crate::levels::fixed(m, o)?,
+            _ => {}
+        }
     }
     c.check_value(kind, id, v)?;
     let def = c.property(id).cloned().ok_or_else(|| {
