@@ -166,7 +166,10 @@ fn v2_levels_follow_the_floors_and_a_floor_with_a_room_stays() {
     for part in ["Level 3", "House", "1 room"] {
         assert!(e.message.contains(part), "{part:?} not in {:?}", e.message);
     }
-    assert!(!e.message.contains("1 rooms"), "{}", e.message);
+    assert!(
+        !e.message.contains("1 rooms"),
+        "the refusal says \"1 rooms\""
+    );
     assert_eq!(s.state_hash(), hash, "the model is unchanged");
 
     apply(
@@ -236,8 +239,7 @@ fn v2_the_refusal_counts_rooms_in_plural() {
         e.message.contains(
             "Level 3 of House holds 2 rooms; move or delete them before removing the floor"
         ),
-        "{}",
-        e.message
+        "the refusal does not name level 3, House and its 2 rooms"
     );
 }
 
@@ -245,11 +247,16 @@ fn v2_the_refusal_counts_rooms_in_plural() {
 const CODE_WORDS: &[&str] = &["floor_height", "invalid", "must be from", "{", "}", "_"];
 
 fn assert_plain(message: &str, typed: &str) {
-    assert!(message.contains("more than 0"), "{message}");
-    assert!(message.contains("at most 100 m"), "{message}");
-    assert!(message.contains(&format!("{typed} m")), "{message}");
+    // The refusal text is not printed: the code scan treats every refusal as possibly
+    // holding a typed latitude or longitude (D-130).
+    assert!(message.contains("more than 0"), "\"more than 0\" missing");
+    assert!(
+        message.contains("at most 100 m"),
+        "\"at most 100 m\" missing"
+    );
+    assert!(message.contains(&format!("{typed} m")), "{typed} m missing");
     for w in CODE_WORDS {
-        assert!(!message.contains(w), "{w:?} in {message:?}");
+        assert!(!message.contains(w), "{w:?} in the refusal");
     }
 }
 
