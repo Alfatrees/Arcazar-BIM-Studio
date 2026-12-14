@@ -20,3 +20,14 @@ B0.18 T18, web.canvas part: passing
 
 3. pnpm --dir apps/web run lint: eslint clean; token lint: 0 literal values outside src/design/tokens.css
    pnpm --dir apps/web run typecheck: tsc --noEmit clean; prettier --check: All matched files use Prettier code style!
+
+After the review fix: just test-module web.canvas (ARCAZAR_WEB_PORT=4191): exit 0
+Test Files  3 passed (3)
+Tests  28 passed (28)
+✓  13 [chromium] › tests\plan.spec.ts:290:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1366 by 768 (6.6s)
+✓  16 [chromium] › tests\plan.spec.ts:290:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1440 by 900 (8.7s)
+✓  17 [chromium] › tests\plan.spec.ts:387:1 › R50: the options bar moves clear of a dock opened while its tool is armed (3.6s)
+17 passed (1.1m)
+Test Files  4 passed (4)
+Tests  41 passed (41)
+pnpm --dir apps/web run lint: clean (token lint 0); prettier --check clean

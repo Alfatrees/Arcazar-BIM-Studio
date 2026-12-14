@@ -274,11 +274,13 @@ async function selectedId(page: Page, other?: string): Promise<string> {
   return (await page.evaluate(() => window.arcazar?.selection())) as string;
 }
 
-/** Tools whose options bar has fields in a new project: their tab, group and control. */
+/** Tools with an options bar in a new project: their tab, group and control. Rooms and areas
+ * shows its message there until a block has a level. */
 const OPTION_TOOLS: [string, string, string][] = [
   ["Concept", "Sketch", "concept.sketch.box"],
   ["Concept", "Sketch", "concept.sketch.bubble"],
   ["Architecture", "Datum", "architecture.datum.grid"],
+  ["Architecture", "Build", "architecture.build.rooms-and-areas"],
 ];
 
 for (const [width, height] of [
@@ -296,7 +298,8 @@ for (const [width, height] of [
       await expect(bar).toBeVisible();
       // A field drawn as cells of the bar's grid (`display: contents`) has no box of its own:
       // its label and its input are found as parts.
-      const all = await bar.locator("label.field, .field-label, button, select, input").all();
+      // Each of its fields, buttons and messages.
+      const all = await bar.locator("label.field, .field-label, button, select, input, p").all();
       const parts: Locator[] = [];
       for (const part of all) {
         if ((await part.evaluate((e) => getComputedStyle(e).display)) !== "contents") {
@@ -380,3 +383,37 @@ for (const [width, height] of [
     });
   });
 }
+
+test("R50: the options bar moves clear of a dock opened while its tool is armed", async ({
+  page,
+}) => {
+  await newProjectOnScreen(page, 1366, 768);
+  // The left dock closed, and Figures below it, Box armed: nothing covers the plan's left side,
+  // and the bar may use the whole plan window.
+  await page.getByRole("button", { name: "Project browser panel" }).click();
+  await expect(page.locator('section[data-panel="left"]')).toHaveCount(0);
+  const figures = page.getByRole("button", { name: "Figures panel" });
+  if ((await figures.getAttribute("aria-pressed")) === "true") await figures.click();
+  await expect(page.locator('section[data-panel="figures"]')).toHaveCount(0);
+  await useControl(page, "Concept", "Sketch", "concept.sketch.box");
+  const width = page.locator("[data-tool-options]").getByLabel("Width", { exact: true });
+  await expect(width).toBeVisible();
+  // The dock opened again from its button, by the keyboard so that nothing else moves, the
+  // tool still armed: Width is clear of it.
+  await page.getByRole("button", { name: "Project browser panel" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator('section[data-panel="left"]')).toBeVisible();
+  await expect(page.locator("[data-tool-options]")).toBeVisible();
+  const parts = await page
+    .locator("[data-tool-options]")
+    .locator("label.field, button, select, input")
+    .all();
+  expect(parts.length).toBeGreaterThan(0);
+  await expect
+    .poll(async () => {
+      const out: string[] = [];
+      for (const part of parts) out.push(...(await coveredPoints(part)));
+      return out;
+    })
+    .toEqual([]);
+});

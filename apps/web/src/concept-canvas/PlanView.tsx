@@ -8,7 +8,15 @@
  * worker is not called while the pointer moves (V10, V11). Every number shown is the core's,
  * formatted by the shared function.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
@@ -31,7 +39,7 @@ import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import type { DrawnObject } from "../state/modelView.js";
 import { CoreRefusal } from "../state/worker/client.js";
 import { control } from "../shell/commands.js";
-import { panelInsets } from "../shell/insets.js";
+import { panelInsets, type Insets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { cameraBus } from "../viewport3d/cameraBus.js";
@@ -822,7 +830,17 @@ export function PlanView() {
   // The part of the window that panels leave free: every tool's options stand in its middle and
   // wrap to its width, so no panel covers them (B0.18 R50, fault F1).
   const hasOptions = planning !== null || tool === "box" || tool === "bubble";
-  const freeInsets = hasOptions && root.current !== null ? panelInsets(root.current) : null;
+  // Measured again after every change of the panels or the window, once the docks are drawn, so
+  // the bar moves when a panel opens, closes or is resized while its tool is armed.
+  const panels = useShell((s) => s.panels);
+  const screenState = useShell((s) => s.screen);
+  const [freeInsets, setFreeInsets] = useState<Insets | null>(null);
+  useLayoutEffect(() => {
+    const now = hasOptions && root.current !== null ? panelInsets(root.current) : null;
+    setFreeInsets((was) =>
+      now !== null && was !== null && now.left === was.left && now.right === was.right ? was : now,
+    );
+  }, [hasOptions, panels, screenState, c.width]);
   const freeStyle =
     freeInsets === null
       ? undefined

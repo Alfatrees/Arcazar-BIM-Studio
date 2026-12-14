@@ -60,3 +60,27 @@ Running 2 tests using 1 worker
     Call Log:
     - Timeout 5000ms exceeded while waiting on the predicate
   2 failed
+
+Review fix (a dock opened while a tool is armed): failing first, before PlanView measured the panels again on a change
+Command: ARCAZAR_WEB_PORT=4191 pnpm --dir apps/web exec playwright test --project=chromium tests/plan.spec.ts -g "dock opened"
+Running 1 test using 1 worker
+  ✘  1 [chromium] › tests\plan.spec.ts:387:1 › R50: the options bar moves clear of a dock opened while its tool is armed (7.2s)
+  1) [chromium] › tests\plan.spec.ts:387:1 › R50: the options bar moves clear of a dock opened while its tool is armed 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 11
+    - Array []
+    + Array [
+    +   "centre",
+    +   "top left",
+    +   "bottom left",
+    +   "top left",
+    +   "bottom left",
+    +   "top left",
+    +   "bottom left",
+    +   "top left",
+    +   "bottom left",
+    + ]
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+  1 failed
