@@ -399,3 +399,5 @@ exit 0
 (Stopped here by the memory guard of the session, during `just test-module web.properties`; not run again: `just test-module web.properties`, `web.elements`, `just modules`, `just lint`. The commit check ran instead.)
 
 == After the memory stop: rustfmt, cargo clippy -p model --all-targets -D warnings, eslint and tsc on the changed files: clean; cargo test -p model --test lod 13 passed; vitest actionLog and panels 20 passed.
+
+== Formatting fix, then the checks stopped before, one at a time (port 4196): just fmt-check exit 0; just test-module web.state 0 of 11 failed; just test-module web.properties 0 of 7 failed; just test-module web.elements 0 of 2 failed; just modules 35 modules, 0 problems; just lint exit 0.

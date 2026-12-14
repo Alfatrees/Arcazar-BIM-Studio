@@ -42,8 +42,8 @@ export function wordsOf(command: RawCommand, write?: Write): string {
       if (a.size !== undefined && a.size !== null) return "Resize";
       if (a.rotate !== undefined && a.rotate !== null) return "Rotate";
       return "Move";
-    case "object.set_parameter": // A parameter's name in words: "floor_height" reads "floor height" (B0.18 R29).
-    {
+    case "object.set_parameter": {
+      // A parameter's name in words: "floor_height" reads "floor height" (B0.18 R29).
       const quantity = QUANTITY_OF[text(a.name)];
       const value =
         write !== undefined && quantity !== undefined && typeof a.value === "number"
