@@ -84,7 +84,8 @@ test("tool options show formatted values, read typed ones in the core, refuse no
   await expect(option(page, "Width")).toHaveValue("10.000 m");
   await expect(option(page, "Floor height")).toHaveValue("3.000 m");
   await typeInto(page, option(page, "Width"), "Infinity");
-  await expect(page.locator("[data-status-message]")).toContainText(/not a number/i);
+  // The core's units reader refuses it in its own words, after the field's name (B0.18 T8, D-130).
+  await expect(page.locator("[data-status-message]")).toContainText(/is not a length I can read/i);
   await typeInto(page, option(page, "Width"), "12500 mm");
   await expect(option(page, "Width")).toHaveValue("12.500 m");
   await typeInto(page, option(page, "Depth"), "8");

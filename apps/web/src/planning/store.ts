@@ -5,6 +5,7 @@
  */
 import { create } from "zustand";
 import type { Conflict, Finding, GridAnswer, SpaceInfo } from "../state/generated/core-api.js";
+import type { ProjectUnits } from "../state/units.js";
 
 /** A level that rooms can stand on, named as "block, level" for a person to choose. */
 export interface LevelRow {
@@ -38,6 +39,11 @@ export interface ToolChoice {
   shape: RoomShape;
   across: string;
   along: string;
+  /** The units the bay lists are written in; null until one is typed. */
+  written: ProjectUnits | null;
+  /** The widths, metres, each bay list was last written from (a grid placed, the units
+   * changed); null while the list is as the person typed it. */
+  bays: { across: number[] | null; along: number[] | null };
 }
 
 export interface Planning {
@@ -85,7 +91,15 @@ export const usePlanning = create<Planning>((set) => ({
   findings: [],
   checksFailed: null,
   focus: null,
-  choice: { level: "", type: "", shape: "rectangle", across: "", along: "" },
+  choice: {
+    level: "",
+    type: "",
+    shape: "rectangle",
+    across: "",
+    along: "",
+    written: null,
+    bays: { across: null, along: null },
+  },
   show: (read) => {
     set(read);
   },
