@@ -21,4 +21,4 @@ module register: 35 modules, 0 problems
 $ python tools/pack-check/pack_check.py
 pack check: 85 files, 0 errors, 0 warnings
 
-Check (4) of V23 (the real folder reports nothing) is not yet in the file: it fails today with 105 reports (T12-fail.txt).
+Check (4) of V23 (the real folder reports nothing) is not yet in the file: it fails today with 111 reports on main after the rebase (T12-fail.txt).
