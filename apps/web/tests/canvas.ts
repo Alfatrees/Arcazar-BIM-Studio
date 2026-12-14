@@ -26,7 +26,7 @@ const F2_SIDES: [string, string][] = [
 
 /** Types F2 on screen (Site > Bearings and distances, Apply), then closes the Site panel and
  * goes back to the Concept tab, where the plan opens. */
-async function typeF2(page: Page): Promise<void> {
+export async function typeF2(page: Page): Promise<void> {
   await useSiteTool(page, "Bearings and distances");
   const panel = page.locator('[data-panel="site"]');
   for (const [i, [length, bearing]] of F2_SIDES.entries()) {

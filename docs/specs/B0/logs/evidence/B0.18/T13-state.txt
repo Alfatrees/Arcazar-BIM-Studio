@@ -1,0 +1,67 @@
+B0.18 T13, module web.state: set-ups of apps/web/tests/switch.spec.ts through the screen (R32, V23)
+Date: 2026-12-14. Branch wp/B0.18-T13-state from origin/main 5aa9155.
+
+What changed
+- Both V15 tests made A1's three changes with window.arcazar.apply (table 8.4 commands 1-3).
+  They now make the same three commands on screen: plot F2 typed in Site > Bearings and
+  distances (site.set_plot, 30 x 40 m); Concept > Box, Width 10 m and Depth 20 m typed in its
+  options, click on the plan at (15, 20) (sketch.add); Width 12 typed in Properties
+  (object.transform). The second test still checks the server holds exactly
+  site.set_plot, sketch.add, object.transform in that order, so the stored state is the same.
+- keepInside (outside services only, R32 (f)) added before each project opens, since the Site
+  panel is used. The second test's abort of /api/v1/** (lost network) is kept unchanged.
+- No wait removed: the 4 s wait, the inStep waits and the arcazar.leave mark check are as before.
+- canvas.ts: typeF2 is now exported (no other change).
+- The table file read in the first test was only used by the apply loop and is removed.
+
+Assertions in switch.spec.ts (expect( and expect.poll(, also split over lines)
+- before: 23 expect(, 0 expect.poll(   after: 23 expect(, 0 expect.poll(  (unchanged; expected values unchanged)
+
+Scan (tests/pipeline-faults/test_screen_tests.py from origin/wp/B0.18-T12-screen-scan, run from a scratch copy)
+- before: 2 reports for switch.spec.ts (lines 26 and 134: the page link's apply), 20 in all
+- after:
+    total reports: 18 for filter: 0
+    (the 18 left are in other files, owned by other T13 pull requests)
+
+just e2e tests/switch.spec.ts, five runs (port 4195)
+--- run 1: 2 passed (1.1m): V15 after switching 8.1s; V15 queued changes 4.6s
+--- run 2 (free memory 3221680 KB)
+  ✓  1 [chromium] › tests\switch.spec.ts:40:1 › V15: after switching project, nothing of the first one remains (6.3s)
+  ✓  2 [chromium] › tests\switch.spec.ts:140:1 › V15: A1's queued changes are in the browser's storage when switching; they are sent, then nothing of A1 remains in any store (2.3s)
+  2 passed (39.2s)
+--- run 3 (free memory 4015700 KB)
+  ✓  1 [chromium] › tests\switch.spec.ts:40:1 › V15: after switching project, nothing of the first one remains (10.7s)
+  ✓  2 [chromium] › tests\switch.spec.ts:140:1 › V15: A1's queued changes are in the browser's storage when switching; they are sent, then nothing of A1 remains in any store (2.3s)
+  2 passed (1.2m)
+--- run 4 (free memory 3707924 KB)
+  ✓  1 [chromium] › tests\switch.spec.ts:40:1 › V15: after switching project, nothing of the first one remains (8.3s)
+  ✓  2 [chromium] › tests\switch.spec.ts:140:1 › V15: A1's queued changes are in the browser's storage when switching; they are sent, then nothing of A1 remains in any store (5.7s)
+  2 passed (1.1m)
+--- run 5 (free memory 3446988 KB)
+  ✓  1 [chromium] › tests\switch.spec.ts:40:1 › V15: after switching project, nothing of the first one remains (6.6s)
+  ✓  2 [chromium] › tests\switch.spec.ts:140:1 › V15: A1's queued changes are in the browser's storage when switching; they are sent, then nothing of A1 remains in any store (2.4s)
+  2 passed (1.1m)
+
+Checks
+- just fmt-check: exit 0 (ruff 238 files formatted; prettier all files)
+- just lint: exit 0 (clippy, ruff, mypy 69 files, eslint, token lint 0, tsc)
+- just test-module web.state: exit 0, 'web.state: 0 of 11 test commands failed'
+      5 passed (42.0s)
+     Test Files  3 passed (3)
+          Tests  28 passed (28)
+     Test Files  1 passed (1)
+          Tests  2 passed (2)
+     Test Files  5 passed (5)
+          Tests  29 passed (29)
+    2 passed in 0.04s
+     Test Files  10 passed (10)
+          Tests  58 passed (58)
+     Test Files  2 passed (2)
+          Tests  20 passed (20)
+     Test Files  3 passed (3)
+          Tests  13 passed (13)
+     Test Files  5 passed (5)
+          Tests  48 passed (48)
+     Test Files  3 passed (3)
+          Tests  22 passed (22)
+    web.state: 0 of 11 test commands failed
