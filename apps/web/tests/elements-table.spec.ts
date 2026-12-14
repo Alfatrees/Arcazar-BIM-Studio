@@ -12,63 +12,42 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
-import { ask, property, showProperties } from "./canvas.js";
+import { ask, blockOnScreen, property, showProperties } from "./canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
-const ZONE = "0193c000000070008000000000000e01";
-const BLOCK = "0193c000000070008000000000000e02";
-
-const commands: RawCommand[] = [
-  {
-    name: "zone.add",
-    version: 1,
-    args: { id: ZONE, parent: "site", name: "Z", use: "residential" },
-  },
-  {
-    name: "block.add",
-    version: 1,
-    args: {
-      id: BLOCK,
-      parent: ZONE,
-      name: "Block A",
-      footprint: { box: { centre: [10, 10], width: 10, depth: 12.5, rotation: 0 } },
-      floors: 2,
-      floor_height: 3,
-      base_level: 0,
-    },
-  },
-];
-
-async function withBlock(page: Page): Promise<void> {
+/**
+ * The block made on screen (B0.18 R32): Concept > Box with Width 10 m and Depth 12.5 m typed in
+ * its options, a click on the plan at (15, 20), Floors 2 in Properties, Concept > Promote to >
+ * Block, and its Name typed in Properties as "Block A". The Box tool's floor height is 3 m. The
+ * block is left selected with the Properties panel showing; its identity is returned.
+ */
+async function withBlock(page: Page): Promise<string> {
   await linkReady(page);
   await inStep(page);
-  for (const c of commands) {
-    await page.evaluate(async (x) => {
-      await window.arcazar?.apply(x);
-    }, c);
-  }
-  await page.evaluate((id) => {
-    window.arcazar?.select(id);
-  }, BLOCK);
-  await inStep(page);
+  await page.locator("[data-plan][data-ready]").waitFor();
+  const block = await blockOnScreen(page, [15, 20], 2, { width: "10 m", depth: "12.5 m" });
   // B0.18 (D-121 item 4): the Properties panel is the left dock's third tab.
   await showProperties(page);
+  await property(page, "Name").fill("Block A");
+  await property(page, "Name").press("Enter");
+  await inStep(page);
+  return block;
 }
 
 const panel = (page: Page) => page.locator('[data-panel="properties"]');
 const table = (page: Page) => panel(page).locator("[data-elements]");
-const row = (page: Page) => table(page).locator(`[data-element-row="${BLOCK}"]`);
-const cell = (page: Page, name: string) =>
-  row(page).getByLabel(`Block A: ${name}`, { exact: true });
+const row = (page: Page, block: string) => table(page).locator(`[data-element-row="${block}"]`);
+const cell = (page: Page, block: string, name: string) =>
+  row(page, block).getByLabel(`Block A: ${name}`, { exact: true });
 
 async function openTab(page: Page, name: "Elements" | "Properties"): Promise<void> {
   await panel(page).getByRole("tab", { name, exact: true }).click();
 }
 
-async function width(page: Page): Promise<number> {
+async function width(page: Page, block: string): Promise<number> {
   const o = await ask<{ parameters: { footprint: { box: { width: number } } } }>(page, "object", {
-    id: BLOCK,
+    id: block,
   });
   return o.parameters.footprint.box.width;
 }
@@ -81,23 +60,23 @@ test("V12: answer, edit and undo in the table; the model, Properties and the tab
   const project = await createProject(request, who, "Elements table");
   await signInPage(page, who);
   await page.goto(`/projects/${project}`);
-  await withBlock(page);
+  const block = await withBlock(page);
   await openTab(page, "Elements");
 
   await expect(table(page).locator('[data-kind-group="block"]')).toBeVisible();
-  await expect(row(page).locator("[data-level-reached]")).toHaveText("Brief");
-  await expect(row(page).locator("[data-level-target]")).toHaveText("LOD 100");
-  await expect(cell(page, "Width")).toHaveValue("10.000 m");
+  await expect(row(page, block).locator("[data-level-reached]")).toHaveText("Brief");
+  await expect(row(page, block).locator("[data-level-target]")).toHaveText("LOD 100");
+  await expect(cell(page, block, "Width")).toHaveValue("10.000 m");
   // Computed by the core: shown, not editable.
-  await expect(cell(page, "Footprint area")).toHaveValue("125.00 m²");
-  await expect(cell(page, "Footprint area")).toHaveAttribute("readonly", "");
+  await expect(cell(page, block, "Footprint area")).toHaveValue("125.00 m²");
+  await expect(cell(page, block, "Footprint area")).toHaveAttribute("readonly", "");
   // "Needs input" keeps the block, which has a question open.
   await table(page).getByLabel("Needs input").check();
-  await expect(row(page)).toBeVisible();
+  await expect(row(page, block)).toBeVisible();
 
   // The question answered in the table: group C chosen from the list of named groups (B0.18
   // R28; before, "c" was typed); the level rises to LOD 100.
-  const groups = await cell(page, "Occupancy (NBC group)")
+  const groups = await cell(page, block, "Occupancy (NBC group)")
     .locator("option")
     .evaluateAll((all) =>
       all.filter((o) => (o as HTMLOptionElement).value !== "").map((o) => o.textContent),
@@ -113,21 +92,21 @@ test("V12: answer, edit and undo in the table; the model, Properties and the tab
     "H Storage",
     "J Hazardous",
   ]);
-  await cell(page, "Occupancy (NBC group)").selectOption({ label: "C Institutional" });
+  await cell(page, block, "Occupancy (NBC group)").selectOption({ label: "C Institutional" });
   await inStep(page);
   // With no question left, "Needs input" hides the block; without the filter it shows again.
-  await expect(row(page)).toHaveCount(0);
+  await expect(row(page, block)).toHaveCount(0);
   await table(page).getByLabel("Needs input").uncheck();
-  await expect(row(page).locator("[data-level-reached]")).toHaveText("LOD 100");
-  await expect(cell(page, "Occupancy (NBC group)")).toHaveValue("C");
+  await expect(row(page, block).locator("[data-level-reached]")).toHaveText("LOD 100");
+  await expect(cell(page, block, "Occupancy (NBC group)")).toHaveValue("C");
 
   // A cell edited: 12 m wide. 12 × 12.5 = 150 m².
-  await cell(page, "Width").fill("12");
-  await cell(page, "Width").press("Enter");
+  await cell(page, block, "Width").fill("12");
+  await cell(page, block, "Width").press("Enter");
   await inStep(page);
-  await expect(cell(page, "Width")).toHaveValue("12.000 m");
-  await expect(cell(page, "Footprint area")).toHaveValue("150.00 m²");
-  expect(await width(page)).toBe(12);
+  await expect(cell(page, block, "Width")).toHaveValue("12.000 m");
+  await expect(cell(page, block, "Footprint area")).toHaveValue("150.00 m²");
+  expect(await width(page, block)).toBe(12);
   await page.screenshot({ path: `${SCREENS}/b0.11-d2-elements-table.png` });
   await openTab(page, "Properties");
   await expect(property(page, "Width")).toHaveValue("12.000 m");
@@ -136,11 +115,11 @@ test("V12: answer, edit and undo in the table; the model, Properties and the tab
   // Undo the width: all three agree on 10 m again.
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await inStep(page);
-  expect(await width(page)).toBe(10);
+  expect(await width(page, block)).toBe(10);
   await expect(property(page, "Width")).toHaveValue("10.000 m");
   await openTab(page, "Elements");
-  await expect(cell(page, "Width")).toHaveValue("10.000 m");
-  await expect(cell(page, "Footprint area")).toHaveValue("125.00 m²");
+  await expect(cell(page, block, "Width")).toHaveValue("10.000 m");
+  await expect(cell(page, block, "Footprint area")).toHaveValue("125.00 m²");
 });
 
 test("a table edit shows at once, and a second edit right after it is taken", async ({
@@ -154,19 +133,19 @@ test("a table edit shows at once, and a second edit right after it is taken", as
   const project = await createProject(request, who, "Quick edits");
   await signInPage(page, who);
   await page.goto(`/projects/${project}`);
-  await withBlock(page);
+  const block = await withBlock(page);
   await openTab(page, "Elements");
-  await expect(cell(page, "Width")).toHaveValue("10.000 m");
-  await cell(page, "Width").fill("12");
-  await cell(page, "Width").press("Enter");
+  await expect(cell(page, block, "Width")).toHaveValue("10.000 m");
+  await cell(page, block, "Width").fill("12");
+  await cell(page, block, "Width").press("Enter");
   // Well inside the link's 3-second check.
-  await expect(cell(page, "Width")).toHaveValue("12.000 m", { timeout: 2000 });
-  await cell(page, "Width").fill("11");
-  await cell(page, "Width").press("Enter");
-  await expect(cell(page, "Width")).toHaveValue("11.000 m", { timeout: 2000 });
+  await expect(cell(page, block, "Width")).toHaveValue("12.000 m", { timeout: 2000 });
+  await cell(page, block, "Width").fill("11");
+  await cell(page, block, "Width").press("Enter");
+  await expect(cell(page, block, "Width")).toHaveValue("11.000 m", { timeout: 2000 });
   // 11 × 12.5 = 137.5 m².
-  await expect(cell(page, "Footprint area")).toHaveValue("137.50 m²");
-  expect(await width(page)).toBe(11);
+  await expect(cell(page, block, "Footprint area")).toHaveValue("137.50 m²");
+  expect(await width(page, block)).toBe(11);
   await expect(page.locator("[data-status-message]")).not.toContainText(/out of date|changed/i);
 });
 
@@ -222,10 +201,12 @@ test("D-100: a value outside its usual range is kept and noted, in the table and
   const project = await createProject(request, who, "Unusual values");
   await signInPage(page, who);
   await page.goto(`/projects/${project}`);
-  await withBlock(page);
+  const block = await withBlock(page);
   const { position } = await ask<{ position: number }>(page, "element_properties", {
-    element: BLOCK,
+    element: block,
   });
+  // Not yet on screen (B0.18 T13, still reported by the scan of R32): no screen sets a block's
+  // fire resistance today (required from LOD 350; the target is LOD 100 and has no field).
   await page.evaluate(
     async ([element, seen]) => {
       await window.arcazar?.apply({
@@ -234,7 +215,7 @@ test("D-100: a value outside its usual range is kept and noted, in the table and
         args: { lines: [{ element, property: "arc.fire_rating", value: 600, seen_at: seen }] },
       });
     },
-    [BLOCK, position] as const,
+    [block, position] as const,
   );
   await inStep(page);
   const note = "Outside the usual range, 0 to 480 min. A reference, not a limit.";
@@ -242,7 +223,7 @@ test("D-100: a value outside its usual range is kept and noted, in the table and
   await expect(panel(page).locator(where)).toHaveText(`Fire resistance: 600 min. ${note}`);
   await page.screenshot({ path: "test-results/d100-unusual-value-panel.png" });
   await openTab(page, "Elements");
-  await expect(cell(page, "Fire resistance")).toHaveValue("600 min");
+  await expect(cell(page, block, "Fire resistance")).toHaveValue("600 min");
   await expect(table(page).locator(where)).toHaveText(note);
   await table(page)
     .locator(where)
@@ -251,6 +232,52 @@ test("D-100: a value outside its usual range is kept and noted, in the table and
     });
   await page.screenshot({ path: "test-results/d100-unusual-value-table.png" });
 });
+
+/**
+ * Not yet on screen (B0.18 T13, still reported by the scan of R32): the long list's set-up of a
+ * zone and a block of no levels through the page link. No screen adds a zone today, and a block
+ * made on screen comes with one level per floor, so the screen cannot make this test's four rows
+ * (site, zone, block, project). Kept as it was until the owner decides.
+ */
+const ZONE = "0193c000000070008000000000000e01";
+const BLOCK = "0193c000000070008000000000000e02";
+
+const commands: RawCommand[] = [
+  {
+    name: "zone.add",
+    version: 1,
+    args: { id: ZONE, parent: "site", name: "Z", use: "residential" },
+  },
+  {
+    name: "block.add",
+    version: 1,
+    args: {
+      id: BLOCK,
+      parent: ZONE,
+      name: "Block A",
+      footprint: { box: { centre: [10, 10], width: 10, depth: 12.5, rotation: 0 } },
+      floors: 2,
+      floor_height: 3,
+      base_level: 0,
+    },
+  },
+];
+
+async function withBlockByLink(page: Page): Promise<void> {
+  await linkReady(page);
+  await inStep(page);
+  for (const c of commands) {
+    await page.evaluate(async (x) => {
+      await window.arcazar?.apply(x);
+    }, c);
+  }
+  await page.evaluate((id) => {
+    window.arcazar?.select(id);
+  }, BLOCK);
+  await inStep(page);
+  // B0.18 (D-121 item 4): the Properties panel is the left dock's third tab.
+  await showProperties(page);
+}
 
 test("a long Elements list scrolls inside the panel; the panel stays within the window", async ({
   page,
@@ -262,7 +289,7 @@ test("a long Elements list scrolls inside the panel; the panel stays within the 
   const project = await createProject(request, who, "Long list");
   await signInPage(page, who);
   await page.goto(`/projects/${project}`);
-  await withBlock(page);
+  await withBlockByLink(page);
   await openTab(page, "Elements");
   await expect(table(page).locator("[data-element-row]")).toHaveCount(4);
   const screen = page.viewportSize()?.height ?? 0;
