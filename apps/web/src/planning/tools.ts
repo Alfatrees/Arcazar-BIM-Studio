@@ -6,6 +6,7 @@
 import type { Axis2, GridStart, RawCommand, Snapped } from "../state/generated/core-api.js";
 import type { ModelTools } from "../state/modelContext.js";
 import { formatQuantity, parseQuantity, type ProjectUnits } from "../state/units.js";
+import { movedCorners, type Vertex } from "./rooms.js";
 import { usePlanning, type ToolChoice } from "./store.js";
 
 type Point = [number, number];
@@ -33,19 +34,73 @@ export function missing(tool: PlanningTool): string | null {
   return null;
 }
 
-/** One edge of a room, where the core snaps it on the level's grid; as drawn without a grid. */
-async function snap(tools: ModelTools, level: string, axis: Axis2, at: number): Promise<number> {
+/** The grid of the block a level stands on, if it has one. */
+function gridOf(level: string): string | undefined {
   const { levels, grids } = usePlanning.getState();
   const block = levels.find((l) => l.id === level)?.block;
-  const grid = grids.find((g) => g.block === block);
+  return grids.find((g) => g.block === block)?.id;
+}
+
+/** One edge of a room, where the core snaps it on the level's grid; as drawn without a grid. */
+async function snap(tools: ModelTools, level: string, axis: Axis2, at: number): Promise<number> {
+  const grid = gridOf(level);
   if (grid === undefined) return at;
   const r = await tools.query<Snapped>("planning.snap", {
     layout: level,
-    grid: grid.id,
+    grid,
     axis,
     at,
   });
   return r.at;
+}
+
+/** Within this, metres, an edge is on the place the core snapped it to (rounding only). */
+const SAME = 1e-9;
+
+/**
+ * A room's outline as dragged with Select, its moved corners snapped as the Room tool snaps an
+ * edge (B0.12 R7, B0.18 T22): the core's `planning.snap` answers each moved edge, the room itself
+ * left out. The moved corners travel together along each axis, by the travel the core offered
+ * that puts the most moved edges on a place it snaps to (the nearer travel when as many), so a
+ * moved room keeps its size; with no offer within the snapping distance they stay as dropped.
+ */
+export async function snappedDrag(
+  tools: ModelTools,
+  room: string,
+  level: string,
+  outline: Vertex[],
+  handle: string,
+): Promise<Vertex[]> {
+  const grid = gridOf(level);
+  if (grid === undefined) return outline;
+  const ask = (axis: Axis2, at: number) =>
+    tools.query<Snapped>("planning.snap", { layout: level, grid, axis, at, exclude: room });
+  const moved = movedCorners(outline, handle);
+  const out = outline.map((v): Vertex => [...v]);
+  for (const [k, axis] of [
+    [0, "across"],
+    [1, "along"],
+  ] as const) {
+    const corners = moved[axis];
+    const edges = [...new Set(corners.map((i) => outline[i]?.[k] ?? 0))];
+    const offers = await Promise.all(edges.map((at) => ask(axis, at)));
+    const travels = [...new Set(offers.flatMap((a, i) => (a.to ? [a.at - (edges[i] ?? 0)] : [])))];
+    let best: { by: number; hits: number } | null = null;
+    for (const by of travels) {
+      const landed = await Promise.all(edges.map((at) => ask(axis, at + by)));
+      const hits = landed.filter(
+        (a, i) => a.to && Math.abs(a.at - (edges[i] ?? 0) - by) < SAME,
+      ).length;
+      if (
+        best === null ||
+        hits > best.hits ||
+        (hits === best.hits && Math.abs(by) < Math.abs(best.by))
+      )
+        best = { by, hits };
+    }
+    if (best !== null) for (const i of corners) if (out[i]) out[i][k] += best.by;
+  }
+  return out;
 }
 
 /** `space.place`: a rectangle from corner `a` to corner `b` on the chosen level. */

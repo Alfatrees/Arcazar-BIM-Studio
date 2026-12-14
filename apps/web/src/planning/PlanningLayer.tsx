@@ -7,7 +7,8 @@
  * B0.18 R10 and R48: on the block of the level chosen in the Level list, that level's rooms are
  * shown. With the Select tool, a room is picked by clicking it and moved by dragging it (or its
  * name, with the arrow keys); its corners and the middles of its sides are grips. A drag previews
- * here and becomes one `space.reshape` on release.
+ * here and becomes one `space.reshape` on release; with Snap on, its moved edges first snap as the
+ * Room tool's do, where the core's `planning.snap` puts them (B0.18 T22).
  *
  * B0.18 R11 and R51: a room's area, and the length of each side of the selected room as the
  * core's `measure` gives it, are shown in the project's units by the one units function.
@@ -28,6 +29,7 @@ import {
   type Vertex,
 } from "./rooms.js";
 import { shownRooms, usePlanning, type SpaceRow } from "./store.js";
+import { snappedDrag } from "./tools.js";
 import "./planning.css";
 
 /** Pixels a press must travel before it is a drag rather than a click. */
@@ -43,6 +45,7 @@ function middle(points: Point[]): Point {
 interface RoomDrag {
   pointer: number;
   room: string;
+  level: string | null;
   handle: string;
   outline: Vertex[];
   start: Point;
@@ -143,7 +146,7 @@ export function PlanningLayer({
   };
   const press = (
     e: PointerEvent,
-    r: { id: string; name: string; outline: Vertex[] },
+    r: { id: string; name: string; outline: Vertex[]; level?: string | null },
     handle: string,
   ) => {
     if (e.button !== 0 || ws === undefined) return;
@@ -153,6 +156,7 @@ export function PlanningLayer({
     drag.current = {
       pointer: e.pointerId,
       room: r.id,
+      level: r.level ?? null,
       handle,
       outline: r.outline,
       start: at,
@@ -182,7 +186,21 @@ export function PlanningLayer({
     e.stopPropagation();
     drag.current = null;
     const outline = d.moved ? travel(d, e) : null;
-    if (outline !== null) reshape(d.room, outline);
+    if (outline === null) return;
+    if (tools === null || d.level === null || !shellStore.getState().snap) {
+      reshape(d.room, outline);
+      return;
+    }
+    setPreview({ room: d.room, outline });
+    snappedDrag(tools, d.room, d.level, outline, d.handle).then(
+      (snapped) => {
+        reshape(d.room, snapped);
+      },
+      (err: unknown) => {
+        setPreview(null);
+        shellStore.getState().setStatus(failure(err));
+      },
+    );
   };
   const cancel = () => {
     drag.current = null;

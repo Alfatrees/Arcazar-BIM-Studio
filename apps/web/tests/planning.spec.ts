@@ -377,13 +377,21 @@ test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", asyn
 
   // Fixed: between lines 2 and 3, B and C (x 5.2 to 9.4, y 30.6 to 34.2), by dragging the room
   // 1.2 m west and 1.2 m south with Select, pressed at (7.6, 33), clear of every grid line. No
-  // conflict.
+  // conflict. Dragged with the plan's Snap off, so it lands on the lines as dropped: with Snap on
+  // a drag seats its edges half a wall off the lines, as the Room tool does (B0.12 R7; D-130).
   await useTool(page, "Select");
+  const snap = page
+    .getByRole("toolbar", { name: "Plan view controls" })
+    .getByRole("button", { name: "Snap" });
+  await snap.click();
+  await expect(snap).toHaveAttribute("aria-pressed", "false");
   before = await commandNames(page);
   await drag(page, await screenOf(page, [7.6, 33]), await screenOf(page, [6.4, 31.8]));
   await expect.poll(async () => (await commandNames(page)).length).toBe(before.length + 1);
   await drawn(page);
   expect(await commandNames(page)).toEqual([...before, "space.reshape"]);
+  await snap.click();
+  await expect(snap).toHaveAttribute("aria-pressed", "true");
   // Where the room landed, as the core holds it: four corners, each on its crossing within 1 mm
   // (LENGTH, the tolerance of the drags in rooms-by-hand.spec.ts): 6.4 - 1.2 = 5.2,
   // 10.6 - 1.2 = 9.4, 31.8 - 1.2 = 30.6, 35.4 - 1.2 = 34.2.
@@ -409,6 +417,78 @@ test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", asyn
   await expect(markers).toHaveCount(0);
   await page.screenshot({ path: `${SCREENS}/b0-12-planning-flow.png` });
   await inStep(page);
+});
+
+/**
+ * B0.18 T22, fault C6 (script C step 6): a room dragged with Select snaps to the grid as a room
+ * drawn with the Room tool does (B0.12 R7: an edge within 0.3 m goes half a 0.23 m wall off the
+ * line, 0.115 m). The V5 grid of V9 on the Annexe: lines 2, 3, 4 at x 5.2, 9.4, 13.6; B, C at
+ * y 30.6, 34.2. Hand count:
+ * - Drawn from (5.4, 30.8) to (9.2, 34.0), each edge snaps to the wall face 0.085 m away:
+ *   x 5.2 + 0.115 = 5.315 to 9.4 - 0.115 = 9.285, y 30.6 + 0.115 = 30.715 to 34.2 - 0.115 = 34.085.
+ * - Dragged 4.4 m east: x 9.715 to 13.685, 0.2 m east of the faces 9.515 and 13.485 (within
+ *   0.3 m). Moved by -0.2 m both edges sit on faces; by +0.03 m (13.715) only one does. It lands
+ *   x 9.515 to 13.485; y stays 30.715 to 34.085.
+ * - Dragged 3.0 m north: y 33.715 to 37.085, 0.37 m from the face 34.085, 0.6 m from the face
+ *   37.685 and more from the rest (> 0.3 m): as dropped; x stays on the faces 9.515 and 13.485.
+ * - Snap off (the plan's Snap button), dragged 4.4 m back west: x 5.115 to 9.085, as dropped,
+ *   though 5.115 is 0.03 m from the face 5.085.
+ * Corners within 1 mm (LENGTH), as V9.
+ */
+test("C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped", async ({
+  page,
+}) => {
+  await openPlan(page);
+  await namedBlock(page, "Annexe", [15, 33], "28", "12");
+  await houseTemplate(page);
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4.2, 4.2, 4.2");
+  await options(page).getByLabel("Bays along").fill("3.6, 3.6, 3.6");
+  let before = await commandNames(page);
+  await clickAt(page, [1.2, 27.2]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  await drawn(page);
+
+  await drawRoom(page, "bedroom", [5.4, 30.8], [9.2, 34.0]);
+  const room = await selected(page);
+  const extent = async () => {
+    const o = (await ask<SpaceInfo>(page, "space", { id: room })).outline ?? [];
+    const xs = o.map((v) => v[0]);
+    const ys = o.map((v) => v[1]);
+    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  };
+  const expectAt = async (want: number[]) => {
+    const got = await extent();
+    want.forEach((w, i) => {
+      expect(Math.abs((got[i] ?? NaN) - w), `edge ${String(i)}: ${String(got[i])}`).toBeLessThan(
+        LENGTH,
+      );
+    });
+  };
+  await expectAt([5.315, 9.285, 30.715, 34.085]);
+
+  const dragRoom = async (from: [number, number], to: [number, number]) => {
+    before = await commandNames(page);
+    await drag(page, await screenOf(page, from), await screenOf(page, to));
+    await expect.poll(async () => (await commandNames(page)).length).toBe(before.length + 1);
+    await drawn(page);
+    expect(await commandNames(page)).toEqual([...before, "space.reshape"]);
+  };
+  await useTool(page, "Select");
+  await dragRoom([7.3, 32.4], [11.7, 32.4]);
+  await expectAt([9.515, 13.485, 30.715, 34.085]);
+
+  await dragRoom([11.5, 32.4], [11.5, 35.4]);
+  await expectAt([9.515, 13.485, 33.715, 37.085]);
+
+  const snap = page
+    .getByRole("toolbar", { name: "Plan view controls" })
+    .getByRole("button", { name: "Snap" });
+  await expect(snap).toHaveAttribute("aria-pressed", "true");
+  await snap.click();
+  await expect(snap).toHaveAttribute("aria-pressed", "false");
+  await dragRoom([11.5, 35.4], [7.1, 35.4]);
+  await expectAt([5.115, 9.085, 33.715, 37.085]);
 });
 
 /**

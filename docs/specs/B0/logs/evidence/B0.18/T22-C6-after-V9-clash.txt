@@ -1,0 +1,138 @@
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:899
++ ... resql\bin'; just e2e tests/planning.spec.ts tests/rooms-by-hand.spec. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.18s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts tests/rooms-by-hand.spec.ts 
+tests/units.spec.ts tests/tryout-c.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:34516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 19 tests using 4 workers
+
+(node:11300) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5272) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   3 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (5.5s)
+  ✓   2 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (6.6s)
+  ✓   5 [chromium] › tests\units.spec.ts:151:1 › V17: every unit is shown in a plain name, and the area units are never empty (4.2s)
+  ✓   6 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (4.9s)
+  ✓   7 [chromium] › tests\units.spec.ts:186:1 › V11 (status bar and Project information): the status bar follows the project's units (4.1s)
+  ✓   4 [chromium] › tests\planning.spec.ts:152:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (14.3s)
+  ✓   1 [chromium] › tests\tryout-c.spec.ts:160:1 › script C: space planning on the grid, walked on screen (14.9s)
+  ✓   8 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (8.3s)
+  ✓   9 [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (10.6s)
+  ✘  11 [chromium] › tests\tryout-c.spec.ts:280:1 › C4 fault: a room drawn over another shows a conflict (26.5s)
+  ✓  12 [chromium] › tests\units.spec.ts:343:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units (27.0s)
+(node:22436) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  10 [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the rest working (30.6s)
+(node:35844) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  13 [chromium] › tests\units.spec.ts:436:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² (11.8s)
+  ✓  14 [chromium] › tests\tryout-c.spec.ts:309:1 › C6 fault: a room dragged to 0.2 m off a grid line snaps onto it (23.6s)
+  ✓  16 [chromium] › tests\units.spec.ts:466:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text (22.4s)
+  ✘  15 [chromium] › tests\planning.spec.ts:346:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (23.0s)
+(node:35952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  17 [chromium] › tests\planning.spec.ts:430:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (15.7s)
+  ✓  18 [chromium] › tests\planning.spec.ts:493:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (5.1s)
+  ✓  19 [chromium] › tests\planning.spec.ts:524:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (3.2s)
+
+
+  1) [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the rest working 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-panel="planning"]')
+    Expected substring: "Planning checks are unavailable"
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" locator('[data-panel="planning"]') with timeout 5000ms
+      - waiting for locator('[data-panel="planning"]')
+      - Test timeout of 30000ms exceeded.
+
+
+      291 |   await setUp(page);
+      292 |   await drawRoom(page, "bedroom", [15.5, 28], [19.1, 32.2]);
+    > 293 |   await expect(checks(page)).toContainText("Planning checks are unavailable");
+          |                              ^
+      294 |   const first = await selected(page);
+      295 |   await expect(page.locator(`[data-plan] [data-space="${first}"]`)).toBeVisible();
+      296 |   await drawRoom(page, "kitchen", [20, 28], [23, 31]);
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\apps\web\tests\planning.spec.ts:293:30
+
+    Error Context: test-results\planning-V20-a-failed-chec-cf481-each-leave-the-rest-working-chromium\error-context.md
+
+  2) [chromium] › tests\planning.spec.ts:346:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone 
+
+    Error: corner (5.2, 30.6)
+
+    expect(received).toBeLessThan(expected)
+
+    Expected: < 0.001
+    Received:   0.1626338528623798
+
+      397 |   ] as const) {
+      398 |     const off = Math.min(...outline.map((v) => Math.hypot(v[0] - x, v[1] - y)));
+    > 399 |     expect(off, `corner (${String(x)}, ${String(y)})`).toBeLessThan(LENGTH);
+          |                                                        ^
+      400 |   }
+      401 |   await expect(markers).toHaveCount(0);
+      402 |   await expect(page.locator(`[data-plan] [data-space-label="${room}"]`)).toContainText("15.12 m²");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\apps\web\tests\planning.spec.ts:399:56
+
+    Error Context: test-results\planning-V9-template-rooms-b033c-ict-fixed-undone-and-redone-chromium\error-context.md
+
+  3) [chromium] › tests\tryout-c.spec.ts:280:1 › C4 fault: a room drawn over another shows a conflict 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-panel="planning"]')
+    Expected pattern: /(Bedroom.*Living room|Living room.*Bedroom).*(overlap|over)/i
+    Received string:  "Planning checksNoteThe circulation check could not run: this level has no entrance: a foyer, an entrance lobby or a reception; on an upper level, a staircaseRequiredBedroom needs daylight and has no outside wallRequiredStudy or home office needs daylight and has no outside wallRequiredLiving room needs daylight and has no outside wall"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('[data-panel="planning"]') with timeout 5000ms
+      - waiting for locator('[data-panel="planning"]')
+        13 × locator resolved to <section data-panel="planning" class="panel dock-planning" aria-label="Planning checks">…</section>
+           - unexpected value "Planning checksNoteThe circulation check could not run: this level has no entrance: a foyer, an entrance lobby or a reception; on an upper level, a staircaseRequiredBedroom needs daylight and has no outside wallRequiredStudy or home office needs daylight and has no outside wallRequiredLiving room needs daylight and has no outside wall"
+
+
+      293 |   const under = await space(page, living);
+      294 |   const bed = await space(page, bedroom);
+    > 295 |   await expect(checks(page)).toContainText(
+          |                              ^
+      296 |     new RegExp(`(${bed.name}.*${under.name}|${under.name}.*${bed.name}).*(overlap|over)`, "i"),
+      297 |   );
+      298 | });
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\apps\web\tests\tryout-c.spec.ts:295:30
+
+    Error Context: test-results\tryout-c-C4-fault-a-room-drawn-over-another-shows-a-conflict-chromium\error-context.md
+
+  3 failed
+    [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the rest working 
+    [chromium] › tests\planning.spec.ts:346:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone 
+    [chromium] › tests\tryout-c.spec.ts:280:1 › C4 fault: a room drawn over another shows a conflict 
+  16 passed (2.5m)
+error: recipe `e2e` failed on line 102 with exit code 1
