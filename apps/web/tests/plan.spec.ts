@@ -3,22 +3,17 @@
  * the docked panels. Each control is shown to have its effect.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { apply, clickAt, openPlan, pixelsPerMetre, screenOf, selected, useTool } from "./canvas.js";
+import { clickAt, openPlan, pixelsPerMetre, screenOf, selected, useTool } from "./canvas.js";
 import { inStep, newPerson, signInByScreen } from "./session.js";
 import { typePin } from "./site.js";
 import { SCREENS } from "./workspace.js";
 
-const BOX = "0193b5000000700080000000000007a1";
-const addBox = {
-  name: "sketch.add",
-  version: 1,
-  args: {
-    id: BOX,
-    parent: "site",
-    label: "Box",
-    shape: { box: { centre: [15, 20], width: 10, depth: 20, rotation: 0 } },
-  },
-};
+/** Types a value into a field of the tool options and confirms it. */
+async function option(page: Page, name: string, value: string) {
+  const field = page.locator("[data-tool-options]").getByLabel(name, { exact: true });
+  await field.fill(value);
+  await field.press("Enter");
+}
 
 test("T17: the plot opens fitted clear of the docked panels", async ({ page }) => {
   await openPlan(page);
@@ -91,10 +86,21 @@ test("T17: pan, zoom and fit", async ({ page }) => {
 
 test("T17: select by click, clear by Escape; snap on and off", async ({ page }) => {
   await openPlan(page);
-  await apply(page, addBox);
+  // A box 10 by 20 centred at (15, 20), placed on screen with Concept > Box, its size typed in
+  // the tool options. Its identity is read from the selection; the selection is then cleared
+  // with Escape, so that the click below is what selects it.
+  await useTool(page, "Box");
+  await option(page, "Width", "10");
+  await option(page, "Depth", "20");
   await clickAt(page, [15, 20]);
-  expect(await selected(page)).toBe(BOX);
-  await expect(page.locator(`[data-plan] [data-selection="${BOX}"]`)).toBeVisible();
+  const box = await selected(page);
+  await useTool(page, "Select");
+  await page.locator("[data-plan]").focus();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBeNull();
+  await clickAt(page, [15, 20]);
+  expect(await selected(page)).toBe(box);
+  await expect(page.locator(`[data-plan] [data-selection="${box}"]`)).toBeVisible();
   await expect(page.locator("[data-status-message]")).toContainText("Box");
   await page.keyboard.press("Escape");
   await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBeNull();
@@ -330,7 +336,10 @@ for (const [width, height] of [
     await inStep(page);
     await page.reload();
     await page.locator("[data-plan][data-ready]").waitFor();
-    await expect.poll(() => page.evaluate(() => window.arcazar?.plan !== undefined)).toBe(true);
+    // The plan's link is back once its named read `plan.camera` answers.
+    await expect
+      .poll(() => page.evaluate(() => window.arcazar?.plan?.camera() !== undefined))
+      .toBe(true);
 
     const rectOf = async (id: string): Promise<Rect> => {
       const o = (await page.evaluate(
