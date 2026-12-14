@@ -394,6 +394,19 @@ for (const [width, height] of [
     // The Properties tab shows the block's values: a Block of 3 floors, as typed.
     await expect(props.getByLabel("Kind", { exact: true })).toHaveValue("Block");
     await expect(props.getByLabel("Floors", { exact: true })).toHaveValue("3");
+    // The block's Name typed and committed in Properties is stored, read from the core
+    // (D-129 item 5: the Name field comes with T14).
+    const name = props.getByLabel("Name", { exact: true });
+    await name.fill("Tower A");
+    await name.press("Enter");
+    await expect
+      .poll(
+        async () =>
+          (await ask<{ parameters: { name?: string } }>(page, "object", { id: block })).parameters
+            .name,
+      )
+      .toBe("Tower A");
+    await expect(name).toHaveValue("Tower A");
     // No element of the Properties panel lies outside the left dock: each element's shown part
     // (clipped by the scrolling boxes inside the dock, not by the dock itself) is inside it.
     const outside = await props.evaluate((root) => {

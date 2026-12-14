@@ -95,9 +95,25 @@ test("V12: answer, edit and undo in the table; the model, Properties and the tab
   await table(page).getByLabel("Needs input").check();
   await expect(row(page)).toBeVisible();
 
-  // The question answered in the table: "c" is group C; the level rises to LOD 100.
-  await cell(page, "Occupancy (NBC group)").fill("c");
-  await cell(page, "Occupancy (NBC group)").press("Enter");
+  // The question answered in the table: group C chosen from the list of named groups (B0.18
+  // R28; before, "c" was typed); the level rises to LOD 100.
+  const groups = await cell(page, "Occupancy (NBC group)")
+    .locator("option")
+    .evaluateAll((all) =>
+      all.filter((o) => (o as HTMLOptionElement).value !== "").map((o) => o.textContent),
+    );
+  expect(groups).toEqual([
+    "A Residential",
+    "B Educational",
+    "C Institutional",
+    "D Assembly",
+    "E Business",
+    "F Mercantile",
+    "G Industrial",
+    "H Storage",
+    "J Hazardous",
+  ]);
+  await cell(page, "Occupancy (NBC group)").selectOption({ label: "C Institutional" });
   await inStep(page);
   // With no question left, "Needs input" hides the block; without the filter it shows again.
   await expect(row(page)).toHaveCount(0);

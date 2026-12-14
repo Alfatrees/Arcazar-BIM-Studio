@@ -65,7 +65,10 @@ test("V25: the command line lists every action with its author, and selects on c
   const entries = panel.locator(".action-entry");
   await expect(entries).toHaveCount(12, { timeout: 15_000 });
   const authors = await panel.locator(".action-author").allInnerTexts();
-  expect(authors).toEqual([...Array<string>(11).fill("You"), `Agent run ${run.slice(0, 8)}`]);
+  // B0.18 R29 (D-130): the agent run by its number, not by its identity (before,
+  // `Agent run ${run.slice(0, 8)}`); the run is the history's first.
+  expect(run).toMatch(/^[0-9a-f]{32}$/);
+  expect(authors).toEqual([...Array<string>(11).fill("You"), "Agent run 1"]);
   const words = await panel.locator(".action-words").allInnerTexts();
   expect(words).toEqual([
     "Set the plot",
@@ -83,6 +86,8 @@ test("V25: the command line lists every action with its author, and selects on c
   ]);
   const results = await panel.locator(".action-result").allInnerTexts();
   expect(results.slice(7, 9)).toEqual(["Undone", "Undone"]);
+  // The exact form is behind a closed "Exact form" (D-130): opened first, then read.
+  await panel.locator(".action-summary").nth(1).click();
   expect(await panel.locator(".action-exact").nth(1).innerText()).toContain('"sketch.add"');
   const times = await panel.locator(".action-time").allInnerTexts();
   for (const time of times) expect(time).toMatch(/^\d\d:\d\d:\d\d$/);

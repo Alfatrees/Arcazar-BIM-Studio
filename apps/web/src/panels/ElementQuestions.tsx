@@ -1,8 +1,8 @@
 /**
  * B0.11 D1 (R26, D-097): the selected element's level, its open questions and an agent's proposed
- * values. A typed answer is read by the core (`read_property`) and sent as one
- * `object.set_properties`; Confirm sends one `property.confirm`. Every label and value comes from
- * the core, shown in the project's units.
+ * values. A typed answer, or an entry chosen from a choice's named list (B0.18 R28), is read by
+ * the core (`read_property`) and sent as one `object.set_properties`; Confirm sends one
+ * `property.confirm`. Every label and value comes from the core, shown in the project's units.
  */
 import { useEffect, useState } from "react";
 import { Button, Field } from "../design/controls.js";
@@ -14,16 +14,7 @@ import type {
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { shellStore } from "../shell/useShell.js";
 import { planted } from "./PanelBoundary.js";
-
-/** The stages' names (D-070): naming only. */
-const STAGES: Record<string, string> = {
-  brief: "Brief",
-  lod100: "LOD 100",
-  lod200: "LOD 200",
-  lod300: "LOD 300",
-  lod350: "LOD 350",
-};
-const stage = (s?: string | null) => (s == null ? "None" : (STAGES[s] ?? s));
+import { choiceOptions, stage } from "./plain.js";
 
 const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const tell = (e: unknown) => {
@@ -96,18 +87,45 @@ export function ElementQuestions({ element }: { element: string }) {
             {p.label}: {p.text}. {p.note}
           </p>
         ))}
-      {ready.missing.map((m) => (
-        <div key={m.property} className="panel-question" data-question={m.property}>
-          <p className="panel-note">{m.question}</p>
-          <Field
-            label={m.label}
-            value={line(m.property)?.text ?? ""}
-            onCommit={(text) => {
-              answer(m.property, text);
-            }}
-          />
-        </div>
-      ))}
+      {ready.missing.map((m) => {
+        const l = line(m.property);
+        // A choice is chosen from its named entries, never typed (B0.18 R28).
+        const options = l === undefined ? null : choiceOptions(l);
+        return (
+          <div key={m.property} className="panel-question" data-question={m.property}>
+            <p className="panel-note">{m.question}</p>
+            {options === null ? (
+              <Field
+                label={m.label}
+                value={l?.text ?? ""}
+                onCommit={(text) => {
+                  answer(m.property, text);
+                }}
+              />
+            ) : (
+              <label className="field">
+                <span className="field-label">{m.label}</span>
+                <select
+                  className="field-value"
+                  aria-label={m.label}
+                  value={l?.text ?? ""}
+                  onChange={(e) => {
+                    const value = e.currentTarget.value;
+                    if (value !== "") answer(m.property, value);
+                  }}
+                >
+                  <option value="">not set</option>
+                  {options.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        );
+      })}
       {ready.proposed.map((property) => {
         const l = line(property);
         const name = l?.label ?? property;

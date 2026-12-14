@@ -1075,6 +1075,7 @@ class ShowItem(TypedDict):
 class ShownProperty(TypedDict):
     """One property of an element as the panel shows it."""
 
+    choice_labels: NotRequired[list[str] | None]
     choices: NotRequired[list[str] | None]
     computed: bool
     data_type: str

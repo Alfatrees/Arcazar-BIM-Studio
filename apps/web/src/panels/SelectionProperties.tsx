@@ -4,12 +4,15 @@
  * rotation in degrees from the core's `angle` function. A typed value becomes one command.
  * B0.11 D1 (D-097): lengths and areas are shown and read in the project's units by the core
  * (`show`, `read`), and the element's levels and questions follow in their own error boundary.
+ * B0.18 T14: a block's Name is typed here (D-129 item 5); the floor height is labelled as the
+ * catalogue names it, "Floor-to-floor height", and its refusal is written in the project's units.
  */
 import { useEffect, useMemo, useState } from "react";
 import { shapeOf } from "../concept-canvas/gestures.js";
 import { formatAngle, formatNumber } from "../format.js";
 import type {
   AngleAnswer,
+  ElementPropertiesAnswer,
   QuantityAnswer,
   QuantityKind,
   ShowAnswer,
@@ -17,12 +20,14 @@ import type {
 } from "../state/generated/core-api.js";
 import type { DrawnObject } from "../state/modelView.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
+import { useUnits } from "../state/units.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { RoomProperties } from "./RoomProperties.js";
 import { Properties, type PropertyValue } from "./Properties.js";
 import { ElementQuestions } from "./ElementQuestions.js";
 import { PanelBoundary } from "./PanelBoundary.js";
 import { committer } from "./propertyCommits.js";
+import { plainRefusal } from "./plain.js";
 
 const KIND_NAMES: Record<string, string> = {
   box: "Box",
@@ -37,7 +42,7 @@ const NAMES: Record<string, string> = {
   Depth: "depth",
   Rotation: "rotation",
   Floors: "floors",
-  "Floor height": "floor_height",
+  "Floor-to-floor height": "floor_height",
   Area: "area",
 };
 
@@ -45,7 +50,7 @@ const NAMES: Record<string, string> = {
 const QUANTITIES: Record<string, QuantityKind> = {
   Width: "length",
   Depth: "length",
-  "Floor height": "length",
+  "Floor-to-floor height": "length",
   Area: "area",
 };
 
@@ -58,6 +63,7 @@ export function SelectionProperties() {
   const snapshot = useSnapshot();
   const tools = useModelTools();
   const selection = useShell((s) => s.selection);
+  const units = useUnits();
   const o = snapshot?.objects.find((x) => x.id === selection);
   const shape = o?.answer === undefined ? null : shapeOf(o.answer.parameters);
   const rotation = shape?.type === "box" ? shape.rotation : null;
@@ -111,6 +117,7 @@ export function SelectionProperties() {
   const a = o.answer;
   const p = a.parameters as {
     kind: string;
+    name?: string;
     shape?: Record<string, { floors?: number | null; floor_height?: number | null }>;
     floors?: number;
     floor_height?: number;
@@ -125,6 +132,8 @@ export function SelectionProperties() {
   });
   const kind = KIND_NAMES[o.kind] ?? o.kind;
   const values: PropertyValue[] = [row("Kind", kind, false)];
+  // A block's name is typed here (D-129 item 5); it is one `object.set_properties` of `arc.name`.
+  if (o.kind === "block") values.push(row("Name", p.name ?? "", true));
   if (shape.type === "box") {
     values.push(
       row("Width", shown("Width"), true),
@@ -141,7 +150,11 @@ export function SelectionProperties() {
   } else {
     values.push(
       row("Floors", floors == null ? "–" : formatNumber(floors, 0), true),
-      row("Floor height", floorHeight == null ? "–" : shown("Floor height"), true),
+      row(
+        "Floor-to-floor height",
+        floorHeight == null ? "–" : shown("Floor-to-floor height"),
+        true,
+      ),
       row("Height", shown("Height"), false),
     );
     if (o.kind === "block") {
@@ -152,7 +165,34 @@ export function SelectionProperties() {
     } else values.push(row("Area", shown("Area"), false));
   }
 
+  // In the same queue as the other fields, so a name entered after a size waits for it.
+  const rename = (text: string) => {
+    if (tools === null || commitInOrder === null) return;
+    commitInOrder
+      .command(async () => {
+        const seen = await tools.query<ElementPropertiesAnswer>("element_properties", {
+          element: o.id,
+        });
+        return {
+          name: "object.set_properties",
+          version: 1,
+          args: {
+            lines: [
+              { element: o.id, property: "arc.name", value: text.trim(), seen_at: seen.position },
+            ],
+          },
+        };
+      })
+      .catch((e: unknown) => {
+        shellStore.getState().setStatus(`Name: ${failure(e)}`);
+      });
+  };
+
   const commit = (label: string, text: string) => {
+    if (label === "Name") {
+      rename(text);
+      return;
+    }
     const name = NAMES[label];
     if (name === undefined || tools === null || commitInOrder === null) return;
     const kind = QUANTITIES[label];
@@ -171,7 +211,10 @@ export function SelectionProperties() {
       if (name !== "rotation") return value;
       return (await tools.call<AngleAnswer>("angle", { degrees: value })).radians;
     };
-    commitInOrder(o.id, name, read).catch(tell);
+    // A refusal's numbers are written in the project's units (R5).
+    commitInOrder(o.id, name, read).catch((e: unknown) => {
+      shellStore.getState().setStatus(plainRefusal(e, label, units));
+    });
   };
 
   return (
@@ -209,7 +252,7 @@ function measures(o: DrawnObject, shape: Shape): Record<string, ShowItem> {
     out.Radius = length(a.values.radius ?? 0);
     return out;
   }
-  if (floorHeight != null) out["Floor height"] = length(floorHeight);
+  if (floorHeight != null) out["Floor-to-floor height"] = length(floorHeight);
   out.Height = length(o.height);
   if (o.kind === "block") {
     out.Footprint = area(a.values.footprint_area ?? 0);

@@ -319,6 +319,36 @@ fn every_element_is_assessed_in_order() {
     assert_eq!(e.module_code, Some("core.model.unknown_element"));
 }
 
+/// B0.18 R29 (fault 12): an element with no name is named by its kind and its number among the
+/// elements of that kind, in identity order, never by a piece of its identity ("the grid
+/// 093a96d3"). A grid has no name; two blocks each get one, the second block added after the
+/// first, with an identity after the first's.
+#[test]
+fn an_element_without_a_name_is_named_by_its_kind_and_number() {
+    let mut s = model();
+    let (second, g1, g2) = (
+        "0193c000000070008000000000000005",
+        "0193c000000070008000000000000006",
+        "0193c000000070008000000000000007",
+    );
+    for c in [
+        json!({"name": "block.add", "version": 1, "args": {
+            "id": second, "parent": ZONE, "name": "Block B",
+            "footprint": {"box": {"centre": [10.0, 30.0], "width": 8.0, "depth": 8.0, "rotation": 0.0}},
+            "floors": 1, "floor_height": 3.0, "base_level": 0.0}}),
+        json!({"name": "grid.set", "version": 1, "args": {"id": g1, "block": BLOCK,
+            "origin": [5.0, 3.75], "across": [5.0], "along": [6.25]}}),
+        json!({"name": "grid.set", "version": 1, "args": {"id": g2, "block": second,
+            "origin": [6.0, 26.0], "across": [4.0], "along": [4.0]}}),
+    ] {
+        apply(&mut s, &c, 0);
+    }
+    assert_eq!(one(&s, g1).name, "Grid 1");
+    assert_eq!(one(&s, g2).name, "Grid 2");
+    // A named element keeps its name.
+    assert_eq!(one(&s, BLOCK).name, "Block A");
+}
+
 // V19 ------------------------------------------------------------------------------------
 
 #[test]

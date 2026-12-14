@@ -4,11 +4,14 @@
  * come from the core in the project's units. An entered cell is a field: Enter reads the text in
  * the core and sends the line through the register's route. A computed cell is read-only. A
  * proposed value is marked, with Confirm. A value outside its usual range carries the core's
- * note: a reference, never a refusal (D-100).
+ * note: a reference, never a refusal (D-100). B0.18 R29: a level that is not set reads "not set"
+ * ("Level Brief, target LOD 100"), and an element without a name is named by the core by its kind
+ * and number.
  */
 import { useEffect, useState } from "react";
 import { Button, Field } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
+import { choiceOptions, stage } from "../panels/plain.js";
 import type {
   ElementPropertiesAnswer,
   Row,
@@ -18,16 +21,6 @@ import type {
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { shellStore } from "../shell/useShell.js";
 import { useRegister } from "./registerContext.js";
-
-/** The stages' names (D-070): naming only. */
-const STAGES: Record<string, string> = {
-  brief: "Brief",
-  lod100: "LOD 100",
-  lod200: "LOD 200",
-  lod300: "LOD 300",
-  lod350: "LOD 350",
-};
-const stage = (s?: string | null) => (s == null ? "None" : (STAGES[s] ?? s));
 
 const tell = (e: unknown) => {
   shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
@@ -102,25 +95,50 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
                   <div className="elements-row-head">
                     <span className="elements-name">{r.name}</span>
                     <span>
+                      {"Level "}
                       <span data-level-reached>{stage(r.reached_lod)}</span>
-                      {" of "}
+                      {", target "}
                       <span data-level-target>{stage(r.target_lod)}</span>
                     </span>
                   </div>
                   {cells.map((p) => (
                     <div key={p.property} className="elements-cell" data-cell={p.property}>
-                      <Field
-                        label={p.label}
-                        name={`${r.name}: ${p.label}`}
-                        value={p.text}
-                        {...(p.computed
-                          ? {}
-                          : {
-                              onCommit: (text: string) => {
-                                send(r, p.property, text);
-                              },
-                            })}
-                      />
+                      {p.choice_labels != null && !p.computed ? (
+                        // A choice with names is chosen from its list; the letter is stored
+                        // (B0.18 R28).
+                        <label className="field">
+                          <span className="field-label">{p.label}</span>
+                          <select
+                            className="field-value"
+                            aria-label={`${r.name}: ${p.label}`}
+                            value={p.text}
+                            onChange={(e) => {
+                              const value = e.currentTarget.value;
+                              if (value !== "") send(r, p.property, value);
+                            }}
+                          >
+                            <option value="">not set</option>
+                            {(choiceOptions(p) ?? []).map((o) => (
+                              <option key={o.value} value={o.value}>
+                                {o.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : (
+                        <Field
+                          label={p.label}
+                          name={`${r.name}: ${p.label}`}
+                          value={p.text}
+                          {...(p.computed
+                            ? {}
+                            : {
+                                onCommit: (text: string) => {
+                                  send(r, p.property, text);
+                                },
+                              })}
+                        />
+                      )}
                       {p.note != null && (
                         <p className="panel-note" data-note={p.property}>
                           {p.note}

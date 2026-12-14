@@ -4010,6 +4010,16 @@
     "ShownProperty": {
       "description": "One property of an element as the panel shows it.",
       "properties": {
+        "choice_labels": {
+          "description": "The names of a `choice`'s values, in the order of `choices`, when the catalogue gives\nthem (\"A Residential\" for \"A\"); a value without a name is named by itself (B0.18 R28).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "choices": {
           "description": "The allowed values of a `choice`.",
           "items": {

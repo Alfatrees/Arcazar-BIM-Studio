@@ -242,7 +242,7 @@ vitest = ["src/elements"]
 e2e = ["tests/elements-table.spec.ts"]
 
 [modules."web.properties"]
-paths = ["apps/web/src/panels/Properties.tsx", "apps/web/src/panels/SelectionProperties.tsx", "apps/web/src/panels/RoomProperties.tsx", "apps/web/src/panels/propertyCommits.ts", "apps/web/src/panels/propertyCommits.test.ts", "apps/web/src/panels/ElementQuestions.tsx", "apps/web/src/panels/PanelBoundary.tsx", "apps/web/src/panels/planted.test.ts"]
+paths = ["apps/web/src/panels/Properties.tsx", "apps/web/src/panels/SelectionProperties.tsx", "apps/web/src/panels/RoomProperties.tsx", "apps/web/src/panels/propertyCommits.ts", "apps/web/src/panels/propertyCommits.test.ts", "apps/web/src/panels/ElementQuestions.tsx", "apps/web/src/panels/PanelBoundary.tsx", "apps/web/src/panels/planted.test.ts", "apps/web/src/panels/plain.ts", "apps/web/src/panels/plain.test.ts"]
 # B0.11 D1 (D-097): levels, questions and Confirm; values shown and read through core.units.
 depends_on = ["web.design", "web.state", "core.api", "core.units"]
 vitest = ["src/panels"]
