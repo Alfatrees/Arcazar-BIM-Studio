@@ -148,6 +148,36 @@
       ],
       "type": "object"
     },
+    "AreaUnit": {
+      "description": "The unit areas are shown and typed in.",
+      "oneOf": [
+        {
+          "const": "m2",
+          "description": "Square metres.",
+          "type": "string"
+        },
+        {
+          "const": "ft2",
+          "description": "Square feet.",
+          "type": "string"
+        },
+        {
+          "const": "yd2",
+          "description": "Square yards (plots).",
+          "type": "string"
+        },
+        {
+          "const": "acre",
+          "description": "Acres (plots).",
+          "type": "string"
+        },
+        {
+          "const": "ha",
+          "description": "Hectares (plots).",
+          "type": "string"
+        }
+      ]
+    },
     "Author": {
       "additionalProperties": false,
       "description": "Who made a change: a person, or an agent run started by a person.",
@@ -620,7 +650,7 @@
         },
         {
           "const": "field",
-          "description": "In a field being edited: one more digit, and feet and inches to 1/16 in.",
+          "description": "In a field being edited: one more digit; feet and inches as on a drawing (D-125 item 1).",
           "type": "string"
         }
       ]
@@ -1925,6 +1955,36 @@
         }
       ],
       "description": "A level of the model by identity, or a layout given in full."
+    },
+    "LengthUnit": {
+      "description": "The unit lengths are shown and typed in.",
+      "oneOf": [
+        {
+          "const": "m",
+          "description": "Metres, two decimals on drawings.",
+          "type": "string"
+        },
+        {
+          "const": "mm",
+          "description": "Millimetres, whole on drawings.",
+          "type": "string"
+        },
+        {
+          "const": "cm",
+          "description": "Centimetres, one decimal on drawings.",
+          "type": "string"
+        },
+        {
+          "const": "ft_in",
+          "description": "Feet and inches, 12′-6 1/2″, to the project's fraction of an inch, 1/8 at the finest.",
+          "type": "string"
+        },
+        {
+          "const": "ft",
+          "description": "Decimal feet, two decimals on drawings.",
+          "type": "string"
+        }
+      ]
     },
     "LevelAdd": {
       "additionalProperties": false,
@@ -4843,6 +4903,57 @@
       ],
       "type": "object"
     },
+    "UnitChoice": {
+      "additionalProperties": false,
+      "description": "The project's choice of units (D-071), read from the model.",
+      "properties": {
+        "area": {
+          "$ref": "#/$defs/AreaUnit",
+          "description": "Areas of rooms and buildings."
+        },
+        "grouping": {
+          "$ref": "#/$defs/UnitGrouping",
+          "description": "How digits are grouped."
+        },
+        "inch_fraction": {
+          "description": "Feet and inches are rounded to 1/`inch_fraction` inch: 1, 2, 4 or 8. Any other value,\namong them a saved 16, is shown to 1/8 (D-125 item 1).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "length": {
+          "$ref": "#/$defs/LengthUnit",
+          "description": "Lengths."
+        },
+        "plot_area": {
+          "$ref": "#/$defs/AreaUnit",
+          "description": "The plot's area."
+        }
+      },
+      "required": [
+        "length",
+        "area",
+        "plot_area",
+        "inch_fraction",
+        "grouping"
+      ],
+      "type": "object"
+    },
+    "UnitGrouping": {
+      "description": "How digits are grouped.",
+      "oneOf": [
+        {
+          "const": "international",
+          "description": "1,234,567.",
+          "type": "string"
+        },
+        {
+          "const": "indian",
+          "description": "12,34,567.",
+          "type": "string"
+        }
+      ]
+    },
     "Units": {
       "description": "Display units of the project.",
       "oneOf": [
@@ -5252,6 +5363,9 @@
     },
     "TraverseAnswer": {
       "$ref": "#/$defs/TraverseAnswer"
+    },
+    "UnitChoice": {
+      "$ref": "#/$defs/UnitChoice"
     },
     "ValueAnswer": {
       "$ref": "#/$defs/ValueAnswer"

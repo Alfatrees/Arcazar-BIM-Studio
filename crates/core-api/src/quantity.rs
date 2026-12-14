@@ -150,3 +150,50 @@ fn factor(text: &str, unit: &str, kind: QuantityKind, display: Units) -> Result<
         ))),
     }
 }
+
+// The project's units, shown and read at once (B0.18, D-127 item 4) ------------------------
+
+/// A name the screen sent (`"length"`, `"drawing"`), or a bad request naming it.
+fn named<T: serde::de::DeserializeOwned>(what: &str, name: &str) -> Result<T, ModelError> {
+    serde_json::from_value(serde_json::Value::String(name.to_string())).map_err(|e| {
+        ModelError::new(ErrorCode::InvalidArgument, format!("{what}: {e}"))
+            .with_module_code(crate::BAD_REQUEST)
+    })
+}
+
+fn units_error(e: units::UnitsError) -> ModelError {
+    ModelError::new(ErrorCode::InvalidArgument, e.message).with_module_code(e.code)
+}
+
+/// `formatQuantity`: `value` (metres or square metres) as text in the project's units,
+/// through `core.units`: `{"ok": "12′-6 1/2″"}`. `quantity` is `length`, `area` or
+/// `plot_area`; `units` is the JSON of a `UnitChoice`; `context` is `drawing` or `field`.
+/// Errors: `core.api.bad_request` for a name or a `UnitChoice` that cannot be read;
+/// `core.units.not_a_number` for a value that cannot be shown.
+#[must_use]
+pub fn format_quantity(value: f64, quantity: &str, units: &str, context: &str) -> String {
+    respond(formatted(value, quantity, units, context))
+}
+
+fn formatted(value: f64, quantity: &str, units: &str, context: &str) -> Result<String, ModelError> {
+    let q: units::Quantity = named("quantity", quantity)?;
+    let c: units::Context = named("context", context)?;
+    let u: units::UnitChoice = read("units", units)?;
+    units::format(value, q, &u, c).map_err(units_error)
+}
+
+/// `parseQuantity`: `text` typed in a field, read in the project's units through
+/// `core.units`: `{"ok": QuantityAnswer}` in metres or square metres. `quantity` and `units`
+/// as for [`format_quantity`]. Errors: `core.api.bad_request` as there;
+/// `core.units.unreadable`, in words, for text that does not read.
+#[must_use]
+pub fn parse_quantity(text: &str, quantity: &str, units: &str) -> String {
+    respond(parsed(text, quantity, units))
+}
+
+fn parsed(text: &str, quantity: &str, units: &str) -> Result<QuantityAnswer, ModelError> {
+    let q: units::Quantity = named("quantity", quantity)?;
+    let u: units::UnitChoice = read("units", units)?;
+    let value = units::parse(text, q, &u).map_err(units_error)?;
+    Ok(QuantityAnswer { value })
+}

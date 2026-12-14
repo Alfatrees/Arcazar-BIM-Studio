@@ -1,0 +1,165 @@
+B0.18 T4 (core.units, core.api): passing runs, 2026-12-14.
+
+$ cargo test -p units --test units
+test a_shown_value_reads_back ... ok
+test areas_are_read_in_any_unit ... ok
+test areas_have_two_decimals_in_each_unit ... ok
+test d1_commas_out_of_place_are_named ... ok
+test digits_are_grouped_as_the_project_asks ... ok
+test each_length_unit_has_its_drawing_precision ... ok
+test feet_and_inches_round_to_the_projects_fraction ... ok
+test fields_show_more_digits_than_drawings ... ok
+test lengths_are_read_in_any_unit_and_in_the_projects_when_none_is_typed ... ok
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+test review_1_a_comma_after_the_point_is_refused_not_a_crash ... ok
+test review_2_a_length_too_large_for_inches_is_not_shown_wrong ... ok
+test review_3_feet_and_two_inches_typed_together_read_as_a_length ... ok
+test review_4_inches_of_twelve_or_more_after_feet_are_refused ... ok
+test review_5_feet_and_inches_in_an_area_field_are_named_a_length ... ok
+test review_6_an_unknown_inch_fraction_falls_back_to_an_eighth ... ok
+test review_close_a_value_too_large_for_its_unit_is_not_shown_as_infinity ... ok
+test v14_feet_and_inches_from_metres ... ok
+test v14_metres_on_a_drawing_have_two_decimals ... ok
+test v14_one_acre ... ok
+test v20_a_value_that_cannot_be_shown_is_refused ... ok
+test v20_unreadable_text_is_refused_in_words ... ok
+test v42_every_shown_length_reads_back_to_its_eighth ... ok
+test v42_feet_and_inches_are_read_back_as_shown ... ok
+test v42_feet_and_inches_as_architects_write_them ... ok
+test v42_minus_sign_before_the_feet_and_grouped_feet ... ok
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+$ just test-module core.units   (ARCAZAR_PG_BIN set to the bundled PostgreSQL)
+# core.units: its own tests
+$ cargo test --locked -p units
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+$ cargo test --locked -p core-api
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+$ cargo test --locked -p core-cli
+$ cargo test --locked -p core-wasm
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ uv run pytest -q services/hello/tests tests/core_py
+6 passed in 19.76s
+$ pnpm --dir apps/web exec vitest run src/planning-contract.test.ts
+      Tests  1 passed (1)
+$ cargo test --locked -p model --test lod
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+$ cargo test --locked -p model
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.50s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.83s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ uv run pytest -q tests/model
+4 passed in 0.21s
+$ cargo test --locked -p model --test planning
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+$ uv run pytest -q tests/localdb
+FAILED tests/localdb/test_localdb.py::test_a_failed_setup_can_be_run_again - ...
+$ uv run pytest -q tests/server/test_migrations.py tests/server/test_register_tables.py
+25 passed in 154.07s (0:02:34)
+$ uv run pytest -q tests/server/test_signin.py tests/server/test_key_fetch.py tests/isolation
+$ uv run pytest -q tests/server/test_faults.py tests/server/test_no_secrets.py tests/server/test_speed.py
+$ uv run pytest -q tests/server/test_approvals.py
+$ uv run pytest -q tests/server/test_storage.py tests/server/test_uploads_are_data.py tests/server/test_export_import.py tests/server/test_google_cloud.py
+$ uv run pytest -q tests/server/test_jobs.py
+$ uv run pytest -q tests/server/test_library.py
+
+$ just test-module core.api
+$ cargo test --locked -p core-api
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo test --locked -p core-cli
+$ cargo test --locked -p core-wasm
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ uv run pytest -q services/hello/tests tests/core_py
+6 passed in 15.90s
+$ pnpm --dir apps/web exec vitest run src/planning-contract.test.ts
+      Tests  1 passed (1)
+$ uv run pytest -q tests/localdb
+FAILED tests/localdb/test_localdb.py::test_a_failed_setup_can_be_run_again - ...
+$ uv run pytest -q tests/server/test_migrations.py tests/server/test_register_tables.py
+25 passed in 157.54s (0:02:37)
+$ uv run pytest -q tests/server/test_signin.py tests/server/test_key_fetch.py tests/isolation
+$ uv run pytest -q tests/server/test_faults.py tests/server/test_no_secrets.py tests/server/test_speed.py
+$ uv run pytest -q tests/server/test_approvals.py
+$ uv run pytest -q tests/server/test_storage.py tests/server/test_uploads_are_data.py tests/server/test_export_import.py tests/server/test_google_cloud.py
+$ uv run pytest -q tests/server/test_jobs.py
+$ uv run pytest -q tests/server/test_library.py
+$ uv run pytest -q tests/server/test_projects.py tests/server/test_reopen.py tests/server/test_sequences.py tests/server/test_undo_target.py tests/server/test_register.py
+$ uv run pytest -q tests/server/test_register.py tests/server/test_register_tables.py tests/server/test_register_tools.py tests/server/test_register_close.py
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+      Tests  28 passed (28)
+$ pnpm --dir apps/web exec vitest run src/elements
+      Tests  2 passed (2)
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts
+      Tests  10 passed (10)
+$ uv run pytest -q tests/web/test_derive_misclosure.py
+2 passed in 0.10s
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+      Tests  29 passed (29)
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts
+      Tests  10 passed (10)
+$ pnpm --dir apps/web exec vitest run src/panels
+      Tests  4 passed (4)
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+      Tests  41 passed (41)
+$ pnpm --dir apps/web exec vitest run src/state src/core.test.ts
+      Tests  42 passed (42)
+$ pnpm --dir apps/web exec vitest run src/viewport3d
+      Tests  16 passed (16)
+FAILED: uv run pytest -q tests/localdb
+core.api: 1 of 25 test commands failed
+
+Note: the one failing command in both runs is infra.localdb's test_a_failed_setup_can_be_run_again
+("the database did not start"): a dependant's quick test that starts PostgreSQL twice; it fails the
+same way when run alone on this machine, and touches nothing T4 changed (no Python source changed
+except the generated types file).
+
+$ just lint
+All checks passed!
+Success: no issues found in 69 source files
+LINT_EXIT=0
+
+$ just size
+apps/web/src/wasm/core_wasm_bg.wasm: 3374941 bytes, 702071 bytes compressed with gzip
+SIZE_EXIT=0
+
+$ just modules
+module register: 35 modules, 0 problems
+$ python tools/pack-check/pack_check.py
+pack check: 84 files, 0 errors, 0 warnings

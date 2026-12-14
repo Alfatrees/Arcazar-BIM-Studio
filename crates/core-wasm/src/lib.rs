@@ -157,6 +157,23 @@ pub fn read_quantity(request: &str) -> String {
     core_api::read_quantity(request)
 }
 
+/// A length or an area as text in the project's units (D-127 item 4): `quantity` is
+/// `length`, `area` or `plot_area`, `units` the JSON of the project's `UnitChoice`, `context`
+/// `drawing` or `field`. Answers `{"ok": "12′-6 1/2″"}`; see `core_api::format_quantity`.
+#[wasm_bindgen(js_name = formatQuantity)]
+#[must_use]
+pub fn format_quantity(value: f64, quantity: &str, units: &str, context: &str) -> String {
+    core_api::format_quantity(value, quantity, units, context)
+}
+
+/// Text typed in a field, read in the project's units (D-127 items 4 and 5): answers
+/// `{"ok": {"value": metres}}`; see `core_api::parse_quantity`.
+#[wasm_bindgen(js_name = parseQuantity)]
+#[must_use]
+pub fn parse_quantity(text: &str, quantity: &str, units: &str) -> String {
+    core_api::parse_quantity(text, quantity, units)
+}
+
 /// A traverse from sides and interior angles.
 #[wasm_bindgen(js_name = traverseSidesAngles)]
 #[must_use]

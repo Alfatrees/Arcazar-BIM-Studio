@@ -21,7 +21,7 @@ pub use plot::{
     close_traverse, north_angle, read_dxf, to_geo, to_local, traverse_bearings,
     traverse_sides_angles,
 };
-pub use quantity::read_quantity;
+pub use quantity::{format_quantity, parse_quantity, read_quantity};
 
 use model::{ErrorCode, ModelError, OptionRecord, SavedState, Session};
 use serde::Serialize;
