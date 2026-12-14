@@ -1,0 +1,110 @@
+{
+  "about": "B0.18 check V38: the history of a project saved before the units repair, with length unit `ft` (decimal feet), with areas saved separately as square metres (`arc.project.area_unit` m2), a zone and a block 6.096 by 9.144 m (20 by 30 ft). Written on 2026-12-14 by the unchanged code of main (e2730ec) through its WebAssembly build. state_hash is the hash that code recorded. Do not edit or regenerate.",
+  "state_hash": "afb2f17ffcdca79ed040911b9bd66a7eaaf51bad4d6290bc2a155c62e0323db2",
+  "open": {
+    "project": "0193d0000000700080000000000003a1",
+    "option": "0193d0000000700080000000000003a2",
+    "entries": [
+      {
+        "author": {
+          "person": "0193d0000000700080000000000003a3"
+        },
+        "command": {
+          "args": {
+            "name": "Old ft project",
+            "number_format": {
+              "decimals": 2,
+              "grouping": "international"
+            },
+            "units": "ft"
+          },
+          "name": "project.set_info",
+          "version": 1
+        },
+        "kind": "command",
+        "option": "0193d0000000700080000000000003a2",
+        "project": "0193d0000000700080000000000003a1",
+        "sequence": 1,
+        "time": 1797206400000,
+        "upgrade_of": null
+      },
+      {
+        "author": {
+          "person": "0193d0000000700080000000000003a3"
+        },
+        "command": {
+          "args": {
+            "lines": [
+              {
+                "element": "project",
+                "property": "arc.project.area_unit",
+                "seen_at": 1,
+                "value": "m2"
+              }
+            ]
+          },
+          "name": "object.set_properties",
+          "version": 1
+        },
+        "kind": "command",
+        "option": "0193d0000000700080000000000003a2",
+        "project": "0193d0000000700080000000000003a1",
+        "sequence": 2,
+        "time": 1797206401000,
+        "upgrade_of": null
+      },
+      {
+        "author": {
+          "person": "0193d0000000700080000000000003a3"
+        },
+        "command": {
+          "args": {
+            "id": "0193d0000000700080000000000003b1",
+            "name": "Z",
+            "parent": "site",
+            "use": "residential"
+          },
+          "name": "zone.add",
+          "version": 1
+        },
+        "kind": "command",
+        "option": "0193d0000000700080000000000003a2",
+        "project": "0193d0000000700080000000000003a1",
+        "sequence": 3,
+        "time": 1797206402000,
+        "upgrade_of": null
+      },
+      {
+        "author": {
+          "person": "0193d0000000700080000000000003a3"
+        },
+        "command": {
+          "args": {
+            "base_level": 0,
+            "floor_height": 3,
+            "floors": 2,
+            "footprint": {
+              "box": {
+                "centre": [10, 10],
+                "depth": 9.144,
+                "rotation": 0,
+                "width": 6.096
+              }
+            },
+            "id": "0193d0000000700080000000000003b2",
+            "name": "Block A",
+            "parent": "0193d0000000700080000000000003b1"
+          },
+          "name": "block.add",
+          "version": 1
+        },
+        "kind": "command",
+        "option": "0193d0000000700080000000000003a2",
+        "project": "0193d0000000700080000000000003a1",
+        "sequence": 4,
+        "time": 1797206403000,
+        "upgrade_of": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+$ just test-web src/state   (B0.18 T6, units.ts built; 2026-12-14T07:07:57Z, branch wp/B0.18-T6-web-state-units)
+pnpm --dir apps/web exec vitest run src/state
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a4511bc7fe5cfbdae/apps/web
+
+
+ Test Files  6 passed (6)
+      Tests  55 passed (55)
+   Start at  12:37:57
+   Duration  1.83s (tests 72%, import 16%, transform 10%, worker 2%)
+

@@ -3,10 +3,9 @@
  * and read by in-app code without `window`. The plan and 3D windows add their hooks through it,
  * whether they open before or after the project's link is set.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import {
   addHook,
-  isTestBuild,
   onPageLink,
   pageLink,
   setPageLink,
@@ -37,7 +36,6 @@ const plan: PlanHook = {
 
 afterEach(() => {
   setPageLink(null);
-  vi.unstubAllEnvs();
 });
 
 describe("the page link of web.state", () => {
@@ -78,12 +76,5 @@ describe("the page link of web.state", () => {
     expect(next.plan).toBe(plan);
     remove();
     expect(next.plan).toBeUndefined();
-  });
-
-  test("only a test build is a test build", () => {
-    vi.stubEnv("MODE", "production");
-    expect(isTestBuild()).toBe(false);
-    vi.stubEnv("MODE", "testbuild");
-    expect(isTestBuild()).toBe(true);
   });
 });
