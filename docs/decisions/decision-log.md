@@ -2674,3 +2674,20 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 8. **Backlog 62** (`isTestBuild`, used only by its own test) is removed with its test in `web.state`.
 
 **Consequences.** The B0.18 specification gains the `core.api` and `core.catalogue` cards and the display change of `core.model` at close (reconciliation). No acceptance check is weakened.
+
+## D-128: B0.18: a flat view cube; the screen-test scan's lists
+
+| | |
+| --- | --- |
+| Date | 2026-12-14 |
+| Status | accepted |
+| Raised in | B0.18, T17 (`web.view3d`) and T12 (`infra.pipeline`); `docs/specs/B0/logs/B0.18.log.md` section 6 |
+| Approved by | Claude, under the owner's instruction of 2026-12-14 to decide on his behalf with reasons recorded; reversible by him |
+
+**Decision.**
+1. **The view cube is flat.** Its six faces lie unfolded on a 3 by 3 grid, north up: Back on top; Left, Top and Right across the middle; Bottom, Front and the south-east home view along the foot. Each face is a button named as D-125 item 2 says ("Front, from the south"). The face nearest the direction from the model's centre to the camera is marked; a tie goes to the face named first (Front, Back, Right, Left, Top, Bottom). A cube that turns with the camera shows at most three faces, so R43 ("each of the six views chosen on the cube with a pointer") could not hold. If the owner wants a turning cube back, R43 needs extra controls for the hidden faces.
+2. **The page link's `view3d.camera` read** also gives the camera's `target` and `fov`, which V33 and V40 need. It is a read, added in `web.state`.
+3. **`apps/web/tests/save-retry.spec.ts`** (made by B0.13, after B0.18's specification was written) is added to R32's list of files that are not try-out paths, beside `offline`: its subject is a planted network fault. Adding a file the list did not know is not a weakening.
+4. **R32's exemptions.** Planted-fault and switch-off tests in try-out files are exempt as whole tests, the plain reading of R32. A test whose only reach is the storage clear of `openWorkspace` is not allow-listed, because R32 removes that clear.
+
+**Consequences.** R32 in the B0.18 specification lists `save-retry` among the files that are not try-out paths. The scan reads its lists from the specification.
