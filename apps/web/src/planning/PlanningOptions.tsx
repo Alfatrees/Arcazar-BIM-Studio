@@ -7,8 +7,8 @@
  */
 import { useEffect } from "react";
 import { useUnits } from "../state/units.js";
-import { usePlanning, type RoomShape, type ToolChoice } from "./store.js";
-import { exampleBays, readBays, showBays, type PlanningTool } from "./tools.js";
+import { usePlanning, type RoomShape } from "./store.js";
+import { exampleBays, rewrittenBays, type PlanningTool } from "./tools.js";
 
 export function PlanningOptions({ tool }: { tool: PlanningTool }) {
   const levels = usePlanning((s) => s.levels);
@@ -25,21 +25,12 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
       choose({ type: types[0].type });
   }, [levels, types, choice, choose]);
 
-  // The project's units changed since the bay lists were written: each list that reads in the
-  // old units is written in the new ones by the core; one that does not read is left as typed.
+  // The project's units changed since the bay lists were written: each is written in the new
+  // ones from its widths in metres, never from its rounded text (review of PR 101).
   useEffect(() => {
-    const was = choice.written;
-    if (units === null || was === null) return;
-    if (JSON.stringify(was.choice) === JSON.stringify(units.choice)) return;
-    const next: Partial<ToolChoice> = { written: units };
-    for (const key of ["across", "along"] as const) {
-      try {
-        if (choice[key].trim() !== "") next[key] = showBays(readBays(key, choice[key], was), units);
-      } catch {
-        // Left as typed: the core's words come when the grid is placed.
-      }
-    }
-    choose(next);
+    if (units === null) return;
+    const next = rewrittenBays(choice, units);
+    if (next !== null) choose(next);
   }, [units, choice, choose]);
 
   if (tool === "grid")
@@ -59,7 +50,11 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
               placeholder={units === null ? undefined : exampleBays(units)}
               value={choice[key]}
               onChange={(e) => {
-                choose({ [key]: e.currentTarget.value, written: units });
+                choose({
+                  [key]: e.currentTarget.value,
+                  written: units,
+                  bays: { ...choice.bays, [key]: null },
+                });
               }}
             />
           </label>

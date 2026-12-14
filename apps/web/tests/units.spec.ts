@@ -231,6 +231,11 @@ test("the units are loaded before a project's screens; a failed load says so and
 
 /** Lengths and areas compared with a hand calculation: 1e-6 m and 1e-6 m². */
 const EXACT = 1e-6;
+/** A room drawn by clicking: its corners are where the pointer lands, a fraction of a CSS pixel
+ * off the point aimed at, so its area is a few mm² off (measured 2.6e-6 and 5.7e-6 m², beyond
+ * EXACT). Compared within 1e-4 m², well inside the 0.005 ft² (4.6e-4 m²) that would change the
+ * 120.00 ft² or 100.00 ft² shown, which is compared exactly. */
+const CLICKED_AREA = 1e-4;
 /** Any metric unit written after a number. */
 const METRIC = /\d\s?(m|m²|cm|mm)(\b|$)/;
 /** Any feet or inches written after a number. */
@@ -375,7 +380,7 @@ test("V11 (box tool, block label, grid, room and Programme): every place in the 
   // A room 10 by 10 ft: its label 100.00 ft², its four sides 10′-0″.
   const room = await drawRoom(page, [x0 + 1.524, y0 + 1.524], [x0 + 4.572, y0 + 4.572], block);
   const space = await ask<SpaceInfo>(page, "space", { id: room });
-  expect(Math.abs(space.area - 9.290304)).toBeLessThan(1e-4);
+  expect(Math.abs(space.area - 9.290304)).toBeLessThan(CLICKED_AREA);
   await expect(roomLabel(page, room)).toContainText("100.00 ft²");
   await expect(roomSides(page, room)).toHaveText(["10′-0″", "10′-0″", "10′-0″", "10′-0″"]);
 
@@ -437,7 +442,7 @@ test("V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft�
   const block = await blockOnScreen(page, [15, 20], 1, { width: "10'", depth: "12'" });
   const room = await drawRoom(page, [13.476, 18.1712], [16.524, 21.8288], block);
   const space = await ask<SpaceInfo>(page, "space", { id: room });
-  expect(Math.abs(space.area - 11.14836)).toBeLessThan(1e-4);
+  expect(Math.abs(space.area - 11.14836)).toBeLessThan(CLICKED_AREA);
   // The room's sides, south, east, north and west, and its area 10 × 12 = 120 ft².
   await expect(roomSides(page, room)).toHaveText(["10′-0″", "12′-0″", "10′-0″", "12′-0″"]);
   await expect(roomLabel(page, room)).toContainText("120.00 ft²");
@@ -456,4 +461,37 @@ test("V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft�
   await expect(roomSides(page, room)).toHaveCount(4);
   for (const side of await roomSides(page, room).allTextContents()) expect(side).toMatch(/ cm$/);
   await page.screenshot({ path: "../../docs/specs/B0/logs/evidence/B0.18/T8-V37-room-metric.png" });
+});
+
+test("V11 (grid): bay widths kept through unit changes are those typed, never the rounded text", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  // Review of PR 101: Metric 4.2 m, shown in Imperial as 13′-9 3/8″, then Metric again, must
+  // place bays of 4.2 m exactly (not 4.200525 m, the 1/8″-rounded text read back).
+  await newProject(page, "Bays kept");
+  await planReady(page);
+  // The box tool's 10 by 10 m at (15, 20): x 10 to 20, y 15 to 25.
+  const block = await blockOnScreen(page, [15, 20], 1);
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4.2, 4.2");
+  await options(page).getByLabel("Bays along").fill("3");
+  await page.keyboard.press("Escape");
+  await changeUnits(page, "Imperial");
+  // 4.2 m = 13.7795 ft = 13 ft 9.354 in, shown to 1/8″: 13′-9 3/8″.
+  expect((await bayFields(page))[0]).toBe("13′-9 3/8″, 13′-9 3/8″");
+  await changeUnits(page, "Metric", "Metres");
+  expect(await bayFields(page)).toEqual(["4.200 m, 4.200 m", "3.000 m"]);
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  const before = await commandNames(page);
+  await clickAt(page, [10.1, 15.1]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  const gridId = (await ask<{ id: string; kind: string }[]>(page, "children", { id: block })).find(
+    (c) => c.kind === "grid",
+  )?.id;
+  const grid = await ask<GridAnswer>(page, "grid", { id: gridId });
+  // Expected 4.2 and 4.2 across, 3 along, tolerance 1e-9 m.
+  expect(grid.across).toHaveLength(2);
+  for (const bay of grid.across) expect(Math.abs(bay - 4.2)).toBeLessThan(1e-9);
+  expect(Math.abs((grid.along[0] ?? 0) - 3)).toBeLessThan(1e-9);
 });

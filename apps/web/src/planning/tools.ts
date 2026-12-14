@@ -6,7 +6,7 @@
 import type { Axis2, GridStart, RawCommand, Snapped } from "../state/generated/core-api.js";
 import type { ModelTools } from "../state/modelContext.js";
 import { formatQuantity, parseQuantity, type ProjectUnits } from "../state/units.js";
-import { usePlanning } from "./store.js";
+import { usePlanning, type ToolChoice } from "./store.js";
 
 type Point = [number, number];
 
@@ -115,8 +115,13 @@ export function promoteRoom(id: string): RawCommand {
 
 /** Bay widths as a list in the field: "4.2, 4.2, 3.6". When a width itself is written with a
  * comma (6,096 mm), the list is written with semicolons, and a list with a semicolon is read
- * by semicolons. */
-function splitBays(text: string): string[] {
+ * by semicolons. A list without one, where a comma is followed by three digits (4,200), is
+ * refused: it is never split into 4 and 200. */
+function splitBays(name: string, text: string): string[] {
+  if (!text.includes(";") && /,\d{3}/.test(text))
+    throw new Error(
+      `${name}: A width has a comma in it: separate the widths with ; (for example 4,200 mm; 4,200 mm).`,
+    );
   return text
     .split(text.includes(";") ? ";" : ",")
     .map((t) => t.trim())
@@ -135,12 +140,59 @@ export function exampleBays(units: ProjectUnits): string {
 }
 
 /** Bays typed in a field, each read by the core in the project's units: metres. A width that
- * does not read throws the core's words. */
+ * does not read throws the core's words, after the field's name. */
 export function readBays(name: string, text: string, units: ProjectUnits): number[] {
-  const parts = splitBays(text);
+  const parts = splitBays(name, text);
   if (parts.length === 0)
     throw new Error(`${name}: type the bay widths, such as ${exampleBays(units)}.`);
-  return parts.map((t) => parseQuantity(t, "length", units));
+  return parts.map((t) => {
+    try {
+      return parseQuantity(t, "length", units);
+    } catch (e) {
+      throw new Error(`${name}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+    }
+  });
+}
+
+const sameUnits = (a: ProjectUnits, b: ProjectUnits) =>
+  JSON.stringify(a.choice) === JSON.stringify(b.choice);
+
+/** The widths a bay list stands for, metres: those kept when the list was last written from
+ * them, while the field still shows exactly that; otherwise the text as typed, read now. */
+export function bayValues(
+  name: string,
+  key: "across" | "along",
+  choice: ToolChoice,
+  units: ProjectUnits,
+): number[] {
+  const kept = choice.bays[key];
+  if (kept !== null && choice[key] === showBays(kept, units)) return kept;
+  return readBays(name, choice[key], units);
+}
+
+/** The bay lists written in new units, or null when the units have not changed. Each list is
+ * written from its widths in metres: those kept, or the text as typed read in the units it was
+ * typed in; never by reading back rounded text, so widths do not drift through unit changes. A
+ * list that does not read is left as typed: the core's words come when the grid is placed. */
+export function rewrittenBays(choice: ToolChoice, units: ProjectUnits): Partial<ToolChoice> | null {
+  const was = choice.written;
+  if (was === null || sameUnits(was, units)) return null;
+  const bays = { ...choice.bays };
+  const next: Partial<ToolChoice> = { written: units, bays };
+  for (const key of ["across", "along"] as const) {
+    let values = bays[key];
+    if (values === null && choice[key].trim() !== "") {
+      try {
+        values = readBays(key, choice[key], was);
+      } catch {
+        continue;
+      }
+    }
+    if (values === null) continue;
+    bays[key] = values;
+    next[key] = showBays(values, units);
+  }
+  return next;
 }
 
 /** `grid.set` on a block from the clicked point, where the core's `grid.start` puts it: on the
@@ -154,10 +206,15 @@ export async function gridCommand(
   units: ProjectUnits,
 ): Promise<RawCommand> {
   const { choice, grids, choose } = usePlanning.getState();
-  const across = readBays("Bays across", choice.across, units);
-  const along = readBays("Bays along", choice.along, units);
+  const across = bayValues("Bays across", "across", choice, units);
+  const along = bayValues("Bays along", "along", choice, units);
   const start = await tools.query<GridStart>("grid.start", { block, at });
-  choose({ across: showBays(across, units), along: showBays(along, units), written: units });
+  choose({
+    across: showBays(across, units),
+    along: showBays(along, units),
+    written: units,
+    bays: { across, along },
+  });
   return {
     name: "grid.set",
     version: 1,
