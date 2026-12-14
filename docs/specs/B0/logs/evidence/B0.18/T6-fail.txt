@@ -1,0 +1,215 @@
+$ just test-web src/state   (B0.18 T6, tests first: units.ts holds only the shape, every function throws 'not built yet'; 2026-12-14T07:05:38Z, branch wp/B0.18-T6-web-state-units)
+pnpm --dir apps/web exec vitest run src/state
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a4511bc7fe5cfbdae/apps/web
+
+ ❯ src/state/units.test.ts (17 tests | 17 failed) 87ms
+   ❯ V38: an old feet project opens as Imperial, feet and inches (3)
+     × old-ft-project.json 35ms
+     × old-ft-in-project.json 3ms
+     × the screens' snapshot carries feet and inches for a project saved in ft 6ms
+   ❯ R47: the saved unit mapped to the system (8)
+     × m is metric, m 1ms
+     × cm is metric, cm 0ms
+     × mm is metric, mm 0ms
+     × ft is imperial, ft_in 0ms
+     × ft_in is imperial, ft_in 0ms
+     × an area unit saved apart does not change what is shown (R46) 1ms
+     × the inch fraction and the grouping are the project's 1ms
+     × an agent's unconfirmed inch fraction is not used 0ms
+   ❯ R51 and metric: values written by the core's formatter (6)
+     × metres, centimetres and millimetres on a drawing 0ms
+     × a field shows one more digit in metres 1ms
+     × feet and inches with a fraction, and under a foot 0ms
+     × a value that cannot be shown is said in words 0ms
+     × what is shown is read back by the core 0ms
+     × text that does not read is refused in the core's words 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/state/units.test.ts > V38: an old feet project opens as Imperial, feet and inches > old-ft-project.json
+ FAIL  src/state/units.test.ts > V38: an old feet project opens as Imperial, feet and inches > old-ft-in-project.json
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ src/state/units.test.ts:73:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  src/state/units.test.ts > V38: an old feet project opens as Imperial, feet and inches > the screens' snapshot carries feet and inches for a project saved in ft
+AssertionError: expected 'ft' to be 'ft_in' // Object.is equality
+
+Expected: "ft_in"
+Received: "ft"
+
+ ❯ src/state/units.test.ts:107:44
+    105|     const view = new ModelView(source);
+    106|     await view.refresh();
+    107|     expect(view.current()?.project?.units).toBe("ft_in");
+       |                                            ^
+    108|     expect(p.stateHash()).toBe(old.state_hash);
+    109|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  src/state/units.test.ts > R47: the saved unit mapped to the system > m is metric, m
+ FAIL  src/state/units.test.ts > R47: the saved unit mapped to the system > cm is metric, cm
+ FAIL  src/state/units.test.ts > R47: the saved unit mapped to the system > mm is metric, mm
+ FAIL  src/state/units.test.ts > R47: the saved unit mapped to the system > ft is imperial, ft_in
+ FAIL  src/state/units.test.ts > R47: the saved unit mapped to the system > ft_in is imperial, ft_in
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ src/state/units.test.ts:122:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  src/state/units.test.ts > R47: the saved unit mapped to the system > an area unit saved apart does not change what is shown (R46)
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ src/state/units.test.ts:136:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  src/state/units.test.ts > R47: the saved unit mapped to the system > the inch fraction and the grouping are the project's
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ fraction src/state/units.test.ts:148:7
+ ❯ src/state/units.test.ts:150:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  src/state/units.test.ts > R47: the saved unit mapped to the system > an agent's unconfirmed inch fraction is not used
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ src/state/units.test.ts:165:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  src/state/units.test.ts > R51 and metric: values written by the core's formatter > metres, centimetres and millimetres on a drawing
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ metric src/state/units.test.ts:175:49
+ ❯ src/state/units.test.ts:180:44
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  src/state/units.test.ts > R51 and metric: values written by the core's formatter > a field shows one more digit in metres
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ metric src/state/units.test.ts:175:49
+ ❯ src/state/units.test.ts:189:44
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  src/state/units.test.ts > R51 and metric: values written by the core's formatter > feet and inches with a fraction, and under a foot
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ src/state/units.test.ts:193:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+ FAIL  src/state/units.test.ts > R51 and metric: values written by the core's formatter > a value that cannot be shown is said in words
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ metric src/state/units.test.ts:175:49
+ ❯ src/state/units.test.ts:201:49
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  src/state/units.test.ts > R51 and metric: values written by the core's formatter > what is shown is read back by the core
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ src/state/units.test.ts:205:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+ FAIL  src/state/units.test.ts > R51 and metric: values written by the core's formatter > text that does not read is refused in the core's words
+Error: not built yet
+ ❯ missing src/state/units.ts:13:9
+     11|
+     12| const missing = (): never => {
+     13|   throw new Error("not built yet");
+       |         ^
+     14| };
+     15|
+ ❯ projectUnits src/state/units.ts:23:10
+ ❯ src/state/units.test.ts:215:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/12]⎯
+
+
+ Test Files  1 failed | 5 passed (6)
+      Tests  17 failed | 39 passed (56)
+   Start at  12:35:39
+   Duration  1.71s (tests 83%, transform 8%, import 7%, worker 2%)
+
+error: recipe `test-web` failed on line 99 with exit code 1

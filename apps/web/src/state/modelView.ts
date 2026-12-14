@@ -13,6 +13,7 @@ import type {
 } from "./generated/core-api.js";
 import { setGrouping } from "../format.js";
 import type { ProjectLink } from "./link.js";
+import { shownProject } from "./units.js";
 import { CoreRefusal } from "./worker/client.js";
 import type { DisplayPayload } from "./worker/protocol.js";
 
@@ -128,7 +129,8 @@ export class ModelView {
     }
     const hasPlot = objects.some((o) => o.kind === "plot");
     const totals = hasPlot ? await this.source.query<Record<string, number>>("site_totals") : {};
-    const project = await this.source.query<ProjectInfo>("project");
+    // Its length unit as the screens see it: a project saved in `ft` is feet and inches (R47).
+    const project = shownProject(await this.source.query<ProjectInfo>("project"));
     return {
       hash,
       positions: d.positions,

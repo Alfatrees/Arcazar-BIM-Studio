@@ -6,8 +6,10 @@
 import init, {
   angle,
   closeTraverse,
+  formatQuantity,
   measure,
   northAngle,
+  parseQuantity,
   Project,
   readCoordinate,
   readQuantity,
@@ -49,6 +51,10 @@ export interface Core {
   angle(request: string): string;
   /** A length or an area as typed in a field, in metres or square metres. */
   readQuantity(request: string): string;
+  /** A length or an area as text in the project's units (`units` the JSON of its `UnitChoice`). */
+  formatQuantity(value: number, quantity: string, units: string, context: string): string;
+  /** Text typed in a field, read in the project's units, in metres or square metres. */
+  parseQuantity(text: string, quantity: string, units: string): string;
   /** Places to local coordinates at a site pin. */
   toLocal(request: string): string;
   /** Local coordinates back to places. */
@@ -79,6 +85,8 @@ export async function loadCore(bytes?: BufferSource): Promise<Core> {
     measure,
     angle,
     readQuantity,
+    formatQuantity,
+    parseQuantity,
     toLocal,
     toGeo,
     traverseSidesAngles,

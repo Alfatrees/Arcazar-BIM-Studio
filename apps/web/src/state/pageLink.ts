@@ -76,14 +76,6 @@ declare global {
   }
 }
 
-/** True in the build the browser tests run against (`pnpm run build-dev`, mode `testbuild`).
- * A guard that must drop out of a production build writes the comparison itself, as
- * `setPageLink` and `planted` do: the minifier folds `"production" === "testbuild"` written in
- * place, but keeps a call to this function (B0.13 review, V22). */
-export function isTestBuild(): boolean {
-  return import.meta.env.MODE === "testbuild";
-}
-
 type HookName = "plan" | "view3d";
 
 let current: PageLink | null = null;
