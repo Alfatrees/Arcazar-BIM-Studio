@@ -1,10 +1,11 @@
 /**
  * B0.12 module F (R19): the options of the Room, Promote to Room and Grid tools, shown in the
  * plan's tool options. Room and Promote to Room: the level and the room type (the programme's
- * types). Grid: the bay widths across and along, typed as a list.
+ * types, then the standard templates'). Room also: its shape, a rectangle or any outline (B0.18
+ * R48). Grid: the bay widths across and along, typed as a list.
  */
 import { useEffect } from "react";
-import { usePlanning } from "./store.js";
+import { usePlanning, type RoomShape } from "./store.js";
 import type { PlanningTool } from "./tools.js";
 
 export function PlanningOptions({ tool }: { tool: PlanningTool }) {
@@ -46,16 +47,25 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
       </>
     );
 
-  if (levels.length === 0 || types.length === 0)
-    return (
-      <p className="panel-note">
-        {levels.length === 0
-          ? "Add a level to a block first."
-          : "Use a template in the Area schedule first."}
-      </p>
-    );
+  if (levels.length === 0) return <p className="panel-note">Add a level to a block first.</p>;
   return (
     <>
+      {tool === "room" && (
+        <label className="field planning-field">
+          <span className="field-label">Shape</span>
+          <select
+            className="field-value"
+            aria-label="Shape"
+            value={choice.shape}
+            onChange={(e) => {
+              choose({ shape: e.currentTarget.value as RoomShape });
+            }}
+          >
+            <option value="rectangle">Rectangle</option>
+            <option value="outline">Outline</option>
+          </select>
+        </label>
+      )}
       <label className="field planning-field">
         <span className="field-label">Level</span>
         <select

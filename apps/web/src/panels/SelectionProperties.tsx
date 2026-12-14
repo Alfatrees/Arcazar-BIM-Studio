@@ -18,6 +18,7 @@ import type {
 import type { DrawnObject } from "../state/modelView.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { shellStore, useShell } from "../shell/useShell.js";
+import { RoomProperties } from "./RoomProperties.js";
 import { Properties, type PropertyValue } from "./Properties.js";
 import { ElementQuestions } from "./ElementQuestions.js";
 import { PanelBoundary } from "./PanelBoundary.js";
@@ -96,6 +97,8 @@ export function SelectionProperties() {
     };
   }, [askedText, hash, tools, measured]);
 
+  // A room is not drawn by the model: its own panel reads it from the core (B0.18 R48).
+  if (o === undefined && selection !== null) return <RoomProperties id={selection} />;
   if (o === undefined || o.answer === undefined || shape === null) return <Properties />;
   const fresh = texts !== null && texts.of === measured;
   const labels = Object.keys(asked);

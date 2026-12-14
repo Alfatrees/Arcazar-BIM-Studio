@@ -28,10 +28,14 @@ export interface TypeRow {
   label: string;
 }
 
+/** How the Room tool draws: a rectangle by two corners, or any outline by its corners. */
+export type RoomShape = "rectangle" | "outline";
+
 /** What the Room, Promote to Room and Grid tools are set to; empty until chosen. */
 export interface ToolChoice {
   level: string;
   type: string;
+  shape: RoomShape;
   across: string;
   along: string;
 }
@@ -53,14 +57,23 @@ export interface Planning {
   choose: (c: Partial<ToolChoice>) => void;
 }
 
-/** The rooms of the plan of the ground: on each block, those of its lowest level. */
-export function groundRooms(p: Pick<Planning, "levels" | "spaces">): SpaceRow[] {
-  const lowest = new Set(
+/**
+ * The rooms the plan shows (B0.18 R10, R48): on the block of the level chosen in the Level list,
+ * the rooms of that level; on every other block, those of its lowest level, as the plan of the
+ * ground shows them.
+ */
+export function shownRooms(p: Pick<Planning, "levels" | "spaces">, chosen: string): SpaceRow[] {
+  const pick = p.levels.find((l) => l.id === chosen);
+  const shown = new Set(
     p.levels
-      .filter((l) => !p.levels.some((m) => m.block === l.block && m.elevation < l.elevation))
+      .filter((l) =>
+        pick !== undefined && l.block === pick.block
+          ? l.id === pick.id
+          : !p.levels.some((m) => m.block === l.block && m.elevation < l.elevation),
+      )
       .map((l) => l.id),
   );
-  return p.spaces.filter((s) => s.level != null && lowest.has(s.level));
+  return p.spaces.filter((s) => s.level != null && shown.has(s.level));
 }
 
 export const usePlanning = create<Planning>((set) => ({
@@ -72,7 +85,7 @@ export const usePlanning = create<Planning>((set) => ({
   findings: [],
   checksFailed: null,
   focus: null,
-  choice: { level: "", type: "", across: "", along: "" },
+  choice: { level: "", type: "", shape: "rectangle", across: "", along: "" },
   show: (read) => {
     set(read);
   },
