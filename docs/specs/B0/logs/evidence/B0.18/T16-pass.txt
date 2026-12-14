@@ -126,3 +126,6 @@ V16 1366x768: left 260x560, ai 260x76; covered 165360 of 825064 px² = 0.2004
 V16 1440x900: left 260x560, ai 260x76; covered 165360 of 1059840 px² = 0.1560
   ✓  39 [chromium] › tests\layout.spec.ts:665:3 › V16: the open floating panels cover at most 25% of the main window, at 1440 by 900 (2.1s)
   39 passed (1.5m)
+
+# The whole browser suite (chromium, every file but the timing ones), once, on 7681517:
+  177 passed (4.0m)
