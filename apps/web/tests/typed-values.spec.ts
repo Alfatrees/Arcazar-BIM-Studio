@@ -9,6 +9,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   ask,
+  blockOnScreen,
   clickAt,
   commandCount,
   label,
@@ -18,6 +19,8 @@ import {
   selected,
   useTool,
 } from "./canvas.js";
+import { linkReady, signIn, signInPage } from "./session.js";
+import { keepInside } from "./site.js";
 
 async function typeInto(page: Page, field: ReturnType<Page["locator"]>, value: string) {
   await field.fill(value);
@@ -74,6 +77,58 @@ test("a bubble's area typed as shown is read whole", async ({ page }) => {
     })
     .toBe(true);
   await expect(label(page, bubble)).toHaveText("1,234.56 m²");
+});
+
+/** The block's floor-to-floor height in metres, read from the core. */
+async function floorHeight(page: Page, id: string): Promise<number | undefined> {
+  const o = await ask<{ parameters: { floor_height?: number } }>(page, "object", { id });
+  return o.parameters.floor_height;
+}
+
+/** V5's words: the limits and the value in words, and no code word, field name or brace. */
+async function expectPlainRefusal(page: Page, limit: string, value: string): Promise<void> {
+  const status = page.locator("[data-status-message]");
+  await expect(status).toContainText("more than 0");
+  await expect(status).toContainText(`at most ${limit}`);
+  await expect(status).toContainText(value);
+  const text = await status.innerText();
+  for (const word of ["floor_height", "invalid", "must be from", "{", "}", "_"])
+    expect(text, `"${word}" in "${text}"`).not.toContain(word);
+}
+
+test("V5: an impossible floor-to-floor height is refused in plain words, in metres", async ({
+  page,
+}) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 3);
+  // The box tool's floor height, 3 m, is kept through the refusal.
+  expect(await floorHeight(page, block)).toBe(3);
+  await typeInto(page, property(page, "Floor-to-floor height"), "120 m");
+  // The guard is 100 m (R5, backlog 48); 120 m is above it.
+  await expectPlainRefusal(page, "100 m", "120 m");
+  expect(await floorHeight(page, block)).toBe(3);
+});
+
+test("V5: an impossible floor-to-floor height is refused in feet and inches in a feet project", async ({
+  page,
+}) => {
+  await keepInside(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const who = await signIn(page.request);
+  await signInPage(page, who);
+  await page.goto("/");
+  await page.getByLabel("New project name").fill("Guard in feet");
+  await page.getByLabel("Unit system", { exact: true }).selectOption("Imperial");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.locator("[data-plan][data-ready]").waitFor();
+  await linkReady(page);
+  const block = await blockOnScreen(page, [15, 20], 3);
+  const before = await floorHeight(page, block);
+  await typeInto(page, property(page, "Floor-to-floor height"), "394 ft");
+  // 100 m / 0.3048 = 328.084 ft = 328 ft 1.0079 in; to 1/8 in: 328′-1″ (D-127 item 2, Q1: the
+  // check is "at most 328′"). 394 ft = 120.0912 m, shown back as 394′-0″.
+  await expectPlainRefusal(page, "328′", "394′-0″");
+  expect(await floorHeight(page, block)).toBe(before);
 });
 
 test("tool options show formatted values, read typed ones in the core, refuse non-numbers", async ({

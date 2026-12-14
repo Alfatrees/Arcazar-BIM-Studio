@@ -656,6 +656,7 @@ export type ShowItem = { context: Context; quantity: Quantity; value: number };
 
 /** One property of an element as the panel shows it. */
 export type ShownProperty = {
+  choice_labels?: string[] | null;
   choices?: string[] | null;
   computed: boolean;
   data_type: string;

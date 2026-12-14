@@ -66,8 +66,10 @@ describe("the command line's entries", () => {
       "You",
       "You",
       "You",
-      "Agent run 0193c000",
-      "Person 0193c000",
+      // B0.18 R29 (D-130): no identity code; before, "Agent run 0193c000" and
+      // "Person 0193c000".
+      "Agent run 1",
+      "Another person",
     ]);
     expect(shown.map((e) => e.authorKind)).toEqual([
       "person",
@@ -102,6 +104,20 @@ describe("the command line's entries", () => {
     expect(shown.map((e) => e.objectId)).toEqual([BOX, BOX, BOX, BOX, BOX, FREE, BOX]);
   });
 
+  test("agent runs are numbered in the order they first act", () => {
+    const second = "0193c0000000700080000000000000cc";
+    const shown = describeHistory(
+      [
+        entry(1, "command", { person: ME, agent_run: RUN }, box),
+        entry(2, "command", { person: ME, agent_run: second }, free),
+        entry(3, "command", { person: ME, agent_run: RUN }, floors),
+      ],
+      ME,
+      time,
+    );
+    expect(shown.map((e) => e.author)).toEqual(["Agent run 1", "Agent run 2", "Agent run 1"]);
+  });
+
   test("an undo whose command is before the list still shows", () => {
     const shown = describeHistory([entry(201, "undo", { person: ME })], ME, time);
     expect(shown[0]?.words).toBe("Undo");
@@ -123,5 +139,16 @@ describe("the command line's entries", () => {
     expect(of("sketch.add", { label: "B", shape: { bubble: {} } })).toBe('Add bubble "B"');
     expect(of("level.add", { name: "Ground" })).toBe('Add level "Ground"');
     expect(of("future.thing", {})).toBe("future.thing");
+    // B0.18 R29 (D-130): no code name or key in the words.
+    expect(of("object.set_parameter", { id: BOX, name: "floor_height", value: 3 })).toBe(
+      "Set floor height to 3",
+    );
+    expect(of("grid.set", { id: BOX })).toBe("Set the grid");
+    expect(of("space.place", { name: "Living room", type: "living_room" })).toBe(
+      'Place room "Living room"',
+    );
+    expect(of("object.set_properties", { lines: [] })).toBe("Set values");
+    expect(of("property.confirm", { lines: [] })).toBe("Confirm a proposed value");
+    expect(of("lod.set_target", { scope: "project" })).toBe("Set the target level");
   });
 });

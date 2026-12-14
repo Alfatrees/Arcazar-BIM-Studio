@@ -94,7 +94,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
   await expectFiguresEqualCore(page);
 
   // Step 4: set 4 floors of 3 m. Built-up 960 m², height 12 m, coverage 0.2, ratio 0.8.
-  await expect(property(page, "Floor height")).toHaveValue("3.000 m");
+  await expect(property(page, "Floor-to-floor height")).toHaveValue("3.000 m");
   await typeProperty(page, "Floors", "4");
   await expect(page.locator('[data-figure="built_up_area"]')).toHaveText("960.00 m²");
   await expect(property(page, "Height")).toHaveValue("12.000 m");

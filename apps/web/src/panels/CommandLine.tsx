@@ -1,7 +1,7 @@
 /**
  * The command line panel (D-045): every action by people and agents, in order, with its author,
- * time, plain words, exact form and result, filtered by author. Clicking an entry selects the
- * object it touched. The entries come from an `ActionLog`: the live feed from the core's history
+ * time, plain words, exact form (behind a closed "Exact form", B0.18 D-130) and result, filtered
+ * by author. Clicking an entry selects the object it touched. The entries come from an `ActionLog`: the live feed from the core's history
  * and the server arrives in T20a; until then the workspace passes an empty log.
  * Typing commands arrives in B1 and links to agent run audits in B0.9.
  */
@@ -79,9 +79,14 @@ export function CommandLine({ log, onSelect }: { log: ActionLog; onSelect: (id: 
                 <span className="action-time">{e.time}</span>
                 <span className="action-author">{e.author}</span>
                 <span className="action-words">{e.words}</span>
-                <code className="action-exact">{e.exact}</code>
                 <span className="action-result">{e.result}</span>
               </button>
+              {/* The exact form, for audit (D-045), one click away and closed at first, so the
+                  history a person reads names nothing by a code (B0.18 R29, D-130). */}
+              <details className="action-details">
+                <summary className="action-summary">Exact form</summary>
+                <code className="action-exact">{e.exact}</code>
+              </details>
             </li>
           ))}
         </ol>

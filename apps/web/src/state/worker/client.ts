@@ -6,6 +6,7 @@ import type {
   Answer,
   ApplyAnswer,
   ApplyRequest,
+  ErrorAnswer,
   ErrorCode,
   OpenAnswer,
   OpenRequest,
@@ -22,11 +23,14 @@ import type {
   WorkerRequest,
 } from "./protocol.js";
 
-/** The core refused a request: its error code and the message it gave. */
+/** The core refused a request: its error code, the message it gave and, when there are any,
+ * the numbers behind the message in metres, for a screen to write in the project's units
+ * (B0.18, D-127 item 2). */
 export class CoreRefusal extends Error {
   constructor(
     readonly code: ErrorCode | "WorkerClosed",
     message: string,
+    readonly detail?: ErrorAnswer["detail"],
   ) {
     super(message);
     this.name = "CoreRefusal";
@@ -163,6 +167,7 @@ export class CoreWorker {
 
 function read(text: string): unknown {
   const answer = JSON.parse(text) as Answer<unknown>;
-  if ("error" in answer) throw new CoreRefusal(answer.error.code, answer.error.message);
+  if ("error" in answer)
+    throw new CoreRefusal(answer.error.code, answer.error.message, answer.error.detail);
   return answer.ok;
 }

@@ -1,0 +1,830 @@
+﻿== just test-web src/panels/plain.test.ts (before the change)
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ad3c8935f9fc3d9ef/apps/web
+
+ ❯ src/panels/plain.test.ts (0 test)
+pnpm.exe : 
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/panels/plain.test.ts [ src/panels/plain.test.ts ]
+Error: Cannot find module './plain.js' imported from C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktr
+ees/agent-ad3c8935f9fc3d9ef/apps/web/src/panels/plain.test.ts
+ ❯ src/panels/plain.test.ts:14:1
+     12| import { loadUnits, projectUnits } from "../state/units.js";
+     13| import { CoreRefusal } from "../state/worker/client.js";
+     14| import { choiceOptions, plainRefusal, stage } from "./plain.js";
+       | ^
+     15|
+     16| beforeAll(async () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  16:55:25
+   Duration  534ms (worker 96%, environment 4%)
+
+
+== just e2e (before the change): typed-values V5, element-questions V9 V20 V28, layout V35
+
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ t...outDir dist-dev:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] [ELIFECYCLE] Command failed with exit code 2.
+
+Error: Process from config.webServer was not able to start. Exit code: 2
+
+(The web server's type check refuses a test of a module not yet written, so plain.test.ts was set aside for this run.)
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ t...outDir dist-dev:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[WebServer] (node:31036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+[WebServer] Traceback (most recent call last):
+
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\tests
+\web\server\harness.py", line 46, in <module>
+[WebServer]     from server_kit import (  # noqa: E402 - the test kit is found through the path set above
+[WebServer]     ...<8 lines>...
+[WebServer]     )
+[WebServer]   File 
+"C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\tests\server_kit.py", 
+line 23, in <module>
+[WebServer]     import pytest
+[WebServer] ModuleNotFoundError: No module named 'pytest'
+
+Error: Process from config.webServer was not able to start. Exit code: 1
+
+
+== Again, with the server's Python packages installed in this copy:
+
+
+
+
+
+pnpm.exe : [WebServer] $ [WebServer] tsc --noEmit && vite build --mode testbuild --outDir dist-dev[WebServer] 
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ [...dev[WebServer] :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (node:9668) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+Running 7 tests using 3 workers
+
+(node:1020) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+(node:24800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+(node:27120) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/7] [chromium] › tests\element-questions.spec.ts:75:1 › V28: answering a question raises the level; confirming an agent's value clears its mark
+[2/7] [chromium] › tests\typed-values.spec.ts:99:1 › V5: an impossible floor-to-floor height is refused in plain words, in metres
+[3/7] [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1366 by 768
+  1) [chromium] › tests\element-questions.spec.ts:75:1 › V28: answering a question raises the level; confirming an agent's value clears its mark 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 11
+    + Received  +  1
+
+    - Array [
+    -   "A",
+    -   "B",
+    -   "C",
+    -   "D",
+    -   "E",
+    -   "F",
+    -   "G",
+    -   "H",
+    -   "J",
+    - ]
+    + Array []
+
+       97 |     .locator("option")
+       98 |     .evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value).filter((v) => v !== ""));
+    >  99 |   expect(values).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "J"]);
+          |                  ^
+      100 |   await occupancy.selectOption("");
+      101 |   expect(await commandNames(page)).toEqual(before);
+      102 |
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\element-questions.spec.ts:99:18
+
+    Error Context: test-results\element-questions-V28-answ-64150-ent-s-value-clears-its-mark-chromium\error-context.md
+
+
+(node:31604) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[4/7] [chromium] › tests\element-questions.spec.ts:352:1 › V9: floor-to-floor heights outside the usual range carry a note; occupancy is a named list
+  2) [chromium] › tests\typed-values.spec.ts:99:1 › V5: an impossible floor-to-floor height is refused in plain words, in metres 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-panel="properties"]').getByLabel('Floor-to-floor height', { exact: true })
+
+
+      24 |
+      25 | async function typeInto(page: Page, field: ReturnType<Page["locator"]>, value: string) {
+    > 26 |   await field.fill(value);
+         |               ^
+      27 |   await field.press("Enter");
+      28 | }
+      29 |
+        at typeInto (C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\typed-values.spec.ts:26:15)
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\typed-values.spec.ts:106:9
+
+    Error Context: test-results\typed-values-V5-an-impossi-20d4e-ed-in-plain-words-in-metres-chromium\error-context.md
+
+
+  3) [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1366 by 768 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-panel="properties"]').getByLabel('Name', { exact: true })
+
+
+      398 |     // (D-129 item 5: the Name field comes with T14).
+      399 |     const name = props.getByLabel("Name", { exact: true });
+    > 400 |     await name.fill("Tower A");
+          |                ^
+      401 |     await name.press("Enter");
+      402 |     await expect
+      403 |       .poll(
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\layout.spec.ts:400:16
+
+    Error Context: test-results\layout-V35-Properties-is-t-1f115-on-the-right-at-1366-by-768-chromium\error-context.md
+
+
+(node:15084) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[5/7] [chromium] › tests\typed-values.spec.ts:112:1 › V5: an impossible floor-to-floor height is refused in feet and inches in a feet project
+(node:13032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[6/7] [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1920 by 1080
+  4) [chromium] › tests\element-questions.spec.ts:352:1 › V9: floor-to-floor heights outside the usual range carry a note; occupancy is a named list 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-panel="properties"]').getByLabel('Floor-to-floor height', { exact: true })
+
+
+      367 |     ["2.6", 2.6, true],
+      368 |   ] as const) {
+    > 369 |     await height.fill(typed);
+          |                  ^
+      370 |     await height.press("Enter");
+      371 |     // Stored as typed, within 1 mm.
+      372 |     await expect.poll(async () => Math.abs(((await metres()) ?? 0) - value) < 1e-3).toBe(true);
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\element-questions.spec.ts:369:18
+
+    Error Context: test-results\element-questions-V9-floor-91662-e-occupancy-is-a-named-list-chromium\error-context.md
+
+
+(node:31728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[7/7] [chromium] › tests\element-questions.spec.ts:430:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code
+  5) [chromium] › tests\element-questions.spec.ts:430:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator: locator('[data-panel="properties"]').getByLabel('Kind', { exact: true })
+    Expected: "Room"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toHaveValue" locator('[data-panel="properties"]').getByLabel('Kind', { exact: true }) with timeout 5000ms
+      - waiting for locator('[data-panel="properties"]').getByLabel('Kind', { exact: true })
+
+
+      463 |   await page.keyboard.press("Escape");
+      464 |   await showProperties(page);
+    > 465 |   await expect(property(page, "Kind")).toHaveValue("Room");
+          |                                        ^
+      466 |   expectPlain(await textsOf(page, props), "the room's Properties");
+      467 |
+      468 |   // The block selected again, then the Elements tab.
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\element-questions.spec.ts:465:40
+
+    Error Context: test-results\element-questions-V20-the--d18c3-tory-name-nothing-by-a-code-chromium\error-context.md
+
+
+  6) [chromium] › tests\typed-values.spec.ts:112:1 › V5: an impossible floor-to-floor height is refused in feet and inches in a feet project 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-panel="properties"]').getByLabel('Floor-to-floor height', { exact: true })
+
+
+      24 |
+      25 | async function typeInto(page: Page, field: ReturnType<Page["locator"]>, value: string) {
+    > 26 |   await field.fill(value);
+         |               ^
+      27 |   await field.press("Enter");
+      28 | }
+      29 |
+        at typeInto (C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\typed-values.spec.ts:26:15)
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\typed-values.spec.ts:127:9
+
+    Error Context: test-results\typed-values-V5-an-impossi-a0cfc-nd-inches-in-a-feet-project-chromium\error-context.md
+
+
+  7) [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1920 by 1080 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-panel="properties"]').getByLabel('Name', { exact: true })
+
+
+      398 |     // (D-129 item 5: the Name field comes with T14).
+      399 |     const name = props.getByLabel("Name", { exact: true });
+    > 400 |     await name.fill("Tower A");
+          |                ^
+      401 |     await name.press("Enter");
+      402 |     await expect
+      403 |       .poll(
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\layout.spec.ts:400:16
+
+    Error Context: test-results\layout-V35-Properties-is-t-fad78-n-the-right-at-1920-by-1080-chromium\error-context.md
+
+
+  7 failed
+    [chromium] › tests\element-questions.spec.ts:75:1 › V28: answering a question raises the level; confirming an agent's value clears its mark 
+    [chromium] › tests\element-questions.spec.ts:352:1 › V9: floor-to-floor heights outside the usual range carry a note; occupancy is a named list 
+    [chromium] › tests\element-questions.spec.ts:430:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code 
+    [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1366 by 768 
+    [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1920 by 1080 
+    [chromium] › tests\typed-values.spec.ts:99:1 › V5: an impossible floor-to-floor height is refused in plain words, in metres 
+    [chromium] › tests\typed-values.spec.ts:112:1 › V5: an impossible floor-to-floor height is refused in feet and inches in a feet project 
+
+== V20 again, before the change, after its room step was corrected (Escape had cleared the room's selection):
+
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ t...outDir dist-dev:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (node:10652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+Running 1 test using 1 worker
+
+
+(node:21272) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/1] [chromium] › tests\element-questions.spec.ts:430:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code
+[WebServer] Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+[WebServer] handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+[WebServer] Traceback (most recent call last):
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\events.py", line 94, in _run
+[WebServer]     self._context.run(self._callback, *self._args)
+[WebServer]     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\proactor_events.py", line 
+167, in _call_connection_lost
+[WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+  1) [chromium] › tests\element-questions.spec.ts:430:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "79f3adb917864c998983f90a6268f0e2"
+    Received: null
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      468 |   await page.keyboard.press("Escape");
+      469 |   await clickAt(page, [18, 23]);
+    > 470 |   await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(block);
+          |                                                                             ^
+      471 |   await inStep(page);
+      472 |   await page.locator(props).getByRole("tab", { name: "Elements", exact: true }).click();
+      473 |   const table = page.locator(`${props} [data-elements]`);
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\element-questions.spec.ts:470:77
+
+    Error Context: test-results\element-questions-V20-the--d18c3-tory-name-nothing-by-a-code-chromium\error-context.md
+
+
+  1 failed
+    [chromium] › tests\element-questions.spec.ts:430:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code 
+
+== V20 again, before the change, the Elements tab opened without selecting the block again (a click on it did not select it once the room was drawn):
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ t...outDir dist-dev:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[WebServer] (node:32244) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+Running 1 test using 1 worker
+
+(node:32884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/1] [chromium] › tests\element-questions.spec.ts:430:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code
+
+[WebServer] Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+[WebServer] handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+[WebServer] Traceback (most recent call last):
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\events.py", line 94, in _run
+[WebServer]     self._context.run(self._callback, *self._args)
+[WebServer]     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\proactor_events.py", line 
+167, in _call_connection_lost
+[WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  1) [chromium] › tests\element-questions.spec.ts:430:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code 
+
+    Error: the Elements tab: None in
+    Needs input
+    Block
+    Box
+    Brief of LOD 100
+    Name
+    Floors above ground
+    Floor-to-floor height
+    Ground floor level above site datum
+    Width
+    Depth
+    Occupancy (NBC group)
+    Footprint area
+    Built-up area
+    Overall height
+    Level
+    Level 1
+    LOD 100 of None
+    Name
+    Elevation
+    Level 2
+    LOD 100 of None
+    Name
+    Elevation
+    Ground
+    LOD 100 of None
+    Name
+    Elevation
+    Space
+    Living room
+    Brief of None
+    Name
+    Space type
+    Grid
+    the grid aa7275f5
+    LOD 100 of None
+    Grid form
+    Bays across (left to right)
+    Bays along (bottom to top)
+    Project
+    the project
+    None of Brief
+    Name
+    Unit system
+    Length unit
+    Area unit
+    Plot area unit
+    Design phase (milestone)
+    Principal use (NBC group)
+    Site
+    the site
+    None of Brief
+    Latitude
+    Longitude
+    Address
+    Development authority
+    Built-up area
+    Greatest building height
+    on
+    Box
+    3
+    3.000 m
+    0.000 m
+    10.000 m
+    10.000 m
+
+    100.00 m²
+    300.00 m²
+    9.000 m
+    Level 1
+    3.000 m
+    Level 2
+    6.000 m
+    Ground
+    0.000 m
+    Living room
+    living_room
+    rectangular
+    4; 4
+    5
+
+
+    m
+
+
+
+
+
+
+
+
+    300.00 m²
+    9.000 m
+    block
+
+    Box: Name
+
+    Box: Floors above ground
+
+    Box: Floor-to-floor height
+
+    Box: Ground floor level above site datum
+
+    Box: Width
+
+    Box: Depth
+
+    Box: Occupancy (NBC group)
+
+    Box: Footprint area
+
+    Box: Built-up area
+
+    Box: Overall height
+
+    level
+
+    Level 1: Name
+
+    Level 1: Elevation
+
+    Level 2: Name
+
+    Level 2: Elevation
+
+    Ground: Name
+
+    Ground: Elevation
+
+    space
+
+    Living room: Name
+
+    Living room: Space type
+
+    grid
+
+    the grid aa7275f5: Grid form
+
+    the grid aa7275f5: Bays across (left to right)
+
+    the grid aa7275f5: Bays along (bottom to top)
+
+    project
+
+    the project: Name
+
+    the project: Unit system
+
+    the project: Length unit
+
+    the project: Area unit
+
+    the project: Plot area unit
+
+    the project: Design phase (milestone)
+
+    the project: Principal use (NBC group)
+
+    site
+
+    the site: Latitude
+
+    the site: Longitude
+
+    the site: Address
+
+    the site: Development authority
+
+    the site: Built-up area
+
+    the site: Greatest building height
+
+
+    expect(received).toBeUndefined()
+
+    Received: "None"
+
+      418 |   for (const bad of [/None/, /null/, /undefined/, /[0-9a-fA-F]{8,}/]) {
+      419 |     const found = bad.exec(text);
+    > 420 |     expect(found?.[0], `${where}: ${String(found?.[0])} in\n${text}`).toBeUndefined();
+          |                                                                       ^
+      421 |   }
+      422 | }
+      423 |
+        at expectPlain (C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\element-questions.spec.ts:420:71)
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\element-questions.spec.ts:473:3
+
+    Error Context: test-results\element-questions-V20-the--d18c3-tory-name-nothing-by-a-code-chromium\error-context.md
+
+
+  1 failed
+    [chromium] › tests\element-questions.spec.ts:430:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code 
+
+== cargo test -p model --test lod an_element_without_a_name (before the change)
+
+
+running 1 test
+an_element_without_a_name_is_named_by_its_kind_and_number --- FAILED
+
+failures:
+
+---- an_element_without_a_name_is_named_by_its_kind_and_number stdout ----
+
+thread 'an_element_without_a_name_is_named_by_its_kind_and_number' (33908) panicked at crates\model\tests\lod.rs:335:5:
+assertion `left == right` failed
+  left: "S"
+ right: "Sketch 1"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_element_without_a_name_is_named_by_its_kind_and_number
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p model --test lod`
+
+
+
+== cargo test -p core-api --test panel a_choices_names (before the change)
+
+warning: variable does not need to be mutable
+   --> crates\core-api\tests\panel.rs:135:9
+    |
+135 |     let mut p = project();
+    |         ----^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+System.Management.Automation.RemoteException
+
+running 1 test
+a_choices_names_come_with_its_values --- FAILED
+
+failures:
+
+---- a_choices_names_come_with_its_values stdout ----
+
+thread 'a_choices_names_come_with_its_values' (31624) panicked at crates\core-api\tests\panel.rs:139:5:
+assertion `left == right` failed
+  left: Null
+ right: Array [String("A Residential"), String("B Educational"), String("C Institutional"), String("D Assembly"), 
+String("E Business"), String("F Mercantile"), String("G Industrial"), String("H Storage"), String("J Hazardous")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_choices_names_come_with_its_values
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p core-api --test panel`
+
+
+
+== cargo test -p model --test lod an_element_without_a_name, again before the change: a sketch turned out to be named by its label, so the test names grids, which have no name
+
+
+running 1 test
+an_element_without_a_name_is_named_by_its_kind_and_number --- FAILED
+
+failures:
+
+---- an_element_without_a_name_is_named_by_its_kind_and_number stdout ----
+
+thread 'an_element_without_a_name_is_named_by_its_kind_and_number' (31396) panicked at crates\model\tests\lod.rs:346:5:
+assertion `left == right` failed
+  left: "the grid 0193c000"
+ right: "Grid 1"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_element_without_a_name_is_named_by_its_kind_and_number
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p model --test lod`
+
+
+
+== just test-web src/state/worker/protocol.test.ts -t 'numbers behind' (before the change in client.ts)
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ad3c8935f9fc3d9ef/apps/web
+
+ ❯ src/state/worker/protocol.test.ts (7 tests | 1 failed | 6 skipped) 52ms
+   ❯ the worker protocol (7)
+     × a refusal carries the numbers behind its message, for the screen's units (B0.18) 17ms
+pnpm.exe : 
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/state/worker/protocol.test.ts > the worker protocol > a refusal carries the numbers behind its message, for 
+the screen's units (B0.18)
+AssertionError: expected CoreRefusal: A floor-to-floor height must… { code: '…' } to match object { code: 
+'InvalidArgument', …(1) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+- {
++ CoreRefusal {
+    "code": "InvalidArgument",
+-   "detail": {
+-     "above": 0,
+-     "at_most": 100,
+-     "quantity": "length",
+-     "value": 120,
+-   },
+  }
+
+ ❯ src/state/worker/protocol.test.ts:177:26
+    175|       },
+    176|     });
+    177|     await expect(refused).rejects.toMatchObject({
+       |                          ^
+    178|       code: "InvalidArgument",
+    179|       detail: { quantity: "length", value: 120, above: 0, at_most: 100…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 skipped (7)
+   Start at  17:07:03
+   Duration  402ms (import 39%, transform 34%, tests 25%, worker 2%)
+
+
+== D-130 history words and authors: just test-web src/state/actionLog.test.ts (before the change)
+     × each action in order, with its author, time, words, exact form and result 16ms
+     × agent runs are numbered in the order they first act 3ms
+     × plain words for each command of the core 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/state/actionLog.test.ts > the command line's entries > each action in order, with its author, time, words, exact form and result
+- Expected
++ Received
+ FAIL  src/state/actionLog.test.ts > the command line's entries > agent runs are numbered in the order they first act
+- Expected
++ Received
+ FAIL  src/state/actionLog.test.ts > the command line's entries > plain words for each command of the core
+Expected: "Set floor height to 3"
+Received: "Set floor_height to 3"
+      Tests  3 failed | 1 passed (4)
+
+== V20 after the Properties and Elements repairs, before D-130 (the history still shows the exact form with identities):
+  1) [chromium] › tests\element-questions.spec.ts:430:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code 
+
+    Error: the history: f743de74505247d29dfd1252ab6df066 in
+    Command line
+    Everyone
+    People
+    Agents
+    Links to agent run audits
+    17:09:52
+    You
+    Add box "Box"
+    {"args":{"id":"f743de74505247d29dfd1252ab6df066","label":"Box","parent":"site","shape":{"box":{"centre":[15,20],"depth":10,"floor_height":3,"rotation":0,"width":10}}},"name":"sketch.add","version":1}
+    Done
+    17:09:53
+    You
+    Set floors to 3
+    {"args":{"id":"f743de74505247d29dfd1252ab6df066","name":"floors","value":3},"name":"object.set_parameter","version":1}
+    Done
+    17:09:53
+    You
+    Promote to block
+    {"args":{"id":"f743de74505247d29dfd1252ab6df066","kind":"block"},"name":"sketch.promote","version":2}
+    Done
+    17:09:53
+    You
+    grid.set
+    {"args":{"across":[4,4],"along":[5],"block":"f743de74505247d29dfd1252ab6df066","id":"340ebe60b2cf4ce7aa566000826b68c6","origin":[10,15]},"name":"grid.set","version":1}
+    Done
+    17:09:53
+    You
+    space.place
+    {"args":{"id":"8cc6afa79ba24c72b4f11fb653974b5f","level":"9e79051c98fdb36d3194bedf0e15dd8e","name":"Living room","outline":[[11,16,0],[13.885,16,0],[13.885,19,0],[11,19,0]],"type":"living_room"},"name":"space.place","version":1}
+    Done
+    Type a command: arrives in B1
+    Minimise Command line
+
+    Close Command line
+
+    Show actions by
+
+    Actions
+
+    Type a command
+
+    Resize Command line
+
+
+    expect(received).toBeUndefined()
+
+    Received: "f743de74505247d29dfd1252ab6df066"
+        at 17:9:52
+        at 17:9:53
+        at 17:9:53
+        at 17:9:53
+        at 17:9:53
+        at expectPlain (C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\element-questions.spec.ts:420:71)
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad3c8935f9fc3d9ef\apps\web\tests\element-questions.spec.ts:480:3
+
+    Error Context: test-results\element-questions-V20-the--d18c3-tory-name-nothing-by-a-code-chromium\error-context.md
+

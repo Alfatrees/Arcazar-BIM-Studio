@@ -156,6 +156,30 @@ describe("the worker protocol", () => {
     );
   });
 
+  test("a refusal carries the numbers behind its message, for the screen's units (B0.18)", async () => {
+    // R5: a floor-to-floor height of 120 m is above the 100 m guard; the core gives the value
+    // and the limits in metres (D-127 item 2).
+    const w = start();
+    await w.open({ project: PROJECT, option: OPTION });
+    const refused = apply(w, {
+      name: "block.add",
+      version: 1,
+      args: {
+        id: "0193d000000070008000000000000003",
+        parent: "site",
+        name: "Tall",
+        footprint: { box: { centre: [0, 0], width: 10, depth: 10, rotation: 0 } },
+        floors: 1,
+        floor_height: 120,
+        base_level: 0,
+      },
+    });
+    await expect(refused).rejects.toMatchObject({
+      code: "InvalidArgument",
+      detail: { quantity: "length", value: 120, above: 0, at_most: 100 },
+    });
+  });
+
   test("closing and terminating keep nothing of the project", async () => {
     const port = inProcessPort(core);
     const w = new CoreWorker(port);

@@ -415,7 +415,7 @@
 }
 .action-entry {
   display: grid;
-  grid-template-columns: auto auto 1fr auto auto;
+  grid-template-columns: auto auto 1fr auto;
   align-items: center;
   gap: var(--space-5);
   width: 100%;
@@ -428,9 +428,20 @@
   background: var(--chip);
 }
 .action-time,
-.action-exact {
+.action-exact,
+.action-summary {
   font-size: var(--font-xs);
   color: var(--muted);
+}
+.action-details {
+  padding: 0 var(--space-4) var(--space-2);
+}
+.action-summary {
+  cursor: pointer;
+}
+.action-exact {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 /* Status bar */

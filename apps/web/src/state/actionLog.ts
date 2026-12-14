@@ -26,7 +26,8 @@ export function wordsOf(command: RawCommand): string {
       if (a.rotate !== undefined && a.rotate !== null) return "Rotate";
       return "Move";
     case "object.set_parameter":
-      return `Set ${text(a.name)} to ${text(a.value)}`;
+      // A parameter's name in words: "floor_height" reads "floor height" (B0.18 R29).
+      return `Set ${text(a.name).replace(/_/g, " ")} to ${text(a.value)}`;
     case "object.set_outline":
       return "Reshape";
     case "object.delete":
@@ -51,6 +52,27 @@ export function wordsOf(command: RawCommand): string {
       return `Add space "${text(a.name)}"`;
     case "block.add":
       return `Add block "${text(a.name ?? a.label)}"`;
+    // B0.18 R29 (D-130): every command of the core in plain words, never its code name.
+    case "grid.set":
+      return "Set the grid";
+    case "space.place":
+      return `Place room "${text(a.name)}"`;
+    case "space.reshape":
+      return "Reshape a room";
+    case "object.set_properties":
+      return "Set values";
+    case "property.confirm":
+      return "Confirm a proposed value";
+    case "property.define":
+      return "Define a property";
+    case "property.retire":
+      return "Retire a property";
+    case "lod.set_target":
+      return "Set the target level";
+    case "programme.set":
+      return "Set the programme";
+    case "adjacency.set":
+      return "Set the adjacencies";
     default:
       return command.name;
   }
@@ -62,13 +84,20 @@ function objectOf(command: RawCommand | null | undefined): string | undefined {
   return typeof id === "string" ? id : undefined;
 }
 
-/** Who made an entry, for the reader. */
-function authorOf(entry: Entry, me: string): Pick<ActionEntry, "author" | "authorKind"> {
+/** Who made an entry, for the reader, never by an identity code (B0.18 R29, D-130): "You",
+ * "Another person", or an agent run by its number in this history ("Agent run 1"). */
+function authorOf(
+  entry: Entry,
+  me: string,
+  runs: Map<string, number>,
+): Pick<ActionEntry, "author" | "authorKind"> {
   const run = entry.author.agent_run;
-  if (typeof run === "string")
-    return { author: `Agent run ${run.slice(0, 8)}`, authorKind: "agent" };
+  if (typeof run === "string") {
+    if (!runs.has(run)) runs.set(run, runs.size + 1);
+    return { author: `Agent run ${String(runs.get(run))}`, authorKind: "agent" };
+  }
   if (entry.author.person === me) return { author: "You", authorKind: "person" };
-  return { author: `Person ${entry.author.person.slice(0, 8)}`, authorKind: "person" };
+  return { author: "Another person", authorKind: "person" };
 }
 
 /**
@@ -107,6 +136,7 @@ export function describeHistory(
       }
     }
   }
+  const runs = new Map<string, number>();
   return history.map((e) => {
     const of = target.get(e.sequence);
     const command = of === undefined ? e.command : bySequence.get(of)?.command;
@@ -119,7 +149,7 @@ export function describeHistory(
     }
     const entry: ActionEntry = {
       sequence: e.sequence,
-      ...authorOf(e, me),
+      ...authorOf(e, me, runs),
       time: formatTime(e.time),
       words,
       exact: e.kind === "command" || e.kind === "upgrade" ? JSON.stringify(e.command) : e.kind,

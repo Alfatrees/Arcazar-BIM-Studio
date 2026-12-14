@@ -1,0 +1,223 @@
+== B0.18 T14, after the change (2026-12-14)
+
+== just e2e tests/element-questions.spec.ts tests/typed-values.spec.ts tests/layout.spec.ts tests/command-line.spec.ts tests/elements-table.spec.ts tests/sketch.spec.ts
+﻿
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+Running 46 tests using 6 workers
+(node:14776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13256) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33724) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/46] [chromium] › tests\element-questions.spec.ts:75:1 › V28: answering a question raises the level; confirming an agent's value clears its mark
+(node:32668) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[2/46] [chromium] › tests\command-line.spec.ts:17:1 › V25: the command line lists every action with its author, and selects on click
+[3/46] [chromium] › tests\typed-values.spec.ts:34:1 › a typed length or area is read as the field shows it, and Enter alone sends nothing
+[4/46] [chromium] › tests\layout.spec.ts:16:3 › B0.5 V21: the approved layout › the four bars have the approved heights
+[5/46] [chromium] › tests\elements-table.spec.ts:76:1 › V12: answer, edit and undo in the table; the model, Properties and the table agree
+[6/46] [chromium] › tests\sketch.spec.ts:44:1 › V8: table 8.4 with the sketch tools, one command per gesture, undo restores
+[7/46] [chromium] › tests\layout.spec.ts:25:3 › B0.5 V21: the approved layout › the docks hold their panels at the approved places
+[8/46] [chromium] › tests\elements-table.spec.ts:130:1 › a table edit shows at once, and a second edit right after it is taken
+[9/46] [chromium] › tests\typed-values.spec.ts:63:1 › a bubble's area typed as shown is read whole
+[10/46] [chromium] › tests\element-questions.spec.ts:151:1 › V29: a fault in the questions shows its message with Report, and the panel still edits
+[11/46] [chromium] › tests\typed-values.spec.ts:99:1 › V5: an impossible floor-to-floor height is refused in plain words, in metres
+[12/46] [chromium] › tests\layout.spec.ts:50:3 › B0.5 V21: the approved layout › every panel has a solid heading over a glass body
+[13/46] [chromium] › tests\element-questions.spec.ts:176:1 › V21: a project made in feet shows the Properties panel in feet
+[14/46] [chromium] › tests\elements-table.spec.ts:157:1 › V27: a fault in the table shows its message with Report; switched off, it is hidden
+[15/46] [chromium] › tests\typed-values.spec.ts:112:1 › V5: an impossible floor-to-floor height is refused in feet and inches in a feet project
+[16/46] [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Project browser panel minimises, closes, reopens and resizes
+[17/46] [chromium] › tests\sketch.spec.ts:181:1 › V8: the keyboard reaches the same tools: place, stretch, turn, move and delete
+[18/46] [chromium] › tests\element-questions.spec.ts:219:1 › V21: a project made in centimetres keeps its areas and its plot area in square metres
+[19/46] [chromium] › tests\typed-values.spec.ts:134:1 › tool options show formatted values, read typed ones in the core, refuse non-numbers
+[20/46] [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Figures panel minimises, closes, reopens and resizes
+[21/46] [chromium] › tests\elements-table.spec.ts:199:1 › D-100: a value outside its usual range is kept and noted, in the table and in Properties
+[22/46] [chromium] › tests\sketch.spec.ts:222:1 › V8: typed dimensions in Properties are exact, and a refused value is explained
+[23/46] [chromium] › tests\element-questions.spec.ts:265:1 › a change never blanks the panel's values while the core answers
+[24/46] [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Properties panel minimises, closes, reopens and resizes
+[25/46] [chromium] › tests\elements-table.spec.ts:239:1 › a long Elements list scrolls inside the panel; the panel stays within the window
+[26/46] [chromium] › tests\sketch.spec.ts:241:1 › V8: what is typed in Properties is kept when another change lands before Enter
+[27/46] [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Arcazar AI panel minimises, closes, reopens and resizes
+[28/46] [chromium] › tests\element-questions.spec.ts:352:1 › V9: floor-to-floor heights outside the usual range carry a note; occupancy is a named list
+[29/46] [chromium] › tests\layout.spec.ts:119:3 › B0.5 V21: the approved layout › the command line opens above the status bar from its button and its key
+[30/46] [chromium] › tests\sketch.spec.ts:267:1 › a selection in a Properties field survives a value that lands before typing
+[31/46] [chromium] › tests\layout.spec.ts:132:3 › B0.5 V21: the approved layout › the panel buttons are lit, in light green with a green underline, while open
+[32/46] [chromium] › tests\element-questions.spec.ts:432:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code
+[33/46] [chromium] › tests\layout.spec.ts:151:3 › B0.5 V21: the approved layout › the ribbon has all fourteen tabs, services last and greyed
+[34/46] [chromium] › tests\layout.spec.ts:159:3 › B0.5 V21: the approved layout › every group's pop-up lists every tool of its group, with names and phases
+[35/46] [chromium] › tests\layout.spec.ts:186:3 › B0.5 V21: the approved layout › the File menu lists every File tool
+[36/46] [chromium] › tests\layout.spec.ts:198:3 › B0.5 V21: the approved layout › the status bar shows level, snap, units, the open views and the window switch
+[37/46] [chromium] › tests\layout.spec.ts:218:3 › B0.5 V21: the approved layout › closing a view's tab closes its window; opening it brings both back
+[38/46] [chromium] › tests\layout.spec.ts:228:3 › B0.5 V21: the approved layout › the three screen states: open, collapsed with one key, view only
+[39/46] [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1366 by 768
+[40/46] [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1920 by 1080
+[41/46] [chromium] › tests\layout.spec.ts:491:1 › V36: Figures opens on demand, always in the same place, clear of the left dock's tabs
+[42/46] [chromium] › tests\layout.spec.ts:543:3 › V41: the options bar and the framing after a reload are clear of panels, at 1366 by 768
+[43/46] [chromium] › tests\layout.spec.ts:543:3 › V41: the options bar and the framing after a reload are clear of panels, at 1440 by 900
+[44/46] [chromium] › tests\layout.spec.ts:646:1 › V13: after an action that succeeds, the status bar holds no text of an earlier refusal
+[45/46] [chromium] › tests\layout.spec.ts:678:3 › V16: the open floating panels cover at most 25% of the main window, at 1366 by 768
+[chromium] › tests\layout.spec.ts:678:3 › V16: the open floating panels cover at most 25% of the main window, at 1366 by 768
+V16 1366x768: left 260x560, ai 260x76; covered 165360 of 825064 px² = 0.2004
+[46/46] [chromium] › tests\layout.spec.ts:678:3 › V16: the open floating panels cover at most 25% of the main window, at 1440 by 900
+[chromium] › tests\layout.spec.ts:678:3 › V16: the open floating panels cover at most 25% of the main window, at 1440 by 900
+V16 1440x900: left 260x560, ai 260x76; covered 165360 of 1059840 px² = 0.1560
+  46 passed (2.9m)
+
+== just modules
+
+
+
+exit 0
+
+== just test-module web.properties
+
+ Test Files  3 passed (3)
+      Tests  11 passed (11)
+   Duration  624ms (transform 39%, import 34%, tests 20%, worker 7%)
+Running 12 tests using 2 workers
+  12 passed (56.4s)
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+   Duration  394ms (tests 43%, transform 28%, import 23%, worker 6%)
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Duration  313ms (tests 56%, import 23%, transform 14%, worker 7%, environment 1%)
+ Test Files  4 passed (4)
+      Tests  22 passed (22)
+   Duration  355ms (tests 34%, import 32%, transform 25%, worker 8%, environment 1%)
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Duration  234ms (import 45%, tests 22%, transform 21%, worker 12%)
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+   Duration  597ms (tests 54%, import 22%, transform 18%, worker 6%)
+web.properties: 0 of 7 test commands failed
+
+
+exit 0
+
+== just test-module web.elements
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Duration  246ms (tests 52%, import 24%, transform 17%, worker 7%)
+Running 5 tests using 1 worker
+  5 passed (40.7s)
+web.elements: 0 of 2 test commands failed
+
+
+exit 0
+
+== just test-module web.state
+
+      Tests  28 passed (28)
+   Duration  859ms (tests 43%, transform 29%, import 22%, worker 6%)
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Duration  475ms (tests 47%, transform 25%, import 21%, worker 7%)
+ Test Files  4 passed (4)
+      Tests  22 passed (22)
+   Duration  849ms (tests 47%, import 28%, transform 18%, worker 6%)
+2 passed in 0.08s
+ Test Files  9 passed (9)
+      Tests  49 passed (49)
+   Duration  926ms (tests 52%, import 24%, transform 19%, worker 5%)
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Duration  392ms (import 49%, transform 24%, tests 20%, worker 6%)
+ Test Files  3 passed (3)
+      Tests  11 passed (11)
+   Duration  556ms (import 34%, transform 31%, tests 26%, worker 9%, environment 1%)
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+   Duration  625ms (tests 54%, import 24%, transform 16%, worker 6%)
+ Test Files  3 passed (3)
+      Tests  22 passed (22)
+   Duration  402ms (import 54%, tests 17%, transform 17%, worker 10%, environment 1%)
+web.state: 0 of 11 test commands failed
+
+
+exit 0
+
+== just test-module web.shell
+
+  115 passed (3.2m)
+web.shell: 0 of 2 test commands failed
+
+
+exit 0
+
+== cargo test --locked -q -p model
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.94s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.28s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+exit 0
+
+== cargo test --locked -q -p core-api
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+exit 0
+
+== just types-check
+
+    + FullyQualifiedErrorId : NativeCommandError
+types check: schema: up to date
+types check: apps/web/src/state/generated/core-api.ts: up to date
+types check: services/api/src/api/core_api.py: up to date
+
+
+exit 0
+
+== The whole browser suite once (pnpm playwright test --project=chromium; 4.5 GB free, no other builder server on 4191)
+Running 195 tests using 9 workers
+[46/195] [chromium] › tests\planning.spec.ts:256:1 › V20: a failed check, a thrown view and the switch each leave the rest working
+[65/195] [chromium] › tests\save-retry.spec.ts:17:1 › a failed save is retried in the background and nothing is lost
+[121/195] [chromium] › tests\units.spec.ts:186:1 › the units are loaded before a project's screens; a failed load says so and can be tried again
+  195 passed (4.6m)

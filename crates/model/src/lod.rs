@@ -137,13 +137,28 @@ fn kind_and_name(s: &Session, e: &str, readings: &[PropertyReading]) -> (String,
                 .find(|r| r.id == "arc.name")
                 .and_then(|r| r.value.as_str())
                 .filter(|n| !n.trim().is_empty())
-                .map_or_else(
-                    || format!("the {kind} {}", &e[..e.len().min(8)]),
-                    str::to_string,
-                );
+                .map_or_else(|| kind_and_number(s, e, &kind), str::to_string);
             (kind, name)
         }
     }
+}
+
+/// The name of an element that has none: its kind and its number among the elements of that
+/// kind, in identity order, such as "Grid 2" (B0.18 R29); never a piece of its identity.
+fn kind_and_number(s: &Session, e: &str, kind: &str) -> String {
+    let me = crate::Id::parse(e).ok();
+    let number = s
+        .model()
+        .objects
+        .iter()
+        .filter(|(_, o)| o.body.kind() == kind)
+        .position(|(id, _)| Some(id) == me.as_ref())
+        .map_or(1, |i| i + 1);
+    let mut word = kind.chars();
+    let word = word.next().map_or_else(String::new, |c| {
+        c.to_uppercase().chain(word).collect::<String>()
+    });
+    format!("{word} {number}")
 }
 
 fn assess(

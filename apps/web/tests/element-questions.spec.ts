@@ -10,7 +10,15 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
-import { ask, property, showProperties } from "./canvas.js";
+import {
+  ask,
+  blockOnScreen,
+  clickAt,
+  openPlan,
+  property,
+  selected,
+  showProperties,
+} from "./canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
@@ -80,16 +88,20 @@ test("V28: answering a question raises the level; confirming an agent's value cl
   await expect(q.locator("[data-question]")).toHaveCount(1);
   await expect(q.locator("[data-question]")).toContainText("What is the occupancy (NBC group)");
 
-  // A wrong answer is refused in words and sends nothing.
+  // B0.18 R28: occupancy is chosen from a list, so a wrong answer cannot be given. The list
+  // holds only the groups the core's refusal named (A, B, C, D, E, F, G, H or J), and choosing
+  // its empty entry sends nothing.
   const before = await commandNames(page);
-  await q.getByLabel("Occupancy (NBC group)", { exact: true }).fill("Z");
-  await q.getByLabel("Occupancy (NBC group)", { exact: true }).press("Enter");
-  await expect(page.locator("[data-status-message]")).toContainText("A, B, C, D, E, F, G, H or J");
+  const occupancy = q.getByLabel("Occupancy (NBC group)", { exact: true });
+  const values = await occupancy
+    .locator("option")
+    .evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value).filter((v) => v !== ""));
+  expect(values).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "J"]);
+  await occupancy.selectOption("");
   expect(await commandNames(page)).toEqual(before);
 
-  // "b" is read by the core as group B: one command, and the level rises to LOD 100.
-  await q.getByLabel("Occupancy (NBC group)", { exact: true }).fill("b");
-  await q.getByLabel("Occupancy (NBC group)", { exact: true }).press("Enter");
+  // Group B chosen: one command, and the level rises to LOD 100.
+  await occupancy.selectOption({ label: "B Educational" });
   await expect(q.locator("[data-level-reached]")).toHaveText("LOD 100");
   await expect(q.locator("[data-question]")).toHaveCount(0);
   await inStep(page);
@@ -291,4 +303,181 @@ test("a change never blanks the panel's values while the core answers", async ({
     .toBeGreaterThanOrEqual(120);
   const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
   expect(seen.filter((v) => v !== "10.000 m")).toEqual([]);
+});
+
+/** Uses an Architecture tool: from the tool bar, or from its group's pop-up when not shown. */
+async function architectureTool(page: Page, id: string, group: string): Promise<void> {
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const onBar = page.locator(`[data-bar="tools"] [data-control="${id}"]`);
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: `All ${group} tools` }).click();
+    await page.getByRole("dialog").locator(`[data-control="${id}"]`).click();
+  } else {
+    await onBar.click();
+  }
+}
+
+const planOptions = (page: Page) => page.locator("[data-plan] .plan-options");
+
+/** The occupancy groups of the National Building Code 2016 Part 4, by their names (R28, V9). */
+const GROUPS = [
+  "A Residential",
+  "B Educational",
+  "C Institutional",
+  "D Assembly",
+  "E Business",
+  "F Mercantile",
+  "G Industrial",
+  "H Storage",
+  "J Hazardous",
+];
+
+/** The stored value of one of the element's properties, as the core shows it. */
+async function stored(page: Page, element: string, id: string): Promise<string | undefined> {
+  const shown = await ask<{ properties: { property: string; text: string }[] }>(
+    page,
+    "element_properties",
+    { element },
+  );
+  return shown.properties.find((p) => p.property === id)?.text;
+}
+
+/**
+ * B0.18 V9, browser part (R9, R28): on a block made on screen (Concept > Box at (15, 20), Floors 3,
+ * Promote to > Block), Floor-to-floor height typed as 3.0 m, then 4.6 m, then 2.6 m; then
+ * Occupancy opened. The usual range is 2.7 m to 4.5 m (D-121 item 3): 3.0 m is inside it, 4.6 m
+ * above and 2.6 m below, so each of these two is stored with a note, never refused (D-100).
+ */
+test("V9: floor-to-floor heights outside the usual range carry a note; occupancy is a named list", async ({
+  page,
+}) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 3);
+  const q = questions(page);
+  const height = property(page, "Floor-to-floor height");
+  const note = q.locator('[data-note="arc.block.floor_height"]');
+  const metres = async () =>
+    (await ask<{ parameters: { floor_height?: number } }>(page, "object", { id: block })).parameters
+      .floor_height;
+
+  for (const [typed, value, noted] of [
+    ["3.0", 3.0, false],
+    ["4.6", 4.6, true],
+    ["2.6", 2.6, true],
+  ] as const) {
+    await height.fill(typed);
+    await height.press("Enter");
+    // Stored as typed, within 1 mm.
+    await expect.poll(async () => Math.abs(((await metres()) ?? 0) - value) < 1e-3).toBe(true);
+    if (noted) {
+      await expect(note).toBeVisible();
+      await expect(note).toContainText("A reference, not a limit.");
+    } else await expect(note).toHaveCount(0);
+  }
+
+  // Occupancy is a list of the nine named groups; choosing "B Educational" stores "B".
+  const occupancy = q.getByLabel("Occupancy (NBC group)", { exact: true });
+  await expect(occupancy).toHaveJSProperty("tagName", "SELECT");
+  const names = await occupancy
+    .locator("option")
+    .evaluateAll((all) =>
+      all.filter((o) => (o as HTMLOptionElement).value !== "").map((o) => o.textContent),
+    );
+  expect(names).toEqual(GROUPS);
+  await occupancy.selectOption({ label: "B Educational" });
+  await expect.poll(() => stored(page, block, "arc.block.occupancy_group")).toBe("B");
+  await page
+    .locator('[data-panel="properties"]')
+    .screenshot({ path: `${SCREENS}/b0-18-v9-occupancy.png` });
+  await inStep(page);
+});
+
+/** Every text a person reads in `root`: its text, the values of its fields and lists, and the
+ * names and titles of its parts. */
+async function textsOf(page: Page, selector: string): Promise<string> {
+  return page
+    .locator(selector)
+    .evaluateAll((roots) =>
+      roots
+        .flatMap((root) => [
+          (root as HTMLElement).innerText,
+          ...[...root.querySelectorAll("input, select, textarea")].map(
+            (e) => (e as HTMLInputElement).value,
+          ),
+          ...[...root.querySelectorAll("option")].map((e) => e.textContent),
+          ...[...root.querySelectorAll("[aria-label], [title]")].flatMap((e) => [
+            e.getAttribute("aria-label") ?? "",
+            e.getAttribute("title") ?? "",
+          ]),
+        ])
+        .join("\n"),
+    );
+}
+
+/** V20's test: no "None", "null", "undefined" or run of 8 or more hexadecimal characters. */
+function expectPlain(text: string, where: string): void {
+  for (const bad of [/None/, /null/, /undefined/, /[0-9a-fA-F]{8,}/]) {
+    const found = bad.exec(text);
+    expect(found?.[0], `${where}: ${String(found?.[0])} in\n${text}`).toBeUndefined();
+  }
+}
+
+/**
+ * B0.18 V20 (R29): a block, a grid and a room made on screen, each selected; then the Elements
+ * tab and the history opened. The block is the box tool's 10 by 10 m at (15, 20), x 10 to 20 and
+ * y 15 to 25, with 3 floors; the grid is drawn on it with the Grid tool; the room is a rectangle
+ * from (11, 16) to (14, 19) on Level 1.
+ */
+test("V20: the Properties panel, the Elements tab and the history name nothing by a code", async ({
+  page,
+}) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 3);
+  const props = '[data-panel="properties"]';
+  await expect(property(page, "Kind")).toHaveValue("Block");
+  expectPlain(await textsOf(page, props), "the block's Properties");
+
+  // A grid drawn on the block with the Grid tool, then selected by its line on the plan.
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await planOptions(page).getByLabel("Bays across").fill("4, 4");
+  await planOptions(page).getByLabel("Bays along").fill("5");
+  const before = await commandNames(page);
+  await clickAt(page, [10, 15]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  const grid = (await ask<{ id: string; kind: string }[]>(page, "children", { id: block })).find(
+    (c) => c.kind === "grid",
+  );
+  expect(grid).toBeDefined();
+  await page.keyboard.press("Escape");
+  await showProperties(page);
+  expectPlain(await textsOf(page, props), "the grid's Properties");
+
+  // A room drawn on Level 1 with Architecture > Build > Rooms and areas.
+  await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+  await planOptions(page).getByLabel("Level").selectOption({ label: "Box, Level 1" });
+  await planOptions(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  const rooms = await commandNames(page);
+  await clickAt(page, [11, 16]);
+  await clickAt(page, [14, 19]);
+  await expect.poll(() => commandNames(page)).toEqual([...rooms, "space.place"]);
+  await selected(page, block);
+  await showProperties(page);
+  await expect(property(page, "Kind")).toHaveValue("Room");
+  expectPlain(await textsOf(page, props), "the room's Properties");
+
+  // The Elements tab: every element of the project, the block, its levels, grid and room.
+  await inStep(page);
+  await page.locator(props).getByRole("tab", { name: "Elements", exact: true }).click();
+  const table = page.locator(`${props} [data-elements]`);
+  await expect(table.locator("[data-element-row]").first()).toBeVisible();
+  await expect(table.locator('[data-kind-group="grid"]')).toBeVisible();
+  expectPlain(await textsOf(page, `${props} [data-elements]`), "the Elements tab");
+  await page.screenshot({ path: `${SCREENS}/b0-18-v20-elements.png` });
+
+  // The history: the command line (F2).
+  await page.keyboard.press("F2");
+  const history = page.locator('[data-panel="commandLine"]');
+  await expect(history.locator(".action-entry").first()).toBeVisible();
+  expectPlain(await textsOf(page, '[data-panel="commandLine"]'), "the history");
 });
