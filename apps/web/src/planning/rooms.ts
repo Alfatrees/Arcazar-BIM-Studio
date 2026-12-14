@@ -17,9 +17,6 @@ export interface RoomHandle {
   at: Point;
 }
 
-/** How far one arrow press moves a room, a corner or a side, metres. */
-export const NUDGE = 0.1;
-
 /** The grips of a room's outline, corners first, then sides, where each is drawn. */
 export function roomHandles(outline: Vertex[]): RoomHandle[] {
   const corners = outline.map((v, i): RoomHandle => ({
@@ -63,13 +60,14 @@ export function draggedOutline(outline: Vertex[], handle: string, by: Point): Ve
   return outline;
 }
 
-/** One arrow key as a travel of `NUDGE` metres; null for any other key. */
-export function nudge(key: string): Point | null {
+/** One arrow key as a travel of `step` metres, the plan's own step as the sketch grips use;
+ * null for any other key. */
+export function nudge(key: string, step: number): Point | null {
   const by: Record<string, Point> = {
-    ArrowRight: [NUDGE, 0],
-    ArrowLeft: [-NUDGE, 0],
-    ArrowUp: [0, NUDGE],
-    ArrowDown: [0, -NUDGE],
+    ArrowRight: [step, 0],
+    ArrowLeft: [-step, 0],
+    ArrowUp: [0, step],
+    ArrowDown: [0, -step],
   };
   return by[key] ?? null;
 }

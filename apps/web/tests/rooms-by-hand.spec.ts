@@ -50,9 +50,12 @@ async function across(page: Page, id: string): Promise<[number, number]> {
   return [Math.min(...xs), Math.max(...xs)];
 }
 
-test("V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone", async ({
-  page,
-}) => {
+/**
+ * The set-up of every test here, through the screen only: the block (see the top of the file),
+ * the plan fitted to it, then Architecture > Build > Rooms and areas with Level 1 chosen; no
+ * programme is set. Returns the block and its Level 1.
+ */
+async function roomsOnLevel1(page: Page): Promise<{ block: string; level1: string | undefined }> {
   await openPlan(page, false);
   const block = await blockOnScreen(page, [15, 20], 3, { width: "40", depth: "50" });
   await page
@@ -78,6 +81,23 @@ test("V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone",
     await onBar.click();
   }
   await options(page).getByLabel("Level").selectOption({ label: "Box, Level 1" });
+  return { block, level1: level1?.id };
+}
+
+/** A rectangle drawn by two corners on the chosen level: one `space.place`; the room's identity. */
+async function rectangle(page: Page, a: [number, number], b: [number, number], other: string) {
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  const before = await commandNames(page);
+  await clickAt(page, a);
+  await clickAt(page, b);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  return selected(page, other);
+}
+
+test("V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone", async ({
+  page,
+}) => {
+  const { block, level1 } = await roomsOnLevel1(page);
 
   // A rectangle by two corners: one command.
   await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
@@ -87,7 +107,7 @@ test("V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone",
   await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
   const rect = await selected(page, block);
   let info = await space(page, rect);
-  expect(info.level).toBe(level1?.id);
+  expect(info.level).toBe(level1);
   expect(Math.abs(info.area - 12)).toBeLessThan(AREA);
   const drawnName = info.name;
 
@@ -107,7 +127,7 @@ test("V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone",
   await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
   const ell = await selected(page, rect);
   info = await space(page, ell);
-  expect(info.level).toBe(level1?.id);
+  expect(info.level).toBe(level1);
   expect(Math.abs(info.area - 24)).toBeLessThan(AREA);
   await page.screenshot({ path: `${SCREENS}/b0-18-v39-drawn.png` });
 
@@ -145,5 +165,71 @@ test("V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone",
   await expect.poll(async () => (await space(page, rect)).name).toBe(drawnName);
   expect(Math.abs((await space(page, rect)).area - 15)).toBeLessThan(AREA);
   expect(await commandNames(page)).toEqual(before);
+  await inStep(page);
+});
+
+/**
+ * Review of pull request 98: rooms never take a press meant for the plan. With a block selected,
+ * a drag inside it, even over a room, moves the block (one `object.transform`) and leaves the room
+ * as it was; with nothing selected, a click on the room picks the room.
+ */
+test("a selected block is dragged by a press over a room; with nothing selected the room is picked", async ({
+  page,
+}) => {
+  const { block } = await roomsOnLevel1(page);
+  const room = await rectangle(page, [0, 0], [4, 3], block);
+  const outline = (await space(page, room)).outline;
+
+  await useTool(page, "Select");
+  await clickAt(page, [10, 10]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(block);
+  const before = await commandNames(page);
+  await drag(page, await screenOf(page, [1, 0.5]), await screenOf(page, [3, 0.5]));
+  await expect.poll(() => commandNames(page)).toEqual([...before, "object.transform"]);
+  expect(await page.evaluate(() => window.arcazar?.selection())).toBe(block);
+  expect((await space(page, room)).outline).toEqual(outline);
+
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection() ?? null)).toBeNull();
+  await clickAt(page, [1, 0.5]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(room);
+  expect(await commandNames(page)).toEqual([...before, "object.transform"]);
+  await inStep(page);
+});
+
+/**
+ * Review of pull request 98: Backspace past the last corner of an outline does nothing (the
+ * selected room stays), and Enter after Shape is switched to Rectangle places no outline.
+ */
+test("Backspace in an empty outline and Enter after switching to Rectangle change nothing", async ({
+  page,
+}) => {
+  const { block } = await roomsOnLevel1(page);
+  const room = await rectangle(page, [0, 0], [4, 3], block);
+  const before = await commandNames(page);
+
+  await options(page).getByLabel("Shape").selectOption({ label: "Outline" });
+  await clickAt(page, [0, 5]);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  expect(await commandNames(page)).toEqual(before);
+  expect(await page.evaluate(() => window.arcazar?.selection())).toBe(room);
+
+  for (const p of [
+    [0, 5],
+    [6, 5],
+    [6, 8],
+  ] as [number, number][])
+    await clickAt(page, p);
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  // A click starts a rectangle and puts the keys on the plan; Enter then has no outline to close.
+  // The rectangle's second corner then makes the one command expected: commands go to the core
+  // in order, so a deleted room or a wrongly placed outline would stand before it.
+  await clickAt(page, [10, 10]);
+  await page.keyboard.press("Enter");
+  await clickAt(page, [12, 12]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  expect((await space(page, room)).name).not.toBe("");
   await inStep(page);
 });

@@ -52,6 +52,7 @@ export function PlanningLayer({
   sp,
   ws,
   editable = false,
+  step = 0.1,
 }: {
   /** A point of the site to the plan's pixels. */
   sp: (p: Point) => Point;
@@ -59,6 +60,8 @@ export function PlanningLayer({
   ws?: (p: Point) => Point;
   /** Whether rooms can be picked, moved and reshaped: the Select tool is armed. */
   editable?: boolean;
+  /** How far an arrow key moves a grip, metres: the plan's own step. */
+  step?: number;
 }) {
   if (planted("web.planning.view")) throw new Error("A fault planted by a test.");
   const tools = useModelTools();
@@ -86,6 +89,9 @@ export function PlanningLayer({
     return outline === null ? [] : [{ ...s, outline, at: outline.map((v) => sp([v[0], v[1]])) }];
   });
   const picked = editable ? rooms.find((r) => r.id === selection) : undefined;
+  // A press on a room is the room's only when nothing else is selected: with a block (or any
+  // other object) selected, a press inside it goes to the plan, which drags that object.
+  const pickable = editable && (selection === null || spaces.some((s) => s.id === selection));
 
   const local = (e: { clientX: number; clientY: number }): Point => {
     const r = layer.current?.getBoundingClientRect();
@@ -156,7 +162,7 @@ export function PlanningLayer({
     setPreview(null);
   };
   const key = (e: KeyboardEvent, r: { id: string; outline: Vertex[] }, handle: string) => {
-    const by = nudge(e.key);
+    const by = nudge(e.key, step);
     if (by === null) return;
     e.preventDefault();
     e.stopPropagation();
@@ -170,13 +176,13 @@ export function PlanningLayer({
         {rooms.map((r) => (
           <polygon
             key={r.id}
-            className={`planning-room${editable ? " is-editable" : ""}${
+            className={`planning-room${pickable ? " is-editable" : ""}${
               picked?.id === r.id ? " is-selected" : ""
             }`}
             data-space={r.id}
             fill={r.colour ?? undefined}
             points={r.at.map((p) => p.join(",")).join(" ")}
-            {...(editable
+            {...(pickable
               ? {
                   onPointerDown: (e: PointerEvent<SVGPolygonElement>) => {
                     press(e, r, "move");

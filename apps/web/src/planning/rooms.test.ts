@@ -75,10 +75,10 @@ describe("a drag on a room", () => {
     ]);
   });
 
-  test("an arrow key is a travel of 0.1 m; other keys are none", () => {
-    expect(nudge("ArrowRight")).toEqual([0.1, 0]);
-    expect(nudge("ArrowDown")).toEqual([0, -0.1]);
-    expect(nudge("a")).toBeNull();
+  test("an arrow key is a travel of the plan's step; other keys are none", () => {
+    expect(nudge("ArrowRight", 0.1)).toEqual([0.1, 0]);
+    expect(nudge("ArrowDown", 0.25)).toEqual([0, -0.25]);
+    expect(nudge("a", 0.1)).toBeNull();
   });
 
   test("the drag becomes one space.reshape", () => {

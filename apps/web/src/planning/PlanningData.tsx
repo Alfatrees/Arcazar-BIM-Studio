@@ -12,42 +12,17 @@ import type {
   Finding,
   GridAnswer,
   ObjectAnswer,
-  ProgrammeOut,
   ProjectInfo,
   SpaceInfo,
-  TemplateInfo,
   TotalsAnswer,
 } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot, type ModelTools } from "../state/modelContext.js";
 import { shellStore } from "../shell/useShell.js";
+import { templateTypes } from "./templateTypes.js";
 import { usePlanning, type GridRow, type LevelRow, type SpaceRow, type TypeRow } from "./store.js";
 
 const nameOf = (o: ObjectAnswer) =>
   (o.parameters as { name?: unknown } | null)?.name?.toString() ?? o.kind;
-
-/**
- * The room types of the library's standard templates, in their order, read once per core: the
- * types a room drawn by hand can take when the programme has no row of them (B0.18 R48).
- */
-const libraryTypes = new WeakMap<ModelTools, Promise<TypeRow[]>>();
-function templateTypes(tools: ModelTools): Promise<TypeRow[]> {
-  let found = libraryTypes.get(tools);
-  if (found === undefined) {
-    found = (async () => {
-      const out: TypeRow[] = [];
-      for (const t of await tools.query<TemplateInfo[]>("templates", {})) {
-        const made = await tools.query<ProgrammeOut>("programme.from_template", {
-          template: t.template,
-        });
-        for (const r of made.totals.rows)
-          if (!out.some((x) => x.type === r.type)) out.push({ type: r.type, label: r.label });
-      }
-      return out;
-    })();
-    libraryTypes.set(tools, found);
-  }
-  return found;
-}
 
 async function read(tools: ModelTools) {
   const children = (id: string) => tools.query<ChildInfo[]>("children", { id });

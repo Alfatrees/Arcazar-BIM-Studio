@@ -195,6 +195,7 @@ export function PlanView() {
   const planning = planningOff ? null : planningToolOf(activeTool);
   const [roomStart, setRoomStart] = useState<Point | null>(null);
   const focus = usePlanning((p) => p.focus);
+  const roomShape = usePlanning((p) => p.choice.shape);
   const s = shellStore.getState;
 
   const root = useRef<HTMLDivElement>(null);
@@ -484,12 +485,12 @@ export function PlanView() {
       });
   }, [tool, selection, run, choose, s]);
 
-  // Leaving a tool drops what it was drawing.
+  // Leaving a tool, or changing the Room tool's shape, drops what it was drawing.
   useEffect(() => {
     setDrawing(EMPTY_FREE);
     setMeasure({ points: [] });
     setRoomStart(null);
-  }, [tool, activeTool]);
+  }, [tool, activeTool, roomShape]);
 
   // A finding chosen in the planning checks centres the plan on its point.
   const focused = useRef(focus?.n ?? 0);
@@ -521,7 +522,7 @@ export function PlanView() {
     const failed = (err: unknown) => {
       s().setStatus(message(err));
     };
-    if (planning === "room" && usePlanning.getState().choice.shape === "outline") {
+    if (planning === "room" && roomShape === "outline") {
       // Any outline (B0.18 R48): corners as clicked, closed on the first corner or with Enter.
       const c = freeClick(drawing, at, 10 / ppm);
       setDrawing(c.state);
@@ -823,12 +824,10 @@ export function PlanView() {
             choose(id);
           }),
         );
-      } else if (planning === "room" && drawing.points.length >= 3) placeOutline(drawing.points);
+      } else if (planning === "room" && roomShape === "outline" && drawing.points.length >= 3)
+        placeOutline(drawing.points);
       else return;
-    } else if (
-      e.key === "Backspace" &&
-      (tool === "free" || (planning === "room" && drawing.points.length > 0))
-    ) {
+    } else if (e.key === "Backspace" && (tool === "free" || planning === "room")) {
       setDrawing({ points: drawing.points.slice(0, -1) });
     } else if ((e.key === "Delete" || e.key === "Backspace") && selection !== null) {
       const id = selection;
@@ -926,6 +925,7 @@ export function PlanView() {
               sp={sp}
               ws={(p) => toWorld(c, p)}
               editable={tool === "select" || tool === "move"}
+              step={step ?? 0.1}
             />
           </PanelBoundary>
         </div>

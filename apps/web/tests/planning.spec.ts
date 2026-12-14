@@ -416,8 +416,8 @@ test("V10: the Level list offers every floor of a block made on screen, and a ro
  * B0.18 V7, browser part (R12): the Grid tool clicked 0.2 m off a corner of a block made on
  * screen starts the grid on that corner. The block is the box tool's 10 by 10 m at (15, 20):
  * x 10 to 20, y 15 to 25, so its south-west corner is (10, 15). The plan is zoomed in on the
- * corner with the mouse wheel first, so that 0.2 m is more than the plan's own snapping reach
- * of 10 px and only the core's grid start (0.3 m, R7) can put the grid on the corner. Read from
+ * corner with the mouse wheel first, to at least 80 px a metre, so that 0.2 m is more than the
+ * plan's own snapping reach of 10 px and its grid step is finer than 0.25 m, and only the core's grid start (0.3 m, R7) can put the grid on the corner. Read from
  * the core: line 1 at x = 10 and line A at y = 15, each within 1 mm.
  */
 test("V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner", async ({
@@ -433,7 +433,7 @@ test("V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on th
   await page.mouse.wheel(0, -1500);
   await expect
     .poll(() => page.evaluate(() => window.arcazar?.plan?.camera().ppm ?? 0))
-    .toBeGreaterThan(60);
+    .toBeGreaterThanOrEqual(80);
   const before = await commandNames(page);
   await clickAt(page, [10.2, 15.2]);
   await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
