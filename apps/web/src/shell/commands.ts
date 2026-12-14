@@ -12,7 +12,8 @@ import type { CoreFunctionName } from "../core.js";
 import type { CommandName, QueryName } from "../state/generated/core-api.js";
 import type { ScreenAction } from "./actions.js";
 
-export type Phase = "now" | "B0.6" | "B0.7" | "B0.8" | "B0.9" | "B1" | "B2" | "B3" | "B4" | "B5";
+export type Phase =
+  "now" | "B0.6" | "B0.7" | "B0.8" | "B0.9" | "B1" | "B2" | "B3" | "B4" | "B5" | "B5.10" | "B5.11";
 
 /**
  * The core's named queries, from the generated `QueryName`. Written as a record so the type check
@@ -175,7 +176,7 @@ export const controls: readonly Control[] = [
     ["Issues", "issues", "B0.9"],
     ["Arcazar AI", "ai", "B0.7"],
     ["Command search", "search", "B2"],
-    ["Share", "share", "B3"],
+    ["Share", "share", "B5.11"],
   ]),
   ...group("File", "project", [
     ["New project", "newFile", "now", screen("project.new")],
@@ -212,8 +213,8 @@ export const controls: readonly Control[] = [
     ["glTF and USD", "exportFile", "B3", undefined, { label: "Export glTF and USD" }],
   ]),
   ...group("File", "share", [
-    ["Read-only link", "share", "B3"],
-    ["Team and roles", "team", "B4"],
+    ["Read-only link", "share", "B5.11"],
+    ["Office team and roles", "team", "B5.10"],
   ]),
 
   ...group("Home", "Clipboard", [
@@ -759,7 +760,7 @@ export const controls: readonly Control[] = [
   ]),
   ...group("Settings", "Office", [
     ["Templates", "template", "B2"],
-    ["Team and roles", "team", "B4"],
+    ["Office team and roles", "team", "B5.10"],
   ]),
 ];
 
@@ -787,7 +788,20 @@ const TAB_ORDER = [
   "Plumbing and Fire",
 ];
 
-const PHASE_ORDER: Phase[] = ["now", "B0.6", "B0.7", "B0.8", "B0.9", "B1", "B2", "B3", "B4", "B5"];
+const PHASE_ORDER: Phase[] = [
+  "now",
+  "B0.6",
+  "B0.7",
+  "B0.8",
+  "B0.9",
+  "B1",
+  "B2",
+  "B3",
+  "B4",
+  "B5",
+  "B5.10",
+  "B5.11",
+];
 
 /** The fourteen ribbon tabs in order, services last (D-041). */
 export const RIBBON_TABS: readonly RibbonTab[] = TAB_ORDER.map((name) => {
