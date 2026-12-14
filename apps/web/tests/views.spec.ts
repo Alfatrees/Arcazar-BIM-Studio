@@ -4,7 +4,7 @@
  * (display only, D-043), and the Figures panel shows the core's site figures (R10).
  */
 import { expect, test } from "@playwright/test";
-import { apply, ask, openPlan } from "./canvas.js";
+import { apply, ask, openPlan, showFigures } from "./canvas.js";
 import { inStep } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
@@ -127,6 +127,8 @@ test("T20: Layers show and hide what the plan and 3D draw; solo, set and all", a
 
 test("T20 (R10): Figures shows the core's five figures, live", async ({ page }) => {
   await openPlan(page);
+  // B0.18 (D-125 item 3): Figures opens from its button.
+  await showFigures(page);
   const fig = (name: string) => page.locator(`[data-figure="${name}"]`);
   // F2 alone: 30 × 40 = 1200 m²; nothing built.
   await expect(fig("plot_area")).toHaveText("1,200.00 m²");

@@ -13,7 +13,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { control, RIBBON_TABS } from "../src/shell/commands.js";
 import type { RawCommand } from "../src/state/generated/core-api.js";
-import { apply, ask, clickAt, openPlan, property, selected, useTool } from "./canvas.js";
+import {
+  apply,
+  ask,
+  clickAt,
+  openPlan,
+  property,
+  selected,
+  showProperties,
+  useTool,
+} from "./canvas.js";
 import { inStep } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
@@ -310,6 +319,8 @@ async function blockOnScreen(page: Page, size: { width: number; height: number }
   await useTool(page, "Box");
   await clickAt(page, [15, 20]);
   const box = await selected(page);
+  // B0.18 (D-121 item 4): the Properties panel is the left dock's third tab.
+  await showProperties(page);
   const floors = property(page, "Floors");
   await floors.fill("3");
   await floors.press("Enter");

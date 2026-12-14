@@ -1,0 +1,50 @@
+B0.18 T18 (web.shell): passing after the change
+
+1. New checks: ARCAZAR_WEB_PORT=4191 pnpm --dir apps/web exec playwright test --project=chromium tests/layout.spec.ts (full file, after the V21 set-ups were changed)
+✓    1 [chromium] › tests\layout.spec.ts:16:3 › B0.5 V21: the approved layout › the four bars have the approved heights (5.8s)
+✓   10 [chromium] › tests\layout.spec.ts:25:3 › B0.5 V21: the approved layout › the docks hold their panels at the approved places (7.8s)
+✓   12 [chromium] › tests\layout.spec.ts:50:3 › B0.5 V21: the approved layout › every panel has a solid heading over a glass body (5.9s)
+✓   18 [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Project browser panel minimises, closes, reopens and resizes (6.5s)
+✓   22 [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Figures panel minimises, closes, reopens and resizes (5.9s)
+✓   24 [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Properties panel minimises, closes, reopens and resizes (6.5s)
+✓   30 [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Arcazar AI panel minimises, closes, reopens and resizes (5.4s)
+✓   38 [chromium] › tests\layout.spec.ts:119:3 › B0.5 V21: the approved layout › the command line opens above the status bar from its button and its key (3.2s)
+✓   39 [chromium] › tests\layout.spec.ts:132:3 › B0.5 V21: the approved layout › the panel buttons are lit, in light green with a green underline, while open (3.1
+✓   42 [chromium] › tests\layout.spec.ts:151:3 › B0.5 V21: the approved layout › the ribbon has all fourteen tabs, services last and greyed (1.4s)
+✓   43 [chromium] › tests\layout.spec.ts:159:3 › B0.5 V21: the approved layout › every group's pop-up lists every tool of its group, with names and phases (9.8s)
+✓   48 [chromium] › tests\layout.spec.ts:186:3 › B0.5 V21: the approved layout › the File menu lists every File tool (2.4s)
+✓   49 [chromium] › tests\layout.spec.ts:198:3 › B0.5 V21: the approved layout › the status bar shows level, snap, units, the open views and the window switch (1.
+✓   50 [chromium] › tests\layout.spec.ts:218:3 › B0.5 V21: the approved layout › closing a view's tab closes its window; opening it brings both back (2.1s)
+✓   51 [chromium] › tests\layout.spec.ts:228:3 › B0.5 V21: the approved layout › the three screen states: open, collapsed with one key, view only (3.3s)
+✓   52 [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1366 by 768 (8.5s)
+✓   54 [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1920 by 1080 (8.4s)
+✓   58 [chromium] › tests\layout.spec.ts:478:1 › V36: Figures opens on demand, always in the same place, clear of the left dock's tabs (4.5s)
+✓   61 [chromium] › tests\layout.spec.ts:530:3 › V41: the options bar and the framing after a reload are clear of panels, at 1366 by 768 (7.0s)
+✓   66 [chromium] › tests\layout.spec.ts:530:3 › V41: the options bar and the framing after a reload are clear of panels, at 1440 by 900 (7.6s)
+
+2. The browser files whose set-ups were changed (11 files, one run):
+  1 failed
+  129 passed (4.8m)
+   (the one failure, sketch.spec.ts V8 table 8.4, was the Properties tab not opened in that test; after adding it:)
+   pnpm exec playwright test --project=chromium tests/sketch.spec.ts -> 5 passed (1.1m)
+
+3. just test-module web.shell (vitest of src/shell and src/auth, then its browser tests and dependants' quick tests)
+ Test Files  4 passed (4)
+      Tests  42 passed (42)
+  105 passed (4.1m)
+exit 0
+
+4. just test-module web.canvas (PlanView.tsx and plan.css changed for R50)
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+  14 passed (1.4m)
+exit 0
+
+5. just modules: module register: 35 modules, 0 problems
+   pack_check.py: pack check: 85 files, 0 errors, 0 warnings
+6. just fmt-check: All matched files use Prettier code style!
+7. just lint: ruff "All checks passed!"; mypy "Success: no issues found in 69 source files"; eslint and the token lint "0 literal values outside src/design/tokens.css"; tsc --noEmit clean; exit 0
+
+Screenshots looked at: T18-V35-1366x768.png, T18-V35-1366x768-ai-closed.png, T18-V35-1920x1080.png,
+T18-V35-1920x1080-ai-closed.png, T18-V36-1366x768.png, T18-V41-1366x768-box.png,
+T18-V41-1366x768-reload.png, T18-V41-1440x900-box.png, T18-V41-1440x900-reload.png.

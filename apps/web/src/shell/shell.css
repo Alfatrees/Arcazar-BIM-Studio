@@ -299,16 +299,22 @@
 .dock-left {
   top: calc(var(--frame-top) + var(--dock-gap));
   left: var(--dock-gap);
+  /* It ends above the status bar; a long Properties or Elements list scrolls inside. */
+  max-height: calc(100% - var(--frame-top) - var(--status-space) - var(--dock-gap) * 2);
 }
 .dock-figures {
   left: var(--dock-gap);
   bottom: calc(var(--status-space) + var(--dock-gap));
 }
-.dock-properties {
-  top: calc(var(--frame-top) + var(--dock-gap));
-  right: var(--dock-gap);
-  /* A long Elements list scrolls inside the panel; the panel ends above the status bar. */
-  max-height: calc(100% - var(--frame-top) - var(--status-space) - var(--dock-gap) * 2);
+/* The left dock's three tabs fit its heading on one line each (D-121 item 4). */
+.dock-left .tabs-head .tab {
+  padding: 0 var(--space-4);
+  font-size: var(--font-sm);
+  white-space: nowrap;
+}
+/* The Properties panel as the left dock's third tab (D-121 item 4): its own tabs on top. */
+.dock-properties > .tabs {
+  margin-bottom: var(--space-4);
 }
 .dock-ai {
   right: var(--dock-gap);

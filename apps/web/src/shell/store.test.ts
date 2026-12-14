@@ -64,21 +64,39 @@ describe("themes and visual styles (R23)", () => {
 });
 
 describe("panels (R22)", () => {
-  test("every panel starts open and not minimised, except the command line", () => {
-    const { panels } = createShellStore(memoryStorage()).getState();
-    expect(panels.left.open && panels.figures.open && panels.properties.open).toBe(true);
+  // D-121 item 4, D-125 item 3: Properties is the left dock's third tab, and Figures is closed
+  // until asked for.
+  test("the left dock and Arcazar AI start open; Figures and the command line closed", () => {
+    const { panels, leftTab } = createShellStore(memoryStorage()).getState();
+    expect(panels.left.open && leftTab === "browser").toBe(true);
+    expect(panels.figures.open).toBe(false);
     expect(panels.ai.open).toBe(true);
     expect(panels.commandLine.open).toBe(false);
   });
 
   test("a panel button closes its open panel and reopens it, not minimised", () => {
     const store = createShellStore(memoryStorage());
-    store.getState().minimise("properties");
-    expect(store.getState().panels.properties.minimised).toBe(true);
+    store.getState().minimise("ai");
+    expect(store.getState().panels.ai.minimised).toBe(true);
+    store.getState().pressPanelButton("ai");
+    expect(store.getState().panels.ai.open).toBe(false);
+    store.getState().pressPanelButton("ai");
+    expect(store.getState().panels.ai).toMatchObject({ open: true, minimised: false });
+  });
+
+  test("the Properties button opens the left dock on its tab, lit; a second press closes it", () => {
+    const store = createShellStore(memoryStorage());
+    expect(store.getState().isLit("properties")).toBe(false);
     store.getState().pressPanelButton("properties");
-    expect(store.getState().panels.properties.open).toBe(false);
+    expect(store.getState()).toMatchObject({
+      leftTab: "properties",
+      panels: { left: { open: true } },
+    });
+    expect(store.getState().isLit("properties")).toBe(true);
+    expect(store.getState().isLit("browser")).toBe(false);
     store.getState().pressPanelButton("properties");
-    expect(store.getState().panels.properties).toMatchObject({ open: true, minimised: false });
+    expect(store.getState().panels.left.open).toBe(false);
+    expect(store.getState().isLit("properties")).toBe(false);
   });
 
   test("the Project browser and Layers buttons share the left panel", () => {
@@ -100,6 +118,8 @@ describe("panels (R22)", () => {
     const store = createShellStore(memoryStorage());
     expect(store.getState().isLit("browser")).toBe(true);
     expect(store.getState().isLit("layers")).toBe(false);
+    store.getState().pressPanelButton("figures");
+    expect(store.getState().isLit("figures")).toBe(true);
     store.getState().close("figures");
     expect(store.getState().isLit("figures")).toBe(false);
   });

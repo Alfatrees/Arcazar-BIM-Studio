@@ -19,8 +19,9 @@ export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
 export type LengthUnit = "m" | "mm";
 export type Screen = "open" | "collapsed" | "viewOnly";
-export type PanelId =
-  "left" | "figures" | "properties" | "ai" | "commandLine" | "programme" | "planning";
+export type PanelId = "left" | "figures" | "ai" | "commandLine" | "programme" | "planning";
+/** The tabs of the left dock: Project browser, Layers and Properties (D-121 item 4). */
+export type LeftTab = "browser" | "layers" | "properties";
 /** The Programme panel's tabs, one per Program tool (B0.12 module E). */
 export type ProgrammeTab = "schedule" | "rooms" | "targets" | "matrix";
 /** The five panel buttons, and the command line's button in the status bar. */
@@ -82,7 +83,7 @@ export interface ShellState {
   showStatusBar: boolean;
   snap: boolean;
   panels: Record<PanelId, PanelState>;
-  leftTab: "browser" | "layers";
+  leftTab: LeftTab;
   /** The Properties panel's heading tab: the selection's values, or the Elements table (D-098). */
   propertiesTab: "values" | "elements";
   /** The Programme panel's tab (B0.12 module E). */
@@ -124,7 +125,7 @@ export interface ShellState {
   minimise: (panel: PanelId) => void;
   close: (panel: PanelId) => void;
   resize: (panel: PanelId, width: number, height: number) => void;
-  setLeftTab: (tab: "browser" | "layers") => void;
+  setLeftTab: (tab: LeftTab) => void;
   setProgrammeTab: (tab: ProgrammeTab) => void;
   setPropertiesTab: (tab: "values" | "elements") => void;
   toggleCollapsed: () => void;
@@ -160,8 +161,8 @@ const READY = "Ready.";
 
 const PANELS: Record<PanelId, PanelState> = {
   left: { open: true, minimised: false, width: 260, height: 560 },
-  figures: { open: true, minimised: false, width: 260 },
-  properties: { open: true, minimised: false, width: 260 },
+  // D-121 item 4, D-125 item 3: Figures is closed until asked for.
+  figures: { open: false, minimised: false, width: 260 },
   ai: { open: true, minimised: false, width: 260 },
   commandLine: { open: false, minimised: false, width: 880, height: 180 },
   programme: { open: false, minimised: false, width: 520 },
@@ -171,8 +172,11 @@ const PANELS: Record<PanelId, PanelState> = {
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-const panelOf = (button: PanelButton): PanelId =>
-  button === "browser" || button === "layers" ? "left" : button;
+/** The buttons of the left dock's tabs. */
+const isLeftTab = (button: PanelButton): button is LeftTab =>
+  button === "browser" || button === "layers" || button === "properties";
+
+const panelOf = (button: PanelButton): PanelId => (isLeftTab(button) ? "left" : button);
 
 /** Makes the store. `storage` is where the appearance is remembered: local storage in the browser. */
 export function createShellStore(storage: Storage): StoreApi<ShellState> {
@@ -246,11 +250,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           pressPanelButton: (button) => {
             if (get().screen !== "open") {
               set({ screen: "open" });
-              if (button === "browser" || button === "layers") set({ leftTab: button });
+              if (isLeftTab(button)) set({ leftTab: button });
               setPanel(panelOf(button), { open: true, minimised: false });
               return;
             }
-            if (button === "browser" || button === "layers") {
+            if (isLeftTab(button)) {
               if (get().isLit(button)) setPanel("left", { open: false });
               else {
                 set({ leftTab: button });
@@ -267,9 +271,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           isLit: (button) => {
             const s = get();
             const open = s.panels[panelOf(button)].open && s.screen === "open";
-            return button === "browser" || button === "layers"
-              ? open && s.leftTab === button
-              : open;
+            return isLeftTab(button) ? open && s.leftTab === button : open;
           },
           minimise: (id) => {
             setPanel(id, { minimised: !get().panels[id].minimised });

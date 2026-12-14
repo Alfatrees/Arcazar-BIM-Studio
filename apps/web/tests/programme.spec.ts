@@ -119,6 +119,9 @@ test("V18: a fault in the panel stays in the panel; switched off, the Program to
   await expect(fault.getByRole("button", { name: "Report" })).toBeVisible();
   await page.screenshot({ path: `${SCREENS}/b0-12-programme-fault.png` });
   // The ribbon and the panels still respond: the Figures panel closes from View > Panels.
+  // B0.18 (D-125 item 3): Figures starts closed, so it is opened from its button first.
+  await page.getByRole("button", { name: "Figures panel" }).click();
+  await expect(page.locator('[data-panel="figures"]')).toBeVisible();
   await page.getByRole("tab", { name: "View", exact: true }).click();
   await page.locator('[data-control="view.panels.figures"]').first().click();
   await expect(page.locator('[data-panel="figures"]')).toHaveCount(0);
@@ -135,9 +138,12 @@ test("V18: a fault in the panel stays in the panel; switched off, the Program to
   await expect(page.getByRole("button", { name: "All Program tools" })).toHaveCount(0);
   await expect(panel(page)).toHaveCount(0);
   await expect(page.locator('[data-control="concept.sketch.box"]')).toBeVisible();
-  // The reload opens the Figures panel again; the button still closes it.
-  await expect(page.locator('[data-panel="figures"]')).toBeVisible();
+  // The reload shows the layout a new person gets, Figures closed (B0.18, D-125 item 3); the
+  // button still opens it and closes it.
+  await expect(page.locator('[data-panel="figures"]')).toHaveCount(0);
   await page.getByRole("tab", { name: "View", exact: true }).click();
+  await page.locator('[data-control="view.panels.figures"]').first().click();
+  await expect(page.locator('[data-panel="figures"]')).toBeVisible();
   await page.locator('[data-control="view.panels.figures"]').first().click();
   await expect(page.locator('[data-panel="figures"]')).toHaveCount(0);
 });

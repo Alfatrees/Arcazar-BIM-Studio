@@ -23,7 +23,16 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import type { Entry, RawCommand, SpaceInfo } from "../src/state/generated/core-api.js";
-import { apply, ask, clickAt, drawn, openPlan, selected, useTool } from "./canvas.js";
+import {
+  apply,
+  ask,
+  clickAt,
+  drawn,
+  openPlan,
+  selected,
+  showProperties,
+  useTool,
+} from "./canvas.js";
 import { inStep } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
@@ -273,6 +282,8 @@ test("V20: a failed check, a thrown view and the switch each leave the rest work
   );
   await page.getByRole("tab", { name: "Concept", exact: true }).click();
   await clickAt(page, [11, 13.5]);
+  // B0.18 (D-121 item 4): the Properties panel is the left dock's third tab.
+  await showProperties(page);
   await expect(page.locator('[data-panel="properties"]')).toContainText("House");
 
   // Switched off: no planning tools, no rooms drawn, no checks panel; Box still works.

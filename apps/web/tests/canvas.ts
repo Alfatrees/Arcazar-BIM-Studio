@@ -161,8 +161,24 @@ export function shown(value: number, decimals: number): string {
   }).format(value);
 }
 
+/** Shows the Properties panel, the left dock's third tab (D-121 item 4), from the Properties
+ * panel button when it is not showing. */
+export async function showProperties(page: Page): Promise<void> {
+  const button = page.getByRole("button", { name: "Properties panel" });
+  if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
+  await page.locator('[data-panel="properties"]').waitFor();
+}
+
+/** Opens Figures from its panel button when it is closed, as it is at first (D-125 item 3). */
+export async function showFigures(page: Page): Promise<void> {
+  const button = page.getByRole("button", { name: "Figures panel" });
+  if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
+  await page.locator('[data-panel="figures"]').waitFor();
+}
+
 /** The figures the Figures panel shows, and the same five from the core's own `site_totals`. */
 export async function expectFiguresEqualCore(page: Page): Promise<void> {
+  await showFigures(page);
   const t = await ask<Record<string, number>>(page, "site_totals");
   const expected: [string, string][] = [
     ["plot_area", `${shown(t.plot_area ?? 0, 2)} m²`],
