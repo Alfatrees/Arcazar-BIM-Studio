@@ -140,26 +140,16 @@ function Appearance() {
   );
 }
 
+/** Units belong to each project and are chosen in one place (B0.18 R16, R46; D-122 item 3). */
 function Units() {
-  const unit = useShell((s) => s.lengthUnit);
   return (
     <>
       <h1 className="settings-title">Units and number formats</h1>
       <p className="settings-lead">
-        Lengths are stored in metres. This changes only how they are shown.
+        Each project has its own units. Choose them when you create a project, or in Manage &gt;
+        Project information and units. Lengths are stored in metres; the units change only how they
+        are shown.
       </p>
-      <section className="settings-card" aria-labelledby="h-length">
-        <h2 id="h-length">Lengths</h2>
-        <SegmentedControl
-          label="Lengths"
-          value={unit}
-          onChange={shellStore.getState().setLengthUnit}
-          segments={[
-            { value: "m", label: "Metres" },
-            { value: "mm", label: "Millimetres" },
-          ]}
-        />
-      </section>
     </>
   );
 }

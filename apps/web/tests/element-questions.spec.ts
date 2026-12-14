@@ -169,15 +169,16 @@ test("V21: a project made in feet shows the Properties panel in feet", async ({
   await signInPage(page, who);
   await page.goto("/");
   await page.getByLabel("New project name").fill("In feet");
-  await page.getByRole("radio", { name: "Feet", exact: true }).click();
+  // B0.18 R46: one unit system drop-down; Imperial is feet and inches ("Feet" is gone).
+  await page.getByLabel("Unit system", { exact: true }).selectOption("Imperial");
   await page.getByRole("button", { name: "Create project" }).click();
   // Creating a project opens it (B0.18 R18); it is opened again from its link, as before.
   await expect(page.locator("[data-shell-ready]")).toBeVisible();
   await page.goto("/");
   await page.getByRole("link", { name: /In feet/ }).click();
   await withBlock(page);
-  // A project saved in decimal feet shows feet and inches, to the nearest 1/8 in (D-127 item 3,
-  // D-125 item 1, D-129 item 3; before, "32.808 ft" and "41.010 ft").
+  // An Imperial project shows feet and inches, to the nearest 1/8 in (D-127 item 3, D-125
+  // item 1, D-129 item 3; before, "32.808 ft" and "41.010 ft").
   // 10 m / 0.0254 = 393.7008 in = 32 ft 9.7008 in; 0.7008 × 8 = 5.6 → 6/8: 32′-9 3/4″.
   // 12.5 m / 0.0254 = 492.126 in = 41 ft 0.126 in; 0.126 × 8 = 1.008 → 1/8: 41′-0 1/8″.
   await expect(property(page, "Width")).toHaveValue("32′-9 3/4″");
@@ -203,25 +204,19 @@ test("V21: a project made in feet shows the Properties panel in feet", async ({
   );
 });
 
-test("V21: a project made in centimetres keeps its areas in square metres and its plot in acres", async ({
+test("V21: a project made in centimetres keeps its areas and its plot area in square metres", async ({
   page,
   request,
 }) => {
-  // R14 and section 3: metres, millimetres or centimetres; square metres or square feet; for
-  // the plot also square yards, acres or hectares (review of the close: the dialog lacked them).
+  // R14 and section 3: metres, millimetres or centimetres. B0.18 R46 (D-122 item 3, D-125
+  // item 1): areas and the plot area follow the system and are not chosen; no land unit such
+  // as acres for now. So the area and plot area are read where the project shows them.
   const who = await signIn(request);
   await signInPage(page, who);
   await page.goto("/");
   await page.getByLabel("New project name").fill("In centimetres");
-  await page.getByRole("radio", { name: "Centimetres", exact: true }).click();
-  await page
-    .getByRole("radiogroup", { name: "Areas" })
-    .getByRole("radio", { name: "Square metres", exact: true })
-    .click();
-  await page
-    .getByRole("radiogroup", { name: "Plot area" })
-    .getByRole("radio", { name: "Acres", exact: true })
-    .click();
+  await page.getByLabel("Unit system", { exact: true }).selectOption("Metric");
+  await page.getByLabel("Length unit", { exact: true }).selectOption("Centimetres");
   await page.getByRole("button", { name: "Create project" }).click();
   // Creating a project opens it (B0.18 R18); it is opened again from its link, as before.
   await expect(page.locator("[data-shell-ready]")).toBeVisible();
@@ -238,8 +233,14 @@ test("V21: a project made in centimetres keeps its areas in square metres and it
   );
   const text = (id: string) => shown.properties.find((p) => p.property === id)?.text;
   expect(text("arc.project.unit_system")).toBe("metric");
-  expect(text("arc.project.area_unit")).toBe("m2");
-  expect(text("arc.project.plot_area_unit")).toBe("acre");
+  // Manage > Project information and units shows the area units that follow Metric.
+  await page.getByRole("tab", { name: "Manage", exact: true }).click();
+  await page
+    .locator('[data-bar="tools"] [data-control="manage.manage.project-information-and-units"]')
+    .click();
+  const info = page.locator('[data-panel="site"]');
+  await expect(info.getByLabel("Area unit", { exact: true })).toHaveText("Square metres");
+  await expect(info.getByLabel("Plot area unit", { exact: true })).toHaveText("Square metres");
 });
 
 test("a change never blanks the panel's values while the core answers", async ({

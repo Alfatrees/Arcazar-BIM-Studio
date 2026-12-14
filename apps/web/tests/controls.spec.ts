@@ -14,7 +14,7 @@
  */
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { controls, RIBBON_TABS, type Control } from "../src/shell/commands.js";
+import { control, controls, RIBBON_TABS, type Control } from "../src/shell/commands.js";
 import type { Entry, RawCommand } from "../src/state/generated/core-api.js";
 import {
   ask,
@@ -271,6 +271,26 @@ async function use(page: Page, c: Control): Promise<void> {
   } else {
     await (await reveal(page, c)).click();
   }
+}
+
+/**
+ * From Settings > Units and number formats, which says where units are chosen, to the project's
+ * Manage > Project information and units, where a Metric length unit is chosen and applied.
+ * B0.18 R16, R46: units belong to the project and are chosen in one place (D-122 item 3); the
+ * shell's own length setting is gone.
+ */
+async function chooseProjectUnits(page: Page, length: "Metres" | "Millimetres"): Promise<void> {
+  await expect(page.locator(".settings")).toContainText("Manage > Project information and units");
+  await page.getByRole("link", { name: "Back to the workspace" }).click();
+  await page.locator("[data-shell-ready]").waitFor();
+  await (await reveal(page, control("manage.manage.project-information-and-units"))).click();
+  const panel = page.locator('[data-panel="site"]');
+  // The set-up's project has no name in the core yet; Apply needs one.
+  await panel.getByLabel("Project name").fill("Workspace");
+  await panel.getByLabel("Unit system", { exact: true }).selectOption("Metric");
+  await panel.getByLabel("Length unit", { exact: true }).selectOption(length);
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByText("Stored with the project.")).toBeVisible();
 }
 
 const fixture = (name: string) =>
@@ -725,7 +745,8 @@ const NOW: Record<string, Check> = {
     const panel = page.locator('[data-panel="site"]');
     await expect(panel.getByLabel("Project name")).toHaveValue("Before");
     await expect(panel.getByLabel("Digit grouping")).toHaveValue("indian");
-    // Only what the screen applies is offered (D-062): no units or decimals to choose yet.
+    // Only what the screen applies is offered (D-062): no decimals to choose; the units are the
+    // unit system drop-down of B0.18 R46, not a control named "Units".
     await expect(panel.getByLabel("Units", { exact: true })).toHaveCount(0);
     await panel.getByLabel("Project name").fill("Riverside Housing");
     await panel.getByRole("button", { name: "Apply" }).click();
@@ -794,8 +815,7 @@ const NOW: Record<string, Check> = {
     await keepInside(page);
     await openWorkspace(page, "/settings");
     await page.locator(`[data-control="${c.id}"]`).click();
-    await page.getByRole("radio", { name: "Millimetres" }).click();
-    await page.getByRole("link", { name: "Back to the workspace" }).click();
+    await chooseProjectUnits(page, "Millimetres");
     await expect(page.locator('[data-bar="status"]')).toContainText("Millimetres");
   },
   "settings.application.account": async (page, c) => {
@@ -843,7 +863,6 @@ test("the settings that work change the screen: theme, density, motion and units
 }) => {
   await openWorkspace(page, "/settings");
   await page.locator('[data-control="settings.application.units-and-number-formats"]').click();
-  await page.getByRole("radio", { name: "Millimetres" }).click();
-  await page.getByRole("link", { name: "Back to the workspace" }).click();
+  await chooseProjectUnits(page, "Millimetres");
   await expect(page.locator('[data-bar="status"]')).toContainText("Millimetres");
 });

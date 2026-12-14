@@ -1,36 +1,15 @@
 /**
  * The person's projects (B0.5 T9, R1): only those of their own account, as the server lists them.
  * A project is created here, and opens once made (B0.18 R18), or is opened from here. B0.11 D1 (R14, D-097): a new project asks for
- * its units; the choice becomes the project's first commands.
+ * its units; the choice becomes the project's first commands. B0.18 R46: one unit system
+ * drop-down; areas and the plot area follow it and are not chosen.
  */
 import { useEffect, useState } from "react";
 import type { Session } from "../auth/signIn.js";
-import { Brand, SegmentedControl, type Segment } from "../design/controls.js";
-import type { Units } from "../state/generated/core-api.js";
+import { Brand } from "../design/controls.js";
+import { systemOf, UnitSystemFields } from "../plot-entry/unitSystem.js";
 import { ServerError, type ProjectRecord, type ServerClient } from "../state/server.js";
-
-const UNITS: Segment<Units>[] = [
-  { value: "m", label: "Metres" },
-  { value: "mm", label: "Millimetres" },
-  { value: "cm", label: "Centimetres" },
-  { value: "ft", label: "Feet" },
-  { value: "ft_in", label: "Feet and inches" },
-];
-
-/** Areas and the plot's area: catalogue choices `arc.project.area_unit` and
- * `arc.project.plot_area_unit` (R14; review of the close). */
-type Area = "m2" | "ft2";
-type PlotArea = Area | "yd2" | "acre" | "ha";
-const AREAS: Segment<Area>[] = [
-  { value: "m2", label: "Square metres" },
-  { value: "ft2", label: "Square feet" },
-];
-const PLOT_AREAS: Segment<PlotArea>[] = [
-  ...AREAS,
-  { value: "yd2", label: "Square yards" },
-  { value: "acre", label: "Acres" },
-  { value: "ha", label: "Hectares" },
-];
+import type { ShownLength } from "../state/units.js";
 
 const clientId = () => crypto.randomUUID().replaceAll("-", "");
 
@@ -50,13 +29,7 @@ interface ProjectListProps {
 export function ProjectList({ server, session, open, onSignOut, onSignedOut }: ProjectListProps) {
   const [projects, setProjects] = useState<ProjectRecord[] | null>(null);
   const [name, setName] = useState("");
-  const [units, setUnits] = useState<Units>("m");
-  // Null until the person chooses: areas follow the length unit's system, the plot follows the
-  // areas (D-090 item 3), and only a choice made is recorded.
-  const [area, setArea] = useState<Area | null>(null);
-  const [plotArea, setPlotArea] = useState<PlotArea | null>(null);
-  const imperial = units === "ft" || units === "ft_in";
-  const areaShown: Area = area ?? (imperial ? "ft2" : "m2");
+  const [units, setUnits] = useState<ShownLength>("m");
   const [error, setError] = useState<string | null>(null);
   const fail = (e: unknown) => {
     if (e instanceof ServerError && e.signedOut) onSignedOut();
@@ -90,11 +63,6 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
         },
         clientId(),
       );
-      const system = imperial ? "imperial" : "metric";
-      const chosen = [
-        ...(area === null ? [] : [["arc.project.area_unit", area] as const]),
-        ...(plotArea === null ? [] : [["arc.project.plot_area_unit", plotArea] as const]),
-      ];
       await server.command(
         made.id,
         {
@@ -105,15 +73,9 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
               {
                 element: "project",
                 property: "arc.project.unit_system",
-                value: system,
+                value: systemOf(units),
                 seen_at: 0,
               },
-              ...chosen.map(([property, value]) => ({
-                element: "project",
-                property,
-                value,
-                seen_at: 0,
-              })),
             ],
           },
         },
@@ -182,23 +144,7 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
               }}
             />
           </label>
-          <div className="entry-field">
-            <span>Units</span>
-            <SegmentedControl label="Units" segments={UNITS} value={units} onChange={setUnits} />
-          </div>
-          <div className="entry-field">
-            <span>Areas</span>
-            <SegmentedControl label="Areas" segments={AREAS} value={areaShown} onChange={setArea} />
-          </div>
-          <div className="entry-field">
-            <span>Plot area</span>
-            <SegmentedControl
-              label="Plot area"
-              segments={PLOT_AREAS}
-              value={plotArea ?? areaShown}
-              onChange={setPlotArea}
-            />
-          </div>
+          <UnitSystemFields look="entry" length={units} onChange={setUnits} />
           <button type="submit" className="button tone-accent">
             Create project
           </button>

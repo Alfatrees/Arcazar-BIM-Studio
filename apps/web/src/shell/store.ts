@@ -17,7 +17,6 @@ export type Theme = "dark" | "light" | "wireframe";
 export type VisualStyle = "shaded" | "wireframe";
 export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
-export type LengthUnit = "m" | "mm";
 export type Screen = "open" | "collapsed" | "viewOnly";
 export type PanelId = "left" | "figures" | "ai" | "commandLine" | "programme" | "planning";
 /** The tabs of the left dock: Project browser, Layers and Properties (D-121 item 4). */
@@ -79,7 +78,6 @@ export interface ShellState {
   styles: Record<WindowKind, VisualStyle>;
   density: Density;
   reducedMotion: boolean;
-  lengthUnit: LengthUnit;
   showStatusBar: boolean;
   snap: boolean;
   panels: Record<PanelId, PanelState>;
@@ -118,7 +116,6 @@ export interface ShellState {
   setStyle: (window: WindowKind, style: VisualStyle) => void;
   setDensity: (density: Density) => void;
   setReducedMotion: (on: boolean) => void;
-  setLengthUnit: (unit: LengthUnit) => void;
   setSnap: (on: boolean) => void;
   pressPanelButton: (button: PanelButton) => void;
   isLit: (button: PanelButton) => boolean;
@@ -198,7 +195,6 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           styles: { plan: "shaded", "3d": "shaded" },
           density: "compact",
           reducedMotion: false,
-          lengthUnit: "m",
           showStatusBar: true,
           snap: true,
           panels: PANELS,
@@ -240,9 +236,6 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           },
           setReducedMotion: (reducedMotion) => {
             set({ reducedMotion });
-          },
-          setLengthUnit: (lengthUnit) => {
-            set({ lengthUnit });
           },
           setSnap: (snap) => {
             set({ snap });
@@ -516,7 +509,6 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           styles: s.styles,
           density: s.density,
           reducedMotion: s.reducedMotion,
-          lengthUnit: s.lengthUnit,
         }),
       },
     ),

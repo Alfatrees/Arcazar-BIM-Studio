@@ -50,16 +50,16 @@ describe("themes and visual styles (R23)", () => {
     expect(store.getState().styles).toEqual({ plan: "wireframe", "3d": "wireframe" });
   });
 
-  test("density, reduced motion and units are remembered", () => {
+  test("density and reduced motion are remembered; units are the project's, not the shell's", () => {
     const storage = memoryStorage();
     const first = createShellStore(storage).getState();
     first.setDensity("comfortable");
     first.setReducedMotion(true);
-    first.setLengthUnit("mm");
     const reloaded = createShellStore(storage).getState();
     expect(reloaded.density).toBe("comfortable");
     expect(reloaded.reducedMotion).toBe(true);
-    expect(reloaded.lengthUnit).toBe("mm");
+    // B0.18 R16: the status bar shows the project's units; the shell keeps no length unit.
+    expect("lengthUnit" in reloaded).toBe(false);
   });
 });
 
