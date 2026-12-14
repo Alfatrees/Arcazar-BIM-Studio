@@ -16,6 +16,7 @@ import {
   middleOf,
   netCount,
   openPlan,
+  showProperties,
   ask,
   pixelsPerMetre,
   property,
@@ -45,6 +46,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
 }) => {
   test.setTimeout(120_000);
   await openPlan(page);
+  await showProperties(page);
   await expect.poll(() => commandCount(page)).toBe(1);
   await expectFiguresEqualCore(page);
   await expect(page.locator('[data-figure="plot_area"]')).toHaveText("1,200.00 m²");
@@ -180,6 +182,7 @@ test("V8: the keyboard reaches the same tools: place, stretch, turn, move and de
   page,
 }) => {
   await openPlan(page);
+  await showProperties(page);
   // Placing by keyboard: Enter puts the box at the centre of the view.
   await useTool(page, "Box");
   await page.locator("[data-tool-options]").getByLabel("Width", { exact: true }).fill("6");
@@ -220,6 +223,7 @@ test("V8: typed dimensions in Properties are exact, and a refused value is expla
   page,
 }) => {
   await openPlan(page);
+  await showProperties(page);
   await useTool(page, "Box");
   await clickAt(page, [15, 20]);
   const box = await selected(page);
@@ -241,6 +245,7 @@ test("V8: what is typed in Properties is kept when another change lands before E
   // confirmed was thrown away when an earlier change landed first (pipeline run 48515018877:
   // "0" was typed, the width shown changed, and Enter sent nothing).
   await openPlan(page);
+  await showProperties(page);
   await useTool(page, "Box");
   await clickAt(page, [15, 20]);
   const box = await selected(page);
@@ -266,6 +271,7 @@ test("a selection in a Properties field survives a value that lands before typin
   // changed before the key arrived, the browser dropped the selection, and "0" was added after
   // "12.500 m". A whole-text selection now stays a whole-text selection when the value changes.
   await openPlan(page);
+  await showProperties(page);
   await useTool(page, "Box");
   await clickAt(page, [15, 20]);
   const box = await selected(page);

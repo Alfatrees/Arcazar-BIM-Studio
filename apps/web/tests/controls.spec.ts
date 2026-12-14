@@ -25,6 +25,8 @@ import {
   middleOf,
   openPlan,
   screenOf,
+  showFigures,
+  showProperties,
 } from "./canvas.js";
 import { inStep, linkReady } from "./session.js";
 import { keepInside, openSite, preview, typePin } from "./site.js";
@@ -97,6 +99,10 @@ test("the greyed panel parts and settings name their phase", async ({ page }) =>
     if (c.group === "Layers") {
       await page.locator('[data-panel="left"]').getByRole("tab", { name: "Layers" }).click();
     }
+    // B0.18 (D-121 item 4, D-125 item 3): Properties is the left dock's third tab, and Figures
+    // opens from its button.
+    if (c.group === "Properties") await showProperties(page);
+    if (c.group === "Figures") await showFigures(page);
     const element = page.locator(`[data-control="${c.id}"]`).first();
     await expect(element, c.id).toHaveAttribute("aria-disabled", "true");
     await expect(element, c.id).toHaveAttribute("data-phase", c.phase);
@@ -162,8 +168,10 @@ const EFFECTS: Record<string, (page: Page) => Promise<void>> = {
   },
   "panel.browser": panelToggled("left"),
   "panel.layers": layersShown,
-  "panel.properties": panelToggled("properties"),
-  "panel.figures": panelToggled("figures"),
+  // B0.18 (D-121 item 4, D-125 item 3): Properties and Figures are not shown at first, so
+  // their buttons open them.
+  "panel.properties": panelShown("properties"),
+  "panel.figures": panelShown("figures"),
   "panel.ai": panelToggled("ai"),
   "panel.statusbar": async (p) => {
     await expect(p.locator('[data-bar="status"]')).toHaveCount(0);
@@ -208,6 +216,12 @@ function statusSays(pattern: RegExp) {
 function panelToggled(id: string) {
   return async (p: Page) => {
     await expect(p.locator(`[data-panel="${id}"]`)).toHaveCount(0);
+  };
+}
+
+function panelShown(id: string) {
+  return async (p: Page) => {
+    await expect(p.locator(`[data-panel="${id}"]`)).toBeVisible();
   };
 }
 
@@ -734,6 +748,7 @@ const NOW: Record<string, Check> = {
     // Floors typed as 4 in Properties: one `object.set_parameter`; height 4 × 3 = 12 m.
     await openPlan(page);
     await boxSelected(page);
+    await showProperties(page);
     const before = await commandNames(page);
     const floors = page.locator('[data-panel="properties"]').getByLabel("Floors", { exact: true });
     await floors.fill("4");
@@ -750,6 +765,7 @@ const NOW: Record<string, Check> = {
     await openPlan(page);
     await boxSelected(page);
     await inStep(page);
+    await showFigures(page);
     await expect(page.locator('[data-figure="footprint_area"]')).toHaveText("100.00 m²");
     await expectFiguresEqualCore(page);
   },

@@ -13,6 +13,7 @@ import {
   commandCount,
   label,
   openPlan,
+  showProperties,
   property,
   selected,
   useTool,
@@ -31,6 +32,7 @@ test("a typed length or area is read as the field shows it, and Enter alone send
   page,
 }) => {
   await openPlan(page);
+  await showProperties(page);
   await useTool(page, "Box");
   await clickAt(page, [15, 20]);
   const box = await selected(page);
@@ -57,6 +59,7 @@ test("a typed length or area is read as the field shows it, and Enter alone send
 
 test("a bubble's area typed as shown is read whole", async ({ page }) => {
   await openPlan(page);
+  await showProperties(page);
   await useTool(page, "Bubble");
   await clickAt(page, [15, 20]);
   const bubble = await selected(page);

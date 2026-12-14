@@ -69,7 +69,12 @@ test("every working control of the top bar, tabs, panels and status bar is reach
   page,
 }) => {
   await openWorkspace(page);
+  // B0.18 (D-121 item 4, D-125 item 3): Figures opens from its button; the left dock is walked
+  // once on its Project browser tab and once on its Properties tab, whose heading then names it.
+  await page.getByRole("button", { name: "Figures panel" }).click();
   const seen = await tabThrough(page, 250);
+  await page.locator('section[data-panel="left"]').getByRole("tab", { name: "Properties" }).click();
+  seen.push(...(await tabThrough(page, 250)));
   const names = seen.map((s) => s.name);
   for (const name of [
     "Switch project",

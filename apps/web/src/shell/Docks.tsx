@@ -1,6 +1,7 @@
 /**
- * The docked panels: Project browser and Layers with Figures below on the left, Properties with
- * the place of Arcazar AI below on the right, and the command line at the bottom (D-040, D-045).
+ * The docked panels (D-040, D-045, D-121 item 4): on the left one panel with the tabs Project
+ * browser, Layers and Properties, and Figures below it when asked for; on the right the place of
+ * Arcazar AI; the command line at the bottom.
  */
 import { Panel, type GripCorner } from "../design/Panel.js";
 import { Tabs } from "../design/Tabs.js";
@@ -16,16 +17,21 @@ import { ChecksPanel } from "../planning/ChecksPanel.js";
 import { usePlanning } from "../planning/store.js";
 import { ProgrammePanel } from "../programme/ProgrammePanel.js";
 import { isOff } from "./switches.js";
-import type { PanelId, ProgrammeTab } from "./store.js";
+import type { LeftTab, PanelId, ProgrammeTab } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 const TITLES: Record<Exclude<PanelId, "left">, string> = {
   figures: "Figures",
-  properties: "Properties",
   ai: "Arcazar AI",
   commandLine: "Command line",
   programme: "Programme",
   planning: "Planning checks",
+};
+
+const LEFT_TITLES: Record<LeftTab, string> = {
+  browser: "Project browser",
+  layers: "Layers",
+  properties: "Properties",
 };
 
 export function Docks({ actionLog }: { actionLog: ActionLog }) {
@@ -53,7 +59,7 @@ export function Docks({ actionLog }: { actionLog: ActionLog }) {
       s.resize(id, w, h);
     },
   });
-  const leftTitle = leftTab === "browser" ? "Project browser" : "Layers";
+  const leftTitle = LEFT_TITLES[leftTab];
   return (
     <>
       {panels.left.open && (
@@ -65,7 +71,7 @@ export function Docks({ actionLog }: { actionLog: ActionLog }) {
               label="Left panel"
               selected={leftTab}
               onSelect={(id) => {
-                s.setLeftTab(id as "browser" | "layers");
+                s.setLeftTab(id as LeftTab);
               }}
               items={[
                 { id: "browser", label: "Project browser" },
@@ -75,43 +81,42 @@ export function Docks({ actionLog }: { actionLog: ActionLog }) {
                   control:
                     "panels.layers.the-tree-of-section-7-1-three-deep-with-show-and-hide-solo-set-and-all",
                 },
+                { id: "properties", label: "Properties" },
               ]}
             />
           }
         >
-          {leftTab === "browser" ? <ProjectBrowser /> : <Layers />}
+          {leftTab === "browser" && <ProjectBrowser />}
+          {leftTab === "layers" && <Layers />}
+          {leftTab === "properties" && (
+            // The Properties panel of `web.properties`, moved as a whole into the left dock.
+            <div data-panel="properties" aria-label="Properties" className="dock-properties">
+              <Tabs
+                kind="head"
+                label="Properties panel"
+                selected={propertiesTab}
+                onSelect={(id) => {
+                  s.setPropertiesTab(id as "values" | "elements");
+                }}
+                items={[
+                  {
+                    id: "values",
+                    label: "Properties",
+                    control:
+                      "panels.properties.the-selected-object-s-values-each-editable-where-the-core-allows",
+                  },
+                  // B0.11 D2 (D-098): the Elements table, a part of the Properties panel.
+                  { id: "elements", label: "Elements" },
+                ]}
+              />
+              {propertiesTab === "values" ? <SelectionProperties /> : <ElementsPanel />}
+            </div>
+          )}
         </Panel>
       )}
       {panels.figures.open && (
         <Panel {...frame("figures", TITLES.figures, "top-right")} actions={<FigureLimits />}>
           <Figures />
-        </Panel>
-      )}
-      {panels.properties.open && (
-        <Panel
-          {...frame("properties", TITLES.properties, "bottom-left")}
-          heading={
-            <Tabs
-              kind="head"
-              label="Properties panel"
-              selected={propertiesTab}
-              onSelect={(id) => {
-                s.setPropertiesTab(id as "values" | "elements");
-              }}
-              items={[
-                {
-                  id: "values",
-                  label: "Properties",
-                  control:
-                    "panels.properties.the-selected-object-s-values-each-editable-where-the-core-allows",
-                },
-                // B0.11 D2 (D-098): the Elements table, a part of the Properties panel.
-                { id: "elements", label: "Elements" },
-              ]}
-            />
-          }
-        >
-          {propertiesTab === "values" ? <SelectionProperties /> : <ElementsPanel />}
         </Panel>
       )}
       {panels.ai.open && (

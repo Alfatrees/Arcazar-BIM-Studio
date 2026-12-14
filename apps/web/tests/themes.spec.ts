@@ -28,6 +28,9 @@ for (const theme of THEMES) {
     await page.locator("[data-shell-ready]").waitFor();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme.id);
     expect(await ground()).toBe(theme.ground);
+    // B0.18 (D-125 item 3): Figures starts closed; its button opens it and is lit.
+    await page.getByRole("button", { name: "Figures panel" }).click();
+    await page.mouse.move(700, 500);
     const accent = await page
       .getByRole("button", { name: "Figures panel" })
       .locator("[data-underline]")

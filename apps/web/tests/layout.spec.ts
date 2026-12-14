@@ -3,217 +3,624 @@
  * Bar heights 40, 32, 64 and 28 px at 1440 by 900; the docks; every panel minimises, closes,
  * reopens from its button and resizes by its corner; every group's pop-up lists every tool.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { controls, RIBBON_TABS } from "../src/shell/commands.js";
+import { inStep, newPerson, signInByScreen } from "./session.js";
 import { heightOf, openWorkspace, SCREENS } from "./workspace.js";
 
-test.beforeEach(async ({ page }) => {
-  await openWorkspace(page);
-});
+test.describe("B0.5 V21: the approved layout", () => {
+  test.beforeEach(async ({ page }) => {
+    await openWorkspace(page);
+  });
 
-test("the four bars have the approved heights", async ({ page }) => {
-  // Heights from the approved screen (docs/design/workspace-reference/Main.dc.html, D-040).
-  expect(await heightOf(page, '[data-bar="top"]')).toBe(40);
-  expect(await heightOf(page, '[data-bar="tabs"]')).toBe(32);
-  expect(await heightOf(page, '[data-bar="tools"]')).toBe(64);
-  expect(await heightOf(page, '[data-bar="status"]')).toBe(28);
-  await page.screenshot({ path: `${SCREENS}/layout-dark.png` });
-});
+  test("the four bars have the approved heights", async ({ page }) => {
+    // Heights from the approved screen (docs/design/workspace-reference/Main.dc.html, D-040).
+    expect(await heightOf(page, '[data-bar="top"]')).toBe(40);
+    expect(await heightOf(page, '[data-bar="tabs"]')).toBe(32);
+    expect(await heightOf(page, '[data-bar="tools"]')).toBe(64);
+    expect(await heightOf(page, '[data-bar="status"]')).toBe(28);
+    await page.screenshot({ path: `${SCREENS}/layout-dark.png` });
+  });
 
-test("the docks hold their panels at the approved places", async ({ page }) => {
-  // Left dock: 8 px in, 8 px under the ribbon (top 136 + 8), 260 px wide. Right dock mirrors it.
-  const left = await page.locator('[data-panel="left"]').boundingBox();
-  expect(left).toMatchObject({ x: 8, y: 144, width: 260 });
-  const figures = await page.locator('[data-panel="figures"]').boundingBox();
-  expect(figures?.x).toBe(8);
-  expect(figures?.width).toBe(260);
-  // Figures sits 8 px above the 28 px status bar: its bottom edge is at 900 - 28 - 8 = 864.
-  expect((figures?.y ?? 0) + (figures?.height ?? 0)).toBe(864);
-  const props = await page.locator('[data-panel="properties"]').boundingBox();
-  expect((props?.x ?? 0) + (props?.width ?? 0)).toBe(1432);
-  expect(props?.y).toBe(144);
-  expect(props?.width).toBe(260);
-  const ai = await page.locator('[data-panel="ai"]').boundingBox();
-  expect((ai?.x ?? 0) + (ai?.width ?? 0)).toBe(1432);
-  expect((ai?.y ?? 0) + (ai?.height ?? 0)).toBe(864);
-  await expect(page.locator('[data-panel="left"]')).toContainText("Project browser");
-  await expect(page.locator('[data-panel="left"]')).toContainText("Layers");
-});
+  test("the docks hold their panels at the approved places", async ({ page }) => {
+    // Left dock: 8 px in, 8 px under the ribbon (top 136 + 8), 260 px wide. Right dock mirrors it.
+    const left = await page.locator('[data-panel="left"]').boundingBox();
+    expect(left).toMatchObject({ x: 8, y: 144, width: 260 });
+    // B0.18 (D-121 item 4, D-125 item 3): Figures opens from its button, at its place; the
+    // Properties panel is the left dock's third tab, inside it.
+    await page.getByRole("button", { name: "Figures panel" }).click();
+    const figures = await page.locator('[data-panel="figures"]').boundingBox();
+    expect(figures?.x).toBe(8);
+    expect(figures?.width).toBe(260);
+    // Figures sits 8 px above the 28 px status bar: its bottom edge is at 900 - 28 - 8 = 864.
+    expect((figures?.y ?? 0) + (figures?.height ?? 0)).toBe(864);
+    await page.getByRole("tab", { name: "Properties", exact: true }).click();
+    const props = await page.locator('[data-panel="properties"]').boundingBox();
+    expect(props?.x ?? 0).toBeGreaterThanOrEqual(8);
+    expect((props?.x ?? 0) + (props?.width ?? 0)).toBeLessThanOrEqual(8 + 260);
+    expect(props?.y ?? 0).toBeGreaterThanOrEqual(144);
+    const ai = await page.locator('[data-panel="ai"]').boundingBox();
+    expect((ai?.x ?? 0) + (ai?.width ?? 0)).toBe(1432);
+    expect((ai?.y ?? 0) + (ai?.height ?? 0)).toBe(864);
+    await expect(page.locator('[data-panel="left"]')).toContainText("Project browser");
+    await expect(page.locator('[data-panel="left"]')).toContainText("Layers");
+    await expect(page.locator('[data-panel="left"]')).toContainText("Properties");
+  });
 
-test("every panel has a solid heading over a glass body", async ({ page }) => {
-  for (const id of ["left", "figures", "properties", "ai"]) {
-    const panel = page.locator(`[data-panel="${id}"]`);
-    const head = panel.locator("[data-panel-head]");
-    const headBg = await head.evaluate((e) => getComputedStyle(e).backgroundColor);
-    expect(headBg, `${id} heading`).toBe("rgb(0, 0, 0)");
-    const bodyBg = await panel.evaluate((e) => getComputedStyle(e).backgroundColor);
-    expect(bodyBg, `${id} body`).toBe("rgba(30, 30, 30, 0.5)");
-    const blur = await panel.evaluate((e) => getComputedStyle(e).backdropFilter);
-    expect(blur, `${id} blur`).toBe("blur(8px)");
+  test("every panel has a solid heading over a glass body", async ({ page }) => {
+    // B0.18: Figures is opened from its button; Properties is shown in the left dock, whose
+    // heading and body it then has.
+    await page.getByRole("button", { name: "Figures panel" }).click();
+    await page.getByRole("tab", { name: "Properties", exact: true }).click();
+    for (const id of ["left", "figures", "properties", "ai"]) {
+      const panel = page
+        .locator("section[data-panel]")
+        .filter({ has: page.locator(`[data-panel="${id}"]`) })
+        .or(page.locator(`section[data-panel="${id}"]`));
+      const head = panel.locator("[data-panel-head]");
+      const headBg = await head.evaluate((e) => getComputedStyle(e).backgroundColor);
+      expect(headBg, `${id} heading`).toBe("rgb(0, 0, 0)");
+      const bodyBg = await panel.evaluate((e) => getComputedStyle(e).backgroundColor);
+      expect(bodyBg, `${id} body`).toBe("rgba(30, 30, 30, 0.5)");
+      const blur = await panel.evaluate((e) => getComputedStyle(e).backdropFilter);
+      expect(blur, `${id} blur`).toBe("blur(8px)");
+    }
+  });
+
+  // B0.18 (D-121 item 4, D-125 item 3): Figures starts closed, and Properties is the left
+  // dock's third tab, shown when its button is pressed; each is opened by its button first.
+  const PANELS: { id: string; button: string; name: string; startsClosed?: true }[] = [
+    { id: "left", button: "Project browser", name: "Project browser" },
+    { id: "figures", button: "Figures", name: "Figures", startsClosed: true },
+    { id: "left", button: "Properties", name: "Properties", startsClosed: true },
+    { id: "ai", button: "Arcazar AI", name: "Arcazar AI" },
+  ];
+
+  for (const p of PANELS) {
+    test(`the ${p.name} panel minimises, closes, reopens and resizes`, async ({ page }) => {
+      const panel = page.locator(`[data-panel="${p.id}"]`);
+      const button = page.getByRole("button", { name: `${p.button} panel` });
+      if (p.startsClosed) {
+        await expect(button).toHaveAttribute("aria-pressed", "false");
+        await button.click();
+      }
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+
+      await panel.getByRole("button", { name: `Minimise ${p.name}` }).click();
+      await expect(panel.locator("[data-panel-body]")).toBeHidden();
+      await panel.getByRole("button", { name: `Expand ${p.name}` }).click();
+      await expect(panel.locator("[data-panel-body]")).toBeVisible();
+
+      await panel.getByRole("button", { name: `Close ${p.name}` }).click();
+      await expect(panel).toHaveCount(0);
+      await expect(button).toHaveAttribute("aria-pressed", "false");
+      await button.click();
+      await expect(panel).toBeVisible();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+
+      const grip = panel.getByRole("button", { name: `Resize ${p.name}` });
+      const before = await panel.boundingBox();
+      const g = await grip.boundingBox();
+      if (before === null || g === null) throw new Error("panel or grip not on screen");
+      const sideways = p.id === "properties" || p.id === "ai" ? -40 : 40;
+      await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(g.x + g.width / 2 + sideways, g.y + g.height / 2 + 30, { steps: 5 });
+      await page.mouse.up();
+      const after = await panel.boundingBox();
+      expect(after?.width).toBe(before.width + 40);
+      await grip.focus();
+      await page.keyboard.press("ArrowRight");
+      const keyed = await panel.boundingBox();
+      expect(keyed?.width).not.toBe(after?.width);
+    });
   }
+
+  test("the command line opens above the status bar from its button and its key", async ({
+    page,
+  }) => {
+    const panel = page.locator('[data-panel="commandLine"]');
+    await expect(panel).toHaveCount(0);
+    await page.keyboard.press("F2");
+    await expect(panel).toBeVisible();
+    const box = await panel.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(864);
+    await page.getByRole("button", { name: "Command line panel" }).click();
+    await expect(panel).toHaveCount(0);
+  });
+
+  test("the panel buttons are lit, in light green with a green underline, while open", async ({
+    page,
+  }) => {
+    const button = page.getByRole("button", { name: "Figures panel" });
+    // B0.18: Figures starts closed (D-125 item 3); its button opens it, and the pointer leaves.
+    await button.click();
+    await page.mouse.move(700, 500);
+    await expect(button).toHaveCSS("background-color", "rgba(60, 203, 143, 0.22)");
+    const lit = await button.evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(lit).toBe("rgba(60, 203, 143, 0.22)");
+    const bar = await button
+      .locator("[data-underline]")
+      .evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(bar).toBe("rgb(60, 203, 143)");
+    await button.click();
+    await page.mouse.move(700, 500);
+    await expect(button).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  });
+
+  test("the ribbon has all fourteen tabs, services last and greyed", async ({ page }) => {
+    const tabs = page.locator('[data-bar="tabs"] [role="tab"]');
+    await expect(tabs).toHaveText(RIBBON_TABS.map((t) => t.name));
+    for (const name of ["Mechanical", "Electrical", "Plumbing and Fire"]) {
+      await expect(page.getByRole("tab", { name })).toHaveAttribute("data-later", "B5");
+    }
+  });
+
+  test("every group's pop-up lists every tool of its group, with names and phases", async ({
+    page,
+  }) => {
+    for (const tab of RIBBON_TABS.filter((t) => t.name !== "File")) {
+      await page.getByRole("tab", { name: tab.name, exact: true }).click();
+      for (const group of tab.groups) {
+        const arrow = page.getByRole("button", { name: `All ${group.label} tools` });
+        await arrow.click();
+        const dialog = page.getByRole("dialog", { name: `All ${group.label} tools` });
+        await expect(dialog).toBeVisible();
+        const expected = controls.filter((c) => c.tab === tab.name && c.group === group.name);
+        const items = dialog.locator("[data-control]");
+        await expect(items).toHaveCount(expected.length);
+        for (const c of expected) {
+          const item = dialog.locator(`[data-control="${c.id}"]`);
+          await expect(item).toContainText(c.label);
+          if (c.phase !== "now") await expect(item).toContainText(c.phase);
+        }
+        if (tab.name === "Concept" && group.name === "Sketch") {
+          await page.screenshot({ path: `${SCREENS}/popup-sketch.png` });
+        }
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
+      }
+    }
+  });
+
+  test("the File menu lists every File tool", async ({ page }) => {
+    await page.getByRole("tab", { name: "File" }).click();
+    const menu = page.getByRole("menu", { name: "File" });
+    await expect(menu).toBeVisible();
+    for (const c of controls.filter((x) => x.tab === "File")) {
+      await expect(menu.locator(`[data-control="${c.id}"]`)).toContainText(c.label);
+    }
+    await page.screenshot({ path: `${SCREENS}/file-menu.png` });
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+  });
+
+  test("the status bar shows level, snap, units, the open views and the window switch", async ({
+    page,
+  }) => {
+    const bar = page.locator('[data-bar="status"]');
+    await expect(bar).toContainText("Level: Ground");
+    await expect(bar).toContainText("Snap: on");
+    await expect(bar).toContainText("Metres");
+    const views = bar.getByRole("tablist", { name: "Open views" });
+    await expect(views.getByRole("tab")).toHaveText(["Plan: Ground", "3D: South-east"]);
+    await expect(bar.getByRole("button", { name: "One window" })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Two windows side by side" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(bar.getByRole("button", { name: "Four windows" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  test("closing a view's tab closes its window; opening it brings both back", async ({ page }) => {
+    const bar = page.locator('[data-bar="status"]');
+    await bar.getByRole("button", { name: "Close 3D: South-east" }).click();
+    await expect(page.locator('[data-window="3d"]')).toHaveCount(0);
+    await expect(bar.getByRole("tab")).toHaveText(["Plan: Ground"]);
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "3D: South-east" }).click();
+    await expect(page.locator('[data-window="3d"]')).toBeVisible();
+  });
+
+  test("the three screen states: open, collapsed with one key, view only", async ({ page }) => {
+    await page.keyboard.press("F4");
+    await expect(page.locator("[data-panel]")).toHaveCount(0);
+    await expect(page.locator('[data-bar="top"]')).toBeVisible();
+    await page.screenshot({ path: `${SCREENS}/collapsed.png` });
+    await page.keyboard.press("F4");
+    await expect(page.locator('[data-panel="left"]')).toBeVisible();
+    await page.getByRole("tab", { name: "View", exact: true }).click();
+    await page.locator('[data-control="view.screen-state.view-only"]').click();
+    await expect(page.locator('[data-bar="top"]')).toHaveCount(0);
+    await expect(page.locator('[data-bar="status"]')).toHaveCount(0);
+    await expect(page.locator('[data-window="plan"]')).toBeVisible();
+    await page.screenshot({ path: `${SCREENS}/view-only.png` });
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[data-bar="top"]')).toBeVisible();
+  });
 });
 
-const PANELS: { id: string; button: string; name: string }[] = [
-  { id: "left", button: "Project browser", name: "Project browser" },
-  { id: "figures", button: "Figures", name: "Figures" },
-  { id: "properties", button: "Properties", name: "Properties" },
-  { id: "ai", button: "Arcazar AI", name: "Arcazar AI" },
-];
+/*
+ * B0.18 checks V35, V36 and V41 (R44, R45, R50; D-121 item 4, D-125 item 3). Each starts from
+ * the layout a new person gets: a fresh browser context (every test has its own), signed in on
+ * the sign-in screen, and a new project made on the projects page. Everything else is done on
+ * screen; the page link is used only for named reads (the selection, `object`, `plan.toScreen`).
+ */
 
-for (const p of PANELS) {
-  test(`the ${p.name} panel minimises, closes, reopens and resizes`, async ({ page }) => {
-    const panel = page.locator(`[data-panel="${p.id}"]`);
-    const button = page.getByRole("button", { name: `${p.button} panel` });
-    await expect(button).toHaveAttribute("aria-pressed", "true");
+/** The evidence of B0.18's checks, beside the package's log. */
+const EVIDENCE = "../../docs/specs/B0/logs/evidence/B0.18";
 
-    await panel.getByRole("button", { name: `Minimise ${p.name}` }).click();
-    await expect(panel.locator("[data-panel-body]")).toBeHidden();
-    await panel.getByRole("button", { name: `Expand ${p.name}` }).click();
-    await expect(panel.locator("[data-panel-body]")).toBeVisible();
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
-    await panel.getByRole("button", { name: `Close ${p.name}` }).click();
-    await expect(panel).toHaveCount(0);
-    await expect(button).toHaveAttribute("aria-pressed", "false");
-    await button.click();
-    await expect(panel).toBeVisible();
-    await expect(button).toHaveAttribute("aria-pressed", "true");
+/** The area two rectangles share, px². */
+function overlap(a: Rect, b: Rect): number {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
 
-    const grip = panel.getByRole("button", { name: `Resize ${p.name}` });
-    const before = await panel.boundingBox();
-    const g = await grip.boundingBox();
-    if (before === null || g === null) throw new Error("panel or grip not on screen");
-    const sideways = p.id === "properties" || p.id === "ai" ? -40 : 40;
-    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(g.x + g.width / 2 + sideways, g.y + g.height / 2 + 30, { steps: 5 });
-    await page.mouse.up();
-    const after = await panel.boundingBox();
-    expect(after?.width).toBe(before.width + 40);
-    await grip.focus();
-    await page.keyboard.press("ArrowRight");
-    const keyed = await panel.boundingBox();
-    expect(keyed?.width).not.toBe(after?.width);
+/** Signs a new person in on screen, makes a project on the projects page and opens it. */
+async function newPersonsProject(page: Page, width: number, height: number): Promise<void> {
+  await page.setViewportSize({ width, height });
+  await signInByScreen(page, newPerson("layout"));
+  await page.getByLabel("New project name").fill("Layout");
+  await page.getByRole("button", { name: "Create project" }).click();
+  // The new project opens by itself (R13), or from its link on the projects page.
+  const ready = page.locator("[data-shell-ready]");
+  const link = page.getByRole("link", { name: /Layout/ });
+  await expect(ready.or(link).first()).toBeVisible();
+  if (!(await ready.isVisible())) await link.click();
+  await page.locator("[data-plan][data-ready]").waitFor();
+}
+
+/** Uses a ribbon control: from the tool bar, or from its group's pop-up when not shown there. */
+async function useControl(page: Page, tab: string, group: string, id: string): Promise<void> {
+  await page.getByRole("tab", { name: tab, exact: true }).click();
+  const button = page.locator(`[data-bar="tools"] [data-control="${id}"]`);
+  if ((await button.count()) > 0) {
+    await button.first().click();
+    return;
+  }
+  await page.getByRole("button", { name: `All ${group} tools` }).click();
+  await page.getByRole("dialog").locator(`[data-control="${id}"]`).click();
+}
+
+/** The open floating panels and their rectangles. */
+async function openPanels(page: Page): Promise<{ id: string; r: Rect }[]> {
+  return page.locator("section[data-panel]").evaluateAll((all) =>
+    all.map((e) => {
+      const b = e.getBoundingClientRect();
+      return {
+        id: e.getAttribute("data-panel") ?? "",
+        r: { x: b.x, y: b.y, width: b.width, height: b.height },
+      };
+    }),
+  );
+}
+
+/** The points of an element, of its centre and its corners moved 2 px inwards, where
+ * `elementFromPoint` finds something other than the element or one of its parts. */
+async function coveredPoints(target: Locator): Promise<string[]> {
+  return target.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const points: [string, number, number][] = [
+      ["centre", b.left + b.width / 2, b.top + b.height / 2],
+      ["top left", b.left + 2, b.top + 2],
+      ["top right", b.right - 2, b.top + 2],
+      ["bottom left", b.left + 2, b.bottom - 2],
+      ["bottom right", b.right - 2, b.bottom - 2],
+    ];
+    return points
+      .filter(([, x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        return hit === null || !el.contains(hit);
+      })
+      .map(([name, x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        const by = hit?.closest("[data-panel]")?.getAttribute("data-panel") ?? hit?.tagName;
+        return `${name} under ${String(by)}`;
+      });
   });
 }
 
-test("the command line opens above the status bar from its button and its key", async ({
-  page,
-}) => {
-  const panel = page.locator('[data-panel="commandLine"]');
-  await expect(panel).toHaveCount(0);
-  await page.keyboard.press("F2");
-  await expect(panel).toBeVisible();
-  const box = await panel.boundingBox();
-  expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(864);
-  await page.getByRole("button", { name: "Command line panel" }).click();
-  await expect(panel).toHaveCount(0);
-});
+/** A point of the plan window clear of the left dock: `across` of the way from the dock's
+ * right edge to the window's right edge, half-way down. */
+async function freePoint(page: Page, across: number): Promise<{ x: number; y: number }> {
+  const plan = await page.locator('[data-window="plan"]').boundingBox();
+  const left = await page.locator('section[data-panel="left"]').boundingBox();
+  if (plan === null) throw new Error("the plan window is not on screen");
+  const from = left === null ? plan.x : left.x + left.width;
+  return { x: from + (plan.x + plan.width - from) * across, y: plan.y + plan.height / 2 };
+}
 
-test("the panel buttons are lit, in light green with a green underline, while open", async ({
-  page,
-}) => {
-  const button = page.getByRole("button", { name: "Figures panel" });
-  const lit = await button.evaluate((e) => getComputedStyle(e).backgroundColor);
-  expect(lit).toBe("rgba(60, 203, 143, 0.22)");
-  const bar = await button
-    .locator("[data-underline]")
-    .evaluate((e) => getComputedStyle(e).backgroundColor);
-  expect(bar).toBe("rgb(60, 203, 143)");
-  await button.click();
-  await page.mouse.move(700, 500);
-  await expect(button).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-});
+/** The selected object's identity, once one other than `other` is selected. */
+async function selectedId(page: Page, other?: string): Promise<string> {
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection() ?? null)).not.toBeNull();
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).not.toBe(other);
+  return (await page.evaluate(() => window.arcazar?.selection())) as string;
+}
 
-test("the ribbon has all fourteen tabs, services last and greyed", async ({ page }) => {
-  const tabs = page.locator('[data-bar="tabs"] [role="tab"]');
-  await expect(tabs).toHaveText(RIBBON_TABS.map((t) => t.name));
-  for (const name of ["Mechanical", "Electrical", "Plumbing and Fire"]) {
-    await expect(page.getByRole("tab", { name })).toHaveAttribute("data-later", "B5");
-  }
-});
+/** A named question of the core. */
+async function ask<T>(page: Page, name: string, args?: unknown): Promise<T> {
+  return (await page.evaluate(async ([n, a]) => window.arcazar?.query(n as never, a), [
+    name,
+    args,
+  ] as const)) as T;
+}
 
-test("every group's pop-up lists every tool of its group, with names and phases", async ({
-  page,
-}) => {
-  for (const tab of RIBBON_TABS.filter((t) => t.name !== "File")) {
-    await page.getByRole("tab", { name: tab.name, exact: true }).click();
-    for (const group of tab.groups) {
-      const arrow = page.getByRole("button", { name: `All ${group.label} tools` });
-      await arrow.click();
-      const dialog = page.getByRole("dialog", { name: `All ${group.label} tools` });
-      await expect(dialog).toBeVisible();
-      const expected = controls.filter((c) => c.tab === tab.name && c.group === group.name);
-      const items = dialog.locator("[data-control]");
-      await expect(items).toHaveCount(expected.length);
-      for (const c of expected) {
-        const item = dialog.locator(`[data-control="${c.id}"]`);
-        await expect(item).toContainText(c.label);
-        if (c.phase !== "now") await expect(item).toContainText(c.phase);
+const leftTabs = (page: Page) =>
+  page
+    .locator('section[data-panel="left"]')
+    .getByRole("tablist", { name: "Left panel" })
+    .getByRole("tab");
+
+for (const [width, height] of [
+  [1366, 768],
+  [1920, 1080],
+] as const) {
+  test(`V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    await newPersonsProject(page, width, height);
+    const tabs = leftTabs(page);
+    const props = page.locator('[data-panel="properties"]');
+
+    // A block made on screen: Concept > Box, a click on the plan, Floors 3 in Properties, then
+    // Concept > Promote to > Block. The left dock's tabs are read on the way.
+    await useControl(page, "Concept", "Sketch", "concept.sketch.box");
+    const at = await freePoint(page, 0.5);
+    await page.mouse.click(at.x, at.y);
+    const block = await selectedId(page);
+    await expect(tabs).toHaveText(["Project browser", "Layers", "Properties"]);
+    await tabs.nth(2).click();
+    await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
+    const floors = props.getByLabel("Floors", { exact: true });
+    await floors.fill("3");
+    await floors.press("Enter");
+    await useControl(page, "Concept", "Promote to", "concept.promote-to.block");
+    await expect
+      .poll(async () => (await ask<{ kind: string }>(page, "object", { id: block })).kind)
+      .toBe("block");
+    await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(block);
+
+    // The Properties tab shows the block's values: a Block of 3 floors, as typed.
+    await expect(props.getByLabel("Kind", { exact: true })).toHaveValue("Block");
+    await expect(props.getByLabel("Floors", { exact: true })).toHaveValue("3");
+    // No element of the Properties panel lies outside the left dock: each element's shown part
+    // (clipped by the scrolling boxes inside the dock, not by the dock itself) is inside it.
+    const outside = await props.evaluate((root) => {
+      const dockEl = root.closest("section[data-panel]");
+      if (dockEl === null) return ["the Properties panel is not inside a dock"];
+      const dock = dockEl.getBoundingClientRect();
+      const bad: string[] = [];
+      for (const el of [root, ...root.querySelectorAll("*")]) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        let [l, t, rt, b] = [r.left, r.top, r.right, r.bottom];
+        for (let a = el.parentElement; a !== null && a !== dockEl; a = a.parentElement) {
+          const st = getComputedStyle(a);
+          if (st.overflowX === "visible" && st.overflowY === "visible") continue;
+          const c = a.getBoundingClientRect();
+          [l, t, rt, b] = [
+            Math.max(l, c.left),
+            Math.max(t, c.top),
+            Math.min(rt, c.right),
+            Math.min(b, c.bottom),
+          ];
+        }
+        if (rt <= l || b <= t) continue;
+        const out =
+          l < dock.left - 0.5 ||
+          t < dock.top - 0.5 ||
+          rt > dock.right + 0.5 ||
+          b > dock.bottom + 0.5;
+        if (out) bad.push(`${el.tagName.toLowerCase()}.${el.getAttribute("class") ?? ""}`);
       }
-      if (tab.name === "Concept" && group.name === "Sketch") {
-        await page.screenshot({ path: `${SCREENS}/popup-sketch.png` });
+      return bad;
+    });
+    expect(outside).toEqual([]);
+
+    // The Properties panel button opens the left dock on the Properties tab, lit; a second
+    // click closes it. (Lit: light green, as the B0.5 layout test reads it.)
+    await tabs.nth(0).click();
+    await expect(props).toHaveCount(0);
+    const button = page.getByRole("button", { name: "Properties panel" });
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await button.click();
+    await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
+    await expect(props).toBeVisible();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await page.mouse.move(at.x, at.y);
+    await expect(button).toHaveCSS("background-color", "rgba(60, 203, 143, 0.22)");
+    await button.click();
+    await expect(page.locator('section[data-panel="left"]')).toHaveCount(0);
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await button.click();
+    await expect(props).toBeVisible();
+
+    // View > Windows > Two side by side, the 3D view in the right window.
+    await useControl(page, "View", "Windows", "view.windows.two-side-by-side");
+    const plan = await page.locator('[data-window="plan"]').boundingBox();
+    const three = await page.locator('[data-window="3d"]').boundingBox();
+    if (plan === null || three === null) throw new Error("two windows are not on screen");
+    expect(three.x).toBeGreaterThan(plan.x);
+    // The open panels any part of which lies right of the screen's centre line: Arcazar AI only.
+    const right = (await openPanels(page))
+      .filter((p) => p.r.x + p.r.width > width / 2)
+      .map((p) => p.id);
+    expect(right).toEqual(["ai"]);
+    await page.screenshot({ path: `${EVIDENCE}/T18-V35-${String(width)}x${String(height)}.png` });
+
+    // Arcazar AI closed by its heading's close button: no open panel overlaps the 3D window.
+    await page
+      .locator('section[data-panel="ai"]')
+      .getByRole("button", { name: "Close Arcazar AI" })
+      .click();
+    await expect(page.locator('section[data-panel="ai"]')).toHaveCount(0);
+    const panels = await openPanels(page);
+    expect(panels.length).toBeGreaterThan(0);
+    const covered = panels.reduce((sum, p) => sum + overlap(p.r, three), 0);
+    expect(covered).toBe(0);
+    await page.screenshot({
+      path: `${EVIDENCE}/T18-V35-${String(width)}x${String(height)}-ai-closed.png`,
+    });
+  });
+}
+
+test("V36: Figures opens on demand, always in the same place, clear of the left dock's tabs", async ({
+  page,
+}) => {
+  await newPersonsProject(page, 1366, 768);
+  const figures = page.locator('[data-panel="figures"]');
+  await expect(figures).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Figures panel" }).click();
+  await expect(figures).toBeVisible();
+  const first = await figures.boundingBox();
+  if (first === null) throw new Error("Figures is not on screen");
+  // At the bottom left: the dock gap of 8 px from the left edge, and 8 px above the 28 px
+  // status bar, so its bottom edge is at 768 - 28 - 8 = 732.
+  expect(first.x).toBe(8);
+  expect(first.y + first.height).toBe(732);
+  await figures.getByRole("button", { name: "Close Figures" }).click();
+  await expect(figures).toHaveCount(0);
+
+  await useControl(page, "Analyze", "Analyze", "analyze.analyze.figures");
+  await expect(figures).toBeVisible();
+  const second = await figures.boundingBox();
+  if (second === null) throw new Error("Figures is not on screen");
+  for (const k of ["x", "y", "width", "height"] as const) {
+    expect(Math.abs(second[k] - first[k]), k).toBeLessThanOrEqual(1);
+  }
+
+  // While it is open the left dock's tab strip is wholly visible, and each tab can be clicked.
+  const tabs = leftTabs(page);
+  await expect(tabs).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    expect(await coveredPoints(tabs.nth(i)), `tab ${String(i + 1)}`).toEqual([]);
+    await tabs.nth(i).click();
+    await expect(tabs.nth(i)).toHaveAttribute("aria-selected", "true");
+  }
+  await page.screenshot({ path: `${EVIDENCE}/T18-V36-1366x768.png` });
+
+  await page.getByRole("button", { name: "Figures panel" }).click();
+  await expect(figures).toHaveCount(0);
+});
+
+/** Tools whose options bar has fields in a new project (the room tools need a level first):
+ * their tab, group and control. */
+const OPTION_TOOLS: [string, string, string][] = [
+  ["Concept", "Sketch", "concept.sketch.box"],
+  ["Concept", "Sketch", "concept.sketch.bubble"],
+  ["Architecture", "Datum", "architecture.datum.grid"],
+];
+
+for (const [width, height] of [
+  [1366, 768],
+  [1440, 900],
+] as const) {
+  test(`V41: the options bar and the framing after a reload are clear of panels, at ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    await newPersonsProject(page, width, height);
+    const size = `${String(width)}x${String(height)}`;
+
+    // Every field and button of each options bar can be clicked at its centre and corners.
+    for (const [tab, group, id] of OPTION_TOOLS) {
+      await useControl(page, tab, group, id);
+      const bar = page.locator("[data-tool-options]");
+      await expect(bar).toBeVisible();
+      // A field drawn as cells of the bar's grid (`display: contents`) has no box of its own:
+      // its label and its input are found as parts.
+      const all = await bar.locator("label.field, .field-label, button, select, input").all();
+      const parts: Locator[] = [];
+      for (const part of all) {
+        if ((await part.evaluate((e) => getComputedStyle(e).display)) !== "contents") {
+          parts.push(part);
+        }
+      }
+      expect(parts.length, id).toBeGreaterThan(0);
+      for (const part of parts) {
+        const name = (await part.textContent()) ?? (await part.getAttribute("aria-label"));
+        expect(await coveredPoints(part), `${id}: ${String(name)}`).toEqual([]);
+      }
+      if (id === "concept.sketch.box") {
+        await page.screenshot({ path: `${EVIDENCE}/T18-V41-${size}-box.png` });
       }
       await page.keyboard.press("Escape");
-      await expect(dialog).toHaveCount(0);
     }
-  }
-});
 
-test("the File menu lists every File tool", async ({ page }) => {
-  await page.getByRole("tab", { name: "File" }).click();
-  const menu = page.getByRole("menu", { name: "File" });
-  await expect(menu).toBeVisible();
-  for (const c of controls.filter((x) => x.tab === "File")) {
-    await expect(menu.locator(`[data-control="${c.id}"]`)).toContainText(c.label);
-  }
-  await page.screenshot({ path: `${SCREENS}/file-menu.png` });
-  await page.keyboard.press("Escape");
-  await expect(menu).toHaveCount(0);
-});
+    // The plan dragged 400 px to the right first, as a person moves the drawing, so that the
+    // boxes do not sit where the plan's first view would show them; then two boxes placed on
+    // screen, and the page reloaded.
+    const from = await freePoint(page, 0.1);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 400, from.y, { steps: 10 });
+    await page.mouse.up();
+    await useControl(page, "Concept", "Sketch", "concept.sketch.box");
+    const a = await freePoint(page, 0.3);
+    await page.mouse.click(a.x, a.y);
+    const first = await selectedId(page);
+    const b = await freePoint(page, 0.8);
+    await page.mouse.click(b.x, b.y);
+    const second = await selectedId(page, first);
+    await inStep(page);
+    await page.reload();
+    await page.locator("[data-plan][data-ready]").waitFor();
+    await expect.poll(() => page.evaluate(() => window.arcazar?.plan !== undefined)).toBe(true);
 
-test("the status bar shows level, snap, units, the open views and the window switch", async ({
-  page,
-}) => {
-  const bar = page.locator('[data-bar="status"]');
-  await expect(bar).toContainText("Level: Ground");
-  await expect(bar).toContainText("Snap: on");
-  await expect(bar).toContainText("Metres");
-  const views = bar.getByRole("tablist", { name: "Open views" });
-  await expect(views.getByRole("tab")).toHaveText(["Plan: Ground", "3D: South-east"]);
-  await expect(bar.getByRole("button", { name: "One window" })).toBeVisible();
-  await expect(bar.getByRole("button", { name: "Two windows side by side" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(bar.getByRole("button", { name: "Four windows" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
-});
-
-test("closing a view's tab closes its window; opening it brings both back", async ({ page }) => {
-  const bar = page.locator('[data-bar="status"]');
-  await bar.getByRole("button", { name: "Close 3D: South-east" }).click();
-  await expect(page.locator('[data-window="3d"]')).toHaveCount(0);
-  await expect(bar.getByRole("tab")).toHaveText(["Plan: Ground"]);
-  await bar.getByRole("button", { name: "Open a view" }).click();
-  await page.getByRole("menuitem", { name: "3D: South-east" }).click();
-  await expect(page.locator('[data-window="3d"]')).toBeVisible();
-});
-
-test("the three screen states: open, collapsed with one key, view only", async ({ page }) => {
-  await page.keyboard.press("F4");
-  await expect(page.locator("[data-panel]")).toHaveCount(0);
-  await expect(page.locator('[data-bar="top"]')).toBeVisible();
-  await page.screenshot({ path: `${SCREENS}/collapsed.png` });
-  await page.keyboard.press("F4");
-  await expect(page.locator('[data-panel="left"]')).toBeVisible();
-  await page.getByRole("tab", { name: "View", exact: true }).click();
-  await page.locator('[data-control="view.screen-state.view-only"]').click();
-  await expect(page.locator('[data-bar="top"]')).toHaveCount(0);
-  await expect(page.locator('[data-bar="status"]')).toHaveCount(0);
-  await expect(page.locator('[data-window="plan"]')).toBeVisible();
-  await page.screenshot({ path: `${SCREENS}/view-only.png` });
-  await page.keyboard.press("Escape");
-  await expect(page.locator('[data-bar="top"]')).toBeVisible();
-});
+    // Each box's screen rectangle, from its corners in metres through `plan.toScreen`.
+    const rectOf = async (id: string): Promise<Rect> => {
+      const o = await ask<{
+        parameters: { shape: { box: { centre: [number, number]; width: number; depth: number } } };
+      }>(page, "object", { id });
+      const { centre, width: w, depth: d } = o.parameters.shape.box;
+      const corners = await page.evaluate(
+        ([cx, cy, hw, hd]) =>
+          [
+            [cx - hw, cy - hd],
+            [cx + hw, cy + hd],
+          ].map(([x, y]) => window.arcazar?.plan?.toScreen(x ?? 0, y ?? 0)),
+        [centre[0], centre[1], w / 2, d / 2] as const,
+      );
+      const [p, q] = corners;
+      if (p === undefined || q === undefined) throw new Error("the plan has no test hook");
+      return {
+        x: Math.min(p.x, q.x),
+        y: Math.min(p.y, q.y),
+        width: Math.abs(q.x - p.x),
+        height: Math.abs(q.y - p.y),
+      };
+    };
+    const problems = async (): Promise<string[]> => {
+      const win = await page.locator('[data-window="plan"]').boundingBox();
+      if (win === null) return ["the plan window is not on screen"];
+      const panels = await openPanels(page);
+      const out: string[] = [];
+      for (const id of [first, second]) {
+        const r = await rectOf(id);
+        const inside =
+          r.x >= win.x - 0.5 &&
+          r.y >= win.y - 0.5 &&
+          r.x + r.width <= win.x + win.width + 0.5 &&
+          r.y + r.height <= win.y + win.height + 0.5;
+        if (!inside) out.push(`${id} not inside the main window`);
+        for (const p of panels) {
+          if (overlap(r, p.r) > 0) out.push(`${id} under ${p.id}`);
+        }
+      }
+      return out;
+    };
+    await expect.poll(problems).toEqual([]);
+    await page.screenshot({ path: `${EVIDENCE}/T18-V41-${size}-reload.png` });
+  });
+}

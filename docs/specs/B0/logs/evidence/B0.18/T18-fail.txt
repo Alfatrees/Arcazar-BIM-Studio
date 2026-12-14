@@ -1,0 +1,123 @@
+B0.18 T18 (web.shell): failing first, before the change (code of main at fecc1e5, new tests only)
+Command: ARCAZAR_WEB_PORT=4191 pnpm --dir apps/web exec playwright test --project=chromium tests/layout.spec.ts -g "V35|V36|V41"
+
+Running 5 tests using 1 worker
+  ✘  1 [chromium] › tests\layout.spec.ts:347:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1366 by 768 (6.9s)
+  ✘  2 [chromium] › tests\layout.spec.ts:347:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1920 by 1080 (7.0s)
+  ✘  3 [chromium] › tests\layout.spec.ts:456:1 › V36: Figures opens on demand, always in the same place, clear of the left dock's tabs (6.3s)
+  ✘  4 [chromium] › tests\layout.spec.ts:508:3 › V41: the options bar and the framing after a reload are clear of panels, at 1366 by 768 (2.9s)
+  ✘  5 [chromium] › tests\layout.spec.ts:508:3 › V41: the options bar and the framing after a reload are clear of panels, at 1440 by 900 (1.7s)
+  1) [chromium] › tests\layout.spec.ts:347:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1366 by 768 
+    Error: expect(locator).toHaveText(expected) failed
+    Locator: locator('section[data-panel="left"]').getByRole('tablist', { name: 'Left panel' }).getByRole('tab')
+    Timeout: 5000ms
+    - Expected  - 1
+    + Received  + 0
+      Array [
+        "Project browser",
+        "Layers",
+    -   "Properties",
+      ]
+    Call log:
+      - Expect "toHaveText" locator('section[data-panel="left"]').getByRole('tablist', { name: 'Left panel' }).getByRole('tab') with timeout 5000ms
+      - waiting for locator('section[data-panel="left"]').getByRole('tablist', { name: 'Left panel' }).getByRole('tab')
+        13 × locator resolved to 2 elements
+  2) [chromium] › tests\layout.spec.ts:347:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1920 by 1080 
+    Error: expect(locator).toHaveText(expected) failed
+    Locator: locator('section[data-panel="left"]').getByRole('tablist', { name: 'Left panel' }).getByRole('tab')
+    Timeout: 5000ms
+    - Expected  - 1
+    + Received  + 0
+      Array [
+        "Project browser",
+        "Layers",
+    -   "Properties",
+      ]
+    Call log:
+      - Expect "toHaveText" locator('section[data-panel="left"]').getByRole('tablist', { name: 'Left panel' }).getByRole('tab') with timeout 5000ms
+      - waiting for locator('section[data-panel="left"]').getByRole('tablist', { name: 'Left panel' }).getByRole('tab')
+  3) [chromium] › tests\layout.spec.ts:456:1 › V36: Figures opens on demand, always in the same place, clear of the left dock's tabs 
+    Error: expect(locator).toHaveCount(expected) failed
+    Locator:  locator('[data-panel="figures"]')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveCount" locator('[data-panel="figures"]') with timeout 5000ms
+      - waiting for locator('[data-panel="figures"]')
+        13 × locator resolved to 1 element
+           - unexpected value "1"
+  4) [chromium] › tests\layout.spec.ts:508:3 › V41: the options bar and the framing after a reload are clear of panels, at 1366 by 768 
+    Error: concept.sketch.box: Width
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 7
+    - Array []
+    + Array [
+    +   "centre under left",
+    +   "top left under left",
+    +   "top right under left",
+    +   "bottom left under left",
+    +   "bottom right under left",
+    + ]
+      521 |       for (const part of parts) {
+      522 |         const name = (await part.textContent()) ?? (await part.getAttribute("aria-label"));
+    > 523 |         expect(await coveredPoints(part), `${id}: ${String(name)}`).toEqual([]);
+          |                                                                     ^
+      524 |       }
+      525 |       if (id === "concept.sketch.box") {
+      526 |         await page.screenshot({ path: `${EVIDENCE}/T18-V41-${size}-box.png` });
+    Error Context: test-results\layout-V41-the-options-bar-ce65f-ar-of-panels-at-1366-by-768-chromium\error-context.md
+  5) [chromium] › tests\layout.spec.ts:508:3 › V41: the options bar and the framing after a reload are clear of panels, at 1440 by 900 
+    Error: concept.sketch.box: Width
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 5
+    - Array []
+    + Array [
+    +   "centre under left",
+    +   "top left under left",
+    +   "bottom left under left",
+    + ]
+      521 |       for (const part of parts) {
+      522 |         const name = (await part.textContent()) ?? (await part.getAttribute("aria-label"));
+    > 523 |         expect(await coveredPoints(part), `${id}: ${String(name)}`).toEqual([]);
+          |                                                                     ^
+      524 |       }
+      525 |       if (id === "concept.sketch.box") {
+      526 |         await page.screenshot({ path: `${EVIDENCE}/T18-V41-${size}-box.png` });
+    Error Context: test-results\layout-V41-the-options-bar-5ffc3-ar-of-panels-at-1440-by-900-chromium\error-context.md
+  5 failed
+
+Second failing run: V41's framing part (note N1), with the options bar repaired and the opening fit of a project with objects and no plot left out of PlanView.tsx
+Command: same, -g "V41"
+Running 2 tests using 1 worker
+  ✘  1 [chromium] › tests\layout.spec.ts:508:3 › V41: the options bar and the framing after a reload are clear of panels, at 1366 by 768 (11.1s)
+  ✘  2 [chromium] › tests\layout.spec.ts:508:3 › V41: the options bar and the framing after a reload are clear of panels, at 1440 by 900 (10.2s)
+  1) [chromium] › tests\layout.spec.ts:508:3 › V41: the options bar and the framing after a reload are clear of panels, at 1366 by 768 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 5
+    - Array []
+    + Array [
+    +   "c5a2cea808644edb8f53db3dffa2eee8 not inside the main window",
+    +   "c5a2cea808644edb8f53db3dffa2eee8 under left",
+    +   "b23bd3b110b04f118120e34c9163a426 under left",
+    + ]
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+    Error Context: test-results\layout-V41-the-options-bar-ce65f-ar-of-panels-at-1366-by-768-chromium\error-context.md
+  2) [chromium] › tests\layout.spec.ts:508:3 › V41: the options bar and the framing after a reload are clear of panels, at 1440 by 900 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 5
+    - Array []
+    + Array [
+    +   "dfa3482b2ce1475a858edac63b653973 not inside the main window",
+    +   "dfa3482b2ce1475a858edac63b653973 under left",
+    +   "fc7fa814968c4e4f87690ca8a75841c8 under left",
+    + ]
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+    Error Context: test-results\layout-V41-the-options-bar-5ffc3-ar-of-panels-at-1440-by-900-chromium\error-context.md
+  2 failed

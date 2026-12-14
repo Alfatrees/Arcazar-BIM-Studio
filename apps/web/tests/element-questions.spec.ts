@@ -10,7 +10,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
-import { ask, property } from "./canvas.js";
+import { ask, property, showProperties } from "./canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
@@ -50,6 +50,8 @@ async function withBlock(page: Page): Promise<void> {
     window.arcazar?.select(id);
   }, BLOCK);
   await inStep(page);
+  // B0.18 (D-121 item 4): the Properties panel is the left dock's third tab.
+  await showProperties(page);
 }
 
 const questions = (page: Page) => page.locator('[data-panel="properties"] [data-questions]');

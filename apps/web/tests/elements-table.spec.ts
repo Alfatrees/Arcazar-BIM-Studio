@@ -12,7 +12,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
-import { ask, property } from "./canvas.js";
+import { ask, property, showProperties } from "./canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
@@ -52,6 +52,8 @@ async function withBlock(page: Page): Promise<void> {
     window.arcazar?.select(id);
   }, BLOCK);
   await inStep(page);
+  // B0.18 (D-121 item 4): the Properties panel is the left dock's third tab.
+  await showProperties(page);
 }
 
 const panel = (page: Page) => page.locator('[data-panel="properties"]');
@@ -248,10 +250,13 @@ test("a long Elements list scrolls inside the panel; the panel stays within the 
   await openTab(page, "Elements");
   await expect(table(page).locator("[data-element-row]")).toHaveCount(4);
   const screen = page.viewportSize()?.height ?? 0;
-  const box = await panel(page).boundingBox();
+  // B0.18 (D-121 item 4): the panel is the left dock's third tab, so the dock that holds it is
+  // measured, and its body scrolls.
+  const dock = page.locator("section[data-panel]").filter({ has: panel(page) });
+  const box = await dock.boundingBox();
   expect(box).not.toBeNull();
   expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(screen);
-  const body = panel(page).locator("[data-panel-body]");
+  const body = dock.locator("[data-panel-body]");
   const [scroll, shown] = await body.evaluate((e) => [e.scrollHeight, e.clientHeight] as const);
   expect(scroll).toBeGreaterThan(shown);
   expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(0);
