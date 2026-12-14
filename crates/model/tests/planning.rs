@@ -613,3 +613,66 @@ fn v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it() {
     let e = planning::block_footprint(s.model(), &Id::parse(GROUND).unwrap()).unwrap_err();
     assert_eq!(e.module_code, Some("core.planning.invalid_input"));
 }
+
+/// A block of `width` by `depth` m centred at `centre`, turned by `rotation` radians, read
+/// back as the footprint `grid.start` uses.
+fn block_footprint_of(centre: [f64; 2], width: f64, depth: f64, rotation: f64) -> Vec<[f64; 3]> {
+    let mut s = empty();
+    apply(
+        &mut s,
+        &json!({"name": "block.add", "version": 1, "args": {"id": BLOCK, "parent": "site",
+            "name": "Block", "footprint": {"box": {"centre": centre, "width": width,
+            "depth": depth, "rotation": rotation}}, "floors": 1, "floor_height": 3.0,
+            "base_level": 0.0}}),
+        1,
+    );
+    planning::block_footprint(s.model(), &Id::parse(BLOCK).unwrap()).unwrap()
+}
+
+#[test]
+fn v7_on_a_turned_block_the_start_moves_onto_its_corner_and_its_edge() {
+    // A 10 m by 6 m block centred at (5, 5), turned 30° counter-clockwise. A point at
+    // (u, v) in the block's own axes is at centre + (u cos θ − v sin θ, u sin θ + v cos θ).
+    let (c, w, d, t) = ([5.0, 5.0], 10.0, 6.0, std::f64::consts::PI / 6.0);
+    let f = block_footprint_of(c, w, d, t);
+    let at = |u: f64, v: f64| {
+        [
+            c[0] + u * t.cos() - v * t.sin(),
+            c[1] + u * t.sin() + v * t.cos(),
+        ]
+    };
+    let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.001;
+    // The corner (u, v) = (5, 3). A click 0.2 m beyond it along the outward diagonal, whose
+    // unit vector in the block's axes is (5, 3) / √34, is 0.2 m from the corner.
+    let k = 0.2 / 34f64.sqrt();
+    let g = planning::grid_start(&f, at(5.0 + 5.0 * k, 3.0 + 3.0 * k)).unwrap();
+    assert!(near(g.at, at(5.0, 3.0)), "{g:?} against {:?}", at(5.0, 3.0));
+    assert_eq!(g.to.as_deref(), Some("the corner of the block"));
+    // The right edge u = 5, at v = 0.5 (near its middle): a click 0.2 m outside it, at
+    // (5.2, 0.5), is 2.5 m from the nearest corner (5, 3); the nearest point of the edge is
+    // (5, 0.5).
+    let g = planning::grid_start(&f, at(5.2, 0.5)).unwrap();
+    assert!(near(g.at, at(5.0, 0.5)), "{g:?} against {:?}", at(5.0, 0.5));
+    assert_eq!(g.to.as_deref(), Some("the edge of the block"));
+}
+
+#[test]
+fn v7_exactly_0_3_m_from_a_corner_snaps_and_0_302_m_does_not() {
+    // The block from (1, 1) to (21, 26). Outward from the corner (1, 1) along the diagonal
+    // (−1, −1) / √2: at distance r the point is (1 − r/√2, 1 − r/√2). Its nearest point on
+    // either edge is the corner itself, so its distance to the block is r.
+    let f = block_footprint_of([11.0, 13.5], 20.0, 25.0, 0.0);
+    let off = |r: f64| {
+        let s = r / std::f64::consts::SQRT_2;
+        [1.0 - s, 1.0 - s]
+    };
+    let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.001;
+    // r = 0.3 m: "within 0.3 m", so it starts at the corner.
+    let g = planning::grid_start(&f, off(0.3)).unwrap();
+    assert!(near(g.at, [1.0, 1.0]), "{g:?}");
+    assert_eq!(g.to.as_deref(), Some("the corner of the block"));
+    // r = 0.302 m: outside, so it stays where it was clicked.
+    let g = planning::grid_start(&f, off(0.302)).unwrap();
+    assert!(near(g.at, off(0.302)), "{g:?}");
+    assert_eq!(g.to, None);
+}
