@@ -13,6 +13,9 @@ use crate::templates::standard;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct RowTotal {
+    /// The architect's own name for the room, for an own row (B0.18); not written otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Its space type.
     #[serde(rename = "type")]
     pub space_type: String,
@@ -32,6 +35,10 @@ pub struct RowTotal {
     pub level: Option<String>,
     /// The unit, when given.
     pub unit: Option<String>,
+    /// For an own row, read with the model ([`totals_placed`]): the area of the rooms made
+    /// from it, m². Not written for template rows (B0.18).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placed: Option<f64>,
 }
 
 /// The programme's figures: carpet is the indoor spaces; circulation is the share added to
@@ -67,8 +74,7 @@ pub struct ProgrammeOut {
 fn size_of(r: &Row) -> Result<(f64, f64), ModelError> {
     match &r.size {
         Size::Given([w, d]) => Ok((*w, *d)),
-        // Only so every size form is matched (B0.18 T1): an own room is taken as a
-        // square of its area. The totals of own rows are set by core.planning (B0.18 T2).
+        // An own room has an area, not a shape: it is shown as a square of that area.
         Size::Area { area } => Ok((area.sqrt(), area.sqrt())),
         Size::Preset(p) => catalogue()
             .space_type(&r.space_type)
@@ -97,7 +103,13 @@ pub fn totals(p: &Programme) -> Result<Totals, ModelError> {
             .space_type(&r.space_type)
             .ok_or_else(|| invalid(&format!("{} is not a space type", r.space_type)))?;
         let (w, d) = size_of(r)?;
-        let area = w * d * f64::from(r.count);
+        // An own row requires its area times its count (R6); a template row its width by
+        // depth times its count, as before.
+        let one = match &r.size {
+            Size::Area { area } => *area,
+            _ => w * d,
+        };
+        let area = one * f64::from(r.count);
         let outdoor = kind.zone == "outdoor";
         if outdoor {
             t.outdoor += area;
@@ -106,6 +118,7 @@ pub fn totals(p: &Programme) -> Result<Totals, ModelError> {
         }
         t.spaces += r.count;
         t.rows.push(RowTotal {
+            name: r.name.clone(),
             space_type: r.space_type.clone(),
             label: kind.label.clone(),
             count: r.count,
@@ -115,11 +128,57 @@ pub fn totals(p: &Programme) -> Result<Totals, ModelError> {
             outdoor,
             level: r.level.clone(),
             unit: r.unit.clone(),
+            placed: None,
         });
     }
     t.circulation = t.carpet * p.circulation;
     t.gross = t.carpet + t.circulation;
     Ok(t)
+}
+
+/// The figures of a programme, with each own row counted against the model (R6): its
+/// `placed` is the area of the rooms made from it, those whose name and space type are the
+/// row's. Template rows are as [`totals`] gives them.
+///
+/// # Errors
+///
+/// As [`totals`].
+pub fn totals_placed(p: &Programme, m: &Model) -> Result<Totals, ModelError> {
+    let mut t = totals(p)?;
+    let rooms = drawn(m);
+    for (row, out) in p.rows.iter().zip(&mut t.rows) {
+        if let (Size::Area { .. }, Some(name)) = (&row.size, &row.name) {
+            out.placed = Some(
+                rooms
+                    .iter()
+                    .filter(|(t, n, _)| *t == row.space_type && *n == name.as_str())
+                    .map(|(_, _, a)| a)
+                    .sum(),
+            );
+        }
+    }
+    Ok(t)
+}
+
+/// Every drawn room of the model with an outline and a type: its type, its name and its
+/// area, m².
+fn drawn(m: &Model) -> Vec<(&str, &str, f64)> {
+    m.objects
+        .iter()
+        .filter_map(|(id, o)| {
+            let Body::Space {
+                name,
+                outline: Some(_),
+                ..
+            } = &o.body
+            else {
+                return None;
+            };
+            let t = o.properties.get("arc.space.type")?.value.as_str()?;
+            let info = m.space_info(id).ok()?;
+            Some((t, name.as_str(), info.area))
+        })
+        .collect()
 }
 
 /// `programme.from_template`: the standard template `id`, its counts multiplied by
@@ -161,26 +220,8 @@ pub fn from_template(id: &str, copies: u32) -> Result<ProgrammeOut, ModelError> 
 #[must_use]
 pub fn placed(m: &Model) -> std::collections::BTreeMap<String, f64> {
     let mut out = std::collections::BTreeMap::new();
-    for (id, o) in &m.objects {
-        if !matches!(
-            o.body,
-            Body::Space {
-                outline: Some(_),
-                ..
-            }
-        ) {
-            continue;
-        }
-        let Some(t) = o
-            .properties
-            .get("arc.space.type")
-            .and_then(|p| p.value.as_str())
-        else {
-            continue;
-        };
-        if let Ok(info) = m.space_info(id) {
-            *out.entry(t.to_string()).or_insert(0.0) += info.area;
-        }
+    for (t, _, area) in drawn(m) {
+        *out.entry(t.to_string()).or_insert(0.0) += area;
     }
     out
 }

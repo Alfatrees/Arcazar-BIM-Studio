@@ -61,6 +61,7 @@ pub const QUERIES: &[&str] = &[
     "planning.conflicts",
     "grid.propose",
     "planning.snap",
+    "grid.start",
     "layout.check",
     "templates",
     "relations",
@@ -259,8 +260,8 @@ impl Project {
     /// `steps` (the entries undo and redo would act on) or `project` (name, units, number
     /// format); and for planning (B0.12) `space`, `grid`, `programme.from_template`,
     /// `programme.totals`, `adjacency.score`, `planning.conflicts`, `grid.propose`,
-    /// `planning.snap`, `layout.check`, `templates` and `relations`, which compute and never
-    /// change the model.
+    /// `planning.snap`, `grid.start` (B0.18), `layout.check`, `templates` and `relations`,
+    /// which compute and never change the model.
     /// Short answers only, never geometry in bulk.
     pub fn query(&self, request: &str) -> String {
         let answer = || -> Result<Value, ModelError> {
@@ -480,7 +481,7 @@ impl Project {
                     let a: shapes::TotalsArgs = read_args(&r.name, &args)?;
                     let p = self.programme(a.programme)?;
                     to(serde_json::to_value(shapes::TotalsAnswer {
-                        totals: model::planning::totals(&p)?,
+                        totals: model::planning::totals_placed(&p, self.session.model())?,
                         placed: model::planning::placed(self.session.model()),
                     }))
                 }
@@ -532,6 +533,15 @@ impl Project {
                         a.at,
                         a.wall,
                         a.exclude.as_deref(),
+                    )?))
+                }
+                "grid.start" => {
+                    let a: shapes::GridStartArgs = read_args(&r.name, &args)?;
+                    let m = self.session.model();
+                    let footprint =
+                        model::planning::block_footprint(m, &model::Id::parse(&a.block)?)?;
+                    to(serde_json::to_value(model::planning::grid_start(
+                        &footprint, a.at,
                     )?))
                 }
                 other => Err(ModelError::new(

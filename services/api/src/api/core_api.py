@@ -432,6 +432,20 @@ class GridSet(TypedDict):
     origin: list[float]
 
 
+class GridStart(TypedDict):
+    """Where a grid starts (B0.18 R7)."""
+
+    at: list[float]
+    to: NotRequired[str | None]
+
+
+class GridStartArgs(TypedDict):
+    """Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts."""
+
+    at: list[float]
+    block: str
+
+
 # How digits are grouped when a number is shown.
 type Grouping = Literal["international"] | Literal["indian"]
 
@@ -912,7 +926,9 @@ class RowTotal(TypedDict):
     depth: float
     label: str
     level: NotRequired[str | None]
+    name: NotRequired[str | None]
     outdoor: bool
+    placed: NotRequired[float | None]
     type: str
     unit: NotRequired[str | None]
     width: float

@@ -1,0 +1,29 @@
+# B0.18 T2, passing run after the repair (2026-12-14): cargo test -p model --test planning
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.96s
+     Running tests\planning.rs (target\debug\build\model/75362ec10179172b\out\planning-75362ec10179172b.exe)
+
+running 20 tests
+test v7_an_edge_80_mm_off_a_line_snaps_115_mm_from_it ... ok
+test v5_moved_one_way_the_columns_stay_in_its_own_walls ... ok
+test v7_an_edge_snaps_onto_a_nearer_space_edge_and_a_far_edge_stays ... ok
+test v5_moved_both_ways_one_column_stands_inside ... ok
+test v5_a_crossing_inside_the_wall_zone_is_not_counted ... ok
+test v5_a_parking_area_counts_none_and_a_living_room_is_preferred ... ok
+test v5_a_bedroom_between_lines_has_no_conflict ... ok
+test v2_the_matrix_starts_from_the_library_and_can_be_changed ... ok
+test v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it ... ok
+test v2_kitchen_and_dining_sharing_1_2_m_is_met_and_0_6_m_is_not ... ok
+test v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them ... ok
+test v6_the_ranges_are_the_specifications ... ok
+test v6_a_three_bedroom_house_gets_residential_bays_on_300_mm_the_same_every_time ... ok
+test v1_an_unknown_template_or_no_copies_is_a_planning_error ... ok
+test v1_the_three_bedroom_house_totals_equal_the_hand_sum ... ok
+test v15_with_the_entrance_removed_circulation_fails_alone ... ok
+test v6_the_house_3bed_totals_equal_those_before_the_repair ... ok
+test placed_area_per_type_is_the_sum_of_the_drawn_outlines ... ok
+test v14_bad_input_gives_a_planning_error_and_editing_goes_on ... ok
+test v8_the_checks_report_and_never_stop_an_edit ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
