@@ -148,7 +148,8 @@ pub enum Quantity {
 pub enum Context {
     /// On a drawing or a label: the precision of D-071 item 3.
     Drawing,
-    /// In a field being edited: one more digit; feet and inches as on a drawing (D-125 item 1).
+    /// In a field being edited: one more digit; feet and inches and square feet as on a
+    /// drawing (D-125 item 1).
     Field,
 }
 
@@ -211,9 +212,12 @@ pub fn format(
             } else {
                 u.plot_area
             };
+            // Square feet have two decimals in fields too, as schedules show them (R51,
+            // D-125 item 1); other area units one more digit in a field.
+            let places = if unit == AreaUnit::Ft2 { 2 } else { d(2) };
             format!(
                 "{} {}",
-                number(scaled(value_si / unit.factor())?, d(2), g),
+                number(scaled(value_si / unit.factor())?, places, g),
                 unit.symbol()
             )
         }
@@ -501,7 +505,7 @@ fn parts(text: &str, squared: bool) -> Option<(f64, Vec<Part>)> {
 /// # Errors
 ///
 /// `core.units.unreadable`, naming the text and an example: "12 ft 6 x is not a length I
-/// can read. Try 12.5 m or 12′ 6″."; also for a unit of the other kind, and a number too
+/// can read. Try 12.5 m or 12′-6″."; also for a unit of the other kind, and a number too
 /// large to hold.
 pub fn parse(text: &str, q: Quantity, u: &UnitChoice) -> Result<f64, UnitsError> {
     let shown = text.trim();
@@ -518,13 +522,13 @@ pub fn parse(text: &str, q: Quantity, u: &UnitChoice) -> Result<f64, UnitsError>
             ))
         } else if shown.is_empty() {
             unreadable(if length {
-                "Type a length, such as 12.5 m or 12′ 6″."
+                "Type a length, such as 12.5 m or 12′-6″."
             } else {
                 "Type an area, such as 200 m² or 2,150 ft²."
             })
         } else if length {
             unreadable(format!(
-                "{shown} is not a length I can read. Try 12.5 m or 12′ 6″."
+                "{shown} is not a length I can read. Try 12.5 m or 12′-6″."
             ))
         } else {
             unreadable(format!(

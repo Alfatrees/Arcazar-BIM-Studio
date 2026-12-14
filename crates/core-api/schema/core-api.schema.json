@@ -650,7 +650,7 @@
         },
         {
           "const": "field",
-          "description": "In a field being edited: one more digit; feet and inches as on a drawing (D-125 item 1).",
+          "description": "In a field being edited: one more digit; feet and inches and square feet as on a\ndrawing (D-125 item 1).",
           "type": "string"
         }
       ]

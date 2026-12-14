@@ -44,3 +44,19 @@ error: could not compile `core-wasm` (test "units") due to 1 previous error
 Note: the v20 failure above came from a first draft that also changed the refusal's example
 ("Try 12.5 m or 12′ 6″.") to the hyphen form. That change was withdrawn before the code was
 written, because B0.11's V20 fixes that message exactly; the test keeps its original text.
+
+--- Review of PR #85, tests written before the fixes (2026-12-14) ---
+$ cargo test -p units --test units
+thread 'v20_unreadable_text_is_refused_in_words' (12416) panicked at crates\units\tests\units.rs:340:5:
+  left: "12 ft 6 x is not a length I can read. Try 12.5 m or 12′ 6″."
+ right: "12 ft 6 x is not a length I can read. Try 12.5 m or 12′-6″."
+thread 'v42_square_feet_have_two_decimals_in_fields_too' (896) panicked at crates\units\tests\units.rs:552:13:
+  left: "125.000 ft²"
+ right: "125.00 ft²"
+thread 'v42_the_refusals_give_the_example_as_shown' (15980) panicked at crates\units\tests\units.rs:570:5:
+  left: "Type a length, such as 12.5 m or 12′ 6″."
+ right: "Type a length, such as 12.5 m or 12′-6″."
+    v20_unreadable_text_is_refused_in_words
+    v42_square_feet_have_two_decimals_in_fields_too
+    v42_the_refusals_give_the_example_as_shown
+test result: FAILED. 24 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

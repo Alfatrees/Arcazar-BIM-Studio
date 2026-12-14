@@ -225,13 +225,15 @@ fn a_shown_value_reads_back() {
     let half_inch_16 = 0.0254 / 16.0;
     for (u, length_tol, area_tol) in [
         (metric(), 0.0005, 0.0005),
-        (feet_inches(), half_inch_16, 0.0005 * 0.092_903_04),
+        // Square feet show two decimals in fields too (R51), so half the last digit is
+        // 0.005 ft².
+        (feet_inches(), half_inch_16, 0.005 * 0.092_903_04),
         (choice(LengthUnit::Mm, AreaUnit::M2), 0.000_05, 0.0005),
         (choice(LengthUnit::Cm, AreaUnit::M2), 0.000_05, 0.0005),
         (
             choice(LengthUnit::Ft, AreaUnit::Ft2),
             0.0005 * 0.3048,
-            0.0005 * 0.092_903_04,
+            0.005 * 0.092_903_04,
         ),
     ] {
         for v in cases {
@@ -337,7 +339,7 @@ fn v20_unreadable_text_is_refused_in_words() {
     assert_eq!(e.code, "core.units.unreadable");
     assert_eq!(
         e.message,
-        "12 ft 6 x is not a length I can read. Try 12.5 m or 12′ 6″."
+        "12 ft 6 x is not a length I can read. Try 12.5 m or 12′-6″."
     );
     for t in [
         "",
@@ -539,4 +541,31 @@ fn v42_every_shown_length_reads_back_to_its_eighth() {
             "{v} m shown {shown} read {back}, tolerance 1/16 in"
         );
     }
+}
+
+#[test]
+fn v42_square_feet_have_two_decimals_in_fields_too() {
+    // R51: areas in square feet are shown with two decimals, on drawings and in fields.
+    // 3.048 × 3.81 m = 11.6129 m² / 0.09290304 = 125 ft².
+    for c in [Context::Drawing, Context::Field] {
+        for q in [Quantity::Area, Quantity::PlotArea] {
+            assert_eq!(
+                format(3.048 * 3.81, q, &feet_inches(), c).unwrap(),
+                "125.00 ft²",
+                "{q:?} {c:?}"
+            );
+        }
+    }
+    // Square metres keep one more digit in a field: 125 m² → "125.000 m²".
+    assert_eq!(
+        format(125.0, Quantity::Area, &metric(), Context::Field).unwrap(),
+        "125.000 m²"
+    );
+}
+
+#[test]
+fn v42_the_refusals_give_the_example_as_shown() {
+    // R51: the example in a refusal is written as lengths are shown, 12′-6″.
+    let e = parse("", Quantity::Length, &feet_inches()).unwrap_err();
+    assert_eq!(e.message, "Type a length, such as 12.5 m or 12′-6″.");
 }
