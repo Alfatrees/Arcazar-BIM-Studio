@@ -10,6 +10,7 @@ import type {
   SetPlot,
   SourceUnits,
 } from "../state/generated/core-api.js";
+import { formatQuantity, type ProjectUnits } from "../state/units.js";
 import { CoreError, type PlotCore } from "./plot-core.js";
 
 /** The name of each unit a drawing may use, for the person. */
@@ -68,4 +69,23 @@ export function dxfPlotCommand(outline: DxfOutlineAnswer, drawing: DxfAnswer): S
       rotation: drawing.rotation,
     },
   };
+}
+
+/** One entry of the Known dimension edge list (B0.18 R24): the edge's number and its length in
+ * the drawing, written in the project's units by the shared function. */
+export function edgeLabel(index: number, metres: number, units: ProjectUnits): string {
+  return `Edge ${String(index + 1)}, ${formatQuantity(metres, "length", units)}`;
+}
+
+/**
+ * `load` run once and its promise kept; a load that fails is forgotten, so the next call tries
+ * again, and its error reaches the caller.
+ */
+export function loadedOnce(load: () => Promise<void>): () => Promise<void> {
+  let loading: Promise<void> | null = null;
+  return () =>
+    (loading ??= load().catch((e: unknown) => {
+      loading = null;
+      throw e;
+    }));
 }

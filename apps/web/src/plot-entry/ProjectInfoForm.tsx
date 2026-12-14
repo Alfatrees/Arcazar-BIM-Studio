@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import type { Grouping, ProjectInfo, SetInfo } from "../state/generated/core-api.js";
 import { useSnapshot } from "../state/modelContext.js";
 import type { ModelSnapshot } from "../state/modelView.js";
-import { ApplyButton, Note, Problem } from "./parts.js";
+import { AddressLine, ApplyButton, Note, Problem } from "./parts.js";
 import { useSite } from "./site.js";
 
 const GROUPINGS: [Grouping, string][] = [
@@ -100,6 +100,7 @@ export function ProjectInfoForm() {
           ))}
         </select>
       </label>
+      <AddressLine address={site.address} />
       <Problem text={problem} />
       {stored && <Note>Stored with the project.</Note>}
       <ApplyButton ready={held !== undefined && name.trim() !== ""} onApply={() => void apply()} />

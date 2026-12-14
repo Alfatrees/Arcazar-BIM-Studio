@@ -29,6 +29,7 @@ export function fakePlotCore(failures: Partial<Record<Call | "apply", ErrorAnswe
     readDxf: fail("readDxf"),
     apply: fail("apply"),
     site: fail("site"),
+    siteProperties: fail("siteProperties"),
     siteTotals: fail("siteTotals"),
     subscribe: () => () => undefined,
   };

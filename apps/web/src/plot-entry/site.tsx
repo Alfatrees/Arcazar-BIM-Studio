@@ -15,8 +15,10 @@ import {
 import type { AddressSearch } from "../map/address-search.js";
 import type { MapHandle } from "../map/MapView.js";
 import type { Place, SetPlot, SiteAnswer } from "../state/generated/core-api.js";
+import { storeAddress } from "./address.js";
 import type { VertexArr } from "./plot-core.js";
 import { CoreError, type PlotCore } from "./plot-core.js";
+import { readSite } from "./site-read.js";
 import { EMPTY_TRACE, type TraceState } from "./trace.js";
 
 /** The zoom the map goes to for a site: the closest whole zoom showing a 30 by 40 m plot whole. */
@@ -31,6 +33,8 @@ export interface Site {
   info: SiteAnswer | null;
   /** The core's site figures, such as `plot_area`. */
   totals: Record<string, number>;
+  /** The project's address, as stored, or null (B0.18 R27). */
+  address: string | null;
   map: MapHandle | null;
   setMap: (map: MapHandle) => void;
   /** The plot being entered, in local metres, drawn on the map until applied. */
@@ -42,6 +46,8 @@ export interface Site {
   setLocation: (place: Place, centre: boolean, northAngle?: number) => Promise<string | null>;
   /** Stores the plot. Answers a problem, or null. */
   setPlot: (plot: SetPlot) => Promise<string | null>;
+  /** Stores the project's address. Answers a problem, or null. */
+  setAddress: (text: string) => Promise<string | null>;
 }
 
 const SiteContext = createContext<Site | null>(null);
@@ -72,15 +78,17 @@ export function SiteProvider(p: { core: PlotCore; search: AddressSearch; childre
   const { core, search } = p;
   const [info, setInfo] = useState<SiteAnswer | null>(null);
   const [totals, setTotals] = useState<Record<string, number>>({});
+  const [address, setAddressShown] = useState<string | null>(null);
   const [map, setMap] = useState<MapHandle | null>(null);
   const [preview, setPreview] = useState<Outline | null>(null);
   const [trace, setTrace] = useState<TraceState>(EMPTY_TRACE);
 
   const refresh = useCallback(async () => {
-    const [i, t] = await Promise.all([core.site(), core.siteTotals()]);
-    setInfo(i);
-    setTotals(t);
-    return i;
+    const read = await readSite(core);
+    setInfo(read.info);
+    setTotals(read.totals);
+    setAddressShown(read.address);
+    return read.info;
   }, [core]);
 
   useEffect(() => {
@@ -126,12 +134,26 @@ export function SiteProvider(p: { core: PlotCore; search: AddressSearch; childre
     [core, refresh],
   );
 
+  const setAddress = useCallback(
+    async (text: string) => {
+      try {
+        await storeAddress(core, text);
+      } catch (e) {
+        return problemOf(e);
+      }
+      await refresh();
+      return null;
+    },
+    [core, refresh],
+  );
+
   const site = useMemo<Site>(
     () => ({
       core,
       search,
       info,
       totals,
+      address,
       map,
       setMap,
       preview,
@@ -140,8 +162,9 @@ export function SiteProvider(p: { core: PlotCore; search: AddressSearch; childre
       setTrace,
       setLocation,
       setPlot,
+      setAddress,
     }),
-    [core, search, info, totals, map, preview, trace, setLocation, setPlot],
+    [core, search, info, totals, address, map, preview, trace, setLocation, setPlot, setAddress],
   );
   return <SiteContext.Provider value={site}>{p.children}</SiteContext.Provider>;
 }

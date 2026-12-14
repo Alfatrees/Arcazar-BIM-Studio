@@ -44,14 +44,35 @@ const PHOTON_ANSWER = {
   ],
 };
 
+/** A search answer holding one place twice (B0.18 V19), as Photon answers it: the point and the
+ * area of Gomti Nagar, a few metres apart, with the same name and the same city, state and
+ * country; then Vibhuti Khand. */
+export const GOMTI_TWICE = {
+  type: "FeatureCollection",
+  features: [
+    PHOTON_ANSWER.features[0],
+    {
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [80.9989, 26.8511] },
+      properties: {
+        name: "Gomti Nagar",
+        city: "Lucknow",
+        state: "Uttar Pradesh",
+        country: "India",
+      },
+    },
+    PHOTON_ANSWER.features[1],
+  ],
+};
+
 /** What the page tried to fetch outside its own server. */
 export interface Outside {
   answered: string[];
   refused: string[];
 }
 
-/** Stops every outside request, as described above. */
-export async function keepInside(page: Page): Promise<Outside> {
+/** Stops every outside request, as described above; the address search answers `search`. */
+export async function keepInside(page: Page, search: object = PHOTON_ANSWER): Promise<Outside> {
   const outside: Outside = { answered: [], refused: [] };
   await page.route(
     (url) => url.hostname !== "localhost",
@@ -62,7 +83,7 @@ export async function keepInside(page: Page): Promise<Outside> {
         await route.fulfill({ json: BLANK_STYLE });
       } else if (url.hostname === "photon.komoot.io") {
         outside.answered.push(url.href);
-        await route.fulfill({ json: PHOTON_ANSWER });
+        await route.fulfill({ json: search });
       } else {
         outside.refused.push(url.href);
         await route.abort();
@@ -73,8 +94,8 @@ export async function keepInside(page: Page): Promise<Outside> {
 }
 
 /** Opens the workspace with nothing remembered and the map drawn. */
-export async function openSite(page: Page): Promise<Outside> {
-  const outside = await keepInside(page);
+export async function openSite(page: Page, search?: object): Promise<Outside> {
+  const outside = await keepInside(page, search);
   await openWorkspace(page);
   await page.locator("[data-map][data-ready]").waitFor();
   return outside;

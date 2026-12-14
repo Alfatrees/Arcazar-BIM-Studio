@@ -15,6 +15,7 @@ import type {
   CoordinateRequest,
   DxfAnswer,
   DxfRequest,
+  ElementPropertiesAnswer,
   ErrorCode,
   BearingsRequest,
   NorthAngleAnswer,
@@ -33,7 +34,12 @@ import type {
 export type VertexArr = SetPlot["outline"][number];
 
 /** The commands module D issues. */
-export type SiteCommand = "site.set_location" | "site.set_plot" | "sketch.add" | "project.set_info";
+export type SiteCommand =
+  | "site.set_location"
+  | "site.set_plot"
+  | "sketch.add"
+  | "project.set_info"
+  | "object.set_properties";
 
 export interface PlotCore {
   /** A typed latitude or longitude in degrees. Errors `InvalidArgument` with the problem. */
@@ -56,6 +62,9 @@ export interface PlotCore {
   apply<N extends SiteCommand>(name: N, args: CommandArgs[N]): Promise<void>;
   /** The `site` question: the stored location and plot. */
   site(): Promise<SiteAnswer>;
+  /** The `element_properties` question of the site: its properties as shown, such as the
+   * address, and the history position they were read at. */
+  siteProperties(): Promise<ElementPropertiesAnswer>;
   /** The `site_totals` question: the plot area and the other site figures, by name. */
   siteTotals(): Promise<Record<string, number>>;
   /** Calls back when the project's state may have changed, for example when the server put the

@@ -48,6 +48,7 @@ export function linkedPlotCore(link: ProjectLink, worker: CoreWorker): PlotCore 
         await link.apply({ name, version: 1, args });
       }),
     site: () => opened(() => link.query("site")),
+    siteProperties: () => opened(() => link.query("element_properties", { element: "site" })),
     siteTotals: () => opened(() => link.query("site_totals")),
     subscribe: (listener) => link.subscribe(listener),
   };

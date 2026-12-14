@@ -6,7 +6,8 @@
 import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, test } from "vitest";
 import { loadCore } from "../core.js";
-import { dxfPlotCommand, readDrawing, UNIT_NAMES } from "./dxf.js";
+import { loadUnits, projectUnits } from "../state/units.js";
+import { dxfPlotCommand, edgeLabel, loadedOnce, readDrawing, UNIT_NAMES } from "./dxf.js";
 import { testPlotCore } from "./test-link.js";
 import type { PlotCore } from "./plot-core.js";
 
@@ -16,7 +17,9 @@ const fixture = async (name: string) =>
 
 let core: PlotCore;
 beforeAll(async () => {
-  core = testPlotCore(await loadCore(await readFile(wasm)));
+  const bytes = await readFile(wasm);
+  core = testPlotCore(await loadCore(bytes));
+  await loadUnits(bytes);
 });
 
 describe("reading a drawing", () => {
@@ -90,5 +93,35 @@ describe("the command", () => {
   test("every unit has a name for the person", () => {
     expect(UNIT_NAMES.mm).toBe("millimetres");
     expect(UNIT_NAMES.us_ft).toBe("US survey feet");
+  });
+});
+
+describe("Known dimension (B0.18 R24)", () => {
+  const units = (length: "m" | "ft_in") =>
+    projectUnits({
+      name: "P",
+      units: length,
+      number_format: { decimals: 2, grouping: "international" },
+    });
+
+  test("each edge of the list is written in the project's units by the shared function", () => {
+    // Metres, two decimals in a drawing: 0.03 m.
+    expect(edgeLabel(0, 0.03, units("m"))).toBe("Edge 1, 0.03 m");
+    // Feet and inches to 1/8″: 0.03 m = 0.03 / 0.0254 = 1.181″, nearest eighth 1 1/8″.
+    expect(edgeLabel(0, 0.03, units("ft_in"))).toBe("Edge 1, 0′-1 1/8″");
+    // 3.8227 m = 150.5″ = 12′ 6 1/2″.
+    expect(edgeLabel(3, 3.8227, units("ft_in"))).toBe("Edge 4, 12′-6 1/2″");
+  });
+
+  test("a load that fails is tried again the next time, and its problem is given", async () => {
+    let calls = 0;
+    const ready = loadedOnce(() => {
+      calls += 1;
+      return calls === 1 ? Promise.reject(new Error("network down")) : Promise.resolve();
+    });
+    await expect(ready()).rejects.toThrow("network down");
+    await expect(ready()).resolves.toBeUndefined();
+    await expect(ready()).resolves.toBeUndefined();
+    expect(calls).toBe(2);
   });
 });
