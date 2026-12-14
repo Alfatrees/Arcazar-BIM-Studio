@@ -76,6 +76,7 @@ TRYOUT = tuple(
         "units",
         "switch",
         "two-projects",
+        "rooms-by-hand",
     )
 )
 NOT_TRYOUT = tuple(
@@ -808,17 +809,19 @@ def test_v23_the_seven_plants_are_reported_by_file_and_line(tmp_path: Path) -> N
     folder = _copy(tmp_path)
     baseline = scan(folder)
     expected = set()
-    # 1. `apply(page, …)` of canvas.ts in planning.spec.ts.
+    # 1. `apply(page, …)` of canvas.ts in planning.spec.ts, which no longer imports it: the plant
+    # brings its own import, so the reach is found through the helper.
     at = _append(
         folder,
         "planning.spec.ts",
         [
+            'import { apply } from "./canvas.js";',
             'test("plant 1", async ({ page }) => {',
             '  await apply(page, { name: "sketch.add", version: 1, args: {} });',
             "});",
         ],
     )
-    expected.add(("planning.spec.ts", at + 1))
+    expected.add(("planning.spec.ts", at + 2))
     # 2. A helper that posts to /dev/agent-command, called from programme.spec.ts.
     _append(
         folder,

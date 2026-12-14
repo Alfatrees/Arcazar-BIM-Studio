@@ -1,0 +1,44 @@
+B0.18 T12 (infra.pipeline): the screen-test scan of R32 / V23 after T13's rewrites (pull requests
+103 to 108 merged; 109, web.canvas, still open), 2026-12-14. Branch rebased on main at 278ab8a.
+
+Changes in this commit: `rooms-by-hand.spec.ts` (web.planning) joins the try-out list (D-130), in
+the scan and in R32's text; plant 1 of V23 brings its own `import { apply } from "./canvas.js"`
+(planning.spec.ts no longer imports `apply`), so the scan must find it through the helper chain.
+
+Check (4) of V23, 'the scan on the real apps/web/tests reports nothing', written as:
+    def test_v23_the_real_folder_reports_nothing() -> None:
+        reports = scan()
+        assert reports == [], f"{len(reports)} reports:\n" + "\n".join(map(str, reports))
+It is not committed yet (the commit hook runs it and it fails today). It goes into
+tests/pipeline-faults/test_screen_tests.py once pull request 109 is merged and the owner has
+answered on the two elements-table.spec.ts set-ups below (allow-list or rewrite).
+
+Command: uv run pytest tests/pipeline-faults/test_screen_tests.py -q
+(run with the test appended to the file). Output:
+...F                                                                     [100%]
+================================== FAILURES ===================================
+__________________ test_v23_the_real_folder_reports_nothing ___________________
+    def test_v23_the_real_folder_reports_nothing() -> None:
+        reports = scan()
+>       assert reports == [], f"{len(reports)} reports:\n" + "\n".join(map(str, reports))
+E       AssertionError: 5 reports:
+E         elements-table.spec.ts:212 "D-100: a value outside its usual range is kept and noted, in the table and in Properties": the page link's `apply`, not a named read
+E         elements-table.spec.ts:292 "a long Elements list scrolls inside the panel; the panel stays within the window": the page link's `apply`, not a named read (through withBlockByLink at elements-table.spec.ts:271)
+E         elements-table.spec.ts:292 "a long Elements list scrolls inside the panel; the panel stays within the window": the page link's `select`, not a named read (through withBlockByLink at elements-table.spec.ts:275)
+E         plan.spec.ts:94 "T17: select by click, clear by Escape; snap on and off": the page link's `apply`, not a named read (through apply at canvas.ts:74)
+E         plan.spec.ts:333 "R50: the options bars, and the frame after a reload, are clear of panels at ${String(width)} by ${String(height)}": the page link's `plan`, not a named read
+E       assert [Report(file=...ead", via='')] == []
+E         
+E         Left contains 5 more items, first extra item: Report(file='elements-table.spec.ts', line=212, title='D-100: a value outside its usual range is kept and noted, in the table and in Properties', kind='link.apply', what="the page link's `apply`, not a named read", via='')
+E         Use -v to get more diff
+tests\pipeline-faults\test_screen_tests.py:996: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing
+1 failed, 3 passed in 15.48s
+
+The same scan on main's folder with pull request 109's plan.spec.ts in place (the two plan.spec.ts
+reports above are web.canvas set-ups that 109 rewrites): 3 reports, all in elements-table.spec.ts:
+elements-table.spec.ts:212 "D-100: a value outside its usual range is kept and noted, in the table and in Properties": the page link's `apply`, not a named read
+elements-table.spec.ts:292 "a long Elements list scrolls inside the panel; the panel stays within the window": the page link's `apply`, not a named read (through withBlockByLink at elements-table.spec.ts:271)
+elements-table.spec.ts:292 "a long Elements list scrolls inside the panel; the panel stays within the window": the page link's `select`, not a named read (through withBlockByLink at elements-table.spec.ts:275)
+These two tests wait for the owner's approval of an allow-list entry; they are not on the list.
