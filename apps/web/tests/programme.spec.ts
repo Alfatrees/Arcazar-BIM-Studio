@@ -9,6 +9,12 @@
  * V18: a fault planted in the panel shows "This panel stopped working" with the error and
  * Report while the ribbon and the plan respond; switched off for the session, the Program tools
  * are not shown and the rest works.
+ *
+ * B0.18 V12 (R13): the architect's own rooms on screen. Start empty, Add room three times with
+ * the rows of V4 (Puja room 6.5 m² × 1, Study 12 m² × 2, Store 4 m² × 1), edit Store to 5 m²,
+ * remove Study, Undo once. Required areas come from the core: area × count, so 6.5, 24.0
+ * (12 × 2) and 4.0 m², then Store 5.0 (5 × 1). Each change adds exactly one command.
+ * B0.18 (R32, D-119 item 4): V17's two undos are made with the Undo button, not the page link.
  */
 import { expect, test, type Page } from "@playwright/test";
 import type { Entry } from "../src/state/generated/core-api.js";
@@ -81,7 +87,7 @@ test("V17: the house template's totals, a count and a relationship by one comman
   await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
   await expect.poll(project).not.toEqual(before);
   await page.screenshot({ path: `${SCREENS}/b0-12-programme-rooms.png` });
-  await page.evaluate(() => window.arcazar?.undo());
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect.poll(project).toEqual(before);
 
   // A relationship: dining and kitchen from adjacent to apart, one adjacency.set; undo restores.
@@ -94,7 +100,7 @@ test("V17: the house template's totals, a count and a relationship by one comman
   await expect.poll(() => commandNames(page)).toEqual([...names2, "adjacency.set"]);
   await expect(cell).toHaveValue("apart");
   await page.screenshot({ path: `${SCREENS}/b0-12-programme-matrix.png` });
-  await page.evaluate(() => window.arcazar?.undo());
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(cell).toHaveValue("adjacent");
 
   // Area targets: each row's target, and the area drawn for its type (none drawn yet).
@@ -102,6 +108,105 @@ test("V17: the house template's totals, a count and a relationship by one comman
   await expect(p.locator('[data-target-row="0"] [data-target]')).toHaveText("5.67 m²");
   await expect(p.locator('[data-target-row="0"] [data-drawn]')).toHaveText("0.00 m²");
   await page.screenshot({ path: `${SCREENS}/b0-12-programme-targets.png` });
+});
+
+/** Adds one own room through the Room list's "Add room" form. */
+async function addRoom(page: Page, name: string, type: string, area: string, count: string) {
+  const p = panel(page);
+  await p.getByLabel("New room: name").fill(name);
+  await p.getByLabel("New room: space type").selectOption(type);
+  await p.getByLabel("New room: area").fill(area);
+  await p.getByLabel("New room: count").fill(count);
+  await p.getByRole("button", { name: "Add room", exact: true }).click();
+}
+
+test("V12: own rooms added, edited and removed on screen, one command each, undone", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, "Programme V12");
+  const p = panel(page);
+  const required = (name: string) => p.locator(`[data-own-row="${name}"] [data-required]`);
+
+  // Start empty: one programme.set, and the Room list offers Add room with no rows.
+  await programTool(page, "Area schedule");
+  let names = await commandNames(page);
+  await p.getByRole("button", { name: "Start empty", exact: true }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  await programTool(page, "Room list");
+  await expect(p.locator("[data-own-row]")).toHaveCount(0);
+
+  // Add room ×3, the rows of V4: one programme.set each.
+  for (const [name, type, area, count] of [
+    ["Puja room", "puja_room", "6.5", "1"],
+    ["Study", "study", "12", "2"],
+    ["Store", "store", "4", "1"],
+  ] as const) {
+    names = await commandNames(page);
+    await addRoom(page, name, type, area, count);
+    await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+    await expect(p.locator(`[data-own-row="${name}"]`)).toHaveCount(1);
+  }
+  await inStep(page);
+  // Required: area × count (6.5 × 1, 12 × 2, 4 × 1).
+  await expect(required("Puja room")).toHaveText("6.50 m²");
+  await expect(required("Study")).toHaveText("24.00 m²");
+  await expect(required("Store")).toHaveText("4.00 m²");
+  await page.screenshot({ path: `${SCREENS}/b0-18-programme-own-rooms.png` });
+
+  // The totals show the three own rows with the same required areas.
+  await programTool(page, "Area schedule");
+  const totalsRow = (name: string) => p.locator(`[data-schedule-row="${name}"]`);
+  await expect(totalsRow("Puja room").locator("[data-row-area]")).toHaveText("6.50 m²");
+  await expect(totalsRow("Study").locator("[data-row-area]")).toHaveText("24.00 m²");
+  await expect(totalsRow("Store").locator("[data-row-area]")).toHaveText("4.00 m²");
+  await page.screenshot({ path: `${SCREENS}/b0-18-programme-own-totals.png` });
+
+  // Edit Store to 5 m²: one programme.set; Store requires 5.0 (5 × 1).
+  await programTool(page, "Room list");
+  names = await commandNames(page);
+  const storeArea = p.getByLabel("Store: area");
+  await storeArea.fill("5");
+  await storeArea.press("Enter");
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  await expect(required("Store")).toHaveText("5.00 m²");
+
+  // Remove Study: one programme.set; Study is gone.
+  names = await commandNames(page);
+  await p.getByRole("button", { name: "Remove Study", exact: true }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  await expect(p.locator('[data-own-row="Study"]')).toHaveCount(0);
+  await expect(p.locator("[data-own-row]")).toHaveCount(2);
+
+  // Undo once, with the Undo button: no new command; Study is back with 24.0 m².
+  names = await commandNames(page);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(required("Study")).toHaveText("24.00 m²");
+  await expect(required("Store")).toHaveText("5.00 m²");
+  expect(await commandNames(page)).toEqual(names);
+  await page.screenshot({ path: `${SCREENS}/b0-18-programme-own-undo.png` });
+});
+
+test("V12: a second own room of the same name and type is refused beside the form", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, "Programme V12 twice");
+  const p = panel(page);
+  await programTool(page, "Area schedule");
+  await p.getByRole("button", { name: "Start empty", exact: true }).click();
+  await programTool(page, "Room list");
+  let names = await commandNames(page);
+  await addRoom(page, "Study", "study", "12", "1");
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  names = await commandNames(page);
+  await addRoom(page, "Study", "study", "9", "1");
+  // D-130: the core's message, shown beside the form; nothing is added.
+  await expect(p.locator('[data-room-error="new"]')).toContainText(
+    "There is already a room named Study of type Study or home office in the programme",
+  );
+  await expect(p.locator("[data-own-row]")).toHaveCount(1);
+  expect(await commandNames(page)).toEqual(names);
 });
 
 test("V18: a fault in the panel stays in the panel; switched off, the Program tools are gone", async ({

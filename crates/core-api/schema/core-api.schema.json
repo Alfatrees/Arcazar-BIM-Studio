@@ -4677,6 +4677,24 @@
       ],
       "type": "object"
     },
+    "SpaceTypeInfo": {
+      "description": "One space type of the library, as \"Add room\" lists it (`space_types`, B0.18).",
+      "properties": {
+        "label": {
+          "description": "What the list shows, such as \"Study or home office\".",
+          "type": "string"
+        },
+        "type": {
+          "description": "Its identifier, such as `study`, for a programme row's `type`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "label"
+      ],
+      "type": "object"
+    },
     "StepRequest": {
       "additionalProperties": false,
       "description": "`undo` and `redo`.",
@@ -5309,7 +5327,8 @@
     "grid.start",
     "layout.check",
     "templates",
-    "relations"
+    "relations",
+    "space_types"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -5497,6 +5516,9 @@
     },
     "SpaceInfo": {
       "$ref": "#/$defs/SpaceInfo"
+    },
+    "SpaceTypeInfo": {
+      "$ref": "#/$defs/SpaceTypeInfo"
     },
     "StepRequest": {
       "$ref": "#/$defs/StepRequest"

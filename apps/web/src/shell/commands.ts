@@ -49,6 +49,8 @@ const QUERY_SET: Record<QueryName, true> = {
   "layout.check": true,
   templates: true,
   relations: true,
+  // B0.18 T10 (R13): the space-type list for the Room list's "Add room".
+  space_types: true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 

@@ -135,3 +135,36 @@
   font: inherit;
   font-size: var(--font-xs);
 }
+/* B0.18 (R13): the Room list's "Add room" and own rows. */
+.programme-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.programme-add .field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  height: auto;
+}
+.programme-add .field-value {
+  width: 100%;
+}
+.programme-own {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.programme-name,
+.programme-area {
+  width: 100%;
+  text-align: left;
+}
+.programme-error {
+  margin: 0;
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+.programme-rooms [data-required] {
+  white-space: nowrap;
+}

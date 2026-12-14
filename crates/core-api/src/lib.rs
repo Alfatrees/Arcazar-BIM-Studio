@@ -65,6 +65,7 @@ pub const QUERIES: &[&str] = &[
     "layout.check",
     "templates",
     "relations",
+    "space_types",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
@@ -260,8 +261,8 @@ impl Project {
     /// `steps` (the entries undo and redo would act on) or `project` (name, units, number
     /// format); and for planning (B0.12) `space`, `grid`, `programme.from_template`,
     /// `programme.totals`, `adjacency.score`, `planning.conflicts`, `grid.propose`,
-    /// `planning.snap`, `grid.start` (B0.18), `layout.check`, `templates` and `relations`,
-    /// which compute and never change the model.
+    /// `planning.snap`, `grid.start` (B0.18), `layout.check`, `templates`, `relations` and
+    /// `space_types` (B0.18), which compute and never change the model.
     /// Short answers only, never geometry in bulk.
     pub fn query(&self, request: &str) -> String {
         let answer = || -> Result<Value, ModelError> {
@@ -463,6 +464,20 @@ impl Project {
                             about: t.about.clone(),
                         })
                         .collect();
+                    to(serde_json::to_value(list))
+                }
+                // B0.18 T10 (R13): every space type of the library, by label, for "Add room".
+                "space_types" => {
+                    let mut list: Vec<shapes::SpaceTypeInfo> = model::catalogue::catalogue()
+                        .spaces
+                        .types
+                        .iter()
+                        .map(|t| shapes::SpaceTypeInfo {
+                            space_type: t.id.clone(),
+                            label: t.label.clone(),
+                        })
+                        .collect();
+                    list.sort_by(|a, b| a.label.cmp(&b.label));
                     to(serde_json::to_value(list))
                 }
                 // The relationships between space types: the library's, with the project's

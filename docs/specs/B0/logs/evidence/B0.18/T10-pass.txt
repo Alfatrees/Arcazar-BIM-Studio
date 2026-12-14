@@ -1,0 +1,76 @@
+B0.18 T10 (web.programme, with core.model D-130 and core.api space_types): the same tests after the change, 2026-12-14.
+Note: the D-130 test's expected words were corrected after the first run from "of type Study" to the library's label of `study`, "Study or home office" (crates/model/catalogue/spaces/types/residential.json); the first run failed earlier, on unwrap_err of an accepted command.
+
+$ cargo test -p model --test programme_own
+test v4_a_programme_saved_before_the_repair_reads_back_unchanged ... ok
+test v4_own_rows_are_accepted_and_read_back_equal ... ok
+test v4_a_faulty_own_row_is_refused_and_the_programme_stays ... ok
+test d130_a_second_own_row_of_the_same_name_and_type_is_refused ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo test -p core-api --test planning --test plot
+test the_space_type_list_has_every_type_of_the_library_by_label ... ok
+test the_template_list_has_the_ten_standard_templates ... ok
+test relations_start_from_the_library_and_show_the_project_s_change ... ok
+test b018_grid_start_and_own_row_totals_through_the_entry_point ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test plot_calls_local_coordinates_both_ways ... ok
+test plot_calls_answer_edge_lengths ... ok
+test plot_calls_read_dxf ... ok
+test plot_calls_table_8_2_closures ... ok
+test plot_calls_table_8_1_by_sides_and_by_bearings ... ok
+test v8_read_dxf_scaled_by_a_known_dimension ... ok
+test plot_entry_through_the_entry_point ... ok
+test plot_site_question_answers_location_and_plot ... ok
+test plot_north_angle_typed_in_degrees_stored_in_radians ... ok
+test plot_query_names_are_all_answered ... ok
+test plot_display_through_the_entry_point ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+$ just e2e tests/programme.spec.ts   (ARCAZAR_WEB_PORT=4195)
+﻿pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ t...outDir dist-dev:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+Running 4 tests using 1 worker
+
+
+[1/4] [chromium] › tests\programme.spec.ts:65:1 › V17: the house template's totals, a count and a relationship by one command each, undone
+[2/4] [chromium] › tests\programme.spec.ts:123:1 › V12: own rooms added, edited and removed on screen, one command each, undone
+[3/4] [chromium] › tests\programme.spec.ts:190:1 › V12: a second own room of the same name and type is refused beside the form
+[4/4] [chromium] › tests\programme.spec.ts:212:1 › V18: a fault in the panel stays in the panel; switched off, the Program tools are gone
+  4 passed (31.7s)
+
+$ just test-module web.programme
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+[WebServer] A "-" means calls of that hook overlapped, so their times include other work.
+[WebServer] To see how much CPU time that hook uses, run the build with `node --cpu-prof`.
+  4 passed (59.8s)
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+web.programme: 0 of 3 test commands failed
+
+
+
+[exited with code 0]
+
+$ cargo test -p model   (all 186 tests; 0 failed)
+$ just test-web   (Test Files 35 passed (35); Tests 260 passed (260))
+$ just lint   (exit 0)
+$ just modules   (module register: 35 modules, 0 problems)
+$ just test-module core.model   (stopped by the computer for low memory part way; every result it printed before then passed; not rerun)
