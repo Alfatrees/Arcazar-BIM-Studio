@@ -1,0 +1,29 @@
+$ just test-web src/shell   (table 9.9 and the registry changed together)
+ Test Files  3 passed (3)
+      Tests  34 passed (34)
+
+$ just test-module web.shell
+# web.shell: its own tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+ Test Files  4 passed (4)
+      Tests  41 passed (41)
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/layout.spec.ts ... tests/two-projects.spec.ts
+  ✘    7 [chromium] › tests\project-number.spec.ts:9:1 › V24: the projects page shows P-0001 and P-0002 beside the two names (10.7s)
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  1 failed
+  99 passed (6.1m)
+
+The one failure is B0.13's project-number test, which does not touch the ribbon; the test
+server's connection was reset while other sessions loaded this computer. Reproduced alone with
+repeats, it passes every time:
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/project-number.spec.ts --repeat-each=5
+  5 passed (1.1m)
+
+$ eslint and token lint: 0 literal values outside src/design/tokens.css; tsc --noEmit: no errors;
+$ prettier --write src/shell/commands.ts (applied)
+$ python tools/pack-check/pack_check.py
+pack check: 84 files, 0 errors, 0 warnings
+
+V25: the registry gives Share (top bar) and File > share > Read-only link as B5.11, and
+"Office team and roles" under File > share and Settings > Office as B5.10; table 9.9 says the
+same, and commands.test.ts compares them tool by tool.

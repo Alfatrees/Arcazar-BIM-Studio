@@ -1,0 +1,15 @@
+$ just test-web src/shell   (plan table 9.9 amended, registry not yet)
+     × every tool of the plan is in the registry, in its tab and group, with its phase 78ms
+     × every control of the registry is in the plan 20ms
+     × inside each group the order is the plan's order 15ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/shell/commands.test.ts > the command registry against plan 9.9 (V16) > every tool of the plan is in the registry, in its tab and group, with its phase
+AssertionError: tools in the plan but not in the registry: expected [ …(2) ] to deeply equal []
+ FAIL  src/shell/commands.test.ts > the command registry against plan 9.9 (V16) > every control of the registry is in the plan
+AssertionError: controls in the registry but not in the plan: expected [ …(2) ] to deeply equal []
+ FAIL  src/shell/commands.test.ts > the command registry against plan 9.9 (V16) > inside each group the order is the plan's order
+AssertionError: expected [ …(270) ] to deeply equal [ …(270) ]
+      Tests  3 failed | 31 passed (34)
+
+Why: table 9.9 now gives Share and Read-only link as B5.11 and "Office team and roles" as B5.10;
+the registry still has Share B3, Read-only link B3 and "Team and roles" B4. 31 other tests pass.

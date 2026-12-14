@@ -5,7 +5,7 @@ type: plan
 section: 9
 status: approved
 owner: Prakash
-updated: 2026-12-13
+updated: 2026-12-14
 summary: "Screen layout, windows, levels and layers on screen, canvas actions, input methods and the visual language; the layout proposal for the field study, what is built whatever the layout, and the agent panel"
 read_when: "Building any screen, the design system (B0.5), the agent panel and approval cards (B0.7, B1.11) or touch layouts (B6)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 09; revised 2026-12-12 to the adopted plan (D-103)"
@@ -145,12 +145,12 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 
 | Group | Tools |
 | --- | --- |
-| Top bar | Project switcher, save state, undo, redo, theme, help, account: now. Issues: B0.9. Arcazar AI: B0.7. Command search: B2. Share: B3. |
+| Top bar | Project switcher, save state, undo, redo, theme, help, account: now. Issues: B0.9. Arcazar AI: B0.7. Command search: B2. Share: B5.11. |
 | File: project | New project, Open project, Recent projects, Project settings, Close project: now. Templates: B2. |
 | File: versions | Version history and named versions: B1. |
 | File: import | DXF plot: now. KML, GeoJSON and CSV: B1. Underlays from DXF, PDF and images: B2. IFC as a reference: B3. |
 | File: export | Feasibility report: B0.8. Project export: B1. DXF and PDF drawings, print to PDF: B2. IFC, glTF and USD: B3. |
-| File: share | Read-only link: B3. Team and roles: B4. |
+| File: share | Read-only link: B5.11. Office team and roles: B5.10. |
 
 **Home**
 
@@ -233,9 +233,9 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | --- | --- |
 | Application | Appearance (theme, density, reduced motion), units and number formats: now. Account: now (from B0.4's sign-in). Notifications: B0.9. Billing: B1. Help and what is new: B1. Keyboard shortcuts: B2. Privacy: B1. Languages other than English: B5. |
 | Arcazar AI | Model and keys, limits and usage: B0.7. Payment by credits or own key: B1 (an open owner decision in 12.7). Autonomy and agents: B1. Knowledge sources: B1. Connections to outside assistants through their own subscriptions: B1 (D-046), switched off until an outside user asks (D-108). Image models for renders: B1 (D-047). |
-| Office | Templates: B2. Team and roles: B4. |
+| Office | Templates: B2. Office team and roles: B5.10. |
 
-Tools the adopted plan adds, each entered in this table (and in the ribbon registry) by the package that builds it, so the table always matches the screen: **Suggest or Propose for each run** under Settings > Arcazar AI (B0.7); **Clash check and review of consultants' models** as the new name of Clash check and review (B4); **Comments and review by others** under Analyze (B5.12, D-110). Two phases move by D-110 and change in the table and the registry together in B0.13: File > share > Read-only link and the top bar's Share become B5.11; Team and roles under File > share and under Settings > Office become B5.10, as "Office team and roles". Two more rows of the table will change when their packages are built: command search and keyboard shortcuts move to B1 (B1.14, IMP-142) from B2; "Languages other than English" is deferred to a trigger (`docs/core-build-plan/12-phases-and-packages.md` § 12.8), although the table says B5. Each changes in the table and the registry together, when its package is built.
+Tools the adopted plan adds, each entered in this table (and in the ribbon registry) by the package that builds it, so the table always matches the screen: **Suggest or Propose for each run** under Settings > Arcazar AI (B0.7); **Clash check and review of consultants' models** as the new name of Clash check and review (B4); **Comments and review by others** under Analyze (B5.12, D-110). Two phases moved by D-110 and were changed in the table and the registry together in B0.18 (D-114 item 10, D-125 item 3): File > share > Read-only link and the top bar's Share are B5.11; Team and roles under File > share and under Settings > Office are B5.10, as "Office team and roles". Two more rows of the table will change when their packages are built: command search and keyboard shortcuts move to B1 (B1.14, IMP-142) from B2; "Languages other than English" is deferred to a trigger (`docs/core-build-plan/12-phases-and-packages.md` § 12.8), although the table says B5. Each changes in the table and the registry together, when its package is built.
 
 ## 9.10 The one layout proposal, for the field study
 
