@@ -412,3 +412,60 @@ fn plot_north_angle_typed_in_degrees_stored_in_radians() {
     assert!((d - 30.0).abs() < 1e-12, "{d}");
     assert_eq!(site["location"]["north_angle"], std::f64::consts::FRAC_PI_6);
 }
+
+#[test]
+fn v8_read_dxf_scaled_by_a_known_dimension() {
+    // tests/dxf/known-dimension.dxf: 0.03 by 0.04 m as drawn. Edge 0 of outline 0 known to be
+    // 30 m: factor 30 / 0.03 = 1000, edges 30, 40, 30, 40 m, area 0.0012 × 1000² = 1200 m².
+    let r = ok(&read_dxf(
+        &dxf("known-dimension.dxf"),
+        &json!({"known": {"outline": 0, "edge": 0, "length": 30.0}}).to_string(),
+    ));
+    let o = &r["outlines"][0];
+    let edges: Vec<f64> = o["edge_lengths"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e.as_f64().unwrap())
+        .collect();
+    assert_eq!(edges.len(), 4, "{edges:?}");
+    for (got, expected) in edges.iter().zip([30.0, 40.0, 30.0, 40.0]) {
+        assert!(
+            (got - expected).abs() <= 1e-3,
+            "edge {got}, expected {expected} ± 1 mm"
+        );
+    }
+    let area = o["area"].as_f64().unwrap();
+    assert!(
+        (area - 1200.0).abs() <= 0.01,
+        "area {area}, expected 1200 ± 0.01 m²"
+    );
+    // Without a known dimension the drawing comes in as drawn: area 0.0012 m².
+    let drawn = ok(&read_dxf(&dxf("known-dimension.dxf"), "{}"));
+    let area = drawn["outlines"][0]["area"].as_f64().unwrap();
+    assert!((area - 0.0012).abs() <= 1e-9, "area as drawn {area}");
+    // A known length of 0 is refused in the card's words, with the module's code.
+    let refused = parse(&read_dxf(
+        &dxf("known-dimension.dxf"),
+        &json!({"known": {"outline": 0, "edge": 0, "length": 0.0}}).to_string(),
+    ));
+    assert_eq!(refused["error"]["code"], "InvalidArgument", "{refused}");
+    assert_eq!(
+        refused["error"]["module"], "core.interop.invalid",
+        "{refused}"
+    );
+    assert_eq!(
+        refused["error"]["message"],
+        "The known length must be more than 0"
+    );
+    // An outline that is not in the drawing is refused, not a crash.
+    let refused = parse(&read_dxf(
+        &dxf("known-dimension.dxf"),
+        &json!({"known": {"outline": 3, "edge": 0, "length": 30.0}}).to_string(),
+    ));
+    assert_eq!(refused["error"]["code"], "InvalidArgument", "{refused}");
+    assert_eq!(
+        refused["error"]["module"], "core.api.bad_request",
+        "{refused}"
+    );
+}

@@ -1,0 +1,24 @@
+$ cargo test -p interop --test fixtures   (B0.18 T3, V8 tests written before the code)
+error[E0432]: unresolved import `interop::scaled_to_known_edge`
+error[E0599]: no variant, associated function, or constant named `Invalid` found for enum `InteropErrorCode` in the current scope
+error[E0599]: no variant, associated function, or constant named `Invalid` found for enum `InteropErrorCode` in the current scope
+error[E0599]: no variant, associated function, or constant named `Invalid` found for enum `InteropErrorCode` in the current scope
+error: could not compile `interop` (test "fixtures") due to 4 previous errors
+
+$ cargo test -p core-api --test plot
+thread 'v8_read_dxf_scaled_by_a_known_dimension' (26780) panicked at crates\core-api\tests\plot.rs:22:5:
+{"error":{"code":"InvalidArgument","message":"read_dxf: unknown field `known`, expected `units` or `rotation_deg` at line 1 column 8","module":"core.api.bad_request"}}
+    v8_read_dxf_scaled_by_a_known_dimension
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+--- Review of PR #91, tests written before the fixes (2026-12-14) ---
+$ cargo test -p interop --test fixtures; cargo test -p core-api --test plot
+thread 'v8_a_known_length_too_large_to_hold_is_refused' (15736) panicked at crates\interop\tests\fixtures.rs:383:49:
+    v8_a_known_length_too_large_to_hold_is_refused
+test result: FAILED. 16 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+thread 'v8_read_dxf_scaled_by_a_known_dimension' (20824) panicked at crates\core-api\tests\plot.rs:467:5:
+assertion `left == right` failed: {"error":{"code":"InvalidArgument","message":"read_dxf: there is no outline 3 in the drawing; it has 1"}}
+  left: Null
+ right: "core.api.bad_request"
+    v8_read_dxf_scaled_by_a_known_dimension
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s

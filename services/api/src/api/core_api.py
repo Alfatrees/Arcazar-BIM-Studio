@@ -252,6 +252,7 @@ class DxfOutlineAnswer(TypedDict):
 class DxfRequest(TypedDict):
     """`read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it."""
 
+    known: NotRequired[KnownEdge | None]
     rotation_deg: NotRequired[float | None]
     units: NotRequired[SourceUnits | None]
 
@@ -453,6 +454,14 @@ class IdArgs(TypedDict):
     """Arguments naming one object, or `site`."""
 
     id: str
+
+
+class KnownEdge(TypedDict):
+    """A known dimension of a DXF plot: which edge of which outline, and its true length."""
+
+    edge: int
+    length: float
+    outline: int
 
 
 class LayerRefusal(TypedDict):

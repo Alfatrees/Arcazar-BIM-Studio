@@ -982,6 +982,18 @@
       "additionalProperties": false,
       "description": "`read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it.",
       "properties": {
+        "known": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KnownEdge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One dimension the person knows (B0.18, R8): the named outline comes back scaled about\nits first corner so that the edge has this length; the other outlines are as drawn."
+        },
         "rotation_deg": {
           "default": null,
           "description": "Turn applied to every outline about its centre, degrees counter-clockwise, as typed;\ndefault 0.",
@@ -1769,6 +1781,35 @@
       },
       "required": [
         "id"
+      ],
+      "type": "object"
+    },
+    "KnownEdge": {
+      "additionalProperties": false,
+      "description": "A known dimension of a DXF plot: which edge of which outline, and its true length.",
+      "properties": {
+        "edge": {
+          "description": "The edge, from 0: edge `i` runs from vertex `i` to the next, as in `edge_lengths`.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "length": {
+          "description": "The edge's true length, metres; more than 0.",
+          "format": "double",
+          "type": "number"
+        },
+        "outline": {
+          "description": "The outline, by its place in the answer's `outlines`, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "outline",
+        "edge",
+        "length"
       ],
       "type": "object"
     },

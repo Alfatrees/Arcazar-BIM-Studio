@@ -164,7 +164,11 @@ export type DxfOutlineAnswer = {
 };
 
 /** `read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it. */
-export type DxfRequest = { rotation_deg?: number | null; units?: SourceUnits | null };
+export type DxfRequest = {
+  known?: KnownEdge | null;
+  rotation_deg?: number | null;
+  units?: SourceUnits | null;
+};
 
 /** A closed polyline that is not a valid outline. */
 export type DxfSkippedAnswer = { layer: string; reason: string };
@@ -295,6 +299,9 @@ export type Id = string;
 
 /** Arguments naming one object, or `site`. */
 export type IdArgs = { id: string };
+
+/** A known dimension of a DXF plot: which edge of which outline, and its true length. */
+export type KnownEdge = { edge: number; length: number; outline: number };
 
 /** One layer refused, with its module code and `<file>, line <n>: <fault>`. */
 export type LayerRefusal = { code: string; message: string };

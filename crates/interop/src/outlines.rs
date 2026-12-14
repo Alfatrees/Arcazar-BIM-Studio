@@ -175,3 +175,89 @@ fn outline(p: &RawPolyline, scale: f64) -> Result<Option<DxfOutline>, String> {
         centre,
     }))
 }
+
+/// The outline scaled so that edge `edge` has the true length `known` metres: a plot drawn
+/// at the wrong scale, put right by one dimension the architect knows (B0.18, R8).
+///
+/// Every point is scaled about the outline's first corner by `known` divided by the edge's
+/// drawn length, so the first corner stays where the drawing has it; arcs keep their bulges
+/// (a bulge does not change under scaling), the area is multiplied by the factor squared and
+/// the perimeter by the factor. Edge `i` runs from vertex `i` to the next, as in
+/// [`Outline::edges`].
+///
+/// # Errors
+///
+/// `Invalid` "The known length must be more than 0" when `known` is not a finite number above
+/// zero; `Invalid` "That edge has no length in the drawing" when the edge's drawn length is
+/// within the length tolerance of zero; `Invalid` "That edge is not in the outline: it has
+/// edges 0 to n" when there is no edge `edge`; `Invalid` "The known length is too large: the
+/// plot would be too big to hold" when the factor, the area, the perimeter or a coordinate
+/// would not be a finite number.
+pub fn scaled_to_known_edge(
+    o: &DxfOutline,
+    edge: usize,
+    known: f64,
+) -> Result<DxfOutline, InteropError> {
+    let invalid = |message: String| InteropError::new(InteropErrorCode::Invalid, message);
+    if !(known.is_finite() && known > 0.0) {
+        return Err(invalid("The known length must be more than 0".to_string()));
+    }
+    let count = o.outline.len();
+    let drawn = o
+        .outline
+        .edges()
+        .nth(edge)
+        .map(|e| e.length())
+        .ok_or_else(|| {
+            invalid(format!(
+                "That edge is not in the outline: it has edges 0 to {}",
+                count.saturating_sub(1)
+            ))
+        })?;
+    if !(drawn.is_finite() && drawn > LENGTH) {
+        return Err(invalid(
+            "That edge has no length in the drawing".to_string(),
+        ));
+    }
+    let k = known / drawn;
+    // The first corner in the drawing's coordinates; the centre moves away from it by k,
+    // and every vertex measured from the centre is k times as far.
+    let v0 = o.outline.vertices()[0];
+    let first = Point2::new(o.centre.x + v0.x, o.centre.y + v0.y);
+    let centre = Point2::new(
+        first.x + k * (o.centre.x - first.x),
+        first.y + k * (o.centre.y - first.y),
+    );
+    let outline = Outline::new(
+        o.outline
+            .vertices()
+            .iter()
+            .map(|v| Vertex::new(v.x * k, v.y * k, v.bulge))
+            .collect(),
+    );
+    let (area, perimeter) = (o.area * k * k, o.perimeter * k);
+    // A known length so large that the plot cannot be held is refused, never answered with
+    // numbers that are not finite (review of #91).
+    let finite = k.is_finite()
+        && area.is_finite()
+        && perimeter.is_finite()
+        && centre.x.is_finite()
+        && centre.y.is_finite()
+        && outline
+            .vertices()
+            .iter()
+            .all(|v| v.x.is_finite() && v.y.is_finite());
+    if !finite {
+        return Err(invalid(
+            "The known length is too large: the plot would be too big to hold".to_string(),
+        ));
+    }
+    Ok(DxfOutline {
+        layer: o.layer.clone(),
+        outline,
+        centre,
+        area,
+        perimeter,
+        has_arcs: o.has_arcs,
+    })
+}
