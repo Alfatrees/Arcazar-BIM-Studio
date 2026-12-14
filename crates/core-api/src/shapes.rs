@@ -933,6 +933,17 @@ pub struct TotalsAnswer {
     pub placed: BTreeMap<String, f64>,
 }
 
+/// One space type of the library, as "Add room" lists it (`space_types`, B0.18).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SpaceTypeInfo {
+    /// Its identifier, such as `study`, for a programme row's `type`.
+    #[serde(rename = "type")]
+    pub space_type: String,
+    /// What the list shows, such as "Study or home office".
+    pub label: String,
+}
+
 /// One standard template, as the template picker lists it (`templates`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]

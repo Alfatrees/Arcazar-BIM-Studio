@@ -1248,6 +1248,13 @@ class SpaceReshape(TypedDict):
     outline: list[list[float]]
 
 
+class SpaceTypeInfo(TypedDict):
+    """One space type of the library, as "Add room" lists it (`space_types`, B0.18)."""
+
+    label: str
+    type: str
+
+
 class StepRequest(TypedDict):
     """`undo` and `redo`."""
 

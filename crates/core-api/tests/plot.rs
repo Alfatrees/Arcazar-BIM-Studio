@@ -272,7 +272,9 @@ fn plot_query_names_are_all_answered() {
             "grid.start",
             "layout.check",
             "templates",
-            "relations"
+            "relations",
+            // B0.18 T10 (R13): the space-type list for "Add room".
+            "space_types"
         ]
     );
     for name in QUERIES {

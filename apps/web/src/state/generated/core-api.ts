@@ -763,6 +763,9 @@ export type SpacePlace = {
 /** `space.reshape`: a new outline for a space. */
 export type SpaceReshape = { id: Id; outline: [number, number, number][] };
 
+/** One space type of the library, as "Add room" lists it (`space_types`, B0.18). */
+export type SpaceTypeInfo = { label: string; type: string };
+
 /** `undo` and `redo`. */
 export type StepRequest = { author: Author; time: number };
 
@@ -916,4 +919,5 @@ export type QueryName =
   | "grid.start"
   | "layout.check"
   | "templates"
-  | "relations";
+  | "relations"
+  | "space_types";

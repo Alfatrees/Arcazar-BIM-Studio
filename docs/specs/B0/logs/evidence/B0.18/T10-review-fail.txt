@@ -1,0 +1,121 @@
+B0.18 T10 review fixes (PR 99): the tests written first, run before the fix, 2026-12-14.
+1. counts read on screen; 2. one change at a time; 3. a refusal cleared when the programme changes.
+
+$ vitest run src/programme   (count.ts not yet written)
+﻿
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a0431ad6d37b5cd9a/apps/web
+ ❯ src/programme/count.test.ts (0 test)
+pnpm.exe : 
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/programme/count.test.ts [ src/programme/count.test.ts ]
+Error: Cannot find module './count.js' imported from C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktr
+ees/agent-a0431ad6d37b5cd9a/apps/web/src/programme/count.test.ts
+ ❯ src/programme/count.test.ts:6:1
+      4|  */
+      5| import { describe, expect, it } from "vitest";
+      6| import { COUNT_WORDS, readCount } from "./count.js";
+       | ^
+      7|
+      8| describe("readCount", () => {
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  16:15:31
+   Duration  263ms (worker 96%, environment 4%)
+
+$ just e2e tests/programme.spec.ts   (count.ts written; panel not yet changed)
+﻿
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Running 7 tests using 1 worker
+[1/7] [chromium] › tests\programme.spec.ts:65:1 › V17: the house template's totals, a count and a relationship by one command each, undone
+[2/7] [chromium] › tests\programme.spec.ts:123:1 › V12: own rooms added, edited and removed on screen, one command each, undone
+[3/7] [chromium] › tests\programme.spec.ts:190:1 › V12: a second own room of the same name and type is refused beside the form
+[4/7] [chromium] › tests\programme.spec.ts:221:1 › V12: a count that is not a whole number of 1 or more is refused on screen, nothing sent
+  1) [chromium] › tests\programme.spec.ts:221:1 › V12: a count that is not a whole number of 1 or more is refused on screen, nothing sent 
+    Error: expect(locator).toHaveText(expected) failed
+    Locator:  locator('[data-panel="programme"]').locator('[data-room-error="new"]')
+    Expected: "Give a count of 1 or more, as a whole number."
+    Received: "programme.set: invalid type: null, expected u32"
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveText" locator('[data-panel="programme"]').locator('[data-room-error="new"]') with timeout 5000ms
+      - waiting for locator('[data-panel="programme"]').locator('[data-room-error="new"]')
+        13 × locator resolved to <p role="alert" data-room-error="new" class="programme-error">programme.set: invalid type: null, expected u32</p>
+           - unexpected value "programme.set: invalid type: null, expected u32"
+      234 |     // Add room: the words under the form; no command; still one row.
+      235 |     await addRoom(page, "Study", "study", "12", count);
+    > 236 |     await expect(p.locator('[data-room-error="new"]')).toHaveText(words);
+          |                                                        ^
+      237 |     await expect(p.locator("[data-own-row]")).toHaveCount(1);
+      238 |     // The count in place: the words beside the row; the count shown is unchanged.
+      239 |     const inPlace = p.getByLabel("Store: count");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a0431ad6d37b5cd9a\apps\web\tests\programme.spec.ts:236:56
+    Error Context: test-results\programme-V12-a-count-that-afa43-used-on-screen-nothing-sent-chromium\error-context.md
+[5/7] [chromium] › tests\programme.spec.ts:249:1 › V12: a double-click on Add room sends one command and adds one row
+  2) [chromium] › tests\programme.spec.ts:249:1 › V12: a double-click on Add room sends one command and adds one row 
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 0
+    + Received  + 1
+      Array [
+        "programme.set",
+        "programme.set",
+    +   "programme.set",
+      ]
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+      258 |   await p.getByLabel("New room: count").fill("1");
+      259 |   await p.getByRole("button", { name: "Add room", exact: true }).dblclick();
+    > 260 |   await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+          |                                               ^
+      261 |   await inStep(page);
+      262 |   await expect(p.locator("[data-own-row]")).toHaveCount(1);
+      263 |   // Nothing else arrives later.
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a0431ad6d37b5cd9a\apps\web\tests\programme.spec.ts:260:47
+    Error Context: test-results\programme-V12-a-double-cli-de9e4-ne-command-and-adds-one-row-chromium\error-context.md
+[6/7] [chromium] › tests\programme.spec.ts:269:1 › V12: a refusal beside a row is cleared when the programme changes
+[7/7] [chromium] › tests\programme.spec.ts:295:1 › V18: a fault in the panel stays in the panel; switched off, the Program tools are gone
+  2 failed
+    [chromium] › tests\programme.spec.ts:221:1 › V12: a count that is not a whole number of 1 or more is refused on screen, nothing sent 
+    [chromium] › tests\programme.spec.ts:249:1 › V12: a double-click on Add room sends one command and adds one row 
+  5 passed (57.7s)
+
+The refusal test passed in that run because a successful Remove cleared the refusal; it was rewritten to make the refusal after the Remove and then Undo, the case the review names, and run again before the fix:
+$ just e2e tests/programme.spec.ts -g "refusal beside a row"
+﻿
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Running 1 test using 1 worker
+[1/1] [chromium] › tests\programme.spec.ts:269:1 › V12: a refusal beside a row is cleared when the programme changes
+  1) [chromium] › tests\programme.spec.ts:269:1 › V12: a refusal beside a row is cleared when the programme changes 
+    Error: expect(locator).toHaveCount(expected) failed
+    Locator:  locator('[data-panel="programme"]').locator('[data-room-error]')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveCount" locator('[data-panel="programme"]').locator('[data-room-error]') with timeout 5000ms
+      - waiting for locator('[data-panel="programme"]').locator('[data-room-error]')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+      295 |   await expect(p.locator("[data-own-row]")).toHaveCount(2);
+      296 |   await expect(p.locator('[data-room-row="0"]')).toHaveAttribute("data-own-row", "Puja room");
+    > 297 |   await expect(p.locator("[data-room-error]")).toHaveCount(0);
+          |                                                ^
+      298 |   expect(await commandNames(page)).toEqual(names);
+      299 | });
+      300 |
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a0431ad6d37b5cd9a\apps\web\tests\programme.spec.ts:297:48
+    Error Context: test-results\programme-V12-a-refusal-be-a72f9--when-the-programme-changes-chromium\error-context.md
+  1 failed
+    [chromium] › tests\programme.spec.ts:269:1 › V12: a refusal beside a row is cleared when the programme changes 

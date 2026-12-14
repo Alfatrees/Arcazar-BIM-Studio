@@ -36,6 +36,24 @@ fn the_template_list_has_the_ten_standard_templates() {
     assert_eq!(house["grid_range"], "residential");
 }
 
+/// B0.18 T10 (R4, R13): the space-type list the Room list's "Add room" offers. Expected values
+/// from the files of `crates/model/catalogue/spaces/types/`: 70 types in all (common 11,
+/// education 4, healthcare 5, hospitality 3, office 14, residential 32, retail 1); `study` is
+/// labelled "Study or home office". The list is in the order of the labels.
+#[test]
+fn the_space_type_list_has_every_type_of_the_library_by_label() {
+    let p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    let list = ok(&p.query(&json!({"name": "space_types"}).to_string()));
+    let list = list.as_array().unwrap();
+    assert_eq!(list.len(), 70);
+    let study = list.iter().find(|t| t["type"] == "study").unwrap();
+    assert_eq!(study["label"], "Study or home office");
+    let labels: Vec<&str> = list.iter().map(|t| t["label"].as_str().unwrap()).collect();
+    let mut sorted = labels.clone();
+    sorted.sort_unstable();
+    assert_eq!(labels, sorted);
+}
+
 #[test]
 fn relations_start_from_the_library_and_show_the_project_s_change() {
     let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
