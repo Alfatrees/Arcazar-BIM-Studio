@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-14
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -2653,3 +2653,24 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 
 **Consequences.** B2.6's specification, when written, includes the scale system with its checks. Until then the bottom bar keeps its zoom reading.
 
+
+## D-127: B0.18 started: plan approved; open points of the specification decided
+
+| | |
+| --- | --- |
+| Date | 2026-12-14 |
+| Status | accepted |
+| Raised in | B0.18, `/wp-start` (understanding and plan, `docs/specs/B0/logs/B0.18.log.md` sections 1 and 2) |
+| Approved by | The owner (the plan, by starting `/wp-start B0.18` with the instruction to proceed and decide on his behalf); Claude for items 2 to 8, on that instruction; reversible by him |
+
+**Decision.**
+1. **B0.18's plan is approved** (gate G1) and its specification moves to `in-progress`.
+2. **V5 in a feet project.** The refusal gives the limit in feet and inches, "at most 328′-1 3/8″" (100 m), as R51 and D-125 item 1 require; V5 passes when the message has "more than 0", "at most 328′" and the value typed. This is stricter than "328 ft", never weaker.
+3. **Areas follow the system in the core too.** The core's display choice (`unit_choice`) gives square metres for metric lengths and square feet for feet and inches, whatever area units an older project saved, and reads a saved decimal-feet unit (`ft`) as feet and inches. Nothing saved is rewritten and no state hash changes. `web.state` maps `ft` for the screens, as R47 says. This display change to `core.model` is added to its card.
+4. **One units function for the screens.** `core.units` formats and reads; `core-wasm` exports `formatQuantity` and `parseQuantity` so a screen gets its text at once; `web.state` wraps them in the one function every screen calls. The status bar reads the project's units, not a setting of its own. The `core.api` card (WebAssembly exports only) is added to B0.18.
+5. **Feet and inches are read back as shown.** `core.units` reads 12′-6 1/2″ and 12'-6 1/2", so what is shown can be typed back.
+6. **Levels come with version 2 commands.** `block.add` and `sketch.promote` at version 2 make levels; version 1 replays as recorded. A block with levels keeps them in step with its floors, floor height and base level; a block made before the repair has none and gets none.
+7. **Occupancy names** are an optional `labels` map beside `values` in the catalogue's property format; the `core.catalogue` card is added to B0.18. The stored value stays the letter.
+8. **Backlog 62** (`isTestBuild`, used only by its own test) is removed with its test in `web.state`.
+
+**Consequences.** The B0.18 specification gains the `core.api` and `core.catalogue` cards and the display change of `core.model` at close (reconciliation). No acceptance check is weakened.
