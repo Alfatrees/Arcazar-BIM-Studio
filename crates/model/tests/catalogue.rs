@@ -904,3 +904,41 @@ fn b018_d127_a_label_for_a_value_not_in_values_is_refused_when_read() {
         "core.catalogue.invalid: Occupancy (NBC group) has a name for K, which is not one of its values"
     );
 }
+
+#[test]
+fn b018_v42_the_inch_fractions_offered_are_1_1_2_1_4_1_8() {
+    // D-125 item 1: never finer than 1/8 inch; 1/16 is not offered.
+    let d = c().property("arc.project.inch_fraction").unwrap();
+    assert_eq!(d.values.as_deref().unwrap(), ["1", "1/2", "1/4", "1/8"]);
+}
+
+#[test]
+fn b018_d129_a_retired_inch_fraction_still_reads_but_is_not_offered() {
+    let d = c().property("arc.project.inch_fraction").unwrap();
+    assert_eq!(d.retired_values.as_deref().unwrap(), ["1/16"]);
+    // A project that saved 1/16 still opens: the value check accepts it (D-129). The same
+    // check runs for a new command, so a new 1/16 is accepted too; screens never offer it.
+    c().check_value("project", "arc.project.inch_fraction", &json!("1/16"))
+        .expect("a retired value is accepted");
+    // The refusal names only what is offered.
+    let m = refused(c().check_value("project", "arc.project.inch_fraction", &json!("1/32")));
+    assert!(m.contains("one of 1, 1/2, 1/4, 1/8, not"), "{m}");
+}
+
+#[test]
+fn b018_d129_a_value_both_offered_and_retired_is_refused_when_read() {
+    let e = read_with(|v| {
+        let p = v
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|p| p["id"] == "arc.project.inch_fraction")
+            .unwrap();
+        p["retired_values"] = json!(["1/8"]);
+    })
+    .expect_err("1/8 cannot be both");
+    assert_eq!(
+        e,
+        "core.catalogue.invalid: Feet and inches rounded to offers 1/8 and also lists it as no longer offered"
+    );
+}

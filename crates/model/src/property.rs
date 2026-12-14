@@ -649,6 +649,7 @@ fn as_def(id: &str, d: &ProjectDef) -> PropertyDef {
         unit: d.unit.clone(),
         values: d.values.clone(),
         labels: None,
+        retired_values: None,
         // A project's own range is a reference, never a limit (D-100).
         min: None,
         max: None,

@@ -28,3 +28,8 @@ thread 'b018_v9_the_usual_floor_to_floor_is_2_7_to_4_5_m' (31620) panicked at cr
   left: (Some(0.0), Some(100.0))
  right: (Some(2.7), Some(4.5))
 test result: FAILED. 41 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+# D-129 (retired values), before the change:
+$ cargo test -q -p model --test catalogue
+error[E0609]: no field `retired_values` on type `&PropertyDef`
+   --> crates\model\tests\catalogue.rs:918:18

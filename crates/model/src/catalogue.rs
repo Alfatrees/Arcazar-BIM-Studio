@@ -51,6 +51,11 @@ pub struct PropertyDef {
     /// when the catalogue is read (D-127 item 7).
     #[serde(default)]
     pub labels: Option<BTreeMap<String, String>>,
+    /// Values no longer offered that a saved project may still hold, such as "1/16" for the
+    /// inch fraction: still accepted, so older histories open, but never offered on a screen.
+    /// A value cannot be both offered and retired (D-129).
+    #[serde(default)]
+    pub retired_values: Option<Vec<String>>,
     /// Smallest possible value, inclusive: below it the value cannot exist, such as a negative
     /// size or a count below one, and is refused (D-100).
     pub min: Option<f64>,
@@ -395,6 +400,20 @@ pub fn read(sources: &[(&str, &str)]) -> Result<Catalogue, CatalogueError> {
                 ),
             ));
         }
+        if let Some(r) = p
+            .retired_values
+            .iter()
+            .flatten()
+            .find(|r| values.contains(r))
+        {
+            return Err(CatalogueError::new(
+                "core.catalogue.invalid",
+                format!(
+                    "{} offers {r} and also lists it as no longer offered",
+                    p.label
+                ),
+            ));
+        }
     }
     Ok(c)
 }
@@ -599,8 +618,10 @@ impl Catalogue {
                 .is_some_and(|s| !s.trim().is_empty() && s.len() <= 1000),
             "choice" => v.as_str().is_some_and(|s| {
                 def.values
-                    .as_ref()
-                    .is_some_and(|vs| vs.iter().any(|x| x == s))
+                    .iter()
+                    .chain(&def.retired_values)
+                    .flatten()
+                    .any(|x| x == s)
             }),
             "family" => v
                 .as_str()
