@@ -6,16 +6,19 @@
  * proposed value is marked, with Confirm. A value outside its usual range carries the core's
  * note: a reference, never a refusal (D-100). B0.18 R29: a level that is not set reads "not set"
  * ("Level Brief, target LOD 100"), and an element without a name is named by the core by its kind
- * and number.
+ * and number. B0.18 T22 (try-out faults F10, F20): every choice is chosen from its list, named as
+ * the catalogue names its values, and a room's type from the space-type library's names; the code
+ * is stored. A typed value the core refuses is said on its row, in plain words.
  */
 import { useEffect, useState } from "react";
 import { Button, Field } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
-import { choiceOptions, stage } from "../panels/plain.js";
+import { type ChoiceOption, choiceOptions, plainRefusal, stage } from "../panels/plain.js";
 import type {
   ElementPropertiesAnswer,
   Row,
   ShownProperty,
+  SpaceTypeInfo,
   ValueAnswer,
 } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
@@ -46,6 +49,9 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
   const hash = useSnapshot()?.hash;
   const units = useUnits();
   const [shown, setShown] = useState<Record<string, ShownProperty[]>>({});
+  const [spaceTypes, setSpaceTypes] = useState<ChoiceOption[]>([]);
+  // The core's refusal of a typed value, by element and property, until a value is taken.
+  const [refused, setRefused] = useState<Record<string, string>>({});
   const elements = rows.map((r) => r.element).join(",");
 
   useEffect(() => {
@@ -67,10 +73,36 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
     };
   }, [tools, elements, hash]);
 
+  useEffect(() => {
+    if (tools === null) return;
+    let live = true;
+    tools.query<SpaceTypeInfo[]>("space_types", {}).then((all) => {
+      if (live) setSpaceTypes(all.map((t) => ({ value: t.type, label: t.label })));
+    }, tell);
+    return () => {
+      live = false;
+    };
+  }, [tools]);
+
   if (tools === null || register === null) return null;
+  const say = (row: Row, property: string, words: string | null) => {
+    const key = `${row.element} ${property}`;
+    setRefused((all) => {
+      const rest = Object.fromEntries(Object.entries(all).filter(([k]) => k !== key));
+      return words === null ? rest : { ...rest, [key]: words };
+    });
+  };
+  /** A cell's list: a choice's values, or the space-type library for a room's type; null for a
+   * cell that is typed. A stored value the list does not hold is kept, named by itself. */
+  const listOf = (p: ShownProperty): ChoiceOption[] | null => {
+    const list = choiceOptions(p) ?? (p.data_type === "space_type" ? spaceTypes : null);
+    if (list === null || p.text === "" || list.some((o) => o.value === p.text)) return list;
+    return [...list, { value: p.text, label: p.text }];
+  };
   const kinds = [...new Set(rows.map((r) => r.kind))];
 
-  const send = (row: Row, property: string, text: string) => {
+  const send = (row: Row, p: ShownProperty, text: string) => {
+    const property = p.property;
     void (async () => {
       const read = await tools.query<ValueAnswer>("read_property", {
         element: row.element,
@@ -80,7 +112,12 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
       await register.edit([
         { element: row.element, property, value: read.value, changed_at: row.changed_at },
       ]);
-    })().catch(tell);
+      say(row, property, null);
+    })().catch((e: unknown) => {
+      const words = plainRefusal(e, p.label, units);
+      say(row, property, words);
+      tell(words);
+    });
   };
   const confirm = (row: Row, property: string) => {
     tools
@@ -120,62 +157,74 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
                       <span data-level-target>{stage(r.target_lod)}</span>
                     </span>
                   </div>
-                  {cells.map((p) => (
-                    <div key={p.property} className="elements-cell" data-cell={p.property}>
-                      {p.choice_labels != null && !p.computed ? (
-                        // A choice with names is chosen from its list; the letter is stored
-                        // (B0.18 R28).
-                        <label className="field">
-                          <span className="field-label">{p.label}</span>
-                          <select
-                            className="field-value"
-                            aria-label={`${r.name}: ${p.label}`}
+                  {cells.map((p) => {
+                    const list = p.computed ? null : listOf(p);
+                    const why = refused[`${r.element} ${p.property}`];
+                    return (
+                      <div key={p.property} className="elements-cell" data-cell={p.property}>
+                        {list !== null ? (
+                          // A choice is chosen from its list, by its names; the code is stored
+                          // (B0.18 R28, T22).
+                          <label className="field">
+                            <span className="field-label">{p.label}</span>
+                            <select
+                              className="field-value"
+                              aria-label={`${r.name}: ${p.label}`}
+                              value={p.text}
+                              onChange={(e) => {
+                                const value = e.currentTarget.value;
+                                if (value !== "") send(r, p, value);
+                              }}
+                            >
+                              {/* Once a value is set, "not set" would do nothing: it is not offered. */}
+                              <option value="" disabled={p.text !== ""}>
+                                not set
+                              </option>
+                              {list.map((o) => (
+                                <option key={o.value} value={o.value}>
+                                  {o.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ) : (
+                          <Field
+                            label={p.label}
+                            name={`${r.name}: ${p.label}`}
                             value={p.text}
-                            onChange={(e) => {
-                              const value = e.currentTarget.value;
-                              if (value !== "") send(r, p.property, value);
+                            {...(p.computed
+                              ? {}
+                              : {
+                                  onCommit: (text: string) => {
+                                    send(r, p, text);
+                                  },
+                                })}
+                          />
+                        )}
+                        {why !== undefined && (
+                          <p className="panel-note" role="alert" data-refusal={p.property}>
+                            {why}
+                          </p>
+                        )}
+                        {p.note != null && (
+                          <p className="panel-note" data-note={p.property}>
+                            {p.note}
+                          </p>
+                        )}
+                        {p.proposed && (
+                          <Button
+                            tone="accent"
+                            label={`Confirm ${r.name}: ${p.label}`}
+                            onClick={() => {
+                              confirm(r, p.property);
                             }}
                           >
-                            <option value="">not set</option>
-                            {(choiceOptions(p) ?? []).map((o) => (
-                              <option key={o.value} value={o.value}>
-                                {o.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ) : (
-                        <Field
-                          label={p.label}
-                          name={`${r.name}: ${p.label}`}
-                          value={p.text}
-                          {...(p.computed
-                            ? {}
-                            : {
-                                onCommit: (text: string) => {
-                                  send(r, p.property, text);
-                                },
-                              })}
-                        />
-                      )}
-                      {p.note != null && (
-                        <p className="panel-note" data-note={p.property}>
-                          {p.note}
-                        </p>
-                      )}
-                      {p.proposed && (
-                        <Button
-                          tone="accent"
-                          label={`Confirm ${r.name}: ${p.label}`}
-                          onClick={() => {
-                            confirm(r, p.property);
-                          }}
-                        >
-                          Confirm
-                        </Button>
-                      )}
-                    </div>
-                  ))}
+                            Confirm
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               );
             })}

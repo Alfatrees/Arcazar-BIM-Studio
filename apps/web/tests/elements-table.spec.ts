@@ -12,7 +12,15 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
-import { ask, blockOnScreen, property, showProperties } from "./canvas.js";
+import {
+  ask,
+  blockOnScreen,
+  clickAt,
+  openPlan,
+  property,
+  selected,
+  showProperties,
+} from "./canvas.js";
 import {
   createProject,
   inStep,
@@ -51,6 +59,26 @@ const cell = (page: Page, block: string, name: string) =>
 
 async function openTab(page: Page, name: "Elements" | "Properties"): Promise<void> {
   await panel(page).getByRole("tab", { name, exact: true }).click();
+}
+
+/** Arms a tool of the Architecture tab, through its group's pop-up when the group is folded. */
+async function architectureTool(page: Page, id: string, group: string): Promise<void> {
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const onBar = page.locator(`[data-bar="tools"] [data-control="${id}"]`);
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: `All ${group} tools` }).click();
+    await page.getByRole("dialog").locator(`[data-control="${id}"]`).click();
+  } else {
+    await onBar.click();
+  }
+}
+
+const planOptions = (page: Page) => page.locator("[data-plan] .plan-options");
+
+/** The kinds of an object's children, as the core holds them. */
+async function kindsBelow(page: Page, id: string): Promise<string[]> {
+  return (await ask<{ kind: string }[]>(page, "children", { id })).map((c) => c.kind);
 }
 
 async function width(page: Page, block: string): Promise<number> {
@@ -159,6 +187,147 @@ test("R21, V17: the project's units read in plain words in the table; areas foll
     e.scrollIntoView({ block: "center" });
   });
   await page.screenshot({ path: `${SCREENS}/b0.18-t22-elements-units.png` });
+});
+
+/** A cell of the table, by its kind's group and the property's label. */
+const cellOf = (page: Page, kind: string, label: string) =>
+  table(page)
+    .locator(`[data-kind-group="${kind}"]`)
+    .getByLabel(new RegExp(`: ${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`))
+    .first();
+
+/** What a person reads in a cell: the name chosen in a list, or a field's text. */
+const chosen = (page: Page, kind: string, label: string) =>
+  cellOf(page, kind, label).evaluate((e) =>
+    e instanceof HTMLSelectElement
+      ? e.selectedOptions[0]?.textContent
+      : (e as HTMLInputElement).value,
+  );
+
+/** The list's "not set" entry: offered only while nothing is set (it would do nothing after). */
+const notSet = (page: Page, kind: string, label: string) =>
+  cellOf(page, kind, label).locator('option[value=""]');
+
+test("F10: plain names for a room's type, a grid's form and a block's structural system", async ({
+  page,
+}) => {
+  // B0.18 T22, fault F10 of Claude's try-out (step D9): the table showed the codes
+  // "living_room" and "rectangular". The names come from the core: the space-type library and
+  // the catalogue's names of a choice's values (every choice has them, D-130); the value stored
+  // stays the code.
+  // Only the screen is used (R32): the block is the Box tool's 10 by 10 m at (15, 20), so x 10
+  // to 20 and y 15 to 25, with 2 floors; a grid drawn on it with the Grid tool at (10, 15); a
+  // Living room drawn as a rectangle from (11, 16) to (14, 19) on Level 1.
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 2);
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await planOptions(page).getByLabel("Bays across").fill("4, 4");
+  await planOptions(page).getByLabel("Bays along").fill("5");
+  await clickAt(page, [10, 15]);
+  await expect.poll(() => kindsBelow(page, block)).toContain("grid");
+  await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+  await planOptions(page).getByLabel("Level").selectOption({ label: "Box, Level 1" });
+  await planOptions(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  await planOptions(page).getByLabel("Room type").selectOption("living_room");
+  await clickAt(page, [11, 16]);
+  await clickAt(page, [14, 19]);
+  await selected(page, block);
+  await inStep(page);
+  await showProperties(page);
+  await openTab(page, "Elements");
+
+  // The room's type, chosen from the library's names; the code is stored.
+  await expect(cellOf(page, "space", "Space type")).toHaveValue("living_room");
+  expect(await chosen(page, "space", "Space type")).toBe("Living room");
+  // The grid's form, by the catalogue's names.
+  await expect(cellOf(page, "grid", "Grid form")).toHaveValue("rectangular");
+  expect(await chosen(page, "grid", "Grid form")).toBe("Rectangular");
+  await expect(cellOf(page, "grid", "Grid form").locator("option")).toHaveText([
+    "not set",
+    "Rectangular",
+    "Radial",
+    "Skewed",
+    "Irregular",
+  ]);
+  // The form is set, so "not set" would do nothing: it is not offered.
+  await expect(notSet(page, "grid", "Grid form")).toBeDisabled();
+  // A choice with no value yet, chosen by its name: the block's structural system, asked once
+  // the design phase is D2 (the block's target becomes LOD 200, catalogue.json milestones). Its
+  // "not set" is offered until then, and not after.
+  await cellOf(page, "project", "Design phase (milestone)").selectOption({ label: "D2 Concept" });
+  await inStep(page);
+  const system = cellOf(page, "block", "Structural system");
+  await expect(notSet(page, "block", "Structural system")).toBeEnabled();
+  await system.selectOption({ label: "RCC frame" });
+  await inStep(page);
+  await expect(system).toHaveValue("rcc_frame");
+  expect(await chosen(page, "block", "Structural system")).toBe("RCC frame");
+  await expect(notSet(page, "block", "Structural system")).toBeDisabled();
+  const project = table(page).locator('[data-element-row="project"]');
+  await expect(project).not.toContainText(/\b(living_room|rectangular)\b/);
+  await expect(table(page)).not.toContainText(
+    /\b(living_room|common_toilet|rectangular|rcc_frame)\b/,
+  );
+
+  await cellOf(page, "space", "Space type").evaluate((e) => {
+    e.scrollIntoView({ block: "center" });
+  });
+  await page.screenshot({ path: `${SCREENS}/b0.18-t22-elements-names.png` });
+});
+
+test("F20: Design phase is a list; a refusal is said on the row", async ({ page }) => {
+  // B0.18 T22, fault F20 of Claude's try-out (step R38): "Concept" typed in Design phase was
+  // cleared with no word on the row, and there was no list. Only the screen is used (R32): the
+  // block is the Box tool's 10 by 10 m at (15, 20), with 2 floors.
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 2);
+  await inStep(page);
+  await showProperties(page);
+  await openTab(page, "Elements");
+
+  // Design phase: a list of the catalogue's phases (catalogue.json milestones), not a field.
+  const phase = cellOf(page, "project", "Design phase (milestone)");
+  await expect(phase.locator("option")).toHaveText([
+    "not set",
+    "D1 Brief and feasibility",
+    "D2 Concept",
+    "D3 Schematic design and approval drawings",
+    "D4 Design development",
+    "D5 Technical coordination",
+    "D6 Documentation and tender",
+  ]);
+  await phase.selectOption({ label: "D2 Concept" });
+  await inStep(page);
+  await expect(phase).toHaveValue("D2");
+  expect(
+    (
+      await ask<{ properties: { property: string; text: string }[] }>(page, "element_properties", {
+        element: "project",
+      })
+    ).properties.find((p) => p.property === "arc.project.milestone")?.text,
+  ).toBe("D2");
+
+  // A refused value says why on its row and does not vanish without a word.
+  const width = table(page)
+    .locator(`[data-element-row="${block}"]`)
+    .getByLabel(/: Width$/);
+  await width.fill("twelve");
+  await width.press("Enter");
+  const why = table(page).locator(`[data-element-row="${block}"] [data-refusal="arc.width"]`);
+  await expect(why).toContainText("twelve is not a length I can read");
+  await expect(width).toHaveValue("10.000 m");
+  await why.evaluate((e) => {
+    e.scrollIntoView({ block: "center" });
+  });
+  await page.screenshot({ path: `${SCREENS}/b0.18-t22-elements-refusal.png` });
+  // Taken the next time: the word goes.
+  await width.fill("11");
+  await width.press("Enter");
+  await expect(width).toHaveValue("11.000 m");
+  await expect(why).toHaveCount(0);
+
+  // Once a phase is set, "not set" would do nothing: it is not offered.
+  await expect(notSet(page, "project", "Design phase (milestone)")).toBeDisabled();
 });
 
 test("a table edit shows at once, and a second edit right after it is taken", async ({
