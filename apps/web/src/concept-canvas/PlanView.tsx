@@ -66,7 +66,7 @@ import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { PlanningData } from "../planning/PlanningData.js";
 import { PlanningLayer } from "../planning/PlanningLayer.js";
 import { PlanningOptions } from "../planning/PlanningOptions.js";
-import { usePlanning, type Carry } from "../planning/store.js";
+import { shownRooms, usePlanning, type Carry } from "../planning/store.js";
 import {
   gridCommand,
   missing,
@@ -191,6 +191,18 @@ export function PlanView() {
   const [roomStart, setRoomStart] = useState<Point | null>(null);
   const focus = usePlanning((p) => p.focus);
   const roomShape = usePlanning((p) => p.choice.shape);
+  // B0.18 T22, fault F9: a block whose rooms are drawn on the plan leaves its own area label out,
+  // so it never sits on a room's; the block's area stays in Properties and the figures.
+  const planLevels = usePlanning((p) => p.levels);
+  const planSpaces = usePlanning((p) => p.spaces);
+  const planLevel = usePlanning((p) => p.choice.level);
+  const planned = new Set(
+    planningOff
+      ? []
+      : shownRooms({ levels: planLevels, spaces: planSpaces }, planLevel).map(
+          (r) => planLevels.find((l) => l.id === r.level)?.block,
+        ),
+  );
   const s = shellStore.getState;
   /** The plan's last refusal, as the status bar shows it: the next change that succeeds puts
    * the status bar back to Ready while it still shows those words (B0.18 R38). */
@@ -1076,7 +1088,7 @@ export function PlanView() {
           return (
             <span
               key={o.id}
-              className="plan-label"
+              className={`plan-label${planned.has(o.id) ? " is-hidden" : ""}`}
               data-label-for={o.id}
               style={{ left: x, top: y }}
             >
