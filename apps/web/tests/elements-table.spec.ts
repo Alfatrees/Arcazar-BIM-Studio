@@ -193,7 +193,7 @@ test("R21, V17: the project's units read in plain words in the table; areas foll
 const cellOf = (page: Page, kind: string, label: string) =>
   table(page)
     .locator(`[data-kind-group="${kind}"]`)
-    .getByLabel(new RegExp(`: ${label.replace(/[()]/g, "\\$&")}$`))
+    .getByLabel(new RegExp(`: ${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`))
     .first();
 
 /** What a person reads in a cell: the name chosen in a list, or a field's text. */
