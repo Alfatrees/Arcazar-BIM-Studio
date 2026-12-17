@@ -65,6 +65,11 @@ describe("what a room's label shows", () => {
     expect(labelFit(roomOf(70, 40), [0, 0], parts)).toEqual({ fit: "area", size: [62, 19] });
     expect(labelFit(roomOf(50, 40), [0, 0], parts)).toEqual({ fit: "none", size: [0, 0] });
   });
+  it("the selected room's label, a grip, never drops its area for the name", () => {
+    // A wide, shallow room, 90 × 30: the name alone (82 × 19) fits, the stack (82 × 34) does
+    // not. Selected, the label keeps the area (62 × 19) rather than the name.
+    expect(labelFit(roomOf(90, 30), [0, 0], parts, true)).toEqual({ fit: "area", size: [62, 19] });
+  });
   it("the selected room's label, a grip, keeps its area", () => {
     expect(labelFit(roomOf(50, 40), [0, 0], parts, true)).toEqual({ fit: "area", size: [62, 19] });
   });

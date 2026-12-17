@@ -97,7 +97,8 @@ export type LabelFit = "full" | "name" | "area" | "none";
 /**
  * What a room's label shows, centred on `at`, and its size then: the name and the area stacked
  * when they fit inside the room's extent; else the name alone; else the area alone; else
- * nothing. A label that is also a grip (the selected room's) never shows nothing: the area.
+ * nothing. A label that is also a grip (the selected room's) always keeps its area: it skips
+ * the name alone, and shows the area when nothing fits.
  */
 export function labelFit(
   room: Box,
@@ -111,6 +112,10 @@ export function labelFit(
     ["name", [pad[0] + name[0], pad[1] + name[1]]],
     ["area", [pad[0] + area[0], pad[1] + area[1]]],
   ];
-  for (const [fit, size] of sizes) if (within(boxAt(at, size), room)) return { fit, size };
+  for (const [fit, size] of sizes) {
+    // A grip never shows the name alone: it keeps the area.
+    if (grip && fit === "name") continue;
+    if (within(boxAt(at, size), room)) return { fit, size };
+  }
   return grip ? { fit: "area", size: sizes[2]?.[1] ?? [0, 0] } : { fit: "none", size: [0, 0] };
 }
