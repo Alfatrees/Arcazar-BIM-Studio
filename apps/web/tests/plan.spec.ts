@@ -8,7 +8,6 @@ import {
   ask,
   blockOnScreen,
   clickAt,
-  drag,
   drawn,
   openPlan,
   pixelsPerMetre,
@@ -541,7 +540,11 @@ test("F1: after One window and Two windows again, the plan's plot lies on the ma
  * file's snap to the wall faces of lines 1, 3, A and B).
  * - Dragged with Select from (19, 25) to (22, 21): the block moves by (dx, dy), about (3, −4),
  *   read from the block's centre; line 1's start and the room's corners move by the same, within
- *   1 mm. One Undo puts all three back.
+ *   1 mm. One Undo puts all three back. In the middle of the drag (pressed and moved, not yet
+ *   let go) line 1 and the room are already drawn moved by the same (dx, dy) as the block's
+ *   preview, within 1 mm on screen (the review's M1 of PR 133).
+ * - An arrow key on the selected block moves it one plan step east: line 1 and the room move by
+ *   the block's move, within 1 mm. Undo puts it back.
  * - Rotation typed 90 in Properties: a quarter turn counter-clockwise about the block's centre
  *   (15, 20), so (x, y) becomes (15 − (y − 20), 20 + (x − 15)) = (35 − y, 5 + x). Line 1's start
  *   (5, s) becomes (35 − s, 10); the room spans x 35 − 17.385 to 35 − 12.615 = 17.615 to
@@ -622,7 +625,28 @@ test("O1: a block dragged or turned on screen carries its grid and its rooms", a
   await clickAt(page, [19, 25]);
   await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(block);
   before = await commands();
-  await drag(page, await screenOf(page, [19, 25]), await screenOf(page, [22, 21]));
+  // Where line 1 and the room are drawn on the plan, in the plan layer's pixels.
+  const lineDrawn = page.locator('[data-grid-line="1"] line');
+  const roomDrawn = page.locator(`[data-space="${room}"]`);
+  const drawnLine = async () => [
+    Number(await lineDrawn.getAttribute("x1")),
+    Number(await lineDrawn.getAttribute("y1")),
+  ];
+  const drawnRoom = async () =>
+    ((await roomDrawn.getAttribute("points")) ?? "")
+      .split(" ")
+      .map((p) => p.split(",").map(Number));
+  const restLine = await drawnLine();
+  const restRoom = await drawnRoom();
+  const press = await screenOf(page, [19, 25]);
+  const to = await screenOf(page, [22, 21]);
+  await page.mouse.move(press.x, press.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  // In the middle of the drag: where line 1 and the room are drawn, before the mouse is let go.
+  const midLine = await drawnLine();
+  const midRoom = await drawnRoom();
+  await page.mouse.up();
   await expect.poll(commands).toEqual([...before, "object.transform"]);
   const [cx, cy] = await centre();
   const [dx, dy] = [cx - 15, cy - 20];
@@ -634,6 +658,20 @@ test("O1: a block dragged or turned on screen carries its grid and its rooms", a
     [5.115 + dx, 12.885 + dx, 12.615 + dy, 17.385 + dy],
     "the room after the move",
   );
+  // In the middle of the drag, each point is drawn where it was at rest plus the block's move on
+  // the screen, (dx, dy) m at the plan's scale, y down (the camera has not moved): within 1 mm.
+  const ppm = await pixelsPerMetre(page);
+  const moved = (rest: number[], got: number[], what: string) => {
+    const want = [(rest[0] ?? NaN) + dx * ppm, (rest[1] ?? NaN) - dy * ppm];
+    for (const [i, e] of want.entries())
+      expect(
+        Math.abs((got[i] ?? NaN) - e) / ppm,
+        `${what} mid-drag: drawn at ${String(got)} px, expected ${String(want)} px`,
+      ).toBeLessThan(MM);
+  };
+  moved(restLine, midLine, "line 1's start");
+  for (const [i, rest] of restRoom.entries())
+    moved(rest, midRoom[i] ?? [], `room corner ${String(i + 1)}`);
   await page.screenshot({ path: `${SCREENS}/b0-18-t22-o1-block-carries.png` });
 
   // One Undo puts the block, its grid and its room back.
@@ -646,6 +684,29 @@ test("O1: a block dragged or turned on screen carries its grid and its rooms", a
     .toBeLessThan(MM);
   near(await lineOne(), [5, s], "line 1 after Undo");
   near(await roomBox(), [5.115, 12.885, 12.615, 17.385], "the room after Undo");
+
+  // An arrow key on the selected block moves it one plan step east; its grid and room follow.
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(block);
+  await page.locator("[data-plan]").focus();
+  before = await commands();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(commands).toEqual([...before, "object.transform"]);
+  const [kx, ky] = await centre();
+  expect(kx - 15, "the block moved east by an arrow key").toBeGreaterThan(0);
+  near([ky], [20], "the block's y after an arrow key");
+  near(await lineOne(), [5 + kx - 15, s], "line 1 after an arrow key");
+  near(
+    await roomBox(),
+    [5.115 + kx - 15, 12.885 + kx - 15, 12.615, 17.385],
+    "the room after an arrow key",
+  );
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect
+    .poll(async () => {
+      const [x, y] = await centre();
+      return Math.hypot(x - 15, y - 20);
+    })
+    .toBeLessThan(MM);
 
   // A quarter turn typed in Properties turns the grid and the room about the block's centre.
   await page.keyboard.press("Escape");
