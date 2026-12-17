@@ -84,3 +84,466 @@ Screenshot after the fix: T22-F2-move-plot-after.png (script A step A4's walk, M
 Screen-test scan (uv run pytest tests/pipeline-faults/test_screen_tests.py): 12 passed in 82.04s.
 just fmt-check: exit 0 (239 files already formatted; Prettier: all matched files use Prettier code style).
 just lint: exit 0 (clippy, ruff "All checks passed!", mypy "Success: no issues found in 69 source files", eslint, token lint "0 literal values", tsc).
+
+================================================================================================
+ROUND 2, 2026-12-17, after a fresh review of PR 123
+================================================================================================
+Review finding: the panel's top and left were the same as the left dock's, so it hid the dock's tab
+strip and its minimise and close buttons (plan 09 § 9.1, B0.18 R45). The F2 test gained two checks:
+each left-dock tab and its minimise and close buttons are wholly visible (elementFromPoint at the
+centre and the four corners) and can be clicked; and a second size, 1366 by 768.
+
+=== BEFORE (head 8d664d5, panel over the whole left dock): the new checks fail at both sizes. Full run. ===
+
+
+
+Running 2 tests using 1 worker
+
+[1/2] [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1440 by 900
+  1) [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1440 by 900 
+
+    Error: Search an address: left dock tab 1
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "centre under site",
+    +   "top left under site",
+    +   "top right under site",
+    +   "bottom left under site",
+    +   "bottom right under site",
+    + ]
+
+      514 |       expect(controls.length).toBe(7 + 2 + 3 + 2);
+      515 |       for (const [name, c] of controls) {
+    > 516 |         expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+          |                                                                 ^
+      517 |       }
+      518 |       // A control found covered above already fails the test; its click would only wait.
+      519 |       if (test.info().errors.length > 0) return;
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:516:65
+
+    Error: Search an address: left dock tab 2
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "centre under site",
+    +   "top left under site",
+    +   "top right under site",
+    +   "bottom left under site",
+    +   "bottom right under site",
+    + ]
+
+      514 |       expect(controls.length).toBe(7 + 2 + 3 + 2);
+      515 |       for (const [name, c] of controls) {
+    > 516 |         expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+          |                                                                 ^
+      517 |       }
+      518 |       // A control found covered above already fails the test; its click would only wait.
+      519 |       if (test.info().errors.length > 0) return;
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:516:65
+
+    Error: Search an address: left dock tab 3
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "centre under site",
+    +   "top left under site",
+    +   "top right under site",
+    +   "bottom left under site",
+    +   "bottom right under site",
+    + ]
+
+      514 |       expect(controls.length).toBe(7 + 2 + 3 + 2);
+      515 |       for (const [name, c] of controls) {
+    > 516 |         expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+          |                                                                 ^
+      517 |       }
+      518 |       // A control found covered above already fails the test; its click would only wait.
+      519 |       if (test.info().errors.length > 0) return;
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:516:65
+
+    Error: Search an address: left dock minimise
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "centre under site",
+    +   "top left under site",
+    +   "top right under site",
+    +   "bottom left under site",
+    +   "bottom right under site",
+    + ]
+
+      514 |       expect(controls.length).toBe(7 + 2 + 3 + 2);
+      515 |       for (const [name, c] of controls) {
+    > 516 |         expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+          |                                                                 ^
+      517 |       }
+      518 |       // A control found covered above already fails the test; its click would only wait.
+      519 |       if (test.info().errors.length > 0) return;
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:516:65
+
+    Error: Search an address: left dock close
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "centre under site",
+    +   "top left under site",
+    +   "top right under site",
+    +   "bottom left under site",
+    +   "bottom right under site",
+    + ]
+
+      514 |       expect(controls.length).toBe(7 + 2 + 3 + 2);
+      515 |       for (const [name, c] of controls) {
+    > 516 |         expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+          |                                                                 ^
+      517 |       }
+      518 |       // A control found covered above already fails the test; its click would only wait.
+      519 |       if (test.info().errors.length > 0) return;
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:516:65
+
+    Error Context: test-results\plot-dxf-F2-each-Site-tool-4f46b-s-tabs-clear-at-1440-by-900-chromium\error-context.md
+
+
+[2/2] [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1366 by 768
+  2) [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1366 by 768 
+
+    Error: Search an address: left dock tab 1
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "centre under site",
+    +   "top left under site",
+    +   "top right under site",
+    +   "bottom left under site",
+    +   "bottom right under site",
+    + ]
+
+      514 |       expect(controls.length).toBe(7 + 2 + 3 + 2);
+      515 |       for (const [name, c] of controls) {
+    > 516 |         expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+          |                                                                 ^
+      517 |       }
+      518 |       // A control found covered above already fails the test; its click would only wait.
+      519 |       if (test.info().errors.length > 0) return;
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:516:65
+
+    Error: Search an address: left dock tab 2
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "centre under site",
+    +   "top left under site",
+    +   "top right under site",
+    +   "bottom left under site",
+    +   "bottom right under site",
+    + ]
+
+      514 |       expect(controls.length).toBe(7 + 2 + 3 + 2);
+      515 |       for (const [name, c] of controls) {
+    > 516 |         expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+          |                                                                 ^
+      517 |       }
+      518 |       // A control found covered above already fails the test; its click would only wait.
+      519 |       if (test.info().errors.length > 0) return;
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:516:65
+
+    Error: Search an address: left dock tab 3
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "centre under site",
+    +   "top left under site",
+    +   "top right under site",
+    +   "bottom left under site",
+    +   "bottom right under site",
+    + ]
+
+      514 |       expect(controls.length).toBe(7 + 2 + 3 + 2);
+      515 |       for (const [name, c] of controls) {
+    > 516 |         expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+          |                                                                 ^
+      517 |       }
+      518 |       // A control found covered above already fails the test; its click would only wait.
+      519 |       if (test.info().errors.length > 0) return;
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:516:65
+
+    Error: Search an address: left dock minimise
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "centre under site",
+    +   "top left under site",
+    +   "top right under site",
+    +   "bottom left under site",
+    +   "bottom right under site",
+    + ]
+
+      514 |       expect(controls.length).toBe(7 + 2 + 3 + 2);
+      515 |       for (const [name, c] of controls) {
+    > 516 |         expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+          |                                                                 ^
+      517 |       }
+      518 |       // A control found covered above already fails the test; its click would only wait.
+      519 |       if (test.info().errors.length > 0) return;
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:516:65
+
+    Error: Search an address: left dock close
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 7
+
+    - Array []
+    + Array [
+    +   "centre under site",
+    +   "top left under site",
+    +   "top right under site",
+    +   "bottom left under site",
+    +   "bottom right under site",
+    + ]
+
+      514 |       expect(controls.length).toBe(7 + 2 + 3 + 2);
+      515 |       for (const [name, c] of controls) {
+    > 516 |         expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+          |                                                                 ^
+      517 |       }
+      518 |       // A control found covered above already fails the test; its click would only wait.
+      519 |       if (test.info().errors.length > 0) return;
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:516:65
+
+    Error Context: test-results\plot-dxf-F2-each-Site-tool-ce7b3-s-tabs-clear-at-1366-by-768-chromium\error-context.md
+
+
+  2 failed
+    [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1440 by 900 
+    [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1366 by 768 
+
+=== Placement asked for in the review, tried: just right of the left dock, left = 260 + 2 x 8 = 276 px. Full run. ===
+It broke two tests that were green: the panel then lies over the middle of the plan, where a person
+clicks the map to trace a plot. The corners clicked under the panel never reached the map (2 of 3,
+and 3 of 4). I did not change those tests. A person tracing would lose the same clicks.
+uv run python tools/modules/modules.py test web.plot 
+# web.plot: its own tests
+$ uv run pytest -q tests/web/test_derive_misclosure.py
+..                                                                       [100%]
+2 passed in 0.32s
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ac5d4926f55b24df6/apps/web
+
+
+ Test Files  11 passed (11)
+      Tests  62 passed (62)
+   Start at  21:46:06
+   Duration  1.56s (transform 60%, tests 26%, import 9%, worker 4%)
+
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/plot-typed.spec.ts tests/plot-trace.spec.ts tests/plot-dxf.spec.ts
+
+Running 22 tests using 3 workers
+
+  ✓   2 [chromium] › tests\plot-dxf.spec.ts:29:1 › two outlines are listed by layer and area; the 75 m² one is placed (4.5s)
+  ✓   3 [chromium] › tests\plot-typed.spec.ts:44:3 › V4: table 8.1 › by sides and angles: 891 m², misclosure under 1 mm, stored (5.3s)
+  ✓   4 [chromium] › tests\plot-dxf.spec.ts:47:1 › a drawing with no units asks for them and does not guess (2.7s)
+  ✘   1 [chromium] › tests\plot-trace.spec.ts:71:1 › F2 traced at its corners lands within a pixel, 1200 m² within 2% (9.1s)
+  ✓   5 [chromium] › tests\plot-typed.spec.ts:71:3 › V4: table 8.1 › by bearings and distances: 891 m², misclosure under 1 mm, stored (4.1s)
+  ✓   6 [chromium] › tests\plot-dxf.spec.ts:65:1 › text in a drawing is data: nothing happens beyond the outline (2.8s)
+  ✓   8 [chromium] › tests\plot-dxf.spec.ts:89:1 › the public survey's known edge is shown within 1 mm (3.0s)
+  ✓   7 [chromium] › tests\plot-typed.spec.ts:96:3 › V5: table 8.2 › the misclosure is 0.100 m, and each closing gives its own result (3.6s)
+  ✓  10 [chromium] › tests\plot-dxf.spec.ts:132:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused (2.5s)
+  ✘   9 [chromium] › tests\plot-trace.spec.ts:125:1 › Backspace removes the last corner, Escape cancels, Enter closes (7.6s)
+  ✓  11 [chromium] › tests\plot-dxf.spec.ts:162:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot, Move plot moves it (3.9s)
+  ✓  12 [chromium] › tests\plot-dxf.spec.ts:230:1 › the question closes when what would be stored changes; Replace stores what is shown (3.3s)
+  ✓  13 [chromium] › tests\plot-dxf.spec.ts:254:1 › a known length that cannot be read is refused; emptying the box clears the refusal (1.5s)
+  ✓  14 [chromium] › tests\plot-dxf.spec.ts:279:3 › a rotation typed then Apply at once stores the turned outline, at the drawing's own size (1.8s)
+  ✓  15 [chromium] › tests\plot-dxf.spec.ts:279:3 › a rotation typed then Apply at once stores the turned outline, scaled by a known edge of 30 m (1.7s)
+  ✓  16 [chromium] › tests\plot-dxf.spec.ts:310:1 › choosing another file empties the known length, so Apply stores the new drawing at its own size (2.1s)
+  ✓  17 [chromium] › tests\plot-dxf.spec.ts:328:1 › a double click on Apply stores the DXF plot once (1.7s)
+  ✓  18 [chromium] › tests\plot-dxf.spec.ts:343:1 › a rotation that is not a number is refused at Apply; nothing is stored (1.5s)
+  ✓  19 [chromium] › tests\plot-dxf.spec.ts:356:1 › choosing another outline puts the known edge back to Edge 1 and empties the length (2.8s)
+  ✓  20 [chromium] › tests\plot-dxf.spec.ts:378:1 › Move plot: nothing to move is said, a double click moves once, a far move is refused (2.3s)
+  ✓  21 [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1440 by 900 (4.4s)
+  ✓  22 [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1366 by 768 (4.8s)
+
+
+  1) [chromium] › tests\plot-trace.spec.ts:71:1 › F2 traced at its corners lands within a pixel, 1200 m² within 2% 
+
+    Error: Timeout 5000ms exceeded while waiting on the predicate
+
+      105 |   if (first === undefined) throw new Error("no corners");
+      106 |   await page.mouse.click(first.x, first.y);
+    > 107 |   await expect.poll(async () => (await preview(page)).outline.length).toBe(4);
+          |                                                                       ^
+      108 |   await page.screenshot({ path: `${SCREENS}/plot-trace-dark.png` });
+      109 |
+      110 |   await panel.getByRole("button", { name: "Apply" }).click();
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-trace.spec.ts:107:71
+
+    Error Context: test-results\plot-trace-F2-traced-at-it-08fe1-n-a-pixel-1200-m²-within-2--chromium\error-context.md
+
+  2) [chromium] › tests\plot-trace.spec.ts:125:1 › Backspace removes the last corner, Escape cancels, Enter closes 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('[data-panel="site"]').locator('[data-trace-count]')
+    Expected: "3"
+    Received: "2"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" locator('[data-panel="site"]').locator('[data-trace-count]') with timeout 5000ms
+      - waiting for locator('[data-panel="site"]').locator('[data-trace-count]')
+        14 × locator resolved to <p class="site-reading" data-trace-count="2">Corners: 2</p>
+           - unexpected value "2"
+
+
+      135 |   const count = panel.locator("[data-trace-count]");
+      136 |   for (const p of corners.slice(0, 3)) await page.mouse.click(p.x, p.y);
+    > 137 |   await expect(count).toHaveAttribute("data-trace-count", "3");
+          |                       ^
+      138 |   await page.keyboard.press("Backspace");
+      139 |   await expect(count).toHaveAttribute("data-trace-count", "2");
+      140 |   await page.keyboard.press("Escape");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-trace.spec.ts:137:23
+
+    Error Context: test-results\plot-trace-Backspace-remov-cf60e-Escape-cancels-Enter-closes-chromium\error-context.md
+
+  2 failed
+    [chromium] › tests\plot-trace.spec.ts:71:1 › F2 traced at its corners lands within a pixel, 1200 m² within 2% 
+    [chromium] › tests\plot-trace.spec.ts:125:1 › Backspace removes the last corner, Escape cancels, Enter closes 
+  20 passed (1.2m)
+# web.shell: depends on web.plot or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ac5d4926f55b24df6/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+   Start at  21:47:24
+   Duration  751ms (transform 40%, tests 35%, import 20%, worker 5%)
+
+FAILED: pnpm --dir apps/web exec playwright test --project=chromium tests/plot-typed.spec.ts tests/plot-trace.spec.ts tests/plot-dxf.spec.ts
+web.plot: 1 of 4 test commands failed
+error: recipe `test-module` failed on line 111 with exit code 1
+
+=== Placement kept: over the left dock, below the dock's heading (top = frame + 8 + 34 + 8 px). ===
+The dock's tabs and buttons, the 3D window with its cube and Orbit and Pan, and the middle of the
+plan are all clear.
+
+=== AFTER: just test-module web.plot (port 4195). Full run. ===
+uv run python tools/modules/modules.py test web.plot 
+# web.plot: its own tests
+$ uv run pytest -q tests/web/test_derive_misclosure.py
+..                                                                       [100%]
+2 passed in 0.02s
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ac5d4926f55b24df6/apps/web
+
+
+ Test Files  11 passed (11)
+      Tests  62 passed (62)
+   Start at  21:51:20
+   Duration  876ms (tests 43%, transform 32%, import 20%, worker 5%)
+
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/plot-typed.spec.ts tests/plot-trace.spec.ts tests/plot-dxf.spec.ts
+
+Running 22 tests using 3 workers
+
+  ✓   3 [chromium] › tests\plot-dxf.spec.ts:29:1 › two outlines are listed by layer and area; the 75 m² one is placed (3.7s)
+corner 1: 66.6 mm off; one pixel 133.2 mm
+corner 2: 76.1 mm off; one pixel 133.2 mm
+corner 3: 85.7 mm off; one pixel 133.2 mm
+corner 4: 77.3 mm off; one pixel 133.2 mm
+  ✓   1 [chromium] › tests\plot-trace.spec.ts:71:1 › F2 traced at its corners lands within a pixel, 1200 m² within 2% (4.2s)
+  ✓   2 [chromium] › tests\plot-typed.spec.ts:44:3 › V4: table 8.1 › by sides and angles: 891 m², misclosure under 1 mm, stored (4.8s)
+  ✓   4 [chromium] › tests\plot-dxf.spec.ts:47:1 › a drawing with no units asks for them and does not guess (2.8s)
+  ✓   5 [chromium] › tests\plot-trace.spec.ts:125:1 › Backspace removes the last corner, Escape cancels, Enter closes (3.3s)
+  ✓   6 [chromium] › tests\plot-typed.spec.ts:71:3 › V4: table 8.1 › by bearings and distances: 891 m², misclosure under 1 mm, stored (4.3s)
+  ✓   7 [chromium] › tests\plot-dxf.spec.ts:65:1 › text in a drawing is data: nothing happens beyond the outline (3.2s)
+  ✓   8 [chromium] › tests\plot-typed.spec.ts:96:3 › V5: table 8.2 › the misclosure is 0.100 m, and each closing gives its own result (2.9s)
+  ✓   9 [chromium] › tests\plot-dxf.spec.ts:89:1 › the public survey's known edge is shown within 1 mm (2.8s)
+  ✓  10 [chromium] › tests\plot-dxf.spec.ts:132:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused (2.7s)
+  ✓  11 [chromium] › tests\plot-dxf.spec.ts:162:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot, Move plot moves it (5.0s)
+  ✓  12 [chromium] › tests\plot-dxf.spec.ts:230:1 › the question closes when what would be stored changes; Replace stores what is shown (5.4s)
+  ✓  13 [chromium] › tests\plot-dxf.spec.ts:254:1 › a known length that cannot be read is refused; emptying the box clears the refusal (3.2s)
+  ✓  14 [chromium] › tests\plot-dxf.spec.ts:279:3 › a rotation typed then Apply at once stores the turned outline, at the drawing's own size (2.5s)
+  ✓  15 [chromium] › tests\plot-dxf.spec.ts:279:3 › a rotation typed then Apply at once stores the turned outline, scaled by a known edge of 30 m (2.6s)
+  ✓  16 [chromium] › tests\plot-dxf.spec.ts:310:1 › choosing another file empties the known length, so Apply stores the new drawing at its own size (3.1s)
+  ✓  17 [chromium] › tests\plot-dxf.spec.ts:328:1 › a double click on Apply stores the DXF plot once (3.5s)
+  ✓  18 [chromium] › tests\plot-dxf.spec.ts:343:1 › a rotation that is not a number is refused at Apply; nothing is stored (2.5s)
+  ✓  19 [chromium] › tests\plot-dxf.spec.ts:356:1 › choosing another outline puts the known edge back to Edge 1 and empties the length (2.6s)
+  ✓  20 [chromium] › tests\plot-dxf.spec.ts:378:1 › Move plot: nothing to move is said, a double click moves once, a far move is refused (2.8s)
+  ✓  21 [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1440 by 900 (5.4s)
+  ✓  22 [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1366 by 768 (5.5s)
+
+  22 passed (1.7m)
+# web.shell: depends on web.plot or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ac5d4926f55b24df6/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+   Start at  21:53:02
+   Duration  657ms (tests 50%, import 24%, transform 19%, worker 7%)
+
+web.plot: 0 of 4 test commands failed
+
+=== AFTER: tests/tryout-a, map, controls and layout .spec.ts (port 4195) ===
+  105 passed (2.3m)
+
+=== AFTER: other checks ===
+Screen-test scan (uv run pytest tests/pipeline-faults/test_screen_tests.py): 12 passed in 30.41s.
+just fmt-check: exit 0.
+just lint: exit 0.
+Screenshot T22-F2-move-plot-after.png replaced: script A step A4's walk with Move plot open. The left
+dock's tabs and buttons, the view cube and Orbit and Pan can all be seen.
