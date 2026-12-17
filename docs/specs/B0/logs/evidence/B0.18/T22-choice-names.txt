@@ -1,0 +1,24 @@
+B0.18 T22, try-out faults F10 and F20, module data.catalogue (2026-12-18)
+Names for the values of arc.grid.form, arc.project.milestone and arc.project.principal_use; catalogue 2.4.0 to 2.4.1.
+
+== Before (the catalogue as on main, the new test added): fails ==
+$ cargo test -p model --test catalogue b018_t22
+thread 'b018_t22_grid_form_design_phase_and_principal_use_have_plain_names' (27976) panicked at crates\model\tests\catalogue.rs:863:58:
+arc.grid.form has names
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.00s
+
+== After: passes ==
+$ cargo test -p model --test catalogue b018_t22
+test b018_t22_grid_form_design_phase_and_principal_use_have_plain_names ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.00s
+
+== Module and neighbours ==
+$ just test-module data.catalogue
+data.catalogue: 0 of 1 test commands failed
+$ cargo test -p model -p core-api (every test result line)
+test binaries ok: 40
+test binaries failed: 0
+$ uv run pytest -q tests/catalogue tests/core_py -m 'not speed'
+12 passed, 2 deselected
+$ cargo fmt --check -p model; cargo clippy -p model --tests -- -D warnings
+both clean

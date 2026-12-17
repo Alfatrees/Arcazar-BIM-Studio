@@ -420,6 +420,14 @@
    "D5",
    "D6"
   ],
+  "labels": {
+   "D1": "D1 Brief and feasibility",
+   "D2": "D2 Concept",
+   "D3": "D3 Schematic design and approval drawings",
+   "D4": "D4 Design development",
+   "D5": "D5 Technical coordination",
+   "D6": "D6 Documentation and tender"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -444,6 +452,17 @@
    "H",
    "J"
   ],
+  "labels": {
+   "A": "A Residential",
+   "B": "B Educational",
+   "C": "C Institutional",
+   "D": "D Assembly",
+   "E": "E Business",
+   "F": "F Mercantile",
+   "G": "G Industrial",
+   "H": "H Storage",
+   "J": "J Hazardous"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1599,6 +1618,12 @@
    "skewed",
    "irregular"
   ],
+  "labels": {
+   "rectangular": "Rectangular",
+   "radial": "Radial",
+   "skewed": "Skewed",
+   "irregular": "Irregular"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {

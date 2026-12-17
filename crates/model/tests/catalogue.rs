@@ -852,6 +852,50 @@ fn b018_v9_each_occupancy_group_has_a_plain_name_and_the_letter_is_stored() {
     ));
 }
 
+/// B0.18 T22 (try-out faults F10 and F20): the grid's form, the design phase and the principal
+/// use are offered by plain names, and the stored value stays the code. A phase is named by
+/// its letter and number and the phase's own name in the catalogue's milestones ("D2 Concept");
+/// a principal use as an occupancy group ("A Residential").
+#[test]
+fn b018_t22_grid_form_design_phase_and_principal_use_have_plain_names() {
+    let names = |id: &str| -> Vec<(String, String)> {
+        let d = c().property(id).unwrap();
+        let labels = d
+            .labels
+            .as_ref()
+            .unwrap_or_else(|| panic!("{id} has names"));
+        d.values
+            .iter()
+            .flatten()
+            .map(|v| (v.clone(), labels.get(v).cloned().unwrap_or_default()))
+            .collect()
+    };
+    let pairs = |p: &[(&str, &str)]| -> Vec<(String, String)> {
+        p.iter()
+            .map(|(a, b)| ((*a).to_string(), (*b).to_string()))
+            .collect()
+    };
+    assert_eq!(
+        names("arc.grid.form"),
+        pairs(&[
+            ("rectangular", "Rectangular"),
+            ("radial", "Radial"),
+            ("skewed", "Skewed"),
+            ("irregular", "Irregular"),
+        ])
+    );
+    let phases: Vec<(String, String)> = c()
+        .milestones
+        .iter()
+        .map(|(k, m)| (k.clone(), format!("{k} {}", m.label)))
+        .collect();
+    assert_eq!(names("arc.project.milestone"), phases);
+    assert_eq!(names("arc.project.principal_use"), pairs(OCCUPANCY));
+    c().check_value("project", "arc.project.milestone", &json!("D2"))
+        .unwrap();
+    refused(c().check_value("project", "arc.project.milestone", &json!("D2 Concept")));
+}
+
 /// The catalogue's sources with `change` applied to properties.json.
 fn sources_with(change: impl Fn(&mut serde_json::Value)) -> Vec<(&'static str, String)> {
     model::catalogue::SOURCES
