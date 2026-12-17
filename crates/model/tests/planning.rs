@@ -120,6 +120,133 @@ fn v2_the_matrix_starts_from_the_library_and_can_be_changed() {
     assert_eq!(pair_met(&sc, "kitchen", "dining"), Some(false));
 }
 
+// B0.18 T22, fault F22 -------------------------------------------------------------------
+
+/// A kitchen at x 0.115–3.885 and a dining room from x = `x0` to 8, both y 0.115–5.
+fn kitchen_and_dining_across_a_wall(x0: f64) -> LayoutIn {
+    level(vec![
+        space("k", "Kitchen", "kitchen", rect(0.115, 0.115, 3.77, 4.885)),
+        space("d", "Dining", "dining", rect(x0, 0.115, 8.0 - x0, 4.885)),
+    ])
+}
+
+fn says_share_a_wall(f: &[Finding]) -> bool {
+    f.iter()
+        .any(|x| x.code == "core.planning.adjacency_not_met" && x.spaces.contains(&"k".into()))
+}
+
+#[test]
+fn f22_rooms_either_side_of_a_shared_wall_count_as_adjacent() {
+    // Grid line at x = 4 carries a 230 mm wall, its faces at 4 − 0.115 = 3.885 and
+    // 4 + 0.115 = 4.115. The kitchen's right side lies on one face and the dining room's left
+    // side on the other, facing each other along 4.885 m (y 0.115–5), more than a door's
+    // 0.9 m: the library's "kitchen adjacent to dining" is met, no finding.
+    let rel = relations(&model::Model::default());
+    let wall = kitchen_and_dining_across_a_wall(4.0 + WALL / 2.0);
+    assert_eq!(
+        pair_met(
+            &planning::adjacency_score(&wall, &rel).unwrap(),
+            "kitchen",
+            "dining"
+        ),
+        Some(true)
+    );
+    let f = planning::layout_check(&wall, &rel).unwrap();
+    assert!(!says_share_a_wall(&f), "{f:#?}");
+    // 1 m apart (dining from 3.885 + 1 = 4.885): no shared wall, the finding stands.
+    let apart = kitchen_and_dining_across_a_wall(4.885);
+    assert_eq!(
+        pair_met(
+            &planning::adjacency_score(&apart, &rel).unwrap(),
+            "kitchen",
+            "dining"
+        ),
+        Some(false)
+    );
+    let f = planning::layout_check(&apart, &rel).unwrap();
+    assert!(says_share_a_wall(&f), "{f:#?}");
+}
+
+fn kitchen_dining_met(l: &LayoutIn) -> Option<bool> {
+    let rel = relations(&model::Model::default());
+    pair_met(
+        &planning::adjacency_score(l, &rel).unwrap(),
+        "kitchen",
+        "dining",
+    )
+}
+
+#[test]
+fn f22_a_short_touch_and_a_side_across_the_wall_add_up() {
+    // Kitchen x 0–4, y 0–5. The dining room touches its right side (x = 4) for y 0–0.5,
+    // 0.5 m, then steps out one wall to x = 4.23 for y 0.5–1.1, 0.6 m across the wall. Each
+    // alone is under a door's 0.9 m; together 0.5 + 0.6 = 1.1 m: adjacent.
+    let l = level(vec![
+        space("k", "Kitchen", "kitchen", rect(0.0, 0.0, 4.0, 5.0)),
+        space(
+            "d",
+            "Dining",
+            "dining",
+            vec![
+                [4.0, 0.0, 0.0],
+                [8.0, 0.0, 0.0],
+                [8.0, 1.1, 0.0],
+                [4.0 + WALL, 1.1, 0.0],
+                [4.0 + WALL, 0.5, 0.0],
+                [4.0, 0.5, 0.0],
+            ],
+        ),
+    ]);
+    assert_eq!(kitchen_dining_met(&l), Some(true));
+}
+
+#[test]
+fn f22_turned_rooms_either_side_of_a_wall_count_as_adjacent() {
+    // The F22 pair turned 0.5 rad about the origin: a point (x, y) goes to
+    // (x cos 0.5 − y sin 0.5, x sin 0.5 + y cos 0.5). Turning keeps the 0.23 m between the
+    // facing sides and their 4.885 m facing length: adjacent. 1 m apart: not.
+    let (c, s) = (0.5_f64.cos(), 0.5_f64.sin());
+    let turn = |o: Vec<[f64; 3]>| -> Vec<[f64; 3]> {
+        o.iter()
+            .map(|p| [p[0] * c - p[1] * s, p[0] * s + p[1] * c, 0.0])
+            .collect()
+    };
+    let pair = |x0: f64| {
+        level(vec![
+            space(
+                "k",
+                "Kitchen",
+                "kitchen",
+                turn(rect(0.115, 0.115, 3.77, 4.885)),
+            ),
+            space(
+                "d",
+                "Dining",
+                "dining",
+                turn(rect(x0, 0.115, 8.0 - x0, 4.885)),
+            ),
+        ])
+    };
+    assert_eq!(kitchen_dining_met(&pair(4.0 + WALL / 2.0)), Some(true));
+    assert_eq!(kitchen_dining_met(&pair(4.885)), Some(false));
+}
+
+#[test]
+fn f22_only_the_length_the_sides_face_counts() {
+    // Kitchen x 0.115–3.885, y 0.115–5; dining room from x = 4.115, y from `y0` to 8: its
+    // 4.0 m or 3.8 m left side faces the kitchen's right side only over y0–5. From y0 = 4.0
+    // that is 5 − 4.0 = 1.0 m, over a door's 0.9 m: adjacent. From 4.2, 5 − 4.2 = 0.8 m:
+    // not, though the dining room's side is 3.8 m long.
+    let pair = |y0: f64| {
+        level(vec![
+            space("k", "Kitchen", "kitchen", rect(0.115, 0.115, 3.77, 4.885)),
+            space("d", "Dining", "dining", rect(4.115, y0, 3.885, 8.0 - y0)),
+        ])
+    };
+    assert_eq!(kitchen_dining_met(&pair(4.0)), Some(true));
+    assert_eq!(kitchen_dining_met(&pair(4.2)), Some(false));
+}
+
 // V5 -----------------------------------------------------------------------------------
 
 /// Grid 4.2 m across by 3.6 m along, three bays each way, from the origin: lines across at
@@ -541,6 +668,49 @@ fn f12_a_room_snapped_to_the_inside_face_of_an_outside_wall_has_that_wall() {
     let f = ground_check(&f12_house(half));
     assert!(!has(&f, "daylight", &id(1)), "{f:#?}");
     let f = ground_check(&f12_house(half + WALL));
+    assert!(has(&f, "daylight", &id(1)), "{f:#?}");
+}
+
+/// The F12 house turned: a 20 m by 15 m box centred at (10, 7.5), turned 0.5 rad, and the
+/// kitchen from block-local corner (−10 + k, −7.5 + k) to (−6, −2.5), turned with it: a
+/// local point (x, y) lies at (10 + x cos 0.5 − y sin 0.5, 7.5 + x sin 0.5 + y cos 0.5).
+fn f12_turned_house(k: f64) -> Session {
+    let (c, s) = (0.5_f64.cos(), 0.5_f64.sin());
+    let at = |x: f64, y: f64| [10.0 + x * c - y * s, 7.5 + x * s + y * c, 0.0];
+    let mut ses = empty();
+    apply(
+        &mut ses,
+        &json!({"name": "block.add", "version": 1, "args": {"id": BLOCK, "parent": "site",
+            "name": "House", "footprint": {"box": {"centre": [10.0, 7.5], "width": 20.0,
+            "depth": 15.0, "rotation": 0.5}}, "floors": 1, "floor_height": 3.0, "base_level": 0.0}}),
+        1,
+    );
+    apply(
+        &mut ses,
+        &json!({"name": "level.add", "version": 1, "args": {"id": GROUND, "parent": BLOCK,
+            "name": "L", "elevation": 0.0}}),
+        2,
+    );
+    let (x0, y0) = (-10.0 + k, -7.5 + k);
+    place(
+        &mut ses,
+        1,
+        GROUND,
+        "kitchen",
+        "Kitchen",
+        vec![at(x0, y0), at(-6.0, y0), at(-6.0, -2.5), at(x0, -2.5)],
+    );
+    ses
+}
+
+#[test]
+fn f12_on_a_turned_block_a_snapped_room_still_has_its_outside_walls() {
+    // Turned 0.5 rad, the kitchen's two outer sides lie 0.115 m inside the outline, on the
+    // outside wall's inside face: no daylight finding. 0.345 m in: the finding is back.
+    let half = WALL / 2.0;
+    let f = ground_check(&f12_turned_house(half));
+    assert!(!has(&f, "daylight", &id(1)), "{f:#?}");
+    let f = ground_check(&f12_turned_house(half + WALL));
     assert!(has(&f, "daylight", &id(1)), "{f:#?}");
 }
 
