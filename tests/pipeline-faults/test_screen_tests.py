@@ -18,15 +18,18 @@ A page script must be written as a function (or name one the scan follows); one 
 (`addScriptTag`, `eval`, `new Function`), a saved browser state (`storageState`) and a storage
 used under another name are reported, and so are `setContent`, `Function`, any `eval`, a timer
 given text, `insertAdjacentHTML`, `fetch` named without a call, and a member named by a string,
-except on a `const` object literal declared at the top level of the same file (a data table).
+except on a `const` object literal declared at the top level of the same file (a data table)
+whose name is not declared again or taken as a parameter there. A `get` or `head` on any
+receiver to an `/api/` or `/dev/` path that is not an allowed read is reported.
 Code that runs when a file is imported is scanned: top-level statements, and the code of a
-top-level value made by a call, with the functions passed to that call. A function written or
+top-level value made by a call (`T.f(…)` and `T["k"](…)` are calls), with the functions
+passed to that call. A function written or
 named as a value in a table is not called on import; it is followed where a test calls it. From the application's source only types and the
 values of `SOURCE_VALUES` may be imported. The Playwright configuration is scanned for reaches
 too, and may not hold `globalSetup`, `globalTeardown`, `dependencies` or `storageState`; by D-130
 it may read Playwright's device table by name (`devices["…"]`), and its `env` may hold only
 `SIGN_IN_ENV`, the test sign-in's build switch; `process.env` may only be read, and the web
-server's command is pinned (`WEB_SERVER_COMMAND`). A call through a key that is not written out
+server's command is written once, as `command:` with the text of `WEB_SERVER_COMMAND`. A call through a key that is not written out
 (`request[method](…)`) is reported, and so are `eval`, `Function` and a timer given text as
 members (`globalThis.eval`). Each call site counts, inside helpers too: a helper that calls
 another twice counts its reaches twice. Counts on the allow-list are of
@@ -593,7 +596,35 @@ def _tables(code: str) -> set[str]:
         eq = re.search(r"(?<![=!<>])=(?![=>])", code[m.end() :])
         if eq is not None and code[m.end() + eq.end() :].lstrip().startswith("{"):
             out.add(m.group(1))
-    return out
+    # A name declared again, or taken as a parameter, is not the table there: not allowed.
+    params = (
+        " ".join(
+            code[_open(code, k) : k + 1]
+            for k in (m.start() for m in re.finditer(r"\)\s*(?::[^=;{]+)?=>", code))
+        )
+        + " ".join(re.findall(r"\bfunction\b[^(]*(\([^)]*\))", code))
+        + " ".join(re.findall(r"([\w$]+)\s*=>", code))
+    )
+    return {
+        name
+        for name in out
+        if len(re.findall(rf"\b(?:const|let|var|function|class)\s+{name}\b", code)) == 1
+        and not re.search(rf"(?<![\w$.]){name}\b", params)
+    }
+
+
+def _open(code: str, k: int) -> int:
+    """The index of the bracket that opens the one that closes at `k`."""
+    depth = 0
+    while k >= 0:
+        if code[k] in ")]}":
+            depth += 1
+        elif code[k] in "([{":
+            depth -= 1
+            if depth == 0:
+                return k
+        k -= 1
+    return 0
 
 
 Unreadable = tuple[int, str]  # index in the file, what the scan cannot follow
@@ -824,6 +855,21 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
         path = _norm(raw)
         if method == "?" or not _request_allowed(method, path):
             found.append((m.start(), f"request {method} {path}", f"a {method} request to {path}"))
+    for m in re.finditer(r"\.\s*(get|head)\s*\(", code):
+        if re.search(r"\brequest\s*$", code[max(0, m.start() - 20) : m.start()]):
+            continue  # found above
+        raw = src.whole_literal(m.end())
+        path = _norm(raw) if raw is not None else ""
+        if re.match(r"(?:https?:)?(?://[^/]*)?/(?:api|dev)/", path) and not _request_allowed(
+            m.group(1).upper(), path
+        ):
+            found.append(
+                (
+                    m.start(),
+                    f"request {m.group(1).upper()} {path}",
+                    f"a {m.group(1).upper()} request to {path}",
+                )
+            )
     for m in re.finditer(r"(?<![\w$])fetch\b(?!\s*\()", code):
         found.append((m.start(), "request", f"`fetch` named without being called: {_UNFOLLOWED}"))
     for m in re.finditer(r"(?<![\w.$])XMLHttpRequest\b|\.\s*sendBeacon\s*\(", code):
@@ -991,7 +1037,7 @@ class _Scan:
         self.import_spans: dict[str, list[tuple[int, int]]] = {}
         self.unreadable: dict[str, list[Unreadable]] = {}
         self._names: dict[str, re.Pattern[str]] = {}
-        self._memo: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = {}
+        self._memo: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...], tuple]]] = {}
         self.quiet: dict[str, list[tuple[int, int]]] = {}
         self.running: dict[str, list[tuple[int, int]]] = {}
 
@@ -1050,7 +1096,8 @@ class _Scan:
 
     def through(self, file: str, fn: str):
         """Every reach of a function, and of every function it calls, once for each call site:
-        (kind, what, where, chain). A helper that calls another twice counts its reaches twice.
+        (kind, what, where, chain, the positions of the calls and of the reach). A helper that
+        calls another twice counts its reaches twice, also when both calls are on one line.
         A call back into a function already on the chain is not entered again."""
         return self._through(file, fn, frozenset())[0]
 
@@ -1061,7 +1108,7 @@ class _Scan:
         src = self.sources[file]
         start, end = self.functions[file][fn]
         out = [
-            (kind, what, f"{file}:{src.line(i)}", (fn,))
+            (kind, what, f"{file}:{src.line(i)}", (fn,), ((file, i),))
             for i, kind, what in self.direct[file]
             if start <= i <= end
         ]
@@ -1075,7 +1122,8 @@ class _Scan:
             cut |= subcut
             here = f"{g} ({file}:{src.line(i)})"
             out.extend(
-                (kind, what, where, (fn, here, *chain[1:])) for kind, what, where, chain in sub
+                (kind, what, where, (fn, here, *chain[1:]), ((file, i), *sites))
+                for kind, what, where, chain, sites in sub
             )
         cut.discard(key)
         if not cut:
@@ -1091,21 +1139,28 @@ class _Scan:
             i = r[5]
             if any(a <= i <= b for a, b in self.quiet[file] + skip):
                 continue
-            named = re.match(r"[\w$]+\s*(?:\?\.)?\s*(?:<[^<>()]*>)?\s*\(", code[i:]) is None
+            # `T(`, `T.f(`, `T?.f(` and `T["k"](` call; `T` alone only names it.
+            called = re.match(
+                r"[\w$]+(?:\s*(?:\?\.|\.)\s*[\w$]+|\s*(?:\?\.)?\s*\[[^\]]*\])*"
+                r"\s*(?:\?\.)?\s*(?:<[^<>()]*>)?\s*\(",
+                code[i:],
+            )
+            named = called is None
             if not r[1] and named and any(a <= i <= b for a, b in self.running[file]):
                 continue
             yield r
 
     def in_span(self, file: str, start: int, end: int):
         """Reaches between two indices of a file: (line, direct?, kind, what, via, index of the
-        call site). Each call site counts: two calls on one line are two."""
+        call site, positions of every call on the way). Each call site counts, by its position:
+        two calls on one line are two."""
         src = self.sources[file]
         for i, kind, what in self.direct[file]:
             if start <= i <= end:
-                yield src.line(i), True, kind, what, "", i
+                yield src.line(i), True, kind, what, "", i, ()
         for i, other, fn in self.uses(file, start, end):
-            for kind, what, where, chain in self.through(other, fn):
-                yield src.line(i), False, kind, what, " → ".join(chain) + f" at {where}", i
+            for kind, what, where, chain, sites in self.through(other, fn):
+                yield src.line(i), False, kind, what, " → ".join(chain) + f" at {where}", i, sites
 
     def tests(self, file: str) -> tuple[list[_Test], list[tuple[int, int, tuple[int, int] | None]]]:
         src = self.sources[file]
@@ -1152,7 +1207,9 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
             )
         tests, hooks = s.tests(file)
         titles[file] = {t.title for t in tests}
-        found: dict[str, list[tuple[int, bool, str, str, str, int]]] = {t.title: [] for t in tests}
+        found: dict[str, list[tuple[int, bool, str, str, str, int, tuple]]] = {
+            t.title: [] for t in tests
+        }
         covered: list[tuple[int, int]] = []
         for t in tests:
             found[t.title].extend(s.in_span(file, t.start, t.end))
@@ -1163,7 +1220,7 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
                 if scope is None or scope[0] < t.start <= scope[1]:
                     found[t.title].extend(s.in_span(file, a, b))
         outside = list(s.top_level(file, covered))
-        for line, _, kind, what, via, _ in outside:
+        for line, _, kind, what, via, *_ in outside:
             reports.append(Report(file, line, "", kind, what, via))
         for title, items in found.items():
             entries = [e for e in allow if e.file == file and e.title == title]
@@ -1179,13 +1236,13 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
                     else:
                         kept.append(r)
                 items = kept
-            for line, _, kind, what, via, _ in items:
+            for line, _, kind, what, via, *_ in items:
                 reports.append(Report(file, line, title, kind, what, via))
     # (1) Top-level code of a helper runs for every spec that imports it.
     for file in s.sources:
         if _SPEC_FILE.search(file):
             continue
-        for line, _, kind, what, via, _ in s.top_level(file, []):
+        for line, _, kind, what, via, *_ in s.top_level(file, []):
             reports.append(Report(file, line, "", kind, what, via))
     # (3) The configuration of Playwright: set-up outside every test.
     config = folder.parent / CONFIG.name
@@ -1212,8 +1269,12 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
                 unreadable.append(
                     (m.start(), "a write to `process.env`, or `process.env` handed on")
                 )
-        for m in re.finditer(r"\bcommand\s*:\s*", src.code):
-            if src.whole_literal(m.end()) != WEB_SERVER_COMMAND:
+        for m in re.finditer(r"(?<![\w$.])command\b(?!\s*:)", src.code):
+            unreadable.append((m.start(), "a web server command not written out"))
+        for n, m in enumerate(re.finditer(r"(?<![\w$.])command\s*:\s*", src.code)):
+            if n > 0:
+                unreadable.append((m.start(), "a second web server command"))
+            elif src.whole_literal(m.end()) != WEB_SERVER_COMMAND:
                 unreadable.append((m.start(), "a web server command other than today's"))
         for m in re.finditer(r"(?<![\w$.])env\s*:\s*", src.code):
             if not src.code.startswith("{", m.end()):
@@ -1848,6 +1909,74 @@ _CLOSED_2: tuple[tuple[str, list[str], int | tuple[int, ...]], ...] = (
         ],
         3,
     ),
+    # A table's function called through a member at load time.
+    (
+        "workspace.ts",
+        [
+            "const SEED = {",
+            "  zone: async (page: Page) => {",
+            "    await page.evaluate(() => window.arcazar?.undo());",
+            "  },",
+            "};",
+            "export const seed = test.beforeEach(async ({ page }) => {",
+            "  await SEED.zone(page);",
+            "});",
+        ],
+        6,
+    ),
+    # The web server's command by shorthand, and a second command.
+    (
+        "../playwright.config.ts",
+        [
+            'const command = "pnpm run build-dev --local";',
+            "export const plantCommand = { webServer: { command } };",
+        ],
+        (0, 1),
+    ),
+    (
+        "../playwright.config.ts",
+        [
+            "export const plantSecond = {",
+            "  command: `pnpm run build-dev && uv run --no-sync python ../../tests/web/server/harness.py"
+            " --port ${port} --web dist-dev`,",
+            "};",
+        ],
+        1,
+    ),
+    # A table's name declared again, or taken as a parameter, is not the table.
+    (
+        "units.spec.ts",
+        [
+            "const R = { post: 1 };",
+            'test("plant: a table name declared again", async ({ request }) => {',
+            "  const R = request;",
+            '  await R["post"]("/dev/agent-command");',
+            "});",
+        ],
+        3,
+    ),
+    (
+        "units.spec.ts",
+        [
+            "const Q = { post: 1 };",
+            'test("plant: a table name as a parameter", async ({ request }) => {',
+            '  await ((Q: APIRequestContext) => Q["post"]("/dev/agent-command"))(request);',
+            "});",
+        ],
+        2,
+    ),
+    # A read on another receiver, to a path that is not an allowed read.
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a get by another name", async ({ request }) => {',
+            "  const api = request;",
+            '  await api.get("/dev/register-off");',
+            '  await api.head("/api/v1/projects/1/commands");',
+            "});",
+        ],
+        (2, 3),
+    ),
     # A string key is read only from a `const` object literal of the same file (a data table).
     (
         "units.spec.ts",
@@ -1935,13 +2064,16 @@ def test_r32_every_call_site_is_counted(tmp_path: Path) -> None:
             "  await undoOnce(page);",
             "  await undoOnce(page);",
             "}",
+            "export async function undoTwiceOnOneLine(page: Page): Promise<void> {",
+            "  await Promise.all([undoOnce(page), undoOnce(page)]);",
+            "}",
         ],
     )
     at = _append(
         folder,
         "units.spec.ts",
         [
-            'import { undoOnce, undoTwice } from "./session.js";',
+            'import { undoOnce, undoTwice, undoTwiceOnOneLine } from "./session.js";',
             'test("plant: twice by a helper", async ({ page }) => {',
             "  await undoOnce(page); await undoOnce(page);",
             "});",
@@ -1951,6 +2083,9 @@ def test_r32_every_call_site_is_counted(tmp_path: Path) -> None:
             'test("plant: twice inside a helper", async ({ page }) => {',
             "  await undoTwice(page);",
             "});",
+            'test("plant: twice on one line of a helper", async ({ page }) => {',
+            "  await undoTwiceOnOneLine(page);",
+            "});",
         ],
     )
     once = tuple(
@@ -1959,6 +2094,7 @@ def test_r32_every_call_site_is_counted(tmp_path: Path) -> None:
             "plant: twice by a helper",
             "plant: twice directly",
             "plant: twice inside a helper",
+            "plant: twice on one line of a helper",
         )
     )
     planted = scan(folder, ALLOW + once)
@@ -1968,6 +2104,7 @@ def test_r32_every_call_site_is_counted(tmp_path: Path) -> None:
         ("units.spec.ts", at + 2, "link.undo"),
         ("units.spec.ts", at + 5, "link.undo"),
         ("units.spec.ts", at + 8, "link.undo"),
+        ("units.spec.ts", at + 11, "link.undo"),
     ], "\n".join(map(str, new))
 
 

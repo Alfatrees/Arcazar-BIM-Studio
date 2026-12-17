@@ -288,3 +288,29 @@ tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_
 tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
 ============================= 10 passed in 40.89s =============================
 $ just fmt-check: pass.  $ just lint: exit 0.
+
+---- 2026-12-17: fourth review of PR 84 (41d167c) ----
+The new plants against 41d167c's scan and against this one (two calls on one line of a helper, a
+table's function called through a member at load time, the command by shorthand and a second
+command, a table name declared again or taken as a parameter, a get and a head on another receiver):
+41d167c reported [] | missed [('playwright.config.ts', 60), ('playwright.config.ts', 61), ('playwright.config.ts', 63), ('units.spec.ts', 501), ('units.spec.ts', 505), ('units.spec.ts', 509), ('units.spec.ts', 510), ('workspace.ts', 46)] | extra []
+now reported [('playwright.config.ts', 60), ('playwright.config.ts', 61), ('playwright.config.ts', 63), ('units.spec.ts', 501), ('units.spec.ts', 505), ('units.spec.ts', 509), ('units.spec.ts', 510), ('workspace.ts', 46)] | missed [] | extra []
+and in the call-site test on 41d167c: Right contains one more item: ('units.spec.ts', 509, 'link.undo')
+(the second call on one line of a helper was not counted).
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 10%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 20%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 30%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 40%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned PASSED [ 60%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 70%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 80%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 90%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 10 passed in 34.17s =============================
+$ just fmt-check: pass.  $ just lint: exit 0.
+
+Held back, waiting for the main session: reporting a timer whose first argument is not a function
+written out would report apps/web/tests/frames.ts:63, await new Promise((resolve) => setTimeout(resolve, 200));
