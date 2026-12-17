@@ -1,0 +1,44 @@
+B0.18 T22, module web.plot: Apply stores what the DXF plot form shows. 2026-12-17.
+Branch wp/B0.18-T22-plot-apply, made from wp/B0.18-T22-plot (PR 115, not yet merged).
+
+Fault 1. Rotation typed, Apply clicked straight from the box: the blur staged the new rotation,
+but Apply stored the outline the effect had read with the old rotation.
+Fault 2. Choosing another DXF file reset the staged known length but not the box's text: the box
+showed "30" while the preview showed the new drawing at its own size, and Apply read the text.
+
+Tests (apps/web/tests/plot-dxf.spec.ts), hand calculations beside them:
+- V8 fixture corners (0,0) (0.03,0) (0.03,0.04) (0,0.04); turned 90 deg CCW (x,y) -> (-y,x):
+  edge 1 (0,0.03*f), edge 2 (-0.04*f,0), f = 1 (own size) or 1000 (known edge 30 m), within 1 mm;
+  stored rotation pi/2 within 1e-12.
+- two-outlines PLOT-B, L shape 10x10 - 5x5 = 75 m2; the old 30 would scale edge 1 (10 m) by 3,
+  giving 675 m2. Box must be empty, preview and stored area 75 m2 within 0.01 m2.
+
+BEFORE the fix:
+pnpm --dir apps/web exec playwright test --project=chromium tests/plot-dxf.spec.ts -g "Apply at once|another file"
+  1) a rotation typed then Apply at once stores the turned outline, at the drawing's own size
+    Error: expect(received).toBeLessThan(expected)
+    Expected: < 1e-12
+    Received:   1.5707963267948966      (stored rotation 0, box showed 90)
+  2) choosing another file empties the known length, so Apply stores the new drawing at its own size
+    Error: expect(locator).toHaveValue(expected) failed
+    Expected: ""
+    Received: "30"
+  2 failed
+  1 passed (1.3m)   (the known-length case already read the new rotation; kept as a guard)
+
+AFTER the fix:
+  3 passed (31.4s)
+
+just e2e tests/plot-dxf.spec.ts
+  12 passed (45.8s)
+
+Other checks, same session:
+just fmt-check      -> All matched files use Prettier code style! (exit 0)
+just lint           -> ruff: All checks passed!; mypy: no issues in 69 files; eslint + token lint
+                       0 literal values; tsc --noEmit clean (exit 0)
+just test-web       -> Test Files 43 passed (43), Tests 320 passed (320) (exit 0).
+                       Two earlier runs while another builder's browser tests loaded the machine
+                       each had one timeout in src/state/worker/protocol.test.ts (500-step replay,
+                       5 s limit; not touched here); that file alone: 7 passed in 1.16 s.
+just test-module web.plot -> vitest 11 files / 62 tests passed; browser 17 passed (2.0m);
+                       web.shell 5 files / 48 tests passed; "web.plot: 0 of 4 test commands failed"

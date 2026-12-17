@@ -43,6 +43,14 @@ function knownLength(text: string, units: ProjectUnits | null): number | string 
   }
 }
 
+/** The rotation typed, in degrees; the words to show when it is not a number. */
+function rotationDegrees(text: string): number | string {
+  const degrees = Number(text.trim());
+  return text.trim() === "" || !Number.isFinite(degrees)
+    ? "Type the rotation in degrees."
+    : degrees;
+}
+
 export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   const site = useSite();
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
@@ -141,14 +149,26 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
     setKnown(length);
   };
 
-  /** The plot as it is to be stored: scaled by the length typed now, when one is typed. */
+  /** The plot as it is to be stored: the drawing read again by the core with the rotation and the
+   * known length the boxes show now, so a value typed and not yet read in (Apply clicked straight
+   * from the box) is never left out (B0.18 T22). */
   const plotToStore = async (): Promise<SetPlot | string | null> => {
-    if (drawn === undefined || outlines === null || chosen === null) return null;
+    if (file === null || chosen === null) return null;
+    const degrees = rotationDegrees(rotationText);
+    if (typeof degrees === "string") return degrees;
     const length = knownLength(knownText, projectUnits);
     if (typeof length === "string") return length;
-    if (length === null) return dxfPlotCommand(drawn, outlines);
-    const answer = await readScaled(length);
-    if (typeof answer === "string") return answer;
+    let answer: DxfAnswer;
+    try {
+      answer = await site.core.readDxf(file.bytes, {
+        units,
+        rotation_deg: degrees,
+        ...(length === null ? {} : { known: { outline: chosen, edge: knownEdge, length } }),
+      });
+    } catch (e) {
+      if (e instanceof CoreError) return e.message;
+      throw e;
+    }
     const o = answer.outlines[chosen];
     return o === undefined ? null : dxfPlotCommand(o, answer);
   };
@@ -159,9 +179,9 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   };
 
   const commitRotation = () => {
-    const degrees = Number(rotationText.trim());
-    if (rotationText.trim() === "" || !Number.isFinite(degrees)) {
-      setProblem("Type the rotation in degrees.");
+    const degrees = rotationDegrees(rotationText);
+    if (typeof degrees === "string") {
+      setProblem(degrees);
       return;
     }
     setProblem(null);
@@ -185,6 +205,9 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
               setUnits(null);
               setChosen(null);
               setKnownEdge(0);
+              // A length typed for an edge of the old drawing means nothing for the new one's
+              // edges: the box empties with it, so box, preview and Apply agree (B0.18 T22).
+              setKnownText("");
               setKnown(null);
               setRead(null);
               setFile({ name: f.name, bytes: new Uint8Array(buffer) });
