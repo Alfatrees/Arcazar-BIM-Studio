@@ -1,8 +1,8 @@
 /**
  * The Site panel (B0.5 module D): opens when a tool of the Site tab's Location or Plot group is
  * chosen (or File, Import a DXF plot; Manage, Location; Manage, Project information and units;
- * Concept, Import a DXF drawing), and shows that tool's form. It floats
- * beside Properties, clear of the plan window where the map is clicked.
+ * Concept, Import a DXF drawing), and shows that tool's form. It opens over the left dock, below
+ * its heading and as wide as it, clear of the plan where the map is clicked (B0.18 F2).
  */
 import { useEffect, useState } from "react";
 import { Panel } from "../design/Panel.js";
@@ -74,7 +74,7 @@ export function SitePanel() {
     <Panel
       id="site"
       title={title}
-      grip="bottom-left"
+      grip="bottom-right"
       className="dock-site"
       minimised={minimised}
       {...size}

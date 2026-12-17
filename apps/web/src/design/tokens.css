@@ -50,7 +50,6 @@
   --settings-nav: 260px;
   --settings-body: 760px;
   --gallery-column: 460px;
-  --site-panel-width: 320px;
 
   /* The map (B0.5 module D). The map library takes plain numbers of pixels for these two. */
   --map-line: 2;

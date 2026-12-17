@@ -7,7 +7,7 @@
  * and shows the public survey's known edge (92.6174 m, `tests/dxf/README.md`) within 1 mm.
  */
 import { fileURLToPath } from "node:url";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openSite, preview, storedPlot, typePin, useSiteTool } from "./site.js";
 import { commandCount } from "./canvas.js";
 import { inStep } from "./session.js";
@@ -419,3 +419,109 @@ test("Move plot: nothing to move is said, a double click moves once, a far move 
   expect(await storedPlot(page)).toEqual(moved);
   expect(await commandCount(page)).toBe(commands + 1);
 });
+
+// B0.18 T22, fault F2 of Claude's try-out (D-121 item 4): the Site tool panels open clear of the
+// 3D window, so its view cube and its Orbit and Pan buttons are never covered; and clear of the
+// left dock's tab strip and its minimise and close buttons (plan 09 § 9.1, B0.18 R45).
+
+/** The points of an element, its centre and its corners moved 2 px inwards, where
+ * `elementFromPoint` finds something other than the element or one of its parts. */
+async function coveredPoints(target: Locator): Promise<string[]> {
+  return target.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const points: [string, number, number][] = [
+      ["centre", b.left + b.width / 2, b.top + b.height / 2],
+      ["top left", b.left + 2, b.top + 2],
+      ["top right", b.right - 2, b.top + 2],
+      ["bottom left", b.left + 2, b.bottom - 2],
+      ["bottom right", b.right - 2, b.bottom - 2],
+    ];
+    return points
+      .filter(([, x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        return hit === null || !el.contains(hit);
+      })
+      .map(([name, x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        const by = hit?.closest("[data-panel]")?.getAttribute("data-panel") ?? hit?.tagName;
+        return `${name} under ${String(by)}`;
+      });
+  });
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [1366, 768],
+] as const) {
+  test(`F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const bar = page.locator('[data-bar="status"]');
+    await expect(bar.getByRole("button", { name: "Two windows side by side" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const three = page.locator('[data-window="3d"]');
+    await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+    const cube = three.getByRole("group", { name: "View cube" });
+    const modes = three.getByRole("group", { name: "Drag mode" });
+    const left = page.locator('section[data-panel="left"]');
+    const panel = page.locator('section[data-panel="site"]');
+    const rect = async (l: Locator) => {
+      const b = await l.boundingBox();
+      if (b === null) throw new Error("not on screen");
+      return b;
+    };
+    const overlap = (
+      a: { x: number; y: number; width: number; height: number },
+      b: { x: number; y: number; width: number; height: number },
+    ) => {
+      const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+      const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+      return w > 0 && h > 0 ? w * h : 0;
+    };
+    for (const tool of [
+      "Search an address",
+      "Trace on the map",
+      "Import a DXF plot",
+      "Move plot",
+    ]) {
+      await useSiteTool(page, tool);
+      await expect(panel.getByRole("heading", { name: tool })).toBeVisible();
+      const p = await rect(panel);
+      // No part of the panel lies over the 3D window, its cube or its drag-mode buttons: 0 px².
+      expect.soft(overlap(p, await rect(cube)), `${tool} over the view cube`).toBe(0);
+      expect.soft(overlap(p, await rect(modes)), `${tool} over Orbit and Pan`).toBe(0);
+      expect.soft(overlap(p, await rect(three)), `${tool} over the 3D window`).toBe(0);
+      // Each face of the cube, each drag-mode button, each tab of the left dock and its
+      // minimise and close buttons is wholly visible: nothing lies on top.
+      const controls: [string, Locator][] = [
+        ...(await cube.getByRole("button").all()).map((b, i): [string, Locator] => [
+          `cube face ${String(i + 1)}`,
+          b,
+        ]),
+        ...(await modes.getByRole("button").all()).map((b, i): [string, Locator] => [
+          `drag mode ${String(i + 1)}`,
+          b,
+        ]),
+        ...(await left.getByRole("tablist", { name: "Left panel" }).getByRole("tab").all()).map(
+          (b, i): [string, Locator] => [`left dock tab ${String(i + 1)}`, b],
+        ),
+        ["left dock minimise", left.getByRole("button", { name: /^Minimise / })],
+        ["left dock close", left.getByRole("button", { name: /^Close / })],
+      ];
+      expect(controls.length).toBe(7 + 2 + 3 + 2);
+      for (const [name, c] of controls) {
+        expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+      }
+      // A control found covered above already fails the test; its click would only wait.
+      if (test.info().errors.length > 0) return;
+      // And each can be clicked (Playwright's own check that the click lands on it).
+      for (const [, c] of controls) await c.click({ trial: true, timeout: 2000 });
+      await page.screenshot({
+        path: `${SCREENS}/T22-F2-${String(width)}x${String(height)}-${tool.replaceAll(" ", "-")}.png`,
+      });
+    }
+  });
+}
