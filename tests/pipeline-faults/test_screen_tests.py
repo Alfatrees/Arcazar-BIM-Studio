@@ -63,6 +63,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 TESTS = ROOT / "apps/web/tests"
 SPEC = ROOT / "docs/specs/B0/B0.18-tryout-repairs-and-sitting.md"
@@ -243,6 +245,14 @@ ALLOW: tuple[Exempt, ...] = (
         "V20: a failed check, a thrown view and the switch each leave the rest working",
         "Planted fault and switch-off: `arcazar.plant` and `arcazar.off`.",
         only=("storage.write arcazar.plant", "storage.write arcazar.off"),
+    ),
+    Exempt(
+        "planning.spec.ts",
+        "C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it "
+        "lands as dropped",
+        "Planted fault: `arcazar.plant` makes the snap query fail, then slows it, and is cleared "
+        "at the end (D-130).",
+        only=("storage.write arcazar.plant",),
     ),
     Exempt(
         "programme.spec.ts",
@@ -1726,13 +1736,23 @@ def test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line(tmp_path: 
     assert {(r.file, r.line) for r in new} == expected, "\n".join(map(str, new))
 
 
-def test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls(tmp_path: Path) -> None:
-    # A link `apply` added to a planted-fault and switch-off test is reported: the entry exempts
-    # only its `arcazar.plant` and `arcazar.off` settings. The apply goes on the test's last line,
-    # so no line moves.
+@pytest.mark.parametrize(
+    "title",
+    [
+        "V20: a failed check, a thrown view and the switch each leave the rest working",
+        "C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it "
+        "lands as dropped",
+    ],
+    ids=["V20", "C6"],
+)
+def test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls(
+    tmp_path: Path, title: str
+) -> None:
+    # A link `apply` added to a planted-fault test is reported: the entry exempts only its
+    # `arcazar.plant` (and `arcazar.off`) settings. The apply goes on the test's last line, so no
+    # line moves.
     folder = _copy(tmp_path)
     baseline = scan(folder)
-    title = "V20: a failed check, a thrown view and the switch each leave the rest working"
     s = _Scan(folder)
     s.load("planning.spec.ts")
     test = next(t for t in s.tests("planning.spec.ts")[0] if t.title == title)
