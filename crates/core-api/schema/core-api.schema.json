@@ -1777,7 +1777,7 @@
           "type": "array"
         },
         "origin": {
-          "description": "The grid's origin, the crossing of its first lines (its lowest x and y), site metres:\n`at`, moved back by the grid's length on each axis on which `at` lies past the middle\nof the block, so that the grid grows from `at` over the block (B0.18 T22, fault F11).",
+          "description": "The grid's origin, the crossing of its first lines, site metres: `at`, moved back by\nthe grid's length along each of its own axes on which `at` lies past the middle of the\nblock, so that the grid grows from `at` over the block (B0.18 T22, fault F11).",
           "items": {
             "format": "double",
             "type": "number"

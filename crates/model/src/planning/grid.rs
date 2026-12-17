@@ -320,6 +320,17 @@ fn snap_places(
             hi.min(b) - lo.max(a) > LENGTH
         })
     };
+    let lines_at: Vec<f64> = offsets.iter().map(|o| base + o).collect();
+    // An edge across a grid line from the room, within half a wall of it, is the far face of
+    // that line's wall: never a place for the drawn room's edge (review of B0.18 T22, F14).
+    let across_a_wall = |e: f64| {
+        room.is_some_and(|r| {
+            lines_at.iter().any(|l| match r.inside {
+                Inside::Higher => e < *l && *l - e <= wall / 2.0 + LENGTH,
+                Inside::Lower => e > *l && e - *l <= wall / 2.0 + LENGTH,
+            })
+        })
+    };
     let mut places: Vec<(f64, String)> = Vec::new();
     for (o, name) in offsets.iter().zip(names) {
         for side in sides {
@@ -338,7 +349,11 @@ fn snap_places(
                 Axis::Across => (e.start.x, e.end.x, e.start.y, e.end.y),
                 Axis::Along => (e.start.y, e.end.y, e.start.x, e.end.x),
             };
-            if e.bulge == 0.0 && (a - b).abs() <= LENGTH && beside(c.min(d), c.max(d)) {
+            if e.bulge == 0.0
+                && (a - b).abs() <= LENGTH
+                && beside(c.min(d), c.max(d))
+                && !across_a_wall(a)
+            {
                 places.push((a, format!("the edge of {}", p.input.name)));
             }
         }
@@ -570,19 +585,19 @@ pub struct GridStart {
     /// What it moved onto, "the corner of the block" or "the edge of the block", or `None`
     /// when it stays at the point clicked.
     pub to: Option<String>,
-    /// The grid's origin, the crossing of its first lines (its lowest x and y), site metres:
-    /// `at`, moved back by the grid's length on each axis on which `at` lies past the middle
-    /// of the block, so that the grid grows from `at` over the block (B0.18 T22, fault F11).
+    /// The grid's origin, the crossing of its first lines, site metres: `at`, moved back by
+    /// the grid's length along each of its own axes on which `at` lies past the middle of the
+    /// block, so that the grid grows from `at` over the block (B0.18 T22, fault F11).
     pub origin: [f64; 2],
 }
 
 /// Where a grid clicked at `at` starts on a block whose footprint is `footprint` (`[x, y,
 /// bulge]`, site metres): exactly at a corner within 0.3 m; otherwise at the nearest point
 /// of an edge within 0.3 m (an arc edge too); otherwise at `at`. The nearest wins. `size` is
-/// the grid's length across and along (the sums of its bays, metres): on each axis it grows
-/// from where it starts towards the middle of the block's extent, so a grid started at any
-/// corner lies over the block; at the middle, or with a length of nought, it grows towards the
-/// higher x (or y).
+/// the grid's length across and along (the sums of its bays, metres) and `rotation` its turn
+/// (radians): on each of the grid's own axes it grows from where it starts towards the middle
+/// of the block's extent along that axis, so a grid started at any corner lies over the block;
+/// at the middle, or with a length of nought, it grows towards the higher x (or y) of its axes.
 ///
 /// # Errors
 ///
@@ -592,12 +607,13 @@ pub fn grid_start(
     footprint: &[VertexArr],
     at: [f64; 2],
     size: [f64; 2],
+    rotation: f64,
 ) -> Result<GridStart, ModelError> {
     if !(at[0].is_finite() && at[1].is_finite()) {
         return Err(invalid("the grid's start must be a pair of numbers"));
     }
-    if !(size[0].is_finite() && size[1].is_finite()) {
-        return Err(invalid("the grid's length must be a pair of numbers"));
+    if !(size[0].is_finite() && size[1].is_finite() && rotation.is_finite()) {
+        return Err(invalid("the grid's length and turn must be numbers"));
     }
     let shape = geom::outline_shape(footprint).map_err(|e| invalid(&e.message))?;
     let p = Point2::new(at[0], at[1]);
@@ -618,24 +634,32 @@ pub fn grid_start(
             None => (p, None),
         },
     };
-    let middle = |k: usize| {
+    // The grid's own axes: across (u) and along (v), turned by `rotation`.
+    let axes = [
+        [cos(rotation), sin(rotation)],
+        [-sin(rotation), cos(rotation)],
+    ];
+    let on = |k: usize, x: f64, y: f64| x * axes[k][0] + y * axes[k][1];
+    let back = |k: usize| {
         let (lo, hi) = footprint
             .iter()
             .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| {
-                (lo.min(v[k]), hi.max(v[k]))
+                let t = on(k, v[0], v[1]);
+                (lo.min(t), hi.max(t))
             });
-        f64::midpoint(lo, hi)
-    };
-    let back = |k: usize, start: f64| {
-        if start > middle(k) + LENGTH {
-            start - size[k]
+        if on(k, q.x, q.y) > f64::midpoint(lo, hi) + LENGTH {
+            size[k]
         } else {
-            start
+            0.0
         }
     };
+    let (bu, bv) = (back(0), back(1));
     Ok(GridStart {
         at: [q.x, q.y],
         to: to.map(str::to_string),
-        origin: [back(0, q.x), back(1, q.y)],
+        origin: [
+            q.x - bu * axes[0][0] - bv * axes[1][0],
+            q.y - bu * axes[0][1] - bv * axes[1][1],
+        ],
     })
 }

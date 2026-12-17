@@ -455,6 +455,61 @@ fn f14_an_edge_told_where_its_room_lies_snaps_to_the_wall_face_on_that_side() {
 }
 
 #[test]
+fn f14_a_room_beside_one_in_the_next_bay_is_still_the_bay_less_a_wall() {
+    // B0.18 T22, review of #139. V5 grid: lines across at x 0, 4.2, 8.4, 12.6; along at y 0,
+    // 3.6, 7.2. A kitchen seated in bay 2 to 3, A to B: x 4.315 to 8.285, y 0.115 to 3.485.
+    // A room drawn in bay 3 to 4 beside it: its west edge clicked on line 3 (8.4) is as near the
+    // face 8.4 + 0.115 = 8.515 as the kitchen's east edge 8.285; that edge lies across line 3
+    // from the room, within half a wall of it, so it is not offered: 8.515. Clicked 0.02 m
+    // outside the line (8.38) it still goes to 8.515. Its east edge on line 4 (12.6) goes to
+    // 12.485: 12.485 − 8.515 = 3.97 m, the bay less a wall.
+    let g = v5_grid();
+    let edge = |l: &LayoutIn, axis, at, inside, span| {
+        planning::snap(l, &g, axis, at, WALL, None, Some(RoomEdge { inside, span }))
+            .unwrap()
+            .at
+    };
+    let kitchen = level(vec![space(
+        "k",
+        "Kitchen",
+        "kitchen",
+        rect(4.315, 0.115, 3.97, 3.37),
+    )]);
+    for at in [8.4, 8.38] {
+        let w = edge(&kitchen, Axis::Across, at, Inside::Higher, [0.0, 3.6]);
+        assert!((w - 8.515).abs() < TOL, "west edge from {at}: {w}");
+    }
+    let e = edge(&kitchen, Axis::Across, 12.6, Inside::Lower, [0.0, 3.6]);
+    assert!((e - 12.485).abs() < TOL, "{e}");
+    // The other way: a room seated in bay 3 to 4 (x 8.515 to 12.485), the kitchen drawn after
+    // it in bay 2 to 3. Its east edge clicked on line 3, or 0.02 m outside it (8.42), goes to
+    // 8.285, not onto the room's west edge 8.515 across the line.
+    let room = level(vec![space(
+        "r",
+        "Room",
+        "bedroom",
+        rect(8.515, 0.115, 3.97, 3.37),
+    )]);
+    for at in [8.4, 8.42] {
+        let e = edge(&room, Axis::Across, at, Inside::Lower, [0.0, 3.6]);
+        assert!((e - 8.285).abs() < TOL, "east edge from {at}: {e}");
+    }
+    // Along: the kitchen (y 0.115 to 3.485) and a room drawn above it in row B to C, its south
+    // edge clicked on line B (3.6): 3.715, not the kitchen's north edge 3.485; drawn the other
+    // way, a kitchen's north edge on line B below a room seated at y 3.715 goes to 3.485.
+    let s = edge(&kitchen, Axis::Along, 3.6, Inside::Higher, [4.2, 8.4]);
+    assert!((s - 3.715).abs() < TOL, "{s}");
+    let above = level(vec![space(
+        "r",
+        "Room",
+        "bedroom",
+        rect(4.315, 3.715, 3.97, 3.37),
+    )]);
+    let n = edge(&above, Axis::Along, 3.6, Inside::Lower, [4.2, 8.4]);
+    assert!((n - 3.485).abs() < TOL, "{n}");
+}
+
+#[test]
 fn f14_another_space_s_edge_is_offered_only_where_it_runs_beside_the_edge() {
     // A space from x 2.5 to 6.0, y 0 to 3. A west edge at x 6.05 running from y 1 to 2 runs
     // beside its east edge (y 0 to 3): it goes onto it, 6.0. The same edge running from y 5 to
@@ -956,26 +1011,26 @@ fn v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it() {
     let f = planning::block_footprint(s.model(), &Id::parse(BLOCK).unwrap()).unwrap();
     let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.001;
     // (1.2, 1.1) is √(0.2² + 0.1²) = 0.224 m from the corner (1, 1): within 0.3 m.
-    let g = planning::grid_start(&f, [1.2, 1.1], NO_SIZE).unwrap();
+    let g = planning::grid_start(&f, [1.2, 1.1], NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, [1.0, 1.0]), "{g:?}");
     assert!(g.to.as_deref().unwrap_or("").contains("corner"), "{g:?}");
     // (10, 1.25) is 0.25 m from the edge y = 1 and 9 m from any corner: the nearest point of
     // that edge is (10, 1).
-    let g = planning::grid_start(&f, [10.0, 1.25], NO_SIZE).unwrap();
+    let g = planning::grid_start(&f, [10.0, 1.25], NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, [10.0, 1.0]), "{g:?}");
     assert!(g.to.as_deref().unwrap_or("").contains("edge"), "{g:?}");
     // (10, 10) is 9 m from the nearest edge: it stays where it was clicked.
-    let g = planning::grid_start(&f, [10.0, 10.0], NO_SIZE).unwrap();
+    let g = planning::grid_start(&f, [10.0, 10.0], NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, [10.0, 10.0]), "{g:?}");
     assert_eq!(g.to, None);
     // Just outside 0.3 m of the edge (0.31 m), it stays too; outside the block, 0.2 m off
     // the edge x = 21, it moves onto it.
-    let g = planning::grid_start(&f, [10.0, 1.31], NO_SIZE).unwrap();
+    let g = planning::grid_start(&f, [10.0, 1.31], NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, [10.0, 1.31]), "{g:?}");
-    let g = planning::grid_start(&f, [21.2, 13.0], NO_SIZE).unwrap();
+    let g = planning::grid_start(&f, [21.2, 13.0], NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, [21.0, 13.0]), "{g:?}");
     // A point that is not a number is a planning error, never a panic.
-    let e = planning::grid_start(&f, [f64::NAN, 1.0], NO_SIZE).unwrap_err();
+    let e = planning::grid_start(&f, [f64::NAN, 1.0], NO_SIZE, 0.0).unwrap_err();
     assert_eq!(e.module_code, Some("core.planning.invalid_input"));
     // Something that is not a block has no footprint.
     let e = planning::block_footprint(s.model(), &Id::parse(GROUND).unwrap()).unwrap_err();
@@ -998,13 +1053,52 @@ fn f11_a_grid_started_at_any_corner_of_a_block_grows_over_it() {
         ([20.8, 1.1], [21.0, 1.0], [9.0, 1.0]),
         ([1.1, 1.2], [1.0, 1.0], [1.0, 1.0]),
     ] {
-        let g = planning::grid_start(&f, click, size).unwrap();
+        let g = planning::grid_start(&f, click, size, 0.0).unwrap();
         assert!(near(g.at, start), "{click:?}: {g:?}");
         assert!(near(g.origin, origin), "{click:?}: {g:?}");
     }
     // With no length given, the origin is where it starts.
-    let g = planning::grid_start(&f, [1.2, 25.9], NO_SIZE).unwrap();
+    let g = planning::grid_start(&f, [1.2, 25.9], NO_SIZE, 0.0).unwrap();
     assert!(near(g.origin, [1.0, 26.0]), "{g:?}");
+}
+
+#[test]
+fn f11_a_grid_started_at_the_middle_grows_towards_the_higher_x_and_y() {
+    // The block from (1, 1) to (21, 26), its middle (11, 13.5), 9 m or more from every edge:
+    // the grid starts there and, at the middle on both axes, grows towards the higher x and y:
+    // its origin is (11, 13.5).
+    let f = block_footprint_of([11.0, 13.5], 20.0, 25.0, 0.0);
+    let g = planning::grid_start(&f, [11.0, 13.5], [12.0, 15.0], 0.0).unwrap();
+    assert!(
+        (g.origin[0] - 11.0).abs() < 0.001 && (g.origin[1] - 13.5).abs() < 0.001,
+        "{g:?}"
+    );
+}
+
+#[test]
+fn f11_a_turned_grid_grows_over_a_turned_block_along_its_own_axes() {
+    // A 10 m by 6 m block centred at (5, 5), turned 30°; its grid turned 30° too, 4 m across
+    // and 3 m along. In the block's own axes a point (u, v) is at centre + (u cos θ − v sin θ,
+    // u sin θ + v cos θ). Started at the corner (u, v) = (5, 3), past the middle on both of
+    // the grid's axes, it grows back along both: its origin is (5 − 4, 3 − 3) = (1, 0) in the
+    // block's axes. Started at the corner (−5, −3), it stays there.
+    let (c, t) = ([5.0, 5.0], std::f64::consts::PI / 6.0);
+    let f = block_footprint_of(c, 10.0, 6.0, t);
+    let at = |u: f64, v: f64| {
+        [
+            c[0] + u * t.cos() - v * t.sin(),
+            c[1] + u * t.sin() + v * t.cos(),
+        ]
+    };
+    let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.001;
+    let g = planning::grid_start(&f, at(5.0, 3.0), [4.0, 3.0], t).unwrap();
+    assert!(
+        near(g.origin, at(1.0, 0.0)),
+        "{g:?} against {:?}",
+        at(1.0, 0.0)
+    );
+    let g = planning::grid_start(&f, at(-5.0, -3.0), [4.0, 3.0], t).unwrap();
+    assert!(near(g.origin, at(-5.0, -3.0)), "{g:?}");
 }
 
 /// A block of `width` by `depth` m centred at `centre`, turned by `rotation` radians, read
@@ -1038,13 +1132,13 @@ fn v7_on_a_turned_block_the_start_moves_onto_its_corner_and_its_edge() {
     // The corner (u, v) = (5, 3). A click 0.2 m beyond it along the outward diagonal, whose
     // unit vector in the block's axes is (5, 3) / √34, is 0.2 m from the corner.
     let k = 0.2 / 34f64.sqrt();
-    let g = planning::grid_start(&f, at(5.0 + 5.0 * k, 3.0 + 3.0 * k), NO_SIZE).unwrap();
+    let g = planning::grid_start(&f, at(5.0 + 5.0 * k, 3.0 + 3.0 * k), NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, at(5.0, 3.0)), "{g:?} against {:?}", at(5.0, 3.0));
     assert_eq!(g.to.as_deref(), Some("the corner of the block"));
     // The right edge u = 5, at v = 0.5 (near its middle): a click 0.2 m outside it, at
     // (5.2, 0.5), is 2.5 m from the nearest corner (5, 3); the nearest point of the edge is
     // (5, 0.5).
-    let g = planning::grid_start(&f, at(5.2, 0.5), NO_SIZE).unwrap();
+    let g = planning::grid_start(&f, at(5.2, 0.5), NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, at(5.0, 0.5)), "{g:?} against {:?}", at(5.0, 0.5));
     assert_eq!(g.to.as_deref(), Some("the edge of the block"));
 }
@@ -1061,11 +1155,11 @@ fn v7_exactly_0_3_m_from_a_corner_snaps_and_0_302_m_does_not() {
     };
     let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.001;
     // r = 0.3 m: "within 0.3 m", so it starts at the corner.
-    let g = planning::grid_start(&f, off(0.3), NO_SIZE).unwrap();
+    let g = planning::grid_start(&f, off(0.3), NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, [1.0, 1.0]), "{g:?}");
     assert_eq!(g.to.as_deref(), Some("the corner of the block"));
     // r = 0.302 m: outside, so it stays where it was clicked.
-    let g = planning::grid_start(&f, off(0.302), NO_SIZE).unwrap();
+    let g = planning::grid_start(&f, off(0.302), NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, off(0.302)), "{g:?}");
     assert_eq!(g.to, None);
 }

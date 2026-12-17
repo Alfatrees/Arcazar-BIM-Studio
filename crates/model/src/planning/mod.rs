@@ -250,6 +250,22 @@ pub fn level_grid(m: &Model, id: &Id) -> Result<Option<GridIn>, ModelError> {
         .transpose()
 }
 
+/// The turn of block `id`'s grid, radians, as `grid.set` keeps it when the grid is set again;
+/// nought when the block has no grid yet (B0.18 T22, review of F11).
+///
+/// # Errors
+///
+/// `core.planning.invalid_input` when the grid cannot be read.
+pub fn block_grid_rotation(m: &Model, id: &Id) -> Result<f64, ModelError> {
+    let parent = Parent::Object(id.clone());
+    m.objects
+        .iter()
+        .find(|(_, o)| o.parent == parent && matches!(o.body, Body::Grid { .. }))
+        .map(|(gid, _)| GridIn::from_model(m, gid).map(|g| g.rotation))
+        .transpose()
+        .map(|r| r.unwrap_or(0.0))
+}
+
 /// The footprint of the model's block `id`, `[x, y, bulge]` in site metres: a box's four
 /// corners, or a free shape's outline.
 ///
