@@ -207,7 +207,17 @@ test("script A: the workspace and the map, walked on screen", async ({ page }) =
     const plan = () => page.evaluate(() => window.arcazar?.plan?.camera());
     const three = () => page.evaluate(() => window.arcazar?.view3d?.camera());
     const planBefore = await plan();
-    const threeBefore = await three();
+    // The 3D window may still be settling after it opened: wait until two reads 200 ms apart
+    // agree, then keep that camera.
+    let threeBefore = await three();
+    await expect
+      .poll(async () => {
+        const was = JSON.stringify(threeBefore);
+        await page.waitForTimeout(200);
+        threeBefore = await three();
+        return JSON.stringify(threeBefore) === was;
+      })
+      .toBe(true);
     const box = await page.locator('[data-window="plan"]').boundingBox();
     if (box === null) throw new Error("the plan window is not on screen");
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

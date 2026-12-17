@@ -1,4 +1,5 @@
 B0.18 T21 (web.shell): R33 / V24, the walks of try-out scripts A, B and C, 2026-12-14.
+Since then: faults B5 and C6 below are repaired (B5 in PR 111; C6 in PRs 117, 118, 112); see "Rebased on main 111fcc5" at the end.
 Files: apps/web/tests/tryout-a.spec.ts, tryout-b.spec.ts, tryout-c.spec.ts. Set-ups: the sign-in
 screen and the projects page (R32 c and d, both through the screen); page link reads only
 (query, selection, plan.toScreen, plan.camera, view3d.camera); page.route only for the outside
@@ -236,6 +237,35 @@ tryout-b passes in both runs of the three try-out files on their own. The same f
 GitHub for main (run 50036595414, Browser tests 1-3 of 3: success). The machine had 102 leftover
 database processes; the runs show lost connections (WinError 10054) and a lost browser context.
 Left open: to be run again once the leftover processes are cleared (waits on the owner).
+
+$ just fmt-check   -> exit 0 (ruff "239 files already formatted"; prettier "All matched files use Prettier code style!")
+$ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", tsc --noEmit clean)
+
+Review notes on 58065c2 applied, 2026-12-17 (none loosens a check)
+-----------------------------------------------------------------
+- tryout-b B1: linkReady and inStep now come before the status-bar reads.
+- tryout-b B4: after "Needs input", exactly 2 rows, "project" and "site" (added). Reason: in the
+  assumed phase D1 (Brief) only project and site (target Brief) and block (LOD 100) have a target;
+  levels have none. The block was answered in B3. The project lacks design phase and principal
+  use; the site lacks latitude, longitude, address and authority (script B places no pin).
+- tryout-c C6: hand calculation completed. Faces 12.385, 12.615, 17.385, 17.615. +0.03 seats the
+  north edge only (south at 12.845): 2 corners; -0.2 seats both edges: 4 corners; most corners
+  wins, so 12.615 to 17.385. The walk step now checks this within 1 mm (was 0.3 m).
+- tryout-a A5: the 3D camera is read until two reads 200 ms apart agree, before the wheel zoom.
+
+$ just e2e tests/tryout-a.spec.ts tests/tryout-b.spec.ts tests/tryout-c.spec.ts   (port 4195, 3.64 GB free)
+Running 6 tests using 3 workers
+  ✓  2 [chromium] › tests\tryout-a.spec.ts:27:1 › V14: creating a project on the projects page opens its workspace, with no other click (4.0s)
+  ✓  1 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (9.8s)
+  ✓  5 [chromium] › tests\tryout-b.spec.ts:177:1 › B5 fault: a Name typed in Properties and left by a click away is kept (7.7s)
+  ✓  3 [chromium] › tests\tryout-c.spec.ts:164:1 › script C: space planning on the grid, walked on screen (17.4s)
+  ✓  4 [chromium] › tests\tryout-a.spec.ts:65:1 › script A: the workspace and the map, walked on screen (22.3s)
+  ✓  6 [chromium] › tests\tryout-c.spec.ts:287:1 › C6 fault: a room dragged to 0.2 m off a grid line snaps onto it (9.9s)
+  6 passed (3.2m)
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+10 passed, 1 failed: test_v23_the_real_folder_reports_nothing, the same 3 reports in planning.spec.ts
+(511, 518, 558; from main, PR 112); no try-out line. Waits for the C6 plant entry on main.
 
 $ just fmt-check   -> exit 0 (ruff "239 files already formatted"; prettier "All matched files use Prettier code style!")
 $ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", tsc --noEmit clean)

@@ -23,9 +23,13 @@
  *   0.885 m from any place it could snap to (beyond 0.3 m): 4 × 3 = 12 m². Then a kitchen,
  *   clicked (17.05, 12.55) and (20.95, 17.45): x 17.115 to 20.885, y 12.615 to 17.385,
  *   3.77 × 4.77 = 17.9829 m².
- * - C6: the study dragged back 9.8 m south, so its edges would be at y 12.815 and 17.585, 0.2 m
- *   from the wall faces of lines A and B (and the living room's edges): it snaps onto them,
- *   y 12.615 to 17.385, and meets the living room again.
+ * - C6: the study dragged back 9.8 m south, so its edges would be at y 12.815 and 17.585. The
+ *   wall faces near them are 12.5 ± 0.115 (12.385, 12.615) and 17.5 ± 0.115 (17.385, 17.615).
+ *   Two shifts are within 0.3 m: +0.03 puts the north edge on 17.615 (17.585 + 0.03), but the
+ *   south edge then lies at 12.845, on no face: 2 corners seated. −0.2 puts the south edge on
+ *   12.615 and the north edge on 17.385 (also the living room's edges): 4 corners seated. The
+ *   shift that seats the most corners wins, so −0.2: y 12.615 to 17.385, and the study meets
+ *   the living room again.
  * Areas within 0.01 m², corners within 1 mm (as `rooms-by-hand.spec.ts`).
  *
  * Step C5 (proposals) is not walked: no screen offers a proposal until B0.7.
@@ -247,12 +251,13 @@ test("script C: space planning on the grid, walked on screen", async ({ page }) 
 
   await test.step("C6: a room moved close to a grid line: does it snap where you want", async () => {
     // Dragged back to 0.2 m off the wall faces of lines A and B: one command, and it stands
-    // beside the living room again, so the relationship of C3 is met. That it snaps exactly onto
-    // the faces is the test "C6 fault" below (the walk's fault C6, repaired in web.planning).
+    // beside the living room again, so the relationship of C3 is met. It snaps onto the faces (the
+    // walk's fault C6, repaired in web.planning; also the test "C6 fault" below).
     await moveRoom(page, study, [15, 25], [15, 15.2]);
     const [south, north] = await along(page, study);
-    expect(Math.abs(south - 12.615)).toBeLessThanOrEqual(0.3);
-    expect(Math.abs(north - 17.385)).toBeLessThanOrEqual(0.3);
+    // Snapped onto the faces, within 1 mm (hand calculation at the top of the file).
+    expect(Math.abs(south - 12.615), `south edge at ${String(south)}`).toBeLessThan(LENGTH);
+    expect(Math.abs(north - 17.385), `north edge at ${String(north)}`).toBeLessThan(LENGTH);
     await expect(checks(page)).not.toContainText(ADJACENCY);
     await page.screenshot({ path: `${SCREENS}/tryout-c6-snap.png` });
   });
@@ -287,7 +292,9 @@ test("C6 fault: a room dragged to 0.2 m off a grid line snaps onto it", async ({
   await blockAndGrid(page);
   const { study } = await livingAndStudy(page);
   // 10 m north, then 9.8 m back south: its edges would be at y 12.815 and 17.585, 0.2 m from the
-  // wall faces 12.615 and 17.385 (within the 0.3 m snap), where it is expected, within 1 mm.
+  // wall faces 12.615 and 17.385 (within the 0.3 m snap), where it is expected, within 1 mm. The
+  // north edge is nearer 17.615 (0.03 m), but that shift seats 2 corners and −0.2 seats 4; the
+  // most corners wins (hand calculation at the top of the file).
   await moveRoom(page, study, [15, 15], [15, 25]);
   await moveRoom(page, study, [15, 25], [15, 15.2]);
   const [south, north] = await along(page, study);

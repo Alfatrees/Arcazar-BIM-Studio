@@ -40,11 +40,12 @@ test("script B: element properties, walked on screen", async ({ page }) => {
     await system.selectOption("Imperial");
     await page.getByRole("button", { name: "Create project" }).click();
     await expect(page.locator("[data-shell-ready]")).toBeVisible();
+    // The project loaded first, so the status bar is read with its units.
+    await linkReady(page);
+    await inStep(page);
     const bar = page.locator('[data-bar="status"]');
     await expect(bar).toContainText("Feet and inches");
     await expect(bar).toContainText("Square feet");
-    await linkReady(page);
-    await inStep(page);
     await page.locator("[data-plan][data-ready]").waitFor();
   });
 
@@ -83,8 +84,16 @@ test("script B: element properties, walked on screen", async ({ page }) => {
     await table.getByLabel("Needs input").check();
     // The block's question is answered: it no longer needs input and is gone.
     await expect(table.locator(`[data-element-row="${block}"]`)).toHaveCount(0);
-    // Each row that remains has not reached its target level: it still needs an answer.
+    // Two rows remain, the project and the site. In the assumed phase D1 (Brief) only the
+    // project and the site (target Brief) and the block (target LOD 100) have a target; levels
+    // have none, so they never need input. The block was answered in B3. The project lacks its
+    // design phase and principal use, and the site its latitude, longitude, address and
+    // authority: script B places no pin.
     const rows = table.locator("[data-element-row]");
+    await expect(rows).toHaveCount(2);
+    await expect(table.locator('[data-element-row="project"]')).toHaveCount(1);
+    await expect(table.locator('[data-element-row="site"]')).toHaveCount(1);
+    // Each row that remains has not reached its target level: it still needs an answer.
     for (let i = 0; i < (await rows.count()); i++) {
       const row = rows.nth(i);
       const reached = await row.locator("[data-level-reached]").textContent();
