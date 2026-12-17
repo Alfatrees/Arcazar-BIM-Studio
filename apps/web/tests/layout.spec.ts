@@ -354,6 +354,19 @@ test.describe("B0.5 V21: the approved layout", () => {
     await expect(programme).toHaveCount(0);
     await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
     await expect(page.locator('[data-window="plan"]')).toHaveCount(0);
+
+    // With the plan shown before it, the ribbon's Wireframe closes the Programme and shows the
+    // 3D view it styles, not the plan (D-130).
+    await bar.getByRole("tab", { name: "Plan: Ground" }).click();
+    await expect(page.locator('[data-window="plan"]')).toBeVisible();
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "Programme" }).click();
+    await expect(programme).toBeVisible();
+    await page.getByRole("tab", { name: "View", exact: true }).click();
+    await page.locator('[data-control="view.visual-style.wireframe"]').first().click();
+    await expect(programme).toHaveCount(0);
+    await expect(three).toHaveAttribute("data-style", "wireframe");
+    await expect(page.locator('[data-window="plan"]')).toHaveCount(0);
   });
 
   test("the three screen states: open, collapsed with one key, view only", async ({ page }) => {

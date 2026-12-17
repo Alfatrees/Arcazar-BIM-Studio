@@ -253,6 +253,39 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
     }
   });
 
+  test("in One window, a 3D control with the Programme shown closes it and shows the 3D view", () => {
+    const routes: [string, (st: ReturnType<typeof createShellStore>) => void][] = [
+      [
+        "visual style",
+        (st) => {
+          st.getState().runScreenAction("style.wireframe");
+        },
+      ],
+      [
+        "Fit",
+        (st) => {
+          st.getState().fitView("3d");
+        },
+      ],
+      [
+        "the 3D tab",
+        (st) => {
+          st.getState().chooseView("3d-south-east");
+        },
+      ],
+    ];
+    for (const [name, act] of routes) {
+      const store = createShellStore(memoryStorage());
+      store.getState().runScreenAction("windows.one");
+      store.getState().chooseView("plan-ground");
+      store.getState().runScreenAction("programme.rooms");
+      expect(shown(store)).toEqual(["programme"]);
+      act(store);
+      expect(shown(store), name).toEqual(["3d-south-east"]);
+      expect(store.getState().views, name).not.toContain("programme");
+    }
+  });
+
   test("Two windows with the Programme open keeps it beside the plan, the plan chosen", () => {
     const store = createShellStore(memoryStorage());
     store.getState().runScreenAction("windows.one");

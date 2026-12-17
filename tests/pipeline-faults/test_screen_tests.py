@@ -260,6 +260,13 @@ ALLOW: tuple[Exempt, ...] = (
         "Planted fault and switch-off: `arcazar.plant` and `arcazar.off`.",
         only=("storage.write arcazar.plant", "storage.write arcazar.off"),
     ),
+    Exempt(
+        "layout.spec.ts",
+        "Open a view does not offer the Programme while web.programme is switched off",
+        "Switch-off: `arcazar.off` switches web.programme off for the session; no screen does "
+        "(B0.18 F7, D-130).",
+        only=("storage.write arcazar.off",),
+    ),
     # Try-out files: an agent's proposal, until B0.7 gives proposals a screen.
     Exempt(
         "element-questions.spec.ts",

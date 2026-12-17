@@ -225,6 +225,17 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           // Programme and brings the 3D view back (D-130).
           if (kind !== null) get().setStyle(kind === "programme" ? "3d" : kind, style);
         };
+        /** A 3D view or 3D control chosen with the Programme open closes it and shows the 3D
+         * view, in One window too, even if the plan was shown before it (D-130). */
+        const threeDChosen = () => {
+          if (!get().views.includes("programme")) return;
+          get().closeView("programme");
+          const views = get().views;
+          set({
+            views: views.includes("3d-south-east") ? views : [...views, "3d-south-east"],
+            activeView: "3d-south-east",
+          });
+        };
         const arm = (c: Control, prompt: string) => {
           set({ activeTool: c.id, status: prompt });
         };
@@ -269,7 +280,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             );
           },
           setStyle: (window, style) => {
-            if (window === "3d") get().closeView("programme");
+            if (window === "3d") threeDChosen();
             set((s) => ({ styles: { ...s.styles, [window]: style } }));
           },
           setDensity: (density) => {
@@ -350,7 +361,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           },
           openView: (view) => {
             // A 3D view opened while the Programme is open closes it (D-130).
-            if (VIEWS[view].kind === "3d") get().closeView("programme");
+            if (VIEWS[view].kind === "3d") threeDChosen();
             const { views: open, activeView } = get();
             if (view === "programme" && !open.includes(view)) {
               // Its tab goes before the 3D view's, whose window it takes.
@@ -373,7 +384,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ views, activeView: activeView === view ? back : activeView });
           },
           chooseView: (view) => {
-            if (VIEWS[view].kind === "3d") get().closeView("programme");
+            if (VIEWS[view].kind === "3d") threeDChosen();
             set({ activeView: view });
           },
           setRibbonTab: (tab) => {
@@ -571,7 +582,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set((s) => ({ layers: { ...s.layers, active } }));
           },
           fitView: (window) => {
-            if (window === "3d") get().closeView("programme");
+            if (window === "3d") threeDChosen();
             set((s) => ({ fits: { ...s.fits, [window]: s.fits[window] + 1 } }));
           },
         };
