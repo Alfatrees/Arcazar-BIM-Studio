@@ -3,7 +3,18 @@
  * the docked panels. Each control is shown to have its effect.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { clickAt, openPlan, pixelsPerMetre, screenOf, selected, useTool } from "./canvas.js";
+import type { Entry } from "../src/state/generated/core-api.js";
+import {
+  ask,
+  blockOnScreen,
+  clickAt,
+  drawn,
+  openPlan,
+  pixelsPerMetre,
+  screenOf,
+  selected,
+  useTool,
+} from "./canvas.js";
 import { inStep, newPerson, signInByScreen } from "./session.js";
 import { typePin } from "./site.js";
 import { SCREENS } from "./workspace.js";
@@ -427,4 +438,56 @@ test("R50: the options bar moves clear of a dock opened while its tool is armed"
       return out;
     })
     .toEqual([]);
+});
+
+/**
+ * B0.18 T22 (R38): a refusal the plan says stays no longer than the next change that succeeds.
+ * Set up on screen only: Concept > Box clicked at (15, 20) (the box tool's 10 by 10 m, x 10 to
+ * 20, y 15 to 25), Floors 2 in Properties, Concept > Promote to > Block; then Architecture >
+ * Datum > Grid. Refused twice by the plan: a click at (40, 40), outside every block, and bays
+ * written "4,200", with a comma in a width; each time a click at (12, 17), inside the block, then
+ * places the grid, and the refusal's words are gone from the status bar.
+ */
+test("T22: a refusal on the plan is gone once a later change succeeds", async ({ page }) => {
+  await openPlan(page, false);
+  await blockOnScreen(page, [15, 20], 2);
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const tool = page.locator('[data-bar="tools"] [data-control="architecture.datum.grid"]');
+  if ((await tool.count()) === 0) {
+    await page.getByRole("button", { name: "All Datum tools" }).click();
+    await page.getByRole("dialog").locator('[data-control="architecture.datum.grid"]').click();
+  } else {
+    await tool.click();
+  }
+  const options = page.locator("[data-plan] .plan-options");
+  const status = page.locator("[data-status-message]");
+  const commands = async () =>
+    (await ask<Entry[]>(page, "history", { from: 1, limit: 1000 }))
+      .filter((e) => e.kind === "command")
+      .map((e) => e.command?.name ?? "");
+
+  // Refused: a click outside every block. Then a click inside it places the grid.
+  await options.getByLabel("Bays across").fill("4, 4");
+  await options.getByLabel("Bays along").fill("5");
+  await clickAt(page, [40, 40]);
+  await expect(status).toHaveText("Grid: click inside a block.");
+  let before = await commands();
+  await clickAt(page, [12, 17]);
+  await expect.poll(commands).toEqual([...before, "grid.set"]);
+  await drawn(page);
+  await expect(status).not.toHaveText("Grid: click inside a block.");
+
+  // Refused: a width with a comma in it. Then the bays written plainly, and the grid placed.
+  await options.getByLabel("Bays across").fill("4,200");
+  await clickAt(page, [12, 17]);
+  await expect(status).toContainText("A width has a comma in it");
+  await options.getByLabel("Bays across").fill("4, 4");
+  before = await commands();
+  await clickAt(page, [12, 17]);
+  await expect.poll(commands).toEqual([...before, "grid.set"]);
+  await drawn(page);
+  await expect(status).not.toContainText("A width has a comma in it");
+  await page.screenshot({ path: `${SCREENS}/b0-18-t22-plan-messages.png` });
+  await inStep(page);
 });

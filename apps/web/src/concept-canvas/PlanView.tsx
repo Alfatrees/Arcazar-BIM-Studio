@@ -35,6 +35,7 @@ import { CoreRefusal } from "../state/worker/client.js";
 import { control } from "../shell/commands.js";
 import { panelInsets, type Insets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
+import { READY } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { cameraBus } from "../viewport3d/cameraBus.js";
 import { eye } from "../viewport3d/orbit.js";
@@ -191,6 +192,16 @@ export function PlanView() {
   const focus = usePlanning((p) => p.focus);
   const roomShape = usePlanning((p) => p.choice.shape);
   const s = shellStore.getState;
+  /** The plan's last refusal, as the status bar shows it: the next change that succeeds puts
+   * the status bar back to Ready while it still shows those words (B0.18 R38). */
+  const refused = useRef<string | null>(null);
+  const refuse = useCallback(
+    (words: string) => {
+      refused.current = words;
+      s().setStatus(words);
+    },
+    [s],
+  );
 
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -222,13 +233,13 @@ export function PlanView() {
     try {
       value = parseQuantity(text, quantity, units);
     } catch (e) {
-      shellStore.getState().setStatus(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+      refuse(`${name}: ${e instanceof Error ? e.message : String(e)}`);
       return;
     }
     if (value > 0) {
       optionsNow.current = next(optionsNow.current, value);
       setOptions(optionsNow.current);
-    } else shellStore.getState().setStatus(`${name}: type a value more than nought.`);
+    } else refuse(`${name}: type a value more than nought.`);
   };
   const east = useRef<{ origin: Place; east: Place } | null>(null);
   const [follow, setFollow] = useState(false);
@@ -440,6 +451,8 @@ export function PlanView() {
       return tools
         .apply(command)
         .then(() => {
+          if (refused.current !== null && s().status === refused.current) s().setStatus(READY);
+          refused.current = null;
           after?.();
           return true;
         })
@@ -447,11 +460,11 @@ export function PlanView() {
           pending.current = null;
           setPreview(null);
           scene.current?.setPreview(null, null);
-          s().setStatus(message(e));
+          refuse(message(e));
           return false;
         });
     },
-    [tools, s],
+    [tools, s, refuse],
   );
 
   const choose = useCallback(
@@ -511,11 +524,11 @@ export function PlanView() {
     const names = { room: "Room", "promote-room": "Promote to room", grid: "Grid" };
     const why = missing(planning);
     if (why !== null) {
-      s().setStatus(`${names[planning]}: ${why}.`);
+      refuse(`${names[planning]}: ${why}.`);
       return;
     }
     const failed = (err: unknown) => {
-      s().setStatus(message(err));
+      refuse(message(err));
     };
     if (planning === "room" && roomShape === "outline") {
       // Any outline (B0.18 R48): corners as clicked, closed on the first corner or with Enter.
@@ -556,7 +569,7 @@ export function PlanView() {
       };
       const target = sketch(selection) ? selection : sketch(hit) ? hit : null;
       if (target === null) {
-        s().setStatus("Promote to room: select or click a box or a free shape.");
+        refuse("Promote to room: select or click a box or a free shape.");
         return;
       }
       s().use(control("concept.edit.select"));
@@ -566,7 +579,7 @@ export function PlanView() {
       return;
     }
     if (hit === null || kind !== "block") {
-      s().setStatus("Grid: click inside a block.");
+      refuse("Grid: click inside a block.");
       return;
     }
     if (units !== null)
