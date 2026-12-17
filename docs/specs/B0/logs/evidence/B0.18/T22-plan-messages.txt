@@ -1,0 +1,97 @@
+B0.18 T22 (R38), web.canvas: a message the plan said (a refusal) stayed in the status bar after a later change succeeded.
+Owner: the plan view, apps/web/src/concept-canvas/PlanView.tsx (web.canvas in tools/modules/modules.toml), sets the
+plan's refusals and runs its commands. A successful command with nothing to say after it (the Grid tool's grid.set)
+left the refusal in place. The core's own refusals were already cleared by web.shell (T16, R17); the plan's own words
+("Grid: click inside a block.", a bay list with a comma) were not.
+Test: apps/web/tests/plan.spec.ts, "T22: a refusal on the plan is gone once a later change succeeds".
+Set-up on screen only: Concept > Box, Floors 2, Promote to Block; Architecture > Datum > Grid.
+
+=== BEFORE the fix (commit 3d2b2ed, test only): just e2e tests/plan.spec.ts -g T22 ===
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+ 
+    Finished `release` profile [optimized] target(s) in 0.52s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/plan.spec.ts -g T22
+
+Running 1 test using 1 worker
+
+(node:13156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests\plan.spec.ts:451:1 › T22: a refusal on the plan is gone once a later change succeeds (8.3s)
+\Lib\site-packages\asyncpg\pool.py", line 564, in _maintain_min_size
+\Lib\site-packages\asyncpg\pool.py", line 172, in connect
+\Lib\site-packages\asyncpg\pool.py", line 655, in _get_new_connection
+\Lib\site-packages\asyncpg\connection.py", line 2498, in connect
+\Lib\site-packages\asyncpg\connect_utils.py", line 1307, in _connect
+\Lib\site-packages\asyncpg\connect_utils.py", line 1173, in __connect_addr
+
+
+  1) [chromium] › tests\plan.spec.ts:451:1 › T22: a refusal on the plan is gone once a later change succeeds 
+
+    Error: expect(locator).not.toHaveText(expected) failed
+
+    Locator:  locator('[data-status-message]')
+    Expected: not "Grid: click inside a block."
+    Received: "Grid: click inside a block."
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "not toHaveText" locator('[data-status-message]') with timeout 5000ms
+      - waiting for locator('[data-status-message]')
+        14 × locator resolved to <span role="status" class="status-message" data-status-message="true">Grid: click inside a block.</span>
+           - unexpected value "Grid: click inside a block."
+
+
+      477 |   await expect.poll(commands).toEqual([...before, "grid.set"]);
+      478 |   await drawn(page);
+    > 479 |   await expect(status).not.toHaveText("Grid: click inside a block.");
+          |                            ^
+      480 |
+      481 |   // Refused: a width with a comma in it. Then the bays written plainly, and the grid placed.
+      482 |   await options.getByLabel("Bays across").fill("4,200");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad822ececb9721bc3\apps\web\tests\plan.spec.ts:479:28
+
+    Error Context: test-results\plan-T22-a-refusal-on-the--2f5e1-nce-a-later-change-succeeds-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\plan.spec.ts:451:1 › T22: a refusal on the plan is gone once a later change succeeds 
+error: recipe `e2e` failed on line 102 with exit code 1
+
+=== AFTER the fix: just e2e tests/plan.spec.ts ===
+  ✓   1 [chromium] › tests\plan.spec.ts:29:1 › T17: the plot opens fitted clear of the docked panels (5.3s)
+  ✓   2 [chromium] › tests\plan.spec.ts:50:1 › T17: pan, zoom and fit (4.9s)
+  ✓   3 [chromium] › tests\plan.spec.ts:98:1 › T17: select by click, clear by Escape; snap on and off (6.3s)
+  ✓   4 [chromium] › tests\plan.spec.ts:144:1 › T17: measure two points; the length is the core's (3.6s)
+  ✓   5 [chromium] › tests\plan.spec.ts:155:1 › T17: with a site pin, the map stays under the plan as it moves (6.1s)
+  ✓   6 [chromium] › tests\plan.spec.ts:197:1 › T24: the plan bar shows the drawing scale of the plan camera, and follows the zoom (3.7s)
+  ✓   7 [chromium] › tests\plan.spec.ts:309:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1366 by 768 (8.6s)
+  ✓   8 [chromium] › tests\plan.spec.ts:309:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1440 by 900 (8.8s)
+  ✓   9 [chromium] › tests\plan.spec.ts:409:1 › R50: the options bar moves clear of a dock opened while its tool is armed (3.8s)
+  ✓  10 [chromium] › tests\plan.spec.ts:451:1 › T22: a refusal on the plan is gone once a later change succeeds (6.1s)
+  10 passed (2.1m)
+
+=== Cross-check: just e2e tests/planning.spec.ts tests/rooms-by-hand.spec.ts ===
+  ✓  1 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (3.8s)
+  ✓  3 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (2.7s)
+  ✓  2 [chromium] › tests\planning.spec.ts:152:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (8.0s)
+  ✓  4 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (2.3s)
+  ✓  5 [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the rest working (6.6s)
+  ✓  6 [chromium] › tests\planning.spec.ts:346:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (4.9s)
+  ✓  7 [chromium] › tests\planning.spec.ts:451:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (10.6s)
+  ✓  8 [chromium] › tests\planning.spec.ts:569:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (1.6s)
+  ✓  9 [chromium] › tests\planning.spec.ts:600:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (1.6s)
+  9 passed (57.3s)
+
+=== just test-module web.canvas ===
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+  18 passed (2.3m)
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+web.canvas: 0 of 3 test commands failed
+
+=== uv run pytest tests/pipeline-faults/test_screen_tests.py -q (R32 scan) ===
+﻿............                                                             [100%]
+12 passed in 37.78s
+
+=== just fmt-check: all files formatted; just lint: exit 0 (ruff, mypy, eslint, token lint, tsc) ===
