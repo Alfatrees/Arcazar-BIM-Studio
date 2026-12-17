@@ -17,9 +17,11 @@ looked for on any receiver, and an answer (`fulfill`) outside a route's own hand
 A page script must be written as a function (or name one the scan follows); one run from text
 (`addScriptTag`, `eval`, `new Function`), a saved browser state (`storageState`) and a storage
 used under another name are reported, and so are `setContent`, `Function`, any `eval`, a timer
-given text, `insertAdjacentHTML`, `fetch` named without a call, and a member named by a string
-on any receiver. Code at the top level of a helper (outside its functions) is scanned, since it
-runs for every spec that imports the helper. From the application's source only types and the
+given text, `insertAdjacentHTML`, `fetch` named without a call, and a member named by a string,
+except on a `const` object literal declared at the top level of the same file (a data table).
+Code that runs when a file is imported is scanned: top-level statements, and the code of a
+top-level value made by a call, with the functions passed to that call. A function written or
+named as a value in a table is not called on import; it is followed where a test calls it. From the application's source only types and the
 values of `SOURCE_VALUES` may be imported. The Playwright configuration is scanned for reaches
 too, and may not hold `globalSetup`, `globalTeardown`, `dependencies` or `storageState`; by D-130
 it may read Playwright's device table by name (`devices["…"]`), and its `env` may hold only
@@ -524,6 +526,76 @@ def _functions(src: Source) -> tuple[dict[str, tuple[int, int]], set[str]]:
     return out, callable_
 
 
+def _bodies(code: str, start: int, end: int) -> list[tuple[int, int, bool]]:
+    """The functions written inside a top-level value: (start, end, passed to a call?). Arrow
+    and function expressions and methods are functions."""
+    out: list[tuple[int, int, bool]] = []
+
+    def passed(k: int) -> bool:
+        depth = 0
+        while k > start:
+            k -= 1
+            if code[k] in ")]}":
+                depth += 1
+            elif code[k] in "([{":
+                if depth == 0:
+                    before = code[start:k].rstrip()[-1:]
+                    return code[k] == "(" and (before.isalnum() or before in "_$)]>")
+                depth -= 1
+        return False
+
+    for m in re.finditer(r"=>\s*", code[start:end]):
+        k = start + m.end()
+        if k < end and code[k] == "{":
+            out.append((k, _close(code, k), passed(start + m.start())))
+            continue
+        depth, j = 0, k
+        while j < end:
+            depth += code[j] in "([{"
+            depth -= code[j] in ")]}"
+            if depth < 0 or (depth == 0 and code[j] in ",;"):
+                break
+            j += 1
+        out.append((k, j - 1, passed(start + m.start())))
+    for m in re.finditer(r"\bfunction\b[^{]*\{", code[start:end]):
+        out.append(
+            (start + m.start(), _close(code, start + m.end() - 1), passed(start + m.start()))
+        )
+    for m in re.finditer(
+        r"(?<![\w$.])(?!(?:if|for|while|switch|catch|function)\b)(?:(?:async|get|set)\s+)?"
+        r"[\w$]+\s*\([^()]*\)\s*(?::[^{=;]+)?\{",
+        code[start:end],
+    ):
+        out.append((start + m.start(), _close(code, start + m.end() - 1), False))
+    return out
+
+
+def _runs(code: str, start: int, end: int) -> bool:
+    """Whether a top-level value's code runs when the file is imported: a call, `new`, `await`
+    or a tagged template outside the functions written inside it."""
+    text = list(code[start:end])
+    for a, b, _ in _bodies(code, start, end):
+        text[a - start : b - start + 1] = " " * (b - a + 1)
+    rest = "".join(text)
+    return (
+        re.search(r"(?<![\w$])(?!async\b)[\w$]+\s*(?:\?\.)?\s*\(|[)\]]\s*(?:\?\.)?\s*\(", rest)
+        is not None
+        or re.search(r"\b(?:new|await)\b|[\w$)\]]\s*`", rest) is not None
+    )
+
+
+def _tables(code: str) -> set[str]:
+    """The `const` object literals declared at the top level of a file: its data tables."""
+    depth, out = _depths(code), set()
+    for m in re.finditer(r"\b(?:export\s+)?const\s+(\w+)\b", code):
+        if depth[m.start()] != 0:
+            continue
+        eq = re.search(r"(?<![=!<>])=(?![=>])", code[m.end() :])
+        if eq is not None and code[m.end() + eq.end() :].lstrip().startswith("{"):
+            out.add(m.group(1))
+    return out
+
+
 Unreadable = tuple[int, str]  # index in the file, what the scan cannot follow
 
 
@@ -840,10 +912,11 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
     # An array after a keyword (`of […]`, `return […]`) is not a member, and a type's member
     # (`Page["locator"]`, a type imported or declared as one) does nothing when the test runs.
     types = set(re.findall(r"\b(?:type|interface)\s+(\w+)", code))
+    tables = _tables(code)  # a local data table read by its key
     for m in re.finditer(r"\bimport\s+type\s*\{([^}]*)\}", code):
         types |= set(re.findall(r"\w+", m.group(1)))
     for m in re.finditer(r"([\w$]+|\)|\])\s*(?:\?\.)?\s*\[\s*[\"'`]", code):
-        if m.group(1) in _KEYWORDS or m.group(1) == "window" or m.group(1) in types:
+        if m.group(1) in _KEYWORDS | {"window"} | types | tables:
             continue
         found.append((m.start(1), "computed", f"a member named by a string: {_UNFOLLOWED}"))
     # A call through a key that is not written out (`request[method](…)`).
@@ -920,6 +993,7 @@ class _Scan:
         self._names: dict[str, re.Pattern[str]] = {}
         self._memo: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = {}
         self.quiet: dict[str, list[tuple[int, int]]] = {}
+        self.running: dict[str, list[tuple[int, int]]] = {}
 
     def load(self, file: str) -> bool:
         if file in self.sources:
@@ -929,7 +1003,16 @@ class _Scan:
             return False
         src = self.sources[file] = Source(path, file)
         self.functions[file], self.callable[file] = _functions(src)
-        self.quiet[file] = list(self.functions[file].values())  # code that runs when called
+        # The code that does not run when the file is imported: its functions, values whose
+        # code does not run, and the functions written inside the others that are not passed
+        # to a call. `running`: the values whose code runs on import.
+        self.quiet[file], self.running[file] = [], []
+        for name, (a, b) in self.functions[file].items():
+            if name in self.callable[file] or not _runs(src.code, a, b):
+                self.quiet[file].append((a, b))
+            else:
+                self.running[file].append((a, b))
+                self.quiet[file] += [(x, y) for x, y, arg in _bodies(src.code, a, b) if not arg]
         self.types[file] = set(re.findall(r"\bexport\s+(?:type|interface)\s+(\w+)", src.code))
         imported, self.import_spans[file], self.unreadable[file] = _imports(src, self.folder)
         scope = {name: (file, name) for name in self.functions[file]}
@@ -999,6 +1082,20 @@ class _Scan:
             self._memo[key] = out
         return out, frozenset(cut)
 
+    def top_level(self, file: str, skip: list[tuple[int, int]]):
+        """The reaches of the code that runs when the file is imported, outside `skip`. A
+        function named as a value in a table (`{ move: moveCheck }`) is not called on import;
+        it is followed where a test calls it."""
+        code = self.sources[file].code
+        for r in self.in_span(file, 0, len(code)):
+            i = r[5]
+            if any(a <= i <= b for a, b in self.quiet[file] + skip):
+                continue
+            named = re.match(r"[\w$]+\s*(?:\?\.)?\s*(?:<[^<>()]*>)?\s*\(", code[i:]) is None
+            if not r[1] and named and any(a <= i <= b for a, b in self.running[file]):
+                continue
+            yield r
+
     def in_span(self, file: str, start: int, end: int):
         """Reaches between two indices of a file: (line, direct?, kind, what, via, index of the
         call site). Each call site counts: two calls on one line are two."""
@@ -1056,7 +1153,7 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
         tests, hooks = s.tests(file)
         titles[file] = {t.title for t in tests}
         found: dict[str, list[tuple[int, bool, str, str, str, int]]] = {t.title: [] for t in tests}
-        covered: list[tuple[int, int]] = list(s.quiet[file])
+        covered: list[tuple[int, int]] = []
         for t in tests:
             found[t.title].extend(s.in_span(file, t.start, t.end))
             covered.append((t.start, t.end))
@@ -1065,11 +1162,7 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
             for t in tests:
                 if scope is None or scope[0] < t.start <= scope[1]:
                     found[t.title].extend(s.in_span(file, a, b))
-        outside = [
-            r
-            for r in s.in_span(file, 0, len(s.sources[file].code))
-            if not any(a <= r[5] <= b for a, b in covered)
-        ]
+        outside = list(s.top_level(file, covered))
         for line, _, kind, what, via, _ in outside:
             reports.append(Report(file, line, "", kind, what, via))
         for title, items in found.items():
@@ -1089,12 +1182,11 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
             for line, _, kind, what, via, _ in items:
                 reports.append(Report(file, line, title, kind, what, via))
     # (1) Top-level code of a helper runs for every spec that imports it.
-    for file, src in s.sources.items():
+    for file in s.sources:
         if _SPEC_FILE.search(file):
             continue
-        for line, _, kind, what, via, i in s.in_span(file, 0, len(src.code)):
-            if not any(a <= i <= b for a, b in s.quiet[file]):
-                reports.append(Report(file, line, "", kind, what, via))
+        for line, _, kind, what, via, _ in s.top_level(file, []):
+            reports.append(Report(file, line, "", kind, what, via))
     # (3) The configuration of Playwright: set-up outside every test.
     config = folder.parent / CONFIG.name
     if config.is_file():
@@ -1735,6 +1827,68 @@ _CLOSED_2: tuple[tuple[str, list[str], int | tuple[int, ...]], ...] = (
             "});",
         ],
         1,
+    ),
+    # A top-level value whose code runs on import: its calls are scanned.
+    (
+        "workspace.ts",
+        [
+            "export const ready = test.beforeEach(async ({ request }) => {",
+            '  await request.post("/dev/agent-command");',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "session.ts",
+        [
+            "async function seedByLink(page: Page): Promise<void> {",
+            "  await page.evaluate(() => window.arcazar?.undo());",
+            "}",
+            "export const seeded = seedByLink(sharedPage);",
+        ],
+        3,
+    ),
+    # A string key is read only from a `const` object literal of the same file (a data table).
+    (
+        "units.spec.ts",
+        [
+            'import { SCREENS } from "./workspace.js";',
+            'test("plant: a string key on an imported table", async () => {',
+            '  void SCREENS["plan"];',
+            "});",
+        ],
+        2,
+    ),
+    (
+        "units.spec.ts",
+        [
+            "const plantMade = Object.freeze({ a: 1 });",
+            'test("plant: a string key on a table made by a call", async () => {',
+            '  void plantMade["a"];',
+            "});",
+        ],
+        2,
+    ),
+    # A function named in a table is not called on import; it is followed where a test calls
+    # it through the table, in a loop.
+    (
+        "units.spec.ts",
+        [
+            "async function plantUndo(page: Page): Promise<void> {",
+            "  await page.evaluate(() => window.arcazar?.undo());",
+            "}",
+            "const PLANT_TABLE: Record<string, (page: Page) => Promise<void>> = {",
+            '  "plant.undo": plantUndo,',
+            "  plantMade: () => plantUndo(sharedPage),",
+            "};",
+            'for (const key of ["plant.undo"]) {',
+            "  test(`plant: through the table ${key}`, async ({ page }) => {",
+            "    const run = PLANT_TABLE[key];",
+            "    await run?.(page);",
+            "  });",
+            "}",
+        ],
+        9,
     ),
 )
 

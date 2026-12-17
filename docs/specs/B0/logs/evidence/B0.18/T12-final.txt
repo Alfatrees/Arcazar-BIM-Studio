@@ -257,7 +257,34 @@ tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_not
 ============================= 10 passed in 28.84s =============================
 $ just fmt-check: pass.  $ just lint: exit 0.
 
-Held back, waiting for the main session: the rule that a top-level const or let whose code runs on
-import is scanned reports 49 lines of apps/web/tests/controls.spec.ts (550-793): its tables of
-effect checks run screenCheck(EFFECTS["..."]) when the file loads (EFFECTS["..."] is a member named
-by a string) and name moveCheck, rotateCheck and deleteCheck as values (followed as if called).
+(The rule held back here was then refined by the main session's decision; see below.)
+
+---- 2026-12-17: top-level values, refined ----
+Facts (apps/web/tests/controls.spec.ts): boxSelected (301) uses link.apply through the file's own apply
+(380-385, window.arcazar?.apply at 383) and link.select (315); moveCheck (404), rotateCheck (417),
+deleteCheck (437) and NOW entries (588, 692, 703, 799, 815, 825) call it. Only the generated test
+'${c.id} (${kind ?? ""}) shows its effect' (881) runs it, through NOW[c.id] (883). The scan finds it
+there (12 apply and 12 select at 883, and at 876 by naming NOW) and the file's whole-test entries
+(control coverage, a file that is not a try-out path) exempt it: not a hidden set-up.
+
+The new plants against 3e14c5c's scan and against this one:
+3e14c5c expected [('session.ts', 107), ('units.spec.ts', 500), ('units.spec.ts', 504), ('units.spec.ts', 515), ('workspace.ts', 41)]
+3e14c5c reported [('units.spec.ts', 500), ('units.spec.ts', 504), ('units.spec.ts', 515)] | missed [('session.ts', 107), ('workspace.ts', 41)] | extra []
+now expected [('session.ts', 107), ('units.spec.ts', 500), ('units.spec.ts', 504), ('units.spec.ts', 515), ('workspace.ts', 41)]
+now reported [('session.ts', 107), ('units.spec.ts', 500), ('units.spec.ts', 504), ('units.spec.ts', 515), ('workspace.ts', 41)] | missed [] | extra []
+(on 3e14c5c the two top-level calls go unreported; the string-key and table plants guard the new
+allowances and were already reported)
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 10%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 20%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 30%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 40%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned PASSED [ 60%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 70%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 80%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 90%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 10 passed in 40.89s =============================
+$ just fmt-check: pass.  $ just lint: exit 0.
