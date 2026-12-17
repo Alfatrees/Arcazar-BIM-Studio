@@ -643,9 +643,26 @@ test("O1: a block dragged or turned on screen carries its grid and its rooms", a
   await page.mouse.move(press.x, press.y);
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 12 });
-  // In the middle of the drag: where line 1 and the room are drawn, before the mouse is let go.
-  const midLine = await drawnLine();
-  const midRoom = await drawnRoom();
+  // In the middle of the drag: where line 1 and the room are drawn, before the mouse is let go,
+  // read again until both have moved from where they rest and two reads agree (a slow machine
+  // may not have drawn the last move yet).
+  let midLine = restLine;
+  let midRoom = restRoom;
+  let last = "";
+  await expect
+    .poll(
+      async () => {
+        midLine = await drawnLine();
+        midRoom = await drawnRoom();
+        const now = JSON.stringify([midLine, midRoom]);
+        const settled =
+          now === last && midLine[0] !== restLine[0] && midRoom[0]?.[0] !== restRoom[0]?.[0];
+        last = now;
+        return settled;
+      },
+      { message: "line 1 and the room are drawn moved in the middle of the drag" },
+    )
+    .toBe(true);
   await page.mouse.up();
   await expect.poll(commands).toEqual([...before, "object.transform"]);
   const [cx, cy] = await centre();

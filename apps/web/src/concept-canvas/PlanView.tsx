@@ -212,13 +212,31 @@ export function PlanView() {
   const pending = useRef<string | null>(null);
   // B0.18 T22, the owner's fault O1 (review M1 of PR 133): while a block's body is dragged or
   // turned, its grid and rooms are drawn through the same preview. Kept after release until the
-  // planning view has read the moved grid and rooms back, so they do not jump back meanwhile.
-  const [carry, setCarry] = useState<Carry | null>(null);
-  const plannedGrids = usePlanning((st) => st.grids);
-  const plannedSpaces = usePlanning((st) => st.spaces);
+  // planning view has read the moved grid and rooms back, so they do not jump back meanwhile; it
+  // applies only to the rows read before the drag, so the moved rows are never moved twice. It is
+  // let go once those rows change, or at the next change of the model after the move has landed
+  // (when the planning view could not read them back).
+  const [held, setHeld] = useState<{ carry: Carry; rows: unknown[] } | null>(null);
+  const plannedRows = [
+    usePlanning((st) => st.grids),
+    usePlanning((st) => st.spaces),
+    usePlanning((st) => st.conflicts),
+  ];
+  const sameRows = held !== null && held.rows.every((r, i) => r === plannedRows[i]);
+  const carry = sameRows ? held.carry : null;
+  const setCarry = (c: Carry | null) => {
+    landed.current = null;
+    if (c === null) {
+      setHeld(null);
+      return;
+    }
+    const st = usePlanning.getState();
+    setHeld({ carry: c, rows: [st.grids, st.spaces, st.conflicts] });
+  };
+  const landed = useRef<string | null>(null);
   useEffect(() => {
-    if (pending.current === null) setCarry(null);
-  }, [plannedGrids, plannedSpaces]);
+    if (held !== null && !sameRows) setHeld(null);
+  }, [held, sameRows]);
   const drag = useRef<Drag | null>(null);
   const [drawing, setDrawing] = useState<FreeDrawing>(EMPTY_FREE);
   const [hover, setHover] = useState<Point | null>(null);
@@ -319,8 +337,12 @@ export function PlanView() {
     scene.current?.setModel(snapshot, style === "wireframe");
     if (pending.current !== null && pending.current !== snapshot.hash) {
       pending.current = null;
+      landed.current = snapshot.hash;
       setPreview(null);
       scene.current?.setPreview(null, null);
+    } else if (landed.current !== null && landed.current !== snapshot.hash) {
+      landed.current = null;
+      setHeld(null);
     }
   }, [snapshot, style, theme]);
 
