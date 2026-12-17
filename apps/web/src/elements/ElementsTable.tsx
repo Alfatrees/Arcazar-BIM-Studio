@@ -176,7 +176,10 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
                                 if (value !== "") send(r, p, value);
                               }}
                             >
-                              <option value="">not set</option>
+                              {/* Once a value is set, "not set" would do nothing: it is not offered. */}
+                              <option value="" disabled={p.text !== ""}>
+                                not set
+                              </option>
                               {list.map((o) => (
                                 <option key={o.value} value={o.value}>
                                   {o.label}

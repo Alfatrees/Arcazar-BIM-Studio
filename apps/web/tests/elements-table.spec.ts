@@ -189,13 +189,32 @@ test("R21, V17: the project's units read in plain words in the table; areas foll
   await page.screenshot({ path: `${SCREENS}/b0.18-t22-elements-units.png` });
 });
 
-test("F10, F20: plain names for a room's type, a grid's form and the design phase; a refusal is said on the row", async ({
+/** A cell of the table, by its kind's group and the property's label. */
+const cellOf = (page: Page, kind: string, label: string) =>
+  table(page)
+    .locator(`[data-kind-group="${kind}"]`)
+    .getByLabel(new RegExp(`: ${label.replace(/[()]/g, "\\$&")}$`))
+    .first();
+
+/** What a person reads in a cell: the name chosen in a list, or a field's text. */
+const chosen = (page: Page, kind: string, label: string) =>
+  cellOf(page, kind, label).evaluate((e) =>
+    e instanceof HTMLSelectElement
+      ? e.selectedOptions[0]?.textContent
+      : (e as HTMLInputElement).value,
+  );
+
+/** The list's "not set" entry: offered only while nothing is set (it would do nothing after). */
+const notSet = (page: Page, kind: string, label: string) =>
+  cellOf(page, kind, label).locator('option[value=""]');
+
+test("F10: plain names for a room's type, a grid's form and a block's structural system", async ({
   page,
 }) => {
-  // B0.18 T22, faults F10 and F20 of Claude's try-out (steps D9 and R38): the table showed the
-  // codes "living_room" and "rectangular", and "Concept" typed in Design phase was cleared with
-  // no word on the row. The names come from the core: the space-type library and the
-  // catalogue's names of a choice's values; the value stored stays the code.
+  // B0.18 T22, fault F10 of Claude's try-out (step D9): the table showed the codes
+  // "living_room" and "rectangular". The names come from the core: the space-type library and
+  // the catalogue's names of a choice's values (every choice has them, D-130); the value stored
+  // stays the code.
   // Only the screen is used (R32): the block is the Box tool's 10 by 10 m at (15, 20), so x 10
   // to 20 and y 15 to 25, with 2 floors; a grid drawn on it with the Grid tool at (10, 15); a
   // Living room drawn as a rectangle from (11, 16) to (14, 19) on Level 1.
@@ -217,35 +236,57 @@ test("F10, F20: plain names for a room's type, a grid's form and the design phas
   await showProperties(page);
   await openTab(page, "Elements");
 
-  const cellOf = (kind: string, label: string) =>
-    table(page)
-      .locator(`[data-kind-group="${kind}"]`)
-      .getByLabel(new RegExp(`: ${label.replace(/[()]/g, "\\$&")}$`))
-      .first();
-  const chosen = (kind: string, label: string) =>
-    cellOf(kind, label).evaluate((e) =>
-      // What a person reads in the cell: the name chosen in a list, or a field's text.
-      e instanceof HTMLSelectElement
-        ? e.selectedOptions[0]?.textContent
-        : (e as HTMLInputElement).value,
-    );
-
   // The room's type, chosen from the library's names; the code is stored.
-  await expect(cellOf("space", "Space type")).toHaveValue("living_room");
-  expect(await chosen("space", "Space type")).toBe("Living room");
+  await expect(cellOf(page, "space", "Space type")).toHaveValue("living_room");
+  expect(await chosen(page, "space", "Space type")).toBe("Living room");
   // The grid's form, by the catalogue's names.
-  await expect(cellOf("grid", "Grid form")).toHaveValue("rectangular");
-  expect(await chosen("grid", "Grid form")).toBe("Rectangular");
-  await expect(cellOf("grid", "Grid form").locator("option")).toHaveText([
+  await expect(cellOf(page, "grid", "Grid form")).toHaveValue("rectangular");
+  expect(await chosen(page, "grid", "Grid form")).toBe("Rectangular");
+  await expect(cellOf(page, "grid", "Grid form").locator("option")).toHaveText([
     "not set",
     "Rectangular",
     "Radial",
     "Skewed",
     "Irregular",
   ]);
+  // The form is set, so "not set" would do nothing: it is not offered.
+  await expect(notSet(page, "grid", "Grid form")).toBeDisabled();
+  // A choice with no value yet, chosen by its name: the block's structural system, asked once
+  // the design phase is D2 (the block's target becomes LOD 200, catalogue.json milestones). Its
+  // "not set" is offered until then, and not after.
+  await cellOf(page, "project", "Design phase (milestone)").selectOption({ label: "D2 Concept" });
+  await inStep(page);
+  const system = cellOf(page, "block", "Structural system");
+  await expect(notSet(page, "block", "Structural system")).toBeEnabled();
+  await system.selectOption({ label: "RCC frame" });
+  await inStep(page);
+  await expect(system).toHaveValue("rcc_frame");
+  expect(await chosen(page, "block", "Structural system")).toBe("RCC frame");
+  await expect(notSet(page, "block", "Structural system")).toBeDisabled();
+  const project = table(page).locator('[data-element-row="project"]');
+  await expect(project).not.toContainText(/\b(living_room|rectangular)\b/);
+  await expect(table(page)).not.toContainText(
+    /\b(living_room|common_toilet|rectangular|rcc_frame)\b/,
+  );
+
+  await cellOf(page, "space", "Space type").evaluate((e) => {
+    e.scrollIntoView({ block: "center" });
+  });
+  await page.screenshot({ path: `${SCREENS}/b0.18-t22-elements-names.png` });
+});
+
+test("F20: Design phase is a list; a refusal is said on the row", async ({ page }) => {
+  // B0.18 T22, fault F20 of Claude's try-out (step R38): "Concept" typed in Design phase was
+  // cleared with no word on the row, and there was no list. Only the screen is used (R32): the
+  // block is the Box tool's 10 by 10 m at (15, 20), with 2 floors.
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 2);
+  await inStep(page);
+  await showProperties(page);
+  await openTab(page, "Elements");
 
   // Design phase: a list of the catalogue's phases (catalogue.json milestones), not a field.
-  const phase = cellOf("project", "Design phase (milestone)");
+  const phase = cellOf(page, "project", "Design phase (milestone)");
   await expect(phase.locator("option")).toHaveText([
     "not set",
     "D1 Brief and feasibility",
@@ -265,9 +306,6 @@ test("F10, F20: plain names for a room's type, a grid's form and the design phas
       })
     ).properties.find((p) => p.property === "arc.project.milestone")?.text,
   ).toBe("D2");
-  const project = table(page).locator('[data-element-row="project"]');
-  await expect(project).not.toContainText(/\b(living_room|rectangular)\b/);
-  await expect(table(page)).not.toContainText(/\b(living_room|common_toilet|rectangular)\b/);
 
   // A refused value says why on its row and does not vanish without a word.
   const width = table(page)
@@ -278,16 +316,18 @@ test("F10, F20: plain names for a room's type, a grid's form and the design phas
   const why = table(page).locator(`[data-element-row="${block}"] [data-refusal="arc.width"]`);
   await expect(why).toContainText("twelve is not a length I can read");
   await expect(width).toHaveValue("10.000 m");
+  await why.evaluate((e) => {
+    e.scrollIntoView({ block: "center" });
+  });
+  await page.screenshot({ path: `${SCREENS}/b0.18-t22-elements-refusal.png` });
   // Taken the next time: the word goes.
   await width.fill("11");
   await width.press("Enter");
   await expect(width).toHaveValue("11.000 m");
   await expect(why).toHaveCount(0);
 
-  await cellOf("space", "Space type").evaluate((e) => {
-    e.scrollIntoView({ block: "center" });
-  });
-  await page.screenshot({ path: `${SCREENS}/b0.18-t22-elements-names.png` });
+  // Once a phase is set, "not set" would do nothing: it is not offered.
+  await expect(notSet(page, "project", "Design phase (milestone)")).toBeDisabled();
 });
 
 test("a table edit shows at once, and a second edit right after it is taken", async ({
