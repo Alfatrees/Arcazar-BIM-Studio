@@ -1,0 +1,148 @@
+# T22 after the fix, V9 dragged with Snap off (D-130). just e2e tests/planning.spec.ts tests/rooms-by-hand.spec.ts tests/units.spec.ts
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:772
++ ... resql\bin'; just e2e tests/planning.spec.ts tests/rooms-by-hand.spec. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.39s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts tests/rooms-by-hand.spec.ts 
+tests/units.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:20244) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 16 tests using 3 workers
+
+(node:36100) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32148) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30792) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   3 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (4.7s)
+  ✓   2 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (6.1s)
+  ✓   4 [chromium] › tests\units.spec.ts:151:1 › V17: every unit is shown in a plain name, and the area units are never empty (3.7s)
+  ✓   5 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (3.8s)
+  ✓   6 [chromium] › tests\units.spec.ts:186:1 › V11 (status bar and Project information): the status bar follows the project's units (2.6s)
+  ✓   1 [chromium] › tests\planning.spec.ts:152:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (12.0s)
+  ✓   7 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (3.4s)
+  ✓   8 [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (2.6s)
+  ✓  10 [chromium] › tests\units.spec.ts:343:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units (6.7s)
+  ✓   9 [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the rest working (9.3s)
+  ✓  11 [chromium] › tests\units.spec.ts:436:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² (5.6s)
+  ✓  12 [chromium] › tests\planning.spec.ts:346:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (8.0s)
+  ✓  13 [chromium] › tests\units.spec.ts:466:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text (4.7s)
+  ✓  14 [chromium] › tests\planning.spec.ts:438:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (6.5s)
+  ✓  15 [chromium] › tests\planning.spec.ts:501:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (5.1s)
+  ✓  16 [chromium] › tests\planning.spec.ts:532:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (6.2s)
+
+  16 passed (1.6m)
+
+# The T21 walk test 'C6 fault' from PR 110 (tests/tryout-c.spec.ts, not committed), run against this build
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:839
++ ... resql\bin'; just e2e tests/tryout-c.spec.ts -g "C6 fault" 2>&1 | Tee- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.55s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/tryout-c.spec.ts -g C6 fault
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:29968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 1 test using 1 worker
+
+(node:31608) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\tryout-c.spec.ts:309:1 › C6 fault: a room dragged to 0.2 m off a grid line snaps onto it (11.3s)
+
+  1 passed (1.3m)
+
+# just test-module web.planning
+﻿just : uv run python tools/modules/modules.py test web.planning 
+At line:1 char:772
++ ... _App\data\postgresql\bin'; just test-module web.planning 2>&1 | Tee-O ...
++                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (uv run python t...t web.planning :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# web.planning: its own tests
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts src/planning
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  29 passed (29)
+   Start at  21:03:30
+   Duration  756ms (tests 42%, import 29%, transform 21%, worker 9%)
+
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts tests/rooms-by-hand.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:15076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 9 tests using 2 workers
+
+(node:35880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29944) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (4.1s)
+  ✓  3 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (2.7s)
+  ✓  1 [chromium] › tests\planning.spec.ts:152:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (8.0s)
+  ✓  4 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (2.5s)
+  ✓  5 [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the rest working (8.3s)
+  ✓  6 [chromium] › tests\planning.spec.ts:346:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (6.8s)
+  ✓  7 [chromium] › tests\planning.spec.ts:438:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (4.8s)
+  ✓  8 [chromium] › tests\planning.spec.ts:501:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (2.1s)
+  ✓  9 [chromium] › tests\planning.spec.ts:532:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (2.8s)
+
+  9 passed (1.4m)
+# web.canvas: depends on web.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+   Start at  21:05:00
+   Duration  872ms (tests 38%, transform 28%, import 28%, worker 5%, environment 1%)
+
+# web.shell: depends on web.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+   Start at  21:05:01
+   Duration  851ms (tests 45%, import 29%, transform 19%, worker 6%)
+
+web.planning: 0 of 4 test commands failed

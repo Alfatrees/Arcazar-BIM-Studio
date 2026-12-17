@@ -1,0 +1,56 @@
+# T22 D-130, after the split into web.shell (PR 118) and web.planning (this PR), and the grip and arrow-key wait test: just e2e tests/planning.spec.ts tests/rooms-by-hand.spec.ts tests/units.spec.ts
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:794
++ ... resql\bin'; just e2e tests/planning.spec.ts tests/rooms-by-hand.spec. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.30s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts tests/rooms-by-hand.spec.ts 
+tests/units.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:2252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 16 tests using 3 workers
+
+(node:13188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8640) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (10.0s)
+  ✓   2 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (12.0s)
+  ✓   4 [chromium] › tests\units.spec.ts:151:1 › V17: every unit is shown in a plain name, and the area units are never empty (8.4s)
+  ✓   3 [chromium] › tests\planning.spec.ts:152:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (20.4s)
+  ✓   5 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (8.4s)
+  ✓   6 [chromium] › tests\units.spec.ts:186:1 › V11 (status bar and Project information): the status bar follows the project's units (5.2s)
+  ✓   8 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (6.6s)
+  ✓   9 [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (5.8s)
+  ✓   7 [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the rest working (15.1s)
+  ✓  10 [chromium] › tests\units.spec.ts:343:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units (12.1s)
+  ✓  11 [chromium] › tests\planning.spec.ts:346:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (9.2s)
+  ✓  12 [chromium] › tests\units.spec.ts:436:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² (4.1s)
+  ✓  14 [chromium] › tests\units.spec.ts:466:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text (4.9s)
+  ✓  13 [chromium] › tests\planning.spec.ts:451:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (12.6s)
+  ✓  15 [chromium] › tests\planning.spec.ts:569:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (1.9s)
+  ✓  16 [chromium] › tests\planning.spec.ts:600:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (2.1s)
+
+  16 passed (1.7m)
+
+# just test-module web.planning
+
+web.planning: 0 of 4 test commands failed
+# just test-module web.shell
+  120 passed (5.3m)
+web.shell: 0 of 2 test commands failed
+# just fmt-check and just lint: pass.

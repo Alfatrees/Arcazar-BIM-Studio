@@ -7,7 +7,9 @@
  * B0.18 R10 and R48: on the block of the level chosen in the Level list, that level's rooms are
  * shown. With the Select tool, a room is picked by clicking it and moved by dragging it (or its
  * name, with the arrow keys); its corners and the middles of its sides are grips. A drag previews
- * here and becomes one `space.reshape` on release.
+ * here and becomes one `space.reshape` on release; with Snap on, the room lands where the core's
+ * `planning.snap_move` puts it, its moved edges snapped as the Room tool's are (B0.18 T22).
+ * While that answer is on its way, grips, arrow keys, undo and redo wait (D-130).
  *
  * B0.18 R11 and R51: a room's area, and the length of each side of the selected room as the
  * core's `measure` gives it, are shown in the project's units by the one units function.
@@ -28,6 +30,7 @@ import {
   type Vertex,
 } from "./rooms.js";
 import { shownRooms, usePlanning, type SpaceRow } from "./store.js";
+import { placeDragged } from "./tools.js";
 import "./planning.css";
 
 /** Pixels a press must travel before it is a drag rather than a click. */
@@ -43,6 +46,7 @@ function middle(points: Point[]): Point {
 interface RoomDrag {
   pointer: number;
   room: string;
+  level: string | null;
   handle: string;
   outline: Vertex[];
   start: Point;
@@ -51,6 +55,14 @@ interface RoomDrag {
 }
 
 const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Whether a dragged room is still being placed; if so, the status bar says to wait. */
+function waiting(): boolean {
+  const s = shellStore.getState();
+  if (s.held === null) return false;
+  s.setStatus(`Wait: ${s.held.why}.`);
+  return true;
+}
 
 export function PlanningLayer({
   sp,
@@ -143,16 +155,18 @@ export function PlanningLayer({
   };
   const press = (
     e: PointerEvent,
-    r: { id: string; name: string; outline: Vertex[] },
+    r: { id: string; name: string; outline: Vertex[]; level?: string | null },
     handle: string,
   ) => {
     if (e.button !== 0 || ws === undefined) return;
     e.stopPropagation();
+    if (waiting()) return;
     pick(r);
     const at = local(e);
     drag.current = {
       pointer: e.pointerId,
       room: r.id,
+      level: r.level ?? null,
       handle,
       outline: r.outline,
       start: at,
@@ -182,7 +196,22 @@ export function PlanningLayer({
     e.stopPropagation();
     drag.current = null;
     const outline = d.moved ? travel(d, e) : null;
-    if (outline !== null) reshape(d.room, outline);
+    if (outline === null) return;
+    if (tools === null || d.level === null || !shellStore.getState().snap) {
+      reshape(d.room, outline);
+      return;
+    }
+    setPreview({ room: d.room, outline });
+    // Until the core answers, nothing else may change the model or the history before it; when
+    // it cannot say where the room snaps, or takes too long, the room lands as dropped.
+    void placeDragged(
+      shellStore,
+      tools,
+      { room: d.room, level: d.level, outline, handle: d.handle },
+      (placed) => {
+        reshape(d.room, placed);
+      },
+    );
   };
   const cancel = () => {
     drag.current = null;
@@ -193,6 +222,7 @@ export function PlanningLayer({
     if (by === null) return;
     e.preventDefault();
     e.stopPropagation();
+    if (waiting()) return;
     reshape(r.id, draggedOutline(r.outline, handle, by));
   };
   const grip = { onPointerMove: move, onPointerUp: release, onPointerCancel: cancel };

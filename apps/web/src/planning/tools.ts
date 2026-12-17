@@ -3,9 +3,20 @@
  * makes one command. A room's edges go where the core's `planning.snap` puts them; typed bays
  * are read by the core in the project's units, as the field shows them (B0.18 R11).
  */
-import type { Axis2, GridStart, RawCommand, Snapped } from "../state/generated/core-api.js";
+import { planted } from "../panels/PanelBoundary.js";
+import type {
+  Axis2,
+  DragHandle,
+  GridStart,
+  RawCommand,
+  SnapMoveAnswer,
+  Snapped,
+} from "../state/generated/core-api.js";
+import type { StoreApi } from "zustand";
+import type { ShellState } from "../shell/store.js";
 import type { ModelTools } from "../state/modelContext.js";
 import { formatQuantity, parseQuantity, type ProjectUnits } from "../state/units.js";
+import type { Vertex } from "./rooms.js";
 import { usePlanning, type ToolChoice } from "./store.js";
 
 type Point = [number, number];
@@ -46,6 +57,94 @@ async function snap(tools: ModelTools, level: string, axis: Axis2, at: number): 
     at,
   });
   return r.at;
+}
+
+/** What a grip of a room is to the core: the room, `corner<i>` or `side<i>`. */
+function dragHandle(handle: string): DragHandle {
+  if (handle.startsWith("corner")) return { corner: Number(handle.slice("corner".length)) };
+  if (handle.startsWith("side")) return { side: Number(handle.slice("side".length)) };
+  return "move";
+}
+
+/**
+ * Where a room dragged with Select lands (B0.12 R7, B0.18 T22): the core's
+ * `planning.snap_move` is given the outline as dropped and the grip held, the room itself left
+ * out, and answers the outline, its moved edges snapped as the Room tool snaps an edge. A test
+ * may plant a failure of the query (`core.planning.snap_move`) or a slow answer
+ * (`web.planning.snap_slow`, 1.5 s).
+ */
+export async function snappedDrag(
+  tools: ModelTools,
+  room: string,
+  level: string,
+  outline: Vertex[],
+  handle: string,
+): Promise<Vertex[]> {
+  if (planted("core.planning.snap_move"))
+    throw new Error("core.planning.snap_failed: a fault planted by a test.");
+  if (planted("web.planning.snap_slow"))
+    await new Promise((done) => {
+      setTimeout(done, 1500);
+    });
+  const r = await tools.query<SnapMoveAnswer>("planning.snap_move", {
+    level,
+    outline,
+    handle: dragHandle(handle),
+    exclude: room,
+  });
+  return r.outline;
+}
+
+const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Why undo and redo wait while a dragged room's place is asked of the core. */
+export const PLACING = "the room is still being placed";
+
+/** How long a dragged room waits for the core's answer before it lands as dropped, ms. */
+export const SNAP_WAIT_MS = 5000;
+
+let drags = 0;
+
+/**
+ * Lands a room dragged with Snap on where the core's `planning.snap_move` puts it. Until the
+ * answer comes, undo and redo wait, held in the shell under this drag's own name. When the core
+ * refuses, or does not answer within `wait` ms, the room lands as dropped and the words show.
+ * When another project was opened meanwhile, the answer is dropped without a word: the hold went
+ * with the old project, and the new one is not touched.
+ */
+export async function placeDragged(
+  shell: StoreApi<ShellState>,
+  tools: ModelTools,
+  d: { room: string; level: string; outline: Vertex[]; handle: string },
+  land: (outline: Vertex[]) => void,
+  wait = SNAP_WAIT_MS,
+): Promise<void> {
+  const owner = `web.planning.drag.${String(++drags)}`;
+  const project = shell.getState().project;
+  shell.getState().hold(owner, PLACING);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, fail) => {
+    timer = setTimeout(() => {
+      fail(
+        new Error(
+          `web.planning.snap_timeout: the core did not say within ${String(wait / 1000)} s where the room snaps; it lands as dropped.`,
+        ),
+      );
+    }, wait);
+  });
+  let placed = d.outline;
+  let said: string | null = null;
+  try {
+    placed = await Promise.race([snappedDrag(tools, d.room, d.level, d.outline, d.handle), late]);
+  } catch (err) {
+    said = failure(err);
+  } finally {
+    clearTimeout(timer);
+  }
+  shell.getState().release(owner);
+  if (shell.getState().project !== project) return;
+  land(placed);
+  if (said !== null) shell.getState().setStatus(said);
 }
 
 /** `space.place`: a rectangle from corner `a` to corner `b` on the chosen level. */
