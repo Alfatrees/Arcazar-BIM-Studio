@@ -158,3 +158,84 @@ $ just fmt-check   -> cargo fmt clean; ruff "238 files already formatted"; prett
 $ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", eslint and token lint 0, tsc --noEmit clean)
 $ just modules     -> module register: 35 modules, 0 problems
 $ just skipped     -> skipped-test check: 482 files read, 0 findings
+
+Rebased on main 111fcc5, 2026-12-17 (B5 repaired: PR 111; C6 repaired: PRs 117, 118, 112; scan: PR 84)
+-----------------------------------------------------------------------------------------------------
+Changes to the walk files after the rebase. No assertion and no expected value changed or removed.
+- tryout-b.spec.ts, step B5: each value is now kept by a click away (on the Properties panel's
+  level line, which takes no input), as the script says, instead of Enter. The same assertions
+  follow: stored name "House A", stored floors 3, fields "House A" and "3", built-up 3,229.17 ft2.
+- tryout-b.spec.ts "B5 fault" and tryout-c.spec.ts "C6 fault": comments say the fault is
+  repaired and where; the test bodies are unchanged. Walk C step 6 comment likewise.
+- C6 expected values unchanged: the study, dragged back to y 12.815 to 17.585, snaps onto the
+  wall faces of lines A and B, 12.615 and 17.385 (line 12.5 + 0.115; line 17.5 - 0.115), within 1 mm.
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+10 passed, 1 failed: test_v23_the_real_folder_reports_nothing, 3 reports, none in a try-out file:
+  planning.spec.ts:511 "C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped": sessionStorage.setItem("arcazar.plant", ...)
+  planning.spec.ts:518 (same test): sessionStorage.setItem("arcazar.plant", ...)
+  planning.spec.ts:558 (same test): sessionStorage.removeItem("arcazar.plant", ...)
+These come from main (PR 112 merged after PR 84); this branch does not touch planning.spec.ts.
+Main's own run 50036595414 fails "Unit tests" with the same 3 reports. No exemption added.
+
+$ just e2e tests/tryout-a.spec.ts tests/tryout-b.spec.ts tests/tryout-c.spec.ts   (port 4195, 4.08 GB free)
+Running 6 tests using 3 workers
+  ✓  2 [chromium] › tests\tryout-a.spec.ts:27:1 › V14: creating a project on the projects page opens its workspace, with no other click (7.4s)
+  ✓  1 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (19.4s)
+  ✓  5 [chromium] › tests\tryout-b.spec.ts:168:1 › B5 fault: a Name typed in Properties and left by a click away is kept (9.5s)
+  ✓  3 [chromium] › tests\tryout-c.spec.ts:160:1 › script C: space planning on the grid, walked on screen (28.4s)
+  ✓  4 [chromium] › tests\tryout-a.spec.ts:65:1 › script A: the workspace and the map, walked on screen (24.0s)
+  ✓  6 [chromium] › tests\tryout-c.spec.ts:282:1 › C6 fault: a room dragged to 0.2 m off a grid line snaps onto it (12.9s)
+  6 passed (2.2m)
+(First run before the B5 walk change: 6 passed as well. The web server printed a "database
+system is in recovery mode" reconnect message after the tests; no test was affected.)
+
+$ just test-module web.shell   (run 1)
+# web.shell: its own tests
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+Running 125 tests using 9 workers
+  ✘    5 [chromium] › tests\open-failure.spec.ts:10:1 › a project that cannot be opened says so and opens on Try again (12.1s)
+  ✘    2 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (14.4s)
+  ✘    1 [chromium] › tests\project-number.spec.ts:9:1 › V24: the projects page shows P-0001 and P-0002 beside the two names (15.9s)
+  ✘    6 [chromium] › tests\signin.spec.ts:17:1 › V1: each person sees only their own projects, even by typed address (13.0s)
+  ✘   12 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (29.9s)
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  ✘   31 [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (24.5s)
+  ✘   28 [chromium] › tests\signin.spec.ts:99:1 › V15: a project's address keeps its sign-in in a new tab, and opens after sign-in when signed out (13.0s)
+  ✘   33 [chromium] › tests\layout.spec.ts:159:3 › B0.5 V21: the approved layout › every group's pop-up lists every tool of its group, with names and phases (30.2s)
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  8 failed
+  117 passed (5.6m)
+web.shell: 1 of 2 test commands failed
+
+Rerun of the failed files (run 2):
+Running 39 tests using 7 workers
+  ✘   2 [chromium] › tests\open-failure.spec.ts:10:1 › a project that cannot be opened says so and opens on Try again (14.5s)
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  ✘   6 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (16.9s)
+  ✘   4 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (18.0s)
+  ✘   5 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (18.0s)
+  ✘   1 [chromium] › tests\project-number.spec.ts:9:1 › V24: the projects page shows P-0001 and P-0002 beside the two names (20.2s)
+  5 failed
+  34 passed (2.7m)
+
+Rerun of the five still failing (run 3, the last allowed):
+Running 12 tests using 5 workers
+  ✘   2 [chromium] › tests\open-failure.spec.ts:10:1 › a project that cannot be opened says so and opens on Try again (12.6s)
+  ✘   3 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (14.8s)
+  ✘   5 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (12.6s)
+  ✘   4 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (30.0s)
+    Error: apiRequestContext.get: Protocol error (Storage.getCookies): Failed to find browser context for id E40F5331801CDFBA8049728A81B632BD
+  4 failed
+  8 passed (1.6m)
+
+Reading: the failing tests are in files this branch does not change, except tryout-b, whose
+failure is in step B1 (unchanged): the status bar had not shown "Feet and inches" within 5 s.
+tryout-b passes in both runs of the three try-out files on their own. The same files pass on
+GitHub for main (run 50036595414, Browser tests 1-3 of 3: success). The machine had 102 leftover
+database processes; the runs show lost connections (WinError 10054) and a lost browser context.
+Left open: to be run again once the leftover processes are cleared (waits on the owner).
+
+$ just fmt-check   -> exit 0 (ruff "239 files already formatted"; prettier "All matched files use Prettier code style!")
+$ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", tsc --noEmit clean)

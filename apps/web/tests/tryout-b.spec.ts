@@ -100,17 +100,18 @@ test("script B: element properties, walked on screen", async ({ page }) => {
 
   let name0 = "";
   await test.step("B5: Name and Floors above ground edited in Properties, each kept", async () => {
-    // The script says a click away keeps each value. It does not: the typed text is dropped when
-    // the field is left (fault, kept visible in the test "B5 fault" below). Each value is kept
-    // here with Enter, the way the panel does keep it, so the rest of the script can be walked.
+    // As the script says: a click away after each keeps the value (the walk's fault B5, repaired
+    // in web.design, PR 111; its test "B5 fault" below). The click lands on the panel's level
+    // line, which takes no input.
+    const away = () => questions(page).locator("[data-level-reached]").click();
     name0 = (await stored()).name ?? "";
     const name = property(page, "Name");
     await name.fill("House A");
-    await name.press("Enter");
+    await away();
     await expect.poll(async () => (await stored()).name).toBe("House A");
     const floors = property(page, "Floors");
     await floors.fill("3");
-    await floors.press("Enter");
+    await away();
     await expect.poll(async () => (await stored()).floors).toBe(3);
     await expect(name).toHaveValue("House A");
     await expect(floors).toHaveValue("3");
@@ -160,9 +161,9 @@ test("script B: element properties, walked on screen", async ({ page }) => {
  * The fault found walking step B5 (T21): the script says "Click away after each so it is kept"
  * (and script D step 2 the same). Seen: the Name typed in Properties and left by a click on the
  * panel is dropped; the block keeps its old name and no command is sent. The shared field
- * (`apps/web/src/design/controls.tsx`, `Field`) keeps a value only on Enter and drops it on blur.
- * This test fails until the fault is repaired in its module (`web.design`); it is left failing,
- * not skipped and not marked as expected to fail (the skipped-test check forbids both).
+ * (`apps/web/src/design/controls.tsx`, `Field`) kept a value only on Enter and dropped it on blur.
+ * Repaired in its module (`web.design`, PR 111): the field now sends its value when left. This
+ * test failed before the repair (T21-walks.txt, first run) and passes after it.
  */
 test("B5 fault: a Name typed in Properties and left by a click away is kept", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -247,8 +247,8 @@ test("script C: space planning on the grid, walked on screen", async ({ page }) 
 
   await test.step("C6: a room moved close to a grid line: does it snap where you want", async () => {
     // Dragged back to 0.2 m off the wall faces of lines A and B: one command, and it stands
-    // beside the living room again, so the relationship of C3 is met. That it snaps onto the
-    // line is the fault test "C6 fault" below: it stays where it was let go.
+    // beside the living room again, so the relationship of C3 is met. That it snaps exactly onto
+    // the faces is the test "C6 fault" below (the walk's fault C6, repaired in web.planning).
     await moveRoom(page, study, [15, 25], [15, 15.2]);
     const [south, north] = await along(page, study);
     expect(Math.abs(south - 12.615)).toBeLessThanOrEqual(0.3);
@@ -274,10 +274,10 @@ test("script C: space planning on the grid, walked on screen", async ({ page }) 
  * The fault found walking step C6 (T21): "Move a room close to a grid line. Does it snap where
  * you want?" Seen: the study dragged with Select to 0.2 m off the wall faces of lines A and B
  * stays where it was let go, its south edge at 12.815 and not 12.615. Only the Room tool snaps a
- * room's edges (`apps/web/src/planning/tools.ts`, `planning.snap`); a drag with Select becomes a
- * `space.reshape` of the outline as dragged (`apps/web/src/planning/rooms.ts`). This test fails
- * until that is repaired in its module (`web.planning`); it is left failing, not skipped and not
- * marked as expected to fail.
+ * room's edges (`apps/web/src/planning/tools.ts`, `planning.snap`); a drag with Select became a
+ * `space.reshape` of the outline as dragged (`apps/web/src/planning/rooms.ts`). Repaired in its
+ * module (`web.planning`, PRs 117, 118, 112): the core says where a dragged room's edges snap.
+ * This test failed before the repair (T21-walks.txt, first run) and passes after it.
  */
 test("C6 fault: a room dragged to 0.2 m off a grid line snaps onto it", async ({ page }) => {
   test.setTimeout(120_000);
