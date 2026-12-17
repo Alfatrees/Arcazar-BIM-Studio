@@ -192,15 +192,10 @@ export function PlanningLayer({
       return;
     }
     setPreview({ room: d.room, outline });
-    snappedDrag(tools, d.room, d.level, outline, d.handle).then(
-      (snapped) => {
-        reshape(d.room, snapped);
-      },
-      (err: unknown) => {
-        setPreview(null);
-        shellStore.getState().setStatus(failure(err));
-      },
-    );
+    // When the core cannot say where it snaps, the room lands as dropped.
+    void snappedDrag(tools, d.room, d.level, outline, d.handle).then((snapped) => {
+      reshape(d.room, snapped);
+    });
   };
   const cancel = () => {
     drag.current = null;

@@ -431,6 +431,9 @@ test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", asyn
  *   x 9.515 to 13.485; y stays 30.715 to 34.085.
  * - Dragged 3.0 m north: y 33.715 to 37.085, 0.37 m from the face 34.085, 0.6 m from the face
  *   37.685 and more from the rest (> 0.3 m): as dropped; x stays on the faces 9.515 and 13.485.
+ * - Its north side (grip at its middle, (11.5, 37.085)) dragged 0.4 m north: 37.485, 0.2 m from
+ *   the face 37.8 - 0.115 = 37.685 (37.915 is 0.43 m off): the side goes to 37.685; nothing else
+ *   moves, x stays 9.515 to 13.485 and the south side 33.715.
  * - Snap off (the plan's Snap button), dragged 4.4 m back west: x 5.115 to 9.085, as dropped,
  *   though 5.115 is 0.03 m from the face 5.085.
  * Corners within 1 mm (LENGTH), as V9.
@@ -480,6 +483,8 @@ test("C6: a room dragged near a grid line snaps onto the wall face; far off, or 
 
   await dragRoom([11.5, 32.4], [11.5, 35.4]);
   await expectAt([9.515, 13.485, 33.715, 37.085]);
+  await dragRoom([11.5, 37.085], [11.5, 37.485]);
+  await expectAt([9.515, 13.485, 33.715, 37.685]);
 
   const snap = page
     .getByRole("toolbar", { name: "Plan view controls" })
@@ -488,7 +493,7 @@ test("C6: a room dragged near a grid line snaps onto the wall face; far off, or 
   await snap.click();
   await expect(snap).toHaveAttribute("aria-pressed", "false");
   await dragRoom([11.5, 35.4], [7.1, 35.4]);
-  await expectAt([5.115, 9.085, 33.715, 37.085]);
+  await expectAt([5.115, 9.085, 33.715, 37.685]);
 });
 
 /**
