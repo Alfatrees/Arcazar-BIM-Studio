@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { Panel } from "../design/Panel.js";
 import { control } from "../shell/commands.js";
-import { PANEL_LIMITS } from "../shell/store.js";
+import { PANEL_LIMITS, shownViews } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { DxfForm } from "./DxfForm.js";
 import { MoveForm } from "./MoveForm.js";
@@ -61,8 +61,7 @@ export function SitePanel() {
     // Tools that click the map need the plan window on screen.
     if (tool === "pin" || tool === "trace") {
       const s = shellStore.getState();
-      const shown = s.windows === "two" ? s.views.slice(0, 2) : [s.activeView];
-      if (!shown.includes("plan-ground")) s.openView("plan-ground");
+      if (!shownViews(s).includes("plan-ground")) s.openView("plan-ground");
     }
   }, [tool, setPreview, setTrace]);
 
