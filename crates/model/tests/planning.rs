@@ -804,14 +804,67 @@ fn t22_a_side_drag_snaps_only_the_side_and_only_square_to_it() {
         "{got:?}"
     );
     assert_eq!((got[2][0], got[3][0]), (7.5, 4.4));
-    // A corner drag moves that corner both ways: corner 2 at (8.35, 7.285) goes to the faces
-    // 8.285 (0.065 off; 8.515 is 0.165) and 7.315 (0.03 off); the others stay.
+}
+
+#[test]
+fn t22_a_corner_drag_does_not_bend_a_straight_side() {
+    // D-130 N1. The room x 4.4 to 7.5, y 3.715 to 7.285 (its north side placed with Snap off,
+    // 0.03 m off the face 7.315). Corner 2 is dragged east along that side to (8.35, 7.285):
+    // its y still lines up with corner 3's (7.285), so y does not snap and the north side
+    // stays straight; its x, 8.35, lines up with no neighbour (corner 1 is at x 7.5) and goes
+    // to the face 8.285 (0.065 off; 8.515 is 0.165). It lands at (8.285, 7.285).
+    let g = v5_grid();
     let mut cornered = rect(4.4, 3.715, 3.1, 3.57);
     cornered[2] = [8.35, 7.285, 0.0];
     let got = drag(&level(vec![]), Some(&g), &cornered, DragHandle::Corner(2));
     let mut want = cornered.clone();
+    want[2] = [8.285, 7.285, 0.0];
+    lands(&got, &want);
+    // Dragged off both its neighbours' lines, to (8.35, 7.6): x goes to 8.285 as above and y
+    // to the face 7.315 (0.285 off, within 0.3 m; 7.085 is 0.515 off). It lands (8.285, 7.315).
+    cornered[2] = [8.35, 7.6, 0.0];
+    let got = drag(&level(vec![]), Some(&g), &cornered, DragHandle::Corner(2));
     want[2] = [8.285, 7.315, 0.0];
     lands(&got, &want);
+}
+
+#[test]
+fn t22_a_snap_that_would_spoil_the_shape_leaves_the_room_as_dropped() {
+    // D-130 N2. The seated room x 4.315 to 8.285, y 3.715 to 7.085; corner 2 dragged to
+    // (4.45, 7.085). Its y lines up with corner 3's: no snap that way. Its x, 4.45, is 0.135 m
+    // from the face 4.315, where corner 3 stands: snapped, corners 2 and 3 would meet and the
+    // north side would have no length, which is no shape. The room lands as dropped.
+    let g = v5_grid();
+    let mut dropped = rect(4.315, 3.715, 3.97, 3.37);
+    dropped[2] = [4.45, 7.085, 0.0];
+    let got = drag(&level(vec![]), Some(&g), &dropped, DragHandle::Corner(2));
+    lands(&got, &dropped);
+}
+
+#[test]
+fn t22_the_wrap_around_side_a_vertical_side_and_a_slanting_side() {
+    // D-130 N3. The room x 4.4 to 7.5, y 3.715 to 7.315. Side 3 runs from corner 3 back to
+    // corner 0, the west side at x 4.4: a vertical side, it moves across, and 4.4 goes to the
+    // face 4.315 (0.085 off; 4.085 is 0.315 off). Its y stays.
+    let g = v5_grid();
+    let room = rect(4.4, 3.715, 3.1, 3.6);
+    let got = drag(&level(vec![]), Some(&g), &room, DragHandle::Side(3));
+    lands(&got, &rect(4.315, 3.715, 3.185, 3.6));
+    // Side 1, the east side, corners 1 and 2, dragged to x 8.35: vertical, it goes to 8.285.
+    let mut east = room.clone();
+    east[1][0] = 8.35;
+    east[2][0] = 8.35;
+    let got = drag(&level(vec![]), Some(&g), &east, DragHandle::Side(1));
+    let mut want = east.clone();
+    want[1][0] = 8.285;
+    want[2][0] = 8.285;
+    lands(&got, &want);
+    // A slanting side: corner 2 at (8.35, 7.285) and corner 3 at (4.4, 7.315); side 2 shares
+    // neither x nor y, so it does not snap, though 8.35 is 0.065 m from the face 8.285.
+    let mut slant = room.clone();
+    slant[2] = [8.35, 7.285, 0.0];
+    let got = drag(&level(vec![]), Some(&g), &slant, DragHandle::Side(2));
+    lands(&got, &slant);
 }
 
 #[test]

@@ -367,9 +367,10 @@ pub enum DragHandle {
     Side(usize),
 }
 
-/// The corners a drag of `handle` moves across (their x) and along (their y). A side moves
-/// across when its ends share an x and along when they share a y, within the core's `LENGTH`;
-/// a slanting side is not snapped.
+/// The corners a drag of `handle` moves across (their x) and along (their y). A corner moves
+/// each way in which it does not line up with a neighbour, within the core's `LENGTH`. A side
+/// moves across when its ends share an x and along when they share a y, within `LENGTH`; a
+/// slanting side is not snapped.
 fn moved_corners(
     outline: &[VertexArr],
     handle: &DragHandle,
@@ -383,8 +384,18 @@ fn moved_corners(
     Ok(match *handle {
         DragHandle::Move => ((0..n).collect(), (0..n).collect()),
         DragHandle::Corner(i) => {
-            corner(i)?;
-            (vec![i], vec![i])
+            let c = corner(i)?;
+            // An axis on which the corner still lines up with a neighbour keeps its side
+            // straight: the corner does not snap that way (D-130).
+            let (p, q) = (&outline[(i + n - 1) % n], &outline[(i + 1) % n]);
+            let free = |k: usize| {
+                if (c[k] - p[k]).abs() <= LENGTH || (c[k] - q[k]).abs() <= LENGTH {
+                    vec![]
+                } else {
+                    vec![i]
+                }
+            };
+            (free(0), free(1))
         }
         DragHandle::Side(i) => {
             let (a, j) = (corner(i)?, (i + 1) % n);
@@ -439,8 +450,11 @@ fn travel(places: &[(f64, String)], edges: &[f64]) -> f64 {
 /// moved corners on a place (within the core's `LENGTH`) wins; when as many, the shorter
 /// travel; when as short, the lower (more negative) one. With no offer on an axis it does not
 /// travel that way. A side moves only square to itself, across when its ends share an x and
-/// along when they share a y (within `LENGTH`); a slanting side does not snap. Without a grid,
-/// or on a turned grid (snapping to one comes later), the room lands as dropped.
+/// along when they share a y (within `LENGTH`); a slanting side does not snap. A corner does
+/// not snap in a way in which it still lines up with a neighbour (within `LENGTH`), so a
+/// straight side it was dragged along stays straight. Without a grid, on a turned grid
+/// (snapping to one comes later), or when the snapped outline would not be a valid shape (the
+/// rule of `space.reshape`), the room lands as dropped.
 ///
 /// # Errors
 ///
@@ -475,7 +489,7 @@ pub fn snap_move(
         travel(&snap_places(&placed, &l, grid, axis, wall, exclude), &edges)
     };
     let (dx, dy) = (go(Axis::Across, &across, 0), go(Axis::Along, &along, 1));
-    Ok(outline
+    let snapped: Vec<VertexArr> = outline
         .iter()
         .enumerate()
         .map(|(i, v)| {
@@ -485,7 +499,13 @@ pub fn snap_move(
                 v[2],
             ]
         })
-        .collect())
+        .collect();
+    // A snap that would leave no shape (by the rule `space.reshape` applies) is not made.
+    Ok(if crate::layout::outline_ok(&snapped).is_ok() {
+        snapped
+    } else {
+        outline.to_vec()
+    })
 }
 
 /// Where a grid starts (B0.18 R7).
