@@ -17,7 +17,9 @@ looked for on any receiver, and an answer (`fulfill`) outside a route's own hand
 A page script must be written as a function (or name one the scan follows); one run from text
 (`addScriptTag`, `eval`, `new Function`), a saved browser state (`storageState`) and a storage
 used under another name are reported, and so are `setContent`, `Function`, any `eval`, a timer
-given text, `insertAdjacentHTML`, `fetch` named without a call, and a member named by a string,
+given anything but a function written out or the first parameter of the `new Promise` executor
+it sits in (D-130), `insertAdjacentHTML`, `fetch` named without a call, and a member named by a
+string,
 except on a `const` object literal declared at the top level of the same file (a data table)
 whose name is not declared again or taken as a parameter there. A `get` or `head` on any
 receiver to an `/api/` or `/dev/` path that is not an allowed read is reported.
@@ -951,9 +953,32 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
         code,
     ):
         found.append((m.start(), "script.text", f"a page script run from text: {_UNFOLLOWED}"))
+    # A timer's first argument is a function written out, or the first parameter of the
+    # `new Promise` executor the timer sits in (`new Promise((r) => setTimeout(r, ms))`, D-130).
+    executors: list[tuple[int, int, str]] = []
+    for m in re.finditer(r"\bnew\s+Promise\s*(?:<[^<>()]*>)?\s*\(", code):
+        args = _arguments(code, m.end() - 1)
+        if not args:
+            continue
+        a, b = args[0]
+        p = re.match(
+            r"\s*(?:async\s*)?(?:\(\s*([\w$]+)|([\w$]+)\s*=>|function\s*[\w$]*\s*\(\s*([\w$]+))",
+            code[a:b],
+        )
+        if p is not None and _is_function(code, a):
+            executors.append((a, b, p.group(1) or p.group(2) or p.group(3)))
     for m in re.finditer(r"(?<![\w$])(?:setTimeout|setInterval)\s*\(", code):
-        if src.literal(m.end()) is not None:
-            found.append((m.start(), "script.text", f"a timer given text: {_UNFOLLOWED}"))
+        args = _arguments(code, m.end() - 1)
+        if args and _is_function(code, args[0][0]):
+            continue
+        given = code[args[0][0] : args[0][1]].strip() if args else ""
+        if re.fullmatch(r"[\d_.]+", given):
+            continue  # a number runs nothing: `test.setTimeout(90_000)` sets a test's time limit
+        if any(a <= m.start() <= b and given == name for a, b, name in executors):
+            continue
+        found.append(
+            (m.start(), "script.text", f"a timer not given a function written out: {_UNFOLLOWED}")
+        )
     # A member named by a string, on any receiver (`window[…]` is found with the link above).
     # An array after a keyword (`of […]`, `return […]`) is not a member, and a type's member
     # (`Page["locator"]`, a type imported or declared as one) does nothing when the test runs.
@@ -1888,6 +1913,29 @@ _CLOSED_2: tuple[tuple[str, list[str], int | tuple[int, ...]], ...] = (
             "});",
         ],
         1,
+    ),
+    # A timer given anything but a function written out or its `new Promise` executor's first
+    # parameter (D-130).
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a timer given a text variable", async ({ page }) => {',
+            '  await page.evaluate(() => { const code = "window.arcazar.undo()"; setTimeout(code, 0); });',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            "async function plantLater(run: () => void): Promise<void> {",
+            "  setTimeout(run, 0);",
+            "}",
+            'test("plant: a timer given a parameter", async () => {',
+            "  await plantLater(() => undefined);",
+            "});",
+        ],
+        4,
     ),
     # A top-level value whose code runs on import: its calls are scanned.
     (
