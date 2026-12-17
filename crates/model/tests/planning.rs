@@ -1623,4 +1623,19 @@ mod f17_programme_levels {
         close(t[3].placed, 0.0, "Bedroom, mezzanine");
         assert_eq!(t[3].note.as_deref(), Some("No such level: mezzanine"));
     }
+
+    #[test]
+    fn f17_with_no_levels_at_all_rows_count_nothing_and_say_nothing() {
+        // D-130: a project with no level yet has no storeys to name: every row reads 0.00 m²
+        // with no note, as before the repair.
+        let s = empty();
+        let t = placed_rows(
+            &rows(&["ground", "first", "basement", "mezzanine"]),
+            s.model(),
+        );
+        for (i, r) in t.iter().enumerate() {
+            close(r.placed, 0.0, &format!("row {i}"));
+            assert_eq!(r.note, None, "row {i}");
+        }
+    }
 }

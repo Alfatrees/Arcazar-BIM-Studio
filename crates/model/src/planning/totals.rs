@@ -172,7 +172,8 @@ pub struct RowPlaced {
 /// Each row's drawn area, in the programme's order (D-130): the drawn rooms of its space
 /// type, and for an own row also of its name. A row that names a level counts only the rooms
 /// on that storey of their block ([`storeys`]); a row with no level counts every storey.
-/// When no block has the row's storey, it counts nothing and its `note` says so.
+/// When no block has the row's storey, it counts nothing and its `note` says so, once the
+/// project has at least one level; with none, it counts nothing and has no note.
 #[must_use]
 pub fn placed_rows(p: &Programme, m: &Model) -> Vec<RowPlaced> {
     let positions = storeys(m);
@@ -188,9 +189,10 @@ pub fn placed_rows(p: &Programme, m: &Model) -> Vec<RowPlaced> {
             if let Some((word, at)) = storey
                 && !at.is_some_and(|at| positions.values().any(|p| *p == at))
             {
+                // With no level in the project yet there is no storey to name: no note.
                 return RowPlaced {
                     placed: 0.0,
-                    note: Some(missing(word)),
+                    note: (!positions.is_empty()).then(|| missing(word)),
                 };
             }
             RowPlaced {
