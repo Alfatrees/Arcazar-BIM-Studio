@@ -550,6 +550,7 @@ impl Project {
                         a.at,
                         a.wall,
                         a.exclude.as_deref(),
+                        a.room,
                     )?))
                 }
                 "planning.snap_move" => {
@@ -571,10 +572,12 @@ impl Project {
                 "grid.start" => {
                     let a: shapes::GridStartArgs = read_args(&r.name, &args)?;
                     let m = self.session.model();
-                    let footprint =
-                        model::planning::block_footprint(m, &model::Id::parse(&a.block)?)?;
+                    let block = model::Id::parse(&a.block)?;
+                    let footprint = model::planning::block_footprint(m, &block)?;
+                    let size = [a.across.iter().sum(), a.along.iter().sum()];
+                    let turn = model::planning::block_grid_rotation(m, &block)?;
                     to(serde_json::to_value(model::planning::grid_start(
-                        &footprint, a.at,
+                        &footprint, a.at, size, turn,
                     )?))
                 }
                 other => Err(ModelError::new(

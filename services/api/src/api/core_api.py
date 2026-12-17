@@ -452,12 +452,15 @@ class GridStart(TypedDict):
     """Where a grid starts (B0.18 R7)."""
 
     at: list[float]
+    origin: list[float]
     to: NotRequired[str | None]
 
 
 class GridStartArgs(TypedDict):
     """Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts."""
 
+    across: NotRequired[list[float]]
+    along: NotRequired[list[float]]
     at: list[float]
     block: str
 
@@ -484,6 +487,10 @@ class IdArgs(TypedDict):
     """Arguments naming one object, or `site`."""
 
     id: str
+
+
+# Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher x (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its east or north edge.
+type Inside = Literal["higher"] | Literal["lower"]
 
 
 class KnownEdge(TypedDict):
@@ -901,6 +908,13 @@ class Retire(TypedDict):
 type Role = Literal["front"] | Literal["rear"] | Literal["side"]
 
 
+class RoomEdge(TypedDict):
+    """The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room lies from it, and its extent along the other axis (its lowest and highest y for an edge across, x for an edge along), site metres."""
+
+    inside: Inside
+    span: list[float]
+
+
 class Row(TypedDict):
     """One element's register row, register version 1."""
 
@@ -1194,6 +1208,7 @@ class SnapArgs(TypedDict):
     exclude: NotRequired[str | None]
     grid: GridRef
     layout: LayoutRef
+    room: NotRequired[RoomEdge | None]
     wall: NotRequired[float]
 
 

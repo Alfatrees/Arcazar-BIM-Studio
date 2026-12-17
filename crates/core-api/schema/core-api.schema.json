@@ -1767,7 +1767,17 @@
       "description": "Where a grid starts (B0.18 R7).",
       "properties": {
         "at": {
-          "description": "The grid's origin, site metres.",
+          "description": "Where the grid starts, site metres: the point clicked, or the corner or edge of the\nblock it moved onto.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "origin": {
+          "description": "The grid's origin, the crossing of its first lines, site metres: `at`, moved back by\nthe grid's length along each of its own axes on which `at` lies past the middle of the\nblock, so that the grid grows from `at` over the block (B0.18 T22, fault F11).",
           "items": {
             "format": "double",
             "type": "number"
@@ -1785,7 +1795,8 @@
         }
       },
       "required": [
-        "at"
+        "at",
+        "origin"
       ],
       "type": "object"
     },
@@ -1793,6 +1804,24 @@
       "additionalProperties": false,
       "description": "Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts.",
       "properties": {
+        "across": {
+          "default": [],
+          "description": "The grid's bay widths across, metres, so that it grows over the block (B0.18 T22,\nfault F11); none when not given.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "along": {
+          "default": [],
+          "description": "The grid's bay widths along, metres; none when not given.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
         "at": {
           "description": "The point clicked, site metres.",
           "items": {
@@ -1874,6 +1903,21 @@
         "id"
       ],
       "type": "object"
+    },
+    "Inside": {
+      "description": "Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher\nx (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its\neast or north edge.",
+      "oneOf": [
+        {
+          "const": "higher",
+          "description": "The room lies towards the higher x (or y).",
+          "type": "string"
+        },
+        {
+          "const": "lower",
+          "description": "The room lies towards the lower x (or y).",
+          "type": "string"
+        }
+      ]
     },
     "KnownEdge": {
       "additionalProperties": false,
@@ -3356,6 +3400,31 @@
         }
       ]
     },
+    "RoomEdge": {
+      "additionalProperties": false,
+      "description": "The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room\nlies from it, and its extent along the other axis (its lowest and highest y for an edge\nacross, x for an edge along), site metres.",
+      "properties": {
+        "inside": {
+          "$ref": "#/$defs/Inside",
+          "description": "Which way the room lies."
+        },
+        "span": {
+          "description": "The edge's extent along the other axis.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "inside",
+        "span"
+      ],
+      "type": "object"
+    },
     "Row": {
       "description": "One element's register row, register version 1.",
       "properties": {
@@ -4442,6 +4511,18 @@
         "layout": {
           "$ref": "#/$defs/LayoutRef",
           "description": "The level or layout whose space edges may be snapped to."
+        },
+        "room": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoomEdge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The edge of a room drawn corner to corner: which way the room lies and the edge's\nextent. A grid line then offers only the wall face on the room's side, and another\nspace's edge only where it runs beside this one (B0.18 T22, fault F14)."
         },
         "wall": {
           "default": 0.23,

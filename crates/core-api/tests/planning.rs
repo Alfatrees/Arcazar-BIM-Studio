@@ -97,6 +97,21 @@ fn b018_grid_start_and_own_row_totals_through_the_entry_point() {
     assert!((g["at"][0].as_f64().unwrap() - 1.0).abs() < 0.001, "{g}");
     assert!((g["at"][1].as_f64().unwrap() - 1.0).abs() < 0.001, "{g}");
     assert_eq!(g["to"], "the corner of the block");
+    // B0.18 T22, fault F11: started at the north-west corner (1, 26) with bays 4, 4, 4 across
+    // and 5, 5, 5 along, the grid grows south over the block: its origin is (1, 26 − 15).
+    let g = ok(&p.query(
+        &json!({"name": "grid.start", "args": {"block": block, "at": [1.2, 25.9],
+            "across": [4.0, 4.0, 4.0], "along": [5.0, 5.0, 5.0]}})
+        .to_string(),
+    ));
+    assert!(
+        (g["origin"][0].as_f64().unwrap() - 1.0).abs() < 0.001,
+        "{g}"
+    );
+    assert!(
+        (g["origin"][1].as_f64().unwrap() - 11.0).abs() < 0.001,
+        "{g}"
+    );
     // Not a block: refused with a planning code.
     let e: Value = serde_json::from_str(&p.query(
         &json!({"name": "grid.start", "args": {"block": level, "at": [1.0, 1.0]}}).to_string(),
@@ -203,4 +218,58 @@ fn b018_snap_move_through_the_entry_point() {
         json!([[null, 4.915, 0.0], [9.285, 4.915, 0.0], [9.285, 8.285, 0.0]]),
     );
     assert!(e["error"]["code"].is_string(), "{e}");
+}
+
+#[test]
+fn f11_grid_start_reads_the_turn_of_the_block_s_grid() {
+    // B0.18 T22, review of F11. A 10 m by 6 m block centred at (5, 5) with a grid from its
+    // corner (0, 2), then the block and its grid turned 30° together (`with_contents`): the
+    // grid's turn is kept, and `grid.start` grows a grid started again along the turned axes.
+    // In the block's axes a point (u, v) is at (5 + u cos θ − v sin θ, 5 + u sin θ + v cos θ).
+    // Started at the corner (u, v) = (5, 3) with bays 4 across and 3 along, the origin is
+    // (5 − 4, 3 − 3) = (1, 0): (5 + cos 30°, 5 + sin 30°) = (5.866, 5.5).
+    let block = "0193c000000070008000000000000011";
+    let grid = "0193c000000070008000000000000012";
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    apply(
+        &mut p,
+        json!({"name": "block.add", "version": 1, "args": {"id": block, "parent": "site",
+            "name": "Block", "footprint": {"box": {"centre": [5.0, 5.0], "width": 10.0,
+            "depth": 6.0, "rotation": 0.0}}, "floors": 1, "floor_height": 3.0,
+            "base_level": 0.0}}),
+        1,
+    );
+    apply(
+        &mut p,
+        json!({"name": "grid.set", "version": 1, "args": {"id": grid, "block": block,
+            "origin": [0.0, 2.0], "across": [4.0], "along": [3.0]}}),
+        2,
+    );
+    let t = std::f64::consts::PI / 6.0;
+    apply(
+        &mut p,
+        json!({"name": "object.transform", "version": 1, "args": {"id": block, "rotate": t,
+            "with_contents": true}}),
+        3,
+    );
+    let at = |u: f64, v: f64| {
+        [
+            5.0 + u * t.cos() - v * t.sin(),
+            5.0 + u * t.sin() + v * t.cos(),
+        ]
+    };
+    let g = ok(&p.query(
+        &json!({"name": "grid.start", "args": {"block": block, "at": at(5.0, 3.0),
+            "across": [4.0], "along": [3.0]}})
+        .to_string(),
+    ));
+    let want = at(1.0, 0.0);
+    assert!(
+        (g["origin"][0].as_f64().unwrap() - want[0]).abs() < 0.001,
+        "{g} against {want:?}"
+    );
+    assert!(
+        (g["origin"][1].as_f64().unwrap() - want[1]).abs() < 0.001,
+        "{g} against {want:?}"
+    );
 }
