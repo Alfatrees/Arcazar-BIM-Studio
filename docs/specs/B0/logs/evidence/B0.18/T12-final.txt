@@ -337,3 +337,27 @@ tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_
 tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
 ============================= 10 passed in 28.68s =============================
 $ just fmt-check: pass.  $ just lint: exit 0.
+
+---- 2026-12-17: final check of PR 84 (831ce46) ----
+Plants: a timer given `_` holding text; the executor's resolve reassigned, declared again in a block,
+and taken by a nested function; a get to `${base}/dev/…`; quoted config keys (command, env,
+storageState, globalSetup); a table name caught, taken by an object's method, and by a class's method.
+Against 831ce46's scan and this one:
+831ce46 reported [('units.spec.ts', 533)] | missed [('playwright.config.ts', 61), ('playwright.config.ts', 62), ('playwright.config.ts', 63), ('playwright.config.ts', 64), ('units.spec.ts', 499), ('units.spec.ts', 503), ('units.spec.ts', 508), ('units.spec.ts', 513), ('units.spec.ts', 519), ('units.spec.ts', 523), ('units.spec.ts', 530), ('units.spec.ts', 534)] | extra []
+now reported [('playwright.config.ts', 61), ('playwright.config.ts', 62), ('playwright.config.ts', 63), ('playwright.config.ts', 64), ('units.spec.ts', 499), ('units.spec.ts', 503), ('units.spec.ts', 508), ('units.spec.ts', 513), ('units.spec.ts', 519), ('units.spec.ts', 523), ('units.spec.ts', 530), ('units.spec.ts', 533), ('units.spec.ts', 534)] | missed [] | extra []
+(on 831ce46 only the class line, already reported as a class, was found)
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 10%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 20%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 30%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 40%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned PASSED [ 60%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 70%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 80%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 90%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+======================== 10 passed in 68.51s (0:01:08) ========================
+(68.5 s with another builder running browser tests)
+$ just fmt-check: pass.  $ just lint: exit 0.

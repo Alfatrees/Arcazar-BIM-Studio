@@ -599,20 +599,32 @@ def _tables(code: str) -> set[str]:
         if eq is not None and code[m.end() + eq.end() :].lstrip().startswith("{"):
             out.add(m.group(1))
     # A name declared again, or taken as a parameter, is not the table there: not allowed.
-    params = (
-        " ".join(
-            code[_open(code, k) : k + 1]
-            for k in (m.start() for m in re.finditer(r"\)\s*(?::[^=;{]+)?=>", code))
-        )
-        + " ".join(re.findall(r"\bfunction\b[^(]*(\([^)]*\))", code))
-        + " ".join(re.findall(r"([\w$]+)\s*=>", code))
-    )
+    params = _params(code)
     return {
         name
         for name in out
         if len(re.findall(rf"\b(?:const|let|var|function|class)\s+{name}\b", code)) == 1
         and not re.search(rf"(?<![\w$.]){name}\b", params)
     }
+
+
+def _params(code: str) -> str:
+    """The parameters of every function written in `code`: arrows, `function`, methods of
+    objects and classes, and `catch`."""
+    return " ".join(
+        [
+            code[_open(code, m.start()) : m.start() + 1]
+            for m in re.finditer(r"\)\s*(?::[^=;{]+)?=>", code)
+        ]
+        + re.findall(r"\bfunction\b[^(]*(\([^)]*\))", code)
+        + re.findall(r"([\w$]+)\s*=>", code)
+        + re.findall(
+            r"(?<![\w$.])(?!(?:if|for|while|switch|catch|function)\b)(?:(?:async|get|set|static)\s+)*"
+            r"[\w$]+\s*(\([^()]*\))\s*(?::[^{=;]+)?\{",
+            code,
+        )
+        + re.findall(r"\bcatch\s*(\([^)]*\))", code)
+    )
 
 
 def _open(code: str, k: int) -> int:
@@ -777,6 +789,16 @@ def _arguments(code: str, paren: int) -> list[tuple[int, int]]:
 
 
 _UNFOLLOWED = "the scan cannot follow it"
+# Keys of the Playwright configuration the scan reads; written quoted, they are reported.
+_CONFIG_KEYS = {
+    "command",
+    "env",
+    "storageState",
+    "globalSetup",
+    "globalTeardown",
+    "dependencies",
+    "webServer",
+}
 _KEYWORDS = {
     "await",
     "case",
@@ -862,9 +884,7 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
             continue  # found above
         raw = src.whole_literal(m.end())
         path = _norm(raw) if raw is not None else ""
-        if re.match(r"(?:https?:)?(?://[^/]*)?/(?:api|dev)/", path) and not _request_allowed(
-            m.group(1).upper(), path
-        ):
+        if re.search(r"/(?:api|dev)/", path) and not _request_allowed(m.group(1).upper(), path):
             found.append(
                 (
                     m.start(),
@@ -965,14 +985,25 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
             r"\s*(?:async\s*)?(?:\(\s*([\w$]+)|([\w$]+)\s*=>|function\s*[\w$]*\s*\(\s*([\w$]+))",
             code[a:b],
         )
-        if p is not None and _is_function(code, a):
-            executors.append((a, b, p.group(1) or p.group(2) or p.group(3)))
+        if p is None or not _is_function(code, a):
+            continue
+        name = p.group(1) or p.group(2) or p.group(3)
+        arrow = re.search(r"=>|\{", code[a + p.end() : b])  # the executor's body follows
+        body = code[a + p.end() + (arrow.end() if arrow else 0) : b]
+        changed = re.search(
+            rf"(?<![\w$.]){re.escape(name)}\s*(?:=(?![=>])|[-+*/%&|^]=|\?\?=|\|\|=|&&=|\+\+|--)"
+            rf"|(?:\+\+|--)\s*{re.escape(name)}\b"
+            rf"|\b(?:const|let|var|function|class)\s+{re.escape(name)}\b",
+            body,
+        )
+        if changed is None and not re.search(rf"(?<![\w$.]){re.escape(name)}\b", _params(body)):
+            executors.append((a, b, name))
     for m in re.finditer(r"(?<![\w$])(?:setTimeout|setInterval)\s*\(", code):
         args = _arguments(code, m.end() - 1)
         if args and _is_function(code, args[0][0]):
             continue
         given = code[args[0][0] : args[0][1]].strip() if args else ""
-        if re.fullmatch(r"[\d_.]+", given):
+        if re.fullmatch(r"\d[\d_]*(?:\.\d+)?", given):
             continue  # a number runs nothing: `test.setTimeout(90_000)` sets a test's time limit
         if any(a <= m.start() <= b and given == name for a, b, name in executors):
             continue
@@ -1281,6 +1312,10 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
                 continue
             reports.append(Report(CONFIG.name, src.line(i), "", kind, what))
         # D-130: `env` may hold only the test sign-in's build switch, R32's sign-in (c).
+        for index, raw in src.strings.items():
+            closing = index + len(raw) + 1
+            if raw in _CONFIG_KEYS and re.match(r"\s*:", src.code[closing + 1 :]):
+                unreadable.append((index, f'a quoted key "{raw}", which the scan does not read'))
         for m in re.finditer(r"(?<![\w$.])env\b(?!\s*:)", src.code):
             unreadable.append((m.start(), "an `env` not written out as its entries"))
         for m in re.finditer(r"\bprocess\s*\.\s*env\b", src.code):
@@ -1936,6 +1971,109 @@ _CLOSED_2: tuple[tuple[str, list[str], int | tuple[int, ...]], ...] = (
             "});",
         ],
         4,
+    ),
+    # A timer's allowances held exactly: a number has a leading digit; the executor's first
+    # parameter is not assigned, declared again or taken by a nested function there.
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a timer given an underscore", async ({ page }) => {',
+            '  await page.evaluate(() => { const _ = "window.arcazar.undo()"; setTimeout(_, 0); });',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a resolve reassigned", async ({ page }) => {',
+            "  await page.evaluate(",
+            '    () => new Promise((r) => { r = "window.arcazar.undo()"; setTimeout(r, 0); }),',
+            "  );",
+            "});",
+        ],
+        2,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a resolve declared again", async ({ page }) => {',
+            "  await page.evaluate(",
+            '    () => new Promise((r) => { { const r = "window.arcazar.undo()"; setTimeout(r, 0); } }),',
+            "  );",
+            "});",
+        ],
+        2,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a resolve taken by a nested function", async ({ page }) => {',
+            "  await page.evaluate(",
+            '    () => new Promise((r) => ["window.arcazar.undo()"].forEach((r) => setTimeout(r, 0))),',
+            "  );",
+            "});",
+        ],
+        2,
+    ),
+    # A read to a `/dev/` path written after something else.
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a get to a joined dev path", async ({ request }) => {',
+            '  const base = "";',
+            "  const api = request;",
+            "  await api.get(`${base}/dev/register-off`);",
+            "});",
+        ],
+        3,
+    ),
+    # Quoted keys in the configuration.
+    (
+        "../playwright.config.ts",
+        [
+            "export const plantQuoted = {",
+            '  "command": "pnpm run build-dev --local",',
+            '  "env": { VITE_FAKE: "1" },',
+            '  "storageState": "signed-in.json",',
+            '  "globalSetup": "./setup.ts",',
+            "};",
+        ],
+        (1, 2, 3, 4),
+    ),
+    # A table's name caught, or taken by an object's or a class's method.
+    (
+        "units.spec.ts",
+        [
+            "const C1 = { post: 1 };",
+            'test("plant: a table name caught", async ({ request }) => {',
+            '  try { throw request; } catch (C1) { await C1["post"]("/dev/agent-command"); }',
+            "});",
+        ],
+        2,
+    ),
+    (
+        "units.spec.ts",
+        [
+            "const C2 = { post: 1 };",
+            "const plantHolder = {",
+            '  async go(C2: APIRequestContext) { await C2["post"]("/dev/agent-command"); },',
+            "};",
+            'test("plant: a table name as a method parameter", async ({ request }) => {',
+            "  await plantHolder.go(request);",
+            "});",
+        ],
+        5,
+    ),
+    (
+        "units.spec.ts",
+        [
+            "const C3 = { post: 1 };",
+            "class PlantAgent {",
+            '  async go(C3: APIRequestContext) { await C3["post"]("/dev/agent-command"); }',
+            "}",
+        ],
+        (1, 2),
     ),
     # A top-level value whose code runs on import: its calls are scanned.
     (
