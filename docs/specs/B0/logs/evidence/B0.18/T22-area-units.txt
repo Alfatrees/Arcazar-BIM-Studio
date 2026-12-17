@@ -1,0 +1,159 @@
+B0.18 T22, fault F5 (medium): area units counted as missing for the brief
+Date: 2026-12-17. Branch wp/B0.18-T22-area-units, from origin/main 34a2483.
+
+THE FAULT
+A new project read "Level not set, target Brief" only because the core asked for
+Area unit and Plot area unit. D-127 item 3 and B0.18 R46 say areas follow the unit
+system, are never chosen and no screen stores them, so these two can never be answered.
+
+THE CAUSE
+crates/model/catalogue/kinds/model.json marked arc.project.area_unit and
+arc.project.plot_area_unit "required_from": "brief". core.lod asks for every property
+the catalogue requires at the target stage, so it kept asking for them.
+
+THE FIX AND WHY
+The catalogue no longer marks the two as required at any stage. The properties stay
+defined (an older project that saved them still replays to its recorded hash; nothing
+saved is rewritten). The one source of the area units stays the core's unit_choice,
+which derives them from the length system (D-127 item 3). Chosen over teaching core.lod
+to treat them as answered, which would leave the catalogue (and the IDS file written
+from it) saying they are required while the core said otherwise: two sources that
+disagree. A change of stage is a new catalogue version (B0.11, D-074), so the
+catalogue moves from 2.3.0 to 2.4.0, as at D-129 item 2.
+
+EXPECTED VALUES CHANGED, AND WHY (each because D-127 item 3 / R46 made it wrong; no
+other assertion changed, no test deleted)
+- crates/model/tests/lod.rs, the_project_is_asked_for_its_brief: the expected brief
+  list loses arc.project.area_unit and arc.project.plot_area_unit (they are never
+  asked). Name, unit system, design phase, principal use, the order and the first
+  question are unchanged.
+- crates/model/tests/catalogue.rs, v14_units_are_asked_at_the_brief: unit system and
+  length unit are still asserted as asked at the brief; the two area units are now
+  asserted as NOT asked (the old assertion said the opposite of R46).
+- crates/model/tests/ids.rs (1 value) and crates/model/tests/layers.rs (4 values): the
+  standard catalogue's version 2.3.0 -> 2.4.0, following the catalogue's own version
+  rule. The recorded version 2.0.0 of a project layer is unchanged.
+
+NEW TEST (written first, seen to fail)
+crates/model/tests/lod.rs, b018_f5_area_units_follow_the_system_and_are_never_asked:
+a project at D1 with the unit system Metric is not asked for an area unit; with its
+name and principal use given too, it reaches the brief with nothing missing.
+
+RUN BEFORE THE FIX: cargo test -p model --test lod
+test v7_a_block_at_d1_rises_only_when_a_stage_is_complete ... ok
+test without_a_phase_d1_is_assumed_and_said ... ok
+test v7_design_commands_are_never_refused_for_a_level ... ok
+test the_project_is_asked_for_its_brief ... ok
+test v19_an_unknown_kind_is_reported_and_the_others_are_unchanged ... ok
+test every_element_is_assessed_in_order ... ok
+test v7_switching_to_d3_asks_for_lod200_and_lod300_and_fills_one_by_one ... ok
+test an_elements_own_target_wins_over_the_phase ... ok
+test a_question_names_the_unit_when_it_is_not_a_length ... ok
+test a_project_property_required_from_a_stage_is_asked_for ... ok
+test an_element_without_a_name_is_named_by_its_kind_and_number ... ok
+test a_kind_with_no_target_at_this_phase_asks_nothing ... ok
+test an_agents_value_counts_and_is_listed_as_proposed ... ok
+test b018_f5_area_units_follow_the_system_and_are_never_asked ... FAILED
+
+failures:
+
+---- b018_f5_area_units_follow_the_system_and_are_never_asked stdout ----
+
+thread 'b018_f5_area_units_follow_the_system_and_are_never_asked' (5316) panicked at crates\model\tests\lod.rs:304:9:
+arc.project.area_unit is asked: [("arc.name", "brief"), ("arc.project.area_unit", "brief"), ("arc.project.plot_area_unit", "brief"), ("arc.project.principal_use", "brief")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    b018_f5_area_units_follow_the_system_and_are_never_asked
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p model --test lod`
+
+RUN AFTER THE FIX: cargo test -p model --test lod
+   Compiling model v0.0.0 (C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aa6e92dff168c9a48\crates\model)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.94s
+     Running tests\lod.rs (target\debug\build\model/7602dd5993a6b338\out\lod-7602dd5993a6b338.exe)
+
+running 14 tests
+test the_project_is_asked_for_its_brief ... ok
+test every_element_is_assessed_in_order ... ok
+test a_kind_with_no_target_at_this_phase_asks_nothing ... ok
+test v7_a_block_at_d1_rises_only_when_a_stage_is_complete ... ok
+test an_element_without_a_name_is_named_by_its_kind_and_number ... ok
+test b018_f5_area_units_follow_the_system_and_are_never_asked ... ok
+test an_elements_own_target_wins_over_the_phase ... ok
+test without_a_phase_d1_is_assumed_and_said ... ok
+test v7_design_commands_are_never_refused_for_a_level ... ok
+test a_question_names_the_unit_when_it_is_not_a_length ... ok
+test v7_switching_to_d3_asks_for_lod200_and_lod300_and_fills_one_by_one ... ok
+test a_project_property_required_from_a_stage_is_asked_for ... ok
+test an_agents_value_counts_and_is_listed_as_proposed ... ok
+test v19_an_unknown_kind_is_reported_and_the_others_are_unchanged ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+CHECKS AFTER THE FIX
+- just test-module core.catalogue (its tests, then the quick tests of every module that depends on it, including core.lod, core.model, data.catalogue, the server and web modules); ARCAZAR_PG_BIN set:
+    # core.catalogue: its own tests
+    # core.api: depends on core.catalogue or shares its group, quick tests
+    # core.lod: depends on core.catalogue or shares its group, quick tests
+    # core.model: depends on core.catalogue or shares its group, quick tests
+    # core.planning: depends on core.catalogue or shares its group, quick tests
+    # data.catalogue: depends on core.catalogue or shares its group, quick tests
+    # data.templates: depends on core.catalogue or shares its group, quick tests
+    # infra.localdb: depends on core.catalogue or shares its group, quick tests
+    # infra.migrations: depends on core.catalogue or shares its group, quick tests
+    # server.accounts: depends on core.catalogue or shares its group, quick tests
+    # server.app: depends on core.catalogue or shares its group, quick tests
+    # server.approvals: depends on core.catalogue or shares its group, quick tests
+    # server.files: depends on core.catalogue or shares its group, quick tests
+    # server.jobs: depends on core.catalogue or shares its group, quick tests
+    # server.library: depends on core.catalogue or shares its group, quick tests
+    # server.projects: depends on core.catalogue or shares its group, quick tests
+    # server.register: depends on core.catalogue or shares its group, quick tests
+    # web.canvas: depends on core.catalogue or shares its group, quick tests
+    # web.elements: depends on core.catalogue or shares its group, quick tests
+    # web.planning: depends on core.catalogue or shares its group, quick tests
+    # web.plot: depends on core.catalogue or shares its group, quick tests
+    # web.programme: depends on core.catalogue or shares its group, quick tests
+    # web.properties: depends on core.catalogue or shares its group, quick tests
+    # web.shell: depends on core.catalogue or shares its group, quick tests
+    # web.state: depends on core.catalogue or shares its group, quick tests
+    # web.view3d: depends on core.catalogue or shares its group, quick tests
+    core.catalogue: 0 of 33 test commands failed
+    TM_EXIT 0
+  (A first run without ARCAZAR_PG_BIN and before the WebAssembly build failed 18 of 33 commands only on 'PostgreSQL's programs were not found' and 'Cannot find module ./wasm/core_wasm.js'; rerun with both in place as above.)
+- just fmt-check: EXIT 0 (All matched files use Prettier code style!)
+- just lint:
+    $ tsc --noEmit
+    LINT_EXIT 0
+- just modules: module register: 35 modules, 0 problems; EXIT 0
+- just types-check:
+    types check: apps/web/src/state/generated/core-api.ts: up to date
+    types check: services/api/src/api/core_api.py: up to date
+    types check: 0 findings
+    EXIT 0
+- screen-test scan, uv run pytest -q tests/pipeline-faults/test_screen_tests.py:
+    ............                                                             [100%]
+    12 passed in 29.85s
+    EXIT 0
+- just e2e apps/web/tests/element-questions.spec.ts apps/web/tests/units.spec.ts (port 4191, 4.17 GB free before the run):
+      ✓   1 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (5.9s)
+      ✓   2 [chromium] › tests\element-questions.spec.ts:51:1 › V28: answering a question raises the level; confirming an agent's value clears its mark (7.8s)
+      ✓   3 [chromium] › tests\units.spec.ts:151:1 › V17: every unit is shown in a plain name, and the area units are never empty (3.9s)
+      ✓   4 [chromium] › tests\element-questions.spec.ts:128:1 › V29: a fault in the questions shows its message with Report, and the panel still edits (3.9s)
+      ✓   5 [chromium] › tests\units.spec.ts:186:1 › V11 (status bar and Project information): the status bar follows the project's units (2.6s)
+      ✓   7 [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (2.6s)
+      ✓   6 [chromium] › tests\element-questions.spec.ts:153:1 › V21: a project made in feet shows the Properties panel in feet (4.0s)
+      ✓   9 [chromium] › tests\element-questions.spec.ts:196:1 › V21: a project made in centimetres keeps its areas and its plot area in square metres (6.7s)
+      ✓   8 [chromium] › tests\units.spec.ts:343:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units (12.0s)
+      ✓  10 [chromium] › tests\element-questions.spec.ts:242:1 › a change never blanks the panel's values while the core answers (7.6s)
+      ✓  11 [chromium] › tests\units.spec.ts:436:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² (5.0s)
+      ✓  12 [chromium] › tests\element-questions.spec.ts:341:1 › V9: floor-to-floor heights outside the usual range carry a note; occupancy is a named list (3.5s)
+      ✓  13 [chromium] › tests\units.spec.ts:466:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text (5.8s)
+      ✓  14 [chromium] › tests\element-questions.spec.ts:421:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code (5.0s)
+      14 passed (1.4m)
+    EXIT 0

@@ -686,13 +686,13 @@ fn v13_the_self_check_finds_a_variant_on_an_unknown_value() {
 #[test]
 fn v14_units_are_asked_at_the_brief() {
     let brief: BTreeSet<&str> = c().required("project", "brief").collect();
-    for id in [
-        "arc.project.unit_system",
-        "arc.project.length_unit",
-        "arc.project.area_unit",
-        "arc.project.plot_area_unit",
-    ] {
+    for id in ["arc.project.unit_system", "arc.project.length_unit"] {
         assert!(brief.contains(id), "{id}");
+    }
+    // Areas follow the system and are never chosen, so they are never asked (D-127 item 3,
+    // B0.18 R46, T22).
+    for id in ["arc.project.area_unit", "arc.project.plot_area_unit"] {
+        assert!(!brief.contains(id), "{id}");
     }
 }
 
