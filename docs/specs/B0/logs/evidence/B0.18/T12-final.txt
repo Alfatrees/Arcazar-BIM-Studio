@@ -137,7 +137,59 @@ tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_not
 ============================= 9 passed in 15.18s ==============================
 $ just fmt-check: pass.  $ just lint: exit 0.
 
-Not built, waiting for the main session: running _reaches over playwright.config.ts reports
-devices["Desktop Chrome"] and the like at playwright.config.ts:32, 35, 38, 41, 46 (members named
-by a string), and a webServer.env rule would report playwright.config.ts:55
-(env: { VITE_SIGN_IN: "development" }).
+(The two configuration rules below were then decided, D-130.)
+
+---- 2026-12-17: the configuration rules (D-130) ----
+Plants added: request.post in the configuration, a member named by a string on a receiver other
+than devices, an env entry VITE_FAKE, and VITE_SIGN_IN with another value. Run on f51f94c's scan:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -q -vv -k set_up_outside
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line FAILED [100%]
+E       AssertionError: playwright.config.ts:61: not readable: `globalSetup`, set-up outside the tests
+E         playwright.config.ts:62: not readable: `globalTeardown`, set-up outside the tests
+E         playwright.config.ts:63: not readable: `storageState`, set-up outside the tests
+E         playwright.config.ts:64: not readable: `dependencies`, set-up outside the tests
+E         playwright.config.ts:75: not readable: `globalTeardown`, set-up outside the tests
+E         playwright.config.ts:76: not readable: `storageState`, set-up outside the tests
+E         playwright.config.ts:77: not readable: `dependencies`, set-up outside the tests
+E         units.spec.ts:498: not readable: a value import from "../src/state/serverClient.js" not on the list of the scan
+E         units.spec.ts:499: not readable: a value import from "../src/shell/commands.js" not on the list of the scan
+E         units.spec.ts:500: not readable: a value import from "../src/state/generated/core-api.js" not on the list of the scan
+E         units.spec.ts:502 "plant: fetch handed over": `fetch` named without being called: the scan cannot follow it
+E         units.spec.ts:505 "plant: setContent": a page script run from text: the scan cannot follow it
+E         units.spec.ts:508 "plant: Function": a page script run from text: the scan cannot follow it
+E         units.spec.ts:511 "plant: indirect eval": a page script run from text: the scan cannot follow it
+E         units.spec.ts:514 "plant: setTimeout of text": a timer given text: the scan cannot follow it
+E         units.spec.ts:517 "plant: insertAdjacentHTML": a page script run from text: the scan cannot follow it
+E         units.spec.ts:520 "plant: globalThis by string": a member named by a string: the scan cannot follow it
+E         units.spec.ts:523 "plant: self by string": a member named by a string: the scan cannot follow it
+E         units.spec.ts:526 "plant: request by string": a member named by a string: the scan cannot follow it
+E         units.spec.ts:529 "plant: evaluate by string": a member named by a string: the scan cannot follow it
+E         workspace.ts:41: a POST request to /dev/agent-command
+E         workspace.ts:43: a saved browser state (`storageState`)
+E       assert {('playwright...ts', 76), ...} == {('playwright...ts', 67), ...}
+E         
+E         Extra items in the right set:
+E         ('playwright.config.ts', 71)
+E         ('playwright.config.ts', 66)
+E         ('playwright.config.ts', 67)
+E         ('playwright.config.ts', 74)
+E         ...
+E         
+E         ...Full output truncated, use '-vv' to show
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line
+======================= 1 failed, 8 deselected in 2.75s =======================
+(unreported on f51f94c: playwright.config.ts:66 request.post, :67 other["…"], :71 VITE_FAKE, :74 VITE_SIGN_IN "1")
+
+After:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 11%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 22%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 33%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 44%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 55%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 66%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 77%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 88%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 9 passed in 15.05s ==============================
+$ just fmt-check: pass.  $ just lint: exit 0.

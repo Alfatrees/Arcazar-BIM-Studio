@@ -20,8 +20,10 @@ used under another name are reported, and so are `setContent`, `Function`, any `
 given text, `insertAdjacentHTML`, `fetch` named without a call, and a member named by a string
 on any receiver. Code at the top level of a helper (outside its functions) is scanned, since it
 runs for every spec that imports the helper. From the application's source only types and the
-values of `SOURCE_VALUES` may be imported. The Playwright configuration may not hold
-`globalSetup`, `globalTeardown`, `dependencies` or `storageState`. Counts on the allow-list are of
+values of `SOURCE_VALUES` may be imported. The Playwright configuration is scanned for reaches
+too, and may not hold `globalSetup`, `globalTeardown`, `dependencies` or `storageState`; by D-130
+it may read Playwright's device table by name (`devices["…"]`), and its `env` may hold only
+`SIGN_IN_ENV`, the test sign-in's build switch. Counts on the allow-list are of
 call sites written in the tests and helpers (two calls on one line are two), not of calls made at
 run time.
 
@@ -56,6 +58,9 @@ CONFIG = ROOT / "apps/web/playwright.config.ts"
 # The values a test may import from the application's source (`apps/web/src/`); types may come
 # from anywhere in it.
 SOURCE_VALUES = {"shell/commands": {"control", "controls", "RIBBON_TABS"}}
+# The one `env` entry the Playwright configuration may hold: the test sign-in's build switch
+# (R32's sign-in (c), D-130).
+SIGN_IN_ENV = ("VITE_SIGN_IN", "development")
 
 # (a) The named reads of the page link (`apps/web/src/state/pageLink.ts`).
 READS = (
@@ -1070,7 +1075,23 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
     config = folder.parent / CONFIG.name
     if config.is_file():
         src = Source(config, CONFIG.name)
+        functions, _ = _functions(src)
         _, _, unreadable = _imports(src, folder)
+        for i, kind, what in _reaches(src, functions, set()):
+            # D-130: Playwright's device table (`devices["Desktop Chrome"]`) is read by name.
+            if kind == "computed" and re.match(r"devices\b", src.code[i:]):
+                continue
+            reports.append(Report(CONFIG.name, src.line(i), "", kind, what))
+        # D-130: `env` may hold only the test sign-in's build switch, R32's sign-in (c).
+        for m in re.finditer(r"\benv\s*:\s*", src.code):
+            if not src.code.startswith("{", m.end()):
+                unreadable.append((m.start(), "an `env` not written out as its entries"))
+                continue
+            for a, b in _arguments(src.code, m.end()):
+                entry = re.fullmatch(r'\s*(\w+)\s*:\s*"([^"\\]*)"\s*', src.text[a:b])
+                if entry is None or entry.groups() != SIGN_IN_ENV:
+                    k = a + len(src.text[a:b]) - len(src.text[a:b].lstrip())
+                    unreadable.append((k, "an `env` entry other than the test sign-in's switch"))
         for m in re.finditer(
             r"\b(globalSetup|globalTeardown|dependencies|storageState)\b", src.code
         ):
@@ -1477,7 +1498,7 @@ def test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls(tmp_path: Pat
 # The second review: set-up outside the tests, sources, and more page scripts. Each plant: the
 # file it is added to (a path from the tests folder; `../` is the folder above it), its lines,
 # and the index of the line it must be reported at.
-_CLOSED_2: tuple[tuple[str, list[str], int], ...] = (
+_CLOSED_2: tuple[tuple[str, list[str], int | tuple[int, ...]], ...] = (
     # 1. Top-level code of a helper runs for every spec that imports it.
     (
         "workspace.ts",
@@ -1513,8 +1534,25 @@ _CLOSED_2: tuple[tuple[str, list[str], int], ...] = (
             '  projects: [{ name: "after", dependencies: ["setup"] }],',
             "};",
         ],
-        1,
+        (1, 2, 3, 4),
     ),
+    ("../playwright.config.ts", ['void request.post("/dev/agent-command");'], 0),
+    # The configuration's two allowances (D-130): the device table, and the test sign-in's build
+    # switch. Anything else of those kinds is reported.
+    ("../playwright.config.ts", ['export const plantDevice = other["Desktop Chrome"];'], 0),
+    (
+        "../playwright.config.ts",
+        [
+            "export const plantEnv = {",
+            "  env: {",
+            '    VITE_SIGN_IN: "development",',
+            '    VITE_FAKE: "1",',
+            "  },",
+            "};",
+        ],
+        3,
+    ),
+    ("../playwright.config.ts", ['export const plantSignIn = { env: { VITE_SIGN_IN: "1" } };'], 0),
     ("../playwright.config.ts", ["export const plantTeardown = { globalTeardown: 'x' };"], 0),
     ("../playwright.config.ts", ['export const plantState = { storageState: "x" };'], 0),
     ("../playwright.config.ts", ['export const plantAfter = { dependencies: ["x"] };'], 0),
@@ -1611,9 +1649,7 @@ def test_r32_set_up_outside_the_tests_is_reported_by_file_and_line(tmp_path: Pat
     for file, lines, index in _CLOSED_2:
         at = _append(folder, file, lines)
         name = file.removeprefix("../")
-        expected.add((name, at + index))
-        if file == "../playwright.config.ts" and len(lines) > 1:
-            expected |= {(name, at + 2), (name, at + 3), (name, at + 4)}
+        expected |= {(name, at + k) for k in ((index,) if isinstance(index, int) else index)}
     new = _new(folder, baseline)
     assert {(r.file, r.line) for r in new} == expected, "\n".join(map(str, new))
 
