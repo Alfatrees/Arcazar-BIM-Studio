@@ -95,3 +95,41 @@ def test_merge_refuses_without_speed(tool, tmp_path):
     result = tool("merge", "--checks-file", path, "--dry-run")
     assert result.returncode == 1
     assert "Speed did not run" in result.stdout
+
+
+def test_guard_counts_a_job_that_ran_twice_like_merge(root, monkeypatch):
+    """Pull request 124 (B0.18): Speed was skipped in the push run and passed in the pull
+    request's full run (D-066). `just merge` accepted it; the guard kept only the skipped run
+    and turned main red. A required job is green when no run of it failed and one run passed."""
+    guard = _guard(root)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+
+    def fake(speed_runs):
+        runs = [json.dumps([name, "success"]) for name in BEFORE]
+        runs += [json.dumps(["Speed", conclusion]) for conclusion in speed_runs]
+
+        def _out(*cmd):
+            if cmd[2].endswith("/pulls"):
+                return json.dumps(
+                    [
+                        {
+                            "number": 9,
+                            "merged_at": LATER,
+                            "merge_commit_sha": "c1",
+                            "head": {"sha": "h1"},
+                        }
+                    ]
+                )
+            return "\n".join(runs)
+
+        return _out
+
+    for speed_runs, expected in [
+        (["success", "skipped"], "green"),
+        (["skipped", "success"], "green"),
+        (["skipped", "skipped"], "red"),
+        (["success", "failure"], "red"),
+        (["failure", "success"], "red"),
+    ]:
+        monkeypatch.setattr(guard, "_out", fake(speed_runs))
+        assert guard.from_github("c1")["checks"] == expected, speed_runs

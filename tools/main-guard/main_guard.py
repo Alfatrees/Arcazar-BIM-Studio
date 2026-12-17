@@ -45,6 +45,20 @@ def all_green(runs: dict[str, str], merged_at: str | None = None) -> bool:
     )
 
 
+def combine(runs: Any) -> dict[str, str]:
+    """One conclusion per check from `(name, conclusion)` pairs. A check can run twice on one
+    commit: the push's run, which may skip it, and the pull request's full run (D-066). As
+    `just merge` does: a failed run wins, then a passed one, then a skipped one."""
+    found: dict[str, list[str]] = {}
+    for name, conclusion in runs:
+        found.setdefault(name, []).append(conclusion)
+    return {
+        name: next((c for c in conclusions if c not in GREEN), None)
+        or ("success" if "success" in conclusions else conclusions[0])
+        for name, conclusions in found.items()
+    }
+
+
 def from_github(commit: str) -> dict[str, Any] | None:
     """What GitHub knows about the pull request that brought `commit` to main."""
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -63,7 +77,7 @@ def from_github(commit: str) -> dict[str, Any] | None:
         "--jq",
         ".check_runs[] | [.name, .conclusion] | @json",
     ).splitlines()
-    runs = {name: conclusion for name, conclusion in map(json.loads, lines)}
+    runs = combine(map(json.loads, lines))
     green = all_green(runs, pull["merged_at"])
     return {"number": pull["number"], "merged": True, "checks": "green" if green else "red"}
 
