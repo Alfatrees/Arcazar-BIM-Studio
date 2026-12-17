@@ -33,3 +33,17 @@ tests\pipeline-faults\test_screen_tests.py:996: AssertionError
 =========================== short test summary info ===========================
 FAILED tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing
 1 failed, 3 passed in 14.57s
+
+---- 2026-12-17: after the owner's approval (D-130) ----
+The two elements-table.spec.ts tests go on the allow-list by exact file and title, limited to
+the reaches reported (D-100 test: one link.apply; long-list test: one link.apply and one
+link.select), reason "Not yet on screen", until a screen can make those states. Check (4) is now
+in tests/pipeline-faults/test_screen_tests.py. Branch rebased on main at 4f5ba42.
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+test_v23_the_seven_plants_are_reported_by_file_and_line PASSED
+test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED
+test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED
+test_v23_the_real_folder_reports_nothing PASSED
+4 passed in 30.29s
+$ just fmt-check: pass.  $ just lint: exit 0 (ruff, mypy 69 files, eslint, token lint, tsc).

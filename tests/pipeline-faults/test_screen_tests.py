@@ -229,6 +229,31 @@ ALLOW: tuple[Exempt, ...] = (
         only="link.apply",
         count=1,
     ),
+    # Try-out files: a state no screen can make yet (the owner's approval, D-130), until it can.
+    Exempt(
+        "elements-table.spec.ts",
+        "D-100: a value outside its usual range is kept and noted, in the table and in Properties",
+        "Not yet on screen: fire resistance is asked only from LOD 350 and no screen changes the "
+        "target LOD, so the value is set through the link until such a screen exists (D-130).",
+        only="link.apply",
+        count=1,
+    ),
+    Exempt(
+        "elements-table.spec.ts",
+        "a long Elements list scrolls inside the panel; the panel stays within the window",
+        "Not yet on screen: no screen makes a zone, so the zone and block are applied through "
+        "the link until such a screen exists (D-130).",
+        only="link.apply",
+        count=1,
+    ),
+    Exempt(
+        "elements-table.spec.ts",
+        "a long Elements list scrolls inside the panel; the panel stays within the window",
+        "Not yet on screen: no screen makes a zone, so the block is selected through the link "
+        "until such a screen exists (D-130).",
+        only="link.select",
+        count=1,
+    ),
 )
 
 
@@ -976,6 +1001,25 @@ def test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact() -> None:
             "link.apply",
         ),
     }
+    # Approved by the owner (D-130): states no screen can make yet, one call each.
+    not_yet = {
+        (
+            "elements-table.spec.ts",
+            "D-100: a value outside its usual range is kept and noted, in the table and in "
+            "Properties",
+            "link.apply",
+        ),
+        (
+            "elements-table.spec.ts",
+            "a long Elements list scrolls inside the panel; the panel stays within the window",
+            "link.apply",
+        ),
+        (
+            "elements-table.spec.ts",
+            "a long Elements list scrolls inside the panel; the panel stays within the window",
+            "link.select",
+        ),
+    }
     s = _Scan(TESTS)
     for e in ALLOW:
         assert e.file in TRYOUT + NOT_TRYOUT and (TESTS / e.file).is_file(), e
@@ -987,5 +1031,15 @@ def test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact() -> None:
                 (e.only is None and re.match(r"Planted fault|Switch-off", e.reason))
                 or (e.only == "request POST /dev/agent-command" and e.count is None)
                 or ((e.file, e.title, e.only) in typing and e.count == 1)
+                or (
+                    (e.file, e.title, e.only) in not_yet
+                    and e.count == 1
+                    and e.reason.startswith("Not yet on screen")
+                )
             ), e
     assert len({(e.file, e.title, e.only) for e in ALLOW}) == len(ALLOW)
+
+
+def test_v23_the_real_folder_reports_nothing() -> None:
+    reports = scan()
+    assert reports == [], f"{len(reports)} reports:\n" + "\n".join(map(str, reports))
