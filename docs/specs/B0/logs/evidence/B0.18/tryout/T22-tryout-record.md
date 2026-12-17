@@ -4,7 +4,7 @@ title: "B0.18 T22: Claude's browser try-out record"
 type: work-log
 status: in-progress
 owner: Prakash
-updated: 2026-12-17
+updated: 2026-12-18
 phase: B0
 package: B0.18
 summary: "Each step of scripts A to D, with hand working, faults and screenshots."
@@ -17,6 +17,8 @@ App: `just try` equivalent at http://localhost:4173, throw-away database, built 
 How it was driven: on-screen controls only. Clicks, typing, keys and drags. Where a click had to land on a map or plan point (no button there), real mouse input at screen coordinates was used (Playwright `page.mouse`). The page was reloaded through the address bar for step A6. No page-link writes, no test hooks, no `browser_evaluate`, no direct server calls.
 
 Result in short: scripts A and B were walked in full. Scripts C and D could not be run. At about 18:50 the try-out server's throw-away PostgreSQL stopped. After that every server call answered 500, including `/api/v1/me`, so no project would open. This is an environment stop, not a judged fault of C or D. Both need running again on a fresh `just try`.
+
+Second sitting, 17 December 2026, late night: a fresh throw-away database built from main 88de09a, same address, same test person, same way of driving (on-screen controls only; real mouse input at screen coordinates for map and plan points). `browser_evaluate` was used read-only only, to test whether a button is the top element under its own centre (is it covered?) and to read the view cube's marked face and a field's read-only flag; nothing was changed through it. In this sitting the fixed steps were walked again (R38), and scripts C and D were walked in full. `C0-layout.png` was taken again in this sitting and replaces the earlier picture of that name.
 
 ## Script A: the workspace and the map (B0.5)
 
@@ -77,26 +79,91 @@ Notes from script B (low):
 
 **B0.11 (B), 2026-12-17: passed.** Every step was done. There is no critical or high fault. The open faults are medium: F3 (web.properties) and F4 (web.elements, also B0.18 scope).
 
+## Re-walk of fixed steps (R38), 17 December 2026, late night
+
+Project "Try-out R38 Hazratganj" (Metric), made on the projects page; it opened by itself (`R38-new-project.png`). Then the steps of A2 to A5 again, in Two windows.
+
+| Fault | Result | Working and notes |
+| --- | --- | --- |
+| F2, Search an address (A2) | Passed | The panel opens over the left dock, just below its tabs (`R38-F2-search.png`). The 3D window, its cube and its Orbit and Pan buttons are clear. Hit test: the dock's three tabs and its Minimise and Close buttons are each the top element under their own centre, so they can be clicked. Picked "Hazratganj Chauraha, 226001": pin 26.846642° N, 80.946310° E, as in A2. |
+| F2, Trace on the map (A3) | Passed | Same place, 3D clear (`R38-F2-trace.png`). Four corners 150 px by 225 px apart. Edges 19.994, 29.830, 19.994, 29.830 m; area 596.42 m², the same as in A3. Check: 19.994 × 29.830 = 596.42 m². Perimeter 2 × (19.994 + 29.830) = 99.648 m, as shown. |
+| F2, Import a DXF plot (A4) | Passed | Same place, 3D clear (`R38-F2-dxf.png`). `known-dimension.dxf`, Edge 1 (0.03 m), known length 30 m: edges 30.000, 40.000, 30.000, 40.000 m, area 1,200.00 m² (0.03 × 0.04 × 1000² = 1,200), perimeter 140.000 m. Replace. The outline's radio label still reads "PLOT 0.00 m²" (N2, still open). |
+| F2, Move plot (A4) | Passed | Same place, 3D clear (`R38-F2-move.png`). 20 m east, −5 m north. The plot moved 151 px east (151 × 0.133 = 20.1 m) and 37 px south (4.9 m). On screen it is 226 px by 302 px: 226 × 0.133 = 30.1 m, 302 × 0.133 = 40.2 m. |
+| F2, Bearings and distances | Passed | Same place, 3D clear (`R38-F2-bearings.png`). Hit test with this panel open: dock tabs, Minimise, Close, all seven cube buttons, Orbit and Pan are each the top element under their centre. |
+| F1, One window after the plot work (A5) | Passed | Plan tab chosen in Two windows, then One window: one outline only, on the plot (`R38-F1-one-window-after-two.png`). Zoomed out one step: still one outline (`R38-F1-one-window-zoomed-out.png`). Back in Two windows: one outline (`R38-F1-two-windows.png`). At 1:220 the plot is 517 px by 690 px: 517 ÷ 690 = 0.749, and 30 ÷ 40 = 0.75. A new fault was found on the way (F6, below). |
+| F4, Elements tab, Metric | Passed | The project row reads Unit system "Metric", Length unit "Metres", Area unit "Square metres", Plot area unit "Square metres" (`R38-F4-elements-metric.png`). The four cells are read-only: I clicked Area unit, typed "xx" and pressed Tab; it still read "Square metres". |
+| F4, Elements tab, Imperial | Passed | New project "Try-out D feet house" (Imperial): "Imperial", "Feet and inches", "Square feet", "Square feet" (`R38-F4-elements-imperial.png`). |
+| F5, "Level not set" from area units | Passed | A new project reads "Level not set, target Brief" only while Design phase and Principal use are empty. I typed D1 and A: the row became "Level Brief, target Brief" (`R38-F5-level-brief.png`). The area units no longer hold it back. On the way: typing "Concept" in Design phase was cleared without a word on the row (F20). |
+
+Faults found in the re-walk:
+
+- **F6. After One window, the plan opens at world scale.** What I did: in Two windows the 3D tab was active (I had pressed Tab in a field and focus went to it); I pressed One window, which showed the 3D; then I clicked the "Plan: Ground" tab. Expected: the plan at the plot, as before. What happened: the plan opened at 1:16,507,799, showing all of India; the plot could not be seen. Fit brought it back at 1:220. Severity: **medium** (the plot looks lost). Module: **web.shell** (or web.canvas). Screenshot: `R38-F1-one-window-plan.png`; after Fit: `R38-F1-one-window-plan-fit.png`.
+
+**R38 re-walk, 2026-12-17: F1, F2, F4 and F5 passed.** One new medium fault (F6) and one low one (F20).
+
 ## Script C: space planning on the grid (B0.12)
 
-Layout at the start: `C0-layout.png`. I created "Try-out C grid house" (Metric), and it opened by itself. As setup for step C2 I made a block on screen: Box 12 m by 15 m, Floors 2, Promote to > Block. Footprint 180.00 m² (12 × 15), built-up 360.00 m² (2 × 180), height 6.000 m.
+Second sitting. Project "Try-out R38 Hazratganj" (Metric), with its 1,200.00 m² plot. Layout at the start: `C0-layout.png`. As set-up I made a block on screen: Concept > Box, 12 m by 15 m, clicked inside the plot, Floors 2, Promote to > Block (`C0-block.png`). Footprint 180.00 m² (12 × 15), built-up 360.00 m² (2 × 180), height 6.000 m (2 × 3.000). Figures: coverage 180 ÷ 1,200 = 0.15, floor area ratio 360 ÷ 1,200 = 0.30, as shown.
 
-Then the server stopped answering. When I armed Box, the history poll `/api/v1/projects/…/history?after=2` answered 500. From then on every `/state` call answered 500. The top bar showed "Offline: 1 unsent, retrying soon", then 2, then 3. The status bar showed "No connection to the server. 2 changes are kept on this computer and will be sent when it returns." A second tab opening project B showed only "The server cannot be reached. Trying again.", with `/api/v1/me` answering 500. Waiting 30 s did not help. The try-out server's Python processes (PIDs 30184, 8640, 15780, started 18:38, from `apps/wt-tryout`) were still running, but there was no PostgreSQL process left. The throw-away database had stopped. I was told not to start or stop the server, so I stopped here. Screenshot: `C0-offline-server-500.png`.
+| Step | Result | Working and notes |
+| --- | --- | --- |
+| C1 | Passed, with fault F7 | Concept > Area schedule, template "House, 4 bedrooms, two storeys", Use template: 19 rows. Sum of the rows except the balcony: 5.67 + 22.68 + 10.80 + 9.72 + 3.60 + 4.32 + 12.87 + 3.60 + 3.15 + 14.58 + 19.80 + 14.58 + 18.90 + 14.58 + 25.74 + 4.86 + 16.20 + 5.40 = 211.05 m², the carpet area shown. Circulation 10 % = 21.105, shown 21.11. Gross 211.05 + 21.11 = 232.16 m², as shown. Balcony 9.00 m² under "Outdoor, not counted". In Room list I added my own room: "Home office", Private cabin, 9 m², count 1. The carpet area became 220.05 (211.05 + 9), circulation 22.01, gross 242.06 (220.05 + 22.01). Correct. The Programme panel floats over the top of the plan and the 3D window, and in Room list grows to almost full height over the 3D model (F7). Screenshots: `C1-area-schedule-open.png`, `C1-room-list.png`. |
+| C2 | Passed, with faults F11, F14, F15, F17 | Architecture > Datum > Grid, Bays across 4, 4, 4 and Bays along 5, 5, 5. I clicked the block's north-west corner: the grid was drawn going north from it, almost all outside the block (F11, `C2-grid.png`). Undo, then a click at the south-west corner: the grid covers the block exactly (`C2-grid-sw-corner.png`). Lines 1 to 4 are 92.3 px apart at 23.08 px per metre: 4.00 m; 3 × 4 = 12 m, the block's width. Rows A to D are 115.3 px apart: 5.00 m; 3 × 5 = 15 m. Architecture > Build > Rooms and areas, Level "Box, Ground": Living room clicked 3 px inside A1 and B2 gave 3.77 × 4.77 = 17.98 m². That is a 4 × 5 m bay less half a 230 mm wall on each side: (4 − 0.23) × (5 − 0.23) = 3.77 × 4.77 = 17.98. That is the snapping rule of B0.12. Kitchen clicked exactly on A3 and B4 gave 4.00 × 5.00 = 20.00 m², and Bedroom on A1 and B2 gave 3.77 × 5.00 = 18.85 m²: the same bay gives three sizes (F14, `C2-kitchen.png`, `C2-bedroom.png`). Once, after Escape and two Undos, the Room tool still held an old first corner. My next click finished a room from it, a 2.69 m² "Bedroom", and every later click was out by one (F15, `C2-ghost-corner.png`, `C2-rooms-on-grid.png`). Totals, in Programme > Area targets (`C2-area-targets.png`): Living room 22.68 target against 17.98 drawn; Kitchen 9.72 against 20.00; Bedroom, ground 12.87 against 18.85. "Bedroom, first" also shows 18.85 drawn, though nothing is drawn on the first floor (F17). There is no total of required against placed. |
+| C3 | Passed, with notes | Programme > Adjacency matrix. The template already marks Living room and Dining A, Dining and Kitchen A. I set Living room and Kitchen to A. At once Planning checks listed "Living room should share a wall with a door Kitchen, and does not" (`C3-adjacency-marked.png`). I moved Kitchen under the Living room: the finding went away (`C3-moved-adjacent.png`). Moved away again: it came back (`C3-moved-away.png`). The check shows in the Planning checks panel, not on the plan itself (low note: a mark on the plan would be clearer). The panel covers the 3D window and the right edge of the Programme panel (F8). Every room, including the Kitchen on the block's south-east corner, is reported as "needs daylight and has no outside wall" (F12, `C3-check-on-plan.png`). |
+| C4 | Passed, with fault F13 | I dragged Kitchen 2 m over Bedroom. It was allowed and I could go on. But no conflict shows, on the plan or in Planning checks; the list was the same as before (F13, `C4-overlap.png`). Undo put it back. |
+| C5 | Skipped | No screen offers a proposal yet; the agent arrives in B0.7. |
+| C6 | Passed, with a note | Living room dragged 4 m east and 5 m north, to near B2. Its corner kept its 0.115 m offset from the grid lines, as the snapping rule says (`C6-snap-move.png`). It snaps to the inside face of a 230 mm wall on the grid line, which is what I want once I know the rule. Nothing on screen says so (low note). In a second drag, which I started inside the Living room, the plan view jumped about 97 px and the drag landed on the block. The block moved 4.00 m west and 5.00 m south, exactly one bay each way. Its grid and its rooms stayed where they were (F21, `C6-snap-move-2.png`). Undo put the block back. |
+| C7 | Notes | See the architect's view below. |
+
+The two items I was asked to judge as an architect:
+
+- **Side and area labels on small rooms**: they collide. A 1.53 × 2.06 m toilet (1.53 × 2.06 = 3.15 m², shown 3.15 m²) shows its name, area and both side lengths on top of each other; when not selected, its name and area sit outside it, over grid line C (`C-small-room-labels.png`, `C-small-room-labels-zoom.png`). Even a 3.77 × 4.77 m living room has its side lengths running into its name, and the block's "180.00 m²" label sits on the Living room's own name and area. When a room is selected, the grips are drawn on the side labels and hide a digit: a 4.00 m side reads "4.▪m" (`C4-overlap.png`). This is F9.
+- **Picking a grid by clicking its line**: it cannot be done. With Select, a click on grid line 3 inside the block selects the block. Clicks on line D outside the block, on line 4 below it, on bubble B or on bubble 3 select nothing ("Ready."). The grid can only be seen in the Elements tab, as "Grid 1" (F16, `C-pick-grid.png`).
+
+Would an architect plan a real house this way (C7)? Partly. The template, its totals and the adjacency matrix are good and quick. The snapping to the inside face of the wall is the right idea. But in this state the plan is hard to read and hard to trust:
+
+- the labels collide (F9);
+- the same bay gives different room sizes (F14);
+- every room is said to have no outside wall (F12);
+- overlapping rooms are not flagged (F13);
+- a ground-floor room also counts for the first floor (F17);
+- the grid cannot be picked again (F16);
+- two floating panels cover the 3D window (F7, F8).
+
+What is missing:
+
+- a running total of placed against required, per floor;
+- room sizes per row in the area targets;
+- door and wall positions to judge adjacency;
+- a way to place a room by typing its size;
+- the 230 mm wall rule shown on screen.
+
+First sitting (kept for the record): I created "Try-out C grid house" (Metric), and it opened by itself. As set-up I made a block on screen: Box 12 m by 15 m, Floors 2, Promote to > Block. Footprint 180.00 m² (12 × 15), built-up 360.00 m² (2 × 180), height 6.000 m. Then the server stopped answering. When I armed Box, the history poll `/api/v1/projects/…/history?after=2` answered 500. From then on every `/state` call answered 500. The top bar showed "Offline: 1 unsent, retrying soon", then 2, then 3. The status bar showed "No connection to the server. 2 changes are kept on this computer and will be sent when it returns." A second tab opening project B showed only "The server cannot be reached. Trying again.", with `/api/v1/me` answering 500. Waiting 30 s did not help. The try-out server's Python processes (PIDs 30184, 8640, 15780, started 18:38, from `apps/wt-tryout`) were still running, but there was no PostgreSQL process left. The throw-away database had stopped. I was told not to start or stop the server, so I stopped here. Screenshot: `C0-offline-server-500.png`.
 
 - **E1. Environment stop: the try-out server's throw-away PostgreSQL stopped at about 18:50.** Not judged as a product fault. The cause is unknown. Check whether a clean-up of leftover databases ran during the try-out. The app itself behaved well: it kept the 3 changes on this computer and said so plainly. One low note: the server answers 500 rather than "unavailable" when its database is gone.
 
-Steps C1 to C7 were not run. The two items I was asked to judge as an architect, side and area labels overlapping on small rooms and picking a grid by clicking its line, are in this script. They were **not assessed**.
+In the first sitting, steps C1 to C7 were not run (E1). They were run in the second sitting, above.
 
-**B0.12 (C), 2026-12-17: not completed.** The environment stopped (E1) before step C1. To be run again on a fresh `just try`. There is no package verdict.
+**B0.12 (C), 2026-12-17: passed.** Every step could be done (C5 is skipped by design until B0.7). No critical or high fault is open in its scope. The open faults are all medium: F7, F9, F11, F12, F13, F14, F15, F16, F17, F21 (web.planning, web.programme, core planning checks); F8 is shared with B0.18. I would not call the planning screen ready for real work until F9, F12, F14 and F15 are fixed.
 
 ## Script D: the layout and the additions of this package (B0.18)
 
-Not started: the server could not be reached (E1). The parts of D that scripts A and B touched were seen on the way:
+Second sitting. First a new person's layout (`R38-new-project.png`, `D1-layout.png`), then the Imperial project "Try-out D feet house". In the first sitting D was not started (E1).
 
-- D1 layout: the left dock tabs are Project browser, Layers and Properties. Figures is not open. On the right there is only Arcazar AI, until a tool panel opens (F2).
-- D8 units: the projects page and Project information match D8. Lengths read 12′-6 1/2″ style with no decimal point everywhere I looked: Box options, Properties, notes, labels. Exception: the Elements tab (F4).
+| Step | Result | Working and notes |
+| --- | --- | --- |
+| D1 | Passed | Left dock tabs: Project browser, Layers, Properties. Figures is closed. On the right only Arcazar AI. Box 30′ × 40′-6″: 30 × 40.5 = 1,215.00 ft², as shown. Floors 2: height 19′-8 1/4″ (2 × 3.000 m = 6.000 m = 19.685 ft = 19′-8.22″, to the nearest 1/8″ 19′-8 1/4″). Promote to > Block: built-up 2,430.00 ft² (2 × 1,215). Low notes: Promote refused until Floors was set, with a message that starts with a small letter ("set the sketch's floors…"); the layout I set in one project carries to the next for the same person, which is good. |
+| D2 | Passed | Renamed the project "Rai house"; kept. Floor-to-floor 9′-10 1/8″ (3.000 m = 9.843 ft = 9′-10.11″) shown. I typed 15′-1 1/8″ (4.6 m = 15.092 ft): accepted, with the note "Outside the usual range, 8′-10 1/4″ to 14′-9 1/8″. A reference, not a limit." (`D2-tall-storey-note.png`). Height became 30′-2 1/4″: 2 × 15′-1 1/8″ = 30′-2 1/4″. Level 1 elevation 15′-1 1/8″. All lengths in feet and inches, no decimal point. Low: the status bar still read "Selected Box" after the block was made (known N6). |
+| D3 | Passed, with fault F19 | Figures opens from the button at the foot of the left dock and from Analyze > Figures, in the same place (8, 706, 260 px wide). The dock tabs stay clickable (`D3-figures-from-button.png`, `D3-figures-from-analyze.png`). Without a plot, Footprint and Built-up area show "–", though the block has 1,215 and 2,430 ft² (F19). With the plot (project R38): 1,200.00 m², 180.00 m², 360.00 m², coverage 0.15 (180 ÷ 1,200), floor area ratio 0.30 (360 ÷ 1,200). |
+| D4 | Passed, with fault F18 | The cube is small and at the top of the 3D window: left of the AI column when AI is open (x about 1,072), top right when AI is closed (x about 1,340) (`D4-3d-view.png`). Each face click turns the view and marks that face (read-only check of `aria-current`): Top, S, E, N, W, Btm (`D4-cube-*.png`). East view: the block is 183 px by 136 px, 183 ÷ 136 = 1.35, and 40′-6″ ÷ 30′ = 1.35. Bottom view ratio 1.34. The Top view shows the block turned about 45°, a diamond, not north-up like the plan (F18, `D4-cube-top.png`). Low notes: the tab still reads "3D: South-east" after the camera turns; the South-east home view marks S (sometimes E), never SE. |
+| D5 | Passed | Right-drag orbits. Exactly one face is marked at a time, and it follows the turn: S, E, N, N, W (`D5-orbit-1.png` to `D5-orbit-3.png`). |
+| D6 | Passed | Two windows with AI closed: a read-only hit test on a 40 px grid over the 3D window found no point covered by anything else (`D6-two-windows-ai-closed.png`). But the Programme panel and the Planning checks panel, when open, do float over the 3D window (F7, F8). |
+| D7 | Passed | Pan slides the model without turning it; Orbit turns it (`D7-before.png`, `D7-after-pan.png`, `D7-after-orbit.png`). Low: after Pan, the marked face changed from S to E though the view had not turned. |
+| D8 | Passed | Projects page, Imperial: "Lengths: Feet and inches", Area and Plot area both "Square feet"; no area choice (`D8-projects-page-imperial.png`). Metric offers Metres, Centimetres, Millimetres. Project information shows the same (`D8-project-information.png`). Every length I saw in D reads like 12′-6 1/2″, except the Elements tab codes (F10). Low: Project information opened with no pin shows a country map behind a 1:315 plan; it goes when closed. |
+| D9 | Passed, with faults F8, F9, F10 | Rooms and areas, Rectangle: 11′-10 5/8″ × 14′-11 7/8″ = 11.885 × 14.990 = 178.16 ft², shown 178.20 ft² (`D9-rectangle-room.png`). The 0.04 ft² is within the 1/8″ rounding: sides from metres. L-shaped Bedroom, sides 23′-3 1/8″, 7′-9″, 12′-11 1/8″, 10′-4″, 10′-4″, 18′-1 1/8″: as two rectangles 23.260 × 7.75 + 10.333 × 10.344 = 180.27 + 106.89 = 287.16, shown 287.20 ft² (`D9-l-shaped-room.png`). Moved the rectangle: area unchanged (`D9-moved-room.png`). Dragged its west side 6′ out: 268.07 ft²; by hand 17.885 × 14.990 = 268.10, within rounding (`D9-reshaped-room.png`). Renamed it "Guest bedroom": kept, and the planning check text changed to the new name (`D9-renamed-room.png`). Faults: labels collide (F9); the Elements tab shows "Space type: living_room" (F10); the Planning checks panel covers the 3D window (F8). Low notes: room corners do not snap to the block's corners (no grid in this project); "Staff room" is listed twice in Room type. |
+| D10 | Notes | The layout is calm and clear: one dock on the left, AI on the right, the cube small. The feet-and-inches display is right everywhere a person reads it. What gets in the way: panels that float over the 3D window (F7, F8), labels on rooms (F9), raw codes in Elements (F10, F20), and the Top view turned 45° (F18). |
 
-**B0.18 (D), 2026-12-17: not completed.** The environment stopped (E1) before step D1. To be run again on a fresh `just try`. There is no package verdict.
+**B0.18 (D), 2026-12-17: passed.** Every step could be done. No critical or high fault is open in its scope. Open faults in its scope: F6, F8, F10, F18, F20 (medium) and F19 (low).
 
 ## Fault list
 
@@ -107,5 +174,44 @@ Not started: the server could not be reached (E1). The parts of D that scripts A
 | F3 | B3 | medium | web.properties | `B3-questions.png` |
 | F4 | B4 | medium | web.elements | `B4-elements-raw-unit-codes.png` |
 | E1 | C setup | environment | the try-out set-up (`tests/web/server/harness.py` database) | `C0-offline-server-500.png` |
+| F6 | R38 (A5) | medium | web.shell (or web.canvas) | `R38-F1-one-window-plan.png` |
+| F7 | C1 | medium | web.programme (or web.shell) | `C1-room-list.png` |
+| F8 | C3, D9 | medium | web.planning (or web.shell) | `D9-l-shaped-room.png`, `C3-check-on-plan.png` |
+| F9 | C2, C6, D9 | medium | web.planning | `C-small-room-labels-zoom.png`, `D9-moved-room.png` |
+| F10 | D9 | medium | web.elements | `D9-rectangle-room.png`, `C-elements-raw-space-type.png` |
+| F11 | C2 | medium | web.planning | `C2-grid.png` |
+| F12 | C3 | medium | core planning checks (`layout.check`, daylight) | `C3-check-on-plan.png` |
+| F13 | C4 | medium | core planning checks (or web.planning) | `C4-overlap.png` |
+| F14 | C2 | medium | web.planning (snapping) | `C2-kitchen.png`, `C2-bedroom.png` |
+| F15 | C2 | medium | web.planning (Room tool) | `C2-ghost-corner.png`, `C2-rooms-on-grid.png` |
+| F16 | C6 | medium | web.planning (or web.canvas picking) | `C-pick-grid.png` |
+| F17 | C2 | medium | web.programme | `C2-area-targets.png` |
+| F18 | D4 | medium | web.view3d | `D4-cube-top.png` |
+| F19 | D3 | low | web.figures | `D3-figures-from-button.png` |
+| F20 | R38 (B3) | medium | web.elements | `R38-F5-design-phase-dropped.png` |
+| F21 | C6 | medium | web.canvas (or web.planning) | `C6-snap-move-2.png` |
+| O1 | the owner's try-out | medium | core.model, web.canvas | (the owner's report; the same as F21) |
+| O2 | the owner's try-out | not a fault in B0 scope | web.view3d | (the owner's report) |
 
-Known items seen: the status bar keeping a tool's prompt after a success (N1, the same as "messages not cleared by a later success"); `favicon.ico` 404; the "circle-11" warning. The "Ground" title on other levels was not reached: no other level was opened.
+What each new fault is (expected, then what happened):
+
+- **F6.** Expected: Plan tab after One window opens at the plot. Happened: it opens at 1:16,507,799, all of India; Fit brings it back.
+- **F7.** Expected: the Programme panel to sit clear of the 3D window. Happened: it floats over the top of both windows, and in Room list reaches almost the full height over the 3D model.
+- **F8.** Expected: Planning checks clear of the 3D window. Happened: it floats over the right of the 3D window (x 1,132 to 1,432) and over the Programme panel's edge.
+- **F9.** Expected: readable labels. Happened: on rooms under about 4 m, name, area and side lengths sit on top of each other; on a 1.53 × 2.06 m toilet they spill outside it; the block's area label sits on a room's label; grips hide a digit of a side length.
+- **F10.** Expected: "Living room". Happened: Elements shows the code "living_room" (also "common_toilet", "bedroom", "kitchen"); the grid shows "rectangular".
+- **F11.** Expected: a grid placed from the block's north-west corner to cover the block. Happened: it always grows north and east of the click, so it lay outside the block. Only a south-west click works, and nothing says so.
+- **F12.** Expected: a room on the block's outer edge has an outside wall. Happened: every room, including the Kitchen on the south-east corner, is reported "needs daylight and has no outside wall", marked Required.
+- **F13.** Expected: a room dragged over another is flagged. Happened: allowed, which is right, but nothing is flagged on the plan or in Planning checks.
+- **F14.** Expected: one 4 × 5 m bay gives one room size. Happened: 3.77 × 4.77 (clicked just inside), 3.77 × 5.00 (clicked on A1 and B2) and 4.00 × 5.00 (clicked on A3 and B4). The wall-face snap applies on some sides and not others.
+- **F15.** Expected: Escape or Undo clears a half-drawn room. Happened: the Room tool kept the old first corner; my next click made a 2.69 m² room I did not want, and every later room was out by one click. Changing tool clears it.
+- **F16.** Expected: clicking a grid line or bubble selects the grid. Happened: inside the block it selects the block; outside it selects nothing. The grid can be reached only in the Elements tab.
+- **F17.** Expected: a ground-floor bedroom counts once. Happened: Area targets shows its 18.85 m² against "Bedroom, ground" and again against "Bedroom, first", where nothing is drawn. The column is headed "Drawn, this type", so it may be by design, but it reads as a first-floor bedroom placed.
+- **F18.** Expected: Top view north-up, like the plan. Happened: the block shows as a diamond, turned about 45°.
+- **F19.** Expected: Footprint and Built-up area without a plot. Happened: "–", though the block has 1,215 and 2,430 ft².
+- **F20.** Expected: a list for Design phase and Principal use, or a message. Happened: typing "Concept" was cleared silently; only a hint in the status bar says "answer D1…D6".
+- **F21.** Expected: a drag that starts inside a room moves the room. Happened: the plan view jumped about 97 px and the drag moved the block, 4.00 m west and 5.00 m south; its grid and rooms stayed behind. Undo restored the block; the view stayed shifted.
+
+Known items seen: the status bar keeping a tool's prompt after a success (N1, the same as "messages not cleared by a later success"); `favicon.ico` 404; the "circle-11" warning. The "Ground" title on other levels was not reached: no other level was opened. Seen again in the second sitting: the status bar keeps stale messages across tools and projects; the "All projects" tooltip stays on screen; a dashed preview of a half-drawn room stays after Escape (low); `favicon.ico` 404 and the "circle-11" warning. The server answered every call; no environment stop.
+
+The owner's own findings (17 December 2026, late night): **O1**, a moved block leaves its grid behind (the same as F21; repaired in pull request 130, core.model, and the web.canvas pull request that follows). **O2**, the grid is not shown in the 3D view: no B0 specification asks for it; the plan puts "ground plane and grid in 3D" in B1.14 (IMP-148), so it is on the backlog (item 87) with the owner's request.
