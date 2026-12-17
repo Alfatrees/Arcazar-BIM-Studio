@@ -543,6 +543,13 @@ export function PlanView() {
     setRoomStart(null);
   }, [tool, activeTool, roomShape]);
 
+  // A change of the model (an Undo, a Redo) drops the Room tool's pending room: its first corner,
+  // or the corners of an outline, so the next click starts a new room (B0.18 T22, fault F15).
+  useEffect(() => {
+    setRoomStart(null);
+    if (planning === "room") setDrawing(EMPTY_FREE);
+  }, [snapshot, planning]);
+
   // A finding chosen in the planning checks centres the plan on its point.
   const focused = useRef(focus?.n ?? 0);
   useEffect(() => {
@@ -892,6 +899,7 @@ export function PlanView() {
     } else if (e.key === "Escape") {
       if (drawing.points.length > 0) setDrawing(EMPTY_FREE);
       else if (measure.points.length > 0) setMeasure({ points: [] });
+      else if (roomStart !== null) setRoomStart(null);
       else s().select(null);
     } else return;
     e.preventDefault();
