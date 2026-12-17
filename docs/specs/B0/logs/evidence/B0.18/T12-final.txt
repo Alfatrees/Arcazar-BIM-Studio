@@ -361,3 +361,17 @@ tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_not
 ======================== 10 passed in 68.51s (0:01:08) ========================
 (68.5 s with another builder running browser tests)
 $ just fmt-check: pass.  $ just lint: exit 0.
+
+== CodeQL alert at test_screen_tests.py:1200 (inefficient regular expression), on e0444a7 ==
+The e0444a7 call pattern against "$" + " []" * n:
+e0444a7 pattern, 10 repetitions: 0.00 s
+e0444a7 pattern, 14 repetitions: 0.01 s
+e0444a7 pattern, 18 repetitions: 0.19 s
+e0444a7 pattern, 20 repetitions: 0.87 s
+e0444a7 pattern, 22 repetitions: 2.18 s
+e0444a7 pattern, 24 repetitions: 7.79 s
+n = 5000: stopped by the 30 s timeout (exit 124).
+New test test_r32_the_call_pattern_takes_linear_time on the e0444a7 pattern: stopped by the 45 s timeout (exit 124).
+Fix: \s*(?:\?\.)?\s* -> \s*(?:\?\.\s*)? (and <..>\s*) in the call pattern, and the same form in 5 single-use look-alikes.
+Old and new patterns compared on 26,145,210 generated strings: same spans and groups.
+After: 11 passed in 21.16s; just fmt-check exit 0; just lint exit 0. No local CodeQL on this computer.

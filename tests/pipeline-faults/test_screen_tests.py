@@ -59,6 +59,7 @@ import bisect
 import os
 import re
 import shutil
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -583,7 +584,7 @@ def _runs(code: str, start: int, end: int) -> bool:
         text[a - start : b - start + 1] = " " * (b - a + 1)
     rest = "".join(text)
     return (
-        re.search(r"(?<![\w$])(?!async\b)[\w$]+\s*(?:\?\.)?\s*\(|[)\]]\s*(?:\?\.)?\s*\(", rest)
+        re.search(r"(?<![\w$])(?!async\b)[\w$]+\s*(?:\?\.\s*)?\(|[)\]]\s*(?:\?\.\s*)?\(", rest)
         is not None
         or re.search(r"\b(?:new|await)\b|[\w$)\]]\s*`", rest) is not None
     )
@@ -789,6 +790,11 @@ def _arguments(code: str, paren: int) -> list[tuple[int, int]]:
 
 
 _UNFOLLOWED = "the scan cannot follow it"
+# `T(`, `T.f(`, `T?.f(` and `T["k"](`: a name that is called, not only named.
+_CALLED = re.compile(
+    r"[\w$]+(?:\s*(?:\?\.|\.)\s*[\w$]+|\s*(?:\?\.\s*)?\[[^\]]*\])*"
+    r"\s*(?:\?\.\s*)?(?:<[^<>()]*>\s*)?\("
+)
 # Keys of the Playwright configuration the scan reads; written quoted, they are reported.
 _CONFIG_KEYS = {
     "command",
@@ -846,7 +852,7 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
             k += mm.end()
             if names[0] not in ("plan", "view3d"):
                 break
-        computed = re.match(r"\s*!?\s*(?:\?\.)?\s*\[", rest[k:]) is not None
+        computed = re.match(r"\s*(?:!\s*)?(?:\?\.\s*)?\[", rest[k:]) is not None
         if not names:
             if re.match(r"\s*!==\s*undefined\b", rest) is None:
                 found.append((m.start(), "link.not-literal", _NOT_LITERAL))
@@ -1017,17 +1023,17 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
     tables = _tables(code)  # a local data table read by its key
     for m in re.finditer(r"\bimport\s+type\s*\{([^}]*)\}", code):
         types |= set(re.findall(r"\w+", m.group(1)))
-    for m in re.finditer(r"([\w$]+|\)|\])\s*(?:\?\.)?\s*\[\s*[\"'`]", code):
+    for m in re.finditer(r"([\w$]+|\)|\])\s*(?:\?\.\s*)?\[\s*[\"'`]", code):
         if m.group(1) in _KEYWORDS | {"window"} | types | tables:
             continue
         found.append((m.start(1), "computed", f"a member named by a string: {_UNFOLLOWED}"))
     # A call through a key that is not written out (`request[method](…)`).
-    for m in re.finditer(r"([\w$]+|\)|\])\s*(?:\?\.)?\s*\[", code):
+    for m in re.finditer(r"([\w$]+|\)|\])\s*(?:\?\.\s*)?\[", code):
         if m.group(1) in _KEYWORDS:
             continue
         k = _close(code, m.end() - 1)
         key = code[m.end() : k].strip()
-        if re.match(r"\s*(?:\?\.)?\s*\(", code[k + 1 :]) and key[:1] not in ('"', "'", "`"):
+        if re.match(r"\s*(?:\?\.\s*)?\(", code[k + 1 :]) and key[:1] not in ('"', "'", "`"):
             found.append((m.start(1), "computed", f"a call through a computed key: {_UNFOLLOWED}"))
 
     # A route that answers or changes a request, on any receiver.
@@ -1196,11 +1202,7 @@ class _Scan:
             if any(a <= i <= b for a, b in self.quiet[file] + skip):
                 continue
             # `T(`, `T.f(`, `T?.f(` and `T["k"](` call; `T` alone only names it.
-            called = re.match(
-                r"[\w$]+(?:\s*(?:\?\.|\.)\s*[\w$]+|\s*(?:\?\.)?\s*\[[^\]]*\])*"
-                r"\s*(?:\?\.)?\s*(?:<[^<>()]*>)?\s*\(",
-                code[i:],
-            )
+            called = _CALLED.match(code, i)
             named = called is None
             if not r[1] and named and any(a <= i <= b for a, b in self.running[file]):
                 continue
@@ -2330,6 +2332,16 @@ def test_r32_helpers_that_call_each_other_are_followed_both_ways(tmp_path: Path)
         ("units.spec.ts", at + 2),
         ("units.spec.ts", at + 5),
     }, "\n".join(map(str, new))
+
+
+def test_r32_the_call_pattern_takes_linear_time() -> None:
+    # CodeQL: a name followed by many ` []` could make `_CALLED` backtrack exponentially. The
+    # text has no call, so the pattern must fail, and fail fast.
+    text = "$" + " []" * 5000
+    started = time.perf_counter()
+    assert _CALLED.match(text) is None
+    took = time.perf_counter() - started
+    assert took < 1.0, f"{took:.2f} s"
 
 
 def _r32() -> tuple[str, str]:
