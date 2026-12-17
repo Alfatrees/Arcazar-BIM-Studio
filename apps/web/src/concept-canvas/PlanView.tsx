@@ -282,7 +282,12 @@ export function PlanView() {
     };
   }, []);
 
-  // The window's size.
+  // While the plan follows the map, the camera is read again from the map (B0.18 T22, fault F1).
+  const readMap = useRef<(() => void) | null>(null);
+
+  // The window's size. Following the map, the camera is read from it again at the new size:
+  // the map may have answered its own resize while the camera still had the old width, and
+  // the plan would then be drawn off the map by half the change in width.
   useEffect(() => {
     const el = root.current;
     if (el === null) return;
@@ -291,6 +296,7 @@ export function PlanView() {
       if (width === 0 || height === 0) return;
       scene.current?.setSize(width, height);
       setCamera({ ...cam.current, width, height });
+      readMap.current?.();
     });
     observe.observe(el);
     return () => {
@@ -352,7 +358,12 @@ export function PlanView() {
       setCamera({ ...c, ppm: k, cx: (c.width / 2 - p0.x) / k, cy: (p0.y - c.height / 2) / k });
     };
     read();
-    return map.onMove(read);
+    readMap.current = read;
+    const off = map.onMove(read);
+    return () => {
+      readMap.current = null;
+      off();
+    };
   }, [following, map, setCamera]);
 
   const pan = useCallback(
