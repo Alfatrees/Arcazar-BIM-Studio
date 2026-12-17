@@ -44,3 +44,82 @@ TypeError: store.getState(...).hold is not a function
   120 passed (2.5m)
 web.shell: 0 of 2 test commands failed
 # just fmt-check and just lint: pass.
+
+=== Review notes 2026-12-17: hold owner, empty reason, redo, project switch (D-130 N5 follow-up) ===
+--- Tests written first, run against the old one-slot hold (6d28070): 3 fail ---
+$ npx vitest run src/shell/store.test.ts
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+ ❯ src/shell/store.test.ts (24 tests | 3 failed) 67ms
+   ❯ the open project (T9 to T12) (7)
+     × while a change is on its way (B0.18 T22, D-130 N5), undo and redo wait and say so 24ms
+     × only the holder lets undo go again, and a hold must say why (B0.18 T22) 11ms
+     × opening another project lets undo and redo go again (B0.18 T22) 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shell/store.test.ts > the open project (T9 to T12) > while a change is on its way (B0.18 T22, D-130 N5), undo and redo wait and say so
+AssertionError: expected undefined to be true // Object.is equality
+
+- Expected:
+true
+
++ Received:
+undefined
+
+ ❯ src/shell/store.test.ts:230:77
+    228|       },
+    229|     );
+    230|     expect(store.getState().hold("plan", "the room is still being plac…
+       |                                                                             ^
+    231|     store.getState().use(undo());
+    232|     expect(calls).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/shell/store.test.ts > the open project (T9 to T12) > only the holder lets undo go again, and a hold must say why (B0.18 T22)
+AssertionError: expected [Function] to throw an error
+ ❯ src/shell/store.test.ts:245:53
+    243|   test("only the holder lets undo go again, and a hold must say why (B…
+    244|     const store = createShellStore(memoryStorage());
+    245|     expect(() => store.getState().hold("plan", "")).toThrow();
+       |                                                     ^
+    246|     expect(() => store.getState().hold("plan", "   ")).toThrow();
+    247|     expect(store.getState().held).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/shell/store.test.ts > the open project (T9 to T12) > opening another project lets undo and redo go again (B0.18 T22)
+AssertionError: expected 'plan' to be null
+
+- Expected:
+null
+
++ Received:
+"plan"
+
+ ❯ src/shell/store.test.ts:264:35
+    262|     store.getState().hold("plan", "the room is still being placed");
+    263|     store.getState().setProject({ id: "q", name: "A2" }, null);
+    264|     expect(store.getState().held).toBeNull();
+       |                                   ^
+    265|     store.getState().use(undo());
+    266|     expect(store.getState().status).toBe("Nothing to undo.");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 21 passed (24)
+   Start at  15:05:03
+   Duration  529ms (tests 49%, import 27%, transform 12%, worker 12%)
+
+--- After: hold(owner, why) / release(owner); setProject clears the hold ---
+$ npx vitest run src/shell/store.test.ts
+
+ Test Files  1 passed (1)
+      Tests  24 passed (24)
+   Start at  15:05:39
+   Duration  619ms (tests 45%, import 32%, transform 17%, worker 5%)
+
