@@ -283,3 +283,26 @@ Running 2 tests using 1 worker
   2 passed (1.2m)
 $ just fmt-check   -> exit 0 (ruff "239 files already formatted"; prettier "All matched files use Prettier code style!")
 $ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", tsc --noEmit clean)
+
+After the leftover databases were stopped (owner approved), 2026-12-17, on fe36f02
+-------------------------------------------------------------------------------
+postgres processes before: 0.
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+12 passed (PR 119's C6 plant exemption now on this branch); test_v23_the_real_folder_reports_nothing PASSED.
+
+$ just test-module web.shell   (port 4195, 3.69 GB free)
+# web.shell: its own tests
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+Running 125 tests using 9 workers
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  125 passed (2.9m)
+web.shell: 0 of 2 test commands failed
+(The three WinError 10054 lines are the web server logging browsers that closed their
+connection; no test failed.) This supersedes the three failing module runs above, which were
+made with about 100 leftover database processes on the machine.
+
+postgres processes after the run: 0 (no leak seen in this run; backlog 74).
