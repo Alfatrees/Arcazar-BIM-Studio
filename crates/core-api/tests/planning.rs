@@ -97,6 +97,21 @@ fn b018_grid_start_and_own_row_totals_through_the_entry_point() {
     assert!((g["at"][0].as_f64().unwrap() - 1.0).abs() < 0.001, "{g}");
     assert!((g["at"][1].as_f64().unwrap() - 1.0).abs() < 0.001, "{g}");
     assert_eq!(g["to"], "the corner of the block");
+    // B0.18 T22, fault F11: started at the north-west corner (1, 26) with bays 4, 4, 4 across
+    // and 5, 5, 5 along, the grid grows south over the block: its origin is (1, 26 − 15).
+    let g = ok(&p.query(
+        &json!({"name": "grid.start", "args": {"block": block, "at": [1.2, 25.9],
+            "across": [4.0, 4.0, 4.0], "along": [5.0, 5.0, 5.0]}})
+        .to_string(),
+    ));
+    assert!(
+        (g["origin"][0].as_f64().unwrap() - 1.0).abs() < 0.001,
+        "{g}"
+    );
+    assert!(
+        (g["origin"][1].as_f64().unwrap() - 11.0).abs() < 0.001,
+        "{g}"
+    );
     // Not a block: refused with a planning code.
     let e: Value = serde_json::from_str(&p.query(
         &json!({"name": "grid.start", "args": {"block": level, "at": [1.0, 1.0]}}).to_string(),

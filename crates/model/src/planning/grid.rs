@@ -265,8 +265,22 @@ pub fn propose(
     Ok(out)
 }
 
+/// Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher
+/// x (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its
+/// east or north edge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum Inside {
+    /// The room lies towards the higher x (or y).
+    Higher,
+    /// The room lies towards the lower x (or y).
+    Lower,
+}
+
 /// The places an edge running square to `axis` may snap to: half a wall off each grid line,
-/// either side, and the straight edges of the spaces other than `exclude`.
+/// either side, or only on the room's side when `inside` says where the room lies; and the
+/// straight edges of the spaces other than `exclude`.
 fn snap_places(
     placed: &[super::Placed<'_>],
     l: &Lines,
@@ -274,14 +288,20 @@ fn snap_places(
     axis: Axis,
     wall: f64,
     exclude: Option<&str>,
+    inside: Option<Inside>,
 ) -> Vec<(f64, String)> {
     let (base, offsets, names) = match axis {
         Axis::Across => (grid.origin[0], &l.xs, &l.la),
         Axis::Along => (grid.origin[1], &l.ys, &l.lb),
     };
+    let sides: &[f64] = match inside {
+        None => &[-1.0, 1.0],
+        Some(Inside::Higher) => &[1.0],
+        Some(Inside::Lower) => &[-1.0],
+    };
     let mut places: Vec<(f64, String)> = Vec::new();
     for (o, name) in offsets.iter().zip(names) {
-        for side in [-1.0, 1.0] {
+        for side in sides {
             places.push((
                 base + o + side * wall / 2.0,
                 format!("half a wall off grid {name}"),
@@ -320,7 +340,10 @@ fn nearest(places: &[(f64, String)], at: f64) -> Option<&(f64, String)> {
 
 /// Where an edge at `at` (an x for lines across, a y for lines along, site metres) goes: half
 /// a wall off the nearest grid line, or onto another space's edge, whichever is nearer within
-/// 0.3 m; otherwise it stays. Spaces named `exclude` are left out (the one being drawn).
+/// 0.3 m; otherwise it stays. Spaces named `exclude` are left out (the one being drawn). When
+/// `inside` says which way the room lies, a grid line offers only the wall face on the room's
+/// side, so a room drawn corner to corner in a bay fills the bay less half a wall at each line,
+/// however near the lines its corners were clicked (B0.18 T22, fault F14).
 ///
 /// # Errors
 ///
@@ -333,6 +356,7 @@ pub fn snap(
     at: f64,
     wall: f64,
     exclude: Option<&str>,
+    inside: Option<Inside>,
 ) -> Result<Snapped, ModelError> {
     let placed = place(&layout.spaces)?;
     let l = lines(grid)?;
@@ -343,7 +367,7 @@ pub fn snap(
     if grid.rotation.abs() > 1e-12 {
         return Err(invalid("snapping to a turned grid comes later"));
     }
-    let places = snap_places(&placed, &l, grid, axis, wall, exclude);
+    let places = snap_places(&placed, &l, grid, axis, wall, exclude, inside);
     Ok(match nearest(&places, at) {
         Some((x, why)) => Snapped {
             at: *x,
@@ -486,7 +510,10 @@ pub fn snap_move(
     let l = lines(grid)?;
     let go = |axis: Axis, corners: &[usize], k: usize| {
         let edges: Vec<f64> = corners.iter().map(|&i| outline[i][k]).collect();
-        travel(&snap_places(&placed, &l, grid, axis, wall, exclude), &edges)
+        travel(
+            &snap_places(&placed, &l, grid, axis, wall, exclude, None),
+            &edges,
+        )
     };
     let (dx, dy) = (go(Axis::Across, &across, 0), go(Axis::Along, &along, 1));
     let snapped: Vec<VertexArr> = outline
@@ -512,24 +539,40 @@ pub fn snap_move(
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct GridStart {
-    /// The grid's origin, site metres.
+    /// Where the grid starts, site metres: the point clicked, or the corner or edge of the
+    /// block it moved onto.
     pub at: [f64; 2],
     /// What it moved onto, "the corner of the block" or "the edge of the block", or `None`
     /// when it stays at the point clicked.
     pub to: Option<String>,
+    /// The grid's origin, the crossing of its first lines (its lowest x and y), site metres:
+    /// `at`, moved back by the grid's length on each axis on which `at` lies past the middle
+    /// of the block, so that the grid grows from `at` over the block (B0.18 T22, fault F11).
+    pub origin: [f64; 2],
 }
 
 /// Where a grid clicked at `at` starts on a block whose footprint is `footprint` (`[x, y,
 /// bulge]`, site metres): exactly at a corner within 0.3 m; otherwise at the nearest point
-/// of an edge within 0.3 m (an arc edge too); otherwise at `at`. The nearest wins.
+/// of an edge within 0.3 m (an arc edge too); otherwise at `at`. The nearest wins. `size` is
+/// the grid's length across and along (the sums of its bays, metres): on each axis it grows
+/// from where it starts towards the middle of the block's extent, so a grid started at any
+/// corner lies over the block; at the middle, or with a length of nought, it grows towards the
+/// higher x (or y).
 ///
 /// # Errors
 ///
 /// `core.planning.invalid_input` for a footprint that is not one simple loop, or a point
 /// that is not a pair of numbers.
-pub fn grid_start(footprint: &[VertexArr], at: [f64; 2]) -> Result<GridStart, ModelError> {
+pub fn grid_start(
+    footprint: &[VertexArr],
+    at: [f64; 2],
+    size: [f64; 2],
+) -> Result<GridStart, ModelError> {
     if !(at[0].is_finite() && at[1].is_finite()) {
         return Err(invalid("the grid's start must be a pair of numbers"));
+    }
+    if !(size[0].is_finite() && size[1].is_finite()) {
+        return Err(invalid("the grid's length must be a pair of numbers"));
     }
     let shape = geom::outline_shape(footprint).map_err(|e| invalid(&e.message))?;
     let p = Point2::new(at[0], at[1]);
@@ -550,8 +593,24 @@ pub fn grid_start(footprint: &[VertexArr], at: [f64; 2]) -> Result<GridStart, Mo
             None => (p, None),
         },
     };
+    let middle = |k: usize| {
+        let (lo, hi) = footprint
+            .iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| {
+                (lo.min(v[k]), hi.max(v[k]))
+            });
+        f64::midpoint(lo, hi)
+    };
+    let back = |k: usize, start: f64| {
+        if start > middle(k) + LENGTH {
+            start - size[k]
+        } else {
+            start
+        }
+    };
     Ok(GridStart {
         at: [q.x, q.y],
         to: to.map(str::to_string),
+        origin: [back(0, q.x), back(1, q.y)],
     })
 }

@@ -1767,7 +1767,17 @@
       "description": "Where a grid starts (B0.18 R7).",
       "properties": {
         "at": {
-          "description": "The grid's origin, site metres.",
+          "description": "Where the grid starts, site metres: the point clicked, or the corner or edge of the\nblock it moved onto.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "origin": {
+          "description": "The grid's origin, the crossing of its first lines (its lowest x and y), site metres:\n`at`, moved back by the grid's length on each axis on which `at` lies past the middle\nof the block, so that the grid grows from `at` over the block (B0.18 T22, fault F11).",
           "items": {
             "format": "double",
             "type": "number"
@@ -1785,7 +1795,8 @@
         }
       },
       "required": [
-        "at"
+        "at",
+        "origin"
       ],
       "type": "object"
     },
@@ -1793,6 +1804,24 @@
       "additionalProperties": false,
       "description": "Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts.",
       "properties": {
+        "across": {
+          "default": [],
+          "description": "The grid's bay widths across, metres, so that it grows over the block (B0.18 T22,\nfault F11); none when not given.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "along": {
+          "default": [],
+          "description": "The grid's bay widths along, metres; none when not given.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
         "at": {
           "description": "The point clicked, site metres.",
           "items": {
@@ -1874,6 +1903,21 @@
         "id"
       ],
       "type": "object"
+    },
+    "Inside": {
+      "description": "Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher\nx (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its\neast or north edge.",
+      "oneOf": [
+        {
+          "const": "higher",
+          "description": "The room lies towards the higher x (or y).",
+          "type": "string"
+        },
+        {
+          "const": "lower",
+          "description": "The room lies towards the lower x (or y).",
+          "type": "string"
+        }
+      ]
     },
     "KnownEdge": {
       "additionalProperties": false,
@@ -4438,6 +4482,18 @@
         "grid": {
           "$ref": "#/$defs/GridRef",
           "description": "The grid."
+        },
+        "inside": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Inside"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which way from the edge the room lies, `higher` or `lower`: a grid line then offers\nonly the wall face on the room's side (B0.18 T22, fault F14). Both faces when not given."
         },
         "layout": {
           "$ref": "#/$defs/LayoutRef",

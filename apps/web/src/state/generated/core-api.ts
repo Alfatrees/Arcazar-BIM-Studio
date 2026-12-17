@@ -292,10 +292,15 @@ export type GridSet = {
 };
 
 /** Where a grid starts (B0.18 R7). */
-export type GridStart = { at: [number, number]; to?: string | null };
+export type GridStart = { at: [number, number]; origin: [number, number]; to?: string | null };
 
 /** Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts. */
-export type GridStartArgs = { at: [number, number]; block: string };
+export type GridStartArgs = {
+  across?: number[];
+  along?: number[];
+  at: [number, number];
+  block: string;
+};
 
 /** How digits are grouped when a number is shown. */
 export type Grouping = "international" | "indian";
@@ -308,6 +313,9 @@ export type Id = string;
 
 /** Arguments naming one object, or `site`. */
 export type IdArgs = { id: string };
+
+/** Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher x (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its east or north edge. */
+export type Inside = "higher" | "lower";
 
 /** A known dimension of a DXF plot: which edge of which outline, and its true length. */
 export type KnownEdge = { edge: number; length: number; outline: number };
@@ -723,6 +731,7 @@ export type SnapArgs = {
   axis: Axis2;
   exclude?: string | null;
   grid: GridRef;
+  inside?: Inside | null;
   layout: LayoutRef;
   wall?: number;
 };

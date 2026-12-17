@@ -21,8 +21,8 @@ use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
 
 pub use checks::{Finding, PairResult, Score, WALL, adjacency_score, layout_check};
 pub use grid::{
-    Conflict, DragHandle, GridStart, Proposal, Snapped, conflicts, grid_start, propose, snap,
-    snap_move,
+    Conflict, DragHandle, GridStart, Inside, Proposal, Snapped, conflicts, grid_start, propose,
+    snap, snap_move,
 };
 pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, placed, totals, totals_placed};
 

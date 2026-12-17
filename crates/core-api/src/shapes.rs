@@ -922,6 +922,10 @@ pub struct SnapArgs {
     /// The space being drawn, left out.
     #[serde(default)]
     pub exclude: Option<String>,
+    /// Which way from the edge the room lies, `higher` or `lower`: a grid line then offers
+    /// only the wall face on the room's side (B0.18 T22, fault F14). Both faces when not given.
+    #[serde(default)]
+    pub inside: Option<model::planning::Inside>,
 }
 
 /// Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was
@@ -961,6 +965,13 @@ pub struct GridStartArgs {
     pub block: String,
     /// The point clicked, site metres.
     pub at: [f64; 2],
+    /// The grid's bay widths across, metres, so that it grows over the block (B0.18 T22,
+    /// fault F11); none when not given.
+    #[serde(default)]
+    pub across: Vec<f64>,
+    /// The grid's bay widths along, metres; none when not given.
+    #[serde(default)]
+    pub along: Vec<f64>,
 }
 
 /// The answer to `grid`: its lines and bays.

@@ -550,6 +550,7 @@ impl Project {
                         a.at,
                         a.wall,
                         a.exclude.as_deref(),
+                        a.inside,
                     )?))
                 }
                 "planning.snap_move" => {
@@ -573,8 +574,9 @@ impl Project {
                     let m = self.session.model();
                     let footprint =
                         model::planning::block_footprint(m, &model::Id::parse(&a.block)?)?;
+                    let size = [a.across.iter().sum(), a.along.iter().sum()];
                     to(serde_json::to_value(model::planning::grid_start(
-                        &footprint, a.at,
+                        &footprint, a.at, size,
                     )?))
                 }
                 other => Err(ModelError::new(
