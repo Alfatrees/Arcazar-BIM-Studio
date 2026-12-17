@@ -312,6 +312,16 @@
   font-size: var(--font-sm);
   white-space: nowrap;
 }
+/* In a wider fallback font the tabs give way, shortened with an ellipsis, so the minimise and
+ * close buttons always stay inside the dock (B0.18 T22: on Linux they were cut off). */
+.dock-left .tabs-head {
+  min-width: var(--none);
+}
+.dock-left .tabs-head .tab {
+  min-width: var(--none);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* The Properties panel as the left dock's third tab (D-121 item 4): its own tabs on top. */
 .dock-properties > .tabs {
   margin-bottom: var(--space-4);
