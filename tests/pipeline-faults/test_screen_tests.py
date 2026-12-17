@@ -1,10 +1,23 @@
 """V23 of B0.18 (R32, D-119 item 4): the screen-test rule.
 
 A browser test sets up its state through the screen, as a person would. This scan reads every
-`apps/web/tests/*.spec.ts` file and the helpers of `apps/web/tests/` they import, follows the
-helpers' calls, and reports, by file and line, every reach past the screen that R32 does not
+file of `apps/web/tests/`, at any depth, that Playwright's default `testMatch` runs (`.spec` or
+`.test`, `.ts`, `.js` and their variants), and the helpers of the folder they import; follows the
+helpers' calls; and reports, by file and line, every reach past the screen that R32 does not
 allow. A reach made inside a helper is reported at the line of the spec file that calls the
 helper, with the chain of helpers it went through.
+
+The scan fails closed: what it cannot follow is reported as not readable, at its file and line,
+not passed. That is a default or namespace import of a helper, an import run for what it does on
+loading or while the test runs, a re-export, an import from outside the folder and `src`, a name
+imported from a helper that is not one of its functions or values, and a class. Requests are
+looked for on any receiver for the methods that change things, and through `XMLHttpRequest`,
+`sendBeacon` and a context not of `browser`; a request path must be one whole literal. Routes are
+looked for on any receiver, and an answer (`fulfill`) outside a route's own handler is reported.
+A page script must be written as a function (or name one the scan follows); one run from text
+(`addScriptTag`, `eval`, `new Function`), a saved browser state (`storageState`) and a storage
+used under another name are reported. Counts on the allow-list are of call sites written in the
+tests and helpers, not of calls made at run time.
 
 How the TypeScript is read. No parser library: comments, strings, template text and regular
 expressions are first blanked out (lengths and lines kept), so the searches below see only code.
@@ -24,6 +37,7 @@ equal to the test's, character for character.
 from __future__ import annotations
 
 import bisect
+import os
 import re
 import shutil
 from dataclasses import dataclass
@@ -32,6 +46,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TESTS = ROOT / "apps/web/tests"
 SPEC = ROOT / "docs/specs/B0/B0.18-tryout-repairs-and-sitting.md"
+CONFIG = ROOT / "apps/web/playwright.config.ts"
 
 # (a) The named reads of the page link (`apps/web/src/state/pageLink.ts`).
 READS = (
@@ -106,13 +121,14 @@ NOT_TRYOUT = tuple(
 
 @dataclass(frozen=True)
 class Exempt:
-    """One allow-list entry. With `only`, the entry exempts only reports of that kind, at most
-    `count` of them (None: any number); those reached directly in the test are taken first."""
+    """One allow-list entry. With `only`, the entry exempts only reports of those kinds, at most
+    `count` of them (None: any number); those reached directly in the test are taken first.
+    Counts are of call sites written in the test and its helpers, not of calls made at run time."""
 
     file: str
     title: str
     reason: str
-    only: str | None = None
+    only: tuple[str, ...] | None = None
     count: int | None = None
 
 
@@ -175,34 +191,39 @@ ALLOW: tuple[Exempt, ...] = (
         "V10: dragging a box among 200 others stays smooth, unslowed and slowed four times",
         f"{_MEASURE}: its speed test applies 200 boxes through an alias of the link (R32).",
     ),
-    # Try-out files: planted-fault and switch-off tests (whole test).
+    # Try-out files: planted-fault and switch-off tests, only for their `arcazar.plant` and
+    # `arcazar.off` settings and the register's switch.
     Exempt(
         "element-questions.spec.ts",
         "V29: a fault in the questions shows its message with Report, and the panel still edits",
         "Planted fault: `arcazar.plant` makes the questions throw.",
+        only=("storage.write arcazar.plant",),
     ),
     Exempt(
         "elements-table.spec.ts",
         "V27: a fault in the table shows its message with Report; switched off, it is hidden",
         "Planted fault and switch-off: `arcazar.plant` and the register's switch "
         "(`/dev/register-off`).",
+        only=("storage.write arcazar.plant", "request POST /dev/register-off"),
     ),
     Exempt(
         "planning.spec.ts",
         "V20: a failed check, a thrown view and the switch each leave the rest working",
         "Planted fault and switch-off: `arcazar.plant` and `arcazar.off`.",
+        only=("storage.write arcazar.plant", "storage.write arcazar.off"),
     ),
     Exempt(
         "programme.spec.ts",
         "V18: a fault in the panel stays in the panel; switched off, the Program tools are gone",
         "Planted fault and switch-off: `arcazar.plant` and `arcazar.off`.",
+        only=("storage.write arcazar.plant", "storage.write arcazar.off"),
     ),
     # Try-out files: an agent's proposal, until B0.7 gives proposals a screen.
     Exempt(
         "element-questions.spec.ts",
         "V28: answering a question raises the level; confirming an agent's value clears its mark",
         "Agent proposal: no screen makes an agent's value until B0.7.",
-        only="request POST /dev/agent-command",
+        only=("request POST /dev/agent-command",),
     ),
     # Try-out files: a change that lands from elsewhere while a person is typing (one call).
     Exempt(
@@ -210,7 +231,7 @@ ALLOW: tuple[Exempt, ...] = (
         "V8: what is typed in Properties is kept when another change lands before Enter",
         "A change lands from elsewhere while a person types: the event under test, which no "
         "screen action can make without moving the focus.",
-        only="link.undo",
+        only=("link.undo",),
         count=1,
     ),
     Exempt(
@@ -218,7 +239,7 @@ ALLOW: tuple[Exempt, ...] = (
         "a selection in a Properties field survives a value that lands before typing",
         "A change lands from elsewhere while a person types: the event under test, which no "
         "screen action can make without moving the focus.",
-        only="link.undo",
+        only=("link.undo",),
         count=1,
     ),
     Exempt(
@@ -226,7 +247,7 @@ ALLOW: tuple[Exempt, ...] = (
         "a change never blanks the panel's values while the core answers",
         "A change lands from elsewhere while the panel is open: the event under test, which no "
         "screen action can make without moving the focus.",
-        only="link.apply",
+        only=("link.apply",),
         count=1,
     ),
     # Try-out files: a state no screen can make yet (the owner's approval, D-130), until it can.
@@ -235,7 +256,7 @@ ALLOW: tuple[Exempt, ...] = (
         "D-100: a value outside its usual range is kept and noted, in the table and in Properties",
         "Not yet on screen: fire resistance is asked only from LOD 350 and no screen changes the "
         "target LOD, so the value is set through the link until such a screen exists (D-130).",
-        only="link.apply",
+        only=("link.apply",),
         count=1,
     ),
     Exempt(
@@ -243,7 +264,7 @@ ALLOW: tuple[Exempt, ...] = (
         "a long Elements list scrolls inside the panel; the panel stays within the window",
         "Not yet on screen: no screen makes a zone, so the zone and block are applied through "
         "the link until such a screen exists (D-130).",
-        only="link.apply",
+        only=("link.apply",),
         count=1,
     ),
     Exempt(
@@ -251,7 +272,7 @@ ALLOW: tuple[Exempt, ...] = (
         "a long Elements list scrolls inside the panel; the panel stays within the window",
         "Not yet on screen: no screen makes a zone, so the block is selected through the link "
         "until such a screen exists (D-130).",
-        only="link.select",
+        only=("link.select",),
         count=1,
     ),
 )
@@ -281,9 +302,9 @@ _REGEX_WORDS = {"return", "typeof", "case", "in", "of", "void", "delete", "throw
 class Source:
     """One file with its comments, strings and regular expressions blanked out of `code`."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, name: str) -> None:
         self.path = path
-        self.name = path.name
+        self.name = name  # the path from the tests folder
         self.text = path.read_text(encoding="utf-8")
         self.strings: dict[int, str] = {}  # opening quote's index -> the literal's raw text
         self.regexes: dict[int, str] = {}
@@ -298,6 +319,17 @@ class Source:
         while index < len(self.code) and self.code[index].isspace():
             index += 1
         return self.strings.get(index)
+
+    def whole_literal(self, index: int) -> str | None:
+        """The string literal starting at `index` when it is a whole argument or value (a `,`,
+        `)` or `}` follows it), not part of a joined-up expression."""
+        while index < len(self.code) and self.code[index].isspace():
+            index += 1
+        raw = self.strings.get(index)
+        if raw is None:
+            return None
+        after = self.code[index + len(raw) + 2 :].lstrip()
+        return raw if after[:1] in (",", ")", "}") else None
 
     def _mask(self) -> str:
         text, out = self.text, list(self.text)
@@ -411,13 +443,37 @@ def _depths(code: str) -> list[int]:
 
 _FUNC = re.compile(r"\b(?:export\s+)?(?:async\s+)?function\s*\*?\s*(\w+)")
 _CONST = re.compile(r"\b(?:export\s+)?(?:const|let)\s+(\w+)\s*(?::[^=;]+)?=")
-_IMPORT = re.compile(r"\bimport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*")
+_SPEC_FILE = re.compile(r"\.(?:spec|test)\.[cm]?[jt]sx?$")  # Playwright's default testMatch
 
 
-def _functions(src: Source) -> dict[str, tuple[int, int]]:
-    """The top-level functions and values of a file: name -> (start, end) of the definition."""
+def _spec_files(folder: Path) -> list[str]:
+    """Every file Playwright's default `testMatch` runs in `folder`, at any depth."""
+    return sorted(
+        p.relative_to(folder).as_posix()
+        for p in folder.rglob("*")
+        if p.is_file() and _SPEC_FILE.search(p.name)
+    )
+
+
+def _is_function(code: str, i: int) -> bool:
+    """Whether the expression starting at `i` is a function written out."""
+    rest = code[i:].lstrip()
+    if re.match(r"(?:async\b|function\b)", rest):
+        return True
+    if re.match(r"\w+\s*=>", rest):
+        return True
+    if rest.startswith("("):
+        k = _close(rest, 0) + 1
+        return re.match(r"\s*(?::[^=;{]+)?=>", rest[k:]) is not None
+    return False
+
+
+def _functions(src: Source) -> tuple[dict[str, tuple[int, int]], set[str]]:
+    """The top-level functions and values of a file: name -> (start, end) of the definition; and
+    the names among them that are functions."""
     code, depth = src.code, _depths(src.code)
     out: dict[str, tuple[int, int]] = {}
+    callable_: set[str] = set()
     for m in _FUNC.finditer(code):
         if depth[m.start()] != 0:
             continue
@@ -431,6 +487,7 @@ def _functions(src: Source) -> dict[str, tuple[int, int]]:
                 k = _close(code, k)
             k += 1
         out[m.group(1)] = (m.start(), _close(code, k))
+        callable_.add(m.group(1))
     for m in _CONST.finditer(code):
         if depth[m.start()] != 0:
             continue
@@ -438,25 +495,101 @@ def _functions(src: Source) -> dict[str, tuple[int, int]]:
         while k < len(code) and not (code[k] == ";" and depth[k] == 0):
             k += 1
         out[m.group(1)] = (m.start(), k)
-    return out
+        if _is_function(code, m.end()):
+            callable_.add(m.group(1))
+    return out, callable_
 
 
-def _imports(src: Source) -> tuple[dict[str, tuple[str, str]], list[tuple[int, int]]]:
-    """Names imported from helpers of the same folder: local name -> (file, exported name)."""
-    names: dict[str, tuple[str, str]] = {}
-    spans = []
-    for m in _IMPORT.finditer(src.code):
+Unreadable = tuple[int, str]  # index in the file, what the scan cannot follow
+
+
+def _imports(
+    src: Source, folder: Path
+) -> tuple[dict[str, tuple[str, str, int]], list[tuple[int, int]], list[Unreadable]]:
+    """Names imported from helpers of the folder: local name -> (file, exported name, index of
+    the import); the spans
+    of the import statements; and the imports and re-exports the scan does not follow."""
+    code = src.code
+    names: dict[str, tuple[str, str, int]] = {}
+    spans: list[tuple[int, int]] = []
+    unreadable: list[Unreadable] = []
+    source_dir = folder.parent / "src"
+
+    def where(module: str) -> tuple[str, str | None]:
+        """("package" | "helper" | "source" | "outside", the helper's file)."""
+        if not module.startswith((".", "/")):
+            return "package", None
+        target = Path(os.path.normpath(src.path.parent / module))
+        if target.is_relative_to(folder):
+            file = re.sub(r"\.[cm]?js$", ".ts", target.relative_to(folder).as_posix())
+            if not (folder / file).is_file() and (folder / f"{file}.ts").is_file():
+                file += ".ts"
+            return "helper", file
+        if target.is_relative_to(source_dir):
+            return "source", None
+        return "outside", None
+
+    for m in re.finditer(r"(?<![\w.$])import\s*\(", code):
         module = src.literal(m.end())
-        spans.append((m.start(), m.end()))
-        if module is None or not module.startswith("./"):
+        if module is None or where(module)[0] != "package":
+            unreadable.append((m.start(), "an import made while the test runs (`import(…)`)"))
+    for m in re.finditer(r"(?<![\w.$])(import|export)\b(?!\s*\()", code):
+        rest = m.end()
+        bare = src.literal(rest) if m.group(1) == "import" else None
+        if bare is not None:
+            if where(bare)[0] != "package":
+                unreadable.append((m.start(), f'an import of "{bare}" for what it does on loading'))
+            spans.append((m.start(), rest))
             continue
-        file = module[2:].removesuffix(".js") + ".ts"
-        for part in m.group(1).split(","):
-            part = part.strip().removeprefix("type ").strip()
-            if part:
-                exported, _, local = part.partition(" as ")
-                names[(local or exported).strip()] = (file, exported.strip())
-    return names, spans
+        clause = re.match(
+            r"\s*(type\s+)?((?:[\w$]+(?![\w$])|\*(?:\s*as\s+[\w$]+)?|\{[^}]*\}|\s|,)*?)\s*from\s*",
+            code[rest:],
+        )
+        if clause is None:
+            continue
+        module = src.literal(rest + clause.end())
+        spans.append((m.start(), rest + clause.end()))
+        if module is None:
+            unreadable.append((m.start(), f"an {m.group(1)} whose source is not written out"))
+            continue
+        if clause.group(1):  # `import type` / `export type`: types only
+            continue
+        kind, file = where(module)
+        if m.group(1) == "export":
+            unreadable.append((m.start(), f'a re-export from "{module}"'))
+            continue
+        if kind == "outside":
+            unreadable.append(
+                (m.start(), f'an import from "{module}", outside the tests and `src`')
+            )
+            continue
+        if kind != "helper":
+            continue
+        assert file is not None
+        if not (folder / file).is_file():
+            unreadable.append(
+                (m.start(), f'an import of "{module}", a helper the scan cannot find')
+            )
+            continue
+        body = clause.group(2)
+        braces = re.search(r"\{([^}]*)\}", body)
+        others = re.sub(r"\{[^}]*\}", "", body).replace(",", " ").split()
+        if others:
+            unreadable.append(
+                (
+                    m.start(),
+                    f'a default or namespace import of "{module}", which the scan does not follow',
+                )
+            )
+        for part in (braces.group(1) if braces else "").split(","):
+            part = part.strip()
+            if not part or part.startswith("type "):
+                continue
+            exported, _, local = part.partition(" as ")
+            names[(local or exported).strip()] = (file, exported.strip(), m.start())
+    for m in re.finditer(r"(?<![\w.$])class(?:\s+[\w$]+)?(?:\s+extends\s+[\w$.]+)?\s*\{", code):
+        unreadable.append((m.start(), "a class, whose methods the scan does not follow"))
+    return names, spans, unreadable
 
 
 # --- What reaches past the screen --------------------------------------------------------------
@@ -479,7 +612,7 @@ def _request_allowed(method: str, path: str) -> bool:
 
 def _outside_only(src: Source, start: int, end: int) -> bool:
     """Whether a page.route pattern can match only hosts other than the application's own."""
-    raw = src.literal(start)
+    raw = src.whole_literal(start)
     if raw is not None:
         m = re.match(r"(?:https?:)?//([^/*:]+)", raw)
         return m is not None and m.group(1) not in ("localhost", "127.0.0.1")
@@ -487,7 +620,32 @@ def _outside_only(src: Source, start: int, end: int) -> bool:
     return "=>" in pattern and re.search(r"hostname!==(\"|')localhost\1", pattern) is not None
 
 
-def _reaches(src: Source, functions: dict[str, tuple[int, int]]) -> list[Reach]:
+def _arguments(code: str, paren: int) -> list[tuple[int, int]]:
+    """The spans of the top-level arguments of the call whose `(` is at `paren`."""
+    end = _close(code, paren)
+    out, depth, start = [], 0, paren + 1
+    for k in range(paren + 1, end):
+        depth += code[k] in "([{"
+        depth -= code[k] in ")]}"
+        if code[k] == "," and depth == 0:
+            out.append((start, k))
+            start = k + 1
+    if code[start:end].strip():
+        out.append((start, end))
+    return out
+
+
+_UNFOLLOWED = "the scan cannot follow it"
+_REQUEST = re.compile(
+    r"(?:(?<![\w.$])|(?:[\w$\]]|\))\s*\.\s*)request\s*\.\s*(get|head)\s*\("
+    r"|\.\s*(post|put|patch|delete|fetch)\s*\("
+    r"|(?<![\w.$])(fetch)\s*\("
+)
+
+
+def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[str]) -> list[Reach]:
+    """The reaches past the screen written in a file. `scripts`: the names of functions a page
+    script may be given by name (they are followed)."""
     code = src.code
     found: list[Reach] = []
 
@@ -517,38 +675,42 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]]) -> list[Reach]:
             name = ".".join(names)
             found.append((m.start(), f"link.{name}", f"the page link's `{name}`, not a named read"))
     for m in re.finditer(r"\barcazar\b|\bwindow\s*\[", code):
-        before = code[: m.start()].rstrip()
+        before = code[max(0, m.start() - 20) : m.start()].rstrip()
         if m.group() == "arcazar" and re.search(r"\bwindow\s*(?:\?\.|!?\.)$", before):
             continue
         found.append((m.start(), "link.not-literal", _NOT_LITERAL))
 
-    # Requests.
-    for m in re.finditer(
-        r"(?:(?<![\w.$])request|(?:\w|\))\s*\.\s*request)\s*\.\s*(get|post|put|patch|delete|head|fetch)\s*\(|(?<![\w.$])fetch\s*\(",
-        code,
-    ):
+    # Requests, on any receiver for the methods that change things.
+    for m in _REQUEST.finditer(code):
         paren = m.end() - 1
         call = code[paren : _close(code, paren) + 1]
-        method = (m.group(1) or "fetch").upper()
+        method = (m.group(1) or m.group(2) or m.group(3)).upper()
         if method == "FETCH":
             given = re.search(r"\bmethod\s*:\s*", call)
-            literal = src.literal(paren + given.end()) if given else None
+            literal = src.whole_literal(paren + given.end()) if given else None
             method = literal.upper() if literal else "GET" if given is None else "?"
-        raw = src.literal(paren + 1)
+        raw = src.whole_literal(paren + 1)
         if raw is None:
             found.append(
-                (m.start(), "request", f"a {method} request whose path is not written out")
+                (m.start(), "request", f"a {method} request whose path is not one whole literal")
             )
             continue
         path = _norm(raw)
-        if not _request_allowed(method, path):
+        if method == "?" or not _request_allowed(method, path):
             found.append((m.start(), f"request {method} {path}", f"a {method} request to {path}"))
+    for m in re.finditer(r"(?<![\w.$])XMLHttpRequest\b|\.\s*sendBeacon\s*\(", code):
+        found.append(
+            (m.start(), "request", f"a request by `{m.group().strip('.( ')}`: {_UNFOLLOWED}")
+        )
+    for m in re.finditer(r"([\w$]+|\))\s*\.\s*newContext\s*\(", code):
+        if m.group(1) != "browser":
+            found.append((m.start(), "request", f"a context not of `browser`: {_UNFOLLOWED}"))
 
-    # Storage writes.
+    # Storage writes, saved state and storage under another name.
     for m in re.finditer(
         r"\b(sessionStorage|localStorage)\s*(?:\?\.|\.)\s*(setItem|removeItem|clear)\s*\(", code
     ):
-        key = src.literal(m.end())
+        key = src.whole_literal(m.end())
         if (
             src.name == "session.ts"
             and enclosing(m.start()) == "signInPage"
@@ -557,7 +719,8 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]]) -> list[Reach]:
         ):
             continue
         shown = f'"{key}", …' if key is not None else ""
-        found.append((m.start(), "storage.write", f"`{m.group(1)}.{m.group(2)}({shown})`"))
+        kind = f"storage.write {key}" if key is not None else "storage.write"
+        found.append((m.start(), kind, f"`{m.group(1)}.{m.group(2)}({shown})`"))
     for m in re.finditer(
         r"\b(?:sessionStorage|localStorage)\s*(?:\.\s*\w+|\[[^\]]*\])\s*=(?![=>])", code
     ):
@@ -572,35 +735,56 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]]) -> list[Reach]:
     for index, raw in src.strings.items():
         if raw in ("readwrite", "versionchange"):
             found.append((index, "storage.write", "an IndexedDB transaction that writes"))
+    for m in re.finditer(r"\b(localStorage|sessionStorage|indexedDB)\b", code):
+        after = code[m.end() :]
+        if re.match(r"\s*(?:\?\.|\.)\s*\w", after):
+            continue  # a member: its writes are found above
+        if after.lstrip().startswith("["):
+            k = m.end() + after.index("[")
+            if re.match(r"\s*\(", code[_close(code, k) + 1 :]) is None:
+                continue  # a computed read; a computed write by assignment is found above
+        elif re.search(
+            r"\bObject\s*\.\s*(?:keys|values|entries)\s*\(\s*$",
+            code[max(0, m.start() - 30) : m.start()],
+        ):
+            continue  # its keys or values read
+        found.append(
+            (m.start(), "storage.write", f"`{m.group(1)}` used under another name: {_UNFOLLOWED}")
+        )
+    for m in re.finditer(r"\bstorageState\b", code):
+        found.append((m.start(), "storage.state", "a saved browser state (`storageState`)"))
 
-    # Page scripts written as text, which this scan cannot read.
+    # Page scripts the scan cannot read: not written as a function, or run from text.
     for m in re.finditer(
-        r"\.\s*(addInitScript|evaluate|evaluateHandle|waitForFunction)\s*\(", code
+        r"\.\s*(addInitScript|evaluate|evaluateHandle|evaluateAll|waitForFunction|\$eval|\$\$eval)\s*\(",
+        code,
     ):
-        first = m.end()
-        while first < len(code) and code[first].isspace():
-            first += 1
-        if first in src.strings or re.match(r"\{\s*(path|content)\s*:", code[first:]):
-            found.append(
-                (m.start(), "script.text", f"a page script given to `{m.group(1)}` as text")
-            )
-
-    # page.route that answers or changes a request.
-    for m in re.finditer(r"\b(\w+)\s*\.\s*(route|routeFromHAR|routeWebSocket)\s*\(", code):
-        if m.group(1) == "route":
+        args = _arguments(code, m.end() - 1)
+        which = 1 if m.group(1) in ("$eval", "$$eval") else 0
+        if len(args) <= which:
+            found.append((m.start(), "script.text", f"a call of `{m.group(1)}` without a script"))
             continue
+        a, b = args[which]
+        given = code[a:b].strip()
+        if _is_function(code, a) or (re.fullmatch(r"[\w$]+", given) and given in scripts):
+            continue
+        found.append(
+            (m.start(), "script.text", f"a page script given to `{m.group(1)}` not as a function")
+        )
+    for m in re.finditer(r"\.\s*addScriptTag\s*\(|(?<![\w.$])eval\s*\(|\bnew\s+Function\b", code):
+        found.append((m.start(), "script.text", f"a page script run from text: {_UNFOLLOWED}"))
+
+    # A route that answers or changes a request, on any receiver.
+    routes: list[tuple[int, int]] = []
+    for m in re.finditer(r"(?:[\w$\]]|\))\s*\.\s*(route|routeFromHAR|routeWebSocket)\s*\(", code):
         paren = m.end() - 1
         end = _close(code, paren)
-        if m.group(2) != "route":
-            found.append((m.start(), "route.own-path", f"`{m.group(2)}` answers requests"))
+        routes.append((paren, end))
+        if m.group(1) != "route":
+            found.append((m.start(), "route.own-path", f"`{m.group(1)}` answers requests"))
             continue
-        depth, comma = 0, end
-        for k in range(paren + 1, end):
-            depth += code[k] in "([{"
-            depth -= code[k] in ")]}"
-            if code[k] == "," and depth == 0:
-                comma = k
-                break
+        args = _arguments(code, paren)
+        comma = args[1][0] - 1 if len(args) > 1 else end
         handler = code[comma + 1 : end]
         answers = "=>" not in handler and "function" not in handler
         answers |= re.search(r"\.\s*fulfill\s*\(", handler) is not None
@@ -613,6 +797,15 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]]) -> list[Reach]:
                     m.start(),
                     "route.own-path",
                     "a `page.route` that answers or changes requests the application makes to itself",
+                )
+            )
+    for m in re.finditer(r"\.\s*fulfill\s*\(", code):
+        if not any(a < m.start() < b for a, b in routes):
+            found.append(
+                (
+                    m.start(),
+                    "route.own-path",
+                    "an answer (`fulfill`) given outside a route's handler",
                 )
             )
     return found
@@ -637,10 +830,14 @@ class _Scan:
         self.folder = folder
         self.sources: dict[str, Source] = {}
         self.functions: dict[str, dict[str, tuple[int, int]]] = {}
+        self.callable: dict[str, set[str]] = {}
+        self.types: dict[str, set[str]] = {}
         self.direct: dict[str, list[Reach]] = {}
         self.scope: dict[str, dict[str, tuple[str, str]]] = {}
         self.import_spans: dict[str, list[tuple[int, int]]] = {}
-        self._memo: dict[tuple[str, str], list[tuple[str, str, int, tuple[str, ...]]]] = {}
+        self.unreadable: dict[str, list[Unreadable]] = {}
+        self._names: dict[str, re.Pattern[str]] = {}
+        self._memo: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = {}
 
     def load(self, file: str) -> bool:
         if file in self.sources:
@@ -648,48 +845,67 @@ class _Scan:
         path = self.folder / file
         if not path.is_file():
             return False
-        src = self.sources[file] = Source(path)
-        self.functions[file] = _functions(src)
-        self.direct[file] = _reaches(src, self.functions[file])
-        imported, self.import_spans[file] = _imports(src)
+        src = self.sources[file] = Source(path, file)
+        self.functions[file], self.callable[file] = _functions(src)
+        self.types[file] = set(re.findall(r"\bexport\s+(?:type|interface)\s+(\w+)", src.code))
+        imported, self.import_spans[file], self.unreadable[file] = _imports(src, self.folder)
         scope = {name: (file, name) for name in self.functions[file]}
-        for local, (other, name) in imported.items():
-            if self.load(other) and name in self.functions[other]:
+        for local, (other, name, index) in imported.items():
+            self.load(other)
+            if name in self.functions[other]:
                 scope.setdefault(local, (other, name))
+            elif name not in self.types[other]:
+                self.unreadable[file].append(
+                    (index, f"`{name}` of {other}, not a function or value the scan can follow")
+                )
         self.scope[file] = scope
+        scripts = {n for n, (f, g) in scope.items() if g in self.callable[f]}
+        self.direct[file] = _reaches(src, self.functions[file], scripts)
         return True
 
     def uses(self, file: str, start: int, end: int, skip: str | None = None):
         """Known functions named between `start` and `end`: (index, file, function)."""
-        src = self.sources[file]
-        for name, (other, fn) in self.scope[file].items():
+        src, scope = self.sources[file], self.scope[file]
+        if file not in self._names:
+            names = "|".join(sorted(map(re.escape, scope), key=len, reverse=True)) or r"(?!)"
+            self._names[file] = re.compile(rf"(?<![\w.$])(?:{names})\b(?!\s*:)")
+        for m in self._names[file].finditer(src.code, start, end):
+            name = m.group()
             if name == skip:
                 continue
-            for m in re.finditer(rf"(?<![\w.$]){re.escape(name)}\b(?!\s*:)", src.code[start:end]):
-                index = start + m.start()
-                if any(a <= index < b for a, b in self.import_spans[file]):
-                    continue
-                if re.search(r"\b(?:function\s*\*?|const|let)\s*$", src.code[:index]):
-                    continue
-                yield index, other, fn
+            index = m.start()
+            if any(a <= index < b for a, b in self.import_spans[file]):
+                continue
+            if re.search(
+                r"\b(?:function\s*\*?|const|let)\s*$", src.code[max(0, index - 20) : index]
+            ):
+                continue
+            yield (index, *scope[name])
 
-    def through(self, file: str, fn: str, seen: frozenset[tuple[str, str]] = frozenset()):
-        """Every reach of a function: (kind, what, where, chain)."""
+    def through(self, file: str, fn: str):
+        """Every reach of a function and of every function it reaches: (kind, what, where,
+        chain). Each function is entered once, on the shortest chain, so helpers that call each
+        other are followed both ways."""
         key = (file, fn)
         if key in self._memo:
             return self._memo[key]
-        if key in seen:
-            return []
-        src = self.sources[file]
-        start, end = self.functions[file][fn]
-        out = [
-            (kind, what, f"{file}:{src.line(i)}", (fn,))
-            for i, kind, what in self.direct[file]
-            if start <= i <= end
-        ]
-        for _, other, g in self.uses(file, start, end, skip=fn):
-            for kind, what, where, chain in self.through(other, g, seen | {key}):
-                out.append((kind, what, where, (fn, *chain)))
+        out = []
+        chains = {key: (fn,)}
+        queue = [key]
+        while queue:
+            f, g = queue.pop(0)
+            src = self.sources[f]
+            start, end = self.functions[f][g]
+            chain = chains[(f, g)]
+            out.extend(
+                (kind, what, f"{f}:{src.line(i)}", chain)
+                for i, kind, what in self.direct[f]
+                if start <= i <= end
+            )
+            for _, other, h in self.uses(f, start, end, skip=g):
+                if (other, h) not in chains:
+                    chains[(other, h)] = (*chain, h)
+                    queue.append((other, h))
         self._memo[key] = out
         return out
 
@@ -734,13 +950,13 @@ class _Scan:
 
 
 def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[Report]:
-    """Every reach past the screen in the browser tests of `folder` that R32 does not allow."""
+    """Every reach past the screen in the browser tests of `folder` that R32 does not allow, and
+    everything in them the scan cannot follow."""
     allow = ALLOW if allow is None else allow
     s = _Scan(folder)
     reports: list[Report] = []
     titles: dict[str, set[str]] = {}
-    for path in sorted(folder.glob("*.spec.ts")):
-        file = path.name
+    for file in _spec_files(folder):
         s.load(file)
         if file not in TRYOUT and file not in NOT_TRYOUT:
             reports.append(
@@ -776,13 +992,18 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
                 left = e.count
                 kept = []
                 for r in items:
-                    if r[2] == e.only and (left is None or left > 0):
+                    if e.only is not None and r[2] in e.only and (left is None or left > 0):
                         left = None if left is None else left - 1
                     else:
                         kept.append(r)
                 items = kept
             for line, _, kind, what, via in items:
                 reports.append(Report(file, line, title, kind, what, via))
+    for file, items in s.unreadable.items():
+        for index, what in items:
+            reports.append(
+                Report(file, s.sources[file].line(index), "", "unreadable", f"not readable: {what}")
+            )
     for e in allow:
         if e.title not in titles.get(e.file, set()):
             reports.append(
@@ -800,8 +1021,8 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
 def scanned(folder: Path = TESTS) -> list[str]:
     """The files the scan reads: every spec file and the helpers they import."""
     s = _Scan(folder)
-    for path in folder.glob("*.spec.ts"):
-        s.load(path.name)
+    for file in _spec_files(folder):
+        s.load(file)
     return sorted(s.sources)
 
 
@@ -957,6 +1178,258 @@ def test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not(tmp_path: Path) -
     ], "\n".join(map(str, new))
 
 
+# What the scan cannot follow is reported, not passed (fail closed). Each plant: the file it is
+# added to, its lines, and the index of the line it must be reported at (None: line 1 of a new
+# file that is in neither list).
+_CLOSED: tuple[tuple[str, list[str], int | None], ...] = (
+    # 1. Imports the scan does not follow.
+    ("units.spec.ts", ['import * as helpers from "./session.js";'], 0),
+    ("units.spec.ts", ['import workspace from "./workspace.js";'], 0),
+    ("canvas.ts", ['export { signIn as enter } from "./session.js";'], 0),
+    ("canvas.ts", ['export * from "./session.js";'], 0),
+    ("units.spec.ts", ['import { defineConfig } from "../playwright.config.js";'], 0),
+    ("units.spec.ts", ['import "./frames.js";'], 0),
+    # 2. Requests through another receiver.
+    (
+        "units.spec.ts",
+        [
+            'test("plant: request by another name", async ({ request }) => {',
+            "  const api = request;",
+            '  await api.post("/dev/agent-command");',
+            "});",
+        ],
+        2,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: fetch of globalThis", async ({ page }) => {',
+            '  await page.evaluate(() => globalThis.fetch("/dev/register-off", { method: "POST" }));',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: XMLHttpRequest", async ({ page }) => {',
+            '  await page.evaluate(() => new XMLHttpRequest().open("POST", "/dev/agent-command"));',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: sendBeacon", async ({ page }) => {',
+            '  await page.evaluate(() => navigator.sendBeacon("/dev/agent-command"));',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a request context", async ({ playwright }) => {',
+            "  const api = await playwright.request.newContext();",
+            "});",
+        ],
+        1,
+    ),
+    # 3. Routes on another receiver, and an answer given outside the route's own handler.
+    (
+        "units.spec.ts",
+        [
+            'test("plant: route of the context", async ({ page }) => {',
+            '  await page.context().route("**/api/v1/**", (r) => r.continue({ url: "/dev/x" }));',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            "async function answerState(r: Route): Promise<void> {",
+            "  await r.fulfill({ json: {} });",
+            "}",
+            'test("plant: an answer in a named handler", async ({ page }) => {',
+            '  await page.route("**/api/v1/projects/*/state", (r) => answerState(r));',
+            "});",
+        ],
+        4,
+    ),
+    # 4. A path that is not one whole literal.
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a joined path", async ({ request }) => {',
+            '  await request.post("/api/v1/projects" + "/1/commands");',
+            "});",
+        ],
+        1,
+    ),
+    # 5. A class in a helper.
+    (
+        "session.ts",
+        [
+            "export class Agent {",
+            "  async go(request: APIRequestContext): Promise<void> {",
+            '    await request.post("/dev/agent-command");',
+            "  }",
+            "}",
+        ],
+        0,
+    ),
+    # 6. Spec files Playwright runs that `*.spec.ts` alone would miss.
+    ("plants/deep.spec.ts", ['import { test } from "@playwright/test";'], None),
+    ("plant-other.test.ts", ['import { test } from "@playwright/test";'], None),
+    ("plant-script.spec.js", ['import { test } from "@playwright/test";'], None),
+    # 7. Saved state and page scripts.
+    ("units.spec.ts", ['test.use({ storageState: "signed-in.json" });'], 0),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a script tag", async ({ page }) => {',
+            '  await page.addScriptTag({ path: "plant.js" });',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'const plantScript = "window.arcazar.undo()";',
+            'test("plant: a script in a value", async ({ page }) => {',
+            "  await page.evaluate(plantScript);",
+            "});",
+        ],
+        2,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: $eval of a value", async ({ page }) => {',
+            '  await page.$eval("body", plantScript);',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: eval", async ({ page }) => {',
+            '  await page.evaluate(() => eval("window.arcazar.undo()"));',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: new Function", async ({ page }) => {',
+            '  await page.evaluate(() => new Function("return window.arcazar.undo()")());',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: a storage alias", async ({ page }) => {',
+            "  await page.evaluate(() => {",
+            "    const s = localStorage;",
+            '    s.setItem("arcazar.units", "imperial");',
+            "  });",
+            "});",
+        ],
+        2,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: Object.assign of storage", async ({ page }) => {',
+            '  await page.evaluate(() => Object.assign(localStorage, { "arcazar.units": "x" }));',
+            "});",
+        ],
+        1,
+    ),
+)
+
+
+def test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line(tmp_path: Path) -> None:
+    folder = _copy(tmp_path)
+    baseline = scan(folder)
+    expected = set()
+    for file, lines, index in _CLOSED:
+        (folder / file).parent.mkdir(parents=True, exist_ok=True)
+        at = _append(folder, file, lines)
+        expected.add((file, 1 if index is None else at + index))
+    new = _new(folder, baseline)
+    assert {(r.file, r.line) for r in new} == expected, "\n".join(map(str, new))
+
+
+def test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls(tmp_path: Path) -> None:
+    # A link `apply` added to a planted-fault and switch-off test is reported: the entry exempts
+    # only its `arcazar.plant` and `arcazar.off` settings. The apply goes on the test's last line,
+    # so no line moves.
+    folder = _copy(tmp_path)
+    baseline = scan(folder)
+    title = "V20: a failed check, a thrown view and the switch each leave the rest working"
+    s = _Scan(folder)
+    s.load("planning.spec.ts")
+    test = next(t for t in s.tests("planning.spec.ts")[0] if t.title == title)
+    last = s.sources["planning.spec.ts"].line(test.end)
+    path = folder / "planning.spec.ts"
+    rows = path.read_text(encoding="utf-8").split("\n")
+    rows[last - 1] = (
+        '  await page.evaluate(() => window.arcazar?.apply({ name: "sketch.add", version: 1, '
+        "args: {} })); " + rows[last - 1].lstrip()
+    )
+    path.write_text("\n".join(rows), encoding="utf-8", newline="\n")
+    new = _new(folder, baseline)
+    assert [(r.file, r.line, r.kind) for r in new] == [("planning.spec.ts", last, "link.apply")], (
+        "\n".join(map(str, new))
+    )
+
+
+def test_r32_helpers_that_call_each_other_are_followed_both_ways(tmp_path: Path) -> None:
+    # cycleA reaches the link and calls cycleB; cycleB calls cycleA. A test that calls cycleB
+    # after one that calls cycleA must still be reported.
+    folder = _copy(tmp_path)
+    baseline = scan(folder)
+    _append(
+        folder,
+        "session.ts",
+        [
+            "export async function cycleA(page: Page, n: number): Promise<void> {",
+            "  await page.evaluate(() => window.arcazar?.undo());",
+            "  if (n > 0) await cycleB(page, n - 1);",
+            "}",
+            "export async function cycleB(page: Page, n: number): Promise<void> {",
+            "  await cycleA(page, n);",
+            "}",
+        ],
+    )
+    at = _append(
+        folder,
+        "units.spec.ts",
+        [
+            'import { cycleA, cycleB } from "./session.js";',
+            'test("plant: cycle a", async ({ page }) => {',
+            "  await cycleA(page, 1);",
+            "});",
+            'test("plant: cycle b", async ({ page }) => {',
+            "  await cycleB(page, 1);",
+            "});",
+        ],
+    )
+    new = _new(folder, baseline)
+    assert {(r.file, r.line) for r in new} == {
+        ("units.spec.ts", at + 2),
+        ("units.spec.ts", at + 5),
+    }, "\n".join(map(str, new))
+
+
 def _r32() -> tuple[str, str]:
     rows = SPEC.read_text(encoding="utf-8").splitlines()
     return (
@@ -981,8 +1454,24 @@ def test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact() -> None:
     assert list(TRYOUT) == walks + [f"{n}.spec.ts" for n in named]
     named = _between(r32, "The files that are not try-out paths are", "(measurements")
     assert list(NOT_TRYOUT) == [f"{n}.spec.ts" for n in named]
-    # The scanned list: every spec file and every helper of the folder, followed from the specs.
-    assert scanned() == sorted(p.name for p in TESTS.glob("*.ts"))
+    # The scanned list: every file Playwright runs and every helper of the folder, at any depth,
+    # followed from the specs.
+    helpers = {p.relative_to(TESTS).as_posix() for p in TESTS.rglob("*.ts")}
+    assert scanned() == sorted(helpers | set(_spec_files(TESTS)))
+    # Playwright runs the folder the scan reads, with its default `testMatch`: a project only
+    # narrows it, to spec files named in full.
+    config = CONFIG.read_text(encoding="utf-8")
+    assert re.findall(r"\btestDir\s*:\s*\"([^\"]*)\"", config) == [TESTS.name]
+    assert TESTS.parent == CONFIG.parent
+    named = re.findall(r"\b(?:testMatch|testIgnore)\s*:\s*([^,}\n]+)", config)
+    timing = re.search(r"\bconst\s+TIMING\s*=\s*\[([^\]]*)\]", config)
+    assert timing is not None
+    files = re.findall(r'"([^"]*)"', timing.group(1))
+    for value in named:
+        value = value.strip()
+        assert value == "TIMING" or re.fullmatch(r'"[^"*?/\\]+"', value), value
+        files += re.findall(r'"([^"]*)"', value)
+    assert files and set(files) <= set(_spec_files(TESTS)), files
 
     typing = {
         (
@@ -1020,6 +1509,12 @@ def test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact() -> None:
             "link.select",
         ),
     }
+    # The calls of planted-fault and switch-off tests: their settings and the register's switch.
+    faults = {
+        "storage.write arcazar.plant",
+        "storage.write arcazar.off",
+        "request POST /dev/register-off",
+    }
     s = _Scan(TESTS)
     for e in ALLOW:
         assert e.file in TRYOUT + NOT_TRYOUT and (TESTS / e.file).is_file(), e
@@ -1028,13 +1523,26 @@ def test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact() -> None:
         assert len(e.reason.strip()) > 20, e
         if e.file in TRYOUT:
             assert (
-                (e.only is None and re.match(r"Planted fault|Switch-off", e.reason))
-                or (e.only == "request POST /dev/agent-command" and e.count is None)
-                or ((e.file, e.title, e.only) in typing and e.count == 1)
+                (
+                    e.only is not None
+                    and set(e.only) <= faults
+                    and e.count is None
+                    and re.match(r"Planted fault|Switch-off", e.reason)
+                )
+                or (e.only == ("request POST /dev/agent-command",) and e.count is None)
                 or (
-                    (e.file, e.title, e.only) in not_yet
+                    e.only is not None
+                    and len(e.only) == 1
                     and e.count == 1
+                    and (e.file, e.title, e.only[0]) in typing
+                )
+                or (
+                    e.only is not None
+                    and len(e.only) == 1
+                    and e.count == 1
+                    and (e.file, e.title, e.only[0]) in not_yet
                     and e.reason.startswith("Not yet on screen")
+                    and re.search(r"\(D-\d{3}\)", e.reason) is not None
                 )
             ), e
     assert len({(e.file, e.title, e.only) for e in ALLOW}) == len(ALLOW)

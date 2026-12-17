@@ -47,3 +47,44 @@ test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED
 test_v23_the_real_folder_reports_nothing PASSED
 4 passed in 30.29s
 $ just fmt-check: pass.  $ just lint: exit 0 (ruff, mypy 69 files, eslint, token lint, tsc).
+
+---- 2026-12-17: fail-closed repairs after the fresh review of PR 84 (d596361) ----
+Plants written first (26 gaps of the review, an apply added to an exempt fault test, helpers
+that call each other), run against the scan before the repair:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -q -vv -k r32_
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line FAILED [ 25%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls FAILED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways FAILED [ 75%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [100%]
+E       AssertionError: 
+E       assert set() == {('canvas.ts'...s', 104), ...}
+E         
+E         Extra items in the right set:
+E         ('units.spec.ts', 530)
+E         ('plant-script.spec.js', 1)
+E         ('units.spec.ts', 498)
+E         ('units.spec.ts', 504)
+E         + []
+E         - [
+E         -     (...
+E         
+E         ...Full output truncated, use '-vv' to show
+E       AssertionError: units.spec.ts:500 "plant: cycle a": the page link's `undo`, not a named read (through cycleA at session.ts:105)
+E         Extra items in the right set:
+E         ('units.spec.ts', 503)
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+(the first assertion: the scan reported none of the 26 plants, an empty set, against 26 expected)
+
+After the repair, on main at 4f5ba42:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 14%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 28%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 42%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 57%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 71%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 85%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 7 passed in 10.43s ==============================
+$ just fmt-check: pass.  $ just lint: exit 0 (ruff, mypy 69 files, eslint, token lint, tsc).
+One scan of the real folder: 0.6 to 1.5 s (was 2.6 to 3.2 s).
