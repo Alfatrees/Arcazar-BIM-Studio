@@ -325,6 +325,56 @@ test("choosing another file empties the known length, so Apply stores the new dr
   await expect.poll(async () => Math.abs((await storedPlot(page)).area - 75)).toBeLessThan(0.01);
 });
 
+test("a double click on Apply stores the DXF plot once", async ({ page }) => {
+  const panel = page.locator('[data-panel="site"]');
+  await knownDimension(page, "30");
+  await expect.poll(async () => Math.abs((await preview(page)).area - 1200)).toBeLessThan(0.01);
+  await inStep(page);
+  const commands = await commandCount(page);
+  await panel.getByRole("button", { name: "Apply" }).dblclick();
+  // Fixture scaled to 30 m: 1200 m² (V8's hand calculation above).
+  await expect.poll(async () => Math.abs((await storedPlot(page)).area - 1200)).toBeLessThan(0.01);
+  await inStep(page);
+  // One command only: the plot stored once, not twice (and no question about replacing it).
+  expect(await commandCount(page)).toBe(commands + 1);
+  await expect(panel.getByRole("alertdialog", { name: "Replace the plot?" })).toHaveCount(0);
+});
+
+test("a rotation that is not a number is refused at Apply; nothing is stored", async ({ page }) => {
+  const panel = page.locator('[data-panel="site"]');
+  await knownDimension(page, "");
+  await inStep(page);
+  const commands = await commandCount(page);
+  await panel.getByLabel("Rotation").fill("abc");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByRole("alert")).toHaveText("Type the rotation in degrees.");
+  await inStep(page);
+  expect(await commandCount(page)).toBe(commands);
+  await expect(page.locator("[data-site-plot]")).toHaveCount(0);
+});
+
+test("choosing another outline puts the known edge back to Edge 1 and empties the length", async ({
+  page,
+}) => {
+  const panel = page.locator('[data-panel="site"]');
+  await chooseFile(page, "two-outlines.dxf");
+  const list = panel.getByRole("radiogroup", { name: "Outlines in the drawing" });
+  await list.getByRole("radio", { name: /PLOT-A/ }).click();
+  // PLOT-A is the 10 m square: Edge 2 at 20 m is a factor 2, 100 x 2^2 = 400 m².
+  await panel.getByLabel("Known edge").selectOption({ index: 1 });
+  await panel.getByLabel("Known length").fill("20");
+  await panel.getByLabel("Known length").press("Enter");
+  await expect.poll(async () => Math.abs((await preview(page)).area - 400)).toBeLessThan(0.01);
+  await list.getByRole("radio", { name: /PLOT-B/ }).click();
+  // An edge and a length picked for PLOT-A mean nothing for PLOT-B.
+  await expect(panel.getByLabel("Known edge")).toHaveValue("0");
+  await expect(panel.getByLabel("Known length")).toHaveValue("");
+  // PLOT-B at its own size: the L shape, 10 x 10 − 5 x 5 = 75 m².
+  await expect.poll(async () => Math.abs((await preview(page)).area - 75)).toBeLessThan(0.01);
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect.poll(async () => Math.abs((await storedPlot(page)).area - 75)).toBeLessThan(0.01);
+});
+
 test("Move plot: nothing to move is said, a double click moves once, a far move is refused", async ({
   page,
 }) => {

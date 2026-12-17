@@ -14,7 +14,12 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { formatArea } from "../format.js";
-import type { DxfAnswer, SetPlot, SourceUnits } from "../state/generated/core-api.js";
+import type {
+  DxfAnswer,
+  DxfOutlineAnswer,
+  SetPlot,
+  SourceUnits,
+} from "../state/generated/core-api.js";
 import { parseQuantity, useUnits, type ProjectUnits } from "../state/units.js";
 import { CoreRefusal } from "../state/worker/client.js";
 import { dxfPlotCommand, edgeLabel, readDrawing, UNIT_NAMES, type DrawingRead } from "./dxf.js";
@@ -125,6 +130,12 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   useEffect(() => {
     setPending(null);
   }, [file, units, rotation, rotationText, chosen, knownEdge, knownText]);
+  // Apply in progress, and its number: a change to what is shown makes its late answer stale.
+  const applying = useRef(false);
+  const applyAsked = useRef(0);
+  useEffect(() => {
+    applyAsked.current++;
+  }, [file, units, rotationText, chosen, knownEdge, knownText]);
   useEffect(() => {
     setPreview(outline?.outline ?? null);
   }, [outline, setPreview]);
@@ -149,10 +160,12 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
     setKnown(length);
   };
 
-  /** The plot as it is to be stored: the drawing read again by the core with the rotation and the
-   * known length the boxes show now, so a value typed and not yet read in (Apply clicked straight
-   * from the box) is never left out (B0.18 T22). */
-  const plotToStore = async (): Promise<SetPlot | string | null> => {
+  /** The chosen outline as Apply stores it: the drawing read again by the core with the rotation
+   * and the known length the boxes show now, so a value typed and not yet read in (Apply clicked
+   * straight from the box) is never left out (B0.18 T22). */
+  const readShown = async (): Promise<
+    { outline: DxfOutlineAnswer; drawing: DxfAnswer } | string | null
+  > => {
     if (file === null || chosen === null) return null;
     const degrees = rotationDegrees(rotationText);
     if (typeof degrees === "string") return degrees;
@@ -170,12 +183,54 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
       throw e;
     }
     const o = answer.outlines[chosen];
-    return o === undefined ? null : dxfPlotCommand(o, answer);
+    return o === undefined ? null : { outline: o, drawing: answer };
   };
 
-  const storePlot = (plot: SetPlot) => {
+  const storePlot = async (plot: SetPlot) => {
     setPending(null);
-    void site.setPlot(plot).then(setProblem);
+    setProblem(await site.setPlot(plot));
+  };
+
+  /** Apply: what the boxes show is read again and stored. `current` is false once the file, an
+   * outline or a box has changed since Apply was pressed: a late answer is then dropped. */
+  const applyShown = async (current: () => boolean) => {
+    const shown = await readShown();
+    if (!current() || shown === null) return;
+    if (typeof shown === "string") {
+      setProblem(shown);
+      return;
+    }
+    if (as === "plot") {
+      const plot = dxfPlotCommand(shown.outline, shown.drawing);
+      let stored: boolean;
+      try {
+        stored = await hasStoredPlot(site.core);
+      } catch (e) {
+        if (!(e instanceof CoreError)) throw e;
+        setProblem(e.message);
+        return;
+      }
+      if (!current()) return;
+      setProblem(null);
+      if (stored) setPending(plot);
+      else await storePlot(plot);
+      return;
+    }
+    const id = newId();
+    try {
+      await site.core.apply("sketch.add", {
+        id,
+        parent: "site",
+        label: shown.outline.layer,
+        shape: { free: { outline: shown.outline.outline, floor_height: SHAPE_FLOOR_HEIGHT } },
+      });
+    } catch (e) {
+      if (!(e instanceof CoreError)) throw e;
+      setProblem(e.message);
+      return;
+    }
+    setProblem(null);
+    shellStore.getState().select(id);
   };
 
   const commitRotation = () => {
@@ -265,6 +320,12 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
                 aria-checked={chosen === i}
                 className="outline-choice"
                 onClick={() => {
+                  if (i === chosen) return;
+                  // An edge and a length picked for another outline mean nothing for this one
+                  // (B0.18 T22).
+                  setKnownEdge(0);
+                  setKnownText("");
+                  setKnown(null);
                   setChosen(i);
                 }}
               >
@@ -348,7 +409,7 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
               type="button"
               className="button tone-accent"
               onClick={() => {
-                storePlot(pending);
+                void storePlot(pending);
               }}
             >
               Replace
@@ -369,44 +430,13 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
       <ApplyButton
         ready={outline !== undefined && outlines !== null}
         onApply={() => {
-          if (outline === undefined || outlines === null) return;
-          if (as === "plot") {
-            void plotToStore().then((plot) => {
-              if (plot === null) return;
-              if (typeof plot === "string") {
-                setProblem(plot);
-                return;
-              }
-              void hasStoredPlot(site.core).then(
-                (stored) => {
-                  setProblem(null);
-                  if (stored) setPending(plot);
-                  else storePlot(plot);
-                },
-                (e: unknown) => {
-                  if (!(e instanceof CoreError)) throw e;
-                  setProblem(e.message);
-                },
-              );
-            });
-            return;
-          }
-          const id = newId();
-          site.core
-            .apply("sketch.add", {
-              id,
-              parent: "site",
-              label: outline.layer,
-              shape: { free: { outline: outline.outline, floor_height: SHAPE_FLOOR_HEIGHT } },
-            })
-            .then(() => {
-              setProblem(null);
-              shellStore.getState().select(id);
-            })
-            .catch((e: unknown) => {
-              if (!(e instanceof CoreError)) throw e;
-              setProblem(e.message);
-            });
+          // While one Apply is being stored, another does nothing: a double click stores once.
+          if (applying.current || outline === undefined || outlines === null) return;
+          const n = ++applyAsked.current;
+          applying.current = true;
+          void applyShown(() => n === applyAsked.current).finally(() => {
+            applying.current = false;
+          });
         }}
       />
     </div>
