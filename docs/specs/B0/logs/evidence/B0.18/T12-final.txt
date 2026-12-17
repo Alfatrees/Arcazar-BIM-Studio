@@ -193,3 +193,71 @@ tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_
 tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
 ============================= 9 passed in 15.05s ==============================
 $ just fmt-check: pass.  $ just lint: exit 0.
+
+---- 2026-12-17: third review of PR 84 (921422c) ----
+New plants run against 921422c's scan (none of the new plant lines is reported: units.spec.ts:532-546,
+playwright.config.ts:78-82, workspace.ts:45, session.ts:107, the pinned command at line 53, and the
+helper's second call site):
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -q -vv -k "set_up_outside or every_call_site or pinned"
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line FAILED [ 33%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned FAILED [ 66%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted FAILED [100%]
+E       AssertionError: playwright.config.ts:61: not readable: `globalSetup`, set-up outside the tests
+E       assert {('playwright...ts', 67), ...} == {('playwright...ts', 67), ...}
+E         
+E         Extra items in the right set:
+E         ('playwright.config.ts', 78)
+E         ('workspace.ts', 45)
+E         ('session.ts', 107)
+E         ('units.spec.ts', 537)
+E         ('playwright.config.ts', 80)...
+E         
+E         ...Full output truncated, use '-vv' to show
+E       AssertionError: 
+E       assert [] == [('playwright.config.ts', 53)]
+E         
+E         Right contains one more item: ('playwright.config.ts', 53)
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         + []
+E         - [
+E         -     (...
+E         
+E         ...Full output truncated, use '-vv' to show
+E       AssertionError: units.spec.ts:500 "plant: twice by a helper": the page link's `undo`, not a named read (through undoOnce at session.ts:105)
+E       assert [('units.spec... 'link.undo')] == [('units.spec... 'link.undo')]
+E         
+E         Right contains one more item: ('units.spec.ts', 506, 'link.undo')
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               (
+E                   'units.spec.ts',...
+E         
+E         ...Full output truncated, use '-vv' to show
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted
+====================== 3 failed, 7 deselected in 10.18s =======================
+(two plants of that run, workspace.ts:45 and session.ts:107, top-level values whose code runs on
+import, are held back with their rule: it reports table lookups in controls.spec.ts, see below)
+
+After:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 10%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 20%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 30%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 40%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned PASSED [ 60%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 70%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 80%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 90%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 10 passed in 28.84s =============================
+$ just fmt-check: pass.  $ just lint: exit 0.
+
+Held back, waiting for the main session: the rule that a top-level const or let whose code runs on
+import is scanned reports 49 lines of apps/web/tests/controls.spec.ts (550-793): its tables of
+effect checks run screenCheck(EFFECTS["..."]) when the file loads (EFFECTS["..."] is a member named
+by a string) and name moveCheck, rotateCheck and deleteCheck as values (followed as if called).

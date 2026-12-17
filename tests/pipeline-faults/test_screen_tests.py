@@ -23,7 +23,11 @@ runs for every spec that imports the helper. From the application's source only 
 values of `SOURCE_VALUES` may be imported. The Playwright configuration is scanned for reaches
 too, and may not hold `globalSetup`, `globalTeardown`, `dependencies` or `storageState`; by D-130
 it may read Playwright's device table by name (`devices["…"]`), and its `env` may hold only
-`SIGN_IN_ENV`, the test sign-in's build switch. Counts on the allow-list are of
+`SIGN_IN_ENV`, the test sign-in's build switch; `process.env` may only be read, and the web
+server's command is pinned (`WEB_SERVER_COMMAND`). A call through a key that is not written out
+(`request[method](…)`) is reported, and so are `eval`, `Function` and a timer given text as
+members (`globalThis.eval`). Each call site counts, inside helpers too: a helper that calls
+another twice counts its reaches twice. Counts on the allow-list are of
 call sites written in the tests and helpers (two calls on one line are two), not of calls made at
 run time.
 
@@ -61,6 +65,12 @@ SOURCE_VALUES = {"shell/commands": {"control", "controls", "RIBBON_TABS"}}
 # The one `env` entry the Playwright configuration may hold: the test sign-in's build switch
 # (R32's sign-in (c), D-130).
 SIGN_IN_ENV = ("VITE_SIGN_IN", "development")
+# The web server's command, pinned to today's text: a flag added to it (such as `--local`, the
+# permanent database) is reported.
+WEB_SERVER_COMMAND = (
+    "pnpm run build-dev && uv run --no-sync python ../../tests/web/server/harness.py"
+    " --port ${port} --web dist-dev"
+)
 
 # (a) The named reads of the page link (`apps/web/src/state/pageLink.ts`).
 READS = (
@@ -818,12 +828,12 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
             (m.start(), "script.text", f"a page script given to `{m.group(1)}` not as a function")
         )
     for m in re.finditer(
-        r"\.\s*(?:addScriptTag|setContent|insertAdjacentHTML)\s*\(|(?<![\w.$])eval\b"
-        r"|(?<![\w.$])(?:new\s+)?Function\b",
+        r"\.\s*(?:addScriptTag|setContent|insertAdjacentHTML)\s*\(|(?<![\w$])eval\b"
+        r"|(?<![\w$])(?:new\s+)?Function\b",
         code,
     ):
         found.append((m.start(), "script.text", f"a page script run from text: {_UNFOLLOWED}"))
-    for m in re.finditer(r"(?<![\w.$])(?:setTimeout|setInterval)\s*\(", code):
+    for m in re.finditer(r"(?<![\w$])(?:setTimeout|setInterval)\s*\(", code):
         if src.literal(m.end()) is not None:
             found.append((m.start(), "script.text", f"a timer given text: {_UNFOLLOWED}"))
     # A member named by a string, on any receiver (`window[…]` is found with the link above).
@@ -836,6 +846,14 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
         if m.group(1) in _KEYWORDS or m.group(1) == "window" or m.group(1) in types:
             continue
         found.append((m.start(1), "computed", f"a member named by a string: {_UNFOLLOWED}"))
+    # A call through a key that is not written out (`request[method](…)`).
+    for m in re.finditer(r"([\w$]+|\)|\])\s*(?:\?\.)?\s*\[", code):
+        if m.group(1) in _KEYWORDS:
+            continue
+        k = _close(code, m.end() - 1)
+        key = code[m.end() : k].strip()
+        if re.match(r"\s*(?:\?\.)?\s*\(", code[k + 1 :]) and key[:1] not in ('"', "'", "`"):
+            found.append((m.start(1), "computed", f"a call through a computed key: {_UNFOLLOWED}"))
 
     # A route that answers or changes a request, on any receiver.
     routes: list[tuple[int, int]] = []
@@ -901,6 +919,7 @@ class _Scan:
         self.unreadable: dict[str, list[Unreadable]] = {}
         self._names: dict[str, re.Pattern[str]] = {}
         self._memo: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = {}
+        self.quiet: dict[str, list[tuple[int, int]]] = {}
 
     def load(self, file: str) -> bool:
         if file in self.sources:
@@ -910,6 +929,7 @@ class _Scan:
             return False
         src = self.sources[file] = Source(path, file)
         self.functions[file], self.callable[file] = _functions(src)
+        self.quiet[file] = list(self.functions[file].values())  # code that runs when called
         self.types[file] = set(re.findall(r"\bexport\s+(?:type|interface)\s+(\w+)", src.code))
         imported, self.import_spans[file], self.unreadable[file] = _imports(src, self.folder)
         scope = {name: (file, name) for name in self.functions[file]}
@@ -946,31 +966,38 @@ class _Scan:
             yield (index, *scope[name])
 
     def through(self, file: str, fn: str):
-        """Every reach of a function and of every function it reaches: (kind, what, where,
-        chain). Each function is entered once, on the shortest chain, so helpers that call each
-        other are followed both ways."""
+        """Every reach of a function, and of every function it calls, once for each call site:
+        (kind, what, where, chain). A helper that calls another twice counts its reaches twice.
+        A call back into a function already on the chain is not entered again."""
+        return self._through(file, fn, frozenset())[0]
+
+    def _through(self, file: str, fn: str, stack: frozenset[tuple[str, str]]):
         key = (file, fn)
         if key in self._memo:
-            return self._memo[key]
-        out = []
-        chains = {key: (fn,)}
-        queue = [key]
-        while queue:
-            f, g = queue.pop(0)
-            src = self.sources[f]
-            start, end = self.functions[f][g]
-            chain = chains[(f, g)]
+            return self._memo[key], frozenset()
+        src = self.sources[file]
+        start, end = self.functions[file][fn]
+        out = [
+            (kind, what, f"{file}:{src.line(i)}", (fn,))
+            for i, kind, what in self.direct[file]
+            if start <= i <= end
+        ]
+        cut: set[tuple[str, str]] = set()
+        inner = stack | {key}
+        for i, other, g in self.uses(file, start, end, skip=fn):
+            if (other, g) in inner:
+                cut.add((other, g))
+                continue
+            sub, subcut = self._through(other, g, inner)
+            cut |= subcut
+            here = f"{g} ({file}:{src.line(i)})"
             out.extend(
-                (kind, what, f"{f}:{src.line(i)}", chain)
-                for i, kind, what in self.direct[f]
-                if start <= i <= end
+                (kind, what, where, (fn, here, *chain[1:])) for kind, what, where, chain in sub
             )
-            for _, other, h in self.uses(f, start, end, skip=g):
-                if (other, h) not in chains:
-                    chains[(other, h)] = (*chain, h)
-                    queue.append((other, h))
-        self._memo[key] = out
-        return out
+        cut.discard(key)
+        if not cut:
+            self._memo[key] = out
+        return out, frozenset(cut)
 
     def in_span(self, file: str, start: int, end: int):
         """Reaches between two indices of a file: (line, direct?, kind, what, via, index of the
@@ -1029,7 +1056,7 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
         tests, hooks = s.tests(file)
         titles[file] = {t.title for t in tests}
         found: dict[str, list[tuple[int, bool, str, str, str, int]]] = {t.title: [] for t in tests}
-        covered: list[tuple[int, int]] = [(a, b) for a, b in s.functions[file].values()]
+        covered: list[tuple[int, int]] = list(s.quiet[file])
         for t in tests:
             found[t.title].extend(s.in_span(file, t.start, t.end))
             covered.append((t.start, t.end))
@@ -1041,9 +1068,7 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
         outside = [
             r
             for r in s.in_span(file, 0, len(s.sources[file].code))
-            if not any(
-                s.sources[file].line(a) <= r[0] <= s.sources[file].line(b) for a, b in covered
-            )
+            if not any(a <= r[5] <= b for a, b in covered)
         ]
         for line, _, kind, what, via, _ in outside:
             reports.append(Report(file, line, "", kind, what, via))
@@ -1067,9 +1092,8 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
     for file, src in s.sources.items():
         if _SPEC_FILE.search(file):
             continue
-        spans = list(s.functions[file].values())
         for line, _, kind, what, via, i in s.in_span(file, 0, len(src.code)):
-            if not any(a <= i <= b for a, b in spans):
+            if not any(a <= i <= b for a, b in s.quiet[file]):
                 reports.append(Report(file, line, "", kind, what, via))
     # (3) The configuration of Playwright: set-up outside every test.
     config = folder.parent / CONFIG.name
@@ -1083,7 +1107,23 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
                 continue
             reports.append(Report(CONFIG.name, src.line(i), "", kind, what))
         # D-130: `env` may hold only the test sign-in's build switch, R32's sign-in (c).
-        for m in re.finditer(r"\benv\s*:\s*", src.code):
+        for m in re.finditer(r"(?<![\w$.])env\b(?!\s*:)", src.code):
+            unreadable.append((m.start(), "an `env` not written out as its entries"))
+        for m in re.finditer(r"\bprocess\s*\.\s*env\b", src.code):
+            read = re.match(
+                r"\s*(?:\?\.|\.)\s*\w+(?![\w$])(?!\s*(?:=(?![=>])|[-+*/%&|^]=|\?\?=|\|\|=|&&=))",
+                src.code[m.end() :],
+            )
+            if read is None or re.search(
+                r"\bdelete\s*$", src.code[max(0, m.start() - 10) : m.start()]
+            ):
+                unreadable.append(
+                    (m.start(), "a write to `process.env`, or `process.env` handed on")
+                )
+        for m in re.finditer(r"\bcommand\s*:\s*", src.code):
+            if src.whole_literal(m.end()) != WEB_SERVER_COMMAND:
+                unreadable.append((m.start(), "a web server command other than today's"))
+        for m in re.finditer(r"(?<![\w$.])env\s*:\s*", src.code):
             if not src.code.startswith("{", m.end()):
                 unreadable.append((m.start(), "an `env` not written out as its entries"))
                 continue
@@ -1639,6 +1679,63 @@ _CLOSED_2: tuple[tuple[str, list[str], int | tuple[int, ...]], ...] = (
         ],
         1,
     ),
+    # Third review. Calls through a computed key.
+    (
+        "units.spec.ts",
+        [
+            'test("plant: request by a computed key", async ({ request }) => {',
+            '  const method = "post";',
+            '  await request[method]("/dev/agent-command");',
+            "});",
+        ],
+        2,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: page by a computed key", async ({ page }) => {',
+            '  const name = "evaluate";',
+            '  await page[name]("window.arcazar.undo()");',
+            "});",
+        ],
+        2,
+    ),
+    # `env` by shorthand, and writes to `process.env`, in the configuration.
+    (
+        "../playwright.config.ts",
+        ['const env = { VITE_FAKE: "1" };', "export const plantShort = { webServer: { env } };"],
+        (0, 1),
+    ),
+    ("../playwright.config.ts", ['process.env.VITE_FAKE = "1";'], 0),
+    ("../playwright.config.ts", ['Object.assign(process.env, { VITE_FAKE: "1" });'], 0),
+    # `eval`, `Function` and a timer given text, as members.
+    (
+        "units.spec.ts",
+        [
+            'test("plant: eval of globalThis", async ({ page }) => {',
+            '  await page.evaluate(() => globalThis.eval("window.arcazar.undo()"));',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: Function of window", async ({ page }) => {',
+            '  await page.evaluate(() => window.Function("return window.arcazar.undo()")());',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: setTimeout of window", async ({ page }) => {',
+            '  await page.evaluate(() => window.setTimeout("window.arcazar.undo()", 0));',
+            "});",
+        ],
+        1,
+    ),
 )
 
 
@@ -1654,6 +1751,20 @@ def test_r32_set_up_outside_the_tests_is_reported_by_file_and_line(tmp_path: Pat
     assert {(r.file, r.line) for r in new} == expected, "\n".join(map(str, new))
 
 
+def test_r32_the_web_server_command_is_pinned(tmp_path: Path) -> None:
+    # A flag added to the web server's command (here `--local`, the permanent database) is
+    # reported at its line; the plant edits the line in place.
+    folder = _copy(tmp_path)
+    baseline = scan(folder)
+    config = tmp_path / CONFIG.name
+    rows = config.read_text(encoding="utf-8").split("\n")
+    line = next(k for k, row in enumerate(rows, 1) if "--web dist-dev" in row)
+    rows[line - 1] = rows[line - 1].replace("--web dist-dev", "--web dist-dev --local")
+    config.write_text("\n".join(rows), encoding="utf-8", newline="\n")
+    new = _new(folder, baseline)
+    assert [(r.file, r.line) for r in new] == [(CONFIG.name, line)], "\n".join(map(str, new))
+
+
 def test_r32_every_call_site_is_counted(tmp_path: Path) -> None:
     # A call made twice on one line, directly or through a helper, is two call sites: an entry
     # that exempts one leaves the other reported.
@@ -1666,24 +1777,35 @@ def test_r32_every_call_site_is_counted(tmp_path: Path) -> None:
             "export async function undoOnce(page: Page): Promise<void> {",
             "  await page.evaluate(() => window.arcazar?.undo());",
             "}",
+            "export async function undoTwice(page: Page): Promise<void> {",
+            "  await undoOnce(page);",
+            "  await undoOnce(page);",
+            "}",
         ],
     )
     at = _append(
         folder,
         "units.spec.ts",
         [
-            'import { undoOnce } from "./session.js";',
+            'import { undoOnce, undoTwice } from "./session.js";',
             'test("plant: twice by a helper", async ({ page }) => {',
             "  await undoOnce(page); await undoOnce(page);",
             "});",
             'test("plant: twice directly", async ({ page }) => {',
             "  await page.evaluate(() => { window.arcazar?.undo(); window.arcazar?.undo(); });",
             "});",
+            'test("plant: twice inside a helper", async ({ page }) => {',
+            "  await undoTwice(page);",
+            "});",
         ],
     )
     once = tuple(
         Exempt("units.spec.ts", title, "A plant: one undo is exempt.", ("link.undo",), 1)
-        for title in ("plant: twice by a helper", "plant: twice directly")
+        for title in (
+            "plant: twice by a helper",
+            "plant: twice directly",
+            "plant: twice inside a helper",
+        )
     )
     planted = scan(folder, ALLOW + once)
     assert set(baseline) <= set(planted)
@@ -1691,6 +1813,7 @@ def test_r32_every_call_site_is_counted(tmp_path: Path) -> None:
     assert sorted((r.file, r.line, r.kind) for r in new) == [
         ("units.spec.ts", at + 2, "link.undo"),
         ("units.spec.ts", at + 5, "link.undo"),
+        ("units.spec.ts", at + 8, "link.undo"),
     ], "\n".join(map(str, new))
 
 
