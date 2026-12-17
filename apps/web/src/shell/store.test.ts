@@ -210,6 +210,27 @@ describe("the open project (T9 to T12)", () => {
     expect(calls).toEqual(["undo"]);
   });
 
+  test("while a change is on its way (B0.18 T22, D-130 N5), undo and redo wait and say so", () => {
+    const store = createShellStore(memoryStorage());
+    const calls: string[] = [];
+    store.getState().setProject(
+      { id: "p", name: "A1" },
+      {
+        undo: () => calls.push("undo"),
+        redo: () => calls.push("redo"),
+        switchTo: () => undefined,
+        allProjects: () => undefined,
+      },
+    );
+    store.getState().hold("the room is still being placed");
+    store.getState().use(undo());
+    expect(calls).toEqual([]);
+    expect(store.getState().status).toBe("Wait: the room is still being placed.");
+    store.getState().hold(null);
+    store.getState().use(undo());
+    expect(calls).toEqual(["undo"]);
+  });
+
   test("selecting an object names it, and a new project starts with nothing selected", () => {
     const store = createShellStore(memoryStorage());
     store.getState().select("0193b500000070008000000000000001");

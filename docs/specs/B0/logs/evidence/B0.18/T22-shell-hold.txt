@@ -1,0 +1,46 @@
+# T22 (D-130 N5), web.shell: the store test 'undo and redo wait' against the store on main (4f5ba42), before 'hold'
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+ ❯ src/shell/store.test.ts (22 tests | 1 failed) 18ms
+   ❯ the open project (T9 to T12) (5)
+     × while a change is on its way (B0.18 T22, D-130 N5), undo and redo wait and say so 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/shell/store.test.ts > the open project (T9 to T12) > while a change is on its way (B0.18 T22, D-130 N5), undo and redo wait and say so
+TypeError: store.getState(...).hold is not a function
+ ❯ src/shell/store.test.ts:225:22
+    223|       },
+    224|     );
+    225|     store.getState().hold("the room is still being placed");
+       |                      ^
+    226|     store.getState().use(undo());
+    227|     expect(calls).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 21 passed (22)
+   Start at  14:28:28
+   Duration  340ms (transform 59%, import 27%, tests 11%, worker 3%)
+
+
+# After: just test-module web.shell
+  ✓  108 [chromium] › tests\controls.spec.ts:881:3 › view.screen-state.view-only (screen screen.viewOnly) shows its effect (755ms)
+  ✓  109 [chromium] › tests\controls.spec.ts:881:3 › manage.manage.project-information-and-units (command project.set_info) shows its effect (859ms)
+  ✓  110 [chromium] › tests\controls.spec.ts:881:3 › manage.manage.location (command site.set_location) shows its effect (1.1s)
+  ✓  111 [chromium] › tests\controls.spec.ts:881:3 › panels.project-browser.views-by-kind-with-search (screen browser.search) shows its effect (650ms)
+  ✓  112 [chromium] › tests\controls.spec.ts:881:3 › panels.layers.the-tree-of-section-7-1-three-deep-with-show-and-hide-solo-set-and-all (screen layers.show) shows its effect (609ms)
+  ✓  113 [chromium] › tests\controls.spec.ts:881:3 › panels.properties.the-selected-object-s-values-each-editable-where-the-core-allows (command object.set_parameter) shows its effect (1.6s)
+  ✓  114 [chromium] › tests\controls.spec.ts:881:3 › panels.figures.plot-area-footprint-built-up-area-coverage-floor-area-ratio-achieved (query site_totals) shows its effect (1.7s)
+  ✓  115 [chromium] › tests\controls.spec.ts:881:3 › panels.command-line.every-action-live-with-author-time-plain-words-exact-form-and-result-filters-select-the-object-an-entry-touched (query history) shows its effect (1.4s)
+  ✓  116 [chromium] › tests\controls.spec.ts:881:3 › settings.application.appearance-theme-density-reduced-motion (screen settings.appearance) shows its effect (747ms)
+  ✓  117 [chromium] › tests\controls.spec.ts:881:3 › settings.application.units-and-number-formats (screen settings.units) shows its effect (1.3s)
+  ✓  118 [chromium] › tests\controls.spec.ts:881:3 › settings.application.account (screen settings.account) shows its effect (711ms)
+  ✓  119 [chromium] › tests\controls.spec.ts:889:1 › the settings that work change the screen: theme, density, motion and units (1.1s)
+  ✓  120 [chromium] › tests\controls.spec.ts:902:1 › a DXF drawing turned by a rotation typed then Apply at once becomes a turned free shape (1.7s)
+  120 passed (2.5m)
+web.shell: 0 of 2 test commands failed
+# just fmt-check and just lint: pass.
