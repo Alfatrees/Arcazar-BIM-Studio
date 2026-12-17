@@ -130,6 +130,9 @@ def test_guard_counts_a_job_that_ran_twice_like_merge(root, monkeypatch):
         (["skipped", "skipped"], "red"),
         (["success", "failure"], "red"),
         (["failure", "success"], "red"),
+        # A run not yet finished (no conclusion) is never hidden by a passed or skipped one.
+        (["success", None], "red"),
+        (["skipped", None], "red"),
     ]:
         monkeypatch.setattr(guard, "_out", fake(speed_runs))
         assert guard.from_github("c1")["checks"] == expected, speed_runs
