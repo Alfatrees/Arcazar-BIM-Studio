@@ -311,6 +311,10 @@ test("C6 fault: a room dragged to 0.2 m off a grid line snaps onto it", async ({
  * - bay 1 to 2, A to B, clicked exactly on the crossings (5, 12.5) and (9, 17.5): x 5.115 to
  *   8.885, y 12.615 to 17.385 (before the repair a click on a line went to the lower face:
  *   4.885 to 8.885 and 12.385 to 17.385, 4.00 × 5.00);
+ * - bay 2 to 3, A to B, beside the first room, clicked 0.02 m outside line 2 at (8.98, 12.5)
+ *   and on the crossing (13, 17.5): x 9.115 to 12.885. The first room's east edge, 8.885, is
+ *   nearer (0.095 m against 0.135 m) but lies across line 2 from this room within half a wall,
+ *   so it is not a place for this room's west edge (review of #139);
  * - bay 3 to 4, A to B, clicked just inside, (13.05, 12.55) and (16.95, 17.45): x 13.115;
  * - bay 5 to 6, B to C, clicked on the crossing (21, 17.5) and just inside (24.95, 22.45):
  *   x 21.115, y 17.615.
@@ -323,6 +327,7 @@ test("F14: a room drawn corner to corner in a 4 × 5 m bay is 3.77 × 4.77 m how
   await blockAndGrid(page);
   for (const [type, a, b, west, south] of [
     ["living_room", [5, 12.5], [9, 17.5], 5.115, 12.615],
+    ["bedroom", [8.98, 12.5], [13, 17.5], 9.115, 12.615],
     ["kitchen", [13.05, 12.55], [16.95, 17.45], 13.115, 12.615],
     ["bedroom", [21, 17.5], [24.95, 22.45], 21.115, 17.615],
   ] as const) {
