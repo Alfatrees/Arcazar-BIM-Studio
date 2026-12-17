@@ -948,6 +948,13 @@ class Row2(TypedDict):
     unit: NotRequired[str | None]
 
 
+class RowPlaced(TypedDict):
+    """What one programme row has drawn against it (D-130), for Area targets."""
+
+    note: NotRequired[str | None]
+    placed: float
+
+
 class RowTotal(TypedDict):
     """One row's figures."""
 
@@ -1372,6 +1379,7 @@ class TotalsAnswer(TypedDict):
     """The answer to `programme.totals`: the programme's figures, and the area already drawn for each space type, for Area targets."""
 
     placed: dict[str, float]
+    placed_rows: list[RowPlaced]
     totals: Totals
 
 

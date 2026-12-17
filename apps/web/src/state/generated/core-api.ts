@@ -593,6 +593,9 @@ export type Row2 = {
   unit?: string | null;
 };
 
+/** What one programme row has drawn against it (D-130), for Area targets. */
+export type RowPlaced = { note?: string | null; placed: number };
+
 /** One row's figures. */
 export type RowTotal = {
   area: number;
@@ -835,7 +838,11 @@ export type Totals = {
 };
 
 /** The answer to `programme.totals`: the programme's figures, and the area already drawn for each space type, for Area targets. */
-export type TotalsAnswer = { placed: Record<string, number>; totals: Totals };
+export type TotalsAnswer = {
+  placed: Record<string, number>;
+  placed_rows: RowPlaced[];
+  totals: Totals;
+};
 
 /** Arguments of `programme.totals`: a programme, or the project's own when none is given. */
 export type TotalsArgs = { programme?: Programme | null };

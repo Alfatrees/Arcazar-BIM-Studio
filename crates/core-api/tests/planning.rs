@@ -149,6 +149,67 @@ fn b018_grid_start_and_own_row_totals_through_the_entry_point() {
 }
 
 #[test]
+fn f17_programme_totals_carry_each_rows_storey_count() {
+    // B0.18 T22, F17 (D-130): `programme.totals` answers each row's drawn area by its storey.
+    // A block of 2 floors of 3 m: Ground at 0 m, Level 1 at 3 m (made with the block). One
+    // bedroom of 3.6 × 4.2 = 15.12 m² on Ground. "Bedroom, ground" counts 15.12; "Bedroom,
+    // first" counts 0.00 (nothing drawn there); "Bedroom, second" counts 0.00 and says "No
+    // second floor yet".
+    let block = "0193c000000070008000000000000101";
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    apply(
+        &mut p,
+        json!({"name": "block.add", "version": 2, "args": {"id": block, "parent": "site",
+            "name": "House", "footprint": {"box": {"centre": [10.0, 10.0], "width": 12.0,
+            "depth": 10.0, "rotation": 0.0}}, "floors": 2, "floor_height": 3.0,
+            "base_level": 0.0}}),
+        1,
+    );
+    let kids = ok(&p.query(&json!({"name": "children", "args": {"id": block}}).to_string()));
+    let ground = kids
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|k| k["kind"] == "level")
+        .map(|k| k["id"].as_str().unwrap().to_string())
+        .find(|id| {
+            let o = ok(&p.query(&json!({"name": "object", "args": {"id": id}}).to_string()));
+            o.to_string().contains("\"Ground\"")
+        })
+        .unwrap();
+    apply(
+        &mut p,
+        json!({"name": "space.place", "version": 1, "args": {"id": "0193c000000070008000000000000110",
+            "level": ground, "type": "bedroom", "name": "Bedroom", "outline": [[5.0, 6.0, 0.0],
+            [8.6, 6.0, 0.0], [8.6, 10.2, 0.0], [5.0, 10.2, 0.0]]}}),
+        2,
+    );
+    apply(
+        &mut p,
+        json!({"name": "programme.set", "version": 1, "args": {"programme": {"circulation": 0.1,
+            "rows": [
+                {"type": "bedroom", "count": 1, "size": [3.3, 3.9], "level": "ground"},
+                {"type": "bedroom", "count": 1, "size": [3.3, 3.9], "level": "first"},
+                {"type": "bedroom", "count": 1, "size": [3.3, 3.9], "level": "second"}]}}}),
+        3,
+    );
+    let t = ok(&p.query(&json!({"name": "programme.totals"}).to_string()));
+    let rows = t["placed_rows"]
+        .as_array()
+        .unwrap_or_else(|| panic!("no placed_rows: {t}"));
+    assert_eq!(rows.len(), 3, "{t}");
+    assert!(
+        (rows[0]["placed"].as_f64().unwrap() - 15.12).abs() < 0.01,
+        "{t}"
+    );
+    assert!(rows[0].get("note").is_none(), "{t}");
+    assert!(rows[1]["placed"].as_f64().unwrap().abs() < 0.01, "{t}");
+    assert!(rows[1].get("note").is_none(), "{t}");
+    assert!(rows[2]["placed"].as_f64().unwrap().abs() < 0.01, "{t}");
+    assert_eq!(rows[2]["note"], "No second floor yet", "{t}");
+}
+
+#[test]
 fn b018_snap_move_through_the_entry_point() {
     // B0.18 T22 (fault C6): a block from (1, 1) to (21, 26), its level, and its grid from
     // (1, 1), bays 4.2 across and 3.6 along: lines across at x 1, 5.2, 9.4, 13.6 and along at
