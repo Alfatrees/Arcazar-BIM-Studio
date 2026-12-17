@@ -1,0 +1,392 @@
+﻿B0.18 T22, web.properties: runs BEFORE the fix, 2026-12-14, branch wp/B0.18-T22-properties (from origin/wp/B0.18-T22-field-blur, PR 111 not merged).
+
+=== just test-web src/panels/Properties.test.ts ===
+just : pnpm --dir apps/web exec vitest run src/panels/Properties.test.ts
+At line:1 char:897
++ ... erties.txt"; just test-web src/panels/Properties.test.ts 2>&1 | Tee-O ...
++                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pnpm --dir apps...perties.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: C:\Users\arpra\AppData\Local\pnpm\store\v11
+  Virtual store is at:             ../../node_modules/.pnpm
+Progress: resolved 99, reused 99, downloaded 0, added 84
+Progress: resolved 150, reused 150, downloaded 0, added 136
+Progress: resolved 167, reused 166, downloaded 0, added 155
+Progress: resolved 179, reused 179, downloaded 0, added 173
+Progress: resolved 179, reused 179, downloaded 0, added 179, done
+Packages: +179 (100% reused)
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+✓ Lockfile passes supply-chain policies
+
+Done in 6.2s using pnpm v12.26.0
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-aaf8172c75be56227/apps/web
+
+ ❯ src/panels/Properties.test.ts (2 tests | 2 failed) 13ms
+   × each field is keyed by its object and its label 9ms
+   × a change of selection gives every field a new box 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/panels/Properties.test.ts > each field is keyed by its object and its label
+AssertionError: expected [ 'Width', 'Depth' ] to deeply equal [ 'A:Width', 'A:Depth' ]
+
+- Expected
++ Received
+
+  [
+-   "A:Width",
+-   "A:Depth",
++   "Width",
++   "Depth",
+  ]
+
+ ❯ src/panels/Properties.test.ts:25:26
+     23|
+     24| test("each field is keyed by its object and its label", () => {
+     25|   expect(fieldKeys("A")).toEqual(["A:Width", "A:Depth"]);
+       |                          ^
+     26| });
+     27|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/panels/Properties.test.ts > a change of selection gives every field a new box
+AssertionError: expected [ 'Width', 'Depth' ] to not include 'Width'
+ ❯ src/panels/Properties.test.ts:31:38
+     29|   const a = fieldKeys("A");
+     30|   const b = fieldKeys("B");
+     31|   for (const key of b) expect(a).not.toContain(key);
+       |                                      ^
+     32| });
+     33|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  21:20:20
+   Duration  558ms (import 52%, transform 41%, tests 5%, worker 2%)
+
+error: recipe `test-web` failed on line 99 with exit code 1
+
+=== just e2e tests/typed-values.spec.ts -g 'goes to the first box' ===
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:971
++ ... g utf8 $ev; just e2e tests/typed-values.spec.ts -g "goes to the first ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling wasm-bindgen-shared v0.2.130
+   Compiling libm v0.2.16
+   Compiling rustversion v1.0.23
+   Compiling bumpalo v3.20.4
+   Compiling autocfg v1.5.1
+   Compiling cfg-if v1.0.5
+   Compiling zerocopy v0.8.66
+   Compiling getrandom v0.4.4
+   Compiling version_check v0.9.5
+   Compiling typenum v1.20.1
+   Compiling serde_core v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling i_key_sort v0.12.0
+   Compiling i_tree v0.20.0
+   Compiling smallvec v1.16.6
+   Compiling serde v1.0.229
+   Compiling zmij v1.0.23
+   Compiling const-oid v0.10.3
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling ahash v0.8.16
+   Compiling memchr v2.8.4
+   Compiling num-traits v0.2.19
+   Compiling hybrid-array v0.4.15
+   Compiling block-buffer v0.12.2
+   Compiling crypto-common v0.2.2
+   Compiling syn v3.0.10
+   Compiling i_float v5.0.0
+   Compiling wasm-bindgen v0.2.130
+   Compiling i_shape v5.0.0
+   Compiling static_aabb2d_index v2.1.0
+   Compiling earcut v0.4.12
+   Compiling digest v0.11.3
+   Compiling i_overlay v9.2.1
+   Compiling sha2 v0.11.3
+   Compiling wasm-bindgen-macro-support v0.2.130
+   Compiling serde_derive v1.0.229
+   Compiling units v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\crates\units)
+   Compiling wasm-bindgen-macro v0.2.130
+   Compiling cavalier_contours v0.9.0
+   Compiling geom2d v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\crates\geom2d)
+   Compiling model v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\crates\model)
+   Compiling interop v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\crates\interop)
+   Compiling tessellate v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\crates\tessellate)
+   Compiling core-api v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\crates\core-api)
+   Compiling core-wasm v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\crates\core-wasm)
+    Finished `release` profile [optimized] target(s) in 1m 19s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/typed-values.spec.ts -g goes to the first box
+[WebServer] $ [WebServer] tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] [ELIFECYCLE] Command failed with exit code 2.
+Error: Process from config.webServer was not able to start. Exit code: 2
+
+error: recipe `e2e` failed on line 102 with exit code 1
+(rerun: the new unit test moved aside for this run only, since it names the prop the fix adds and tsc refuses it)
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:1136
++ ... g utf8 $ev; just e2e tests/typed-values.spec.ts -g "goes to the first ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.19s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/typed-values.spec.ts -g goes to the first box
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:34980) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\tests
+\web\server\harness.py", line 46, in <module>
+[WebServer]     from server_kit import (  # noqa: E402 - the test kit is found through the path set above
+[WebServer]     ...<8 lines>...
+[WebServer]     )
+[WebServer]   File 
+"C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\tests\server_kit.py", 
+line 23, in <module>
+[WebServer]     import pytest
+[WebServer] ModuleNotFoundError: No module named 'pytest'
+Error: Process from config.webServer was not able to start. Exit code: 1
+
+error: recipe `e2e` failed on line 102 with exit code 1
+(rerun after uv sync)
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:993
++ ... g utf8 $ev; just e2e tests/typed-values.spec.ts -g "goes to the first ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.16s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/typed-values.spec.ts -g goes to the first box
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:31704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 1 test using 1 worker
+
+(node:27776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests\typed-values.spec.ts:234:1 › T22: a width typed for one box and left by choosing another goes to the first box only (8.6s)
+
+
+  1) [chromium] › tests\typed-values.spec.ts:234:1 › T22: a width typed for one box and left by choosing another goes to the first box only 
+
+    Error: the selection did not change
+
+    the selection did not change
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+       at canvas.ts:161
+
+      159 |       { message: other === undefined ? "nothing is selected" : "the selection did not change" },
+      160 |     )
+    > 161 |     .toBe(true);
+          |      ^
+      162 |   const id = await page.evaluate(() => window.arcazar?.selection());
+      163 |   if (typeof id !== "string") throw new Error("nothing is selected");
+      164 |   return id;
+        at selected (C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\apps\web\tests\canvas.ts:161:6)
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-aaf8172c75be56227\apps\web\tests\typed-values.spec.ts:246:19
+
+    Error Context: test-results\typed-values-T22-a-width-t-ff442--goes-to-the-first-box-only-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\typed-values.spec.ts:234:1 › T22: a width typed for one box and left by choosing another goes to the first box only 
+error: recipe `e2e` failed on line 102 with exit code 1
+(rerun: the boxes moved inside the plot; the first try placed the second box outside it)
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:1060
++ ... g utf8 $ev; just e2e tests/typed-values.spec.ts -g "goes to the first ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.15s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/typed-values.spec.ts -g goes to the first box
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:27448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 1 test using 1 worker
+
+(node:36616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\typed-values.spec.ts:234:1 › T22: a width typed for one box and left by choosing another goes to the first box only (3.4s)
+
+  1 passed (26.1s)
+
+
+B0.18 T22, web.properties: runs AFTER the fix (Properties keys each field by object and label; SelectionProperties and RoomProperties pass the object).
+
+=== just test-web src/panels ===
+just : pnpm --dir apps/web exec vitest run src/panels
+At line:1 char:891
++ ... ile -Append -Encoding utf8 $ev; just test-web src/panels 2>&1 | Tee-O ...
++                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pnpm --dir apps... run src/panels:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-aaf8172c75be56227/apps/web
+
+
+ Test Files  4 passed (4)
+      Tests  15 passed (15)
+   Start at  21:25:50
+   Duration  561ms (transform 47%, import 41%, tests 8%, worker 3%)
+
+
+=== just e2e tests/typed-values.spec.ts tests/element-questions.spec.ts tests/rooms-by-hand.spec.ts ===
+just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:1004
++ ... g utf8 $ev; just e2e tests/typed-values.spec.ts tests/element-questio ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.14s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/typed-values.spec.ts tests/element-questions.spec.ts 
+tests/rooms-by-hand.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:34964) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 18 tests using 3 workers
+
+(node:3564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36424) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   3 [chromium] › tests\typed-values.spec.ts:34:1 › a typed length or area is read as the field shows it, and Enter alone sends nothing (3.2s)
+  ✓   2 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (4.4s)
+  ✓   1 [chromium] › tests\element-questions.spec.ts:51:1 › V28: answering a question raises the level; confirming an agent's value clears its mark (4.4s)
+  ✓   4 [chromium] › tests\typed-values.spec.ts:63:1 › a bubble's area typed as shown is read whole (2.0s)
+  ✓   7 [chromium] › tests\typed-values.spec.ts:99:1 › V5: an impossible floor-to-floor height is refused in plain words, in metres (1.9s)
+  ✓   5 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (2.8s)
+  ✓   8 [chromium] › tests\typed-values.spec.ts:112:1 › V5: an impossible floor-to-floor height is refused in feet and inches in a feet project (2.3s)
+  ✓   9 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (2.7s)
+  ✓   6 [chromium] › tests\element-questions.spec.ts:128:1 › V29: a fault in the questions shows its message with Report, and the panel still edits (6.2s)
+  ✓  10 [chromium] › tests\typed-values.spec.ts:134:1 › tool options show formatted values, read typed ones in the core, refuse non-numbers (2.2s)
+  ✓  11 [chromium] › tests\element-questions.spec.ts:153:1 › V21: a project made in feet shows the Properties panel in feet (2.9s)
+  ✓  12 [chromium] › tests\typed-values.spec.ts:158:1 › B5 (T22): a value typed and left by a click away is kept as Enter keeps it; Escape cancels (3.3s)
+  ✓  13 [chromium] › tests\element-questions.spec.ts:196:1 › V21: a project made in centimetres keeps its areas and its plot area in square metres (3.3s)
+  ✓  14 [chromium] › tests\typed-values.spec.ts:201:1 › T22: leaving the window or tab keeps a half-typed value unsent; back, a click away sends it (3.9s)
+  ✓  16 [chromium] › tests\typed-values.spec.ts:234:1 › T22: a width typed for one box and left by choosing another goes to the first box only (5.9s)
+  ✓  15 [chromium] › tests\element-questions.spec.ts:242:1 › a change never blanks the panel's values while the core answers (8.0s)
+  ✓  17 [chromium] › tests\element-questions.spec.ts:341:1 › V9: floor-to-floor heights outside the usual range carry a note; occupancy is a named list (2.2s)
+  ✓  18 [chromium] › tests\element-questions.spec.ts:421:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code (2.4s)
+
+  18 passed (53.4s)
+
+=== just test-module web.properties (tail) ===
+
+FAILED: pnpm --dir apps/web exec playwright test --project=chromium tests/typed-values.spec.ts tests/element-questions.spec.ts
+web.properties: 1 of 7 test commands failed
+error: recipe `test-module` failed on line 111 with exit code 1
+
+=== just fmt-check ===
+$ prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+(the run above was made without ARCAZAR_WEB_PORT/ARCAZAR_PG_BIN in that shell; rerun with them:)
+# web.properties: its own tests
+ Test Files  4 passed (4)
+      Tests  15 passed (15)
+  15 passed (52.8s)
+# web.canvas: depends on web.properties or shares its group, quick tests
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+# web.elements: depends on web.properties or shares its group, quick tests
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+# web.planning: depends on web.properties or shares its group, quick tests
+ Test Files  5 passed (5)
+      Tests  29 passed (29)
+# web.programme: depends on web.properties or shares its group, quick tests
+ Test Files  2 passed (2)
+      Tests  20 passed (20)
+# web.shell: depends on web.properties or shares its group, quick tests
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+web.properties: 0 of 7 test commands failed
+
+=== just lint ===
+If this issue continues with mypy master, please report a bug at https://github.com/python/mypy/issues
+version: 2.4.1
+note: please use --show-traceback to print a traceback when reporting a bug
+error: recipe `lint` failed on line 61 with exit code 2
+exit 2
+just modules: 35 modules, 0 problems (Properties.test.ts added to web.properties paths)
+(the first lint run ended in a mypy internal error while a second lint run overlapped it on the same cache; the second, full run:)
+uv run ruff check .  -> All checks passed!
+uv run mypy  -> Success: no issues found in 69 source files
+pnpm --dir apps/web run lint  -> eslint clean; token lint: 0 literal values outside src/design/tokens.css
+pnpm --dir apps/web run typecheck  -> tsc --noEmit clean
+cargo clippy (five runs)  -> finished, no warnings as errors
+just lint: exit 0
+
+Note: the browser test "a width typed for one box and left by choosing another goes to the first box only" passed BEFORE the fix as well: on screen, the plan takes focus before it selects, so the field is left first and its text goes to the box it was typed for. It guards that rule. The fault (a field kept across a change of selection) is shown failing before by the unit test Properties.test.ts.

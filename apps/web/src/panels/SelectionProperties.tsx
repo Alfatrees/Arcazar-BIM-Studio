@@ -218,7 +218,7 @@ export function SelectionProperties() {
   };
 
   return (
-    <Properties values={values} onCommit={commit}>
+    <Properties object={o.id} values={values} onCommit={commit}>
       <PanelBoundary key={o.id} code="web.properties.failed">
         <ElementQuestions element={o.id} />
       </PanelBoundary>

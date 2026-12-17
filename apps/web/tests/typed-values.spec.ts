@@ -230,3 +230,37 @@ test("T22: leaving the window or tab keeps a half-typed value unsent; back, a cl
   await expect.poll(stored).toBe("House A");
   await expect.poll(() => commandCount(page)).toBe(before + 1);
 });
+
+test("T22: a width typed for one box and left by choosing another goes to the first box only", async ({
+  page,
+}) => {
+  // Review of the B5 repair: the Properties fields were keyed by label alone, so a change of
+  // selection kept the same box with what was typed in it. A click on the plan leaves the field
+  // first, so the text goes to the box it was typed for; the other box's field shows its own value.
+  await openPlan(page);
+  await showProperties(page);
+  await useTool(page, "Box");
+  // Two 10 m boxes inside the 30 by 40 m plot, apart: 3 to 13 by 5 to 15, and 17 to 27 by 25 to 35.
+  await clickAt(page, [8, 10]);
+  const a = await selected(page);
+  await useTool(page, "Box");
+  await clickAt(page, [22, 30]);
+  const b = await selected(page, a);
+  await useTool(page, "Select");
+  await clickAt(page, [8, 10]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(a);
+  const width = async (id: string) =>
+    (await ask<{ parameters: { shape: { box: { width: number } } } }>(page, "object", { id }))
+      .parameters.shape.box.width;
+  const before = await commandCount(page);
+  await property(page, "Width").fill("12 m");
+  // B is chosen on the plan without Enter.
+  await clickAt(page, [22, 30]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(b);
+  // A is 12 m wide (typed), B stays 10 m (the Box tool's size), and the field shows B's width.
+  await expect.poll(() => width(a)).toBe(12);
+  await expect(property(page, "Width")).toHaveValue("10.000 m");
+  await page.waitForTimeout(1_000);
+  expect(await width(b)).toBe(10);
+  expect(await commandCount(page)).toBe(before + 1);
+});
