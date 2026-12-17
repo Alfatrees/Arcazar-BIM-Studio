@@ -170,7 +170,7 @@
 /* B0.18 T22, fault F16: a grid picked with Select by its lines or bubbles; the selected grid. */
 .planning-grid-hit {
   stroke: transparent;
-  stroke-width: var(--space-5);
+  stroke-width: var(--handle-size);
   pointer-events: stroke;
   cursor: pointer;
 }

@@ -863,8 +863,9 @@ for (const [width, height] of [
  * The box of 10 by 10 m clicked at (15, 20) runs x 10 to 20, y 15 to 25; its grid, bays 4, 4
  * across and 5 along from its south-west corner, has line 2 at x = 10 + 4 = 14. A click on line 2
  * at (14, 17), inside the block, picks the grid; so does a click on a bubble; a click inside the
- * block off every line, at (12, 17), still picks the block. A click at (30, 35), where nothing
- * stands, picks nothing between them.
+ * block off every line, at (12, 23), still picks the block. A click at (30, 35), where nothing
+ * stands, picks nothing between them. A click on line 2 also picks the grid while the grid or a
+ * room is selected; with the block selected, a press on line 2 drags the block.
  */
 test("F16: a click on a grid line or a bubble picks the grid", async ({ page }) => {
   await openPlan(page, false);
@@ -894,11 +895,42 @@ test("F16: a click on a grid line or a bubble picks the grid", async ({ page }) 
   if (bubble === null) throw new Error("no grid bubble on screen");
   await page.mouse.click(bubble.x + bubble.width / 2, bubble.y + bubble.height / 2);
   await expect.poll(selection).toBe(grid);
+  // With the grid selected, a click on line 2 inside the block keeps the grid, not the block:
+  // read after two frames, once the click has been handled.
+  await clickAt(page, [14, 22]);
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => {
+          requestAnimationFrame(done);
+        }),
+      ),
+  );
+  expect(await selection()).toBe(grid);
+
+  // A room drawn in bay 1 to 2, from (10.5, 16) to (13, 18), then selected: a click on line 2
+  // picks the grid.
+  await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+  await options(page).getByLabel("Level").selectOption({ label: "Box, Ground" });
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  await clickAt(page, [10.5, 16]);
+  await clickAt(page, [13, 18]);
+  const room = await selected(page, grid);
+  await useTool(page, "Select");
+  await clickAt(page, [11.5, 17]);
+  await expect.poll(selection).toBe(room);
+  await clickAt(page, [14, 22]);
+  await expect.poll(selection).toBe(grid);
 
   await clickAt(page, [30, 35]);
   await expect.poll(selection).toBeNull();
-  await clickAt(page, [12, 17]);
+  await clickAt(page, [12, 23]);
   await expect.poll(selection).toBe(block);
-  expect(await commandNames(page)).toEqual([...before, "grid.set"]);
+  // With the block selected, a press on line 2 drags the block: one object.transform.
+  await drag(page, await screenOf(page, [14, 23]), await screenOf(page, [15, 23]));
+  await expect
+    .poll(() => commandNames(page))
+    .toEqual([...before, "grid.set", "space.place", "object.transform"]);
+  await expect.poll(selection).toBe(block);
   await inStep(page);
 });

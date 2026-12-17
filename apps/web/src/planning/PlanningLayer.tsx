@@ -150,6 +150,8 @@ export function PlanningLayer({
   // A press on a room is the room's only when nothing else is selected: with a block (or any
   // other object) selected, a press inside it goes to the plan, which drags that object.
   const pickable = editable && (selection === null || spaces.some((s) => s.id === selection));
+  // A grid line takes a press as a room does, and also while a grid is selected (F16).
+  const linePickable = pickable || (editable && grids.some((g) => g.id === selection));
 
   const local = (e: { clientX: number; clientY: number }): Point => {
     const r = layer.current?.getBoundingClientRect();
@@ -164,7 +166,7 @@ export function PlanningLayer({
     });
   };
   // B0.18 T22, fault F16: with Select, a grid is picked by a click on one of its bubbles, or on
-  // one of its lines where a room could be picked.
+  // one of its lines where a room could be picked or while a grid is selected.
   const pickGrid = (e: PointerEvent, id: string) => {
     if (e.button !== 0) return;
     e.stopPropagation();
@@ -323,7 +325,7 @@ export function PlanningLayer({
               return (
                 <g key={`${l.axis}-${l.label}`} data-grid-line={l.label}>
                   <line className="planning-grid-line" x1={x1} y1={y1} x2={x2} y2={y2} />
-                  {pickable && (
+                  {linePickable && (
                     <line
                       className="planning-grid-hit"
                       data-grid-hit
