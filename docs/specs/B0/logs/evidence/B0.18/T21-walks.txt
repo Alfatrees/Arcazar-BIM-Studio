@@ -269,3 +269,17 @@ $ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
 
 $ just fmt-check   -> exit 0 (ruff "239 files already formatted"; prettier "All matched files use Prettier code style!")
 $ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", tsc --noEmit clean)
+
+CodeQL alert on 110 fixed, 2026-12-17
+-------------------------------------
+tryout-a.spec.ts step A7: the refused list leaves out only entries whose exact host is
+tiles.openfreemap.org (new URL(u).hostname, as site.ts does), not any text containing it; an entry
+that is not a URL is kept. No other .includes( on a URL in the three try-out files.
+
+$ just e2e tests/tryout-a.spec.ts   (port 4195, 4.58 GB free)
+Running 2 tests using 1 worker
+  ✓  1 [chromium] › tests\tryout-a.spec.ts:27:1 › V14: creating a project on the projects page opens its workspace, with no other click (3.3s)
+  ✓  2 [chromium] › tests\tryout-a.spec.ts:65:1 › script A: the workspace and the map, walked on screen (17.0s)
+  2 passed (1.2m)
+$ just fmt-check   -> exit 0 (ruff "239 files already formatted"; prettier "All matched files use Prettier code style!")
+$ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", tsc --noEmit clean)

@@ -253,6 +253,8 @@ test("script A: the workspace and the map, walked on screen", async ({ page }) =
     // nothing left for the internet but the two answered services.
     await expect(page.locator("[data-fault]")).toHaveCount(0);
     expect(crashes).toEqual([]);
-    expect(outside.refused.filter((u) => !u.includes("tiles.openfreemap.org"))).toEqual([]);
+    // Only the map tiles' exact host may be left out; an entry that is not a URL is kept.
+    const tiles = (u: string) => URL.canParse(u) && new URL(u).hostname === "tiles.openfreemap.org";
+    expect(outside.refused.filter((u) => !tiles(u))).toEqual([]);
   });
 });
