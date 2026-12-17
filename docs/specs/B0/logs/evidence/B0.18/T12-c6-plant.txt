@@ -1,0 +1,46 @@
+B0.18 T12 follow-up (infra.pipeline, D-130): planted-fault entry for planning.spec.ts C6
+Date: 2026-12-17. Base: origin/main 111fcc5.
+
+== 1. Before the change, on main: uv run pytest tests/pipeline-faults/test_screen_tests.py -q ==
+E         planning.spec.ts:511 "C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped": `sessionStorage.setItem("arcazar.plant", ...)`
+E         planning.spec.ts:518 "C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped": `sessionStorage.setItem("arcazar.plant", ...)`
+E         planning.spec.ts:558 "C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped": `sessionStorage.removeItem("arcazar.plant", ...)`
+FAILED tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing
+1 failed, 10 passed in 37.98s
+
+== 2. Plant: a link apply added on the last line of the C6 test in a copied folder is still reported ==
+test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls is now run for V20 and C6;
+each asserts the one new report is (planning.spec.ts, <last line>, link.apply).
+
+== 3. After the change: uv run pytest tests/pipeline-faults/test_screen_tests.py -v ==
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [  8%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 16%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 25%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls[V20] PASSED [ 33%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls[C6] PASSED [ 41%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned PASSED [ 58%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 66%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 75%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_call_pattern_takes_linear_time PASSED [ 83%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 91%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 12 passed in 39.85s =============================
+
+== 4. just fmt-check ==
+Checking formatting...
+All matched files use Prettier code style!
+fmt-check exit 0
+
+== 5. just lint ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.39s
+uv run ruff check .
+All checks passed!
+uv run mypy
+Success: no issues found in 69 source files
+pnpm --dir apps/web run lint
+$ eslint . && node lint/check-css.js
+token lint: 0 literal values outside src/design/tokens.css
+pnpm --dir apps/web run typecheck
+$ tsc --noEmit
+lint exit 0
