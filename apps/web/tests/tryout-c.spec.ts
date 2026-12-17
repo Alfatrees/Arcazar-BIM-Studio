@@ -301,3 +301,83 @@ test("C6 fault: a room dragged to 0.2 m off a grid line snaps onto it", async ({
   expect(Math.abs(south - 12.615), `south edge at ${String(south)}`).toBeLessThan(LENGTH);
   expect(Math.abs(north - 17.385), `north edge at ${String(north)}`).toBeLessThan(LENGTH);
 });
+
+/**
+ * Fault F14 (C2): one 4 × 5 m bay gave three room sizes, 3.77 × 4.77, 3.77 × 5.00 and
+ * 4.00 × 5.00, by where its corners were clicked. Drawn corner to corner in a bay, a room's
+ * edges go to the wall faces on the room's side of the lines (R7: the wall centre on the grid),
+ * so every room below is (4 − 0.23) × (5 − 0.23) = 3.77 × 4.77 = 17.9829 m², with its west and
+ * south edges 0.115 m inside the lines:
+ * - bay 1 to 2, A to B, clicked exactly on the crossings (5, 12.5) and (9, 17.5): x 5.115 to
+ *   8.885, y 12.615 to 17.385 (before the repair a click on a line went to the lower face:
+ *   4.885 to 8.885 and 12.385 to 17.385, 4.00 × 5.00);
+ * - bay 3 to 4, A to B, clicked just inside, (13.05, 12.55) and (16.95, 17.45): x 13.115;
+ * - bay 5 to 6, B to C, clicked on the crossing (21, 17.5) and just inside (24.95, 22.45):
+ *   x 21.115, y 17.615.
+ */
+test("F14: a room drawn corner to corner in a 4 × 5 m bay is 3.77 × 4.77 m however it is clicked", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await newProject(page, "One bay, one size");
+  await blockAndGrid(page);
+  for (const [type, a, b, west, south] of [
+    ["living_room", [5, 12.5], [9, 17.5], 5.115, 12.615],
+    ["kitchen", [13.05, 12.55], [16.95, 17.45], 13.115, 12.615],
+    ["bedroom", [21, 17.5], [24.95, 22.45], 21.115, 17.615],
+  ] as const) {
+    const id = await room(page, type, [...a], [...b]);
+    const outline = (await space(page, id)).outline ?? [];
+    const xs = outline.map((v) => v[0]);
+    const ys = outline.map((v) => v[1]);
+    const got = `${type}: x ${String(Math.min(...xs))} to ${String(Math.max(...xs))}, y ${String(Math.min(...ys))} to ${String(Math.max(...ys))}`;
+    expect(Math.abs(Math.min(...xs) - west), got).toBeLessThan(LENGTH);
+    expect(Math.abs(Math.max(...xs) - (west + 3.77)), got).toBeLessThan(LENGTH);
+    expect(Math.abs(Math.min(...ys) - south), got).toBeLessThan(LENGTH);
+    expect(Math.abs(Math.max(...ys) - (south + 4.77)), got).toBeLessThan(LENGTH);
+    expect(Math.abs((await space(page, id)).area - 17.9829), got).toBeLessThan(AREA);
+  }
+  await page.screenshot({ path: `${SCREENS}/b0-18-f14-one-bay-one-size.png` });
+});
+
+/**
+ * Fault F11 (C2): a grid started at the block's north-west corner grew north, outside the block.
+ * The block of C2 is x 5 to 25, y 12.5 to 27.5; bays 4, 4, 4, 4, 4 across (20 m) and 5, 5, 5
+ * along (15 m). Started 0.2 m inside its north-west corner (5, 27.5), the grid grows south and
+ * east over the block: line 1 at x = 5 and line A at y = 27.5 − 15 = 12.5. Started at the
+ * north-east corner (25, 27.5) instead, it grows south and west: line 1 at 25 − 20 = 5, line A
+ * at 12.5, the same grid.
+ */
+test("F11: a grid started at the block's north-west or north-east corner lies over the block", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await newProject(page, "Grid from the north");
+  const block = await blockOnScreen(page, [15, 20], 2, { width: "20", depth: "15" });
+  await page
+    .getByRole("toolbar", { name: "Plan view controls" })
+    .getByRole("button", { name: "Fit", exact: true })
+    .click();
+  for (const corner of [
+    [5.2, 27.3],
+    [24.8, 27.3],
+  ] as [number, number][]) {
+    await tool(page, "Architecture", "architecture.datum.grid", "Datum");
+    await options(page).getByLabel("Bays across").fill("4, 4, 4, 4, 4");
+    await options(page).getByLabel("Bays along").fill("5, 5, 5");
+    const before = await commandNames(page);
+    await clickAt(page, corner);
+    await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+    const gridId = (
+      await ask<{ id: string; kind: string }[]>(page, "children", { id: block })
+    ).find((c) => c.kind === "grid")?.id;
+    const grid = await ask<{ lines: { label: string; start: [number, number] }[] }>(page, "grid", {
+      id: gridId,
+    });
+    const line = (label: string) => grid.lines.find((l) => l.label === label)?.start ?? [NaN, NaN];
+    const got = `from ${String(corner)}: line 1 at x ${String(line("1")[0])}, line A at y ${String(line("A")[1])}`;
+    expect(Math.abs(line("1")[0] - 5), got).toBeLessThan(LENGTH);
+    expect(Math.abs(line("A")[1] - 12.5), got).toBeLessThan(LENGTH);
+  }
+  await page.screenshot({ path: `${SCREENS}/b0-18-f11-grid-from-north.png` });
+});
