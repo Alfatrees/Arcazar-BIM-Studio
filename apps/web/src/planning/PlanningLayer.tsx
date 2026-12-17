@@ -11,10 +11,13 @@
  * `planning.snap_move` puts it, its moved edges snapped as the Room tool's are (B0.18 T22).
  * While that answer is on its way, grips, arrow keys, undo and redo wait (D-130).
  *
+ * B0.18 T22, the owner's fault O1: while a block is dragged or turned on the plan (`carry`), its
+ * grid and the rooms on its levels are drawn through the block's preview, locked to it.
+ *
  * B0.18 R11 and R51: a room's area, and the length of each side of the selected room as the
  * core's `measure` gives it, are shown in the project's units by the one units function.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { planted } from "../panels/PanelBoundary.js";
 import type { MeasureAnswer } from "../state/generated/core-api.js";
@@ -29,7 +32,7 @@ import {
   type Point,
   type Vertex,
 } from "./rooms.js";
-import { shownRooms, usePlanning, type SpaceRow } from "./store.js";
+import { carried, shownRooms, usePlanning, type Carry, type SpaceRow } from "./store.js";
 import { placeDragged } from "./tools.js";
 import "./planning.css";
 
@@ -69,6 +72,7 @@ export function PlanningLayer({
   ws,
   editable = false,
   step = 0.1,
+  carry = null,
 }: {
   /** A point of the site to the plan's pixels. */
   sp: (p: Point) => Point;
@@ -78,12 +82,14 @@ export function PlanningLayer({
   editable?: boolean;
   /** How far an arrow key moves a grip, metres: the plan's own step. */
   step?: number;
+  /** A block being dragged or turned, whose grid and rooms are drawn through its preview. */
+  carry?: Carry | null;
 }) {
   if (planted("web.planning.view")) throw new Error("A fault planted by a test.");
   const tools = useModelTools();
   const levels = usePlanning((s) => s.levels);
   const spaces = usePlanning((s) => s.spaces);
-  const grids = usePlanning((s) => s.grids);
+  const stored = usePlanning((s) => s.grids);
   const chosen = usePlanning((s) => s.choice.level);
   const selection = useShell((s) => s.selection);
   const units = useUnits();
@@ -95,7 +101,12 @@ export function PlanningLayer({
     setPreview(null);
   }, [spaces]);
 
-  const shown = shownRooms({ levels, spaces }, chosen);
+  const drawn = useMemo(
+    () => carried({ levels, spaces, grids: stored }, carry),
+    [levels, spaces, stored, carry],
+  );
+  const grids = drawn.grids;
+  const shown = shownRooms({ levels, spaces: drawn.spaces }, chosen);
   // The selected room's sides, each measured by the core, first corner to second and so on.
   const measured = shown.find((s) => s.id === selection);
   const [sides, setSides] = useState<{ room: string; lengths: number[] } | null>(null);
@@ -255,7 +266,7 @@ export function PlanningLayer({
               const [x1, y1] = sp(l.start);
               const [x2, y2] = sp(l.end);
               return (
-                <g key={`${l.axis}-${l.label}`}>
+                <g key={`${l.axis}-${l.label}`} data-grid-line={l.label}>
                   <line className="planning-grid-line" x1={x1} y1={y1} x2={x2} y2={y2} />
                   {l.bubbles.map((b, i) => {
                     const [cx, cy] = sp(b);

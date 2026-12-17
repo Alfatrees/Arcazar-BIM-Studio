@@ -82,6 +82,52 @@ export function shownRooms(p: Pick<Planning, "levels" | "spaces">, chosen: strin
   return p.spaces.filter((s) => s.level != null && shown.has(s.level));
 }
 
+/** A block being dragged or turned on the plan, and where its preview puts a point of the site. */
+export interface Carry {
+  block: string;
+  through: (p: [number, number]) => [number, number];
+}
+
+/**
+ * B0.18 T22, the owner's fault O1: while a block is dragged or turned, its grid and the rooms on
+ * its levels are drawn through the block's own preview, locked to it; the core moves them on
+ * release. Rows of other blocks are returned unchanged.
+ */
+export function carried(
+  p: Pick<Planning, "levels" | "spaces" | "grids">,
+  carry: Carry | null,
+): Pick<Planning, "spaces" | "grids"> {
+  if (carry === null) return { spaces: p.spaces, grids: p.grids };
+  const { block, through } = carry;
+  const on = new Set(p.levels.filter((l) => l.block === block).map((l) => l.id));
+  return {
+    spaces: p.spaces.map((s) =>
+      s.level == null || !on.has(s.level) || !s.outline
+        ? s
+        : {
+            ...s,
+            outline: s.outline.map(([x, y, z]) => {
+              const [u, v] = through([x, y]);
+              return [u, v, z];
+            }),
+          },
+    ),
+    grids: p.grids.map((g) =>
+      g.block !== block
+        ? g
+        : {
+            ...g,
+            lines: g.lines.map((l) => ({
+              ...l,
+              start: through(l.start),
+              end: through(l.end),
+              bubbles: l.bubbles.map(through),
+            })),
+          },
+    ),
+  };
+}
+
 export const usePlanning = create<Planning>((set) => ({
   levels: [],
   types: [],

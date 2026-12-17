@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { draggedOutline, nudge, reshapeCommand, roomHandles, type Vertex } from "./rooms.js";
-import { shownRooms, type LevelRow, type SpaceRow } from "./store.js";
+import { carried, shownRooms, type GridRow, type LevelRow, type SpaceRow } from "./store.js";
 
 /** The V39 rectangle, (0, 0) to (4, 3), corners anticlockwise from the south-west. */
 const RECT: Vertex[] = [
@@ -114,5 +114,60 @@ describe("the rooms the plan shows", () => {
 
   test("with a floor chosen, that floor on its block and the lowest on the others", () => {
     expect(ids("l1")).toEqual(["r-l1", "r-g2"]);
+  });
+});
+
+/**
+ * B0.18 T22, the owner's fault O1: while block A is dragged on the plan, its grid and the rooms on
+ * its levels are drawn through the same preview as the block; block B's are not. The preview here
+ * moves 3 m east and 4 m south: (x, y) becomes (x + 3, y − 4); heights are kept.
+ */
+describe("a block's grid and rooms carried by its drag preview", () => {
+  const levels: LevelRow[] = [
+    { id: "g", block: "A", label: "A, g", elevation: 0 },
+    { id: "l1", block: "A", label: "A, l1", elevation: 3 },
+    { id: "g2", block: "B", label: "B, g2", elevation: 0 },
+  ];
+  const room = (id: string, on: string): SpaceRow => ({
+    id,
+    level: on,
+    area: 12,
+    elevation: 0,
+    name: id,
+    outline: [
+      [0, 0, 3],
+      [4, 0, 3],
+      [4, 3, 3],
+    ],
+  });
+  const spaces = [room("r-g", "g"), room("r-l1", "l1"), room("r-g2", "g2")];
+  const grid = (id: string, block: string): GridRow => ({
+    id,
+    block,
+    across: [4],
+    along: [5],
+    lines: [
+      { axis: "across", label: "1", offset: 0, start: [5, 11], end: [5, 19], bubbles: [[5, 10]] },
+    ],
+  });
+  const grids = [grid("grid-a", "A"), grid("grid-b", "B")];
+  const through = ([x, y]: [number, number]): [number, number] => [x + 3, y - 4];
+
+  test("block A's grid and the rooms on both its levels move; block B's stay", () => {
+    const c = carried({ levels, spaces, grids }, { block: "A", through });
+    expect(c.spaces.map((s) => s.outline?.[0])).toEqual([
+      [3, -4, 3],
+      [3, -4, 3],
+      [0, 0, 3],
+    ]);
+    expect(c.grids[0]?.lines[0]).toMatchObject({ start: [8, 7], end: [8, 15], bubbles: [[8, 6]] });
+    expect(c.grids[1]).toBe(grids[1]);
+    expect(c.spaces[2]).toBe(spaces[2]);
+  });
+
+  test("with no block dragged, nothing changes", () => {
+    const c = carried({ levels, spaces, grids }, null);
+    expect(c.spaces).toBe(spaces);
+    expect(c.grids).toBe(grids);
   });
 });
