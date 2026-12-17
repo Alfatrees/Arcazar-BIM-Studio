@@ -302,6 +302,12 @@ pub struct Transform {
     pub rotate: Option<f64>,
     /// New width and depth, boxes only.
     pub size: Option<Size>,
+    /// For a block: its grid and the rooms on its levels move and turn with it, in the same
+    /// change (B0.18 T22, the owner's fault O1). The screen sets it on a move or turn, not on a
+    /// resize (web.canvas). A move recorded before it existed has none and replays as it did.
+    /// Not written when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub with_contents: Option<bool>,
 }
 
 /// `object.set_outline`.
@@ -804,6 +810,116 @@ fn transform(o: &Object, t: &Transform) -> Result<Object, ModelError> {
     Ok(n)
 }
 
+/// The grid of `block` and the rooms on its levels, moved by `t`'s move and turned by its
+/// turn about the moved block's centre (the box centre, or the outline's centre of area), as
+/// the block itself was (B0.18 T22, O1). `after` already holds the moved block `moved`.
+fn carry(
+    after: &Model,
+    block: &Id,
+    moved: &Object,
+    t: &Transform,
+    author: &Author,
+) -> Result<Change, ModelError> {
+    let (dx, dy) = t.move_.map_or((0.0, 0.0), |m| (m[0], m[1]));
+    let turn = t.rotate.unwrap_or(0.0);
+    // A resize alone carries nothing: the rooms and the grid stay where they are.
+    if t.move_.is_none() && t.rotate.is_none() {
+        return Ok(Change::default());
+    }
+    let (cx, cy) = match &moved.body {
+        Body::Block {
+            footprint: Footprint::Box(b),
+            ..
+        } => (b.centre[0], b.centre[1]),
+        Body::Block {
+            footprint: Footprint::Free { outline },
+            ..
+        } => {
+            let c = geom2d::centroid(&geom::outline_shape(outline)?).ok_or_else(|| {
+                ModelError::new(ErrorCode::InvalidGeometry, "outline has no area")
+            })?;
+            (c.x, c.y)
+        }
+        _ => return Ok(Change::default()),
+    };
+    let carried = |points: &[VertexArr]| -> Vec<VertexArr> {
+        let shifted: Vec<VertexArr> = points
+            .iter()
+            .map(|v| [v[0] + dx, v[1] + dy, v[2]])
+            .collect();
+        // No turn asked: none applied, so a pure move adds no rounding (review of 130).
+        if t.rotate.is_some() {
+            geom::rotate_outline(&shifted, turn, cx, cy)
+        } else {
+            shifted
+        }
+    };
+    let mut out = Change::default();
+    let mut grid = None;
+    if let Some(g) = after.grid_of(block)
+        && let Some(o) = after.objects.get(&g)
+    {
+        let mut n = o.clone();
+        if let Body::Grid { origin, .. } = &mut n.body {
+            let p = carried(&[[origin[0], origin[1], 0.0]])[0];
+            *origin = [p[0], p[1]];
+        }
+        out.objects.extend(Change::replace(&g, o, n).objects);
+        grid = Some(g);
+    }
+    let levels: Vec<&Id> = after
+        .objects
+        .iter()
+        .filter(|(_, o)| {
+            matches!(o.body, Body::Level { .. }) && o.parent == Parent::Object(block.clone())
+        })
+        .map(|(id, _)| id)
+        .collect();
+    for (id, o) in &after.objects {
+        let on_level = matches!(&o.parent, Parent::Object(l) if levels.contains(&l));
+        if let (
+            true,
+            Body::Space {
+                outline: Some(outline),
+                ..
+            },
+        ) = (on_level, &o.body)
+        {
+            let mut n = o.clone();
+            if let Body::Space {
+                outline: Some(points),
+                ..
+            } = &mut n.body
+            {
+                *points = carried(outline);
+            }
+            out.objects.extend(Change::replace(id, o, n).objects);
+        }
+    }
+    match grid {
+        Some(g) if turn != 0.0 => crate::layout::then(after, out, |next| {
+            let old = next
+                .objects
+                .get(&g)
+                .and_then(|o| o.properties.get("arc.grid.rotation"))
+                .and_then(|r| r.value.as_f64())
+                .unwrap_or(0.0);
+            // Kept within half a turn either way, so turns that cancel out leave 0 and not a
+            // full turn of 2π, which would read as a turned grid (review of 130).
+            let new = (old + turn + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU)
+                - std::f64::consts::PI;
+            let new = if new.abs() < 1e-12 { 0.0 } else { new };
+            crate::layout::set_props(
+                next,
+                &g,
+                &[("arc.grid.rotation", serde_json::json!(new))],
+                author,
+            )
+        }),
+        _ => Ok(out),
+    }
+}
+
 /// `change`, followed by the levels of every block whose floors, floor height or base
 /// level it changes (B0.18, R2), as one change.
 pub(crate) fn follow_blocks(m: &Model, change: Change) -> Result<Change, ModelError> {
@@ -1037,7 +1153,12 @@ impl Command {
                 let o = object(m, &a.id)?;
                 let n = transform(o, a)?;
                 check_geometry(&n.body)?;
-                Ok(Change::replace(&a.id, o, n))
+                let change = Change::replace(&a.id, o, n.clone());
+                if a.with_contents == Some(true) && matches!(o.body, Body::Block { .. }) {
+                    crate::layout::then(m, change, |after| carry(after, &a.id, &n, a, author))
+                } else {
+                    Ok(change)
+                }
             }
             Self::SetOutline(a) => {
                 let o = object(m, &a.id)?;

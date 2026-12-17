@@ -5126,6 +5126,13 @@
             }
           ],
           "description": "New width and depth, boxes only."
+        },
+        "with_contents": {
+          "description": "For a block: its grid and the rooms on its levels move and turn with it, in the same\nchange (B0.18 T22, the owner's fault O1). The screen sets it on a move or turn, not on a\nresize (web.canvas). A move recorded before it existed has none and replays as it did.\nNot written when absent.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "required": [
