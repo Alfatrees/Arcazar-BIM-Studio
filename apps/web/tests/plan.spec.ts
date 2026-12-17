@@ -491,3 +491,37 @@ test("T22: a refusal on the plan is gone once a later change succeeds", async ({
   await page.screenshot({ path: `${SCREENS}/b0-18-t22-plan-messages.png` });
   await inStep(page);
 });
+
+// B0.18 T22, fault F1 of Claude's try-out: after the window layout changes, the plan's dashed plot
+// outline is drawn where the map draws the plot, not where it stood in the old window.
+test("F1: after One window and Two windows again, the plan's plot lies on the map's", async ({
+  page,
+}) => {
+  await openPlan(page);
+  await typePin(page, "26.8467", "80.9462");
+  await page.keyboard.press("Escape");
+  const pin = page.locator("[data-pin]");
+  // The pin, drawn by the map, is the grid's origin; the plan draws F2 from that origin. The gap
+  // between the pin's point (the bottom centre of its box) and the plan's (0, 0), in px.
+  const gap = async () => {
+    const b = await pin.boundingBox();
+    if (b === null) throw new Error("no pin");
+    const o = await screenOf(page, [0, 0]);
+    return Math.hypot(b.x + b.width / 2 - o.x, b.y + b.height - o.y);
+  };
+  const bar = page.locator('[data-bar="status"]');
+  await expect.poll(gap).toBeLessThan(2);
+  const plan = page.locator('[data-window="plan"]');
+  const twoWide = (await plan.boundingBox())?.width ?? 0;
+
+  await bar.getByRole("button", { name: "One window" }).click();
+  await expect(page.locator("[data-window]")).toHaveCount(1);
+  // The plan window is wider now; the plan has been told its new size.
+  await expect.poll(async () => (await plan.boundingBox())?.width ?? 0).toBeGreaterThan(twoWide);
+  await expect.poll(gap, { timeout: 3000 }).toBeLessThan(2);
+  await page.screenshot({ path: `${SCREENS}/T22-F1-one-window.png` });
+
+  await bar.getByRole("button", { name: "Two windows side by side" }).click();
+  await expect(page.locator("[data-window]")).toHaveCount(2);
+  await expect.poll(gap, { timeout: 3000 }).toBeLessThan(2);
+});
