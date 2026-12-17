@@ -119,9 +119,10 @@
   background: var(--glass);
   border-radius: var(--radius-sm);
 }
+/* It opens at the foot of the left dock's column of panels, above Figures and as wide as the
+ * dock (B0.18 F8), so it never covers the 3D window, its view cube or its Orbit and Pan buttons
+ * (D-121 item 4), nor another panel's heading; it scrolls inside when short of room. */
 .dock-planning {
-  right: var(--dock-gap);
-  bottom: calc(var(--status-space) + var(--panel-ai-height) + var(--dock-gap) * 2);
   max-height: calc(var(--panel-ai-height) * 3);
 }
 /* B0.18 R48: rooms picked and dragged with the Select tool; the selected room's grips. */
