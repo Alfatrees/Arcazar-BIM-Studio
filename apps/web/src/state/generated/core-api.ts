@@ -834,6 +834,7 @@ export type Transform = {
   move?: [number, number] | null;
   rotate?: number | null;
   size?: Size2 | null;
+  with_contents?: boolean | null;
 };
 
 /** The answer to `translate_outline`. */

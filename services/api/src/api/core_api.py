@@ -1373,6 +1373,7 @@ class Transform(TypedDict):
     move: NotRequired[list[float] | None]
     rotate: NotRequired[float | None]
     size: NotRequired[Size2 | None]
+    with_contents: NotRequired[bool | None]
 
 
 class TranslateAnswer(TypedDict):
