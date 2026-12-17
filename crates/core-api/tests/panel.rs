@@ -132,7 +132,7 @@ fn typed_text_is_read_in_the_projects_units() {
 /// A choice without names has none.
 #[test]
 fn a_choices_names_come_with_its_values() {
-    let p = project();
+    let mut p = project();
     let a =
         ok(&p
             .query(&json!({"name": "element_properties", "args": {"element": BLOCK}}).to_string()));
@@ -150,10 +150,24 @@ fn a_choices_names_come_with_its_values() {
             "J Hazardous"
         ])
     );
+    // A choice without names has none. Every choice of the catalogue now has names (B0.18 T22,
+    // D-130), so the example is the project's own choice, defined here without names.
+    apply(
+        &mut p,
+        &json!({"name": "property.define", "version": 1, "args": {
+            "id": "prj.fire_zone", "label": "Fire zone", "type": "choice",
+            "values": ["A", "B"], "kinds": ["block"], "required_from": "lod200"}}),
+    );
+    let a =
+        ok(&p
+            .query(&json!({"name": "element_properties", "args": {"element": BLOCK}}).to_string()));
+    assert_eq!(
+        line(&a, "prj.fire_zone")["choices"],
+        json!(["A", "B"]),
+        "{a}"
+    );
     assert!(
-        line(&a, "arc.block.structural_system")
-            .get("choice_labels")
-            .is_none(),
+        line(&a, "prj.fire_zone").get("choice_labels").is_none(),
         "{a}"
     );
 }

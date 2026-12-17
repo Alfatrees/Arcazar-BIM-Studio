@@ -1,0 +1,44 @@
+B0.18 T22, try-out faults F10 and F20, module data.catalogue (2026-12-18)
+Names for the values of arc.grid.form, arc.project.milestone and arc.project.principal_use; catalogue 2.4.0 to 2.4.1.
+
+== Before (the catalogue as on main, the new test added): fails ==
+$ cargo test -p model --test catalogue b018_t22
+thread 'b018_t22_grid_form_design_phase_and_principal_use_have_plain_names' (27976) panicked at crates\model\tests\catalogue.rs:863:58:
+arc.grid.form has names
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.00s
+
+== After: passes ==
+$ cargo test -p model --test catalogue b018_t22
+test b018_t22_grid_form_design_phase_and_principal_use_have_plain_names ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.00s
+
+== Module and neighbours ==
+$ just test-module data.catalogue
+data.catalogue: 0 of 1 test commands failed
+$ cargo test -p model -p core-api (every test result line)
+test binaries ok: 40
+test binaries failed: 0
+$ uv run pytest -q tests/catalogue tests/core_py -m 'not speed'
+12 passed, 2 deselected
+$ cargo fmt --check -p model; cargo clippy -p model --tests -- -D warnings
+both clean
+
+== Second commit: every choice named (decided for the owner, D-130) ==
+Names added for the 25 remaining choice properties (properties.json); the version stays 2.4.1 (not yet merged).
+Before (the names of the first commit only; the new test added): fails
+$ cargo test -p model --test catalogue b018_t22_every
+values without a name: ["arc.status new", "arc.status existing", "arc.status demolish", "arc.status temporary", "arc.target_lod brief", "arc.target_lod lod100", "arc.target_lod lod200", "arc.target_lod lod300", "arc.target_lod lod350", "arc.project.kind_of_work new_build", "arc.project.kind_of_work 
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 47 filtered out; finished in 0.00s
+error: test failed, to rerun pass `-p model --test catalogue`
+After: passes
+$ cargo test -p model --test catalogue b018_t22
+test b018_t22_every_value_of_every_choice_has_a_plain_name ... ok
+test b018_t22_grid_form_design_phase_and_principal_use_have_plain_names ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.00s
+
+crates/core-api/tests/panel.rs a_choices_names_come_with_its_values: its example of a choice
+without names moved from arc.block.structural_system (now named) to the project's own choice
+prj.fire_zone, defined in the test without names; the same assertion: no choice_labels.
+$ cargo test -p model -p core-api: 40 test binaries ok, 0 failed
+$ cargo fmt --check; cargo clippy -p model -p core-api --tests -- -D warnings: clean
+$ uv run pytest -q tests/catalogue tests/core_py services/hello/tests -m 'not speed': 11 passed, 2 deselected

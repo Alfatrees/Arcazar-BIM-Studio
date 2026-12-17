@@ -43,6 +43,12 @@
    "demolish",
    "temporary"
   ],
+  "labels": {
+   "new": "New",
+   "existing": "Existing",
+   "demolish": "To be demolished",
+   "temporary": "Temporary"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -96,6 +102,13 @@
    "lod300",
    "lod350"
   ],
+  "labels": {
+   "brief": "Brief",
+   "lod100": "LOD 100",
+   "lod200": "LOD 200",
+   "lod300": "LOD 300",
+   "lod350": "LOD 350"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -400,6 +413,12 @@
    "renovation",
    "repair"
   ],
+  "labels": {
+   "new_build": "New build",
+   "modification": "Modification",
+   "renovation": "Renovation",
+   "repair": "Repair"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -420,6 +439,14 @@
    "D5",
    "D6"
   ],
+  "labels": {
+   "D1": "D1 Brief and feasibility",
+   "D2": "D2 Concept",
+   "D3": "D3 Schematic design and approval drawings",
+   "D4": "D4 Design development",
+   "D5": "D5 Technical coordination",
+   "D6": "D6 Documentation and tender"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -444,6 +471,17 @@
    "H",
    "J"
   ],
+  "labels": {
+   "A": "A Residential",
+   "B": "B Educational",
+   "C": "C Institutional",
+   "D": "D Assembly",
+   "E": "E Business",
+   "F": "F Mercantile",
+   "G": "G Industrial",
+   "H": "H Storage",
+   "J": "J Hazardous"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -754,6 +792,14 @@
    "timber",
    "other"
   ],
+  "labels": {
+   "rcc_frame": "RCC frame",
+   "load_bearing_masonry": "Load-bearing masonry",
+   "steel_frame": "Steel frame",
+   "composite": "Composite",
+   "timber": "Timber",
+   "other": "Other"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -913,6 +959,15 @@
    "curved",
    "other"
   ],
+  "labels": {
+   "flat": "Flat",
+   "pitched": "Pitched",
+   "hipped": "Hipped",
+   "gable": "Gable",
+   "mono_pitch": "Mono-pitch",
+   "curved": "Curved",
+   "other": "Other"
+  },
   "binding": "type_override",
   "source": "entered",
   "ifc": {
@@ -953,6 +1008,21 @@
    "louvre",
    "other"
   ],
+  "labels": {
+   "fixed": "Fixed",
+   "single_swing": "Single swing",
+   "double_swing": "Double swing",
+   "sliding": "Sliding",
+   "folding": "Folding",
+   "revolving": "Revolving",
+   "rolling_shutter": "Rolling shutter",
+   "casement": "Casement",
+   "top_hung": "Top-hung",
+   "bottom_hung": "Bottom-hung",
+   "pivot": "Pivot",
+   "louvre": "Louvre",
+   "other": "Other"
+  },
   "binding": "type_override",
   "source": "entered",
   "ifc": {
@@ -1065,6 +1135,13 @@
    "hollow",
    "other"
   ],
+  "labels": {
+   "rectangular": "Rectangular",
+   "circular": "Circular",
+   "i_section": "I-section",
+   "hollow": "Hollow",
+   "other": "Other"
+  },
   "binding": "type_override",
   "source": "entered",
   "ifc": {
@@ -1220,6 +1297,16 @@
    "membrane",
    "insulation"
   ],
+  "labels": {
+   "flooring": "Flooring",
+   "ceiling": "Ceiling",
+   "cladding": "Cladding",
+   "skirting": "Skirting",
+   "wall_finish": "Wall finish",
+   "roofing": "Roofing",
+   "membrane": "Membrane",
+   "insulation": "Insulation"
+  },
   "binding": "type_override",
   "source": "entered",
   "ifc": {
@@ -1258,6 +1345,10 @@
    "metric",
    "imperial"
   ],
+  "labels": {
+   "metric": "Metric",
+   "imperial": "Imperial"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1277,6 +1368,13 @@
    "ft_in",
    "ft"
   ],
+  "labels": {
+   "m": "Metres",
+   "mm": "Millimetres",
+   "cm": "Centimetres",
+   "ft_in": "Feet and inches",
+   "ft": "Feet"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1292,6 +1390,10 @@
    "m2",
    "ft2"
   ],
+  "labels": {
+   "m2": "Square metres",
+   "ft2": "Square feet"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1310,6 +1412,13 @@
    "acre",
    "ha"
   ],
+  "labels": {
+   "m2": "Square metres",
+   "ft2": "Square feet",
+   "yd2": "Square yards",
+   "acre": "Acres",
+   "ha": "Hectares"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1327,6 +1436,12 @@
    "1/4",
    "1/8"
   ],
+  "labels": {
+   "1": "Whole inches",
+   "1/2": "1/2 inch",
+   "1/4": "1/4 inch",
+   "1/8": "1/8 inch"
+  },
   "retired_values": [
    "1/16"
   ],
@@ -1582,6 +1697,16 @@
    "roof",
    "other"
   ],
+  "labels": {
+   "floor": "Floor",
+   "wall": "Wall",
+   "ceiling": "Ceiling",
+   "recessed": "Recessed",
+   "suspended": "Suspended",
+   "pole": "Pole",
+   "roof": "Roof",
+   "other": "Other"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1599,6 +1724,12 @@
    "skewed",
    "irregular"
   ],
+  "labels": {
+   "rectangular": "Rectangular",
+   "radial": "Radial",
+   "skewed": "Skewed",
+   "irregular": "Irregular"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1702,6 +1833,10 @@
    "numbers",
    "letters"
   ],
+  "labels": {
+   "numbers": "Numbers",
+   "letters": "Letters"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1718,6 +1853,10 @@
    "letters",
    "numbers"
   ],
+  "labels": {
+   "letters": "Letters",
+   "numbers": "Numbers"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1785,6 +1924,12 @@
    "end",
    "none"
   ],
+  "labels": {
+   "both": "Both ends",
+   "start": "Start only",
+   "end": "End only",
+   "none": "Neither end"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1803,6 +1948,12 @@
    "square",
    "none"
   ],
+  "labels": {
+   "circle": "Circle",
+   "hexagon": "Hexagon",
+   "square": "Square",
+   "none": "No bubble"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1821,6 +1972,12 @@
    "dashed",
    "centre_ends_only"
   ],
+  "labels": {
+   "centre_line": "Centre line",
+   "continuous": "Continuous",
+   "dashed": "Dashed",
+   "centre_ends_only": "Centre line at the ends only"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1898,6 +2055,20 @@
    "mixed",
    "other"
   ],
+  "labels": {
+   "lift": "Lift",
+   "stair": "Stair",
+   "plumbing": "Plumbing",
+   "drainage": "Drainage",
+   "electrical": "Electrical",
+   "hvac_duct": "HVAC duct",
+   "fire": "Fire services",
+   "garbage_chute": "Garbage chute",
+   "ventilation": "Ventilation",
+   "light_well": "Light well",
+   "mixed": "Mixed",
+   "other": "Other"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -1983,6 +2154,12 @@
    "L",
    "custom"
   ],
+  "labels": {
+   "S": "Small",
+   "M": "Medium",
+   "L": "Large",
+   "custom": "Custom"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -2022,6 +2199,21 @@
    "mezzanine",
    "other"
   ],
+  "labels": {
+   "carpet": "Carpet area",
+   "balcony": "Balcony",
+   "verandah": "Verandah",
+   "common_circulation": "Common circulation",
+   "staircase": "Staircase",
+   "lift_well": "Lift well",
+   "shaft": "Shaft",
+   "service": "Service",
+   "parking": "Parking",
+   "utility": "Utility",
+   "terrace": "Terrace",
+   "mezzanine": "Mezzanine",
+   "other": "Other"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -2073,6 +2265,12 @@
    "mixed",
    "conditioned"
   ],
+  "labels": {
+   "natural": "Natural",
+   "mechanical": "Mechanical",
+   "mixed": "Mixed",
+   "conditioned": "Air-conditioned"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -2361,6 +2559,16 @@
    "spiral",
    "helical"
   ],
+  "labels": {
+   "straight": "Straight",
+   "dog_leg": "Dog-leg",
+   "open_well": "Open-well",
+   "quarter_turn": "Quarter-turn",
+   "half_turn": "Half-turn",
+   "winder": "Winder",
+   "spiral": "Spiral",
+   "helical": "Helical"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
@@ -2561,6 +2769,15 @@
    "truck",
    "other"
   ],
+  "labels": {
+   "car": "Car",
+   "two_wheeler": "Two-wheeler",
+   "accessible": "Accessible",
+   "ev_charging": "EV charging",
+   "visitor": "Visitor",
+   "truck": "Truck",
+   "other": "Other"
+  },
   "binding": "instance",
   "source": "entered",
   "ifc": {
