@@ -7,7 +7,8 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { scaleBus } from "../concept-canvas/scaleBus.js";
 import { Button } from "../design/controls.js";
 import { formatScale } from "../format.js";
-import { VIEWS, type ViewId, type WindowKind } from "./store.js";
+import { usePlanning } from "../planning/store.js";
+import { VIEWS, type ViewId } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 /** What other modules draw inside the windows. */
@@ -16,7 +17,15 @@ export interface WindowSlots {
   "3d"?: ReactNode;
 }
 
-const NAMES: Record<WindowKind, string> = { plan: "Plan, Ground", "3d": "3D, from the south-east" };
+const THREE_D = "3D, from the south-east";
+
+/**
+ * The level the plan shows: the one chosen in the Level list, by the name the model gives it
+ * ("block, level"); until one is chosen, the ground, which the plan then shows (B0.18 R38).
+ */
+export function usePlanLevel(): string {
+  return usePlanning((s) => s.levels.find((l) => l.id === s.choice.level)?.label ?? "Ground");
+}
 const STYLE_NAMES = { shaded: "Shaded", wireframe: "Wireframe" } as const;
 
 /** The plan window's drawing scale, from its camera; nothing until the plan is drawn. */
@@ -52,6 +61,7 @@ function Window(p: { view: ViewId; first: boolean; active: boolean; children: Re
   const kind = VIEWS[p.view].kind;
   const style = useShell((s) => s.styles[kind]);
   const snap = useShell((s) => s.snap);
+  const level = usePlanLevel();
   const s = shellStore.getState();
   const later = (label: string, phase: string) => (
     <Button tone="quiet" later={phase}>
@@ -61,7 +71,7 @@ function Window(p: { view: ViewId; first: boolean; active: boolean; children: Re
   return (
     <section
       className={`window window-${kind === "3d" ? "three" : "plan"}${p.first ? " is-first" : ""}`}
-      aria-label={NAMES[kind]}
+      aria-label={kind === "plan" ? `Plan, ${level}` : THREE_D}
       data-window={kind}
       data-style={style}
       data-active={p.active}
@@ -78,7 +88,11 @@ function Window(p: { view: ViewId; first: boolean; active: boolean; children: Re
         aria-label={`${kind === "3d" ? "3D" : "Plan"} view controls`}
       >
         {kind === "plan" && <PlanScale />}
-        {kind === "plan" && <span className="window-reading">Ground</span>}
+        {kind === "plan" && (
+          <span className="window-reading" data-plan-level>
+            {level}
+          </span>
+        )}
         <Button
           tone="quiet"
           label={`Visual style: ${STYLE_NAMES[style]}`}

@@ -1,0 +1,98 @@
+B0.18 T22 (R38), web.shell: the plan window's title and the status bar named "Ground" whatever level was chosen.
+Test: apps/web/tests/views.spec.ts, "T22: the plan window and the status bar name the level chosen".
+Set-up on screen only: Concept > Box, Floors 3 in Properties, Concept > Promote to > Block;
+Architecture > Build > Rooms and areas; "Box, Level 1" chosen in the Level list.
+
+=== BEFORE the fix (commit f5f0ec2, test only): just e2e tests/views.spec.ts -g T22 ===
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:905
++ ... a\postgresql\bin'; just e2e tests/views.spec.ts -g "T22" *>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.12s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/views.spec.ts -g T22
+
+Running 1 test using 1 worker
+
+(node:19100) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests\views.spec.ts:177:1 › T22: the plan window and the status bar name the level chosen (7.4s)
+
+
+  1) [chromium] › tests\views.spec.ts:177:1 › T22: the plan window and the status bar name the level chosen 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('[data-window="plan"]')
+    Expected: "Plan, Box, Level 1"
+    Received: "Plan, Ground"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" locator('[data-window="plan"]') with timeout 5000ms
+      - waiting for locator('[data-window="plan"]')
+        13 × locator resolved to <section data-window="plan" data-active="true" data-style="shaded" aria-label="Plan, Ground" class="window window-plan is-first">…</section>
+           - unexpected value "Plan, Ground"
+
+
+      202 |   // status bar; "Ground" in none of them.
+      203 |   const chosen = `Box, ${levels[1]?.name ?? ""}`;
+    > 204 |   await expect(plan).toHaveAttribute("aria-label", `Plan, ${chosen}`);
+          |                      ^
+      205 |   await expect(reading).toHaveText(chosen);
+      206 |   await expect(bar).toContainText(`Level: ${chosen}`);
+      207 |   await expect(bar).not.toContainText("Level: Ground");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad822ececb9721bc3\apps\web\tests\views.spec.ts:204:22
+
+    Error Context: test-results\views-T22-the-plan-window--0d63b-s-bar-name-the-level-chosen-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\views.spec.ts:177:1 › T22: the plan window and the status bar name the level chosen 
+error: recipe `e2e` failed on line 102 with exit code 1
+
+=== AFTER the fix: just e2e tests/views.spec.ts tests/layout.spec.ts ===
+  ✓   2 [chromium] › tests\layout.spec.ts:16:3 › B0.5 V21: the approved layout › the four bars have the approved heights (730ms)
+  ✓   1 [chromium] › tests\views.spec.ts:30:1 › V23: a view opened from the browser and its tab appear and disappear together (2.0s)
+  ✓   3 [chromium] › tests\layout.spec.ts:25:3 › B0.5 V21: the approved layout › the docks hold their panels at the approved places (3.3s)
+  ✓   4 [chromium] › tests\views.spec.ts:74:1 › T20: Layers show and hide what the plan and 3D draw; solo, set and all (2.2s)
+  ✓   5 [chromium] › tests\layout.spec.ts:50:3 › B0.5 V21: the approved layout › every panel has a solid heading over a glass body (893ms)
+  ✓   6 [chromium] › tests\views.spec.ts:138:1 › T20 (R10): Figures shows the core's five figures, live (2.0s)
+  ✓   7 [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Project browser panel minimises, closes, reopens and resizes (1.6s)
+  ✓   8 [chromium] › tests\views.spec.ts:177:1 › T22: the plan window and the status bar name the level chosen (1.7s)
+  ✓   9 [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Figures panel minimises, closes, reopens and resizes (1.5s)
+  ✓  10 [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Properties panel minimises, closes, reopens and resizes (1.3s)
+  ✓  11 [chromium] › tests\layout.spec.ts:80:5 › B0.5 V21: the approved layout › the Arcazar AI panel minimises, closes, reopens and resizes (934ms)
+  ✓  12 [chromium] › tests\layout.spec.ts:119:3 › B0.5 V21: the approved layout › the command line opens above the status bar from its button and its key (675ms)
+  ✓  13 [chromium] › tests\layout.spec.ts:132:3 › B0.5 V21: the approved layout › the panel buttons are lit, in light green with a green underline, while open (1.1s)
+  ✓  14 [chromium] › tests\layout.spec.ts:151:3 › B0.5 V21: the approved layout › the ribbon has all fourteen tabs, services last and greyed (475ms)
+  ✓  15 [chromium] › tests\layout.spec.ts:159:3 › B0.5 V21: the approved layout › every group's pop-up lists every tool of its group, with names and phases (4.6s)
+  ✓  16 [chromium] › tests\layout.spec.ts:186:3 › B0.5 V21: the approved layout › the File menu lists every File tool (829ms)
+  ✓  17 [chromium] › tests\layout.spec.ts:198:3 › B0.5 V21: the approved layout › the status bar shows level, snap, units, the open views and the window switch (652ms)
+  ✓  18 [chromium] › tests\layout.spec.ts:218:3 › B0.5 V21: the approved layout › closing a view's tab closes its window; opening it brings both back (832ms)
+  ✓  19 [chromium] › tests\layout.spec.ts:228:3 › B0.5 V21: the approved layout › the three screen states: open, collapsed with one key, view only (943ms)
+  ✓  20 [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1366 by 768 (3.4s)
+  ✓  21 [chromium] › tests\layout.spec.ts:369:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1920 by 1080 (3.8s)
+  ✓  22 [chromium] › tests\layout.spec.ts:491:1 › V36: Figures opens on demand, always in the same place, clear of the left dock's tabs (2.1s)
+  ✓  23 [chromium] › tests\layout.spec.ts:543:3 › V41: the options bar and the framing after a reload are clear of panels, at 1366 by 768 (3.9s)
+  ✓  24 [chromium] › tests\layout.spec.ts:543:3 › V41: the options bar and the framing after a reload are clear of panels, at 1440 by 900 (3.9s)
+  ✓  25 [chromium] › tests\layout.spec.ts:649:1 › V13: after an action that succeeds, the status bar holds no text of an earlier refusal (2.0s)
+V16 1366x768: left 260x560, ai 260x76; covered 165360 of 825064 px² = 0.2004
+  ✓  26 [chromium] › tests\layout.spec.ts:681:3 › V16: the open floating panels cover at most 25% of the main window, at 1366 by 768 (1.6s)
+V16 1440x900: left 260x560, ai 260x76; covered 165360 of 1059840 px² = 0.1560
+  ✓  27 [chromium] › tests\layout.spec.ts:681:3 › V16: the open floating panels cover at most 25% of the main window, at 1440 by 900 (1.6s)
+  27 passed (1.0m)
+
+=== just test-module web.shell ===
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+  121 passed (2.5m)
+web.shell: 0 of 2 test commands failed
+
+=== uv run pytest tests/pipeline-faults/test_screen_tests.py -q (R32 scan) ===
+﻿............                                                             [100%]
+12 passed in 25.85s
+
+=== just fmt-check: all files formatted; just lint: ruff, mypy, eslint, token lint, tsc all passed ===

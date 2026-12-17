@@ -185,7 +185,9 @@ test("T22: the plan window and the status bar name the level chosen", async ({ p
 
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Architecture", exact: true }).click();
-  const tool = page.locator('[data-bar="tools"] [data-control="architecture.build.rooms-and-areas"]');
+  const tool = page.locator(
+    '[data-bar="tools"] [data-control="architecture.build.rooms-and-areas"]',
+  );
   if ((await tool.count()) === 0) {
     await page.getByRole("button", { name: "All Build tools" }).click();
     await page
