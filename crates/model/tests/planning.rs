@@ -167,6 +167,86 @@ fn f22_rooms_either_side_of_a_shared_wall_count_as_adjacent() {
     assert!(says_share_a_wall(&f), "{f:#?}");
 }
 
+fn kitchen_dining_met(l: &LayoutIn) -> Option<bool> {
+    let rel = relations(&model::Model::default());
+    pair_met(
+        &planning::adjacency_score(l, &rel).unwrap(),
+        "kitchen",
+        "dining",
+    )
+}
+
+#[test]
+fn f22_a_short_touch_and_a_side_across_the_wall_add_up() {
+    // Kitchen x 0–4, y 0–5. The dining room touches its right side (x = 4) for y 0–0.5,
+    // 0.5 m, then steps out one wall to x = 4.23 for y 0.5–1.1, 0.6 m across the wall. Each
+    // alone is under a door's 0.9 m; together 0.5 + 0.6 = 1.1 m: adjacent.
+    let l = level(vec![
+        space("k", "Kitchen", "kitchen", rect(0.0, 0.0, 4.0, 5.0)),
+        space(
+            "d",
+            "Dining",
+            "dining",
+            vec![
+                [4.0, 0.0, 0.0],
+                [8.0, 0.0, 0.0],
+                [8.0, 1.1, 0.0],
+                [4.0 + WALL, 1.1, 0.0],
+                [4.0 + WALL, 0.5, 0.0],
+                [4.0, 0.5, 0.0],
+            ],
+        ),
+    ]);
+    assert_eq!(kitchen_dining_met(&l), Some(true));
+}
+
+#[test]
+fn f22_turned_rooms_either_side_of_a_wall_count_as_adjacent() {
+    // The F22 pair turned 0.5 rad about the origin: a point (x, y) goes to
+    // (x cos 0.5 − y sin 0.5, x sin 0.5 + y cos 0.5). Turning keeps the 0.23 m between the
+    // facing sides and their 4.885 m facing length: adjacent. 1 m apart: not.
+    let (c, s) = (0.5_f64.cos(), 0.5_f64.sin());
+    let turn = |o: Vec<[f64; 3]>| -> Vec<[f64; 3]> {
+        o.iter()
+            .map(|p| [p[0] * c - p[1] * s, p[0] * s + p[1] * c, 0.0])
+            .collect()
+    };
+    let pair = |x0: f64| {
+        level(vec![
+            space(
+                "k",
+                "Kitchen",
+                "kitchen",
+                turn(rect(0.115, 0.115, 3.77, 4.885)),
+            ),
+            space(
+                "d",
+                "Dining",
+                "dining",
+                turn(rect(x0, 0.115, 8.0 - x0, 4.885)),
+            ),
+        ])
+    };
+    assert_eq!(kitchen_dining_met(&pair(4.0 + WALL / 2.0)), Some(true));
+    assert_eq!(kitchen_dining_met(&pair(4.885)), Some(false));
+}
+
+#[test]
+fn f22_only_the_length_the_sides_face_counts() {
+    // Kitchen x 0.115–3.885, y 0.115–5; dining room from x = 4.115, y from `y0` to 8: its
+    // 4.0 m or 3.8 m left side faces the kitchen's right side only over y0–5. From y0 = 4.0
+    // that is 5 − 4.0 = 1.0 m, over a door's 0.9 m: adjacent. From 4.2, 5 − 4.2 = 0.8 m:
+    // not, though the dining room's side is 3.8 m long.
+    let pair = |y0: f64| {
+        level(vec![
+            space("k", "Kitchen", "kitchen", rect(0.115, 0.115, 3.77, 4.885)),
+            space("d", "Dining", "dining", rect(4.115, y0, 3.885, 8.0 - y0)),
+        ])
+    };
+    assert_eq!(kitchen_dining_met(&pair(4.0)), Some(true));
+    assert_eq!(kitchen_dining_met(&pair(4.2)), Some(false));
+}
+
 // V5 -----------------------------------------------------------------------------------
 
 /// Grid 4.2 m across by 3.6 m along, three bays each way, from the origin: lines across at

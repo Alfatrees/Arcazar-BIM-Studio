@@ -72,19 +72,18 @@ fn centre(p: &Placed<'_>) -> [f64; 2] {
     geom2d::centroid(&p.shape).map_or([0.0, 0.0], |c| [c.x, c.y])
 }
 
-/// The wall two spaces share, metres: their sides that touch, or, when none do, their
-/// straight sides that face each other across one [`WALL`] (B0.18 T22, fault F22).
+/// The wall two spaces share, metres: the length of their sides that touch plus the length
+/// their straight sides face each other across one [`WALL`] (B0.18 T22, fault F22).
 fn shared(a: &Placed<'_>, b: &Placed<'_>) -> f64 {
     let touching = geom2d::shared_boundary(&a.shape, &b.shape);
-    if touching > LENGTH {
-        return touching;
-    }
     let theirs: Vec<geom2d::Edge> = b.shape.edges().filter(|f| f.arc().is_none()).collect();
-    a.shape
+    let across: f64 = a
+        .shape
         .edges()
         .filter(|e| e.arc().is_none())
         .map(|e| theirs.iter().map(|f| across_wall(&e, f)).sum::<f64>())
-        .sum()
+        .sum();
+    touching + across
 }
 
 /// The length straight edges `e` and `f` run side by side one [`WALL`] apart, metres.
