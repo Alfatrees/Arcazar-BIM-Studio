@@ -8,6 +8,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import {
+  blockOnScreen,
   clickAt,
   commandCount,
   drag,
@@ -33,6 +34,63 @@ async function option(page: Page, name: string, value: string) {
   await field.fill(value);
   await field.press("Enter");
 }
+
+/**
+ * B0.18 T22, fault F9: a block's area label sat on a room's name and area. The block's label is
+ * left out only where it would overlap a room's label (D-130); its area stays in Properties.
+ *
+ * Set up through the screen only: Concept > Box clicked at (15, 20), 10 by 10 m (x 10 to 20,
+ * y 15 to 25: 10 × 10 = 100 m²), Floors 1, Concept > Promote to > Block. Its area label stands at
+ * its middle, (15, 20). A room drawn with Rooms and areas on its Ground from (11, 16) to (19, 24)
+ * has its own label at the same middle: the block's label is then not shown. Undo takes the room
+ * away and the block's label shows again. A small room in the block's corner, whose label is
+ * clear of the block's, leaves the block's label shown.
+ */
+test("F9: a block's area label is left out where it would overlap a room's label", async ({
+  page,
+}) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 1);
+  await expect(label(page, block)).toHaveText("100.00 m²");
+  await expect(label(page, block)).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const onBar = page.locator(
+    '[data-bar="tools"] [data-control="architecture.build.rooms-and-areas"]',
+  );
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: "All Build tools" }).click();
+    await page
+      .getByRole("dialog")
+      .locator('[data-control="architecture.build.rooms-and-areas"]')
+      .click();
+  } else {
+    await onBar.click();
+  }
+  const options = page.locator("[data-plan] .plan-options");
+  await options.getByLabel("Level").selectOption({ label: "Box, Ground" });
+  await options.getByLabel("Shape").selectOption({ label: "Rectangle" });
+  await clickAt(page, [11, 16]);
+  await clickAt(page, [19, 24]);
+  const room = await selected(page, block);
+  await expect(page.locator(`[data-plan] [data-space-label="${room}"]`)).toBeVisible();
+  await expect(label(page, block)).toBeHidden();
+  await page.screenshot({ path: `${SCREENS}/b0-18-f9-block-label.png` });
+
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.locator(`[data-plan] [data-space="${room}"]`)).toHaveCount(0);
+  await expect(label(page, block)).toBeVisible();
+
+  // A room in the block's south-west corner, (10.5, 15.5) to (12.5, 17.5), its label at
+  // (11.5, 16.5), well clear of the block's label at (15, 20): the block's area still shows.
+  await clickAt(page, [10.5, 15.5]);
+  await clickAt(page, [12.5, 17.5]);
+  const corner = await selected(page, room);
+  await expect(page.locator(`[data-plan] [data-space-label="${corner}"]`)).toBeVisible();
+  await expect(label(page, block)).toBeVisible();
+  await inStep(page);
+});
 
 /** Types a value into a field of Properties and confirms it. */
 async function typeProperty(page: Page, name: string, value: string) {
