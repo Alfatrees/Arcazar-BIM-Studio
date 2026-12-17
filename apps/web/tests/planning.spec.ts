@@ -1023,3 +1023,40 @@ test("F16: with a grid selected, a click on a grid line off every block picks th
   await expect(page.locator(`[data-plan] [data-grid="${second}"]`)).toHaveClass(/is-selected/);
   await inStep(page);
 });
+
+/**
+ * Review of pull request 145 (F16, D-130): inside a room a click picks the room, even on a grid
+ * line. The C6 set-up: block Annexe, 28 by 12 m at (15, 33) (x 1 to 29, y 27 to 39), the house
+ * template, a grid of bays 4.2, 4.2, 4.2 across and 3.6, 3.6, 3.6 along from (1.2, 27.2): lines
+ * across at x = 1.2, 5.4, 9.6 and 13.8. A bedroom clicked (3, 30.8) to (9.2, 34) runs across
+ * line x = 5.4. With nothing selected (a click on empty ground south of the block, y 42), a
+ * click on that line at (5.4, 32.4), inside the bedroom, picks the bedroom, not the grid.
+ */
+test("F16: with nothing selected, a click on a grid line inside a room picks the room", async ({
+  page,
+}) => {
+  await openPlan(page);
+  await namedBlock(page, "Annexe", [15, 33], "28", "12");
+  await houseTemplate(page);
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4.2, 4.2, 4.2");
+  await options(page).getByLabel("Bays along").fill("3.6, 3.6, 3.6");
+  const before = await commandNames(page);
+  await clickAt(page, [1.2, 27.2]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  await drawn(page);
+  await drawRoom(page, "bedroom", [3, 30.8], [9.2, 34.0]);
+  const room = await selected(page);
+  const o = (await ask<SpaceInfo>(page, "space", { id: room })).outline ?? [];
+  const xs = o.map((v) => v[0]);
+  expect(Math.min(...xs), "the room runs across line 5.4").toBeLessThan(5.4);
+  expect(Math.max(...xs), "the room runs across line 5.4").toBeGreaterThan(5.4);
+
+  const selection = () => page.evaluate(() => window.arcazar?.selection() ?? null);
+  await useTool(page, "Select");
+  await clickAt(page, [15, 42]);
+  await expect.poll(selection).toBeNull();
+  await clickAt(page, [5.4, 32.4]);
+  await expect.poll(selection).toBe(room);
+  await inStep(page);
+});
