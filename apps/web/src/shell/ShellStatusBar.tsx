@@ -11,11 +11,13 @@ import { useUnits } from "../state/units.js";
 import { control } from "./commands.js";
 import { VIEWS, type ViewId } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
+import { usePlanLevel } from "./WindowHost.js";
 
 export function ShellStatusBar() {
   const status = useShell((s) => s.status);
   const snap = useShell((s) => s.snap);
   const units = useUnits();
+  const level = usePlanLevel();
   const views = useShell((s) => s.views);
   const active = useShell((s) => s.activeView);
   const windows = useShell((s) => s.windows);
@@ -26,7 +28,7 @@ export function ShellStatusBar() {
   return (
     <footer className="status-bar" data-bar="status">
       <StatusMessage>{status}</StatusMessage>
-      <StatusReading>Level: Ground</StatusReading>
+      <StatusReading>Level: {level}</StatusReading>
       <StatusReading>Snap: {snap ? "on" : "off"}</StatusReading>
       {units !== null && (
         <StatusReading>

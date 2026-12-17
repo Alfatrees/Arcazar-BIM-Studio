@@ -6,8 +6,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   ask,
+  blockOnScreen,
   clickAt,
   drawn,
+  levelsOf,
   openPlan,
   property,
   selected,
@@ -163,4 +165,53 @@ test("T20 (R10): Figures shows the core's five figures, live", async ({ page }) 
   await expect(fig("ground_coverage")).toHaveText("0.10");
   await expect(fig("far_achieved")).toHaveText("0.50");
   await page.screenshot({ path: `${SCREENS}/panels-figures-dark.png` });
+});
+
+/**
+ * B0.18 T22 (R38): the plan window's title and the status bar name the level chosen in the Level
+ * list, by the name the model gives it, not "Ground" whatever is chosen. Set up on screen only:
+ * Concept > Box clicked at (15, 20), Floors 3 in Properties, Concept > Promote to > Block (the
+ * block "Box", levels "Ground", "Level 1" and "Level 2", R1); then Architecture > Build > Rooms
+ * and areas, and "Box, Level 1" chosen in its Level list.
+ */
+test("T22: the plan window and the status bar name the level chosen", async ({ page }) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 3);
+  const levels = await levelsOf(page, block);
+  expect(levels.map((l) => l.name)).toEqual(["Ground", "Level 1", "Level 2"]);
+  const plan = page.locator('[data-window="plan"]');
+  const reading = plan.locator("[data-plan-level]");
+  const bar = page.locator('[data-bar="status"]');
+
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const tool = page.locator(
+    '[data-bar="tools"] [data-control="architecture.build.rooms-and-areas"]',
+  );
+  if ((await tool.count()) === 0) {
+    await page.getByRole("button", { name: "All Build tools" }).click();
+    await page
+      .getByRole("dialog")
+      .locator('[data-control="architecture.build.rooms-and-areas"]')
+      .click();
+  } else {
+    await tool.click();
+  }
+  const list = page.locator("[data-plan] .plan-options").getByLabel("Level");
+  await list.selectOption({ label: `Box, ${levels[1]?.name ?? ""}` });
+
+  // The name of the level chosen, as the model gives it, in the window's title, its bar and the
+  // status bar; "Ground" in none of them.
+  const chosen = `Box, ${levels[1]?.name ?? ""}`;
+  await expect(plan).toHaveAttribute("aria-label", `Plan, ${chosen}`);
+  await expect(reading).toHaveText(chosen);
+  await expect(bar).toContainText(`Level: ${chosen}`);
+  await expect(bar).not.toContainText("Level: Ground");
+
+  // Back to the lowest level: its name again.
+  await list.selectOption({ label: `Box, ${levels[0]?.name ?? ""}` });
+  await expect(plan).toHaveAttribute("aria-label", `Plan, Box, ${levels[0]?.name ?? ""}`);
+  await expect(bar).toContainText(`Level: Box, ${levels[0]?.name ?? ""}`);
+  await page.screenshot({ path: `${SCREENS}/b0-18-t22-level-label.png` });
+  await inStep(page);
 });
