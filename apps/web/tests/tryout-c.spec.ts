@@ -14,9 +14,12 @@
  *   `planning.snap`), so rooms are drawn by clicking just inside the lines. On Ground:
  *   - the living room, clicked (5.05, 12.55) and (12.95, 17.45): edges x 5.115 and 12.885,
  *     y 12.615 and 17.385, so 7.77 × 4.77 = 37.0629 m², shown 37.06 m²;
- *   - the study, clicked (12.9, 12.55) and (16.95, 17.45): its west edge onto the living room's
- *     east edge, x 12.885 to 16.885, y 12.615 to 17.385: 4 × 4.77 = 19.08 m². The two share
- *     4.77 m of edge, more than a door's 0.9 m.
+ *   - the study, clicked (12.9, 12.55) and (16.95, 17.45): its west edge on the wall face of
+ *     line 3 on its own side (R7, the wall centre on line 13; D-130), not onto the living
+ *     room's east edge 12.885 across that wall: x 13.115 to 16.885, y 12.615 to 17.385:
+ *     3.77 × 4.77 = 17.9829 m², shown 17.98 m² (was 4 × 4.77 = 19.08 m² while F14's snap fault
+ *     stood). The two stand either side of the 230 mm wall on line 3 along 4.77 m, more than a
+ *     door's 0.9 m, and so share it (F22).
  * - C3: Living room and Study marked adjacent; the study dragged 10 m north shares no edge with
  *   the living room: the relationship is not met.
  * - C4: a bedroom drawn over the living room, clicked (6, 13.5) and (10, 16.5), every edge
@@ -204,15 +207,17 @@ test("script C: space planning on the grid, walked on screen", async ({ page }) 
 
     ({ living, study } = await livingAndStudy(page));
     expect(Math.abs((await space(page, living)).area - 37.0629)).toBeLessThan(AREA);
-    expect(Math.abs((await space(page, study)).area - 19.08)).toBeLessThan(AREA);
+    // 3.77 × 4.77 = 17.9829, R7 wall on line 13, D-130 (was 19.08).
+    expect(Math.abs((await space(page, study)).area - 17.9829)).toBeLessThan(AREA);
 
-    // Required against placed, in Area targets: the Study row's target 12.00 m² and 19.08 m²
+    // Required against placed, in Area targets: the Study row's target 12.00 m² and 17.98 m²
     // drawn; the living room's 37.06 m² drawn.
     await programTool(page, "Area targets");
     const row = (name: RegExp) =>
       p.locator("[data-target-row]").filter({ has: page.locator("th", { hasText: name }) });
     await expect(row(/^Study/).locator("[data-target]")).toHaveText("12.00 m²");
-    await expect(row(/^Study/).locator("[data-drawn]")).toHaveText("19.08 m²");
+    // 3.77 × 4.77 = 17.9829, shown 17.98 m², R7 wall on line 13, D-130 (was 19.08 m²).
+    await expect(row(/^Study/).locator("[data-drawn]")).toHaveText("17.98 m²");
     await expect(row(/^Living room/).locator("[data-drawn]")).toHaveText("37.06 m²");
     await page.screenshot({ path: `${SCREENS}/tryout-c2-rooms.png` });
     await page.getByRole("button", { name: "Close Programme" }).click();
@@ -266,7 +271,8 @@ test("script C: space planning on the grid, walked on screen", async ({ page }) 
     // Read on screen: each room drawn carries its name and area on the plan, and no panel stopped.
     for (const [id, words] of [
       [living, /Living room[\s\S]*37\.06 m²/],
-      [study, /Study[\s\S]*19\.08 m²/],
+      // 3.77 × 4.77 = 17.9829, shown 17.98 m², R7 wall on line 13, D-130 (was 19.08 m²).
+      [study, /Study[\s\S]*17\.98 m²/],
     ] as const)
       await expect(page.locator(`[data-plan] [data-space-label="${id}"]`)).toHaveText(words);
     await expect(page.locator("[data-fault]")).toHaveCount(0);
