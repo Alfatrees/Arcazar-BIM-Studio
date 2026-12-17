@@ -47,6 +47,40 @@ test.describe("B0.5 V21: the approved layout", () => {
     await expect(page.locator('[data-panel="left"]')).toContainText("Properties");
   });
 
+  test("B0.18 T22: the left dock's tabs, minimise and close fit its heading in a wide font", async ({
+    page,
+  }) => {
+    // Geist Sans is not shipped, so each computer falls back to its own font. GitHub's Linux
+    // machines use a wider one than Windows, and there the three tabs pushed the close button
+    // past the dock's right edge, where it was cut off (found by pull request 123's F2 test).
+    // Verdana (Windows) and DejaVu Sans (Linux) are wide fonts present on each machine.
+    await page.addStyleTag({
+      content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }',
+    });
+    const left = page.locator('section[data-panel="left"]');
+    const controls = [
+      ...(await left.getByRole("tablist", { name: "Left panel" }).getByRole("tab").all()),
+      left.getByRole("button", { name: /^Minimise / }),
+      left.getByRole("button", { name: /^Close / }),
+    ];
+    expect(controls.length).toBe(3 + 2);
+    const dock = await left.boundingBox();
+    if (dock === null) throw new Error("the left dock is not on screen");
+    for (const c of controls) {
+      const b = await c.boundingBox();
+      if (b === null) throw new Error("a heading control is not on screen");
+      const name = (await c.getAttribute("aria-label")) ?? (await c.textContent()) ?? "";
+      // Wholly inside the dock's 260 px box, to 0.5 px: nothing cut off at its edge.
+      expect.soft(b.x, `${name}: left edge`).toBeGreaterThanOrEqual(dock.x - 0.5);
+      expect
+        .soft(b.x + b.width, `${name}: right edge`)
+        .toBeLessThanOrEqual(dock.x + dock.width + 0.5);
+      // And the click lands on it.
+      await c.click({ trial: true, timeout: 2000 });
+    }
+    await page.screenshot({ path: `${SCREENS}/T22-left-dock-heading-wide-font.png` });
+  });
+
   test("every panel has a solid heading over a glass body", async ({ page }) => {
     // B0.18: Figures is opened from its button; Properties is shown in the left dock, whose
     // heading and body it then has.
