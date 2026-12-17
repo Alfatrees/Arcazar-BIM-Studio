@@ -857,3 +857,48 @@ for (const [width, height] of [
     });
   });
 }
+
+/**
+ * B0.18 T22, fault F16: a grid is picked with Select by a click on one of its lines or bubbles.
+ * The box of 10 by 10 m clicked at (15, 20) runs x 10 to 20, y 15 to 25; its grid, bays 4, 4
+ * across and 5 along from its south-west corner, has line 2 at x = 10 + 4 = 14. A click on line 2
+ * at (14, 17), inside the block, picks the grid; so does a click on a bubble; a click inside the
+ * block off every line, at (12, 17), still picks the block. A click at (30, 35), where nothing
+ * stands, picks nothing between them.
+ */
+test("F16: a click on a grid line or a bubble picks the grid", async ({ page }) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 1);
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4, 4");
+  await options(page).getByLabel("Bays along").fill("5");
+  const before = await commandNames(page);
+  await clickAt(page, [10.1, 15.1]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  const grid = (await ask<{ id: string; kind: string }[]>(page, "children", { id: block })).find(
+    (c) => c.kind === "grid",
+  )?.id;
+  expect(grid).toBeDefined();
+  const selection = () => page.evaluate(() => window.arcazar?.selection() ?? null);
+
+  await useTool(page, "Select");
+  await clickAt(page, [30, 35]);
+  await expect.poll(selection).toBeNull();
+  await clickAt(page, [14, 17]);
+  await expect.poll(selection).toBe(grid);
+  await page.screenshot({ path: `${SCREENS}/b0-18-f16-grid-picked.png` });
+
+  await clickAt(page, [30, 35]);
+  await expect.poll(selection).toBeNull();
+  const bubble = await page.locator("[data-plan] [data-grid-bubble]").first().boundingBox();
+  if (bubble === null) throw new Error("no grid bubble on screen");
+  await page.mouse.click(bubble.x + bubble.width / 2, bubble.y + bubble.height / 2);
+  await expect.poll(selection).toBe(grid);
+
+  await clickAt(page, [30, 35]);
+  await expect.poll(selection).toBeNull();
+  await clickAt(page, [12, 17]);
+  await expect.poll(selection).toBe(block);
+  expect(await commandNames(page)).toEqual([...before, "grid.set"]);
+  await inStep(page);
+});

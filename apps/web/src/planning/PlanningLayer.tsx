@@ -163,6 +163,14 @@ export function PlanningLayer({
       shellStore.getState().setStatus(failure(e));
     });
   };
+  // B0.18 T22, fault F16: with Select, a grid is picked by a click on one of its bubbles, or on
+  // one of its lines where a room could be picked.
+  const pickGrid = (e: PointerEvent, id: string) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    shellStore.getState().select(id);
+    shellStore.getState().setStatus("Selected the grid: it shows in Properties.");
+  };
   const pick = (r: { id: string; name: string }) => {
     if (selection === r.id) return;
     shellStore.getState().select(r.id);
@@ -308,17 +316,41 @@ export function PlanningLayer({
           />
         ))}
         {grids.map((g) => (
-          <g key={g.id} data-grid={g.id}>
+          <g key={g.id} data-grid={g.id} className={selection === g.id ? "is-selected" : undefined}>
             {g.lines.map((l) => {
               const [x1, y1] = sp(l.start);
               const [x2, y2] = sp(l.end);
               return (
                 <g key={`${l.axis}-${l.label}`} data-grid-line={l.label}>
                   <line className="planning-grid-line" x1={x1} y1={y1} x2={x2} y2={y2} />
+                  {pickable && (
+                    <line
+                      className="planning-grid-hit"
+                      data-grid-hit
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      onPointerDown={(e) => {
+                        pickGrid(e, g.id);
+                      }}
+                    />
+                  )}
                   {l.bubbles.map((b, i) => {
                     const [cx, cy] = sp(b);
                     return (
-                      <g key={i} data-grid-bubble className="planning-bubble">
+                      <g
+                        key={i}
+                        data-grid-bubble
+                        className={`planning-bubble${editable ? " is-editable" : ""}`}
+                        {...(editable
+                          ? {
+                              onPointerDown: (e: PointerEvent<SVGGElement>) => {
+                                pickGrid(e, g.id);
+                              },
+                            }
+                          : {})}
+                      >
                         <circle cx={cx} cy={cy} />
                         <text x={cx} y={cy}>
                           {l.label}

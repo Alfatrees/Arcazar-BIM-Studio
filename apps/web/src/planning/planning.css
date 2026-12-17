@@ -167,3 +167,18 @@
   position: absolute;
   visibility: hidden;
 }
+/* B0.18 T22, fault F16: a grid picked with Select by its lines or bubbles; the selected grid. */
+.planning-grid-hit {
+  stroke: transparent;
+  stroke-width: var(--space-5);
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.planning-bubble.is-editable {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+[data-grid].is-selected .planning-grid-line,
+[data-grid].is-selected .planning-bubble circle {
+  stroke: var(--sel);
+}
