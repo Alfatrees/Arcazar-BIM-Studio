@@ -1,8 +1,8 @@
 /**
  * B0.12 module E (R15): the Programme panel, one tab per Program tool. Area schedule: a template
  * picker and the programme's totals. Room list: each row's count and size, editable. Area
- * targets: each row's target beside the area drawn for its type. Adjacency matrix: the
- * relationship of each pair of space types in the programme.
+ * targets: each row's target beside the area drawn for it, on its own storey (D-130). Adjacency
+ * matrix: the relationship of each pair of space types in the programme.
  *
  * B0.18 (R13): the programme can start empty as well as from a template, and the Room list
  * offers "Add room" (a name, a space type, an area and a count): the architect's own room. An
@@ -554,24 +554,28 @@ function RoomList({
 function Targets({ read, units }: { read: Read; units: ProjectUnits }) {
   const rows = read.totals?.totals.rows;
   if (rows === undefined) return <Empty />;
-  const placed = read.totals?.placed ?? {};
+  // Each row's drawn area on its own storey, or why there is none (D-130), from the core.
+  const placed = read.totals?.placed_rows ?? [];
   return (
     <table className="programme-table">
       <thead>
         <tr>
           <th scope="col">Space</th>
           <th scope="col">Target</th>
-          <th scope="col">Drawn, this type</th>
+          <th scope="col">Drawn</th>
         </tr>
       </thead>
       <tbody>
-        {rows.map((r, i) => (
-          <tr key={i} data-target-row={i}>
-            <th scope="row">{rowName(r)}</th>
-            <td data-target>{formatQuantity(r.area, "area", units)}</td>
-            <td data-drawn>{formatQuantity(placed[r.type] ?? 0, "area", units)}</td>
-          </tr>
-        ))}
+        {rows.map((r, i) => {
+          const drawn = placed[i];
+          return (
+            <tr key={i} data-target-row={i}>
+              <th scope="row">{rowName(r)}</th>
+              <td data-target>{formatQuantity(r.area, "area", units)}</td>
+              <td data-drawn>{drawn?.note ?? formatQuantity(drawn?.placed ?? 0, "area", units)}</td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
