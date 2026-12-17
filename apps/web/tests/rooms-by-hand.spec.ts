@@ -15,7 +15,7 @@
  * - its east side dragged 1 m further east: x from 1 to 6, 5 × 3 = 15 m².
  * Areas are compared within 0.01 m² (areas against a hand calculation) and corners within 1 mm.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry, SpaceInfo } from "../src/state/generated/core-api.js";
 import {
   ask,
@@ -165,6 +165,151 @@ test("V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone",
   await expect.poll(async () => (await space(page, rect)).name).toBe(drawnName);
   expect(Math.abs((await space(page, rect)).area - 15)).toBeLessThan(AREA);
   expect(await commandNames(page)).toEqual(before);
+  await inStep(page);
+});
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The boxes of the labels shown (visible) among `labels`. */
+async function shownBoxes(labels: Locator): Promise<{ text: string; box: Box }[]> {
+  const out: { text: string; box: Box }[] = [];
+  for (const l of await labels.all()) {
+    if (!(await l.isVisible())) continue;
+    const box = await l.boundingBox();
+    if (box !== null) out.push({ text: (await l.textContent()) ?? "", box });
+  }
+  return out;
+}
+
+const crosses = (a: Box, b: Box) =>
+  a.x < b.x + b.width - 0.5 &&
+  b.x < a.x + a.width - 0.5 &&
+  a.y < b.y + b.height - 0.5 &&
+  b.y < a.y + a.height - 0.5;
+
+/** The room's extent on the page, from its corners as the core holds them. */
+async function roomBox(page: Page, id: string): Promise<Box> {
+  const outline = (await ask<SpaceInfo>(page, "space", { id })).outline ?? [];
+  const points = await Promise.all(outline.map((v) => screenOf(page, [v[0], v[1]])));
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
+
+/** Every label of the room shown: inside its extent (within half a pixel), and no two crossing;
+ * none crossing the visible square of a grip. Returns the labels shown. */
+async function readable(page: Page, id: string): Promise<string[]> {
+  const room = await roomBox(page, id);
+  const labels = await shownBoxes(
+    page.locator(`[data-plan] [data-space-label="${id}"], [data-plan] [data-room-side^="${id}:"]`),
+  );
+  for (const { text, box } of labels) {
+    const inside =
+      box.x >= room.x - 0.5 &&
+      box.y >= room.y - 0.5 &&
+      box.x + box.width <= room.x + room.width + 0.5 &&
+      box.y + box.height <= room.y + room.height + 0.5;
+    expect(
+      inside,
+      `"${text}" ${JSON.stringify(box)} outside the room ${JSON.stringify(room)}`,
+    ).toBe(true);
+  }
+  for (const [i, a] of labels.entries())
+    for (const b of labels.slice(i + 1))
+      expect(crosses(a.box, b.box), `"${a.text}" crosses "${b.text}"`).toBe(false);
+  // A grip's visible square is 8 px (the token --handle-size) at the middle of its button.
+  for (const g of await page.locator("[data-plan] [data-room-handle]").all()) {
+    const b = await g.boundingBox();
+    if (b === null) continue;
+    const square = { x: b.x + b.width / 2 - 4, y: b.y + b.height / 2 - 4, width: 8, height: 8 };
+    for (const { text, box } of labels.filter((l) => !/m²/.test(l.text)))
+      expect(crosses(square, box), `a grip covers "${text}"`).toBe(false);
+  }
+  return labels.map((l) => l.text);
+}
+
+/**
+ * B0.18 T22, fault F9: a room's labels are readable. On rooms under about 4 m the
+ * name, the area and the side lengths sat on top of each other, a small toilet's spilled out of
+ * it, and the grips hid a digit of a side length. Expected, measured on the screen: a room's
+ * labels never overlap one another or its grips, and each lies inside the room's extent or is
+ * left out (hidden).
+ *
+ * Set up through the screen only, as in try-out C: Concept > Box, Width 12 and Depth 15, clicked
+ * at (15, 20), so it runs x 9 to 21, y 12.5 to 27.5; Floors 1; Concept > Promote to > Block; the
+ * plan's Fit button, then the mouse wheel to at least 25 px a metre. Rooms and areas on its Ground, no grid, so the rooms are as clicked:
+ * - a living room of 3.77 × 4.77 m, (9.115, 12.615) to (12.885, 17.385);
+ * - a toilet of 1.53 × 2.06 m, (13.5, 13) to (15.03, 15.06).
+ * Labels are compared with their boxes in CSS pixels; a box may touch another but not cross it.
+ */
+test("F9: a room's labels never overlap and stay inside it, or are left out", async ({ page }) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 1, { width: "12", depth: "15" });
+  await page
+    .getByRole("toolbar", { name: "Plan view controls" })
+    .getByRole("button", { name: "Fit", exact: true })
+    .click();
+  // Zoomed in on the rooms with the mouse wheel to at least 25 px a metre, as in the try-out
+  // (23 px a metre): the living room is then 3.77 × 25 = 94 px wide or more.
+  const middle = await screenOf(page, [12.5, 15]);
+  await page.mouse.move(middle.x, middle.y);
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, -200);
+      return page.evaluate(() => window.arcazar?.plan?.camera().ppm ?? 0);
+    })
+    .toBeGreaterThanOrEqual(25);
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const onBar = page.locator(
+    '[data-bar="tools"] [data-control="architecture.build.rooms-and-areas"]',
+  );
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: "All Build tools" }).click();
+    await page
+      .getByRole("dialog")
+      .locator('[data-control="architecture.build.rooms-and-areas"]')
+      .click();
+  } else {
+    await onBar.click();
+  }
+  await options(page).getByLabel("Level").selectOption({ label: "Box, Ground" });
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  await clickAt(page, [9.115, 12.615]);
+  await clickAt(page, [12.885, 17.385]);
+  const living = await selected(page, block);
+  await clickAt(page, [13.5, 13]);
+  await clickAt(page, [15.03, 15.06]);
+  const toilet = await selected(page, living);
+  expect(
+    Math.abs((await ask<SpaceInfo>(page, "space", { id: toilet })).area - 3.1518),
+  ).toBeLessThan(0.01);
+
+  // Nothing selected: each room's name and area inside it, or left out. The living room's
+  // fit at this scale and show.
+  await useTool(page, "Select");
+  await clickAt(page, [22.5, 14]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection() ?? null)).toBeNull();
+  expect((await readable(page, living)).join(" ")).toMatch(/17\.98 m²/);
+  await readable(page, toilet);
+  await page.screenshot({ path: `${SCREENS}/b0-18-f9-labels.png` });
+
+  // Each room selected: its side lengths shown clear of the name, of each other and of the grips.
+  for (const id of [living, toilet]) {
+    await clickAt(page, id === living ? [10, 16] : [14.2, 14]);
+    await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(id);
+    await expect(page.locator(`[data-plan] [data-room-side^="${id}:"]`)).toHaveCount(4);
+    await readable(page, id);
+    await page.screenshot({
+      path: `${SCREENS}/b0-18-f9-labels-${id === living ? "living" : "toilet"}.png`,
+    });
+  }
   await inStep(page);
 });
 
