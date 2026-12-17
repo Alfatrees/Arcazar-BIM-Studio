@@ -992,3 +992,58 @@ $ pnpm --dir apps/web exec vitest run src/viewport3d
 FAILED: uv run pytest -q services/hello/tests tests/core_py
 core.planning: 1 of 26 test commands failed
 error: recipe `test-module` failed on line 111 with exit code 1
+
+# V19 timing test alone, three times (2026-12-17), this branch, then main (8d7e73d) for comparison.
+## This branch (PR 117)
+﻿RUN 1
+
+V19 script, run 1: alone 1.50 s, two threads 1.13 s, ratio 0.75; limit 1.5
+V19 script, run 2: alone 0.96 s, two threads 0.98 s, ratio 1.03; limit 1.5
+V19 script, run 3: alone 0.43 s, two threads 0.64 s, ratio 1.47; limit 1.5
+V19 apply, run 1: alone 2.19 s, two threads 2.53 s, ratio 1.15; limit 1.5
+V19 apply, run 2: alone 0.50 s, two threads 1.08 s, ratio 2.19; limit 1.5
+                f"V19 {name}, run {run}: alone {alone:.2f} s, two threads {both:.2f} s,"
+FAILED tests/core_py/test_lock_released.py::test_v19_two_applies_on_two_projects_run_at_once
+1 failed, 2 passed in 22.44s
+RUN 2
+V19 script, run 1: alone 0.83 s, two threads 1.57 s, ratio 1.90; limit 1.5
+V19 apply, run 1: alone 1.08 s, two threads 1.91 s, ratio 1.77; limit 1.5
+                f"V19 {name}, run {run}: alone {alone:.2f} s, two threads {both:.2f} s,"
+                f"V19 {name}, run {run}: alone {alone:.2f} s, two threads {both:.2f} s,"
+FAILED tests/core_py/test_lock_released.py::test_v19_two_scripts_on_two_threads_run_at_once
+FAILED tests/core_py/test_lock_released.py::test_v19_two_applies_on_two_projects_run_at_once
+2 failed, 1 passed in 14.35s
+RUN 3
+V19 script, run 1: alone 0.92 s, two threads 1.01 s, ratio 1.10; limit 1.5
+V19 script, run 2: alone 1.21 s, two threads 1.83 s, ratio 1.51; limit 1.5
+V19 apply, run 1: alone 0.89 s, two threads 0.92 s, ratio 1.03; limit 1.5
+V19 apply, run 2: alone 0.95 s, two threads 1.57 s, ratio 1.66; limit 1.5
+                f"V19 {name}, run {run}: alone {alone:.2f} s, two threads {both:.2f} s,"
+                f"V19 {name}, run {run}: alone {alone:.2f} s, two threads {both:.2f} s,"
+FAILED tests/core_py/test_lock_released.py::test_v19_two_scripts_on_two_threads_run_at_once
+FAILED tests/core_py/test_lock_released.py::test_v19_two_applies_on_two_projects_run_at_once
+2 failed, 1 passed in 18.92s
+
+
+## main 8d7e73d, the same three runs: it fails the same way, so the failure comes before this change (the machine's processor was at 100% in most runs)
+﻿MAIN RUN 1 (cpu load 100%)
+
+V19 script, run 1: alone 0.91 s, two threads 1.90 s, ratio 2.08; limit 1.5
+V19 apply, run 1: alone 0.91 s, two threads 1.67 s, ratio 1.83; limit 1.5
+FAILED tests/core_py/test_lock_released.py::test_v19_two_scripts_on_two_threads_run_at_once
+FAILED tests/core_py/test_lock_released.py::test_v19_two_applies_on_two_projects_run_at_once
+2 failed, 1 passed in 14.44s
+MAIN RUN 2 (cpu load 0%)
+V19 script, run 1: alone 0.19 s, two threads 0.39 s, ratio 2.03; limit 1.5
+V19 apply, run 1: alone 0.71 s, two threads 1.92 s, ratio 2.72; limit 1.5
+FAILED tests/core_py/test_lock_released.py::test_v19_two_scripts_on_two_threads_run_at_once
+FAILED tests/core_py/test_lock_released.py::test_v19_two_applies_on_two_projects_run_at_once
+2 failed, 1 passed in 8.94s
+MAIN RUN 3 (cpu load 100%)
+V19 script, run 1: alone 0.89 s, two threads 2.18 s, ratio 2.43; limit 1.5
+V19 apply, run 1: alone 0.99 s, two threads 1.59 s, ratio 1.61; limit 1.5
+FAILED tests/core_py/test_lock_released.py::test_v19_two_scripts_on_two_threads_run_at_once
+FAILED tests/core_py/test_lock_released.py::test_v19_two_applies_on_two_projects_run_at_once
+2 failed, 1 passed in 14.96s
+
+
