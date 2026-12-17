@@ -108,12 +108,36 @@ describe("handles", () => {
 });
 
 describe("one gesture, one command", () => {
+  test("B0.18 T22, O1: a resize leaves the grid and rooms where they are; a rotation typed in Properties turns them", () => {
+    // Resizing from one edge keeps the opposite edge still, so the rooms must stay put: no
+    // with_contents.
+    const r = dragResult(
+      ID,
+      BOX,
+      "edge+x",
+      handle(BOX, "edge+x").at,
+      [handle(BOX, "edge+x").at[0] + 2, 20],
+      {
+        step: 1,
+      },
+    );
+    expect(r.command?.name).toBe("object.transform");
+    expect(r.command?.args).not.toHaveProperty("with_contents");
+    expect(propertyCommand(ID, BOX, "width", 12).args).not.toHaveProperty("with_contents");
+    expect(propertyCommand(ID, BOX, "rotation", 0.5).args).toEqual({
+      id: ID,
+      rotate: 0.5 - BOX.rotation,
+      with_contents: true,
+    });
+  });
+
   test("dragging the body moves by whole grid steps", () => {
     const r = dragResult(ID, BOX, "move", [15, 20], [17.2, 18.9], { step: 1 });
     expect(r.command).toEqual({
       name: "object.transform",
       version: 1,
-      args: { id: ID, move: [2, -1] },
+      // B0.18 T22, the owner's fault O1: a moved block carries its grid and rooms.
+      args: { id: ID, move: [2, -1], with_contents: true },
     });
     // The preview moves what is drawn by the same 2 m east and 1 m south.
     expect(applyAffine(r.preview.affine, [15, 20])).toEqual([17, 19]);
@@ -177,7 +201,8 @@ describe("one gesture, one command", () => {
     expect(r.command).toEqual({
       name: "object.transform",
       version: 1,
-      args: { id: ID, rotate: Math.PI / 6 },
+      // B0.18 T22, O1: a turned block turns its grid and rooms with it.
+      args: { id: ID, rotate: Math.PI / 6, with_contents: true },
     });
     // The preview turns the drawn box about its centre.
     const p = applyAffine(r.preview.affine, [20, 20]);
