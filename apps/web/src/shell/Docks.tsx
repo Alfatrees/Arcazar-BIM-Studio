@@ -1,8 +1,9 @@
 /**
  * The docked panels (D-040, D-045, D-121 item 4): on the left one panel with the tabs Project
  * browser, Layers and Properties, and Figures below it when asked for; on the right the place of
- * Arcazar AI; the command line at the bottom.
+ * Arcazar AI; the command line at the bottom. The Programme is a view, not a panel (B0.18 F7).
  */
+import type { ReactNode } from "react";
 import { Panel, type GripCorner } from "../design/Panel.js";
 import { Tabs } from "../design/Tabs.js";
 import { AiPlace } from "../panels/AiPlace.js";
@@ -15,16 +16,14 @@ import { SelectionProperties } from "../panels/SelectionProperties.js";
 import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { ChecksPanel } from "../planning/ChecksPanel.js";
 import { usePlanning } from "../planning/store.js";
-import { ProgrammePanel } from "../programme/ProgrammePanel.js";
 import { isOff } from "./switches.js";
-import type { LeftTab, PanelId, ProgrammeTab } from "./store.js";
+import type { LeftTab, PanelId } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 const TITLES: Record<Exclude<PanelId, "left">, string> = {
   figures: "Figures",
   ai: "Arcazar AI",
   commandLine: "Command line",
-  programme: "Programme",
   planning: "Planning checks",
 };
 
@@ -34,11 +33,10 @@ const LEFT_TITLES: Record<LeftTab, string> = {
   properties: "Properties",
 };
 
-export function Docks({ actionLog }: { actionLog: ActionLog }) {
+export function Docks({ actionLog, children }: { actionLog: ActionLog; children?: ReactNode }) {
   const panels = useShell((s) => s.panels);
   const leftTab = useShell((s) => s.leftTab);
   const propertiesTab = useShell((s) => s.propertiesTab);
-  const programmeTab = useShell((s) => s.programmeTab);
   const rooms = usePlanning((p) => p.spaces.length);
   const s = shellStore.getState();
   const frame = (id: PanelId, title: string, grip: GripCorner) => ({
@@ -114,52 +112,32 @@ export function Docks({ actionLog }: { actionLog: ActionLog }) {
           )}
         </Panel>
       )}
-      {panels.figures.open && (
-        <Panel {...frame("figures", TITLES.figures, "top-right")} actions={<FigureLimits />}>
-          <Figures />
-        </Panel>
-      )}
+      {/* The panels that open over the left dock, below its heading, in one column so none
+          covers another (B0.18 F2, F8): another module's, such as the Site panel, at the top;
+          the planning checks and Figures at the foot. */}
+      <div className="dock-column">
+        {children}
+        {/* B0.12 module F: the planning checks, while rooms are drawn; off with its switch. */}
+        {panels.planning.open && rooms > 0 && !isOff("web.planning") && (
+          <Panel {...frame("planning", TITLES.planning, "top-right")}>
+            <PanelBoundary
+              code="web.planning.failed"
+              message="This panel stopped working."
+              showError
+            >
+              <ChecksPanel />
+            </PanelBoundary>
+          </Panel>
+        )}
+        {panels.figures.open && (
+          <Panel {...frame("figures", TITLES.figures, "top-right")} actions={<FigureLimits />}>
+            <Figures />
+          </Panel>
+        )}
+      </div>
       {panels.ai.open && (
         <Panel {...frame("ai", TITLES.ai, "top-left")}>
           <AiPlace />
-        </Panel>
-      )}
-      {/* B0.12 module E: the Programme panel, in its own boundary, and off with its switch. */}
-      {panels.programme.open && !isOff("web.programme") && (
-        <Panel
-          {...frame("programme", TITLES.programme, "bottom-left")}
-          heading={
-            <Tabs
-              kind="head"
-              label="Programme panel"
-              selected={programmeTab}
-              onSelect={(id) => {
-                s.setProgrammeTab(id as ProgrammeTab);
-              }}
-              items={[
-                { id: "schedule", label: "Area schedule" },
-                { id: "rooms", label: "Room list" },
-                { id: "targets", label: "Area targets" },
-                { id: "matrix", label: "Adjacency matrix" },
-              ]}
-            />
-          }
-        >
-          <PanelBoundary
-            code="web.programme.failed"
-            message="This panel stopped working."
-            showError
-          >
-            <ProgrammePanel tab={programmeTab} />
-          </PanelBoundary>
-        </Panel>
-      )}
-      {/* B0.12 module F: the planning checks, while rooms are drawn; off with its switch. */}
-      {panels.planning.open && rooms > 0 && !isOff("web.planning") && (
-        <Panel {...frame("planning", TITLES.planning, "top-left")}>
-          <PanelBoundary code="web.planning.failed" message="This panel stopped working." showError>
-            <ChecksPanel />
-          </PanelBoundary>
         </Panel>
       )}
       {panels.commandLine.open && (

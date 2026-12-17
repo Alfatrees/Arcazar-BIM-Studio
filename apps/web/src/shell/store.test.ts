@@ -165,6 +165,25 @@ describe("screen states, windows and views", () => {
   });
 });
 
+describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
+  test("a Program tool opens it in the 3D window's place; closing it brings the 3D view back", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().runScreenAction("programme.rooms");
+    expect(store.getState().views).toEqual(["plan-ground", "programme", "3d-south-east"]);
+    expect(store.getState().activeView).toBe("programme");
+    expect(store.getState().programmeTab).toBe("rooms");
+    // A second Program tool changes the tab, not the views.
+    store.getState().runScreenAction("programme.matrix");
+    expect(store.getState().views).toEqual(["plan-ground", "programme", "3d-south-east"]);
+    expect(store.getState().programmeTab).toBe("matrix");
+    store.getState().closeView("programme");
+    expect(store.getState().views).toEqual(["plan-ground", "3d-south-east"]);
+    // Opened from the views menu, it takes the same place.
+    store.getState().openView("programme");
+    expect(store.getState().views).toEqual(["plan-ground", "programme", "3d-south-east"]);
+  });
+});
+
 describe("greyed controls do nothing (V16)", () => {
   test("using any later control leaves the whole screen state unchanged", () => {
     const store = createShellStore(memoryStorage());

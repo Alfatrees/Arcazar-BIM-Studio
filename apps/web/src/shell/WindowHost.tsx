@@ -1,5 +1,6 @@
 /**
- * The windows on the model: plan alone, 3D alone, or both side by side. Each window has a slot
+ * The windows on the model: plan alone, 3D alone, or both side by side; and the Programme's
+ * window, in the 3D window's place while it is open (B0.18 F7). Each window has a slot
  * that a later module fills (the plan canvas, T17; the 3D view, T19) and a control bar at its
  * foot. Until then a window shows its neutral ground.
  */
@@ -8,7 +9,8 @@ import { scaleBus } from "../concept-canvas/scaleBus.js";
 import { Button } from "../design/controls.js";
 import { formatScale } from "../format.js";
 import { usePlanning } from "../planning/store.js";
-import { VIEWS, type ViewId } from "./store.js";
+import { ProgrammeView } from "./ProgrammeView.js";
+import { VIEWS, type ViewId, type WindowKind } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 /** What other modules draw inside the windows. */
@@ -48,17 +50,39 @@ export function WindowHost({ slots }: { slots: WindowSlots }) {
       {shown.length === 0 && (
         <p className="windows-empty">No view is open. Open one from the Project browser.</p>
       )}
-      {shown.map((view, i) => (
-        <Window key={view} view={view} first={i === 0} active={view === active}>
-          {slots[VIEWS[view].kind]}
-        </Window>
-      ))}
+      {shown.map((view, i) => {
+        const kind = VIEWS[view].kind;
+        return kind === "programme" ? (
+          <section
+            key={view}
+            className={`window window-programme${i === 0 ? " is-first" : ""}`}
+            aria-label="Programme"
+            data-window="programme"
+            data-active={view === active}
+            onPointerDown={() => {
+              shellStore.getState().chooseView(view);
+            }}
+          >
+            <ProgrammeView />
+          </section>
+        ) : (
+          <Window key={view} view={view} kind={kind} first={i === 0} active={view === active}>
+            {slots[kind]}
+          </Window>
+        );
+      })}
     </main>
   );
 }
 
-function Window(p: { view: ViewId; first: boolean; active: boolean; children: ReactNode }) {
-  const kind = VIEWS[p.view].kind;
+function Window(p: {
+  view: ViewId;
+  kind: WindowKind;
+  first: boolean;
+  active: boolean;
+  children: ReactNode;
+}) {
+  const kind = p.kind;
   const style = useShell((s) => s.styles[kind]);
   const snap = useShell((s) => s.snap);
   const level = usePlanLevel();

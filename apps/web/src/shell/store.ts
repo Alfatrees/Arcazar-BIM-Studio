@@ -18,14 +18,14 @@ export type VisualStyle = "shaded" | "wireframe";
 export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
 export type Screen = "open" | "collapsed" | "viewOnly";
-export type PanelId = "left" | "figures" | "ai" | "commandLine" | "programme" | "planning";
+export type PanelId = "left" | "figures" | "ai" | "commandLine" | "planning";
 /** The tabs of the left dock: Project browser, Layers and Properties (D-121 item 4). */
 export type LeftTab = "browser" | "layers" | "properties";
 /** The Programme panel's tabs, one per Program tool (B0.12 module E). */
 export type ProgrammeTab = "schedule" | "rooms" | "targets" | "matrix";
 /** The five panel buttons, and the command line's button in the status bar. */
 export type PanelButton = "browser" | "layers" | "properties" | "figures" | "ai" | "commandLine";
-export type ViewId = "plan-ground" | "3d-south-east";
+export type ViewId = "plan-ground" | "3d-south-east" | "programme";
 export type MenuId = "projects" | "theme" | "help" | "account" | "views" | null;
 
 export interface PanelState {
@@ -39,10 +39,15 @@ export interface PanelState {
 /** How small and how large a panel may be made, in CSS pixels. */
 export const PANEL_LIMITS = { minWidth: 200, maxWidth: 560, minHeight: 120, maxHeight: 720 };
 
-/** The views B0.5 offers, with the window each is drawn in. */
-export const VIEWS: Record<ViewId, { label: string; kind: WindowKind }> = {
+/** What a window shows: the model, as a plan or in 3D, or the Programme's tables. */
+export type ViewKind = WindowKind | "programme";
+
+/** The views B0.5 offers, with the window each is drawn in. The Programme is a view too, in the
+ * 3D window's place while it is open (B0.18 F7, D-130), as schedules are in BIM tools. */
+export const VIEWS: Record<ViewId, { label: string; kind: ViewKind }> = {
   "plan-ground": { label: "Plan: Ground", kind: "plan" },
   "3d-south-east": { label: "3D: South-east", kind: "3d" },
+  programme: { label: "Programme", kind: "programme" },
 };
 
 /** Requests the shell passes on to other modules, such as the project list (T9). */
@@ -174,9 +179,9 @@ const PANELS: Record<PanelId, PanelState> = {
   figures: { open: false, minimised: false, width: 260 },
   ai: { open: true, minimised: false, width: 260 },
   commandLine: { open: false, minimised: false, width: 880, height: 180 },
-  programme: { open: false, minimised: false, width: 520 },
   // B0.12 module F: shown whenever rooms are drawn, until closed.
-  planning: { open: true, minimised: false, width: 300 },
+  // B0.18 F8: as wide as the left dock it opens over.
+  planning: { open: true, minimised: false, width: 260 },
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -197,7 +202,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
         };
         const styleOfActive = (style: VisualStyle) => {
           const view = get().activeView;
-          if (view !== null) get().setStyle(VIEWS[view].kind, style);
+          const kind = view === null ? null : VIEWS[view].kind;
+          if (kind !== null && kind !== "programme") get().setStyle(kind, style);
         };
         const arm = (c: Control, prompt: string) => {
           set({ activeTool: c.id, status: prompt });
@@ -321,7 +327,14 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ windows });
           },
           openView: (view) => {
-            const views = get().views.includes(view) ? get().views : [...get().views, view];
+            const open = get().views;
+            // The Programme goes before the 3D view, so it takes the 3D window's place.
+            const at = view === "programme" ? open.indexOf("3d-south-east") : -1;
+            const views = open.includes(view)
+              ? open
+              : at < 0
+                ? [...open, view]
+                : [...open.slice(0, at), view, ...open.slice(at)];
             set({ views, activeView: view });
           },
           closeView: (view) => {
@@ -478,7 +491,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "programme.matrix":
                 if (isOff("web.programme")) return;
                 set({ programmeTab: action.slice(10) as ProgrammeTab, screen: "open" });
-                setPanel("programme", { open: true, minimised: false });
+                get().openView("programme");
                 return;
               case "settings.appearance":
               case "settings.units":
