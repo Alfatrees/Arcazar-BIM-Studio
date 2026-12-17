@@ -156,3 +156,13 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* B0.18 T22, fault F9: a label, or a line of one, that does not fit is left out; it is still
+   measured. */
+.planning-label.is-hidden,
+.planning-side.is-hidden {
+  visibility: hidden;
+}
+.planning-label .is-off {
+  position: absolute;
+  visibility: hidden;
+}

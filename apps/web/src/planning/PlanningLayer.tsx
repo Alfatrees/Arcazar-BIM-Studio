@@ -17,7 +17,7 @@
  * B0.18 R11 and R51: a room's area, and the length of each side of the selected room as the
  * core's `measure` gives it, are shown in the project's units by the one units function.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { planted } from "../panels/PanelBoundary.js";
 import type { MeasureAnswer } from "../state/generated/core-api.js";
@@ -32,6 +32,15 @@ import {
   type Point,
   type Vertex,
 } from "./rooms.js";
+import {
+  boxAt,
+  extent,
+  labelFit,
+  sideLabelAt,
+  type Box,
+  type LabelParts,
+  type Size,
+} from "./labels.js";
 import { carried, shownRooms, usePlanning, type Carry, type SpaceRow } from "./store.js";
 import { placeDragged } from "./tools.js";
 import "./planning.css";
@@ -237,6 +246,45 @@ export function PlanningLayer({
   };
   const grip = { onPointerMove: move, onPointerUp: release, onPointerCancel: cancel };
 
+  // B0.18 T22, fault F9: the parts of each room's label and each side length's size as drawn,
+  // and a grip's size, so that what does not fit is left out (hidden, still measured) rather
+  // than drawn over another label.
+  const [sizes, setSizes] = useState<{
+    gap: number;
+    of: Record<string, Size>;
+    parts: Record<string, LabelParts>;
+  }>({ gap: 0, of: {}, parts: {} });
+  useLayoutEffect(() => {
+    const el = layer.current;
+    if (el === null) return;
+    const size = (e: Element | null | undefined): Size =>
+      e instanceof HTMLElement ? [e.offsetWidth, e.offsetHeight] : [0, 0];
+    const of: Record<string, Size> = {};
+    el.querySelectorAll<HTMLElement>("[data-room-side]").forEach((l) => {
+      of[l.dataset.roomSide ?? ""] = size(l);
+    });
+    const parts: Record<string, LabelParts> = {};
+    el.querySelectorAll<HTMLElement>("[data-space-label]").forEach((l) => {
+      const css = getComputedStyle(l);
+      const pad = (a: string, b: string) => parseFloat(a) + parseFloat(b);
+      parts[l.dataset.spaceLabel ?? ""] = {
+        pad: [pad(css.paddingLeft, css.paddingRight), pad(css.paddingTop, css.paddingBottom)],
+        name: size(l.children[0]),
+        area: size(l.children[1]),
+      };
+    });
+    const gap = parseFloat(getComputedStyle(el).getPropertyValue("--handle-size")) || 0;
+    const now = { gap, of, parts };
+    setSizes((was) => (JSON.stringify(was) === JSON.stringify(now) ? was : now));
+  });
+  /** What a room's label shows, and its size then (the selected room's, a grip, always shows). */
+  const fitOf = (r: { id: string; at: Point[] }, grip: boolean) => {
+    const parts = sizes.parts[r.id];
+    return parts === undefined
+      ? { fit: grip ? ("full" as const) : ("none" as const), size: [0, 0] as Size }
+      : labelFit(extent(r.at), middle(r.at), parts, grip);
+  };
+
   return (
     <div ref={layer} className="planning-layer">
       <svg aria-hidden="true">
@@ -286,10 +334,15 @@ export function PlanningLayer({
       </svg>
       {rooms.map((r) => {
         const [x, y] = middle(r.at);
+        const { fit } = fitOf(r, picked?.id === r.id);
         const words = (
           <>
-            <span>{r.name}</span>
-            {units !== null && <span>{formatQuantity(r.area, "area", units)}</span>}
+            <span className={fit === "area" ? "is-off" : undefined}>{r.name}</span>
+            {units !== null && (
+              <span className={fit === "name" ? "is-off" : undefined}>
+                {formatQuantity(r.area, "area", units)}
+              </span>
+            )}
           </>
         );
         return picked?.id === r.id ? (
@@ -313,7 +366,7 @@ export function PlanningLayer({
         ) : (
           <span
             key={r.id}
-            className="planning-label"
+            className={`planning-label${fit === "none" ? " is-hidden" : ""}`}
             data-space-label={r.id}
             style={{ left: x, top: y }}
           >
@@ -324,22 +377,32 @@ export function PlanningLayer({
       {units !== null &&
         rooms
           .filter((r) => r.id === sides?.room && preview?.room !== r.id)
-          .flatMap((r) =>
-            r.at.map((a, i) => {
+          .flatMap((r) => {
+            // Each length stands clear of the name and of the lengths placed before it.
+            const name = fitOf(r, true).size;
+            const taken: Box[] = [boxAt(middle(r.at), name)];
+            return r.at.map((a, i) => {
               const b = r.at[(i + 1) % r.at.length] ?? a;
               const length = sides?.lengths[i];
+              const size = sizes.of[`${r.id}:${String(i)}`];
+              const at =
+                size === undefined
+                  ? null
+                  : sideLabelAt(a, b, middle(r.at), size, sizes.gap, extent(r.at), taken);
+              if (at !== null && size !== undefined) taken.push(boxAt(at, size));
+              const [left, top] = at ?? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
               return length === undefined ? null : (
                 <span
                   key={`${r.id}:${String(i)}`}
-                  className="planning-side"
+                  className={`planning-side${at === null ? " is-hidden" : ""}`}
                   data-room-side={`${r.id}:${String(i)}`}
-                  style={{ left: (a[0] + b[0]) / 2, top: (a[1] + b[1]) / 2 }}
+                  style={{ left, top }}
                 >
                   {formatQuantity(length, "length", units)}
                 </span>
               );
-            }),
-          )}
+            });
+          })}
       {picked !== undefined &&
         roomHandles(picked.outline).map((h) => {
           const [x, y] = sp(h.at);
