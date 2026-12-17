@@ -303,8 +303,9 @@ pub struct Transform {
     /// New width and depth, boxes only.
     pub size: Option<Size>,
     /// For a block: its grid and the rooms on its levels move and turn with it, in the same
-    /// change (B0.18 T22, the owner's fault O1). Every move made on screen sets it; a move
-    /// recorded before it existed has none and replays as it did. Not written when absent.
+    /// change (B0.18 T22, the owner's fault O1). The screen sets it on a move or turn, not on a
+    /// resize (web.canvas). A move recorded before it existed has none and replays as it did.
+    /// Not written when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with_contents: Option<bool>,
 }
@@ -821,6 +822,10 @@ fn carry(
 ) -> Result<Change, ModelError> {
     let (dx, dy) = t.move_.map_or((0.0, 0.0), |m| (m[0], m[1]));
     let turn = t.rotate.unwrap_or(0.0);
+    // A resize alone carries nothing: the rooms and the grid stay where they are.
+    if t.move_.is_none() && t.rotate.is_none() {
+        return Ok(Change::default());
+    }
     let (cx, cy) = match &moved.body {
         Body::Block {
             footprint: Footprint::Box(b),
@@ -842,7 +847,12 @@ fn carry(
             .iter()
             .map(|v| [v[0] + dx, v[1] + dy, v[2]])
             .collect();
-        geom::rotate_outline(&shifted, turn, cx, cy)
+        // No turn asked: none applied, so a pure move adds no rounding (review of 130).
+        if t.rotate.is_some() {
+            geom::rotate_outline(&shifted, turn, cx, cy)
+        } else {
+            shifted
+        }
     };
     let mut out = Change::default();
     let mut grid = None;
@@ -894,8 +904,11 @@ fn carry(
                 .and_then(|o| o.properties.get("arc.grid.rotation"))
                 .and_then(|r| r.value.as_f64())
                 .unwrap_or(0.0);
-            // Kept within one turn either way, as the property allows.
-            let new = (old + turn).rem_euclid(std::f64::consts::TAU);
+            // Kept within half a turn either way, so turns that cancel out leave 0 and not a
+            // full turn of 2π, which would read as a turned grid (review of 130).
+            let new = (old + turn + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU)
+                - std::f64::consts::PI;
+            let new = if new.abs() < 1e-12 { 0.0 } else { new };
             crate::layout::set_props(
                 next,
                 &g,

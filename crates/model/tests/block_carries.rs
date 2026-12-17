@@ -176,3 +176,44 @@ fn a_move_recorded_before_the_repair_replays_as_it_did() {
     near(line, [0.0, -1.5], "line 1 start");
     near(bed, [2.0, 3.0], "bedroom corner");
 }
+
+#[test]
+fn turns_that_cancel_leave_the_grid_straight_not_a_full_turn() {
+    // Review of 130: 0.1 + 0.7 - 0.8 adds up to about -1.1e-16 in floating point. Kept as a
+    // turn just under zero wrapped to one full turn (6.283...), the grid would read as turned
+    // and snapping to it would stop. It must read 0, within 1e-9 radians.
+    let mut s = house();
+    for (k, turn) in [0.1, 0.7, -0.8].into_iter().enumerate() {
+        apply(
+            &mut s,
+            &transform(json!({"id": BLOCK, "rotate": turn, "with_contents": true})),
+            5 + i64::try_from(k).unwrap(),
+        );
+    }
+    let o = s.model().objects.get(&id(GRID)).unwrap();
+    let r = o.properties["arc.grid.rotation"].value.as_f64().unwrap();
+    assert!(r.abs() < 1e-9, "grid rotation {r}, expected 0 within 1e-9");
+}
+
+#[test]
+fn a_pure_move_shifts_the_rooms_exactly() {
+    // Review of 130: a move with no turn must not run a zero turn, which can add rounding.
+    // The bedroom corner (2, 3) moved by (0.1, 0.7) is exactly 2 + 0.1 and 3 + 0.7.
+    let mut s = house();
+    apply(
+        &mut s,
+        &transform(json!({"id": BLOCK, "move": [0.1, 0.7], "with_contents": true})),
+        5,
+    );
+    let outline = s.model().space_info(&id(BED)).unwrap().outline.unwrap();
+    for (v, start) in outline
+        .iter()
+        .zip([[2.0, 3.0], [5.6, 3.0], [5.6, 7.2], [2.0, 7.2]])
+    {
+        assert_eq!(
+            [v[0], v[1]],
+            [start[0] + 0.1, start[1] + 0.7],
+            "corner {start:?}"
+        );
+    }
+}
