@@ -168,6 +168,39 @@ test("T20 (R10): Figures shows the core's five figures, live", async ({ page }) 
 });
 
 /**
+ * B0.18 T22, fault F18 of Claude's try-out: the view cube's Top looks straight down with north
+ * up, like the plan, whatever the bearing before. Set up on screen only: Concept > Box, 10 m by
+ * 20 m, clicked at (15, 20), Floors 2, Promote to > Block; the 3D window of Two windows. The
+ * camera is read through the named read `view3d.camera`. North up from above is the camera on
+ * the south side of its target, bearing 180° (the plan's "north up": the screen's up is +y), at
+ * 90° above the ground. Before the repair Top kept the bearing it was given: 135° from the
+ * opening south-east view, so the block was drawn turned 45°, and 90° after Right.
+ */
+test("F18: the view cube's Top looks straight down with north up, like the plan", async ({
+  page,
+}) => {
+  await openPlan(page, false);
+  await blockOnScreen(page, [15, 20], 2, { width: "10", depth: "20" });
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[data-window="3d"] [data-view3d][data-ready]')).toBeVisible();
+  const camera = () =>
+    page.evaluate(() => window.arcazar?.view3d?.camera()) as Promise<{
+      azimuth: number;
+      elevation: number;
+    }>;
+  const cube = page.getByRole("group", { name: "View cube" });
+  for (const before of ["South-east", "Right, from the east", "Back, from the north"]) {
+    await cube.getByRole("button", { name: before, exact: true }).click();
+    await cube.getByRole("button", { name: "Top, from above", exact: true }).click();
+    const c = await camera();
+    expect(c.elevation, `Top after ${before}: 90° above the ground`).toBeCloseTo(90, 6);
+    expect(c.azimuth, `Top after ${before}: north up, bearing 180°`).toBeCloseTo(180, 6);
+  }
+  await page.screenshot({ path: `${SCREENS}/b0-18-t22-f18-top-north-up.png` });
+  await inStep(page);
+});
+
+/**
  * B0.18 T22 (R38): the plan window's title and the status bar name the level chosen in the Level
  * list, by the name the model gives it, not "Ground" whatever is chosen. Set up on screen only:
  * Concept > Box clicked at (15, 20), Floors 3 in Properties, Concept > Promote to > Block (the
