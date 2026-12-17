@@ -8,7 +8,8 @@ mod common;
 use common::{apply, empty};
 use model::grid::Axis;
 use model::planning::{
-    self, DragHandle, Finding, GridIn, Inside, LayoutIn, Severity, SpaceIn, from_template, propose,
+    self, DragHandle, Finding, GridIn, Inside, LayoutIn, RoomEdge, Severity, SpaceIn,
+    from_template, propose,
 };
 use model::programme::relations;
 use model::templates::GridRange;
@@ -420,34 +421,103 @@ fn f14_an_edge_told_where_its_room_lies_snaps_to_the_wall_face_on_that_side() {
     // Along, lines at y 3.6 and 7.2: south edge 3.715, north edge 7.085, 3.37 m.
     let none = level(vec![]);
     let g = v5_grid();
-    let at = |axis, x, inside| {
-        planning::snap(&none, &g, axis, x, WALL, None, Some(inside))
-            .unwrap()
-            .at
+    let at = |axis, x, inside, span| {
+        planning::snap(
+            &none,
+            &g,
+            axis,
+            x,
+            WALL,
+            None,
+            Some(RoomEdge { inside, span }),
+        )
+        .unwrap()
+        .at
     };
     for d in [0.0, 0.05, -0.05] {
         let (w, e) = (
-            at(Axis::Across, 4.2 + d, Inside::Higher),
-            at(Axis::Across, 8.4 - d, Inside::Lower),
+            at(Axis::Across, 4.2 + d, Inside::Higher, [3.6, 7.2]),
+            at(Axis::Across, 8.4 - d, Inside::Lower, [3.6, 7.2]),
         );
         assert!(
             (w - 4.315).abs() < TOL && (e - 8.285).abs() < TOL,
             "{d}: {w} to {e}"
         );
         let (s, n) = (
-            at(Axis::Along, 3.6 + d, Inside::Higher),
-            at(Axis::Along, 7.2 - d, Inside::Lower),
+            at(Axis::Along, 3.6 + d, Inside::Higher, [4.2, 8.4]),
+            at(Axis::Along, 7.2 - d, Inside::Lower, [4.2, 8.4]),
         );
         assert!(
             (s - 3.715).abs() < TOL && (n - 7.085).abs() < TOL,
             "{d}: {s} to {n}"
         );
     }
-    // Another space's edge is still a place on either side: a west edge at 6.05 goes onto the
-    // edge at 6.0 of a space from 2.5 to 6.0.
+}
+
+#[test]
+fn f14_another_space_s_edge_is_offered_only_where_it_runs_beside_the_edge() {
+    // A space from x 2.5 to 6.0, y 0 to 3. A west edge at x 6.05 running from y 1 to 2 runs
+    // beside its east edge (y 0 to 3): it goes onto it, 6.0. The same edge running from y 5 to
+    // 7 does not: the nearest wall faces are 4.315 and 8.285, more than 0.3 m off, so it stays.
+    let g = v5_grid();
     let l = level(vec![space("a", "A", "bedroom", rect(2.5, 0.0, 3.5, 3.0))]);
-    let s = planning::snap(&l, &g, Axis::Across, 6.05, WALL, None, Some(Inside::Higher)).unwrap();
-    assert!((s.at - 6.0).abs() < TOL, "{}", s.at);
+    let at = |span| {
+        planning::snap(
+            &l,
+            &g,
+            Axis::Across,
+            6.05,
+            WALL,
+            None,
+            Some(RoomEdge {
+                inside: Inside::Higher,
+                span,
+            }),
+        )
+        .unwrap()
+        .at
+    };
+    assert!((at([1.0, 2.0]) - 6.0).abs() < TOL, "{}", at([1.0, 2.0]));
+    assert!((at([5.0, 7.0]) - 6.05).abs() < TOL, "{}", at([5.0, 7.0]));
+    // The screen's case: a kitchen in bay 2 to 3, A to B (x 4.315 to 8.285, y 0.115 to 3.485).
+    // A room in the next bay, 3 to 4 (x 8.4 to 12.6), its south edge clicked on line B (3.6):
+    // the kitchen's north edge 3.485 is as near as the face 3.715, but runs beside x 4.315 to
+    // 8.285 only, so the face on the room's side wins: 3.715.
+    let k = level(vec![space(
+        "k",
+        "Kitchen",
+        "kitchen",
+        rect(4.315, 0.115, 3.97, 3.37),
+    )]);
+    let s = planning::snap(
+        &k,
+        &g,
+        Axis::Along,
+        3.6,
+        WALL,
+        None,
+        Some(RoomEdge {
+            inside: Inside::Higher,
+            span: [8.4, 12.6],
+        }),
+    )
+    .unwrap();
+    assert!((s.at - 3.715).abs() < TOL, "{}", s.at);
+    // Not a pair of numbers: a planning error, never a panic.
+    let e = planning::snap(
+        &l,
+        &g,
+        Axis::Across,
+        6.05,
+        WALL,
+        None,
+        Some(RoomEdge {
+            inside: Inside::Higher,
+            span: [f64::NAN, 1.0],
+        }),
+    )
+    .unwrap_err();
+    assert_eq!(e.module_code, Some("core.planning.invalid_input"));
 }
 
 // V8 and V15: a hand-drawn two-level house ------------------------------------------------

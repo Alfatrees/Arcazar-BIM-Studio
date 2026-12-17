@@ -908,6 +908,13 @@ class Retire(TypedDict):
 type Role = Literal["front"] | Literal["rear"] | Literal["side"]
 
 
+class RoomEdge(TypedDict):
+    """The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room lies from it, and its extent along the other axis (its lowest and highest y for an edge across, x for an edge along), site metres."""
+
+    inside: Inside
+    span: list[float]
+
+
 class Row(TypedDict):
     """One element's register row, register version 1."""
 
@@ -1200,8 +1207,8 @@ class SnapArgs(TypedDict):
     axis: Axis2
     exclude: NotRequired[str | None]
     grid: GridRef
-    inside: NotRequired[Inside | None]
     layout: LayoutRef
+    room: NotRequired[RoomEdge | None]
     wall: NotRequired[float]
 
 

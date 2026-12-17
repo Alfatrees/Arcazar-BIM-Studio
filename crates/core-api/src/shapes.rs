@@ -922,10 +922,11 @@ pub struct SnapArgs {
     /// The space being drawn, left out.
     #[serde(default)]
     pub exclude: Option<String>,
-    /// Which way from the edge the room lies, `higher` or `lower`: a grid line then offers
-    /// only the wall face on the room's side (B0.18 T22, fault F14). Both faces when not given.
+    /// The edge of a room drawn corner to corner: which way the room lies and the edge's
+    /// extent. A grid line then offers only the wall face on the room's side, and another
+    /// space's edge only where it runs beside this one (B0.18 T22, fault F14).
     #[serde(default)]
-    pub inside: Option<model::planning::Inside>,
+    pub room: Option<model::planning::RoomEdge>,
 }
 
 /// Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was

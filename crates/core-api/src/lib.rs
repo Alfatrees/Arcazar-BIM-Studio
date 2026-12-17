@@ -550,7 +550,7 @@ impl Project {
                         a.at,
                         a.wall,
                         a.exclude.as_deref(),
-                        a.inside,
+                        a.room,
                     )?))
                 }
                 "planning.snap_move" => {

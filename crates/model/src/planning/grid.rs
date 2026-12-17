@@ -278,9 +278,24 @@ pub enum Inside {
     Lower,
 }
 
+/// The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room
+/// lies from it, and its extent along the other axis (its lowest and highest y for an edge
+/// across, x for an edge along), site metres.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct RoomEdge {
+    /// Which way the room lies.
+    pub inside: Inside,
+    /// The edge's extent along the other axis.
+    pub span: [f64; 2],
+}
+
 /// The places an edge running square to `axis` may snap to: half a wall off each grid line,
-/// either side, or only on the room's side when `inside` says where the room lies; and the
-/// straight edges of the spaces other than `exclude`.
+/// either side, and the straight edges of the spaces other than `exclude`. For the edge of a
+/// room being drawn (`room`), a grid line offers only the wall face on the room's side, and
+/// another space's edge is offered only where it runs beside this edge (overlapping its span
+/// by more than the core's `LENGTH`), as a shared edge would.
 fn snap_places(
     placed: &[super::Placed<'_>],
     l: &Lines,
@@ -288,16 +303,22 @@ fn snap_places(
     axis: Axis,
     wall: f64,
     exclude: Option<&str>,
-    inside: Option<Inside>,
+    room: Option<RoomEdge>,
 ) -> Vec<(f64, String)> {
     let (base, offsets, names) = match axis {
         Axis::Across => (grid.origin[0], &l.xs, &l.la),
         Axis::Along => (grid.origin[1], &l.ys, &l.lb),
     };
-    let sides: &[f64] = match inside {
+    let sides: &[f64] = match room.map(|r| r.inside) {
         None => &[-1.0, 1.0],
         Some(Inside::Higher) => &[1.0],
         Some(Inside::Lower) => &[-1.0],
+    };
+    let beside = |lo: f64, hi: f64| {
+        room.is_none_or(|r| {
+            let (a, b) = (r.span[0].min(r.span[1]), r.span[0].max(r.span[1]));
+            hi.min(b) - lo.max(a) > LENGTH
+        })
     };
     let mut places: Vec<(f64, String)> = Vec::new();
     for (o, name) in offsets.iter().zip(names) {
@@ -313,11 +334,11 @@ fn snap_places(
         .filter(|p| Some(p.input.id.as_str()) != exclude)
     {
         for e in p.shape.edges() {
-            let (a, b) = match axis {
-                Axis::Across => (e.start.x, e.end.x),
-                Axis::Along => (e.start.y, e.end.y),
+            let (a, b, c, d) = match axis {
+                Axis::Across => (e.start.x, e.end.x, e.start.y, e.end.y),
+                Axis::Along => (e.start.y, e.end.y, e.start.x, e.end.x),
             };
-            if e.bulge == 0.0 && (a - b).abs() <= LENGTH {
+            if e.bulge == 0.0 && (a - b).abs() <= LENGTH && beside(c.min(d), c.max(d)) {
                 places.push((a, format!("the edge of {}", p.input.name)));
             }
         }
@@ -340,10 +361,11 @@ fn nearest(places: &[(f64, String)], at: f64) -> Option<&(f64, String)> {
 
 /// Where an edge at `at` (an x for lines across, a y for lines along, site metres) goes: half
 /// a wall off the nearest grid line, or onto another space's edge, whichever is nearer within
-/// 0.3 m; otherwise it stays. Spaces named `exclude` are left out (the one being drawn). When
-/// `inside` says which way the room lies, a grid line offers only the wall face on the room's
-/// side, so a room drawn corner to corner in a bay fills the bay less half a wall at each line,
-/// however near the lines its corners were clicked (B0.18 T22, fault F14).
+/// 0.3 m; otherwise it stays. Spaces named `exclude` are left out (the one being drawn). For
+/// the edge of a room drawn corner to corner (`room`), a grid line offers only the wall face on
+/// the room's side, and another space's edge only where it runs beside this edge, so a room
+/// drawn in a bay fills the bay less half a wall at each line, however near the lines its
+/// corners were clicked (B0.18 T22, fault F14).
 ///
 /// # Errors
 ///
@@ -356,7 +378,7 @@ pub fn snap(
     at: f64,
     wall: f64,
     exclude: Option<&str>,
-    inside: Option<Inside>,
+    room: Option<RoomEdge>,
 ) -> Result<Snapped, ModelError> {
     let placed = place(&layout.spaces)?;
     let l = lines(grid)?;
@@ -367,7 +389,10 @@ pub fn snap(
     if grid.rotation.abs() > 1e-12 {
         return Err(invalid("snapping to a turned grid comes later"));
     }
-    let places = snap_places(&placed, &l, grid, axis, wall, exclude, inside);
+    if room.is_some_and(|r| !(r.span[0].is_finite() && r.span[1].is_finite())) {
+        return Err(invalid("the edge's extent must be a pair of numbers"));
+    }
+    let places = snap_places(&placed, &l, grid, axis, wall, exclude, room);
     Ok(match nearest(&places, at) {
         Some((x, why)) => Snapped {
             at: *x,
