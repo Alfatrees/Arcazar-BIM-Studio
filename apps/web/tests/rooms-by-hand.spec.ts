@@ -263,3 +263,31 @@ test("Backspace in an empty outline and Enter after switching to Rectangle chang
   expect((await space(page, room)).name).not.toBe("");
   await inStep(page);
 });
+
+/**
+ * B0.18 T22, fault F15: Escape, and an Undo, drop the Room tool's pending first corner. A first
+ * corner clicked at (0, 0) then Escape; the next two clicks, (10, 10) and (14, 13), make a room
+ * of 4 × 3 = 12 m² (not 14 × 13 = 182 m² from the dropped corner). A first corner clicked at
+ * (20, 20), then Undo (the 12 m² room goes); the next two clicks, (21, 30) and (25, 33), make a
+ * room of 4 × 3 = 12 m² (not 1 × 10 = 10 m² from the dropped corner).
+ */
+test("F15: Escape and Undo drop the Room tool's pending first corner", async ({ page }) => {
+  const { block } = await roomsOnLevel1(page);
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+
+  await clickAt(page, [0, 0]);
+  await page.keyboard.press("Escape");
+  const first = await rectangle(page, [10, 10], [14, 13], block);
+  expect(Math.abs((await space(page, first)).area - 12)).toBeLessThan(AREA);
+
+  await clickAt(page, [20, 20]);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.locator(`[data-plan] [data-space="${first}"]`)).toHaveCount(0);
+  const second = await rectangle(page, [21, 30], [25, 33], first);
+  expect(Math.abs((await space(page, second)).area - 12)).toBeLessThan(AREA);
+  const [west, east] = await across(page, second);
+  expect(Math.abs(west - 21)).toBeLessThan(LENGTH);
+  expect(Math.abs(east - 25)).toBeLessThan(LENGTH);
+  await page.screenshot({ path: `${SCREENS}/b0-18-f15-pending-corner.png` });
+  await inStep(page);
+});
