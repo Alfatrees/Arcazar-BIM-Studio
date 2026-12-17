@@ -444,6 +444,8 @@ test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", asyn
  * - Snap on, the snap query slow (planted, 1.5 s): dragged 1.0 m north (y 33.715 to 37.685; x
  *   snaps to 5.315 to 9.285 as above), and Undo pressed while the query is on its way: Undo
  *   waits and says so; the drag lands as the last command, and nothing was undone (D-130 N5).
+ *   Again slow, dragged 1.0 m south: an arrow key on the room's name and a new drag of the room,
+ *   both while the answer is on its way, wait and say so; only the one drag is made.
  * Corners within 1 mm (LENGTH), as V9.
  */
 test("C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped", async ({
@@ -528,6 +530,30 @@ test("C6: a room dragged near a grid line snaps onto the wall face; far off, or 
   await drawn(page);
   expect(await entries()).toBe(was + 1);
   await expectAt([5.315, 9.285, 33.715, 37.685]);
+
+  // Again slow: dragged 1.0 m south (y 32.715 to 36.685: 1.37 m and 1.0 m from the nearest
+  // faces, 34.085 and 37.685; x on the faces 5.315 and 9.285 already), and while the answer is
+  // on its way an arrow key on the room's name and a new drag of the room both wait.
+  // Nothing selected first (a click where nothing stands, east of the plot), so the drag's
+  // press selects the room and the status names it.
+  await clickAt(page, [34, 20]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection() ?? null)).toBeNull();
+  const status = page.locator("[data-status-message]");
+  before = await commandNames(page);
+  const was2 = await entries();
+  await drag(page, await screenOf(page, [7.3, 35.4]), await screenOf(page, [7.3, 34.4]));
+  await expect(status).toContainText("Selected");
+  await page.locator(`[data-plan] [data-space-label="${room}"]`).press("ArrowRight");
+  await expect(status).toContainText("Wait: the room is still being placed.");
+  await drag(page, await screenOf(page, [7.3, 34.4]), await screenOf(page, [7.3, 33.4]));
+  // The key and the second drag were not kept for later: the room lands where it was dropped,
+  // by one command.
+  await expect
+    .poll(async () => (await extent()).map((v) => Math.round(v * 1000) / 1000))
+    .toEqual([5.315, 9.285, 32.715, 36.685]);
+  await drawn(page);
+  expect(await commandNames(page)).toEqual([...before, "space.reshape"]);
+  expect(await entries()).toBe(was2 + 1);
   await page.evaluate(() => {
     sessionStorage.removeItem("arcazar.plant");
   });
