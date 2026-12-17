@@ -192,6 +192,8 @@ test("a selected block is dragged by a press over a room; with nothing selected 
     return c;
   };
   const [x0, y0] = await centre();
+  const drawnRoom = () => page.locator(`[data-space="${room}"]`).getAttribute("points");
+  const drawnBefore = await drawnRoom();
 
   await useTool(page, "Select");
   await clickAt(page, [10, 10]);
@@ -216,7 +218,10 @@ test("a selected block is dragged by a press over a room; with nothing selected 
 
   await page.keyboard.press("Escape");
   await expect.poll(() => page.evaluate(() => window.arcazar?.selection() ?? null)).toBeNull();
-  await clickAt(page, [1, 0.5]);
+  // The room now stands where the block carried it: once it is drawn there, the press is on its
+  // moved place.
+  await expect.poll(drawnRoom).not.toBe(drawnBefore);
+  await clickAt(page, [1 + x1 - x0, 0.5 + y1 - y0]);
   await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(room);
   expect(await commandNames(page)).toEqual([...before, "object.transform"]);
   await inStep(page);
