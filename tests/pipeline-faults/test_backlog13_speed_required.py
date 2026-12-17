@@ -136,3 +136,14 @@ def test_guard_counts_a_job_that_ran_twice_like_merge(root, monkeypatch):
     ]:
         monkeypatch.setattr(guard, "_out", fake(speed_runs))
         assert guard.from_github("c1")["checks"] == expected, speed_runs
+
+
+def test_guard_never_hides_an_unfinished_run_of_a_job_that_is_not_required(root):
+    """Review of 128: a job that is not required, skipped in one run and not yet finished in
+    another, made the guard call the pull request green. An unfinished run is never green."""
+    guard = _guard(root)
+    jobs = [(name, "success") for name in [*BEFORE, "Speed"]]
+    for other in (["skipped", None], [None, "skipped"], ["neutral", None]):
+        runs = jobs + [("Other", conclusion) for conclusion in other]
+        assert not guard.all_green(guard.combine(runs), LATER), other
+    assert guard.all_green(guard.combine([*jobs, ("Other", "skipped")]), LATER)
