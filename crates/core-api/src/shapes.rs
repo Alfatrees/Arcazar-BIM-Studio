@@ -923,6 +923,30 @@ pub struct SnapArgs {
     pub exclude: Option<String>,
 }
 
+/// Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved
+/// edges snap.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SnapMoveArgs {
+    /// The level or layout whose space edges may be snapped to.
+    pub layout: LayoutRef,
+    /// The grid.
+    pub grid: GridRef,
+    /// The room's outline as dragged, `[x, y, bulge]` in site metres.
+    pub outline: Vec<model::VertexArr>,
+    /// The corners (by place in the outline) the drag moves across, their x.
+    pub across: Vec<usize>,
+    /// The corners the drag moves along, their y.
+    pub along: Vec<usize>,
+    /// Wall thickness, metres; 0.23 when not given.
+    #[serde(default = "wall")]
+    pub wall: f64,
+    /// The space being dragged, left out.
+    #[serde(default)]
+    pub exclude: Option<String>,
+}
+
 /// Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]

@@ -676,3 +676,98 @@ fn v7_exactly_0_3_m_from_a_corner_snaps_and_0_302_m_does_not() {
     assert!(near(g.at, off(0.302)), "{g:?}");
     assert_eq!(g.to, None);
 }
+
+// B0.18 T22 (fault C6): a moved room's edges travel together to where they snap -------------
+//
+// The V5 grid from (0, 0): lines across at x 0, 4.2, 8.4, 12.6 and along at y 0, 3.6, 7.2,
+// 10.8. With 0.23 m walls an edge snaps half a wall, 0.115 m, off a line: the faces along are
+// at y 3.485, 3.715, 7.085, 7.315 and so on; across at x 4.085, 4.315, 8.285, 8.515.
+// A room seated in the bay 2 to 3, B to C, is x 4.315 to 8.285, y 3.715 to 7.085.
+
+const ALL: [usize; 4] = [0, 1, 2, 3];
+
+#[test]
+fn t22_a_room_moved_0_2_m_off_its_bay_goes_back_by_the_travel_that_seats_both_edges() {
+    // Dragged 0.2 m north: y 3.915 to 7.285. The core offers −0.2 for the south edge (onto
+    // 3.715) and +0.03 for the north edge (onto 7.315). Moved −0.2 both edges sit on faces
+    // (3.715 and 7.085); moved +0.03 only the north one does (3.945 is 0.23 from 3.715): −0.2.
+    // Across, the edges are already on the faces 4.315 and 8.285: no travel.
+    let moved = rect(4.315, 3.915, 3.97, 3.37);
+    let m =
+        planning::snap_move(&level(vec![]), &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
+    assert!((m.along - -0.2).abs() < TOL, "{m:?}");
+    assert!(m.across.abs() < TOL, "{m:?}");
+}
+
+#[test]
+fn t22_an_edge_within_the_core_length_of_a_place_counts_as_seated() {
+    // The same room 3.3700005 m deep (0.5 µm more, under the core's 1 µm LENGTH): y 3.915 to
+    // 7.2850005. Moved −0.2 the north edge is at 7.0850005, 0.5 µm from 7.085: seated, so −0.2
+    // still seats two edges against one for +0.0299995.
+    let moved = rect(4.315, 3.915, 3.97, 3.370_000_5);
+    let m =
+        planning::snap_move(&level(vec![]), &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
+    assert!((m.along - -0.2).abs() < TOL, "{m:?}");
+    // The review's case across, on the browser test's grid from (1, 27): lines across at
+    // x 1, 5.2, 9.4, 13.6, faces at 9.515, 13.485 and 13.715. A room 3.9700005 m wide dropped
+    // at x 9.715 to 13.6850005: moved −0.2 its edges are at 9.515 and 13.4850005 (0.5 µm off
+    // 13.485): both seated, against one for +0.0299995 (13.715). It lands 9.515 to 13.485.
+    let grid = GridIn::new([1.0, 27.0], vec![4.2, 4.2, 4.2], vec![3.6, 3.6, 3.6]);
+    let moved = rect(9.715, 30.715, 3.970_000_5, 3.37);
+    let m = planning::snap_move(&level(vec![]), &grid, &moved, &ALL, &[], WALL, None).unwrap();
+    assert!((m.across - -0.2).abs() < TOL, "{m:?}");
+    assert!((9.715 + m.across - 9.515).abs() < TOL, "{m:?}");
+}
+
+#[test]
+fn t22_a_room_dropped_more_than_0_3_m_from_every_place_stays() {
+    // x 5.0 to 7.5: 0.685 m from 4.315 and 0.785 m from 8.285. y 4.5 to 6.5: 0.785 m from
+    // 3.715 and 0.585 m from 7.085. Nothing within 0.3 m: no travel either way.
+    let moved = rect(5.0, 4.5, 2.5, 2.0);
+    let m =
+        planning::snap_move(&level(vec![]), &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
+    assert_eq!((m.across, m.along), (0.0, 0.0));
+}
+
+#[test]
+fn t22_the_moved_room_is_left_out_of_the_places_it_snaps_to() {
+    // Room r stood at x 5.0 to 7.5 (far from every face, as above) and is dragged 0.2 m east:
+    // x 5.2 to 7.7. Its own old edges, 5.0 and 7.5, are 0.2 m away; nothing else is within
+    // 0.3 m (8.285 is 0.585 from 7.7). Left out, it stays as dropped; counted, it would go
+    // back −0.2 m onto its old place.
+    let l = level(vec![space(
+        "r",
+        "Room",
+        "bedroom",
+        rect(5.0, 4.5, 2.5, 2.0),
+    )]);
+    let moved = rect(5.2, 4.5, 2.5, 2.0);
+    let m = planning::snap_move(&l, &v5_grid(), &moved, &ALL, &ALL, WALL, Some("r")).unwrap();
+    assert_eq!(m.across, 0.0, "{m:?}");
+    let m = planning::snap_move(&l, &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
+    assert!((m.across - -0.2).abs() < TOL, "{m:?}");
+}
+
+#[test]
+fn t22_a_side_drag_snaps_only_the_side_and_only_square_to_it() {
+    // The north side (corners 2 and 3) of a room x 4.4 to 7.5, y 3.715, dragged to y 7.285:
+    // 0.03 m from the face 7.315 and 0.2 m from 7.085. It goes +0.03. Nothing moves across,
+    // though its west edge, 4.4, is 0.085 m from the face 4.315: no corner is asked to.
+    let moved = rect(4.4, 3.715, 3.1, 3.57);
+    let m =
+        planning::snap_move(&level(vec![]), &v5_grid(), &moved, &[], &[2, 3], WALL, None).unwrap();
+    assert!((m.along - 0.03).abs() < TOL, "{m:?}");
+    assert_eq!(m.across, 0.0, "{m:?}");
+}
+
+#[test]
+fn t22_a_turned_grid_leaves_the_room_as_dropped_and_a_bad_corner_is_a_planning_error() {
+    let mut turned = v5_grid();
+    turned.rotation = 0.3;
+    let moved = rect(4.315, 3.915, 3.97, 3.37);
+    let m = planning::snap_move(&level(vec![]), &turned, &moved, &ALL, &ALL, WALL, None).unwrap();
+    assert_eq!((m.across, m.along), (0.0, 0.0));
+    let e =
+        planning::snap_move(&level(vec![]), &v5_grid(), &moved, &[4], &[], WALL, None).unwrap_err();
+    assert_eq!(e.module_code, Some("core.planning.invalid_input"));
+}

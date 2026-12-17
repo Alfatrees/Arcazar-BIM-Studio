@@ -1,0 +1,95 @@
+# T22 core: cargo test -p model --test planning t22, before snap_move existed (the tests fail to build: the query is missing)
+﻿cargo :    Compiling quote v1.0.47
+At line:1 char:587
++ ...  } catch {} } }; cargo test -p model --test planning t22 2>&1 | Tee-O ...
++                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling quote v1.0.47:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling once_cell v1.21.4
+   Compiling const-oid v0.10.3
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.4
+   Compiling smallvec v1.16.6
+   Compiling libm v0.2.16
+   Compiling i_tree v0.20.0
+   Compiling serde_core v1.0.229
+   Compiling zerocopy v0.8.66
+   Compiling zmij v1.0.23
+   Compiling i_key_sort v0.12.0
+   Compiling cpufeatures v0.3.1
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.15
+   Compiling num-traits v0.2.19
+   Compiling i_float v5.0.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.2
+   Compiling i_shape v5.0.0
+   Compiling i_overlay v9.2.1
+   Compiling digest v0.11.3
+   Compiling static_aabb2d_index v2.1.0
+   Compiling earcut v0.4.12
+   Compiling sha2 v0.11.3
+   Compiling serde_json v1.0.157
+   Compiling ahash v0.8.16
+   Compiling cavalier_contours v0.9.0
+   Compiling serde_derive v1.0.229
+   Compiling geom2d v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\geom2d)
+   Compiling serde v1.0.229
+   Compiling units v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\units)
+   Compiling model v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\model)
+error[E0425]: cannot find function `snap_move` in module `planning`
+   --> crates\model\tests\planning.rs:696:23
+    |
+696 |     let m = planning::snap_move(&level(vec![]), &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
+    |                       ^^^^^^^^^ not found in `planning`
+
+error[E0425]: cannot find function `snap_move` in module `planning`
+   --> crates\model\tests\planning.rs:707:23
+    |
+707 |     let m = planning::snap_move(&level(vec![]), &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
+    |                       ^^^^^^^^^ not found in `planning`
+
+error[E0425]: cannot find function `snap_move` in module `planning`
+   --> crates\model\tests\planning.rs:716:23
+    |
+716 |     let m = planning::snap_move(&level(vec![]), &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
+    |                       ^^^^^^^^^ not found in `planning`
+
+error[E0425]: cannot find function `snap_move` in module `planning`
+   --> crates\model\tests\planning.rs:728:23
+    |
+728 |     let m = planning::snap_move(&l, &v5_grid(), &moved, &ALL, &ALL, WALL, Some("r")).unwrap();
+    |                       ^^^^^^^^^ not found in `planning`
+
+error[E0425]: cannot find function `snap_move` in module `planning`
+   --> crates\model\tests\planning.rs:730:23
+    |
+730 |     let m = planning::snap_move(&l, &v5_grid(), &moved, &ALL, &ALL, WALL, None).unwrap();
+    |                       ^^^^^^^^^ not found in `planning`
+
+error[E0425]: cannot find function `snap_move` in module `planning`
+   --> crates\model\tests\planning.rs:740:23
+    |
+740 |     let m = planning::snap_move(&level(vec![]), &v5_grid(), &moved, &[], &[2, 3], WALL, None).unwrap();
+    |                       ^^^^^^^^^ not found in `planning`
+
+error[E0425]: cannot find function `snap_move` in module `planning`
+   --> crates\model\tests\planning.rs:750:23
+    |
+750 |     let m = planning::snap_move(&level(vec![]), &turned, &moved, &ALL, &ALL, WALL, None).unwrap();
+    |                       ^^^^^^^^^ not found in `planning`
+
+error[E0425]: cannot find function `snap_move` in module `planning`
+   --> crates\model\tests\planning.rs:752:23
+    |
+752 |     let e = planning::snap_move(&level(vec![]), &v5_grid(), &moved, &[4], &[], WALL, None)
+    |                       ^^^^^^^^^ not found in `planning`
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `model` (test "planning") due to 8 previous errors

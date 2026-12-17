@@ -132,3 +132,27 @@ fn b018_grid_start_and_own_row_totals_through_the_entry_point() {
         "{t}"
     );
 }
+
+#[test]
+fn b018_snap_move_through_the_entry_point() {
+    // B0.18 T22 (fault C6): a grid given in full from (0, 0), bays 4.2 across and 3.6 along;
+    // 0.23 m walls put the faces along at 3.715 and 7.085 (and 7.315). A room 3.97 by 3.37 m
+    // dragged to y 3.915 to 7.285 goes back −0.2 m (both edges seated) rather than +0.03 m
+    // (one); its x edges, 4.315 and 8.285, are on faces already: no travel across.
+    let p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    let outline = [
+        [4.315, 3.915, 0.0],
+        [8.285, 3.915, 0.0],
+        [8.285, 7.285, 0.0],
+        [4.315, 7.285, 0.0],
+    ];
+    let m = ok(&p.query(
+        &json!({"name": "planning.snap_move", "args": {
+            "layout": {"spaces": []},
+            "grid": {"origin": [0.0, 0.0], "across": [4.2, 4.2, 4.2], "along": [3.6, 3.6, 3.6]},
+            "outline": outline, "across": [0, 1, 2, 3], "along": [0, 1, 2, 3]}})
+        .to_string(),
+    ));
+    assert!((m["along"].as_f64().unwrap() + 0.2).abs() < 1e-9, "{m}");
+    assert!(m["across"].as_f64().unwrap().abs() < 1e-9, "{m}");
+}

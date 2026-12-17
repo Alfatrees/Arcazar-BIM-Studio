@@ -61,6 +61,7 @@ pub const QUERIES: &[&str] = &[
     "planning.conflicts",
     "grid.propose",
     "planning.snap",
+    "planning.snap_move",
     "grid.start",
     "layout.check",
     "templates",
@@ -261,8 +262,9 @@ impl Project {
     /// `steps` (the entries undo and redo would act on) or `project` (name, units, number
     /// format); and for planning (B0.12) `space`, `grid`, `programme.from_template`,
     /// `programme.totals`, `adjacency.score`, `planning.conflicts`, `grid.propose`,
-    /// `planning.snap`, `grid.start` (B0.18), `layout.check`, `templates`, `relations` and
-    /// `space_types` (B0.18), which compute and never change the model.
+    /// `planning.snap`, `planning.snap_move` (B0.18), `grid.start` (B0.18), `layout.check`,
+    /// `templates`, `relations` and `space_types` (B0.18), which compute and never change the
+    /// model.
     /// Short answers only, never geometry in bulk.
     pub fn query(&self, request: &str) -> String {
         let answer = || -> Result<Value, ModelError> {
@@ -546,6 +548,19 @@ impl Project {
                         &grid_of(m, a.grid)?,
                         a.axis,
                         a.at,
+                        a.wall,
+                        a.exclude.as_deref(),
+                    )?))
+                }
+                "planning.snap_move" => {
+                    let a: shapes::SnapMoveArgs = read_args(&r.name, &args)?;
+                    let m = self.session.model();
+                    to(serde_json::to_value(model::planning::snap_move(
+                        &layout_of(m, a.layout)?,
+                        &grid_of(m, a.grid)?,
+                        &a.outline,
+                        &a.across,
+                        &a.along,
                         a.wall,
                         a.exclude.as_deref(),
                     )?))

@@ -20,7 +20,10 @@ use crate::id::Id;
 use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
 
 pub use checks::{Finding, PairResult, Score, adjacency_score, layout_check};
-pub use grid::{Conflict, GridStart, Proposal, Snapped, conflicts, grid_start, propose, snap};
+pub use grid::{
+    Conflict, GridStart, Proposal, SnapMove, Snapped, conflicts, grid_start, propose, snap,
+    snap_move,
+};
 pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, placed, totals, totals_placed};
 
 /// How much a finding matters, from the space type's need or the check's kind.

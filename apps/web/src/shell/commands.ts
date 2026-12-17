@@ -44,6 +44,8 @@ const QUERY_SET: Record<QueryName, true> = {
   "planning.conflicts": true,
   "grid.propose": true,
   "planning.snap": true,
+  // B0.18 T22 (fault C6): where a dragged room's moved edges snap.
+  "planning.snap_move": true,
   // B0.18 T2 (R7): where a grid clicked on a block starts.
   "grid.start": true,
   "layout.check": true,

@@ -4418,6 +4418,93 @@
       ],
       "type": "object"
     },
+    "SnapMove": {
+      "description": "How far a room dragged on the plan travels so its moved edges sit where they snap\n(B0.18 T22), site metres each way.",
+      "properties": {
+        "across": {
+          "description": "The travel of the corners moved across (their x), metres; 0 when they stay.",
+          "format": "double",
+          "type": "number"
+        },
+        "along": {
+          "description": "The travel of the corners moved along (their y), metres; 0 when they stay.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "across",
+        "along"
+      ],
+      "type": "object"
+    },
+    "SnapMoveArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved\nedges snap.",
+      "properties": {
+        "across": {
+          "description": "The corners (by place in the outline) the drag moves across, their x.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "along": {
+          "description": "The corners the drag moves along, their y.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "exclude": {
+          "default": null,
+          "description": "The space being dragged, left out.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "grid": {
+          "$ref": "#/$defs/GridRef",
+          "description": "The grid."
+        },
+        "layout": {
+          "$ref": "#/$defs/LayoutRef",
+          "description": "The level or layout whose space edges may be snapped to."
+        },
+        "outline": {
+          "description": "The room's outline as dragged, `[x, y, bulge]` in site metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "wall": {
+          "default": 0.23,
+          "description": "Wall thickness, metres; 0.23 when not given.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "layout",
+        "grid",
+        "outline",
+        "across",
+        "along"
+      ],
+      "type": "object"
+    },
     "Snapped": {
       "description": "Where an edge goes.",
       "properties": {
@@ -5397,6 +5484,7 @@
     "planning.conflicts",
     "grid.propose",
     "planning.snap",
+    "planning.snap_move",
     "grid.start",
     "layout.check",
     "templates",
@@ -5583,6 +5671,12 @@
     },
     "SnapArgs": {
       "$ref": "#/$defs/SnapArgs"
+    },
+    "SnapMove": {
+      "$ref": "#/$defs/SnapMove"
+    },
+    "SnapMoveArgs": {
+      "$ref": "#/$defs/SnapMoveArgs"
     },
     "Snapped": {
       "$ref": "#/$defs/Snapped"

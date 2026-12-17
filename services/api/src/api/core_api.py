@@ -1181,6 +1181,25 @@ class SnapArgs(TypedDict):
     wall: NotRequired[float]
 
 
+class SnapMove(TypedDict):
+    """How far a room dragged on the plan travels so its moved edges sit where they snap (B0.18 T22), site metres each way."""
+
+    across: float
+    along: float
+
+
+class SnapMoveArgs(TypedDict):
+    """Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved edges snap."""
+
+    across: list[int]
+    along: list[int]
+    exclude: NotRequired[str | None]
+    grid: GridRef
+    layout: LayoutRef
+    outline: list[list[float]]
+    wall: NotRequired[float]
+
+
 class Snapped(TypedDict):
     """Where an edge goes."""
 

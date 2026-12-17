@@ -724,6 +724,20 @@ export type SnapArgs = {
   wall?: number;
 };
 
+/** How far a room dragged on the plan travels so its moved edges sit where they snap (B0.18 T22), site metres each way. */
+export type SnapMove = { across: number; along: number };
+
+/** Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved edges snap. */
+export type SnapMoveArgs = {
+  across: number[];
+  along: number[];
+  exclude?: string | null;
+  grid: GridRef;
+  layout: LayoutRef;
+  outline: [number, number, number][];
+  wall?: number;
+};
+
 /** Where an edge goes. */
 export type Snapped = { at: number; to?: string | null };
 
@@ -923,6 +937,7 @@ export type QueryName =
   | "planning.conflicts"
   | "grid.propose"
   | "planning.snap"
+  | "planning.snap_move"
   | "grid.start"
   | "layout.check"
   | "templates"
