@@ -239,6 +239,20 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
     }
   });
 
+  test("the ribbon's visual style, with the Programme chosen, closes it and styles the 3D view", () => {
+    for (const style of ["wireframe", "shaded"] as const) {
+      const store = createShellStore(memoryStorage());
+      if (style === "shaded") store.getState().setStyle("3d", "wireframe");
+      store.getState().runScreenAction("programme.rooms");
+      expect(store.getState().activeView).toBe("programme");
+      store.getState().runScreenAction(`style.${style}`);
+      expect(store.getState().views).not.toContain("programme");
+      expect(store.getState().styles["3d"]).toBe(style);
+      expect(store.getState().styles.plan).toBe("shaded");
+      expect(shown(store)).toEqual(["plan-ground", "3d-south-east"]);
+    }
+  });
+
   test("Two windows with the Programme open keeps it beside the plan, the plan chosen", () => {
     const store = createShellStore(memoryStorage());
     store.getState().runScreenAction("windows.one");

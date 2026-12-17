@@ -221,7 +221,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
         const styleOfActive = (style: VisualStyle) => {
           const view = get().activeView;
           const kind = view === null ? null : VIEWS[view].kind;
-          if (kind !== null && kind !== "programme") get().setStyle(kind, style);
+          // With the Programme chosen, the style is for the 3D view: setStyle closes the
+          // Programme and brings the 3D view back (D-130).
+          if (kind !== null) get().setStyle(kind === "programme" ? "3d" : kind, style);
         };
         const arm = (c: Control, prompt: string) => {
           set({ activeTool: c.id, status: prompt });
