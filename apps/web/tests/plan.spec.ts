@@ -8,11 +8,14 @@ import {
   ask,
   blockOnScreen,
   clickAt,
+  drag,
   drawn,
   openPlan,
   pixelsPerMetre,
+  property,
   screenOf,
   selected,
+  showProperties,
   useTool,
 } from "./canvas.js";
 import { inStep, newPerson, signInByScreen } from "./session.js";
@@ -524,4 +527,136 @@ test("F1: after One window and Two windows again, the plan's plot lies on the ma
   await bar.getByRole("button", { name: "Two windows side by side" }).click();
   await expect(page.locator("[data-window]")).toHaveCount(2);
   await expect.poll(gap, { timeout: 3000 }).toBeLessThan(2);
+});
+
+/**
+ * B0.18 T22, the owner's fault O1: "when the block is moving, the grid should move with the
+ * block, locked in place". Only the screen is used; the page's link only for its named reads.
+ *
+ * Hand calculation (metres). A block made on screen, Width 20 and Depth 15 clicked at (15, 20):
+ * x 5 to 25, y 12.5 to 27.5. Its grid from 0.2 m inside the south-west corner starts on the
+ * corner: line 1 lies at x = 5 (as `tryout-c.spec.ts`); it starts at (5, s), drawn a little past the
+ * block's south edge, s read before the move. A living room clicked at
+ * (5.05, 12.55) and (12.95, 17.45) has corners x 5.115 to 12.885, y 12.615 to 17.385 (the same
+ * file's snap to the wall faces of lines 1, 3, A and B).
+ * - Dragged with Select from (19, 25) to (22, 21): the block moves by (dx, dy), about (3, −4),
+ *   read from the block's centre; line 1's start and the room's corners move by the same, within
+ *   1 mm. One Undo puts all three back.
+ * - Rotation typed 90 in Properties: a quarter turn counter-clockwise about the block's centre
+ *   (15, 20), so (x, y) becomes (15 − (y − 20), 20 + (x − 15)) = (35 − y, 5 + x). Line 1's start
+ *   (5, s) becomes (35 − s, 10); the room spans x 35 − 17.385 to 35 − 12.615 = 17.615 to
+ *   22.385, y 5 + 5.115 to 5 + 12.885 = 10.115 to 17.885.
+ */
+test("O1: a block dragged or turned on screen carries its grid and its rooms", async ({ page }) => {
+  test.setTimeout(120_000);
+  const MM = 1e-3;
+  await openPlan(page);
+  const block = await blockOnScreen(page, [15, 20], 2, { width: "20", depth: "15" });
+  const options = page.locator("[data-plan] .plan-options");
+  const history = () => ask<Entry[]>(page, "history", { from: 1, limit: 1000 });
+  const commands = async () =>
+    (await history()).filter((e) => e.kind === "command").map((e) => e.command?.name ?? "");
+
+  // Architecture > Datum > Grid, clicked just inside the block's south-west corner.
+  await useControl(page, "Architecture", "Datum", "architecture.datum.grid");
+  await options.getByLabel("Bays across").fill("4, 4, 4, 4, 4");
+  await options.getByLabel("Bays along").fill("5, 5, 5");
+  let before = await commands();
+  await clickAt(page, [5.2, 12.7]);
+  await expect.poll(commands).toEqual([...before, "grid.set"]);
+  const gridId = (await ask<{ id: string; kind: string }[]>(page, "children", { id: block })).find(
+    (c) => c.kind === "grid",
+  )?.id;
+  const lineOne = async (): Promise<[number, number]> => {
+    const g = await ask<{ lines: { label: string; start: [number, number] }[] }>(page, "grid", {
+      id: gridId,
+    });
+    const line = g.lines.find((l) => l.label === "1");
+    if (line === undefined) throw new Error("no grid line 1");
+    return line.start;
+  };
+
+  // Architecture > Build > Rooms and areas, a living room on the block's Ground.
+  await useControl(page, "Architecture", "Build", "architecture.build.rooms-and-areas");
+  await options.getByLabel("Level").selectOption({ label: "Box, Ground" });
+  await options.getByLabel("Shape").selectOption({ label: "Rectangle" });
+  await options.getByLabel("Room type").selectOption("living_room");
+  before = await commands();
+  await clickAt(page, [5.05, 12.55]);
+  await clickAt(page, [12.95, 17.45]);
+  await expect.poll(commands).toEqual([...before, "space.place"]);
+  const room = await selected(page, block);
+  /** The room's outline as the core holds it: smallest and largest x and y. */
+  const roomBox = async (): Promise<[number, number, number, number]> => {
+    const outline = (await ask<{ outline?: [number, number][] }>(page, "space", { id: room }))
+      .outline;
+    const xs = (outline ?? []).map((v) => v[0]);
+    const ys = (outline ?? []).map((v) => v[1]);
+    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  };
+  const centre = async (): Promise<[number, number]> => {
+    const o = await ask<{ parameters: { footprint?: { box?: { centre: [number, number] } } } }>(
+      page,
+      "object",
+      { id: block },
+    );
+    const c = o.parameters.footprint?.box?.centre;
+    if (c === undefined) throw new Error("the block is not a box");
+    return c;
+  };
+  const near = (actual: number[], expected: number[], what: string) => {
+    for (const [i, e] of expected.entries())
+      expect(
+        Math.abs((actual[i] ?? NaN) - e),
+        `${what}: expected ${String(expected)}, got ${String(actual)}`,
+      ).toBeLessThan(MM);
+  };
+  const [x1, s] = await lineOne();
+  expect(Math.abs(x1 - 5), `line 1 at x ${String(x1)}`).toBeLessThan(MM);
+  near(await roomBox(), [5.115, 12.885, 12.615, 17.385], "the room before the move");
+  near(await centre(), [15, 20], "the block before the move");
+
+  // Select, a click on the block's body clear of the room and the grid lines, and a drag.
+  await useTool(page, "Select");
+  await page.keyboard.press("Escape");
+  await clickAt(page, [19, 25]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(block);
+  before = await commands();
+  await drag(page, await screenOf(page, [19, 25]), await screenOf(page, [22, 21]));
+  await expect.poll(commands).toEqual([...before, "object.transform"]);
+  const [cx, cy] = await centre();
+  const [dx, dy] = [cx - 15, cy - 20];
+  expect(Math.abs(dx - 3), `the block moved by ${String([dx, dy])}`).toBeLessThan(0.1);
+  expect(Math.abs(dy + 4), `the block moved by ${String([dx, dy])}`).toBeLessThan(0.1);
+  near(await lineOne(), [5 + dx, s + dy], "line 1 after the move");
+  near(
+    await roomBox(),
+    [5.115 + dx, 12.885 + dx, 12.615 + dy, 17.385 + dy],
+    "the room after the move",
+  );
+  await page.screenshot({ path: `${SCREENS}/b0-18-t22-o1-block-carries.png` });
+
+  // One Undo puts the block, its grid and its room back.
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect
+    .poll(async () => {
+      const [x, y] = await centre();
+      return Math.hypot(x - 15, y - 20);
+    })
+    .toBeLessThan(MM);
+  near(await lineOne(), [5, s], "line 1 after Undo");
+  near(await roomBox(), [5.115, 12.885, 12.615, 17.385], "the room after Undo");
+
+  // A quarter turn typed in Properties turns the grid and the room about the block's centre.
+  await page.keyboard.press("Escape");
+  await clickAt(page, [19, 25]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(block);
+  await showProperties(page);
+  before = await commands();
+  await property(page, "Rotation").fill("90");
+  await property(page, "Rotation").press("Enter");
+  await expect.poll(commands).toEqual([...before, "object.transform"]);
+  near(await lineOne(), [35 - s, 10], "line 1 after the quarter turn");
+  near(await roomBox(), [17.615, 22.385, 10.115, 17.885], "the room after the quarter turn");
+  await inStep(page);
 });

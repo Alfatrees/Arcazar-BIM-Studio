@@ -170,15 +170,30 @@ test("V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone",
 
 /**
  * Review of pull request 98: rooms never take a press meant for the plan. With a block selected,
- * a drag inside it, even over a room, moves the block (one `object.transform`) and leaves the room
- * as it was; with nothing selected, a click on the room picks the room.
+ * a drag inside it, even over a room, moves the block (one `object.transform`) and does not edit
+ * the room; with nothing selected, a click on the room picks the room. Since the owner's fault O1
+ * (B0.18 T22, D-130: rooms move with their block) the room is carried by the block: every corner,
+ * in the same order, is moved by exactly the block's own move, read from the core before and after.
  */
 test("a selected block is dragged by a press over a room; with nothing selected the room is picked", async ({
   page,
 }) => {
   const { block } = await roomsOnLevel1(page);
   const room = await rectangle(page, [0, 0], [4, 3], block);
-  const outline = (await space(page, room)).outline;
+  const outline = (await space(page, room)).outline ?? [];
+  const centre = async (): Promise<[number, number]> => {
+    const o = await ask<{ parameters: { footprint?: { box?: { centre: [number, number] } } } }>(
+      page,
+      "object",
+      { id: block },
+    );
+    const c = o.parameters.footprint?.box?.centre;
+    if (c === undefined) throw new Error("the block is not a box");
+    return c;
+  };
+  const [x0, y0] = await centre();
+  const drawnRoom = () => page.locator(`[data-space="${room}"]`).getAttribute("points");
+  const drawnBefore = await drawnRoom();
 
   await useTool(page, "Select");
   await clickAt(page, [10, 10]);
@@ -187,11 +202,26 @@ test("a selected block is dragged by a press over a room; with nothing selected 
   await drag(page, await screenOf(page, [1, 0.5]), await screenOf(page, [3, 0.5]));
   await expect.poll(() => commandNames(page)).toEqual([...before, "object.transform"]);
   expect(await page.evaluate(() => window.arcazar?.selection())).toBe(block);
-  expect((await space(page, room)).outline).toEqual(outline);
+  const [x1, y1] = await centre();
+  // Dragged from x 1 to x 3: the block moved about 2 m east.
+  expect(Math.abs(x1 - x0 - 2), `the block moved by ${String([x1 - x0, y1 - y0])}`).toBeLessThan(
+    0.1,
+  );
+  const moved = (await space(page, room)).outline ?? [];
+  expect(moved.length).toBe(outline.length);
+  for (const [i, [x, y, z]] of outline.entries()) {
+    const m = moved[i] ?? [NaN, NaN, NaN];
+    expect(Math.abs(m[0] - (x + x1 - x0)), `corner ${String(i + 1)} x`).toBeLessThan(1e-9);
+    expect(Math.abs(m[1] - (y + y1 - y0)), `corner ${String(i + 1)} y`).toBeLessThan(1e-9);
+    expect(m[2], `corner ${String(i + 1)} height`).toBe(z);
+  }
 
   await page.keyboard.press("Escape");
   await expect.poll(() => page.evaluate(() => window.arcazar?.selection() ?? null)).toBeNull();
-  await clickAt(page, [1, 0.5]);
+  // The room now stands where the block carried it: once it is drawn there, the press is on its
+  // moved place.
+  await expect.poll(drawnRoom).not.toBe(drawnBefore);
+  await clickAt(page, [1 + x1 - x0, 0.5 + y1 - y0]);
   await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(room);
   expect(await commandNames(page)).toEqual([...before, "object.transform"]);
   await inStep(page);

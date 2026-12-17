@@ -161,6 +161,9 @@ export function handlesOf(shape: Shape, ppm: number): Handle[] {
 
 const none = (): GestureResult => ({ preview: { affine: IDENTITY }, command: null });
 
+// A move or a turn of a block carries its grid and the rooms on its levels (B0.18 T22, the
+// owner's fault O1); a resize does not, since its opposite side stays put. The core ignores
+// with_contents for anything but a block.
 const transform = (args: Transform): RawCommand => ({ name: "object.transform", version: 1, args });
 
 /** The result of dragging `handle` ("move" for the body) from `from` to `to`, in metres. */
@@ -178,7 +181,10 @@ export function dragResult(
     const mx = snapLength(dx, o.step);
     const my = snapLength(dy, o.step);
     if (mx === 0 && my === 0) return none();
-    return { preview: { affine: translate(mx, my) }, command: transform({ id, move: [mx, my] }) };
+    return {
+      preview: { affine: translate(mx, my) },
+      command: transform({ id, move: [mx, my], with_contents: true }),
+    };
   }
   if (shape.type === "free" && handle.startsWith("vertex")) {
     const i = Number(handle.slice("vertex".length));
@@ -205,7 +211,7 @@ export function dragResult(
     const t = snapAngle(delta, o.step !== null);
     if (t === 0) return none();
     const affine = compose(translate(c[0], c[1]), compose(turn(t), translate(-c[0], -c[1])));
-    return { preview: { affine }, command: transform({ id, rotate: t }) };
+    return { preview: { affine }, command: transform({ id, rotate: t, with_contents: true }) };
   }
   const side = SIDES.find(([h]) => h === handle);
   if (side === undefined) return none();
