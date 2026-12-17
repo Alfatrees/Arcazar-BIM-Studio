@@ -105,6 +105,11 @@ export interface ShellState {
   projects: ProjectName[];
   link: LinkView;
   editor: Editor | null;
+  /**
+   * Who makes undo and redo wait and why, while a change is on its way (B0.18 T22); null when
+   * they need not. Opening another project clears it.
+   */
+  held: { owner: string; why: string } | null;
   /** The identity of the selected object, if any. */
   selection: string | null;
   /** What the Layers panel lets the windows draw (display only, D-043). */
@@ -117,6 +122,13 @@ export interface ShellState {
   setDensity: (density: Density) => void;
   setReducedMotion: (on: boolean) => void;
   setSnap: (on: boolean) => void;
+  /**
+   * Makes undo and redo wait, saying why. Refuses an empty reason (throws), and returns false
+   * without change while another owner holds them.
+   */
+  hold: (owner: string, why: string) => boolean;
+  /** Lets undo and redo go again, if `owner` is the one holding them. */
+  release: (owner: string) => void;
   pressPanelButton: (button: PanelButton) => void;
   isLit: (button: PanelButton) => boolean;
   minimise: (panel: PanelId) => void;
@@ -217,6 +229,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           projects: [],
           link: { connection: "connecting", unsent: 0 },
           editor: null,
+          held: null,
           selection: null,
           layers: { scope: "all", hidden: [], active: null },
           fits: { plan: 0, "3d": 0 },
@@ -236,6 +249,16 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           },
           setReducedMotion: (reducedMotion) => {
             set({ reducedMotion });
+          },
+          hold: (owner, why) => {
+            if (why.trim() === "") throw new Error("A hold must say why undo and redo wait.");
+            const { held } = get();
+            if (held !== null && held.owner !== owner) return false;
+            set({ held: { owner, why } });
+            return true;
+          },
+          release: (owner) => {
+            if (get().held?.owner === owner) set({ held: null });
           },
           setSnap: (snap) => {
             set({ snap });
@@ -336,8 +359,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               "core" in c.binding &&
               (c.binding.core === "undo" || c.binding.core === "redo")
             ) {
-              const editor = get().editor;
-              if (editor === null) {
+              const { editor, held } = get();
+              if (held !== null) set({ status: `Wait: ${held.why}.` });
+              else if (editor === null) {
                 set({
                   status: c.binding.core === "undo" ? "Nothing to undo." : "Nothing to redo.",
                 });
@@ -467,7 +491,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ focusRequest: null });
           },
           setProject: (project, editor) => {
-            set({ project, editor, selection: null });
+            set({ project, editor, selection: null, held: null });
           },
           setProjects: (projects) => {
             set({ projects });

@@ -191,6 +191,11 @@ describe("the open project (T9 to T12)", () => {
     if (c === undefined) throw new Error("no undo control");
     return c;
   };
+  const redo = () => {
+    const c = controls.find((x) => x.id === "top-bar.top-bar.redo");
+    if (c === undefined) throw new Error("no redo control");
+    return c;
+  };
 
   test("undo and redo go to the open project; with none open, nothing happens", () => {
     const store = createShellStore(memoryStorage());
@@ -208,6 +213,57 @@ describe("the open project (T9 to T12)", () => {
     );
     store.getState().use(undo());
     expect(calls).toEqual(["undo"]);
+  });
+
+  test("while a change is on its way (B0.18 T22, D-130 N5), undo and redo wait and say so", () => {
+    const store = createShellStore(memoryStorage());
+    const calls: string[] = [];
+    store.getState().setProject(
+      { id: "p", name: "A1" },
+      {
+        undo: () => calls.push("undo"),
+        redo: () => calls.push("redo"),
+        switchTo: () => undefined,
+        allProjects: () => undefined,
+      },
+    );
+    expect(store.getState().hold("plan", "the room is still being placed")).toBe(true);
+    store.getState().use(undo());
+    expect(calls).toEqual([]);
+    expect(store.getState().status).toBe("Wait: the room is still being placed.");
+    store.getState().use(redo());
+    expect(calls).toEqual([]);
+    expect(store.getState().status).toBe("Wait: the room is still being placed.");
+    store.getState().release("plan");
+    store.getState().use(undo());
+    store.getState().use(redo());
+    expect(calls).toEqual(["undo", "redo"]);
+  });
+
+  test("only the holder lets undo go again, and a hold must say why (B0.18 T22)", () => {
+    const store = createShellStore(memoryStorage());
+    expect(() => store.getState().hold("plan", "")).toThrow();
+    expect(() => store.getState().hold("plan", "   ")).toThrow();
+    expect(store.getState().held).toBeNull();
+    expect(store.getState().hold("plan", "the room is still being placed")).toBe(true);
+    // A second part may not take over the hold, nor release one it does not own.
+    expect(store.getState().hold("other", "something else")).toBe(false);
+    store.getState().release("other");
+    expect(store.getState().held).toEqual({
+      owner: "plan",
+      why: "the room is still being placed",
+    });
+    store.getState().release("plan");
+    expect(store.getState().held).toBeNull();
+  });
+
+  test("opening another project lets undo and redo go again (B0.18 T22)", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().hold("plan", "the room is still being placed");
+    store.getState().setProject({ id: "q", name: "A2" }, null);
+    expect(store.getState().held).toBeNull();
+    store.getState().use(undo());
+    expect(store.getState().status).toBe("Nothing to undo.");
   });
 
   test("selecting an object names it, and a new project starts with nothing selected", () => {
