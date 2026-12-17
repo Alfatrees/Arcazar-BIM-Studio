@@ -21,6 +21,7 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -37,12 +38,29 @@ def _out(*cmd: str) -> str:
     ).stdout
 
 
-def all_green(runs: dict[str, str], merged_at: str | None = None) -> bool:
+def all_green(runs: Mapping[str, str | None], merged_at: str | None = None) -> bool:
     """True when no check failed and every pipeline job required when the pull request was
     merged (`merged_at`, UTC; now when not given) succeeded (D-032)."""
     return all(conclusion in GREEN for conclusion in runs.values()) and all(
         runs.get(name) == "success" for name in required_checks(merged_at)
     )
+
+
+def combine(runs: Any) -> dict[str, str | None]:
+    """One conclusion per check from `(name, conclusion)` pairs. A check can run twice on one
+    commit: the push's run, which may skip it, and the pull request's full run (D-066). As
+    `just merge` does: a run that failed or has not finished (no conclusion) wins, then a passed
+    one, then the first of the others (skipped or neutral)."""
+    found: dict[str, list[str | None]] = {}
+    for name, conclusion in runs:
+        found.setdefault(name, []).append(conclusion)
+    combined: dict[str, str | None] = {}
+    for name, conclusions in found.items():
+        bad = [c for c in conclusions if c not in GREEN]
+        combined[name] = (
+            bad[0] if bad else ("success" if "success" in conclusions else conclusions[0])
+        )
+    return combined
 
 
 def from_github(commit: str) -> dict[str, Any] | None:
@@ -63,7 +81,7 @@ def from_github(commit: str) -> dict[str, Any] | None:
         "--jq",
         ".check_runs[] | [.name, .conclusion] | @json",
     ).splitlines()
-    runs = {name: conclusion for name, conclusion in map(json.loads, lines)}
+    runs = combine(map(json.loads, lines))
     green = all_green(runs, pull["merged_at"])
     return {"number": pull["number"], "merged": True, "checks": "green" if green else "red"}
 
