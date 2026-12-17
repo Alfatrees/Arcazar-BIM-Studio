@@ -16,8 +16,14 @@ looked for on any receiver for the methods that change things, and through `XMLH
 looked for on any receiver, and an answer (`fulfill`) outside a route's own handler is reported.
 A page script must be written as a function (or name one the scan follows); one run from text
 (`addScriptTag`, `eval`, `new Function`), a saved browser state (`storageState`) and a storage
-used under another name are reported. Counts on the allow-list are of call sites written in the
-tests and helpers, not of calls made at run time.
+used under another name are reported, and so are `setContent`, `Function`, any `eval`, a timer
+given text, `insertAdjacentHTML`, `fetch` named without a call, and a member named by a string
+on any receiver. Code at the top level of a helper (outside its functions) is scanned, since it
+runs for every spec that imports the helper. From the application's source only types and the
+values of `SOURCE_VALUES` may be imported. The Playwright configuration may not hold
+`globalSetup`, `globalTeardown`, `dependencies` or `storageState`. Counts on the allow-list are of
+call sites written in the tests and helpers (two calls on one line are two), not of calls made at
+run time.
 
 How the TypeScript is read. No parser library: comments, strings, template text and regular
 expressions are first blanked out (lengths and lines kept), so the searches below see only code.
@@ -47,6 +53,9 @@ ROOT = Path(__file__).resolve().parents[2]
 TESTS = ROOT / "apps/web/tests"
 SPEC = ROOT / "docs/specs/B0/B0.18-tryout-repairs-and-sitting.md"
 CONFIG = ROOT / "apps/web/playwright.config.ts"
+# The values a test may import from the application's source (`apps/web/src/`); types may come
+# from anywhere in it.
+SOURCE_VALUES = {"shell/commands": {"control", "controls", "RIBBON_TABS"}}
 
 # (a) The named reads of the page link (`apps/web/src/state/pageLink.ts`).
 READS = (
@@ -526,7 +535,7 @@ def _imports(
                 file += ".ts"
             return "helper", file
         if target.is_relative_to(source_dir):
-            return "source", None
+            return "source", re.sub(r"\.[cm]?[jt]s$", "", target.relative_to(source_dir).as_posix())
         return "outside", None
 
     for m in re.finditer(r"(?<![\w.$])import\s*\(", code):
@@ -562,6 +571,18 @@ def _imports(
             unreadable.append(
                 (m.start(), f'an import from "{module}", outside the tests and `src`')
             )
+            continue
+        if kind == "source":
+            assert file is not None
+            values = [
+                part.strip().partition(" as ")[0]
+                for part in re.sub(r"[{}]", ",", clause.group(2)).split(",")
+                if part.strip() and not part.strip().startswith("type ")
+            ]
+            if not set(values) <= SOURCE_VALUES.get(file, set()):
+                unreadable.append(
+                    (m.start(), f'a value import from "{module}" not on the list of the scan')
+                )
             continue
         if kind != "helper":
             continue
@@ -636,6 +657,24 @@ def _arguments(code: str, paren: int) -> list[tuple[int, int]]:
 
 
 _UNFOLLOWED = "the scan cannot follow it"
+_KEYWORDS = {
+    "await",
+    "case",
+    "default",
+    "delete",
+    "do",
+    "else",
+    "extends",
+    "in",
+    "instanceof",
+    "new",
+    "of",
+    "return",
+    "throw",
+    "typeof",
+    "void",
+    "yield",
+}
 _REQUEST = re.compile(
     r"(?:(?<![\w.$])|(?:[\w$\]]|\))\s*\.\s*)request\s*\.\s*(get|head)\s*\("
     r"|\.\s*(post|put|patch|delete|fetch)\s*\("
@@ -698,6 +737,8 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
         path = _norm(raw)
         if method == "?" or not _request_allowed(method, path):
             found.append((m.start(), f"request {method} {path}", f"a {method} request to {path}"))
+    for m in re.finditer(r"(?<![\w$])fetch\b(?!\s*\()", code):
+        found.append((m.start(), "request", f"`fetch` named without being called: {_UNFOLLOWED}"))
     for m in re.finditer(r"(?<![\w.$])XMLHttpRequest\b|\.\s*sendBeacon\s*\(", code):
         found.append(
             (m.start(), "request", f"a request by `{m.group().strip('.( ')}`: {_UNFOLLOWED}")
@@ -771,8 +812,25 @@ def _reaches(src: Source, functions: dict[str, tuple[int, int]], scripts: set[st
         found.append(
             (m.start(), "script.text", f"a page script given to `{m.group(1)}` not as a function")
         )
-    for m in re.finditer(r"\.\s*addScriptTag\s*\(|(?<![\w.$])eval\s*\(|\bnew\s+Function\b", code):
+    for m in re.finditer(
+        r"\.\s*(?:addScriptTag|setContent|insertAdjacentHTML)\s*\(|(?<![\w.$])eval\b"
+        r"|(?<![\w.$])(?:new\s+)?Function\b",
+        code,
+    ):
         found.append((m.start(), "script.text", f"a page script run from text: {_UNFOLLOWED}"))
+    for m in re.finditer(r"(?<![\w.$])(?:setTimeout|setInterval)\s*\(", code):
+        if src.literal(m.end()) is not None:
+            found.append((m.start(), "script.text", f"a timer given text: {_UNFOLLOWED}"))
+    # A member named by a string, on any receiver (`window[…]` is found with the link above).
+    # An array after a keyword (`of […]`, `return […]`) is not a member, and a type's member
+    # (`Page["locator"]`, a type imported or declared as one) does nothing when the test runs.
+    types = set(re.findall(r"\b(?:type|interface)\s+(\w+)", code))
+    for m in re.finditer(r"\bimport\s+type\s*\{([^}]*)\}", code):
+        types |= set(re.findall(r"\w+", m.group(1)))
+    for m in re.finditer(r"([\w$]+|\)|\])\s*(?:\?\.)?\s*\[\s*[\"'`]", code):
+        if m.group(1) in _KEYWORDS or m.group(1) == "window" or m.group(1) in types:
+            continue
+        found.append((m.start(1), "computed", f"a member named by a string: {_UNFOLLOWED}"))
 
     # A route that answers or changes a request, on any receiver.
     routes: list[tuple[int, int]] = []
@@ -910,14 +968,15 @@ class _Scan:
         return out
 
     def in_span(self, file: str, start: int, end: int):
-        """Reaches between two indices of a spec file: (line, direct?, kind, what, via)."""
+        """Reaches between two indices of a file: (line, direct?, kind, what, via, index of the
+        call site). Each call site counts: two calls on one line are two."""
         src = self.sources[file]
         for i, kind, what in self.direct[file]:
             if start <= i <= end:
-                yield src.line(i), True, kind, what, ""
+                yield src.line(i), True, kind, what, "", i
         for i, other, fn in self.uses(file, start, end):
             for kind, what, where, chain in self.through(other, fn):
-                yield src.line(i), False, kind, what, " → ".join(chain) + f" at {where}"
+                yield src.line(i), False, kind, what, " → ".join(chain) + f" at {where}", i
 
     def tests(self, file: str) -> tuple[list[_Test], list[tuple[int, int, tuple[int, int] | None]]]:
         src = self.sources[file]
@@ -964,7 +1023,7 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
             )
         tests, hooks = s.tests(file)
         titles[file] = {t.title for t in tests}
-        found: dict[str, list[tuple[int, bool, str, str, str]]] = {t.title: [] for t in tests}
+        found: dict[str, list[tuple[int, bool, str, str, str, int]]] = {t.title: [] for t in tests}
         covered: list[tuple[int, int]] = [(a, b) for a, b in s.functions[file].values()]
         for t in tests:
             found[t.title].extend(s.in_span(file, t.start, t.end))
@@ -981,13 +1040,13 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
                 s.sources[file].line(a) <= r[0] <= s.sources[file].line(b) for a, b in covered
             )
         ]
-        for line, _, kind, what, via in outside:
+        for line, _, kind, what, via, _ in outside:
             reports.append(Report(file, line, "", kind, what, via))
         for title, items in found.items():
             entries = [e for e in allow if e.file == file and e.title == title]
             if any(e.only is None for e in entries):
                 continue
-            items = sorted(set(items), key=lambda r: (not r[1], r[0], r[2], r[3], r[4]))
+            items = sorted(set(items), key=lambda r: (not r[1], r[0], r[5], r[2], r[3], r[4]))
             for e in entries:
                 left = e.count
                 kept = []
@@ -997,8 +1056,29 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
                     else:
                         kept.append(r)
                 items = kept
-            for line, _, kind, what, via in items:
+            for line, _, kind, what, via, _ in items:
                 reports.append(Report(file, line, title, kind, what, via))
+    # (1) Top-level code of a helper runs for every spec that imports it.
+    for file, src in s.sources.items():
+        if _SPEC_FILE.search(file):
+            continue
+        spans = list(s.functions[file].values())
+        for line, _, kind, what, via, i in s.in_span(file, 0, len(src.code)):
+            if not any(a <= i <= b for a, b in spans):
+                reports.append(Report(file, line, "", kind, what, via))
+    # (3) The configuration of Playwright: set-up outside every test.
+    config = folder.parent / CONFIG.name
+    if config.is_file():
+        src = Source(config, CONFIG.name)
+        _, _, unreadable = _imports(src, folder)
+        for m in re.finditer(
+            r"\b(globalSetup|globalTeardown|dependencies|storageState)\b", src.code
+        ):
+            unreadable.append((m.start(), f"`{m.group(1)}`, set-up outside the tests"))
+        for i, what in unreadable:
+            reports.append(
+                Report(CONFIG.name, src.line(i), "", "unreadable", f"not readable: {what}")
+            )
     for file, items in s.unreadable.items():
         for index, what in items:
             reports.append(
@@ -1032,6 +1112,7 @@ def scanned(folder: Path = TESTS) -> list[str]:
 def _copy(tmp_path: Path) -> Path:
     folder = tmp_path / "tests"
     shutil.copytree(TESTS, folder)
+    shutil.copy(CONFIG, tmp_path / CONFIG.name)
     return folder
 
 
@@ -1181,7 +1262,7 @@ def test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not(tmp_path: Path) -
 # What the scan cannot follow is reported, not passed (fail closed). Each plant: the file it is
 # added to, its lines, and the index of the line it must be reported at (None: line 1 of a new
 # file that is in neither list).
-_CLOSED: tuple[tuple[str, list[str], int | None], ...] = (
+_CLOSED: tuple[tuple[str, list[str], int | tuple[int, ...] | None], ...] = (
     # 1. Imports the scan does not follow.
     ("units.spec.ts", ['import * as helpers from "./session.js";'], 0),
     ("units.spec.ts", ['import workspace from "./workspace.js";'], 0),
@@ -1278,7 +1359,7 @@ _CLOSED: tuple[tuple[str, list[str], int | None], ...] = (
             "  }",
             "}",
         ],
-        0,
+        (0, 2),  # the class, and its request, outside every function of the helper
     ),
     # 6. Spec files Playwright runs that `*.spec.ts` alone would miss.
     ("plants/deep.spec.ts", ['import { test } from "@playwright/test";'], None),
@@ -1363,7 +1444,8 @@ def test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line(tmp_path: 
     for file, lines, index in _CLOSED:
         (folder / file).parent.mkdir(parents=True, exist_ok=True)
         at = _append(folder, file, lines)
-        expected.add((file, 1 if index is None else at + index))
+        for k in (0,) if index is None else (index,) if isinstance(index, int) else index:
+            expected.add((file, 1 if index is None else at + k))
     new = _new(folder, baseline)
     assert {(r.file, r.line) for r in new} == expected, "\n".join(map(str, new))
 
@@ -1390,6 +1472,190 @@ def test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls(tmp_path: Pat
     assert [(r.file, r.line, r.kind) for r in new] == [("planning.spec.ts", last, "link.apply")], (
         "\n".join(map(str, new))
     )
+
+
+# The second review: set-up outside the tests, sources, and more page scripts. Each plant: the
+# file it is added to (a path from the tests folder; `../` is the folder above it), its lines,
+# and the index of the line it must be reported at.
+_CLOSED_2: tuple[tuple[str, list[str], int], ...] = (
+    # 1. Top-level code of a helper runs for every spec that imports it.
+    (
+        "workspace.ts",
+        [
+            "test.beforeEach(async ({ request }) => {",
+            '  await request.post("/dev/agent-command");',
+            "});",
+        ],
+        1,
+    ),
+    ("workspace.ts", ['test.use({ storageState: "signed-in.json" });'], 0),
+    # 2. Values from the application's source, other than the named controls list.
+    ("units.spec.ts", ['import { ServerClient } from "../src/state/serverClient.js";'], 0),
+    ("units.spec.ts", ['import { controls, saveAll } from "../src/shell/commands.js";'], 0),
+    ("units.spec.ts", ['import * as core from "../src/state/generated/core-api.js";'], 0),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: fetch handed over", async ({ page }) => {',
+            '  await page.evaluate(() => { const send = fetch; void send("/dev/agent-command"); });',
+            "});",
+        ],
+        1,
+    ),
+    # 3. Set-up in the Playwright configuration, outside every test.
+    (
+        "../playwright.config.ts",
+        [
+            "export const plantConfig = {",
+            '  globalSetup: "./global-setup.ts",',
+            '  globalTeardown: "./global-teardown.ts",',
+            '  use: { storageState: "signed-in.json" },',
+            '  projects: [{ name: "after", dependencies: ["setup"] }],',
+            "};",
+        ],
+        1,
+    ),
+    ("../playwright.config.ts", ["export const plantTeardown = { globalTeardown: 'x' };"], 0),
+    ("../playwright.config.ts", ['export const plantState = { storageState: "x" };'], 0),
+    ("../playwright.config.ts", ['export const plantAfter = { dependencies: ["x"] };'], 0),
+    # 4. Page scripts from text.
+    (
+        "units.spec.ts",
+        [
+            'test("plant: setContent", async ({ page }) => {',
+            '  await page.setContent("<script>window.arcazar.undo()</script>");',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: Function", async ({ page }) => {',
+            '  await page.evaluate(() => Function("return window.arcazar.undo()")());',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: indirect eval", async ({ page }) => {',
+            '  await page.evaluate(() => (0, eval)("window.arcazar.undo()"));',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: setTimeout of text", async ({ page }) => {',
+            '  await page.evaluate(() => setTimeout("window.arcazar.undo()", 0));',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: insertAdjacentHTML", async ({ page }) => {',
+            '  await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", "<b>"));',
+            "});",
+        ],
+        1,
+    ),
+    # 5. Members named by a string, on any receiver.
+    (
+        "units.spec.ts",
+        [
+            'test("plant: globalThis by string", async ({ page }) => {',
+            '  await page.evaluate(() => globalThis["arcazar"].undo());',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: self by string", async ({ page }) => {',
+            '  await page.evaluate(() => self["arcazar"]?.undo());',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: request by string", async ({ request }) => {',
+            '  await request["post"]("/dev/agent-command");',
+            "});",
+        ],
+        1,
+    ),
+    (
+        "units.spec.ts",
+        [
+            'test("plant: evaluate by string", async ({ page }) => {',
+            '  await page["evaluate"]("window.arcazar.undo()");',
+            "});",
+        ],
+        1,
+    ),
+)
+
+
+def test_r32_set_up_outside_the_tests_is_reported_by_file_and_line(tmp_path: Path) -> None:
+    folder = _copy(tmp_path)
+    baseline = scan(folder)
+    expected = set()
+    for file, lines, index in _CLOSED_2:
+        at = _append(folder, file, lines)
+        name = file.removeprefix("../")
+        expected.add((name, at + index))
+        if file == "../playwright.config.ts" and len(lines) > 1:
+            expected |= {(name, at + 2), (name, at + 3), (name, at + 4)}
+    new = _new(folder, baseline)
+    assert {(r.file, r.line) for r in new} == expected, "\n".join(map(str, new))
+
+
+def test_r32_every_call_site_is_counted(tmp_path: Path) -> None:
+    # A call made twice on one line, directly or through a helper, is two call sites: an entry
+    # that exempts one leaves the other reported.
+    folder = _copy(tmp_path)
+    baseline = scan(folder)
+    _append(
+        folder,
+        "session.ts",
+        [
+            "export async function undoOnce(page: Page): Promise<void> {",
+            "  await page.evaluate(() => window.arcazar?.undo());",
+            "}",
+        ],
+    )
+    at = _append(
+        folder,
+        "units.spec.ts",
+        [
+            'import { undoOnce } from "./session.js";',
+            'test("plant: twice by a helper", async ({ page }) => {',
+            "  await undoOnce(page); await undoOnce(page);",
+            "});",
+            'test("plant: twice directly", async ({ page }) => {',
+            "  await page.evaluate(() => { window.arcazar?.undo(); window.arcazar?.undo(); });",
+            "});",
+        ],
+    )
+    once = tuple(
+        Exempt("units.spec.ts", title, "A plant: one undo is exempt.", ("link.undo",), 1)
+        for title in ("plant: twice by a helper", "plant: twice directly")
+    )
+    planted = scan(folder, ALLOW + once)
+    assert set(baseline) <= set(planted)
+    new = [r for r in planted if r not in set(baseline)]
+    assert sorted((r.file, r.line, r.kind) for r in new) == [
+        ("units.spec.ts", at + 2, "link.undo"),
+        ("units.spec.ts", at + 5, "link.undo"),
+    ], "\n".join(map(str, new))
 
 
 def test_r32_helpers_that_call_each_other_are_followed_both_ways(tmp_path: Path) -> None:

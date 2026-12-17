@@ -88,3 +88,56 @@ tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_not
 ============================= 7 passed in 10.43s ==============================
 $ just fmt-check: pass.  $ just lint: exit 0 (ruff, mypy 69 files, eslint, token lint, tsc).
 One scan of the real folder: 0.6 to 1.5 s (was 2.6 to 3.2 s).
+
+---- 2026-12-17: second review of PR 84 (c625627) ----
+New plants (helper top-level code, src values, fetch as a value, config set-up keys, page
+scripts from text, members named by a string, call sites counted), run against c625627:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -q -vv -k "set_up_outside or every_call_site"
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line FAILED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted FAILED [100%]
+E       AssertionError: 
+E       assert set() == {('playwright...ts', 67), ...}
+E         
+E         Extra items in the right set:
+E         ('units.spec.ts', 523)
+E         ('units.spec.ts', 529)
+E         ('units.spec.ts', 526)
+E         ('playwright.config.ts', 63)
+E         ('units.spec.ts', 500)...
+E         
+E         ...Full output truncated, use '-vv' to show
+E       AssertionError: 
+E       assert [] == [('units.spec... 'link.undo')]
+E         
+E         Right contains 2 more items, first extra item: ('units.spec.ts', 500, 'link.undo')
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         + []
+E         - [
+E         -     (...
+E         
+E         ...Full output truncated, use '-vv' to show
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted
+======================= 2 failed, 7 deselected in 4.22s =======================
+(the first: the old scan reported none of the planted lines, an empty set; the second: no report
+for either of the two second call sites)
+
+After the repair:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 11%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 22%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 33%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 44%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 55%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 66%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 77%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 88%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 9 passed in 15.18s ==============================
+$ just fmt-check: pass.  $ just lint: exit 0.
+
+Not built, waiting for the main session: running _reaches over playwright.config.ts reports
+devices["Desktop Chrome"] and the like at playwright.config.ts:32, 35, 38, 41, 46 (members named
+by a string), and a webServer.env rule would report playwright.config.ts:55
+(env: { VITE_SIGN_IN: "development" }).
