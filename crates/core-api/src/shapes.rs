@@ -821,8 +821,9 @@ pub enum GridRef {
     Given(model::planning::GridIn),
 }
 
-/// The wall thickness planning assumes when none is given: 230 mm (D-102 item 5), metres.
-pub const WALL: f64 = 0.23;
+/// The wall thickness planning assumes when none is given: 230 mm (D-102 item 5), metres;
+/// the core's one value, [`model::planning::WALL`].
+pub const WALL: f64 = model::planning::WALL;
 
 fn wall() -> f64 {
     WALL
