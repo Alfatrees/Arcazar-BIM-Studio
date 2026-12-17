@@ -1,0 +1,189 @@
+# T22 after the rebase on PR 117 (snappedDrag asks planning.snap_move). just e2e tests/planning.spec.ts tests/rooms-by-hand.spec.ts tests/units.spec.ts
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:712
++ ... resql\bin'; just e2e tests/planning.spec.ts tests/rooms-by-hand.spec. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.12s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts tests/rooms-by-hand.spec.ts 
+tests/units.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:6556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 16 tests using 3 workers
+
+(node:30540) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   3 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (11.0s)
+  ✓   1 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (11.8s)
+  ✓   4 [chromium] › tests\units.spec.ts:151:1 › V17: every unit is shown in a plain name, and the area units are never empty (8.4s)
+  ✓   5 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (8.8s)
+  ✓   2 [chromium] › tests\planning.spec.ts:152:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (22.9s)
+  ✓   6 [chromium] › tests\units.spec.ts:186:1 › V11 (status bar and Project information): the status bar follows the project's units (6.4s)
+  ✓   7 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (6.8s)
+  ✓   9 [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (5.5s)
+  ✓   8 [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the rest working (14.8s)
+  ✓  10 [chromium] › tests\units.spec.ts:343:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units (9.9s)
+  ✓  11 [chromium] › tests\planning.spec.ts:346:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (9.5s)
+  ✓  12 [chromium] › tests\units.spec.ts:436:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² (7.6s)
+  ✓  14 [chromium] › tests\units.spec.ts:466:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text (6.1s)
+  ✓  13 [chromium] › tests\planning.spec.ts:441:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (8.8s)
+  ✓  15 [chromium] › tests\planning.spec.ts:506:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (2.7s)
+  ✓  16 [chromium] › tests\planning.spec.ts:537:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (2.5s)
+[WebServer] Failed to restore the pool connection floor; retrying
+[WebServer] Traceback (most recent call last):
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\windows_events.py", line 
+463, in finish_socket_func
+[WebServer]     return ov.getresult()
+[WebServer]            ~~~~~~~~~~~~^^
+[WebServer] OSError: [WinError 64] The specified network name is no longer available
+[WebServer] 
+[WebServer] During handling of the above exception, another exception occurred:
+[WebServer] 
+[WebServer] Traceback (most recent call last):
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv
+\Lib\site-packages\asyncpg\pool.py", line 564, in _maintain_min_size
+[WebServer]     await holder.connect()
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv
+\Lib\site-packages\asyncpg\pool.py", line 172, in connect
+[WebServer]     con = await self._pool._get_new_connection()
+[WebServer]           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv
+\Lib\site-packages\asyncpg\pool.py", line 655, in _get_new_connection
+[WebServer]     con = await self._connect(
+[WebServer]           ^^^^^^^^^^^^^^^^^^^^
+[WebServer]     ...<5 lines>...
+[WebServer]     )
+[WebServer]     ^
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv
+\Lib\site-packages\asyncpg\connection.py", line 2498, in connect
+[WebServer]     return await connect_utils._connect(
+[WebServer]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]     ...<22 lines>...
+[WebServer]     )
+[WebServer]     ^
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv
+\Lib\site-packages\asyncpg\connect_utils.py", line 1307, in _connect
+[WebServer]     raise last_error or exceptions.TargetServerAttributeNotMatched(
+[WebServer]     ...<2 lines>...
+[WebServer]     )
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv
+\Lib\site-packages\asyncpg\connect_utils.py", line 1278, in _connect
+[WebServer]     conn = await _connect_addr(
+[WebServer]            ^^^^^^^^^^^^^^^^^^^^
+[WebServer]     ...<6 lines>...
+[WebServer]     )
+[WebServer]     ^
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv
+\Lib\site-packages\asyncpg\connect_utils.py", line 1092, in _connect_addr
+[WebServer]     return await __connect_addr(params, True, *args)
+[WebServer]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv
+\Lib\site-packages\asyncpg\connect_utils.py", line 1162, in __connect_addr
+[WebServer]     tr, pr = await connector
+[WebServer]              ^^^^^^^^^^^^^^^
+[WebServer]   File "C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv
+\Lib\site-packages\asyncpg\connect_utils.py", line 1004, in _create_ssl_connection
+[WebServer]     do_ssl_upgrade = await pr.on_data
+[WebServer]                      ^^^^^^^^^^^^^^^^
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\proactor_events.py", line 
+288, in _loop_reading
+[WebServer]     length = fut.result()
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\windows_events.py", line 
+807, in _poll
+[WebServer]     value = callback(transferred, key, ov)
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\windows_events.py", line 
+467, in finish_socket_func
+[WebServer]     raise ConnectionResetError(*exc.args)
+[WebServer] ConnectionResetError: [WinError 64] The specified network name is no longer available
+
+  16 passed (1.7m)
+
+# just test-module web.planning
+﻿just : uv run python tools/modules/modules.py test web.planning 
+At line:1 char:887
++ ... resql\bin'; just test-module web.planning *> C:\Users\arpra\AppData\L ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (uv run python t...t web.planning :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# web.planning: its own tests
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts src/planning
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  29 passed (29)
+   Start at  12:59:16
+   Duration  1.91s (transform 52%, tests 30%, import 14%, worker 4%)
+
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts tests/rooms-by-hand.spec.ts
+[WebServer] $ [WebServer] tsc --noEmit && vite build --mode testbuild --outDir dist-dev[WebServer] 
+[WebServer] (node:13868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 9 tests using 2 workers
+
+(node:956) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24156) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (15.4s)
+  ✓  2 [chromium] › tests\planning.spec.ts:152:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (21.6s)
+  ✓  3 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (11.4s)
+  ✓  5 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (10.9s)
+  ✓  4 [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the rest working (20.6s)
+  ✓  6 [chromium] › tests\planning.spec.ts:346:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (10.2s)
+  ✓  7 [chromium] › tests\planning.spec.ts:441:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (9.8s)
+  ✓  8 [chromium] › tests\planning.spec.ts:506:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (2.1s)
+  ✓  9 [chromium] › tests\planning.spec.ts:537:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (2.0s)
+
+  9 passed (1.9m)
+# web.canvas: depends on web.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+   Start at  13:01:13
+   Duration  1.24s (transform 43%, tests 35%, import 18%, worker 4%)
+
+# web.shell: depends on web.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+   Start at  13:01:15
+   Duration  1.20s (tests 34%, transform 31%, import 24%, worker 10%)
+
+web.planning: 0 of 4 test commands failed
