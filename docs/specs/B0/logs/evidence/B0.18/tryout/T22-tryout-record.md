@@ -1,0 +1,111 @@
+---
+id: B0.18-T22-TRYOUT
+title: "B0.18 T22: Claude's browser try-out record"
+type: work-log
+status: in-progress
+owner: Prakash
+updated: 2026-12-17
+phase: B0
+package: B0.18
+summary: "Each step of scripts A to D, with hand working, faults and screenshots."
+---
+# T22: Claude's browser try-out, scripts A to D (R37, V29)
+
+Date: 17 December 2026. Run by Claude (subagent), in a Playwright browser at 1440 by 900.
+App: `just try` equivalent at http://localhost:4173, throw-away database, built from main 6ad0d14, test person "prakash".
+
+How it was driven: on-screen controls only. Clicks, typing, keys and drags. Where a click had to land on a map or plan point (no button there), real mouse input at screen coordinates was used (Playwright `page.mouse`). The page was reloaded through the address bar for step A6. No page-link writes, no test hooks, no `browser_evaluate`, no direct server calls.
+
+Result in short: scripts A and B were walked in full. Scripts C and D could not be run. At about 18:50 the try-out server's throw-away PostgreSQL stopped. After that every server call answered 500, including `/api/v1/me`, so no project would open. This is an environment stop, not a judged fault of C or D. Both need running again on a fresh `just try`.
+
+## Script A: the workspace and the map (B0.5)
+
+Layout at the start: `A1-layout.png` (also `A1-opened.png`, taken before this session). Plan on the left, 3D on the right ("Two windows side by side"). The left dock has Project browser, Layers and Properties as tabs. Arcazar AI is at the bottom right. The view cube sits top right in the 3D window.
+
+| Step | Result | Working and notes |
+| --- | --- | --- |
+| A1 | Done before this session | The project opened by itself. The layout matched D1. |
+| A2 | Passed | Site > Search an address, typed "Hazratganj, Lucknow". Eight results, all in Lucknow. Picked "Hazratganj Chauraha, 226001". The map moved there and the pin was set at 26.846642° N, 80.946310° E. That is the Hazratganj crossing in central Lucknow, so it is right. The three "Hazratganj" rows are three different places with different postcodes, not repeats. The outside map and the address search could both be reached from this machine. |
+| A3 | Passed | Site > Trace on the map. The panel said "one screen pixel is 0.133 m". I clicked 4 corners, 150 px by 225 px apart, then clicked the first corner to close. Expected about 150 × 0.133 = 19.95 m by 225 × 0.133 = 29.9 m. Shown: edges 19.994, 29.830, 19.994 and 29.830 m. Area 596.42 m². Check: 19.994 × 29.830 = 596.42 m². Perimeter 2 × (19.994 + 29.830) = 99.648 m, as shown. The north–south edge is 0.53% shorter per pixel than the east–west edge. That matches the earth's shape at 26.8° N: (1 − e²) ÷ (1 − e² sin²φ) = 0.99331 ÷ 0.99864 = 0.9947. So the core measures on the real earth, not on the flat web map. That is right. After Apply: "Plot 596.42 m², traced on the map". |
+| A4 | Passed | There is no owner survey on this machine, so I used the V8 fixture `tests/dxf/known-dimension.dxf`. Site > Import a DXF plot > Choose a DXF file. Units of the drawing: metres, from the drawing. The edge list showed 0.030, 0.040, 0.030 and 0.040 m, perimeter 0.140 m. I picked Edge 1 (0.03 m), typed a known length of 30 m and moved on. The factor is 30 ÷ 0.03 = 1000. The edges became 30.000, 40.000, 30.000 and 40.000 m. The area became 1,200.00 m², because 0.03 × 0.04 × 1000² = 1200. Perimeter 140.000 m. Apply asked "Replace the plot?" and I chose Replace. The plot read "1,200.00 m², from a DXF drawing". On screen it was 302 px tall: 302 × 0.133 = 40.2 m, which is right. The plot sat over the pin, so I used Move plot: 20 m east and −5 m north, then Apply. It moved 151 px east (20.1 m) and 38 px south (5.05 m). The area stayed 1,200.00 m². |
+| A5 | Passed, with faults F1 and F2 | The window buttons are at the bottom right. The four-window button is grey; its tooltip says "Four windows: arrives in B2". One window gave the plan alone. Two windows gave plan and 3D again. Moving in one window: zooming the plan (1:504 to 1:361) did not move the 3D view, which is what I expected for two different views. Turning the 3D view moved the 3D camera marker on the plan, from the south-east corner to the east side. So the plan follows the 3D camera, as expected. |
+| A6 | Passed | I reloaded the page, then went to Switch project > All projects and opened the project again. The pin, the 1,200.00 m² plot at its moved place, Two windows, and the address "Hazratganj Chauraha, 226001, Hazratganj, Lucknow, Uttar Pradesh, India" (Manage > Project information and units) were all kept. The plan zoom went back to 1:504 and the 3D camera went back to south-east (note N5). Screenshot: `A6-reopened.png`. |
+| A7 | Notes below | |
+
+Faults found in script A:
+
+- **F1. A second plot outline is left behind in the wrong place after the window layout changes.** Step A5. What I did: traced, imported and moved the plot in Two windows, then pressed One window. Expected: one plot outline, on the plot. What happened: a dashed outline the size of the plot was drawn about 360 px (about 48 m) east of the real plot. That is where the plot had been on the screen in the narrower window. Back in Two windows it lies on the plot again. After a reload it is drawn correctly. An architect could take it for a second plot or a wrong position. Severity: **medium**. Module: **web.canvas** (the plan's overlay is not redrawn when the window is resized; it could also be web.map). Screenshot: `A5-stale-dashed-outline.png`.
+- **F2. Tool panels open over the 3D window and hide the view cube.** Steps A2 to A5. What I did: opened Search an address, Trace on the map, Import a DXF plot and Move plot in Two windows. Expected (D-121 item 4): nothing on the right but Arcazar AI, and the 3D window and its cube left clear. What happened: each tool panel floats at the top of the right half. It covers the 3D window's view cube and Orbit/Pan buttons and part of the model. Severity: **medium**. Module: **web.shell**. Screenshot: `A5-tool-panel-covers-view-cube.png`.
+
+Notes from script A (low, no fault raised):
+
+- N1. After a search or a trace is applied, the status bar still shows the tool's prompt ("Search an address: type at least three letters."). This is the same kind of issue as the known "messages not cleared by a later success", seen here in the status bar. **Known.**
+- N2. In the DXF panel, the outline's radio label still reads "PLOT 0.00 m²" after scaling, while the totals below read 1,200.00 m².
+- N3. The left dock covers about 268 px of the 720 px plan window. The traced plot was partly hidden under it.
+- N4. The switcher menu reads its last item as one item, "All projects New project". The "All projects" tooltip stays on screen after the project opens again.
+- N5. Plan zoom and the 3D camera are not kept across a reload.
+- Console: only the logged `favicon.ico` 404 and the map's "circle-11" warning. **Known.**
+
+**B0.5 (A), 2026-12-17: passed.** Every step was done. There is no critical or high fault. The open faults are medium: F1 (web.canvas) and F2 (web.shell).
+
+## Script B: element properties (B0.11)
+
+Layout at the start: `B1-layout.png`. It is the same as in A. The status bar reads "Feet and inches · Square feet".
+
+| Step | Result | Working and notes |
+| --- | --- | --- |
+| B1 | Passed | On the projects page, Unit system had Metric and Imperial. With Metric a second drop-down shows Metres, Centimetres and Millimetres. With Imperial: "Lengths: Feet and inches", and the area unit and plot area unit both read Square feet. There is no area choice. I created "Try-out B feet house" with Imperial (`B1-projects-page-imperial.png`). It opened by itself. |
+| B2 | Passed | Concept > Box. The defaults read 32′-9 3/4″ by 32′-9 3/4″, floor height 9′-10 1/8″. Check: 10 m ÷ 0.3048 = 32.808 ft = 32 ft 9.70 in, which rounds to 9 6/8 = 9 3/4 in at 1/8″. 3 m = 9.843 ft = 9 ft 10.11 in, which rounds to 10 1/8 in. I typed Width 30′ and Depth 40′-6″, and they showed as 30′-0″ and 40′-6″. I clicked the plan. The label read 1,215.00 ft²; check 30 × 40.5 = 1,215. In Properties I set Floors to 2. Height became 19′-8 1/4″: 6 m = 19.685 ft = 19 ft 8.22 in, which rounds to 8 2/8 = 8 1/4 in. Concept > Promote to > Block gave Footprint 1,215.00 ft² and Built-up area 2,430.00 ft² (2 × 1,215). |
+| B3 | Passed, with fault F3 | The Properties tab asked one question: "What is the occupancy (NBC group) of Box? (needed for LOD 100)". The list ran from A Residential to J Hazardous, 9 entries. I chose A Residential, and Level reached went from Brief to LOD 100. Is it the question I would ask? Yes, occupancy is the first thing at this stage. A designer would soon also want the number of dwelling units and the plot's permitted use. Those can come later. Screenshot: `B3-questions.png`. |
+| B4 | Passed, with fault F4 | The Elements tab lists Level 1, Ground, the block, the project and the site. With "Needs input" ticked, only the project (target Brief: design phase and principal use are empty) and the site (no latitude, longitude, address or authority) remain. Both do need my input, so the filter is right. |
+| B5 | Passed | Name "Box" changed to "Rai house", then I clicked away: kept. Floors 2 changed to 3, then I clicked away: kept. Height 29′-6 3/8″: 9 m = 29.528 ft = 29 ft 6.33 in, which rounds to 6 3/8 in. Built-up 3,645.00 ft² (3 × 1,215). |
+| B6 | Passed | Undo: Floors went back to 2. Undo: Name went back to "Box". Redo: Name became "Rai house". End state: Rai house, 2 floors, 19′-8 1/4″, 2,430.00 ft². That is what I expected. |
+| B7 | Passed | I typed a floor-to-floor height of 16′ and clicked away. It was accepted and shown as 16′-0″. A note said: "Floor-to-floor height: 16′-0″. Outside the usual range, 8′-10 1/4″ to 14′-9 1/8″. A reference, not a limit." Check: 2.7 m = 8.858 ft = 8 ft 10.30 in, rounded to 10 2/8 = 10 1/4 in. 4.5 m = 14.764 ft = 14 ft 9.17 in, rounded to 9 1/8 in. Height 2 × 16 = 32′-0″. Screenshot: `B7-unusual-value.png`. |
+
+Faults found in script B:
+
+- **F3. Once the occupancy question is answered, occupancy disappears from the Properties tab.** Step B3. What I did: answered Occupancy with "A Residential". Expected: the answer stays visible and can be changed in Properties. What happened: the question and its drop-down go away, and nothing in the Properties tab shows the block's occupancy any more. It can only be seen and changed in the Elements tab. Severity: **medium**. Module: **web.properties**. Screenshot: `B3-questions.png` (taken after the answer).
+- **F4. The Elements tab shows raw unit codes and empty area units.** Step B4. What I did: opened the Elements tab in the Imperial project. Expected (R21, V17): plain names, with area units never empty. What happened: the project row shows "Unit system: imperial" and "Length unit: ft_in", and Area unit and Plot area unit are empty. The Project information screen does show plain names. This is in the scope of both B0.11 and B0.18 (D-122 item 3). Severity: **medium**. Module: **web.elements**. Screenshot: `B4-elements-raw-unit-codes.png`.
+
+Notes from script B (low):
+
+- N6. The status bar keeps the old name: "Selected Box: …" after the block was renamed "Rai house".
+- N7. The same field is labelled "Floors" in Properties and "Floors above ground" in Elements. The script uses the second name.
+- N8. Rotation is shown as "0.0000°". Four decimals are more than a designer needs.
+- N9. A promoted block keeps the name "Box". The Elements tab lists Level 1 above Ground and calls the rows "the project" and "the site" in lower case.
+- N10. The default floor-to-floor height in an Imperial project is 9′-10 1/8″ (3 m converted). A feet user would expect a round 10′-0″.
+
+**B0.11 (B), 2026-12-17: passed.** Every step was done. There is no critical or high fault. The open faults are medium: F3 (web.properties) and F4 (web.elements, also B0.18 scope).
+
+## Script C: space planning on the grid (B0.12)
+
+Layout at the start: `C0-layout.png`. I created "Try-out C grid house" (Metric), and it opened by itself. As setup for step C2 I made a block on screen: Box 12 m by 15 m, Floors 2, Promote to > Block. Footprint 180.00 m² (12 × 15), built-up 360.00 m² (2 × 180), height 6.000 m.
+
+Then the server stopped answering. When I armed Box, the history poll `/api/v1/projects/…/history?after=2` answered 500. From then on every `/state` call answered 500. The top bar showed "Offline: 1 unsent, retrying soon", then 2, then 3. The status bar showed "No connection to the server. 2 changes are kept on this computer and will be sent when it returns." A second tab opening project B showed only "The server cannot be reached. Trying again.", with `/api/v1/me` answering 500. Waiting 30 s did not help. The try-out server's Python processes (PIDs 30184, 8640, 15780, started 18:38, from `apps/wt-tryout`) were still running, but there was no PostgreSQL process left. The throw-away database had stopped. I was told not to start or stop the server, so I stopped here. Screenshot: `C0-offline-server-500.png`.
+
+- **E1. Environment stop: the try-out server's throw-away PostgreSQL stopped at about 18:50.** Not judged as a product fault. The cause is unknown. Check whether a clean-up of leftover databases ran during the try-out. The app itself behaved well: it kept the 3 changes on this computer and said so plainly. One low note: the server answers 500 rather than "unavailable" when its database is gone.
+
+Steps C1 to C7 were not run. The two items I was asked to judge as an architect, side and area labels overlapping on small rooms and picking a grid by clicking its line, are in this script. They were **not assessed**.
+
+**B0.12 (C), 2026-12-17: not completed.** The environment stopped (E1) before step C1. To be run again on a fresh `just try`. There is no package verdict.
+
+## Script D: the layout and the additions of this package (B0.18)
+
+Not started: the server could not be reached (E1). The parts of D that scripts A and B touched were seen on the way:
+
+- D1 layout: the left dock tabs are Project browser, Layers and Properties. Figures is not open. On the right there is only Arcazar AI, until a tool panel opens (F2).
+- D8 units: the projects page and Project information match D8. Lengths read 12′-6 1/2″ style with no decimal point everywhere I looked: Box options, Properties, notes, labels. Exception: the Elements tab (F4).
+
+**B0.18 (D), 2026-12-17: not completed.** The environment stopped (E1) before step D1. To be run again on a fresh `just try`. There is no package verdict.
+
+## Fault list
+
+| No. | Script step | Severity | Module | Screenshot |
+| --- | --- | --- | --- | --- |
+| F1 | A5 | medium | web.canvas (or web.map) | `A5-stale-dashed-outline.png` |
+| F2 | A2–A5 | medium | web.shell | `A5-tool-panel-covers-view-cube.png` |
+| F3 | B3 | medium | web.properties | `B3-questions.png` |
+| F4 | B4 | medium | web.elements | `B4-elements-raw-unit-codes.png` |
+| E1 | C setup | environment | the try-out set-up (`tests/web/server/harness.py` database) | `C0-offline-server-500.png` |
+
+Known items seen: the status bar keeping a tool's prompt after a success (N1, the same as "messages not cleared by a later success"); `favicon.ico` 404; the "circle-11" warning. The "Ground" title on other levels was not reached: no other level was opened.
