@@ -99,13 +99,14 @@ export type FaceId = "top" | "bottom" | "front" | "back" | "left" | "right";
 /**
  * The view each face gives, and its outward direction (x east, y north, z up). Front looks from
  * the south, Back from the north, Right from the east, Left from the west (D-125 item 2). Top
- * and Bottom keep the present bearing (`azimuth` null).
+ * looks straight down with north up, like the plan (B0.18 T22, fault F18): from the south side,
+ * so the screen's up is north. Bottom keeps the present bearing (`azimuth` null).
  */
 export const FACE_VIEWS: Record<
   FaceId,
   { azimuth: number | null; elevation: number; out: [number, number, number] }
 > = {
-  top: { azimuth: null, elevation: 90, out: [0, 0, 1] },
+  top: { azimuth: 180, elevation: 90, out: [0, 0, 1] },
   bottom: { azimuth: null, elevation: -90, out: [0, 0, -1] },
   front: { azimuth: 180, elevation: 0, out: [0, -1, 0] },
   back: { azimuth: 0, elevation: 0, out: [0, 1, 0] },
