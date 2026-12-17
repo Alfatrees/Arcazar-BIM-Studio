@@ -269,7 +269,8 @@ test("Backspace in an empty outline and Enter after switching to Rectangle chang
  * corner clicked at (0, 0) then Escape; the next two clicks, (10, 10) and (14, 13), make a room
  * of 4 × 3 = 12 m² (not 14 × 13 = 182 m² from the dropped corner). A first corner clicked at
  * (20, 20), then Undo (the 12 m² room goes); the next two clicks, (21, 30) and (25, 33), make a
- * room of 4 × 3 = 12 m² (not 1 × 10 = 10 m² from the dropped corner).
+ * room of 4 × 3 = 12 m² (not 1 × 10 = 10 m² from the dropped corner). Undo also drops the
+ * corners of a half-drawn Outline room (review of #137).
  */
 test("F15: Escape and Undo drop the Room tool's pending first corner", async ({ page }) => {
   const { block } = await roomsOnLevel1(page);
@@ -288,6 +289,33 @@ test("F15: Escape and Undo drop the Room tool's pending first corner", async ({ 
   const [west, east] = await across(page, second);
   expect(Math.abs(west - 21)).toBeLessThan(LENGTH);
   expect(Math.abs(east - 25)).toBeLessThan(LENGTH);
+
+  // Outline: three corners clicked, then Undo (the second room goes); the four corners clicked
+  // next, (28, 20), (32, 20), (32, 23), (28, 23), closed with Enter, make a room of 4 × 3 =
+  // 12 m² with those four corners only.
+  await options(page).getByLabel("Shape").selectOption({ label: "Outline" });
+  for (const p of [
+    [26, 0],
+    [30, 0],
+    [30, 3],
+  ] as [number, number][])
+    await clickAt(page, p);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.locator(`[data-plan] [data-space="${second}"]`)).toHaveCount(0);
+  const before = await commandNames(page);
+  for (const p of [
+    [28, 20],
+    [32, 20],
+    [32, 23],
+    [28, 23],
+  ] as [number, number][])
+    await clickAt(page, p);
+  await page.keyboard.press("Enter");
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  const third = await selected(page, second);
+  const info = await space(page, third);
+  expect(info.outline?.length).toBe(4);
+  expect(Math.abs(info.area - 12)).toBeLessThan(AREA);
   await page.screenshot({ path: `${SCREENS}/b0-18-f15-pending-corner.png` });
   await inStep(page);
 });
