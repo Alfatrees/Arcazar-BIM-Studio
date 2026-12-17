@@ -591,6 +591,49 @@ fn f12_a_room_snapped_to_the_inside_face_of_an_outside_wall_has_that_wall() {
     assert!(has(&f, "daylight", &id(1)), "{f:#?}");
 }
 
+/// The F12 house turned: a 20 m by 15 m box centred at (10, 7.5), turned 0.5 rad, and the
+/// kitchen from block-local corner (−10 + k, −7.5 + k) to (−6, −2.5), turned with it: a
+/// local point (x, y) lies at (10 + x cos 0.5 − y sin 0.5, 7.5 + x sin 0.5 + y cos 0.5).
+fn f12_turned_house(k: f64) -> Session {
+    let (c, s) = (0.5_f64.cos(), 0.5_f64.sin());
+    let at = |x: f64, y: f64| [10.0 + x * c - y * s, 7.5 + x * s + y * c, 0.0];
+    let mut ses = empty();
+    apply(
+        &mut ses,
+        &json!({"name": "block.add", "version": 1, "args": {"id": BLOCK, "parent": "site",
+            "name": "House", "footprint": {"box": {"centre": [10.0, 7.5], "width": 20.0,
+            "depth": 15.0, "rotation": 0.5}}, "floors": 1, "floor_height": 3.0, "base_level": 0.0}}),
+        1,
+    );
+    apply(
+        &mut ses,
+        &json!({"name": "level.add", "version": 1, "args": {"id": GROUND, "parent": BLOCK,
+            "name": "L", "elevation": 0.0}}),
+        2,
+    );
+    let (x0, y0) = (-10.0 + k, -7.5 + k);
+    place(
+        &mut ses,
+        1,
+        GROUND,
+        "kitchen",
+        "Kitchen",
+        vec![at(x0, y0), at(-6.0, y0), at(-6.0, -2.5), at(x0, -2.5)],
+    );
+    ses
+}
+
+#[test]
+fn f12_on_a_turned_block_a_snapped_room_still_has_its_outside_walls() {
+    // Turned 0.5 rad, the kitchen's two outer sides lie 0.115 m inside the outline, on the
+    // outside wall's inside face: no daylight finding. 0.345 m in: the finding is back.
+    let half = WALL / 2.0;
+    let f = ground_check(&f12_turned_house(half));
+    assert!(!has(&f, "daylight", &id(1)), "{f:#?}");
+    let f = ground_check(&f12_turned_house(half + WALL));
+    assert!(has(&f, "daylight", &id(1)), "{f:#?}");
+}
+
 #[test]
 fn placed_area_per_type_is_the_sum_of_the_drawn_outlines() {
     // The V8 house: two bedrooms 3.3 × 3.9 = 12.87 each, 25.74; kitchen 2.0 × 2.0 = 4.0;

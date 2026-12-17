@@ -403,8 +403,7 @@ fn daylight(layout: &LayoutIn, placed: &[Placed<'_>]) -> Result<Vec<Finding>, St
         .as_ref()
         .ok_or("the level's block has no footprint to find its outside walls")?;
     let outside = geom::outline_shape(outline).map_err(|e| e.message)?;
-    let face = geom2d::offset(&outside, -WALL / 2.0, geom2d::Join::Mitre)
-        .map_err(|e| e.message)?;
+    let face = geom2d::offset(&outside, -WALL / 2.0, geom2d::Join::Mitre).map_err(|e| e.message)?;
     Ok(placed
         .iter()
         .filter_map(|p| {
