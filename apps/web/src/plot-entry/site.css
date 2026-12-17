@@ -10,7 +10,9 @@
 .dock-site {
   top: calc(var(--frame-top) + var(--dock-gap) * 2 + var(--panel-head-tabs));
   left: var(--dock-gap);
-  width: var(--site-panel-width);
+  /* As wide as the left dock it lies over, so it covers no more of the plan than the dock does:
+   * the plan's fit, made while the panel is open, is the fit once it closes (T17). */
+  width: var(--panel-width);
   max-height: calc(
     100% - var(--frame-top) - var(--panel-head-tabs) - var(--status-space) - var(--dock-gap) * 3
   );
