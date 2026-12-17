@@ -287,6 +287,31 @@
 .window-reading {
   padding: 0 var(--space-5);
 }
+/* The Programme's window (B0.18 F7, D-130): its tables in a frame like a panel's, at the
+ * window's full width; clear of the left dock when it is the first window. */
+.window-programme {
+  background: var(--win-2);
+}
+.programme-view {
+  position: absolute;
+  inset: var(--dock-gap);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--glass);
+}
+.workspace[data-screen="open"] .window-programme.is-first .programme-view {
+  left: calc(var(--panel-width) + var(--dock-gap) * 2);
+}
+/* Room at its foot to scroll the last row clear of the Arcazar AI panel, docked bottom right. */
+.programme-view .panel-body {
+  padding-bottom: calc(var(--panel-ai-height) + var(--dock-gap));
+}
+.programme-view .tabs-head .tab {
+  white-space: nowrap;
+  padding: 0 var(--space-4);
+}
 .windows-empty {
   margin: auto;
   color: var(--muted);
@@ -302,9 +327,37 @@
   /* It ends above the status bar; a long Properties or Elements list scrolls inside. */
   max-height: calc(100% - var(--frame-top) - var(--status-space) - var(--dock-gap) * 2);
 }
-.dock-figures {
-  left: var(--dock-gap);
+/* The panels over the left dock, below its heading, in one column so none covers another's
+ * heading (B0.18 F2, F8): other modules' panels at the top, the planning checks and Figures at
+ * the foot. A panel short of room scrolls inside; its heading stays. */
+.dock-column {
+  position: absolute;
+  top: calc(var(--frame-top) + var(--dock-gap) * 2 + var(--panel-head-tabs));
   bottom: calc(var(--status-space) + var(--dock-gap));
+  left: var(--dock-gap);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--dock-gap);
+  pointer-events: none;
+}
+.dock-column-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--dock-gap);
+  min-height: var(--none);
+  margin-top: auto;
+}
+.dock-column .panel {
+  position: relative;
+  inset: auto;
+  flex: 0 1 auto;
+  min-height: var(--panel-head);
+  pointer-events: auto;
+}
+.dock-column .dock-figures {
+  flex-shrink: 0;
 }
 /* The left dock's three tabs fit its heading on one line each (D-121 item 4). */
 .dock-left .tabs-head .tab {
