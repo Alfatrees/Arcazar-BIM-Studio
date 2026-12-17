@@ -1,0 +1,43 @@
+B0.18 T22, try-out faults F10 and F20, module web.elements (2026-12-18)
+On top of the catalogue's names (data.catalogue, pull request 131).
+
+== Before (ElementsTable.tsx as on main): the new browser test fails ==
+$ npx playwright test --project=chromium tests/elements-table.spec.ts -g "F10, F20"
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "Living room"
+    Received: "living_room"
+  1 failed
+
+== After: passes, with the other tests that open the Elements tab ==
+$ npx playwright test --project=chromium tests/elements-table.spec.ts tests/element-questions.spec.ts tests/tryout-b.spec.ts
+[1/16] [chromium] › tests\elements-table.spec.ts:91:1 › V12: answer, edit and undo in the table; the model, Properties and the table agree
+[2/16] [chromium] › tests\element-questions.spec.ts:51:1 › V28: answering a question raises the level; confirming an agent's value clears its mark
+[3/16] [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen
+[4/16] [chromium] › tests\elements-table.spec.ts:161:1 › R21, V17: the project's units read in plain words in the table; areas follow the system
+[5/16] [chromium] › tests\tryout-b.spec.ts:177:1 › B5 fault: a Name typed in Properties and left by a click away is kept
+[6/16] [chromium] › tests\elements-table.spec.ts:192:1 › F10, F20: plain names for a room's type, a grid's form and the design phase; a refusal is said on the row
+[7/16] [chromium] › tests\element-questions.spec.ts:128:1 › V29: a fault in the questions shows its message with Report, and the panel still edits
+[8/16] [chromium] › tests\element-questions.spec.ts:153:1 › V21: a project made in feet shows the Properties panel in feet
+[9/16] [chromium] › tests\elements-table.spec.ts:293:1 › a table edit shows at once, and a second edit right after it is taken
+[10/16] [chromium] › tests\element-questions.spec.ts:196:1 › V21: a project made in centimetres keeps its areas and its plot area in square metres
+[11/16] [chromium] › tests\elements-table.spec.ts:320:1 › V27: a fault in the table shows its message with Report; switched off, it is hidden
+[12/16] [chromium] › tests\element-questions.spec.ts:242:1 › a change never blanks the panel's values while the core answers
+[13/16] [chromium] › tests\elements-table.spec.ts:362:1 › D-100: a value outside its usual range is kept and noted, in the table and in Properties
+[14/16] [chromium] › tests\elements-table.spec.ts:450:1 › a long Elements list scrolls inside the panel; the panel stays within the window
+[15/16] [chromium] › tests\element-questions.spec.ts:341:1 › V9: floor-to-floor heights outside the usual range carry a note; occupancy is a named list
+[16/16] [chromium] › tests\element-questions.spec.ts:421:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code
+  16 passed (1.2m)
+
+== Module ==
+$ just test-module web.elements
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+  7 passed (46.9s)
+web.elements: 0 of 2 test commands failed
+
+== Other checks ==
+prettier --check: all files use Prettier code style; eslint: clean; tsc --noEmit -p .: clean
+node lint/check-css.js: token lint: 0 literal values outside src/design/tokens.css
+vitest src/elements: 2 passed; screen-test scan (tests/pipeline-faults/test_screen_tests.py): 12 passed
+
+Screenshot: T22-elements-names.png (Space type "Living room", Design phase "D2 Concept").
