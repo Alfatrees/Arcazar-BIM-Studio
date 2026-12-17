@@ -90,6 +90,7 @@ export function PlanningLayer({
   const levels = usePlanning((s) => s.levels);
   const spaces = usePlanning((s) => s.spaces);
   const stored = usePlanning((s) => s.grids);
+  const storedConflicts = usePlanning((s) => s.conflicts);
   const chosen = usePlanning((s) => s.choice.level);
   const selection = useShell((s) => s.selection);
   const units = useUnits();
@@ -102,8 +103,8 @@ export function PlanningLayer({
   }, [spaces]);
 
   const drawn = useMemo(
-    () => carried({ levels, spaces, grids: stored }, carry),
-    [levels, spaces, stored, carry],
+    () => carried({ levels, spaces, grids: stored, conflicts: storedConflicts }, carry),
+    [levels, spaces, stored, storedConflicts, carry],
   );
   const grids = drawn.grids;
   const shown = shownRooms({ levels, spaces: drawn.spaces }, chosen);
@@ -129,9 +130,7 @@ export function PlanningLayer({
     };
   }, [tools, measured]);
 
-  const conflicts = usePlanning((s) => s.conflicts).filter((c) =>
-    shown.some((r) => r.id === c.space),
-  );
+  const conflicts = drawn.conflicts.filter((c) => shown.some((r) => r.id === c.space));
   const outlineOf = (s: SpaceRow): Vertex[] | null =>
     preview?.room === s.id ? preview.outline : (s.outline ?? null);
   const rooms = shown.flatMap((s) => {

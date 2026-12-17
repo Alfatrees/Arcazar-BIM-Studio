@@ -90,17 +90,21 @@ export interface Carry {
 
 /**
  * B0.18 T22, the owner's fault O1: while a block is dragged or turned, its grid and the rooms on
- * its levels are drawn through the block's own preview, locked to it; the core moves them on
- * release. Rows of other blocks are returned unchanged.
+ * its levels are drawn through the block's own preview, locked to it, with the conflict markers
+ * on those rooms; the core moves them on release. Rows of other blocks are returned unchanged.
  */
 export function carried(
-  p: Pick<Planning, "levels" | "spaces" | "grids">,
+  p: Pick<Planning, "levels" | "spaces" | "grids" | "conflicts">,
   carry: Carry | null,
-): Pick<Planning, "spaces" | "grids"> {
-  if (carry === null) return { spaces: p.spaces, grids: p.grids };
+): Pick<Planning, "spaces" | "grids" | "conflicts"> {
+  if (carry === null) return { spaces: p.spaces, grids: p.grids, conflicts: p.conflicts };
   const { block, through } = carry;
   const on = new Set(p.levels.filter((l) => l.block === block).map((l) => l.id));
+  const rooms = new Set(
+    p.spaces.filter((s) => s.level != null && on.has(s.level)).map((s) => s.id),
+  );
   return {
+    conflicts: p.conflicts.map((c) => (rooms.has(c.space) ? { ...c, point: through(c.point) } : c)),
     spaces: p.spaces.map((s) =>
       s.level == null || !on.has(s.level) || !s.outline
         ? s

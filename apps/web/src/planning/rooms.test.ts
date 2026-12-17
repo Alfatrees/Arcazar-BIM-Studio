@@ -3,6 +3,7 @@
  * chosen in the Level list. Expected values are worked out by hand beside each check.
  */
 import { describe, expect, test } from "vitest";
+import type { Conflict } from "../state/generated/core-api.js";
 import { draggedOutline, nudge, reshapeCommand, roomHandles, type Vertex } from "./rooms.js";
 import { carried, shownRooms, type GridRow, type LevelRow, type SpaceRow } from "./store.js";
 
@@ -152,9 +153,18 @@ describe("a block's grid and rooms carried by its drag preview", () => {
   });
   const grids = [grid("grid-a", "A"), grid("grid-b", "B")];
   const through = ([x, y]: [number, number]): [number, number] => [x + 3, y - 4];
+  const conflict = (space: string, point: [number, number]): Conflict => ({
+    distance: 0.1,
+    grid: "grid-a",
+    message: "",
+    point,
+    severity: "note",
+    space,
+  });
+  const conflicts = [conflict("r-g", [1, 2]), conflict("r-g2", [1, 2])];
 
   test("block A's grid and the rooms on both its levels move; block B's stay", () => {
-    const c = carried({ levels, spaces, grids }, { block: "A", through });
+    const c = carried({ levels, spaces, grids, conflicts }, { block: "A", through });
     expect(c.spaces.map((s) => s.outline?.[0])).toEqual([
       [3, -4, 3],
       [3, -4, 3],
@@ -163,11 +173,26 @@ describe("a block's grid and rooms carried by its drag preview", () => {
     expect(c.grids[0]?.lines[0]).toMatchObject({ start: [8, 7], end: [8, 15], bubbles: [[8, 6]] });
     expect(c.grids[1]).toBe(grids[1]);
     expect(c.spaces[2]).toBe(spaces[2]);
+    // A conflict marker on a carried room goes with it; one on block B's room stays.
+    expect(c.conflicts.map((k) => k.point)).toEqual([
+      [4, -2],
+      [1, 2],
+    ]);
+  });
+
+  test("a turned block turns its rooms and grid: a quarter turn about (0, 0)", () => {
+    // (x, y) becomes (−y, x): the room's corner (4, 0) goes to (0, 4); line 1's start (5, 11) to
+    // (−11, 5).
+    const turn = ([x, y]: [number, number]): [number, number] => [-y, x];
+    const c = carried({ levels, spaces, grids, conflicts }, { block: "A", through: turn });
+    expect(c.spaces[0]?.outline?.[1]).toEqual([-0, 4, 3]);
+    expect(c.grids[0]?.lines[0]?.start).toEqual([-11, 5]);
   });
 
   test("with no block dragged, nothing changes", () => {
-    const c = carried({ levels, spaces, grids }, null);
+    const c = carried({ levels, spaces, grids, conflicts }, null);
     expect(c.spaces).toBe(spaces);
     expect(c.grids).toBe(grids);
+    expect(c.conflicts).toBe(conflicts);
   });
 });
