@@ -328,8 +328,8 @@
   max-height: calc(100% - var(--frame-top) - var(--status-space) - var(--dock-gap) * 2);
 }
 /* The panels over the left dock, below its heading, in one column so none covers another's
- * heading (B0.18 F2, F8): another module's, such as the Site panel, at the top; the planning
- * checks and Figures at the foot. A panel short of room scrolls inside; its heading stays. */
+ * heading (B0.18 F2, F8): other modules' panels at the top, the planning checks and Figures at
+ * the foot. A panel short of room scrolls inside; its heading stays. */
 .dock-column {
   position: absolute;
   top: calc(var(--frame-top) + var(--dock-gap) * 2 + var(--panel-head-tabs));
@@ -337,23 +337,26 @@
   left: var(--dock-gap);
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
   align-items: flex-start;
   gap: var(--dock-gap);
   pointer-events: none;
 }
-.dock-column > .panel {
+.dock-column-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--dock-gap);
+  min-height: var(--none);
+  margin-top: auto;
+}
+.dock-column .panel {
   position: relative;
   inset: auto;
   flex: 0 1 auto;
   min-height: var(--panel-head);
   pointer-events: auto;
 }
-.dock-column > .dock-site {
-  max-height: none;
-  margin-bottom: auto;
-}
-.dock-column > .dock-figures {
+.dock-column .dock-figures {
   flex-shrink: 0;
 }
 /* The left dock's three tabs fit its heading on one line each (D-121 item 4). */

@@ -259,6 +259,60 @@ test.describe("B0.5 V21: the approved layout", () => {
     await expect(page.locator('[data-window="3d"]')).toBeVisible();
   });
 
+  // B0.18 T22, F7 (D-130): the Programme is a view. It always takes the 3D view's window,
+  // whatever the order of the tabs; choosing the 3D view closes it; the plan always stays.
+  test("the Programme opens from Open a view as a tab in the 3D window's place; its close brings 3D back", async ({
+    page,
+  }) => {
+    const bar = page.locator('[data-bar="status"]');
+    const plan = page.locator('[data-window="plan"]');
+    const three = page.locator('[data-window="3d"]');
+    const programme = page.locator('[data-window="programme"]');
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "Programme" }).click();
+    await expect(bar.getByRole("tab")).toHaveText(["Plan: Ground", "Programme", "3D: South-east"]);
+    await expect(bar.getByRole("tab", { name: "Programme" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(programme).toBeVisible();
+    await expect(three).toHaveCount(0);
+    const p = await plan.boundingBox();
+    const g = await programme.boundingBox();
+    // Beside the plan, on its right, where the 3D window was.
+    expect(g && p ? g.x - (p.x + p.width) : -1).toBeGreaterThanOrEqual(0);
+    await page.screenshot({ path: `${SCREENS}/T22-F7-view-tab.png` });
+    await bar.getByRole("button", { name: "Close Programme" }).click();
+    await expect(programme).toHaveCount(0);
+    await expect(bar.getByRole("tab")).toHaveText(["Plan: Ground", "3D: South-east"]);
+    await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+  });
+
+  test("with the tabs 3D then plan, the Programme takes the 3D window, not the plan's; choosing 3D closes it", async ({
+    page,
+  }) => {
+    const bar = page.locator('[data-bar="status"]');
+    const plan = page.locator('[data-window="plan"]');
+    const three = page.locator('[data-window="3d"]');
+    const programme = page.locator('[data-window="programme"]');
+    await bar.getByRole("button", { name: "Close Plan: Ground" }).click();
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "Plan: Ground" }).click();
+    await expect(bar.getByRole("tab")).toHaveText(["3D: South-east", "Plan: Ground"]);
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "Programme" }).click();
+    await expect(programme).toBeVisible();
+    await expect(plan).toBeVisible();
+    await expect(three).toHaveCount(0);
+    await page.screenshot({ path: `${SCREENS}/T22-F7-view-3d-first.png` });
+    // The 3D view's tab chosen: the Programme closes and the 3D window comes back, ready.
+    await bar.getByRole("tab", { name: "3D: South-east" }).click();
+    await expect(programme).toHaveCount(0);
+    await expect(bar.getByRole("tab")).toHaveText(["3D: South-east", "Plan: Ground"]);
+    await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+    await expect(plan).toBeVisible();
+  });
+
   test("the three screen states: open, collapsed with one key, view only", async ({ page }) => {
     await page.keyboard.press("F4");
     await expect(page.locator("[data-panel]")).toHaveCount(0);

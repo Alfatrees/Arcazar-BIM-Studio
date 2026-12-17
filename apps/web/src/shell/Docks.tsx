@@ -113,27 +113,29 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
         </Panel>
       )}
       {/* The panels that open over the left dock, below its heading, in one column so none
-          covers another (B0.18 F2, F8): another module's, such as the Site panel, at the top;
-          the planning checks and Figures at the foot. */}
+          covers another (B0.18 F2, F8): other modules' panels at the top; the planning checks
+          and Figures at the foot. */}
       <div className="dock-column">
         {children}
-        {/* B0.12 module F: the planning checks, while rooms are drawn; off with its switch. */}
-        {panels.planning.open && rooms > 0 && !isOff("web.planning") && (
-          <Panel {...frame("planning", TITLES.planning, "top-right")}>
-            <PanelBoundary
-              code="web.planning.failed"
-              message="This panel stopped working."
-              showError
-            >
-              <ChecksPanel />
-            </PanelBoundary>
-          </Panel>
-        )}
-        {panels.figures.open && (
-          <Panel {...frame("figures", TITLES.figures, "top-right")} actions={<FigureLimits />}>
-            <Figures />
-          </Panel>
-        )}
+        <div className="dock-column-foot">
+          {/* B0.12 module F: the planning checks, while rooms are drawn; off with its switch. */}
+          {panels.planning.open && rooms > 0 && !isOff("web.planning") && (
+            <Panel {...frame("planning", TITLES.planning, "top-right")}>
+              <PanelBoundary
+                code="web.planning.failed"
+                message="This panel stopped working."
+                showError
+              >
+                <ChecksPanel />
+              </PanelBoundary>
+            </Panel>
+          )}
+          {panels.figures.open && (
+            <Panel {...frame("figures", TITLES.figures, "top-right")} actions={<FigureLimits />}>
+              <Figures />
+            </Panel>
+          )}
+        </div>
       </div>
       {panels.ai.open && (
         <Panel {...frame("ai", TITLES.ai, "top-left")}>

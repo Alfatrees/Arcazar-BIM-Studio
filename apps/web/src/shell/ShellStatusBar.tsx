@@ -10,6 +10,7 @@ import { areaName, lengthName } from "../plot-entry/unitSystem.js";
 import { useUnits } from "../state/units.js";
 import { control } from "./commands.js";
 import { VIEWS, type ViewId } from "./store.js";
+import { isOff } from "./switches.js";
 import { shellStore, useShell } from "./useShell.js";
 import { usePlanLevel } from "./WindowHost.js";
 
@@ -75,13 +76,16 @@ export function ShellStatusBar() {
               onClose={() => {
                 s.setMenu(null);
               }}
-              items={(Object.keys(VIEWS) as ViewId[]).map((v) => ({
-                id: v,
-                label: VIEWS[v].label,
-                onSelect: () => {
-                  s.openView(v);
-                },
-              }))}
+              items={(Object.keys(VIEWS) as ViewId[])
+                // The Programme is not offered while its module is switched off.
+                .filter((v) => v !== "programme" || !isOff("web.programme"))
+                .map((v) => ({
+                  id: v,
+                  label: VIEWS[v].label,
+                  onSelect: () => {
+                    s.openView(v);
+                  },
+                }))}
             />
           )}
         </span>

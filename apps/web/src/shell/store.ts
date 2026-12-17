@@ -50,6 +50,22 @@ export const VIEWS: Record<ViewId, { label: string; kind: ViewKind }> = {
   programme: { label: "Programme", kind: "programme" },
 };
 
+/**
+ * The views on screen, in their windows from the left. With two windows, the Programme takes the
+ * 3D view's window, whatever the order of the tabs (B0.18 F7, D-130), and shows beside the plan
+ * when no 3D view is open.
+ */
+export function shownViews(s: Pick<ShellState, "windows" | "views" | "activeView">): ViewId[] {
+  if (s.windows === "one") return s.activeView === null ? [] : [s.activeView];
+  const programme = s.views.includes("programme") && s.views.includes("3d-south-east");
+  const order = programme
+    ? s.views
+        .filter((v) => v !== "programme")
+        .map((v): ViewId => (VIEWS[v].kind === "3d" ? "programme" : v))
+    : s.views;
+  return order.slice(0, 2);
+}
+
 /** Requests the shell passes on to other modules, such as the project list (T9). */
 export type ShellRequest = "project.new" | "project.open" | "project.recent" | "project.settings";
 
@@ -95,6 +111,8 @@ export interface ShellState {
   windows: "one" | "two";
   views: ViewId[];
   activeView: ViewId | null;
+  /** The view chosen when the Programme opened, chosen again when it closes. */
+  beforeProgramme: ViewId | null;
   ribbonTab: string;
   fileMenu: boolean;
   popup: string | null;
@@ -223,6 +241,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           windows: "two",
           views: ["plan-ground", "3d-south-east"],
           activeView: "plan-ground",
+          beforeProgramme: null,
           ribbonTab: "Concept",
           fileMenu: false,
           popup: null,
@@ -248,6 +267,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             );
           },
           setStyle: (window, style) => {
+            if (window === "3d") get().closeView("programme");
             set((s) => ({ styles: { ...s.styles, [window]: style } }));
           },
           setDensity: (density) => {
@@ -327,22 +347,31 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ windows });
           },
           openView: (view) => {
-            const open = get().views;
-            // The Programme goes before the 3D view, so it takes the 3D window's place.
-            const at = view === "programme" ? open.indexOf("3d-south-east") : -1;
-            const views = open.includes(view)
-              ? open
-              : at < 0
-                ? [...open, view]
-                : [...open.slice(0, at), view, ...open.slice(at)];
-            set({ views, activeView: view });
+            // A 3D view opened while the Programme is open closes it (D-130).
+            if (VIEWS[view].kind === "3d") get().closeView("programme");
+            const { views: open, activeView } = get();
+            if (view === "programme" && !open.includes(view)) {
+              // Its tab goes before the 3D view's, whose window it takes.
+              const at = open.indexOf("3d-south-east");
+              set({
+                views: at < 0 ? [...open, view] : [...open.slice(0, at), view, ...open.slice(at)],
+                beforeProgramme: activeView,
+              });
+            } else if (!open.includes(view)) set({ views: [...open, view] });
+            set({ activeView: view });
           },
           closeView: (view) => {
-            const views = get().views.filter((v) => v !== view);
-            const active = get().activeView === view ? (views[0] ?? null) : get().activeView;
-            set({ views, activeView: active });
+            const { views: open, activeView, beforeProgramme } = get();
+            if (!open.includes(view)) return;
+            const views = open.filter((v) => v !== view);
+            const back =
+              view === "programme" && beforeProgramme !== null && views.includes(beforeProgramme)
+                ? beforeProgramme
+                : (views[0] ?? null);
+            set({ views, activeView: activeView === view ? back : activeView });
           },
           chooseView: (view) => {
+            if (VIEWS[view].kind === "3d") get().closeView("programme");
             set({ activeView: view });
           },
           setRibbonTab: (tab) => {
@@ -443,7 +472,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "windows.two":
                 s.setWindows("two");
                 s.openView("plan-ground");
-                s.openView("3d-south-east");
+                // With the Programme open it stays beside the plan, in the 3D view's window.
+                if (!get().views.includes("programme")) s.openView("3d-south-east");
+                else if (!get().views.includes("3d-south-east")) {
+                  set({ views: [...get().views, "3d-south-east"] });
+                }
                 return;
               case "view.plan":
                 s.openView("plan-ground");
@@ -504,6 +537,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ focusRequest: null });
           },
           setProject: (project, editor) => {
+            // The Programme belongs to the project left behind.
+            if ((get().project?.id ?? null) !== (project?.id ?? null)) get().closeView("programme");
             set({ project, editor, selection: null, held: null });
           },
           setProjects: (projects) => {
@@ -534,6 +569,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set((s) => ({ layers: { ...s.layers, active } }));
           },
           fitView: (window) => {
+            if (window === "3d") get().closeView("programme");
             set((s) => ({ fits: { ...s.fits, [window]: s.fits[window] + 1 } }));
           },
         };

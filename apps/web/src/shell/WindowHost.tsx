@@ -10,7 +10,7 @@ import { Button } from "../design/controls.js";
 import { formatScale } from "../format.js";
 import { usePlanning } from "../planning/store.js";
 import { ProgrammeView } from "./ProgrammeView.js";
-import { VIEWS, type ViewId, type WindowKind } from "./store.js";
+import { shownViews, VIEWS, type ViewId, type WindowKind } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 /** What other modules draw inside the windows. */
@@ -44,7 +44,7 @@ export function WindowHost({ slots }: { slots: WindowSlots }) {
   const views = useShell((s) => s.views);
   const windows = useShell((s) => s.windows);
   const active = useShell((s) => s.activeView);
-  const shown: ViewId[] = windows === "one" ? (active === null ? [] : [active]) : views.slice(0, 2);
+  const shown = shownViews({ views, windows, activeView: active });
   return (
     <main className="windows">
       {shown.length === 0 && (
