@@ -265,31 +265,16 @@ pub fn propose(
     Ok(out)
 }
 
-/// Where an edge at `at` (an x for lines across, a y for lines along, site metres) goes: half
-/// a wall off the nearest grid line, or onto another space's edge, whichever is nearer within
-/// 0.3 m; otherwise it stays. Spaces named `exclude` are left out (the one being drawn).
-///
-/// # Errors
-///
-/// `core.planning.invalid_input` for bad outlines, bays or wall, or a turned grid (snapping
-/// to a turned grid comes later).
-pub fn snap(
-    layout: &LayoutIn,
+/// The places an edge running square to `axis` may snap to: half a wall off each grid line,
+/// either side, and the straight edges of the spaces other than `exclude`.
+fn snap_places(
+    placed: &[super::Placed<'_>],
+    l: &Lines,
     grid: &GridIn,
     axis: Axis,
-    at: f64,
     wall: f64,
     exclude: Option<&str>,
-) -> Result<Snapped, ModelError> {
-    let placed = place(&layout.spaces)?;
-    let l = lines(grid)?;
-    length_ok(wall, "a wall of")?;
-    if !at.is_finite() {
-        return Err(invalid("the edge's place must be a number"));
-    }
-    if grid.rotation.abs() > 1e-12 {
-        return Err(invalid("snapping to a turned grid comes later"));
-    }
+) -> Vec<(f64, String)> {
     let (base, offsets, names) = match axis {
         Axis::Across => (grid.origin[0], &l.xs, &l.la),
         Axis::Along => (grid.origin[1], &l.ys, &l.lb),
@@ -317,21 +302,209 @@ pub fn snap(
             }
         }
     }
-    let best = places
-        .into_iter()
+    places
+}
+
+/// The place nearest `at` within 0.3 m; the lower one when two are as near.
+fn nearest(places: &[(f64, String)], at: f64) -> Option<&(f64, String)> {
+    places
+        .iter()
         .filter(|(x, _)| (x - at).abs() <= SNAP_DISTANCE + LENGTH)
         .min_by(|a, b| {
             (a.0 - at)
                 .abs()
                 .total_cmp(&(b.0 - at).abs())
                 .then(a.0.total_cmp(&b.0))
-        });
-    Ok(match best {
+        })
+}
+
+/// Where an edge at `at` (an x for lines across, a y for lines along, site metres) goes: half
+/// a wall off the nearest grid line, or onto another space's edge, whichever is nearer within
+/// 0.3 m; otherwise it stays. Spaces named `exclude` are left out (the one being drawn).
+///
+/// # Errors
+///
+/// `core.planning.invalid_input` for bad outlines, bays or wall, or a turned grid (snapping
+/// to a turned grid comes later).
+pub fn snap(
+    layout: &LayoutIn,
+    grid: &GridIn,
+    axis: Axis,
+    at: f64,
+    wall: f64,
+    exclude: Option<&str>,
+) -> Result<Snapped, ModelError> {
+    let placed = place(&layout.spaces)?;
+    let l = lines(grid)?;
+    length_ok(wall, "a wall of")?;
+    if !at.is_finite() {
+        return Err(invalid("the edge's place must be a number"));
+    }
+    if grid.rotation.abs() > 1e-12 {
+        return Err(invalid("snapping to a turned grid comes later"));
+    }
+    let places = snap_places(&placed, &l, grid, axis, wall, exclude);
+    Ok(match nearest(&places, at) {
         Some((x, why)) => Snapped {
-            at: x,
-            to: Some(why),
+            at: *x,
+            to: Some(why.clone()),
         },
         None => Snapped { at, to: None },
+    })
+}
+
+/// What a person holds when dragging a room on the plan (B0.18 T22): the room itself, one of
+/// its corners, or one of its sides (from corner `i` to the next).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum DragHandle {
+    /// The whole room: every corner moves both ways.
+    Move,
+    /// Corner `i`: it moves both ways.
+    Corner(usize),
+    /// The side from corner `i` to the next: both its ends move square to it.
+    Side(usize),
+}
+
+/// The corners a drag of `handle` moves across (their x) and along (their y). A corner moves
+/// each way in which it does not line up with a neighbour, within the core's `LENGTH`. A side
+/// moves across when its ends share an x and along when they share a y, within `LENGTH`; a
+/// slanting side is not snapped.
+fn moved_corners(
+    outline: &[VertexArr],
+    handle: &DragHandle,
+) -> Result<(Vec<usize>, Vec<usize>), ModelError> {
+    let n = outline.len();
+    let corner = |i: usize| {
+        outline
+            .get(i)
+            .ok_or_else(|| invalid(&format!("the room has no corner {i}")))
+    };
+    Ok(match *handle {
+        DragHandle::Move => ((0..n).collect(), (0..n).collect()),
+        DragHandle::Corner(i) => {
+            let c = corner(i)?;
+            // An axis on which the corner still lines up with a neighbour keeps its side
+            // straight: the corner does not snap that way (D-130).
+            let (p, q) = (&outline[(i + n - 1) % n], &outline[(i + 1) % n]);
+            let free = |k: usize| {
+                if (c[k] - p[k]).abs() <= LENGTH || (c[k] - q[k]).abs() <= LENGTH {
+                    vec![]
+                } else {
+                    vec![i]
+                }
+            };
+            (free(0), free(1))
+        }
+        DragHandle::Side(i) => {
+            let (a, j) = (corner(i)?, (i + 1) % n);
+            let b = corner(j)?;
+            let ends = vec![i, j];
+            if (a[0] - b[0]).abs() <= LENGTH {
+                (ends, vec![])
+            } else if (a[1] - b[1]).abs() <= LENGTH {
+                (vec![], ends)
+            } else {
+                (vec![], vec![])
+            }
+        }
+    })
+}
+
+/// The travel along one axis of moved corners at `edges` (one value a corner): each corner is
+/// offered the travel onto its nearest place within 0.3 m (as [`snap`] gives it); of those,
+/// the one that seats the most corners on a place (within the core's `LENGTH`) wins; when as
+/// many, the shorter travel; when as short (within `LENGTH`), the lower one. 0 with no offer.
+fn travel(places: &[(f64, String)], edges: &[f64]) -> f64 {
+    let seated = |by: f64| {
+        edges
+            .iter()
+            .filter(|e| nearest(places, *e + by).is_some_and(|p| (p.0 - (*e + by)).abs() <= LENGTH))
+            .count()
+    };
+    let mut best: Option<(usize, f64)> = None;
+    for e in edges {
+        let Some(p) = nearest(places, *e) else {
+            continue;
+        };
+        let by = p.0 - e;
+        let n = seated(by);
+        let better = best.is_none_or(|(m, b)| {
+            let (len, was) = (by.abs(), b.abs());
+            n > m || (n == m && (len < was - LENGTH || (len <= was + LENGTH && by < b - LENGTH)))
+        });
+        if better {
+            best = Some((n, by));
+        }
+    }
+    best.map_or(0.0, |(_, by)| by)
+}
+
+/// Where a room dragged on the plan lands (B0.18 T22, fault C6): `outline` (`[x, y, bulge]`,
+/// site metres) is the room as dropped, `handle` what was held. The corners the handle moves
+/// travel together, so a moved room keeps its size: across (x) by one travel and along (y) by
+/// another. Each moved corner is offered the travel onto its nearest place within 0.3 m — half
+/// a wall off a grid line or another space's straight edge, as [`snap`] gives it, the space
+/// `exclude` (the one dragged) left out. Of the offers on an axis, the one that seats the most
+/// moved corners on a place (within the core's `LENGTH`) wins; when as many, the shorter
+/// travel; when as short, the lower (more negative) one. With no offer on an axis it does not
+/// travel that way. A side moves only square to itself, across when its ends share an x and
+/// along when they share a y (within `LENGTH`); a slanting side does not snap. A corner does
+/// not snap in a way in which it still lines up with a neighbour (within `LENGTH`), so a
+/// straight side it was dragged along stays straight. Without a grid, on a turned grid
+/// (snapping to one comes later), or when the snapped outline would not be a valid shape (the
+/// rule of `space.reshape`), the room lands as dropped.
+///
+/// # Errors
+///
+/// `core.planning.invalid_input` for an empty outline, a corner that is not a number, a handle
+/// naming a corner or side the room does not have, or bad outlines, bays or wall.
+pub fn snap_move(
+    layout: &LayoutIn,
+    grid: Option<&GridIn>,
+    outline: &[VertexArr],
+    handle: &DragHandle,
+    wall: f64,
+    exclude: Option<&str>,
+) -> Result<Vec<VertexArr>, ModelError> {
+    if outline.is_empty() {
+        return Err(invalid("the room has no corners"));
+    }
+    if outline
+        .iter()
+        .any(|v| !(v[0].is_finite() && v[1].is_finite()))
+    {
+        return Err(invalid("a corner's place must be a number"));
+    }
+    let (across, along) = moved_corners(outline, handle)?;
+    let placed = place(&layout.spaces)?;
+    length_ok(wall, "a wall of")?;
+    let Some(grid) = grid.filter(|g| g.rotation.abs() <= 1e-12) else {
+        return Ok(outline.to_vec());
+    };
+    let l = lines(grid)?;
+    let go = |axis: Axis, corners: &[usize], k: usize| {
+        let edges: Vec<f64> = corners.iter().map(|&i| outline[i][k]).collect();
+        travel(&snap_places(&placed, &l, grid, axis, wall, exclude), &edges)
+    };
+    let (dx, dy) = (go(Axis::Across, &across, 0), go(Axis::Along, &along, 1));
+    let snapped: Vec<VertexArr> = outline
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            [
+                if across.contains(&i) { v[0] + dx } else { v[0] },
+                if along.contains(&i) { v[1] + dy } else { v[1] },
+                v[2],
+            ]
+        })
+        .collect();
+    // A snap that would leave no shape (by the rule `space.reshape` applies) is not made.
+    Ok(if crate::layout::outline_ok(&snapped).is_ok() {
+        snapped
+    } else {
+        outline.to_vec()
     })
 }
 

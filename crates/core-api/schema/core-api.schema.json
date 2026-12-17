@@ -868,6 +868,46 @@
       ],
       "type": "object"
     },
+    "DragHandle": {
+      "description": "What a person holds when dragging a room on the plan (B0.18 T22): the room itself, one of\nits corners, or one of its sides (from corner `i` to the next).",
+      "oneOf": [
+        {
+          "const": "move",
+          "description": "The whole room: every corner moves both ways.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Corner `i`: it moves both ways.",
+          "properties": {
+            "corner": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "corner"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The side from corner `i` to the next: both its ends move square to it.",
+          "properties": {
+            "side": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "side"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "DxfAnswer": {
       "description": "The answer to `read_dxf`.",
       "properties": {
@@ -4418,6 +4458,75 @@
       ],
       "type": "object"
     },
+    "SnapMoveAnswer": {
+      "description": "The answer to `planning.snap_move`: where the dragged room lands.",
+      "properties": {
+        "outline": {
+          "description": "Its outline, `[x, y, bulge]` in site metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline"
+      ],
+      "type": "object"
+    },
+    "SnapMoveArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was\nheld; the core answers where it lands.",
+      "properties": {
+        "exclude": {
+          "default": null,
+          "description": "The space being dragged, left out.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "handle": {
+          "$ref": "#/$defs/DragHandle",
+          "description": "What was held: `\"move\"`, `{\"corner\": i}` or `{\"side\": i}`."
+        },
+        "level": {
+          "description": "The level the room stands on: its spaces may be snapped to, and its block's grid.",
+          "type": "string"
+        },
+        "outline": {
+          "description": "The room's outline as dropped, `[x, y, bulge]` in site metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "wall": {
+          "default": 0.23,
+          "description": "Wall thickness, metres; 0.23 when not given.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "level",
+        "outline",
+        "handle"
+      ],
+      "type": "object"
+    },
     "Snapped": {
       "description": "Where an edge goes.",
       "properties": {
@@ -5397,6 +5506,7 @@
     "planning.conflicts",
     "grid.propose",
     "planning.snap",
+    "planning.snap_move",
     "grid.start",
     "layout.check",
     "templates",
@@ -5448,6 +5558,9 @@
     },
     "DisplayIndex": {
       "$ref": "#/$defs/DisplayIndex"
+    },
+    "DragHandle": {
+      "$ref": "#/$defs/DragHandle"
     },
     "DxfAnswer": {
       "$ref": "#/$defs/DxfAnswer"
@@ -5583,6 +5696,12 @@
     },
     "SnapArgs": {
       "$ref": "#/$defs/SnapArgs"
+    },
+    "SnapMoveAnswer": {
+      "$ref": "#/$defs/SnapMoveAnswer"
+    },
+    "SnapMoveArgs": {
+      "$ref": "#/$defs/SnapMoveArgs"
     },
     "Snapped": {
       "$ref": "#/$defs/Snapped"

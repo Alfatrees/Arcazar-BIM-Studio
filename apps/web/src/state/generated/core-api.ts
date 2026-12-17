@@ -143,6 +143,9 @@ export type DisplayObjectAnswer = {
   vertices: [number, number];
 };
 
+/** What a person holds when dragging a room on the plan (B0.18 T22): the room itself, one of its corners, or one of its sides (from corner `i` to the next). */
+export type DragHandle = "move" | { corner: number } | { side: number };
+
 /** The answer to `read_dxf`. */
 export type DxfAnswer = {
   file_units?: SourceUnits | null;
@@ -724,6 +727,18 @@ export type SnapArgs = {
   wall?: number;
 };
 
+/** The answer to `planning.snap_move`: where the dragged room lands. */
+export type SnapMoveAnswer = { outline: [number, number, number][] };
+
+/** Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was held; the core answers where it lands. */
+export type SnapMoveArgs = {
+  exclude?: string | null;
+  handle: DragHandle;
+  level: string;
+  outline: [number, number, number][];
+  wall?: number;
+};
+
 /** Where an edge goes. */
 export type Snapped = { at: number; to?: string | null };
 
@@ -923,6 +938,7 @@ export type QueryName =
   | "planning.conflicts"
   | "grid.propose"
   | "planning.snap"
+  | "planning.snap_move"
   | "grid.start"
   | "layout.check"
   | "templates"

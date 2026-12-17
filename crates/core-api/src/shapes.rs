@@ -923,6 +923,34 @@ pub struct SnapArgs {
     pub exclude: Option<String>,
 }
 
+/// Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was
+/// held; the core answers where it lands.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SnapMoveArgs {
+    /// The level the room stands on: its spaces may be snapped to, and its block's grid.
+    pub level: String,
+    /// The room's outline as dropped, `[x, y, bulge]` in site metres.
+    pub outline: Vec<model::VertexArr>,
+    /// What was held: `"move"`, `{"corner": i}` or `{"side": i}`.
+    pub handle: model::planning::DragHandle,
+    /// Wall thickness, metres; 0.23 when not given.
+    #[serde(default = "wall")]
+    pub wall: f64,
+    /// The space being dragged, left out.
+    #[serde(default)]
+    pub exclude: Option<String>,
+}
+
+/// The answer to `planning.snap_move`: where the dragged room lands.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SnapMoveAnswer {
+    /// Its outline, `[x, y, bulge]` in site metres.
+    pub outline: Vec<model::VertexArr>,
+}
+
 /// Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]

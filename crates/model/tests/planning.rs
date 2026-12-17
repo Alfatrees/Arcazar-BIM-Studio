@@ -7,7 +7,9 @@ mod common;
 
 use common::{apply, empty};
 use model::grid::Axis;
-use model::planning::{self, Finding, GridIn, LayoutIn, Severity, SpaceIn, from_template, propose};
+use model::planning::{
+    self, DragHandle, Finding, GridIn, LayoutIn, Severity, SpaceIn, from_template, propose,
+};
 use model::programme::relations;
 use model::templates::GridRange;
 use model::{Id, Session};
@@ -675,4 +677,237 @@ fn v7_exactly_0_3_m_from_a_corner_snaps_and_0_302_m_does_not() {
     let g = planning::grid_start(&f, off(0.302)).unwrap();
     assert!(near(g.at, off(0.302)), "{g:?}");
     assert_eq!(g.to, None);
+}
+
+// B0.18 T22 (fault C6): a dragged room's moved edges travel together to where they snap ------
+//
+// The V5 grid from (0, 0): lines across at x 0, 4.2, 8.4, 12.6 and along at y 0, 3.6, 7.2,
+// 10.8. With 0.23 m walls an edge snaps half a wall, 0.115 m, off a line: the faces along are
+// at y 3.485, 3.715, 7.085, 7.315 and so on; across at x 4.085, 4.315, 8.285, 8.515.
+// A room seated in the bay 2 to 3, B to C, is x 4.315 to 8.285, y 3.715 to 7.085. The core
+// answers the outline the room lands on; each corner is compared within TOL.
+
+fn lands(got: &[[f64; 3]], want: &[[f64; 3]]) {
+    assert_eq!(got.len(), want.len(), "{got:?}");
+    for (g, w) in got.iter().zip(want) {
+        assert!(
+            (g[0] - w[0]).abs() < TOL && (g[1] - w[1]).abs() < TOL && g[2] == w[2],
+            "{got:?} against {want:?}"
+        );
+    }
+}
+
+fn drag(l: &LayoutIn, g: Option<&GridIn>, moved: &[[f64; 3]], h: DragHandle) -> Vec<[f64; 3]> {
+    planning::snap_move(l, g, moved, &h, WALL, Some("r")).unwrap()
+}
+
+#[test]
+fn t22_a_room_moved_0_2_m_off_its_bay_goes_back_by_the_travel_that_seats_both_edges() {
+    // Dragged 0.2 m north: y 3.915 to 7.285. The south edge is offered −0.2 (onto 3.715) and
+    // the north edge +0.03 (onto 7.315). Moved −0.2 both edges sit on faces (3.715 and 7.085);
+    // moved +0.03 only the north one does (3.945 is 0.23 from 3.715): −0.2. Across, the edges
+    // are on the faces 4.315 and 8.285 already: no travel. It lands y 3.715 to 7.085.
+    let g = v5_grid();
+    let got = drag(
+        &level(vec![]),
+        Some(&g),
+        &rect(4.315, 3.915, 3.97, 3.37),
+        DragHandle::Move,
+    );
+    lands(&got, &rect(4.315, 3.715, 3.97, 3.37));
+}
+
+#[test]
+fn t22_an_edge_within_the_core_length_of_a_place_counts_as_seated() {
+    // The same room 3.3700005 m deep (0.5 µm more, under the core's 1 µm LENGTH): y 3.915 to
+    // 7.2850005. Moved −0.2 the north edge is at 7.0850005, 0.5 µm from 7.085: seated, so −0.2
+    // still seats two edges against one for +0.0299995.
+    let g = v5_grid();
+    let got = drag(
+        &level(vec![]),
+        Some(&g),
+        &rect(4.315, 3.915, 3.97, 3.370_000_5),
+        DragHandle::Move,
+    );
+    lands(&got, &rect(4.315, 3.715, 3.97, 3.370_000_5));
+    // The review's case across, on the browser test's grid from (1, 27): lines across at
+    // x 1, 5.2, 9.4, 13.6, faces at 9.515, 13.485 and 13.715. A room 3.9700005 m wide dropped
+    // at x 9.715 to 13.6850005: moved −0.2 its edges are at 9.515 and 13.4850005 (0.5 µm off
+    // 13.485): both seated, against one for +0.0299995 (13.715). It lands 9.515 to 13.485.
+    let g = GridIn::new([1.0, 27.0], vec![4.2, 4.2, 4.2], vec![3.6, 3.6, 3.6]);
+    let got = drag(
+        &level(vec![]),
+        Some(&g),
+        &rect(9.715, 30.715, 3.970_000_5, 3.37),
+        DragHandle::Move,
+    );
+    lands(&got, &rect(9.515, 30.715, 3.970_000_5, 3.37));
+}
+
+#[test]
+fn t22_a_room_dropped_more_than_0_3_m_from_every_place_stays() {
+    // x 5.0 to 7.5: 0.685 m from 4.315 and 0.785 m from 8.285. y 4.5 to 6.5: 0.785 m from
+    // 3.715 and 0.585 m from 7.085. Nothing within 0.3 m: it lands as dropped. Without a grid,
+    // or on a turned grid (snapping to one comes later), a room lands as dropped too.
+    let g = v5_grid();
+    let far = rect(5.0, 4.5, 2.5, 2.0);
+    lands(
+        &drag(&level(vec![]), Some(&g), &far, DragHandle::Move),
+        &far,
+    );
+    let near = rect(4.315, 3.915, 3.97, 3.37);
+    lands(&drag(&level(vec![]), None, &near, DragHandle::Move), &near);
+    let mut turned = v5_grid();
+    turned.rotation = 0.3;
+    lands(
+        &drag(&level(vec![]), Some(&turned), &near, DragHandle::Move),
+        &near,
+    );
+}
+
+#[test]
+fn t22_the_moved_room_is_left_out_of_the_places_it_snaps_to() {
+    // Room r stood at x 5.0 to 7.5 (far from every face, as above) and is dragged 0.2 m east:
+    // x 5.2 to 7.7. Its own old edges, 5.0 and 7.5, are 0.2 m away; nothing else is within
+    // 0.3 m (8.285 is 0.585 from 7.7). Left out, it stays as dropped; counted (exclude none),
+    // it would go back −0.2 m onto its old place.
+    let g = v5_grid();
+    let l = level(vec![space(
+        "r",
+        "Room",
+        "bedroom",
+        rect(5.0, 4.5, 2.5, 2.0),
+    )]);
+    let moved = rect(5.2, 4.5, 2.5, 2.0);
+    lands(&drag(&l, Some(&g), &moved, DragHandle::Move), &moved);
+    let counted = planning::snap_move(&l, Some(&g), &moved, &DragHandle::Move, WALL, None).unwrap();
+    lands(&counted, &rect(5.0, 4.5, 2.5, 2.0));
+}
+
+#[test]
+fn t22_a_side_drag_snaps_only_the_side_and_only_square_to_it() {
+    // The north side (corners 2 and 3, side 2) of a room x 4.4 to 7.5, y 3.715, dragged to
+    // y 7.285: 0.03 m from the face 7.315 and 0.2 m from 7.085. It goes +0.03 to 7.315.
+    // Nothing moves across, though the west edge, 4.4, is 0.085 m from the face 4.315; the
+    // south side stays.
+    let g = v5_grid();
+    let moved = rect(4.4, 3.715, 3.1, 3.57);
+    let got = drag(&level(vec![]), Some(&g), &moved, DragHandle::Side(2));
+    lands(&got, &rect(4.4, 3.715, 3.1, 3.6));
+    // The same side with its two ends one rounding unit apart (7.285 and the next number up,
+    // far under LENGTH): still a side along x, still snapped to 7.315, each end by +0.03.
+    let mut uneven = moved.clone();
+    uneven[3][1] = f64::from_bits(7.285f64.to_bits() + 1);
+    let got = drag(&level(vec![]), Some(&g), &uneven, DragHandle::Side(2));
+    assert!(
+        (got[2][1] - 7.315).abs() < TOL && (got[3][1] - 7.315).abs() < TOL,
+        "{got:?}"
+    );
+    assert_eq!((got[2][0], got[3][0]), (7.5, 4.4));
+}
+
+#[test]
+fn t22_a_corner_drag_does_not_bend_a_straight_side() {
+    // D-130 N1. The room x 4.4 to 7.5, y 3.715 to 7.285 (its north side placed with Snap off,
+    // 0.03 m off the face 7.315). Corner 2 is dragged east along that side to (8.35, 7.285):
+    // its y still lines up with corner 3's (7.285), so y does not snap and the north side
+    // stays straight; its x, 8.35, lines up with no neighbour (corner 1 is at x 7.5) and goes
+    // to the face 8.285 (0.065 off; 8.515 is 0.165). It lands at (8.285, 7.285).
+    let g = v5_grid();
+    let mut cornered = rect(4.4, 3.715, 3.1, 3.57);
+    cornered[2] = [8.35, 7.285, 0.0];
+    let got = drag(&level(vec![]), Some(&g), &cornered, DragHandle::Corner(2));
+    let mut want = cornered.clone();
+    want[2] = [8.285, 7.285, 0.0];
+    lands(&got, &want);
+    // Dragged off both its neighbours' lines, to (8.35, 7.6): x goes to 8.285 as above and y
+    // to the face 7.315 (0.285 off, within 0.3 m; 7.085 is 0.515 off). It lands (8.285, 7.315).
+    cornered[2] = [8.35, 7.6, 0.0];
+    let got = drag(&level(vec![]), Some(&g), &cornered, DragHandle::Corner(2));
+    want[2] = [8.285, 7.315, 0.0];
+    lands(&got, &want);
+}
+
+#[test]
+fn t22_a_snap_that_would_spoil_the_shape_leaves_the_room_as_dropped() {
+    // D-130 N2. The seated room x 4.315 to 8.285, y 3.715 to 7.085; corner 2 dragged to
+    // (4.45, 7.085). Its y lines up with corner 3's: no snap that way. Its x, 4.45, is 0.135 m
+    // from the face 4.315, where corner 3 stands: snapped, corners 2 and 3 would meet and the
+    // north side would have no length, which is no shape. The room lands as dropped.
+    let g = v5_grid();
+    let mut dropped = rect(4.315, 3.715, 3.97, 3.37);
+    dropped[2] = [4.45, 7.085, 0.0];
+    let got = drag(&level(vec![]), Some(&g), &dropped, DragHandle::Corner(2));
+    lands(&got, &dropped);
+}
+
+#[test]
+fn t22_the_wrap_around_side_a_vertical_side_and_a_slanting_side() {
+    // D-130 N3. The room x 4.4 to 7.5, y 3.715 to 7.315. Side 3 runs from corner 3 back to
+    // corner 0, the west side at x 4.4: a vertical side, it moves across, and 4.4 goes to the
+    // face 4.315 (0.085 off; 4.085 is 0.315 off). Its y stays.
+    let g = v5_grid();
+    let room = rect(4.4, 3.715, 3.1, 3.6);
+    let got = drag(&level(vec![]), Some(&g), &room, DragHandle::Side(3));
+    lands(&got, &rect(4.315, 3.715, 3.185, 3.6));
+    // Side 1, the east side, corners 1 and 2, dragged to x 8.35: vertical, it goes to 8.285.
+    let mut east = room.clone();
+    east[1][0] = 8.35;
+    east[2][0] = 8.35;
+    let got = drag(&level(vec![]), Some(&g), &east, DragHandle::Side(1));
+    let mut want = east.clone();
+    want[1][0] = 8.285;
+    want[2][0] = 8.285;
+    lands(&got, &want);
+    // A slanting side: corner 2 at (8.35, 7.285) and corner 3 at (4.4, 7.315); side 2 shares
+    // neither x nor y, so it does not snap, though 8.35 is 0.065 m from the face 8.285.
+    let mut slant = room.clone();
+    slant[2] = [8.35, 7.285, 0.0];
+    let got = drag(&level(vec![]), Some(&g), &slant, DragHandle::Side(2));
+    lands(&got, &slant);
+}
+
+#[test]
+fn t22_ties_go_to_the_shorter_travel_then_the_lower() {
+    // A room x 4.25 to 8.32 (no faces along within 0.3 m: y 5.0 to 6.0, 1.285 from 3.715 and
+    // 1.085 from 7.085). West edge 4.25 is offered +0.065 (4.315; 4.085 is 0.165 off); east
+    // edge 8.32 is offered −0.035 (8.285; 8.515 is 0.195 off). Moved +0.065 only the west edge
+    // is seated (8.385 is 0.1 from 8.285); moved −0.035 only the east (4.215 is 0.1 from
+    // 4.315). One each: the shorter, −0.035, wins: x 4.215 to 8.285.
+    let g = v5_grid();
+    let got = drag(
+        &level(vec![]),
+        Some(&g),
+        &rect(4.25, 5.0, 4.07, 1.0),
+        DragHandle::Move,
+    );
+    lands(&got, &rect(4.215, 5.0, 4.07, 1.0));
+    // x 4.25 to 8.35: offered +0.065 (west, onto 4.315) and −0.065 (east, onto 8.285); each
+    // seats one edge (8.415 is 0.1 from 8.515; 4.185 is 0.1 from 4.085), as short as each
+    // other: the lower, −0.065, wins: x 4.185 to 8.285.
+    let got = drag(
+        &level(vec![]),
+        Some(&g),
+        &rect(4.25, 5.0, 4.1, 1.0),
+        DragHandle::Move,
+    );
+    lands(&got, &rect(4.185, 5.0, 4.1, 1.0));
+}
+
+#[test]
+fn t22_bad_corners_and_handles_are_planning_errors() {
+    let g = v5_grid();
+    let ok = rect(4.315, 3.915, 3.97, 3.37);
+    let mut nan = ok.clone();
+    nan[1][0] = f64::NAN;
+    for (outline, h) in [
+        (nan, DragHandle::Move),
+        (ok.clone(), DragHandle::Corner(4)),
+        (ok.clone(), DragHandle::Side(4)),
+        (vec![], DragHandle::Move),
+    ] {
+        let e =
+            planning::snap_move(&level(vec![]), Some(&g), &outline, &h, WALL, None).unwrap_err();
+        assert_eq!(e.module_code, Some("core.planning.invalid_input"), "{h:?}");
+    }
 }

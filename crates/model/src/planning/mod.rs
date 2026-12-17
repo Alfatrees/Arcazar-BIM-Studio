@@ -20,7 +20,10 @@ use crate::id::Id;
 use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
 
 pub use checks::{Finding, PairResult, Score, adjacency_score, layout_check};
-pub use grid::{Conflict, GridStart, Proposal, Snapped, conflicts, grid_start, propose, snap};
+pub use grid::{
+    Conflict, DragHandle, GridStart, Proposal, Snapped, conflicts, grid_start, propose, snap,
+    snap_move,
+};
 pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, placed, totals, totals_placed};
 
 /// How much a finding matters, from the space type's need or the check's kind.
@@ -223,6 +226,28 @@ impl LayoutIn {
             upper: here > lowest,
         })
     }
+}
+
+/// The grid of the block the model's level `id` stands on, or `None` when the block has none
+/// (B0.18 T22).
+///
+/// # Errors
+///
+/// `core.planning.invalid_input` when `id` is not a level.
+pub fn level_grid(m: &Model, id: &Id) -> Result<Option<GridIn>, ModelError> {
+    let Some(Object {
+        body: Body::Level { .. },
+        parent,
+        ..
+    }) = m.objects.get(id)
+    else {
+        return Err(invalid("that is not a level"));
+    };
+    m.objects
+        .iter()
+        .find(|(_, o)| &o.parent == parent && matches!(o.body, Body::Grid { .. }))
+        .map(|(gid, _)| GridIn::from_model(m, gid))
+        .transpose()
 }
 
 /// The footprint of the model's block `id`, `[x, y, bulge]` in site metres: a box's four

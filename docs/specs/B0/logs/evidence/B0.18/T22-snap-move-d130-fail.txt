@@ -1,0 +1,26 @@
+# T22 D-130: the new tests (the core takes the handle and answers the outline) against the core before this change (commit 1f6c296): they do not build, the query's shape is missing.
+    |                                                 ^^^^^^^^
+    = note: expected reference `&GridIn`
+                    found enum `Option<&GridIn>`
+note: function defined here
+   --> crates\model\src\planning\grid.rs:407:8
+    |
+407 | pub fn snap_move(
+    |        ^^^^^^^^^
+help: provide the argument
+    |
+857 -             planning::snap_move(&level(vec![]), Some(&g), &outline, &h, WALL, None).unwrap_err();
+857 +             planning::snap_move(&level(vec![]), /* &GridIn */, &outline, &h, /* &[usize] */, WALL, None).unwrap_err();
+    |
+
+error[E0277]: the size for values of type `[usize]` cannot be known at compilation time
+   --> crates\model\tests\planning.rs:858:73
+    |
+858 |         assert_eq!(e.module_code, Some("core.planning.invalid_input"), "{h:?}");
+    |                                                                         ^^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `[usize]`
+
+Some errors have detailed explanations: E0061, E0277, E0308, E0432.
+For more information about an error, try `rustc --explain E0061`.
+error: could not compile `model` (test "planning") due to 11 previous errors
