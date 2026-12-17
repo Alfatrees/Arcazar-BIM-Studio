@@ -896,6 +896,23 @@ fn b018_t22_grid_form_design_phase_and_principal_use_have_plain_names() {
     refused(c().check_value("project", "arc.project.milestone", &json!("D2 Concept")));
 }
 
+/// B0.18 T22 (try-out fault F10, decided for the owner in D-130): no choice is offered by its
+/// codes. Every value of every choice in the catalogue has a plain name, which is not empty
+/// and is not the code itself when the code is written with an underscore.
+#[test]
+fn b018_t22_every_value_of_every_choice_has_a_plain_name() {
+    let mut missing = Vec::new();
+    for d in c().properties.iter().filter(|d| d.data_type == "choice") {
+        for v in d.values.iter().flatten() {
+            let name = d.labels.as_ref().and_then(|l| l.get(v));
+            if name.is_none_or(|n| n.trim().is_empty() || (v.contains('_') && n == v)) {
+                missing.push(format!("{} {v}", d.id));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "values without a name: {missing:?}");
+}
+
 /// The catalogue's sources with `change` applied to properties.json.
 fn sources_with(change: impl Fn(&mut serde_json::Value)) -> Vec<(&'static str, String)> {
     model::catalogue::SOURCES
