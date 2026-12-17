@@ -894,3 +894,33 @@ test("the settings that work change the screen: theme, density, motion and units
   await chooseProjectUnits(page, "Millimetres");
   await expect(page.locator('[data-bar="status"]')).toContainText("Millimetres");
 });
+
+/** B0.18 T22: Concept > Import a DXF drawing with a rotation typed and Apply clicked at once.
+ * PLOT-A of `two-outlines.dxf` is the square (0, 0), (10, 0), (10, 10), (0, 10): edge 1 runs
+ * (10, 0) and edge 2 (0, 10). Turned 90° counter-clockwise, (x, y) becomes (−y, x): edge 1 runs
+ * (0, 10) and edge 2 (−10, 0). The free shape is added with that outline, within 1 mm. */
+test("a DXF drawing turned by a rotation typed then Apply at once becomes a turned free shape", async ({
+  page,
+}) => {
+  await openPlan(page);
+  const before = await commandNames(page);
+  await use(page, control("concept.sketch.import-a-dxf-drawing"));
+  const panel = page.locator('[data-panel="site"]');
+  await panel.getByLabel("DXF file").setInputFiles(fixture("two-outlines.dxf"));
+  const list = panel.getByRole("radiogroup", { name: "Outlines in the drawing" });
+  await list.getByRole("radio", { name: /PLOT-A/ }).click();
+  await panel.getByLabel("Rotation").fill("90");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expectGained(page, before, "sketch.add");
+  const args = (await lastCommand(page))?.args as { shape: { free: { outline: number[][] } } };
+  const outline = args.shape.free.outline;
+  for (const [i, e] of [
+    [0, 10],
+    [-10, 0],
+  ].entries()) {
+    const p = outline[i] ?? [];
+    const q = outline[(i + 1) % outline.length] ?? [];
+    expect(Math.abs((q[0] ?? NaN) - (p[0] ?? NaN) - (e[0] ?? NaN))).toBeLessThan(0.001);
+    expect(Math.abs((q[1] ?? NaN) - (p[1] ?? NaN) - (e[1] ?? NaN))).toBeLessThan(0.001);
+  }
+});

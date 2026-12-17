@@ -262,6 +262,119 @@ test("a known length that cannot be read is refused; emptying the box clears the
   await expect(panel.getByRole("alert")).toHaveCount(0);
 });
 
+/** Edge `i`'s vector, next corner minus this corner: what a rotation turns, whatever the place. */
+const edgeVector = (outline: number[][], i: number) => {
+  const p = outline[i] ?? [];
+  const q = outline[(i + 1) % outline.length] ?? [];
+  return [(q[0] ?? NaN) - (p[0] ?? NaN), (q[1] ?? NaN) - (p[1] ?? NaN)];
+};
+
+/** The V8 fixture's corners are (0, 0), (0.03, 0), (0.03, 0.04), (0, 0.04): edge 1 runs east and
+ * edge 2 north. Turned 90° counter-clockwise, (x, y) becomes (−y, x): edge 1 runs north and edge
+ * 2 west. Each case types the rotation and clicks Apply straight away (B0.18 T22). */
+for (const [name, length, factor] of [
+  ["at the drawing's own size", "", 1],
+  ["scaled by a known edge of 30 m", "30", 1000],
+] as const) {
+  test(`a rotation typed then Apply at once stores the turned outline, ${name}`, async ({
+    page,
+  }) => {
+    const panel = page.locator('[data-panel="site"]');
+    await knownDimension(page, length);
+    await panel.getByLabel("Rotation").fill("90");
+    await panel.getByRole("button", { name: "Apply" }).click();
+    await expect(page.locator("[data-site-plot]")).toHaveCount(1);
+    const plot = await storedPlot(page);
+    // Rotation stored in radians: 90° = π / 2.
+    expect(Math.abs((plot.entry.rotation as number) - Math.PI / 2)).toBeLessThan(1e-12);
+    // Edge 1: (0.03, 0) × factor turned to (0, 0.03 × factor); edge 2: (0, 0.04) × factor
+    // turned to (−0.04 × factor, 0). Within 1 mm.
+    const expected = [
+      [0, 0.03 * factor],
+      [-0.04 * factor, 0],
+    ];
+    for (const [i, e] of expected.entries()) {
+      const v = edgeVector(plot.outline, i);
+      expect(Math.abs((v[0] ?? NaN) - (e[0] ?? NaN))).toBeLessThan(0.001);
+      expect(Math.abs((v[1] ?? NaN) - (e[1] ?? NaN))).toBeLessThan(0.001);
+    }
+    // The preview agrees with what was stored, once it has caught up.
+    await expect
+      .poll(async () =>
+        Math.abs((edgeVector((await preview(page)).outline, 0)[1] ?? NaN) - 0.03 * factor),
+      )
+      .toBeLessThan(0.001);
+  });
+}
+
+test("choosing another file empties the known length, so Apply stores the new drawing at its own size", async ({
+  page,
+}) => {
+  const panel = page.locator('[data-panel="site"]');
+  await knownDimension(page, "30");
+  await expect.poll(async () => Math.abs((await preview(page)).area - 1200)).toBeLessThan(0.01);
+  await panel.getByLabel("DXF file").setInputFiles(fixture("two-outlines.dxf"));
+  const list = panel.getByRole("radiogroup", { name: "Outlines in the drawing" });
+  await list.getByRole("radio", { name: /PLOT-B/ }).click();
+  // The box is empty: a length typed for an edge of the old drawing means nothing for this one.
+  await expect(panel.getByLabel("Known length")).toHaveValue("");
+  // PLOT-B is the fixture's L shape of 75 m² (10 x 10 − 5 x 5 = 75). Had the old 30 been
+  // read, its edge 1 of 10 m would be scaled by 3 and the area be 75 x 9 = 675 m².
+  await expect.poll(async () => Math.abs((await preview(page)).area - 75)).toBeLessThan(0.01);
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect.poll(async () => Math.abs((await storedPlot(page)).area - 75)).toBeLessThan(0.01);
+});
+
+test("a double click on Apply stores the DXF plot once", async ({ page }) => {
+  const panel = page.locator('[data-panel="site"]');
+  await knownDimension(page, "30");
+  await expect.poll(async () => Math.abs((await preview(page)).area - 1200)).toBeLessThan(0.01);
+  await inStep(page);
+  const commands = await commandCount(page);
+  await panel.getByRole("button", { name: "Apply" }).dblclick();
+  // Fixture scaled to 30 m: 1200 m² (V8's hand calculation above).
+  await expect.poll(async () => Math.abs((await storedPlot(page)).area - 1200)).toBeLessThan(0.01);
+  await inStep(page);
+  // One command only: the plot stored once, not twice (and no question about replacing it).
+  expect(await commandCount(page)).toBe(commands + 1);
+  await expect(panel.getByRole("alertdialog", { name: "Replace the plot?" })).toHaveCount(0);
+});
+
+test("a rotation that is not a number is refused at Apply; nothing is stored", async ({ page }) => {
+  const panel = page.locator('[data-panel="site"]');
+  await knownDimension(page, "");
+  await inStep(page);
+  const commands = await commandCount(page);
+  await panel.getByLabel("Rotation").fill("abc");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByRole("alert")).toHaveText("Type the rotation in degrees.");
+  await inStep(page);
+  expect(await commandCount(page)).toBe(commands);
+  await expect(page.locator("[data-site-plot]")).toHaveCount(0);
+});
+
+test("choosing another outline puts the known edge back to Edge 1 and empties the length", async ({
+  page,
+}) => {
+  const panel = page.locator('[data-panel="site"]');
+  await chooseFile(page, "two-outlines.dxf");
+  const list = panel.getByRole("radiogroup", { name: "Outlines in the drawing" });
+  await list.getByRole("radio", { name: /PLOT-A/ }).click();
+  // PLOT-A is the 10 m square: Edge 2 at 20 m is a factor 2, 100 x 2^2 = 400 m².
+  await panel.getByLabel("Known edge").selectOption({ index: 1 });
+  await panel.getByLabel("Known length").fill("20");
+  await panel.getByLabel("Known length").press("Enter");
+  await expect.poll(async () => Math.abs((await preview(page)).area - 400)).toBeLessThan(0.01);
+  await list.getByRole("radio", { name: /PLOT-B/ }).click();
+  // An edge and a length picked for PLOT-A mean nothing for PLOT-B.
+  await expect(panel.getByLabel("Known edge")).toHaveValue("0");
+  await expect(panel.getByLabel("Known length")).toHaveValue("");
+  // PLOT-B at its own size: the L shape, 10 x 10 − 5 x 5 = 75 m².
+  await expect.poll(async () => Math.abs((await preview(page)).area - 75)).toBeLessThan(0.01);
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect.poll(async () => Math.abs((await storedPlot(page)).area - 75)).toBeLessThan(0.01);
+});
+
 test("Move plot: nothing to move is said, a double click moves once, a far move is refused", async ({
   page,
 }) => {
