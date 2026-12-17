@@ -436,9 +436,14 @@ test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", asyn
  *   moves, x stays 9.515 to 13.485 and the south side 33.715.
  * - Snap off (the plan's Snap button), dragged 4.4 m back west: x 5.115 to 9.085, as dropped,
  *   though 5.115 is 0.03 m from the face 5.085.
- * - Snap on, with the core's snap query failing (planted): dragged 1.0 m south, y 32.715 to
- *   36.685, it lands as dropped (one command, the drag kept) and the status bar shows the
- *   core's words.
+ * - Snap on, with the snap query failing (planted): dragged 1.0 m south, y 32.715 to 36.685,
+ *   x 5.115 to 9.085. Working, the query would snap it across: 5.115 is 0.03 m from the face
+ *   5.085 and 9.085 is 0.2 m from 9.285; moved +0.2 both edges are seated (5.315, 9.285),
+ *   moved -0.03 one: x 5.315 to 9.285. Failing, it lands as dropped (one command, the drag
+ *   kept) and the status bar shows the words of the failure.
+ * - Snap on, the snap query slow (planted, 1.5 s): dragged 1.0 m north (y 33.715 to 37.685; x
+ *   snaps to 5.315 to 9.285 as above), and Undo pressed while the query is on its way: Undo
+ *   waits and says so; the drag lands as the last command, and nothing was undone (D-130 N5).
  * Corners within 1 mm (LENGTH), as V9.
  */
 test("C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped", async ({
@@ -506,6 +511,23 @@ test("C6: a room dragged near a grid line snaps onto the wall face; far off, or 
   await dragRoom([7.1, 35.4], [7.1, 34.4]);
   await expectAt([5.115, 9.085, 32.715, 36.685]);
   await expect(page.locator("[data-status-message]")).toContainText("core.planning.snap_failed");
+
+  await page.evaluate(() => {
+    sessionStorage.setItem("arcazar.plant", "web.planning.snap_slow");
+  });
+  before = await commandNames(page);
+  const entries = async () =>
+    (await ask<Entry[]>(page, "history", { from: 1, limit: 1000 })).length;
+  const was = await entries();
+  await drag(page, await screenOf(page, [7.1, 34.4]), await screenOf(page, [7.1, 35.4]));
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.locator("[data-status-message]")).toContainText(
+    "Wait: the room is still being placed.",
+  );
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.reshape"]);
+  await drawn(page);
+  expect(await entries()).toBe(was + 1);
+  await expectAt([5.315, 9.285, 33.715, 37.685]);
   await page.evaluate(() => {
     sessionStorage.removeItem("arcazar.plant");
   });

@@ -68,7 +68,8 @@ function dragHandle(handle: string): DragHandle {
  * Where a room dragged with Select lands (B0.12 R7, B0.18 T22): the core's
  * `planning.snap_move` is given the outline as dropped and the grip held, the room itself left
  * out, and answers the outline, its moved edges snapped as the Room tool snaps an edge. A test
- * may plant a failure of the query (`core.planning.snap_move`).
+ * may plant a failure of the query (`core.planning.snap_move`) or a slow answer
+ * (`web.planning.snap_slow`, 1.5 s).
  */
 export async function snappedDrag(
   tools: ModelTools,
@@ -79,6 +80,10 @@ export async function snappedDrag(
 ): Promise<Vertex[]> {
   if (planted("core.planning.snap_move"))
     throw new Error("core.planning.snap_failed: a fault planted by a test.");
+  if (planted("web.planning.snap_slow"))
+    await new Promise((done) => {
+      setTimeout(done, 1500);
+    });
   const r = await tools.query<SnapMoveAnswer>("planning.snap_move", {
     level,
     outline,

@@ -7,8 +7,9 @@
  * B0.18 R10 and R48: on the block of the level chosen in the Level list, that level's rooms are
  * shown. With the Select tool, a room is picked by clicking it and moved by dragging it (or its
  * name, with the arrow keys); its corners and the middles of its sides are grips. A drag previews
- * here and becomes one `space.reshape` on release; with Snap on, its moved edges first snap as the
- * Room tool's do, where the core's `planning.snap` puts them (B0.18 T22).
+ * here and becomes one `space.reshape` on release; with Snap on, the room lands where the core's
+ * `planning.snap_move` puts it, its moved edges snapped as the Room tool's are (B0.18 T22).
+ * While that answer is on its way, grips, arrow keys, undo and redo wait (D-130).
  *
  * B0.18 R11 and R51: a room's area, and the length of each side of the selected room as the
  * core's `measure` gives it, are shown in the project's units by the one units function.
@@ -54,6 +55,17 @@ interface RoomDrag {
 }
 
 const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Why the plan waits while a dragged room's place is asked of the core. */
+const PLACING = "the room is still being placed";
+
+/** Whether a dragged room is still being placed; if so, the status bar says to wait. */
+function waiting(): boolean {
+  const s = shellStore.getState();
+  if (s.held === null) return false;
+  s.setStatus(`Wait: ${s.held}.`);
+  return true;
+}
 
 export function PlanningLayer({
   sp,
@@ -151,6 +163,7 @@ export function PlanningLayer({
   ) => {
     if (e.button !== 0 || ws === undefined) return;
     e.stopPropagation();
+    if (waiting()) return;
     pick(r);
     const at = local(e);
     drag.current = {
@@ -192,12 +205,16 @@ export function PlanningLayer({
       return;
     }
     setPreview({ room: d.room, outline });
+    // Until the core answers, nothing else may change the model or the history before it.
+    shellStore.getState().hold(PLACING);
     // When the core cannot say where it snaps, the room lands as dropped and its words show.
     snappedDrag(tools, d.room, d.level, outline, d.handle).then(
       (snapped) => {
+        shellStore.getState().hold(null);
         reshape(d.room, snapped);
       },
       (err: unknown) => {
+        shellStore.getState().hold(null);
         reshape(d.room, outline);
         shellStore.getState().setStatus(failure(err));
       },
@@ -212,6 +229,7 @@ export function PlanningLayer({
     if (by === null) return;
     e.preventDefault();
     e.stopPropagation();
+    if (waiting()) return;
     reshape(r.id, draggedOutline(r.outline, handle, by));
   };
   const grip = { onPointerMove: move, onPointerUp: release, onPointerCancel: cancel };
