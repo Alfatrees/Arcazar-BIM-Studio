@@ -780,7 +780,11 @@ export function PlanView() {
     const unit = step ?? 0.1;
     if (h.kind === "rotate") {
       const turn = key === "ArrowLeft" || key === "ArrowUp" ? Math.PI / 12 : -Math.PI / 12;
-      void run({ name: "object.transform", version: 1, args: { id: selected.id, rotate: turn } });
+      void run({
+        name: "object.transform",
+        version: 1,
+        args: { id: selected.id, rotate: turn, with_contents: true },
+      });
       return true;
     }
     const move: Record<string, Point> = {
@@ -821,7 +825,7 @@ export function PlanView() {
         void run({
           name: "object.transform",
           version: 1,
-          args: { id: selected.id, move: [dir[0] * unit, dir[1] * unit] },
+          args: { id: selected.id, move: [dir[0] * unit, dir[1] * unit], with_contents: true },
         });
       } else pan(-dir[0] * KEY_PAN, dir[1] * KEY_PAN);
     } else if (e.key === "+" || e.key === "=") zoom([c.width / 2, c.height / 2], 1.25);

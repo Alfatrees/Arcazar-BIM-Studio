@@ -23,7 +23,11 @@ export function propertyCommand(
       return { name: "object.transform", version: 1, args: { id, size } };
     }
     if (name === "rotation") {
-      return { name: "object.transform", version: 1, args: { id, rotate: value - shape.rotation } };
+      return {
+        name: "object.transform",
+        version: 1,
+        args: { id, rotate: value - shape.rotation, with_contents: true },
+      };
     }
   }
   throw new Error(`no property ${name} here`);
