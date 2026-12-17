@@ -1,0 +1,377 @@
+B0.18 T12 (infra.pipeline): the screen-test scan of R32 / V23 after all of T13's rewrites (pull
+requests 103 to 109 merged), 2026-12-14. Branch rebased on main at 43ce8ca.
+
+Changes: `rooms-by-hand.spec.ts` (web.planning) joins the try-out list (D-130), in the scan and
+in R32's text; plant 1 of V23 brings its own `import { apply } from "./canvas.js"`
+(planning.spec.ts no longer imports `apply`), so the scan must find it through the helper chain.
+
+Check (4) of V23, 'the scan on the real apps/web/tests reports nothing', written as:
+    def test_v23_the_real_folder_reports_nothing() -> None:
+        reports = scan()
+        assert reports == [], f"{len(reports)} reports:\n" + "\n".join(map(str, reports))
+It is not committed yet (the commit hook runs it and it fails today). It goes into
+tests/pipeline-faults/test_screen_tests.py once the owner has answered on the two
+elements-table.spec.ts tests below (allow-list entry or rewrite). They are not on the list.
+
+Command: uv run pytest tests/pipeline-faults/test_screen_tests.py -q
+(run with the test appended to the file). Output:
+...F                                                                     [100%]
+================================== FAILURES ===================================
+__________________ test_v23_the_real_folder_reports_nothing ___________________
+    def test_v23_the_real_folder_reports_nothing() -> None:
+        reports = scan()
+>       assert reports == [], f"{len(reports)} reports:\n" + "\n".join(map(str, reports))
+E       AssertionError: 3 reports:
+E         elements-table.spec.ts:212 "D-100: a value outside its usual range is kept and noted, in the table and in Properties": the page link's `apply`, not a named read
+E         elements-table.spec.ts:292 "a long Elements list scrolls inside the panel; the panel stays within the window": the page link's `apply`, not a named read (through withBlockByLink at elements-table.spec.ts:271)
+E         elements-table.spec.ts:292 "a long Elements list scrolls inside the panel; the panel stays within the window": the page link's `select`, not a named read (through withBlockByLink at elements-table.spec.ts:275)
+E       assert [Report(file=...spec.ts:275')] == []
+E         
+E         Left contains 3 more items, first extra item: Report(file='elements-table.spec.ts', line=212, title='D-100: a value outside its usual range is kept and noted, in the table and in Properties', kind='link.apply', what="the page link's `apply`, not a named read", via='')
+E         Use -v to get more diff
+tests\pipeline-faults\test_screen_tests.py:996: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing
+1 failed, 3 passed in 14.57s
+
+---- 2026-12-17: after the owner's approval (D-130) ----
+The two elements-table.spec.ts tests go on the allow-list by exact file and title, limited to
+the reaches reported (D-100 test: one link.apply; long-list test: one link.apply and one
+link.select), reason "Not yet on screen", until a screen can make those states. Check (4) is now
+in tests/pipeline-faults/test_screen_tests.py. Branch rebased on main at 4f5ba42.
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+test_v23_the_seven_plants_are_reported_by_file_and_line PASSED
+test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED
+test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED
+test_v23_the_real_folder_reports_nothing PASSED
+4 passed in 30.29s
+$ just fmt-check: pass.  $ just lint: exit 0 (ruff, mypy 69 files, eslint, token lint, tsc).
+
+---- 2026-12-17: fail-closed repairs after the fresh review of PR 84 (d596361) ----
+Plants written first (26 gaps of the review, an apply added to an exempt fault test, helpers
+that call each other), run against the scan before the repair:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -q -vv -k r32_
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line FAILED [ 25%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls FAILED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways FAILED [ 75%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [100%]
+E       AssertionError: 
+E       assert set() == {('canvas.ts'...s', 104), ...}
+E         
+E         Extra items in the right set:
+E         ('units.spec.ts', 530)
+E         ('plant-script.spec.js', 1)
+E         ('units.spec.ts', 498)
+E         ('units.spec.ts', 504)
+E         + []
+E         - [
+E         -     (...
+E         
+E         ...Full output truncated, use '-vv' to show
+E       AssertionError: units.spec.ts:500 "plant: cycle a": the page link's `undo`, not a named read (through cycleA at session.ts:105)
+E         Extra items in the right set:
+E         ('units.spec.ts', 503)
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+(the first assertion: the scan reported none of the 26 plants, an empty set, against 26 expected)
+
+After the repair, on main at 4f5ba42:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 14%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 28%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 42%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 57%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 71%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 85%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 7 passed in 10.43s ==============================
+$ just fmt-check: pass.  $ just lint: exit 0 (ruff, mypy 69 files, eslint, token lint, tsc).
+One scan of the real folder: 0.6 to 1.5 s (was 2.6 to 3.2 s).
+
+---- 2026-12-17: second review of PR 84 (c625627) ----
+New plants (helper top-level code, src values, fetch as a value, config set-up keys, page
+scripts from text, members named by a string, call sites counted), run against c625627:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -q -vv -k "set_up_outside or every_call_site"
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line FAILED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted FAILED [100%]
+E       AssertionError: 
+E       assert set() == {('playwright...ts', 67), ...}
+E         
+E         Extra items in the right set:
+E         ('units.spec.ts', 523)
+E         ('units.spec.ts', 529)
+E         ('units.spec.ts', 526)
+E         ('playwright.config.ts', 63)
+E         ('units.spec.ts', 500)...
+E         
+E         ...Full output truncated, use '-vv' to show
+E       AssertionError: 
+E       assert [] == [('units.spec... 'link.undo')]
+E         
+E         Right contains 2 more items, first extra item: ('units.spec.ts', 500, 'link.undo')
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         + []
+E         - [
+E         -     (...
+E         
+E         ...Full output truncated, use '-vv' to show
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted
+======================= 2 failed, 7 deselected in 4.22s =======================
+(the first: the old scan reported none of the planted lines, an empty set; the second: no report
+for either of the two second call sites)
+
+After the repair:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 11%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 22%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 33%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 44%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 55%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 66%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 77%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 88%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 9 passed in 15.18s ==============================
+$ just fmt-check: pass.  $ just lint: exit 0.
+
+(The two configuration rules below were then decided, D-130.)
+
+---- 2026-12-17: the configuration rules (D-130) ----
+Plants added: request.post in the configuration, a member named by a string on a receiver other
+than devices, an env entry VITE_FAKE, and VITE_SIGN_IN with another value. Run on f51f94c's scan:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -q -vv -k set_up_outside
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line FAILED [100%]
+E       AssertionError: playwright.config.ts:61: not readable: `globalSetup`, set-up outside the tests
+E         playwright.config.ts:62: not readable: `globalTeardown`, set-up outside the tests
+E         playwright.config.ts:63: not readable: `storageState`, set-up outside the tests
+E         playwright.config.ts:64: not readable: `dependencies`, set-up outside the tests
+E         playwright.config.ts:75: not readable: `globalTeardown`, set-up outside the tests
+E         playwright.config.ts:76: not readable: `storageState`, set-up outside the tests
+E         playwright.config.ts:77: not readable: `dependencies`, set-up outside the tests
+E         units.spec.ts:498: not readable: a value import from "../src/state/serverClient.js" not on the list of the scan
+E         units.spec.ts:499: not readable: a value import from "../src/shell/commands.js" not on the list of the scan
+E         units.spec.ts:500: not readable: a value import from "../src/state/generated/core-api.js" not on the list of the scan
+E         units.spec.ts:502 "plant: fetch handed over": `fetch` named without being called: the scan cannot follow it
+E         units.spec.ts:505 "plant: setContent": a page script run from text: the scan cannot follow it
+E         units.spec.ts:508 "plant: Function": a page script run from text: the scan cannot follow it
+E         units.spec.ts:511 "plant: indirect eval": a page script run from text: the scan cannot follow it
+E         units.spec.ts:514 "plant: setTimeout of text": a timer given text: the scan cannot follow it
+E         units.spec.ts:517 "plant: insertAdjacentHTML": a page script run from text: the scan cannot follow it
+E         units.spec.ts:520 "plant: globalThis by string": a member named by a string: the scan cannot follow it
+E         units.spec.ts:523 "plant: self by string": a member named by a string: the scan cannot follow it
+E         units.spec.ts:526 "plant: request by string": a member named by a string: the scan cannot follow it
+E         units.spec.ts:529 "plant: evaluate by string": a member named by a string: the scan cannot follow it
+E         workspace.ts:41: a POST request to /dev/agent-command
+E         workspace.ts:43: a saved browser state (`storageState`)
+E       assert {('playwright...ts', 76), ...} == {('playwright...ts', 67), ...}
+E         
+E         Extra items in the right set:
+E         ('playwright.config.ts', 71)
+E         ('playwright.config.ts', 66)
+E         ('playwright.config.ts', 67)
+E         ('playwright.config.ts', 74)
+E         ...
+E         
+E         ...Full output truncated, use '-vv' to show
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line
+======================= 1 failed, 8 deselected in 2.75s =======================
+(unreported on f51f94c: playwright.config.ts:66 request.post, :67 other["…"], :71 VITE_FAKE, :74 VITE_SIGN_IN "1")
+
+After:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 11%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 22%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 33%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 44%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 55%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 66%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 77%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 88%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 9 passed in 15.05s ==============================
+$ just fmt-check: pass.  $ just lint: exit 0.
+
+---- 2026-12-17: third review of PR 84 (921422c) ----
+New plants run against 921422c's scan (none of the new plant lines is reported: units.spec.ts:532-546,
+playwright.config.ts:78-82, workspace.ts:45, session.ts:107, the pinned command at line 53, and the
+helper's second call site):
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -q -vv -k "set_up_outside or every_call_site or pinned"
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line FAILED [ 33%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned FAILED [ 66%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted FAILED [100%]
+E       AssertionError: playwright.config.ts:61: not readable: `globalSetup`, set-up outside the tests
+E       assert {('playwright...ts', 67), ...} == {('playwright...ts', 67), ...}
+E         
+E         Extra items in the right set:
+E         ('playwright.config.ts', 78)
+E         ('workspace.ts', 45)
+E         ('session.ts', 107)
+E         ('units.spec.ts', 537)
+E         ('playwright.config.ts', 80)...
+E         
+E         ...Full output truncated, use '-vv' to show
+E       AssertionError: 
+E       assert [] == [('playwright.config.ts', 53)]
+E         
+E         Right contains one more item: ('playwright.config.ts', 53)
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         + []
+E         - [
+E         -     (...
+E         
+E         ...Full output truncated, use '-vv' to show
+E       AssertionError: units.spec.ts:500 "plant: twice by a helper": the page link's `undo`, not a named read (through undoOnce at session.ts:105)
+E       assert [('units.spec... 'link.undo')] == [('units.spec... 'link.undo')]
+E         
+E         Right contains one more item: ('units.spec.ts', 506, 'link.undo')
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               (
+E                   'units.spec.ts',...
+E         
+E         ...Full output truncated, use '-vv' to show
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned
+FAILED tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted
+====================== 3 failed, 7 deselected in 10.18s =======================
+(two plants of that run, workspace.ts:45 and session.ts:107, top-level values whose code runs on
+import, are held back with their rule: it reports table lookups in controls.spec.ts, see below)
+
+After:
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 10%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 20%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 30%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 40%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned PASSED [ 60%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 70%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 80%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 90%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 10 passed in 28.84s =============================
+$ just fmt-check: pass.  $ just lint: exit 0.
+
+(The rule held back here was then refined by the main session's decision; see below.)
+
+---- 2026-12-17: top-level values, refined ----
+Facts (apps/web/tests/controls.spec.ts): boxSelected (301) uses link.apply through the file's own apply
+(380-385, window.arcazar?.apply at 383) and link.select (315); moveCheck (404), rotateCheck (417),
+deleteCheck (437) and NOW entries (588, 692, 703, 799, 815, 825) call it. Only the generated test
+'${c.id} (${kind ?? ""}) shows its effect' (881) runs it, through NOW[c.id] (883). The scan finds it
+there (12 apply and 12 select at 883, and at 876 by naming NOW) and the file's whole-test entries
+(control coverage, a file that is not a try-out path) exempt it: not a hidden set-up.
+
+The new plants against 3e14c5c's scan and against this one:
+3e14c5c expected [('session.ts', 107), ('units.spec.ts', 500), ('units.spec.ts', 504), ('units.spec.ts', 515), ('workspace.ts', 41)]
+3e14c5c reported [('units.spec.ts', 500), ('units.spec.ts', 504), ('units.spec.ts', 515)] | missed [('session.ts', 107), ('workspace.ts', 41)] | extra []
+now expected [('session.ts', 107), ('units.spec.ts', 500), ('units.spec.ts', 504), ('units.spec.ts', 515), ('workspace.ts', 41)]
+now reported [('session.ts', 107), ('units.spec.ts', 500), ('units.spec.ts', 504), ('units.spec.ts', 515), ('workspace.ts', 41)] | missed [] | extra []
+(on 3e14c5c the two top-level calls go unreported; the string-key and table plants guard the new
+allowances and were already reported)
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 10%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 20%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 30%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 40%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned PASSED [ 60%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 70%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 80%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 90%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 10 passed in 40.89s =============================
+$ just fmt-check: pass.  $ just lint: exit 0.
+
+---- 2026-12-17: fourth review of PR 84 (41d167c) ----
+The new plants against 41d167c's scan and against this one (two calls on one line of a helper, a
+table's function called through a member at load time, the command by shorthand and a second
+command, a table name declared again or taken as a parameter, a get and a head on another receiver):
+41d167c reported [] | missed [('playwright.config.ts', 60), ('playwright.config.ts', 61), ('playwright.config.ts', 63), ('units.spec.ts', 501), ('units.spec.ts', 505), ('units.spec.ts', 509), ('units.spec.ts', 510), ('workspace.ts', 46)] | extra []
+now reported [('playwright.config.ts', 60), ('playwright.config.ts', 61), ('playwright.config.ts', 63), ('units.spec.ts', 501), ('units.spec.ts', 505), ('units.spec.ts', 509), ('units.spec.ts', 510), ('workspace.ts', 46)] | missed [] | extra []
+and in the call-site test on 41d167c: Right contains one more item: ('units.spec.ts', 509, 'link.undo')
+(the second call on one line of a helper was not counted).
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 10%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 20%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 30%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 40%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned PASSED [ 60%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 70%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 80%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 90%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 10 passed in 34.17s =============================
+$ just fmt-check: pass.  $ just lint: exit 0.
+
+(The timer rule held back here was then decided, D-130; see below.)
+
+---- 2026-12-17: timers (D-130) ----
+A timer's first argument must be a function written out or the first parameter of the new Promise
+executor it sits in. Plants: a text variable (units.spec.ts:499) and another function's parameter
+(units.spec.ts:505), against 60845eb's scan and this one:
+60845eb reported [] | missed [('units.spec.ts', 499), ('units.spec.ts', 505)] | extra []
+now reported [('units.spec.ts', 499), ('units.spec.ts', 505)] | missed [] | extra []
+frames.ts:63 (new Promise((resolve) => setTimeout(resolve, 200))) stays clean. A number as the first
+argument runs nothing: the stricter first version reported the 16 calls of Playwright's
+test.setTimeout(ms) (controls.spec.ts:73 and others), which set a test's time limit.
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 10%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 20%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 30%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 40%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned PASSED [ 60%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 70%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 80%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 90%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+============================= 10 passed in 28.68s =============================
+$ just fmt-check: pass.  $ just lint: exit 0.
+
+---- 2026-12-17: final check of PR 84 (831ce46) ----
+Plants: a timer given `_` holding text; the executor's resolve reassigned, declared again in a block,
+and taken by a nested function; a get to `${base}/dev/…`; quoted config keys (command, env,
+storageState, globalSetup); a table name caught, taken by an object's method, and by a class's method.
+Against 831ce46's scan and this one:
+831ce46 reported [('units.spec.ts', 533)] | missed [('playwright.config.ts', 61), ('playwright.config.ts', 62), ('playwright.config.ts', 63), ('playwright.config.ts', 64), ('units.spec.ts', 499), ('units.spec.ts', 503), ('units.spec.ts', 508), ('units.spec.ts', 513), ('units.spec.ts', 519), ('units.spec.ts', 523), ('units.spec.ts', 530), ('units.spec.ts', 534)] | extra []
+now reported [('playwright.config.ts', 61), ('playwright.config.ts', 62), ('playwright.config.ts', 63), ('playwright.config.ts', 64), ('units.spec.ts', 499), ('units.spec.ts', 503), ('units.spec.ts', 508), ('units.spec.ts', 513), ('units.spec.ts', 519), ('units.spec.ts', 523), ('units.spec.ts', 530), ('units.spec.ts', 533), ('units.spec.ts', 534)] | missed [] | extra []
+(on 831ce46 only the class line, already reported as a class, was found)
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_seven_plants_are_reported_by_file_and_line PASSED [ 10%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_a_get_of_the_history_is_allowed_and_a_post_is_not PASSED [ 20%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_what_the_scan_cannot_follow_is_reported_by_file_and_line PASSED [ 30%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_an_exempt_fault_test_is_exempt_only_for_its_own_calls PASSED [ 40%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_set_up_outside_the_tests_is_reported_by_file_and_line PASSED [ 50%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_the_web_server_command_is_pinned PASSED [ 60%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_every_call_site_is_counted PASSED [ 70%]
+tests/pipeline-faults/test_screen_tests.py::test_r32_helpers_that_call_each_other_are_followed_both_ways PASSED [ 80%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact PASSED [ 90%]
+tests/pipeline-faults/test_screen_tests.py::test_v23_the_real_folder_reports_nothing PASSED [100%]
+======================== 10 passed in 68.51s (0:01:08) ========================
+(68.5 s with another builder running browser tests)
+$ just fmt-check: pass.  $ just lint: exit 0.
+
+== CodeQL alert at test_screen_tests.py:1200 (inefficient regular expression), on e0444a7 ==
+The e0444a7 call pattern against "$" + " []" * n:
+e0444a7 pattern, 10 repetitions: 0.00 s
+e0444a7 pattern, 14 repetitions: 0.01 s
+e0444a7 pattern, 18 repetitions: 0.19 s
+e0444a7 pattern, 20 repetitions: 0.87 s
+e0444a7 pattern, 22 repetitions: 2.18 s
+e0444a7 pattern, 24 repetitions: 7.79 s
+n = 5000: stopped by the 30 s timeout (exit 124).
+New test test_r32_the_call_pattern_takes_linear_time on the e0444a7 pattern: stopped by the 45 s timeout (exit 124).
+Fix: \s*(?:\?\.)?\s* -> \s*(?:\?\.\s*)? (and <..>\s*) in the call pattern, and the same form in 5 single-use look-alikes.
+Old and new patterns compared on 26,145,210 generated strings: same spans and groups.
+After: 11 passed in 21.16s; just fmt-check exit 0; just lint exit 0. No local CodeQL on this computer.
