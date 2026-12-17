@@ -436,6 +436,9 @@ test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", asyn
  *   moves, x stays 9.515 to 13.485 and the south side 33.715.
  * - Snap off (the plan's Snap button), dragged 4.4 m back west: x 5.115 to 9.085, as dropped,
  *   though 5.115 is 0.03 m from the face 5.085.
+ * - Snap on, with the core's snap query failing (planted): dragged 1.0 m south, y 32.715 to
+ *   36.685, it lands as dropped (one command, the drag kept) and the status bar shows the
+ *   core's words.
  * Corners within 1 mm (LENGTH), as V9.
  */
 test("C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped", async ({
@@ -494,6 +497,18 @@ test("C6: a room dragged near a grid line snaps onto the wall face; far off, or 
   await expect(snap).toHaveAttribute("aria-pressed", "false");
   await dragRoom([11.5, 35.4], [7.1, 35.4]);
   await expectAt([5.115, 9.085, 33.715, 37.685]);
+
+  await snap.click();
+  await expect(snap).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => {
+    sessionStorage.setItem("arcazar.plant", "core.planning.snap_move");
+  });
+  await dragRoom([7.1, 35.4], [7.1, 34.4]);
+  await expectAt([5.115, 9.085, 32.715, 36.685]);
+  await expect(page.locator("[data-status-message]")).toContainText("core.planning.snap_failed");
+  await page.evaluate(() => {
+    sessionStorage.removeItem("arcazar.plant");
+  });
 });
 
 /**

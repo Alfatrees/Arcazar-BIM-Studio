@@ -3,16 +3,18 @@
  * makes one command. A room's edges go where the core's `planning.snap` puts them; typed bays
  * are read by the core in the project's units, as the field shows them (B0.18 R11).
  */
+import { planted } from "../panels/PanelBoundary.js";
 import type {
   Axis2,
+  DragHandle,
   GridStart,
   RawCommand,
-  SnapMove,
+  SnapMoveAnswer,
   Snapped,
 } from "../state/generated/core-api.js";
 import type { ModelTools } from "../state/modelContext.js";
 import { formatQuantity, parseQuantity, type ProjectUnits } from "../state/units.js";
-import { movedCorners, type Vertex } from "./rooms.js";
+import type { Vertex } from "./rooms.js";
 import { usePlanning, type ToolChoice } from "./store.js";
 
 type Point = [number, number];
@@ -40,31 +42,33 @@ export function missing(tool: PlanningTool): string | null {
   return null;
 }
 
-/** The grid of the block a level stands on, if it has one. */
-function gridOf(level: string): string | undefined {
-  const { levels, grids } = usePlanning.getState();
-  const block = levels.find((l) => l.id === level)?.block;
-  return grids.find((g) => g.block === block)?.id;
-}
-
 /** One edge of a room, where the core snaps it on the level's grid; as drawn without a grid. */
 async function snap(tools: ModelTools, level: string, axis: Axis2, at: number): Promise<number> {
-  const grid = gridOf(level);
+  const { levels, grids } = usePlanning.getState();
+  const block = levels.find((l) => l.id === level)?.block;
+  const grid = grids.find((g) => g.block === block);
   if (grid === undefined) return at;
   const r = await tools.query<Snapped>("planning.snap", {
     layout: level,
-    grid,
+    grid: grid.id,
     axis,
     at,
   });
   return r.at;
 }
 
+/** What a grip of a room is to the core: the room, `corner<i>` or `side<i>`. */
+function dragHandle(handle: string): DragHandle {
+  if (handle.startsWith("corner")) return { corner: Number(handle.slice("corner".length)) };
+  if (handle.startsWith("side")) return { side: Number(handle.slice("side".length)) };
+  return "move";
+}
+
 /**
- * A room's outline as dragged with Select, its moved corners snapped as the Room tool snaps an
- * edge (B0.12 R7, B0.18 T22): the core's `planning.snap_move` answers how far the moved corners
- * travel each way, the room itself left out, and they are moved by that. Without a grid, or
- * when the core cannot answer, the room stays as dropped: the drag is never lost.
+ * Where a room dragged with Select lands (B0.12 R7, B0.18 T22): the core's
+ * `planning.snap_move` is given the outline as dropped and the grip held, the room itself left
+ * out, and answers the outline, its moved edges snapped as the Room tool snaps an edge. A test
+ * may plant a failure of the query (`core.planning.snap_move`).
  */
 export async function snappedDrag(
   tools: ModelTools,
@@ -73,27 +77,15 @@ export async function snappedDrag(
   outline: Vertex[],
   handle: string,
 ): Promise<Vertex[]> {
-  const grid = gridOf(level);
-  if (grid === undefined) return outline;
-  const moved = movedCorners(outline, handle);
-  let by: SnapMove;
-  try {
-    by = await tools.query<SnapMove>("planning.snap_move", {
-      layout: level,
-      grid,
-      outline,
-      across: moved.across,
-      along: moved.along,
-      exclude: room,
-    });
-  } catch {
-    return outline;
-  }
-  return outline.map((v, i): Vertex => [
-    moved.across.includes(i) ? v[0] + by.across : v[0],
-    moved.along.includes(i) ? v[1] + by.along : v[1],
-    v[2],
-  ]);
+  if (planted("core.planning.snap_move"))
+    throw new Error("core.planning.snap_failed: a fault planted by a test.");
+  const r = await tools.query<SnapMoveAnswer>("planning.snap_move", {
+    level,
+    outline,
+    handle: dragHandle(handle),
+    exclude: room,
+  });
+  return r.outline;
 }
 
 /** `space.place`: a rectangle from corner `a` to corner `b` on the chosen level. */

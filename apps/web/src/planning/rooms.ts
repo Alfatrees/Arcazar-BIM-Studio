@@ -60,35 +60,6 @@ export function draggedOutline(outline: Vertex[], handle: string, by: Point): Ve
   return outline;
 }
 
-/**
- * The corners a drag of `handle` moves, by the axis they move along: `move` takes every corner
- * both ways; `corner<i>` takes corner i both ways; `side<i>` takes both ends of the side square to
- * it, so a side running along y moves across (x), one running along x moves along (y), and a
- * slanting side along neither. These are the corners that snap on release (B0.18 T22).
- */
-export function movedCorners(
-  outline: Vertex[],
-  handle: string,
-): { across: number[]; along: number[] } {
-  const all = outline.map((_, i) => i);
-  if (handle === "move") return { across: all, along: all };
-  if (handle.startsWith("corner")) {
-    const i = [Number(handle.slice("corner".length))];
-    return { across: i, along: i };
-  }
-  if (handle.startsWith("side")) {
-    const i = Number(handle.slice("side".length));
-    const j = (i + 1) % outline.length;
-    const a = outline[i];
-    const b = outline[j];
-    if (a !== undefined && b !== undefined) {
-      if (a[0] === b[0]) return { across: [i, j], along: [] };
-      if (a[1] === b[1]) return { across: [], along: [i, j] };
-    }
-  }
-  return { across: [], along: [] };
-}
-
 /** One arrow key as a travel of `step` metres, the plan's own step as the sketch grips use;
  * null for any other key. */
 export function nudge(key: string, step: number): Point | null {
