@@ -16,6 +16,10 @@ use crate::programme::{PairRule, Relation};
 /// A shared edge at least this long can take a door: "adjacent", metres.
 pub const DOOR_WIDTH: f64 = 0.9;
 
+/// The outside wall the daylight check assumes, metres: 230 mm (D-102 item 5), the wall the
+/// plan snaps rooms to (R7). Its centre lies on the block's outline.
+pub const OUTSIDE_WALL: f64 = 0.23;
+
 /// One relationship and the spaces it concerns.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -358,13 +362,17 @@ fn minimums(placed: &[Placed<'_>]) -> Result<Vec<Finding>, String> {
     Ok(out)
 }
 
-/// A space that needs daylight and has no edge on the block's outside.
+/// A space that needs daylight and has no edge on the block's outside. An edge is outside
+/// when it lies on the block's outline, or on the inside face of the outside wall centred on
+/// it, half of [`OUTSIDE_WALL`] in, where the plan snaps a room (B0.18 T22, fault F12).
 fn daylight(layout: &LayoutIn, placed: &[Placed<'_>]) -> Result<Vec<Finding>, String> {
     let outline = layout
         .footprint
         .as_ref()
         .ok_or("the level's block has no footprint to find its outside walls")?;
     let outside = geom::outline_shape(outline).map_err(|e| e.message)?;
+    let face = geom2d::offset(&outside, -OUTSIDE_WALL / 2.0, geom2d::Join::Mitre)
+        .map_err(|e| e.message)?;
     Ok(placed
         .iter()
         .filter_map(|p| {
@@ -373,7 +381,9 @@ fn daylight(layout: &LayoutIn, placed: &[Placed<'_>]) -> Result<Vec<Finding>, St
                 "preferred" => Severity::Preferred,
                 _ => return None,
             };
-            if geom2d::shared_boundary(&p.shape, &outside) > LENGTH {
+            if geom2d::shared_boundary(&p.shape, &outside) > LENGTH
+                || geom2d::shared_boundary(&p.shape, &face) > LENGTH
+            {
                 return None;
             }
             Some(finding(

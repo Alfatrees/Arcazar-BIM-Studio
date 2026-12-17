@@ -477,6 +477,73 @@ fn v14_bad_input_gives_a_planning_error_and_editing_goes_on() {
     );
 }
 
+// B0.18 T22, fault F12 -------------------------------------------------------------------
+
+/// Block 20 m by 15 m from the origin (box centre 10, 7.5), one ground level, a kitchen
+/// with corner `(k, k)` to `(4, 5)` and a living room 4 m by 4 m at x 8–12, y 5–9.
+fn f12_house(k: f64) -> Session {
+    let mut s = empty();
+    apply(
+        &mut s,
+        &json!({"name": "block.add", "version": 1, "args": {"id": BLOCK, "parent": "site",
+            "name": "House", "footprint": {"box": {"centre": [10.0, 7.5], "width": 20.0,
+            "depth": 15.0, "rotation": 0.0}}, "floors": 1, "floor_height": 3.0, "base_level": 0.0}}),
+        1,
+    );
+    apply(
+        &mut s,
+        &json!({"name": "level.add", "version": 1, "args": {"id": GROUND, "parent": BLOCK,
+            "name": "L", "elevation": 0.0}}),
+        2,
+    );
+    place(
+        &mut s,
+        1,
+        GROUND,
+        "kitchen",
+        "Kitchen",
+        rect(k, k, 4.0 - k, 5.0 - k),
+    );
+    place(
+        &mut s,
+        2,
+        GROUND,
+        "living_room",
+        "Living room",
+        rect(8.0, 5.0, 4.0, 4.0),
+    );
+    s
+}
+
+#[test]
+fn f12_a_corner_room_has_outside_walls_and_a_middle_room_has_none() {
+    // The kitchen's sides x = 0 (5 m) and y = 0 (4 m) lie on the block's outline: two
+    // outside walls, so no daylight finding. The living room is 8 m from x = 0, 5 m from
+    // y = 0, 20 − 12 = 8 m from x = 20 and 15 − 9 = 6 m from y = 15: no outside wall, one
+    // `required` daylight finding naming it.
+    let f = ground_check(&f12_house(0.0));
+    assert!(!has(&f, "daylight", &id(1)), "{f:#?}");
+    let lr: Vec<&Finding> = f
+        .iter()
+        .filter(|x| x.check == "daylight" && x.spaces == [id(2)])
+        .collect();
+    assert_eq!(lr.len(), 1, "{f:#?}");
+    assert_eq!(lr[0].severity, Severity::Required);
+}
+
+#[test]
+fn f12_a_room_snapped_to_the_inside_face_of_an_outside_wall_has_that_wall() {
+    // As the plan snaps it (R7, V7): the outside wall's centre on the outline, the room's
+    // sides half a 230 mm wall inside, at x = 0.115 and y = 0.115. Its sides still face the
+    // outside, so no daylight finding. Moved one more wall's width in (0.115 + 0.23 =
+    // 0.345 m), a 0.23 m strip lies between it and the outside wall: the finding is back.
+    let half = WALL / 2.0;
+    let f = ground_check(&f12_house(half));
+    assert!(!has(&f, "daylight", &id(1)), "{f:#?}");
+    let f = ground_check(&f12_house(half + WALL));
+    assert!(has(&f, "daylight", &id(1)), "{f:#?}");
+}
+
 #[test]
 fn placed_area_per_type_is_the_sum_of_the_drawn_outlines() {
     // The V8 house: two bedrooms 3.3 × 3.9 = 12.87 each, 25.74; kitchen 2.0 × 2.0 = 4.0;
