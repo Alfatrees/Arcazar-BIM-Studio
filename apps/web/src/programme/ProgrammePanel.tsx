@@ -16,7 +16,7 @@
  * `programme.set` or `adjacency.set`, so undo and redo work as for any command.
  */
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Button, IconButton } from "../design/controls.js";
+import { Button, fieldLeft, fieldSends, IconButton, type FieldEnd } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
 import { readCount } from "./count.js";
 import type {
@@ -227,7 +227,8 @@ function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units
 
 const PRESETS = ["S", "M", "L"];
 
-/** A value typed in place: Enter sends it, Escape puts the shown one back. */
+/** A value typed in place: Enter or leaving the box sends it, Escape puts the shown one back;
+ * leaving the window or tab keeps it unsent. The same rule as the Properties fields (B0.18 T22). */
 function CellInput({
   name,
   value,
@@ -242,6 +243,11 @@ function CellInput({
   onCommit: (text: string) => void;
 }) {
   const [typed, setTyped] = useState<string | null>(null);
+  const finish = (end: FieldEnd, text: string | null) => {
+    if (end !== "away") setTyped(null);
+    const sent = fieldSends(end, text, value);
+    if (sent !== null) onCommit(sent);
+  };
   return (
     <input
       className={`field-value ${className}`}
@@ -252,14 +258,11 @@ function CellInput({
         setTyped(e.currentTarget.value);
       }}
       onBlur={() => {
-        setTyped(null);
+        finish(fieldLeft(document.hasFocus()), typed);
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape") setTyped(null);
-        if (e.key !== "Enter") return;
-        const text = e.currentTarget.value;
-        setTyped(null);
-        if (text !== value) onCommit(text);
+        if (e.key === "Enter") finish("enter", e.currentTarget.value);
+        if (e.key === "Escape") finish("escape", typed);
       }}
     />
   );

@@ -341,3 +341,47 @@ test("V18: a fault in the panel stays in the panel; switched off, the Program to
   await page.locator('[data-control="view.panels.figures"]').first().click();
   await expect(page.locator('[data-panel="figures"]')).toHaveCount(0);
 });
+
+test("T22: an area typed in place and left by a click is kept as Enter keeps it; Escape cancels", async ({
+  page,
+}) => {
+  // Review of the B5 repair: a cell of the Room list dropped what was typed when it was left.
+  // It now behaves as the Properties fields do (pull request 111).
+  test.setTimeout(90_000);
+  await open(page, "Programme T22 leave");
+  const p = panel(page);
+  const required = p.locator('[data-own-row="Store"] [data-required]');
+  const away = p.locator("thead").first();
+  await startEmpty(page);
+  let names = await commandNames(page);
+  await addRoom(page, "Store", "store", "4", "1");
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  const area = p.getByLabel("Store: area");
+
+  // Typed and left by a click: one programme.set; Store requires 5 m² (5 × 1).
+  names = await commandNames(page);
+  await area.fill("5");
+  await away.click();
+  await expect(area).not.toBeFocused();
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  await expect(required).toHaveText("5.00 m²");
+
+  // Left with the value as shown: nothing. Escape: the shown value comes back, and leaving
+  // afterwards sends nothing.
+  const shown = await area.inputValue();
+  await area.click();
+  await away.click();
+  await area.fill("7");
+  await area.press("Escape");
+  await expect(area).toHaveValue(shown);
+  await away.click();
+  // Enter, then a click away: sent once. Store requires 6 m² (6 × 1).
+  await area.fill("6");
+  await area.press("Enter");
+  await away.click();
+  await expect(required).toHaveText("6.00 m²");
+  await page.waitForTimeout(1_000);
+  // Two commands since the add: one for 5 and one for 6.
+  expect(await commandNames(page)).toEqual([...names, "programme.set", "programme.set"]);
+  await expect(required).toHaveText("6.00 m²");
+});
