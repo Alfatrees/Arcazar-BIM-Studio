@@ -529,6 +529,54 @@ test("F1: after One window and Two windows again, the plan's plot lies on the ma
 });
 
 /**
+ * B0.18 T22, fault F6 of Claude's try-out: in One window, a plan opened from its tab after the 3D
+ * view opens at the project, as in Two windows, not at the map's whole country. Set up on screen:
+ * F2 typed (x 0 to 30 m, y 0 to 40 m), the pin typed; the 3D tab chosen in Two windows; One
+ * window (it shows the 3D); then the "Plan: Ground" tab. Expected: the plot's four corners lie
+ * inside the plan window, and the plot is drawn large enough to read: its 40 m side at least a
+ * quarter of the window's height. Before the repair the plan opened at about 1:16,500,000, where
+ * 40 m is a small fraction of a pixel.
+ */
+test("F6: in One window, the plan opened after the 3D view shows the plot", async ({ page }) => {
+  await openPlan(page);
+  await typePin(page, "26.8467", "80.9462");
+  await page.keyboard.press("Escape");
+  const bar = page.locator('[data-bar="status"]');
+  await bar.getByRole("tab", { name: "3D: South-east" }).click();
+  await bar.getByRole("button", { name: "One window" }).click();
+  await expect(page.locator("[data-window]")).toHaveCount(1);
+  await expect(page.locator('[data-window="3d"] [data-view3d][data-ready]')).toBeVisible();
+
+  await bar.getByRole("tab", { name: "Plan: Ground" }).click();
+  const plan = page.locator('[data-window="plan"]');
+  await expect(plan.locator("[data-plan][data-ready]")).toBeVisible();
+  const inside = async () => {
+    const box = await plan.boundingBox();
+    if (box === null) throw new Error("the plan window is not on screen");
+    const corners: [number, number][] = [
+      [0, 0],
+      [30, 0],
+      [30, 40],
+      [0, 40],
+    ];
+    const out: string[] = [];
+    for (const c of corners) {
+      const p = await screenOf(page, c);
+      const ok =
+        p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height;
+      if (!ok) out.push(`(${String(c)}) at (${p.x.toFixed(0)}, ${p.y.toFixed(0)})`);
+    }
+    const tall = 40 * (await pixelsPerMetre(page));
+    if (tall < box.height / 4)
+      out.push(`the 40 m side is ${tall.toFixed(3)} px, under ${(box.height / 4).toFixed(0)}`);
+    return out;
+  };
+  await expect.poll(inside, { timeout: 5000 }).toEqual([]);
+  await page.screenshot({ path: `${SCREENS}/b0-18-t22-f6-one-window-plan.png` });
+  await inStep(page);
+});
+
+/**
  * B0.18 T22, the owner's fault O1: "when the block is moving, the grid should move with the
  * block, locked in place". Only the screen is used; the page's link only for its named reads.
  *
