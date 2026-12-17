@@ -1541,4 +1541,86 @@ mod f17_programme_levels {
         // No level: 15.12 + 12.00 + 6.00 = 33.12 m².
         close(t[2].placed, 33.12, "Bedroom");
     }
+
+    const SAME: &str = "0193d000000070008000000000000c03";
+    const SECOND_BLOCK: &str = "0193d000000070008000000000000c04";
+
+    /// A programme of one bedroom row on each level word given.
+    fn rows(words: &[&str]) -> Programme {
+        let rows: Vec<Value> = words
+            .iter()
+            .map(|w| json!({"type": "bedroom", "count": 1, "size": [3.6, 4.2], "level": w}))
+            .collect();
+        serde_json::from_value(json!({"circulation": 0.1, "rows": rows})).unwrap()
+    }
+
+    #[test]
+    fn f17_levels_at_the_same_elevation_share_one_storey() {
+        // D-130: a second level at 0 m under the block is the ground storey too, not "first".
+        // A bedroom of 2.0 × 2.0 = 4.00 m² on it. Ground: 15.12 + 4.00 = 19.12 m²; first stays
+        // the 12.00 m² room on Level 1 at 3 m; no second floor.
+        let mut s = house();
+        apply(
+            &mut s,
+            &json!({"name": "level.add", "version": 1, "args": {"id": SAME, "parent": BLOCK,
+                "name": "Ground, east", "elevation": 0.0}}),
+            4,
+        );
+        place(&mut s, 4, SAME, rect(10.0, 6.0, 2.0, 2.0), 5);
+        let t = placed_rows(&rows(&["ground", "first", "second"]), s.model());
+        close(t[0].placed, 19.12, "Bedroom, ground");
+        close(t[1].placed, 12.0, "Bedroom, first");
+        assert_eq!(t[1].note, None);
+        close(t[2].placed, 0.0, "Bedroom, second");
+        assert_eq!(t[2].note.as_deref(), Some("No second floor yet"));
+    }
+
+    #[test]
+    fn f17_a_row_counts_its_storey_in_every_block() {
+        // A second block of 2 floors of 3 m, from (24, 5) to (36, 15): its Ground at 0 m and its
+        // Level 1 at 3 m. A bedroom of 3.0 × 3.0 = 9.00 m² on its Level 1. First: the house's
+        // 12.00 m² and this 9.00 m² = 21.00 m²; ground: the house's 15.12 m² alone.
+        let mut s = house();
+        apply(
+            &mut s,
+            &json!({"name": "block.add", "version": 2, "args": {
+                "id": SECOND_BLOCK, "parent": "site", "name": "Annexe",
+                "footprint": {"box": {"centre": [30.0, 10.0], "width": 12.0, "depth": 10.0,
+                    "rotation": 0.0}},
+                "floors": 2, "floor_height": 3.0, "base_level": 0.0}}),
+            4,
+        );
+        let parent = Parent::Object(Id::parse(SECOND_BLOCK).unwrap());
+        let upper = s
+            .model()
+            .objects
+            .iter()
+            .find(|(_, o)| {
+                o.parent == parent
+                    && matches!(o.body, Body::Level { elevation, .. } if (elevation - 3.0).abs() < 1e-9)
+            })
+            .map(|(id, _)| id.as_str().to_string())
+            .unwrap();
+        place(&mut s, 5, &upper, rect(25.0, 6.0, 3.0, 3.0), 5);
+        let t = placed_rows(&rows(&["ground", "first"]), s.model());
+        close(t[0].placed, 15.12, "Bedroom, ground");
+        close(t[1].placed, 21.0, "Bedroom, first");
+    }
+
+    #[test]
+    fn f17_level_words_match_in_any_case_and_an_unknown_word_says_so() {
+        // "Ground" and "FIRST" are the ground and first storeys: 15.12 and 12.00 m². A word that
+        // names no storey counts nothing and says so in its own words.
+        let s = house();
+        let t = placed_rows(
+            &rows(&["Ground", "FIRST", "Second", "mezzanine"]),
+            s.model(),
+        );
+        close(t[0].placed, 15.12, "Bedroom, Ground");
+        close(t[1].placed, 12.0, "Bedroom, FIRST");
+        close(t[2].placed, 0.0, "Bedroom, Second");
+        assert_eq!(t[2].note.as_deref(), Some("No second floor yet"));
+        close(t[3].placed, 0.0, "Bedroom, mezzanine");
+        assert_eq!(t[3].note.as_deref(), Some("No such level: mezzanine"));
+    }
 }

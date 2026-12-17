@@ -213,9 +213,10 @@ const ABOVE_GROUND: [&str; 11] = [
     "tenth",
 ];
 
-/// A level word's storey: 0 the ground storey, 1 the first floor and so on up; −1 the
-/// basement. None for a word that names no storey.
+/// A level word's storey, in any case: 0 the ground storey, 1 the first floor and so on up;
+/// −1 the basement. None for a word that names no storey.
 fn position(word: &str) -> Option<i32> {
+    let word = word.to_lowercase();
     if word == "basement" {
         return Some(-1);
     }
@@ -225,18 +226,18 @@ fn position(word: &str) -> Option<i32> {
         .and_then(|i| i32::try_from(i).ok())
 }
 
-/// The plain words for a storey no block has.
+/// The plain words for a storey no block has, or for a word that names no storey.
 fn missing(word: &str) -> String {
-    if word == "basement" {
-        "No basement yet".to_string()
-    } else {
-        format!("No {word} floor yet")
+    match position(word) {
+        Some(-1) => "No basement yet".to_string(),
+        Some(_) => format!("No {} floor yet", word.to_lowercase()),
+        None => format!("No such level: {word}"),
     }
 }
 
 /// Every level's storey among the levels of its block (or of the site), ordered by
-/// elevation (D-130): those at 0 m or above count 0, 1, 2 from the lowest up; those below
-/// count −1, −2 from the highest down. Equal elevations go in identity order.
+/// elevation (D-130): elevations of 0 m or above count 0, 1, 2 from the lowest up; those
+/// below count −1, −2 from the highest down. Levels at the same elevation share one storey.
 fn storeys(m: &Model) -> BTreeMap<Id, i32> {
     let mut groups: BTreeMap<&Parent, Vec<(&Id, f64)>> = BTreeMap::new();
     for (id, o) in &m.objects {
@@ -245,14 +246,16 @@ fn storeys(m: &Model) -> BTreeMap<Id, i32> {
         }
     }
     let mut out = BTreeMap::new();
-    for mut levels in groups.into_values() {
-        levels.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.cmp(b.0)));
-        let split = levels.partition_point(|(_, e)| *e < 0.0);
-        for (n, (id, _)) in (0_i32..).zip(&levels[split..]) {
-            out.insert((*id).clone(), n);
-        }
-        for (n, (id, _)) in (1_i32..).zip(levels[..split].iter().rev()) {
-            out.insert((*id).clone(), -n);
+    for levels in groups.into_values() {
+        let mut heights: Vec<f64> = levels.iter().map(|(_, e)| *e).collect();
+        heights.sort_by(f64::total_cmp);
+        heights.dedup();
+        let split = heights.partition_point(|e| *e < 0.0);
+        for (id, e) in levels {
+            let i = heights.partition_point(|h| *h < e);
+            let n = i.abs_diff(split);
+            let n = i32::try_from(n).unwrap_or(i32::MAX);
+            out.insert(id.clone(), if i >= split { n } else { -n });
         }
     }
     out
