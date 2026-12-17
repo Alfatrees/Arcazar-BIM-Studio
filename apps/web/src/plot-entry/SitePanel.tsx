@@ -74,7 +74,7 @@ export function SitePanel() {
     <Panel
       id="site"
       title={title}
-      grip="bottom-left"
+      grip="bottom-right"
       className="dock-site"
       minimised={minimised}
       {...size}

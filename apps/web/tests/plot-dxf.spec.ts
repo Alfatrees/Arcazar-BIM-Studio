@@ -419,3 +419,50 @@ test("Move plot: nothing to move is said, a double click moves once, a far move 
   expect(await storedPlot(page)).toEqual(moved);
   expect(await commandCount(page)).toBe(commands + 1);
 });
+
+// B0.18 T22, fault F2 of Claude's try-out (D-121 item 4): the Site tool panels open clear of the
+// 3D window, so its view cube and its Orbit and Pan buttons are never covered.
+test("F2: each Site tool panel leaves the 3D window, its view cube and Orbit and Pan clear", async ({
+  page,
+}) => {
+  const bar = page.locator('[data-bar="status"]');
+  await expect(bar.getByRole("button", { name: "Two windows side by side" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const three = page.locator('[data-window="3d"]');
+  await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+  const cube = three.getByRole("group", { name: "View cube" });
+  const modes = three.getByRole("group", { name: "Drag mode" });
+  const panel = page.locator('section[data-panel="site"]');
+  const rect = async (l: typeof panel) => {
+    const b = await l.boundingBox();
+    if (b === null) throw new Error("not on screen");
+    return b;
+  };
+  const overlap = (
+    a: { x: number; y: number; width: number; height: number },
+    b: { x: number; y: number; width: number; height: number },
+  ) => {
+    const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+    const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+    return w > 0 && h > 0 ? w * h : 0;
+  };
+  for (const tool of ["Search an address", "Trace on the map", "Import a DXF plot", "Move plot"]) {
+    await useSiteTool(page, tool);
+    await expect(panel.getByRole("heading", { name: tool })).toBeVisible();
+    const p = await rect(panel);
+    // No part of the panel lies over the 3D window, its cube or its drag-mode buttons: 0 px².
+    expect.soft(overlap(p, await rect(cube)), `${tool} over the view cube`).toBe(0);
+    expect.soft(overlap(p, await rect(modes)), `${tool} over Orbit and Pan`).toBe(0);
+    expect(overlap(p, await rect(three)), `${tool} over the 3D window`).toBe(0);
+    // Each face of the cube and each drag-mode button can be clicked: nothing lies on top.
+    for (const b of [
+      ...(await cube.getByRole("button").all()),
+      ...(await modes.getByRole("button").all()),
+    ]) {
+      await b.click({ trial: true, timeout: 2000 });
+    }
+    await page.screenshot({ path: `${SCREENS}/T22-F2-${tool.replaceAll(" ", "-")}.png` });
+  }
+});

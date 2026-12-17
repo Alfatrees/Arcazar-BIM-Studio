@@ -1,0 +1,86 @@
+B0.18 T22, fault F2 of Claude's try-out (web.plot: the Site tool panels): runs on 2026-12-17, branch wp/B0.18-T22-tool-panels.
+Test: apps/web/tests/plot-dxf.spec.ts "F2: each Site tool panel leaves the 3D window, its view cube and Orbit and Pan clear".
+The panel sat at the top of the right half, over the 3D window. It now opens over the left dock.
+
+=== BEFORE the fix: playwright test tests/plot-dxf.spec.ts -g F2: (port 4195) ===
+(The run was saved with `tail -45`, which cut its first lines: the heading and value of the first
+soft failure, "over the view cube" at line 456, whose marker is still shown below. Three checks failed:
+the view cube, Orbit and Pan (3165 px²) and the 3D window (49020 px²), all for "Search an address".)
+      455 |     // No part of the panel lies over the 3D window, its cube or its drag-mode buttons: 0 px².
+    > 456 |     expect.soft(overlap(p, await rect(cube)), `${tool} over the view cube`).toBe(0);
+          |                                                                             ^
+      457 |     expect.soft(overlap(p, await rect(modes)), `${tool} over Orbit and Pan`).toBe(0);
+      458 |     expect(overlap(p, await rect(three)), `${tool} over the 3D window`).toBe(0);
+      459 |     // Each face of the cube and each drag-mode button can be clicked: nothing lies on top.
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:456:77
+    Error: Search an address over Orbit and Pan
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 3165
+      455 |     // No part of the panel lies over the 3D window, its cube or its drag-mode buttons: 0 px².
+      456 |     expect.soft(overlap(p, await rect(cube)), `${tool} over the view cube`).toBe(0);
+    > 457 |     expect.soft(overlap(p, await rect(modes)), `${tool} over Orbit and Pan`).toBe(0);
+          |                                                                              ^
+      458 |     expect(overlap(p, await rect(three)), `${tool} over the 3D window`).toBe(0);
+      459 |     // Each face of the cube and each drag-mode button can be clicked: nothing lies on top.
+      460 |     for (const b of [
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:457:78
+    Error: Search an address over the 3D window
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 49020
+      456 |     expect.soft(overlap(p, await rect(cube)), `${tool} over the view cube`).toBe(0);
+      457 |     expect.soft(overlap(p, await rect(modes)), `${tool} over Orbit and Pan`).toBe(0);
+    > 458 |     expect(overlap(p, await rect(three)), `${tool} over the 3D window`).toBe(0);
+          |                                                                         ^
+      459 |     // Each face of the cube and each drag-mode button can be clicked: nothing lies on top.
+      460 |     for (const b of [
+      461 |       ...(await cube.getByRole("button").all()),
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plot-dxf.spec.ts:458:73
+    Error Context: test-results\plot-dxf-F2-each-Site-tool-1ac46-ube-and-Orbit-and-Pan-clear-chromium\error-context.md
+  1 failed
+    [chromium] › tests\plot-dxf.spec.ts:425:1 › F2: each Site tool panel leaves the 3D window, its view cube and Orbit and Pan clear 
+[exited with code 0]
+
+=== AFTER the fix: just test-module web.plot (port 4195) ===
+  ✓   6 [chromium] › tests\plot-typed.spec.ts:71:3 › V4: table 8.1 › by bearings and distances: 891 m², misclosure under 1 mm, stored (7.2s)
+  ✓   7 [chromium] › tests\plot-dxf.spec.ts:65:1 › text in a drawing is data: nothing happens beyond the outline (5.3s)
+  ✓   8 [chromium] › tests\plot-typed.spec.ts:96:3 › V5: table 8.2 › the misclosure is 0.100 m, and each closing gives its own result (5.6s)
+  ✓   9 [chromium] › tests\plot-dxf.spec.ts:89:1 › the public survey's known edge is shown within 1 mm (4.6s)
+  ✓  10 [chromium] › tests\plot-dxf.spec.ts:132:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused (4.6s)
+  ✓  11 [chromium] › tests\plot-dxf.spec.ts:162:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot, Move plot moves it (5.9s)
+  ✓  12 [chromium] › tests\plot-dxf.spec.ts:230:1 › the question closes when what would be stored changes; Replace stores what is shown (5.2s)
+  ✓  13 [chromium] › tests\plot-dxf.spec.ts:254:1 › a known length that cannot be read is refused; emptying the box clears the refusal (4.7s)
+  ✓  14 [chromium] › tests\plot-dxf.spec.ts:279:3 › a rotation typed then Apply at once stores the turned outline, at the drawing's own size (4.7s)
+  ✓  15 [chromium] › tests\plot-dxf.spec.ts:279:3 › a rotation typed then Apply at once stores the turned outline, scaled by a known edge of 30 m (4.6s)
+  ✓  16 [chromium] › tests\plot-dxf.spec.ts:310:1 › choosing another file empties the known length, so Apply stores the new drawing at its own size (4.5s)
+  ✓  17 [chromium] › tests\plot-dxf.spec.ts:328:1 › a double click on Apply stores the DXF plot once (4.4s)
+  ✓  18 [chromium] › tests\plot-dxf.spec.ts:343:1 › a rotation that is not a number is refused at Apply; nothing is stored (3.4s)
+  ✓  19 [chromium] › tests\plot-dxf.spec.ts:356:1 › choosing another outline puts the known edge back to Edge 1 and empties the length (4.4s)
+  ✓  20 [chromium] › tests\plot-dxf.spec.ts:378:1 › Move plot: nothing to move is said, a double click moves once, a far move is refused (7.2s)
+  ✓  21 [chromium] › tests\plot-dxf.spec.ts:425:1 › F2: each Site tool panel leaves the 3D window, its view cube and Orbit and Pan clear (11.1s)
+
+  21 passed (2.8m)
+# web.shell: depends on web.plot or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ac5d4926f55b24df6/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+   Start at  20:19:46
+   Duration  1.91s (transform 55%, import 25%, tests 16%, worker 5%)
+
+web.plot: 0 of 4 test commands failed
+
+[exited with code 0]
+
+=== AFTER the fix: tests/tryout-a, map, controls and layout .spec.ts (the other files that open the Site panel, and the layout rules) ===
+  105 passed (9.7m)
+Screenshot after the fix: T22-F2-move-plot-after.png (script A step A4's walk, Move plot open; the cube and Orbit and Pan are clear).
+
+=== Other checks on this branch ===
+Screen-test scan (uv run pytest tests/pipeline-faults/test_screen_tests.py): 12 passed in 82.04s.
+just fmt-check: exit 0 (239 files already formatted; Prettier: all matched files use Prettier code style).
+just lint: exit 0 (clippy, ruff "All checks passed!", mypy "Success: no issues found in 69 source files", eslint, token lint "0 literal values", tsc).

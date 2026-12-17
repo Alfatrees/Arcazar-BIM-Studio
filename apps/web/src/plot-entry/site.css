@@ -3,9 +3,12 @@
  * panel of the approved screens: labelled values in small boxes, muted notes, one green action.
  */
 
+/* It opens over the left dock, so it never covers the 3D window, its view cube or its Orbit
+ * and Pan buttons (D-121 item 4, fault F2 of B0.18's try-out), nor the middle of the plan,
+ * where the map is clicked. */
 .dock-site {
   top: calc(var(--frame-top) + var(--dock-gap));
-  right: calc(var(--panel-width) + var(--dock-gap) * 2);
+  left: var(--dock-gap);
   width: var(--site-panel-width);
   max-height: calc(100% - var(--frame-top) - var(--status-space) - var(--dock-gap) * 2);
 }
