@@ -2,7 +2,8 @@
  * Small parts shared by the Site panel's forms: a labelled text box, a problem line, the Apply
  * button, and the preview of a plot as the core computed it.
  */
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { fieldLeft, type FieldEnd } from "../design/controls.js";
 import { formatArea, formatLength } from "../format.js";
 import type { VertexArr } from "./plot-core.js";
 
@@ -12,14 +13,27 @@ interface TextBoxProps {
   onChange: (text: string) => void;
   /** The unit shown after the box, such as "m" or "°". */
   unit?: string;
-  /** Called with Enter, and when the box loses focus. */
+  /** Called with Enter, and when the box is left with text typed since it last sent. */
   onCommit?: () => void;
   placeholder?: string;
   wide?: boolean;
 }
 
+/** Whether a text box sends when the person finishes with it, by the rule of the Properties
+ * fields (B0.18 T22): Enter sends; leaving sends only text typed since the last send, so Enter
+ * then leaving sends once; leaving the window or tab sends nothing and keeps the text. */
+export function boxSends(end: FieldEnd, changed: boolean): boolean {
+  return end === "enter" || (end === "leave" && changed);
+}
+
 /** A labelled text box for a typed value. */
 export function TextBox(p: TextBoxProps) {
+  const changed = useRef(false);
+  const finish = (end: FieldEnd) => {
+    if (!boxSends(end, changed.current)) return;
+    changed.current = false;
+    p.onCommit?.();
+  };
   return (
     <label className={p.wide === true ? "site-field is-wide" : "site-field"}>
       <span className="site-field-label">{p.label}</span>
@@ -31,12 +45,15 @@ export function TextBox(p: TextBoxProps) {
           spellCheck={false}
           placeholder={p.placeholder}
           onChange={(e) => {
+            changed.current = true;
             p.onChange(e.currentTarget.value);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") p.onCommit?.();
+            if (e.key === "Enter") finish("enter");
           }}
-          onBlur={p.onCommit}
+          onBlur={() => {
+            finish(fieldLeft(document.hasFocus()));
+          }}
         />
         {p.unit !== undefined && <span className="site-unit">{p.unit}</span>}
       </span>

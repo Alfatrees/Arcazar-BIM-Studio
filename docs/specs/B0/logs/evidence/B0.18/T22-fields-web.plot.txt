@@ -1,0 +1,110 @@
+﻿B0.18 T22, web.plot: runs BEFORE the fix, 2026-12-17, branch wp/B0.18-T22-plot (from main 8d7e73d).
+
+=== just test-web src/plot-entry/parts.test.ts ===
+just : pnpm --dir apps/web exec vitest run src/plot-entry/parts.test.ts
+At line:1 char:839
++ ... ing utf8 $ev; just test-web src/plot-entry/parts.test.ts 2>&1 | Tee-O ...
++                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pnpm --dir apps...y/parts.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-aaf8172c75be56227/apps/web
+
+ ❯ src/plot-entry/parts.test.ts (4 tests | 4 failed) 5ms
+   × Enter then leaving sends once 3ms
+   × typed and left by a click sends, as Enter does 0ms
+   × left without typing sends nothing 0ms
+   × leaving the window or tab sends nothing 0ms
+
+ Test Files  1 failed (1)
+      Tests  4 failed (4)
+   Start at  11:54:46
+   Duration  367ms (transform 67%, import 26%, tests 3%, worker 3%)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/plot-entry/parts.test.ts > Enter then leaving sends once
+TypeError: boxSends is not a function
+ ❯ src/plot-entry/parts.test.ts:12:10
+     10| test("Enter then leaving sends once", () => {
+     11|   // Typed, Enter: sent, and nothing is left unsent.
+     12|   expect(boxSends("enter", true)).toBe(true);
+       |          ^
+     13|   // Then the box is left: nothing more.
+     14|   expect(boxSends("leave", false)).toBe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/plot-entry/parts.test.ts > typed and left by a click sends, as Enter does
+TypeError: boxSends is not a function
+ ❯ src/plot-entry/parts.test.ts:18:10
+     16|
+     17| test("typed and left by a click sends, as Enter does", () => {
+     18|   expect(boxSends("leave", true)).toBe(true);
+       |          ^
+     19| });
+     20|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/plot-entry/parts.test.ts > left without typing sends nothing
+TypeError: boxSends is not a function
+ ❯ src/plot-entry/parts.test.ts:22:10
+     20|
+     21| test("left without typing sends nothing", () => {
+     22|   expect(boxSends("leave", false)).toBe(false);
+       |          ^
+     23| });
+     24|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/plot-entry/parts.test.ts > leaving the window or tab sends nothing
+TypeError: boxSends is not a function
+ ❯ src/plot-entry/parts.test.ts:26:10
+     24|
+     25| test("leaving the window or tab sends nothing", () => {
+     26|   expect(boxSends("away", true)).toBe(false);
+       |          ^
+     27| });
+     28|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+error: recipe `test-web` failed on line 99 with exit code 1
+
+
+B0.18 T22, web.plot: runs AFTER the fix (TextBox sends through boxSends and web.design's fieldLeft).
+
+=== just test-web ===
+ Test Files  43 passed (43)
+      Tests  320 passed (320)
+
+=== just test-module web.plot (includes just e2e of tests/plot-typed, plot-trace, plot-dxf .spec.ts) ===
+# web.plot: its own tests
+$ uv run pytest -q tests/web/test_derive_misclosure.py
+2 passed in 0.02s
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+ Test Files  11 passed (11)
+      Tests  62 passed (62)
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/plot-typed.spec.ts tests/plot-trace.spec.ts tests/plot-dxf.spec.ts
+  14 passed (56.5s)
+# web.shell: depends on web.plot or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+web.plot: 0 of 4 test commands failed
+
+=== just fmt-check: exit 0 ===
+All matched files use Prettier code style!
+
+=== just lint: exit 0 ===
+    + FullyQualifiedErrorId : NativeCommandError
+All checks passed!
+Success: no issues found in 69 source files
+token lint: 0 literal values outside src/design/tokens.css
+$ tsc --noEmit
+
+What the double send changed (checked in DxfForm.tsx, the only user of TextBox's onCommit): nothing visible. Rotation and Known length only stage values; a command is sent only by Apply. A second commitRotation sets the same rotation, which React ignores, so the drawing is not read again; a second commitKnown stops at its own guard (length === known). No second command, no second history entry, no re-read. Fixed anyway so the box follows the Properties fields' rule; the unit test fails before because that rule did not exist (boxSends is not a function).
