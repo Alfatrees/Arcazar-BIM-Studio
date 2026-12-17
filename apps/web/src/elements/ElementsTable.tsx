@@ -19,6 +19,8 @@ import type {
   ValueAnswer,
 } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
+import { type ProjectUnits, useUnits } from "../state/units.js";
+import { areaName, lengthName, SYSTEMS } from "../plot-entry/unitSystem.js";
 import { shellStore } from "../shell/useShell.js";
 import { useRegister } from "./registerContext.js";
 
@@ -26,11 +28,23 @@ const tell = (e: unknown) => {
   shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
 };
 
+/** B0.18 R21 (try-out fault F4): the project's units, in the plain names of the projects page
+ * and Manage > Project information and units. Areas follow the system, as in the core's unit
+ * choice (D-127 item 3), stored or not. Shown, not edited here: they are changed in Manage >
+ * Project information and units, which keeps the system and the length unit together. */
+const UNIT_NAMES: Partial<Record<string, (u: ProjectUnits) => string>> = {
+  "arc.project.unit_system": (u) => SYSTEMS.find(([s]) => s === u.system)?.[1] ?? "",
+  "arc.project.length_unit": (u) => lengthName(u.length),
+  "arc.project.area_unit": (u) => areaName(u.system),
+  "arc.project.plot_area_unit": (u) => areaName(u.system),
+};
+
 export function ElementsTable({ rows }: { rows: Row[] }) {
   if (planted("web.elements.table")) throw new Error("A fault planted by a test.");
   const tools = useModelTools();
   const register = useRegister();
   const hash = useSnapshot()?.hash;
+  const units = useUnits();
   const [shown, setShown] = useState<Record<string, ShownProperty[]>>({});
   const elements = rows.map((r) => r.element).join(",");
 
@@ -87,9 +101,14 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
             .filter((r) => r.kind === kind)
             .map((r) => {
               const open = new Set(r.missing.map((m) => m.property));
-              const cells = (shown[r.element] ?? []).filter(
-                (p) => p.text !== "" || open.has(p.property),
-              );
+              const cells = (shown[r.element] ?? [])
+                .map((p) => {
+                  const name = r.element === "project" ? UNIT_NAMES[p.property] : undefined;
+                  return name === undefined || units === null
+                    ? p
+                    : { ...p, text: name(units), computed: true };
+                })
+                .filter((p) => p.text !== "" || open.has(p.property));
               return (
                 <div key={r.element} className="elements-row" data-element-row={r.element}>
                   <div className="elements-row-head">

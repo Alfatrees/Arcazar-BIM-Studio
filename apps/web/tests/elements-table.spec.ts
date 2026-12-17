@@ -13,7 +13,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
 import { ask, blockOnScreen, property, showProperties } from "./canvas.js";
-import { createProject, inStep, linkReady, signIn, signInPage } from "./session.js";
+import {
+  createProject,
+  inStep,
+  linkReady,
+  newPerson,
+  signIn,
+  signInByScreen,
+  signInPage,
+} from "./session.js";
 import { SCREENS } from "./workspace.js";
 
 /**
@@ -120,6 +128,37 @@ test("V12: answer, edit and undo in the table; the model, Properties and the tab
   await openTab(page, "Elements");
   await expect(cell(page, block, "Width")).toHaveValue("10.000 m");
   await expect(cell(page, block, "Footprint area")).toHaveValue("125.00 m²");
+});
+
+test("R21, V17: the project's units read in plain words in the table; areas follow the system", async ({
+  page,
+}) => {
+  // B0.18 T22, fault F4 of Claude's try-out (step B4): the project row showed "imperial" and
+  // "ft_in", and empty area units. The names are those of the projects page and Manage > Project
+  // information and units; areas follow the system, as in the core's unit choice (D-127 item 3).
+  // Only the screen is used (R32): a person signs in and creates an Imperial project.
+  await signInByScreen(page, newPerson("elements-units"));
+  await page.getByLabel("New project name").fill("Elements in feet");
+  await page.getByLabel("Unit system", { exact: true }).selectOption("Imperial");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page.locator("[data-shell-ready]")).toBeVisible();
+  await inStep(page);
+  await showProperties(page);
+  await openTab(page, "Elements");
+  const project = table(page).locator('[data-element-row="project"]');
+  const unit = (label: string) => project.getByLabel(new RegExp(`: ${label}$`));
+  await expect(unit("Unit system")).toHaveValue("Imperial");
+  await expect(unit("Length unit")).toHaveValue("Feet and inches");
+  await expect(unit("Area unit")).toHaveValue("Square feet");
+  await expect(unit("Plot area unit")).toHaveValue("Square feet");
+  // Shown, not chosen here: the units are changed in Manage > Project information and units.
+  for (const label of ["Unit system", "Length unit", "Area unit", "Plot area unit"])
+    await expect(unit(label)).toHaveAttribute("readonly", "");
+  await expect(project).not.toContainText(/\b(imperial|metric|ft_in|m2|ft2|yd2)\b/);
+  await project.evaluate((e) => {
+    e.scrollIntoView({ block: "center" });
+  });
+  await page.screenshot({ path: `${SCREENS}/b0.18-t22-elements-units.png` });
 });
 
 test("a table edit shows at once, and a second edit right after it is taken", async ({

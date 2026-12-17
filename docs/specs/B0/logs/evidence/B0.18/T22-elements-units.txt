@@ -1,0 +1,29 @@
+B0.18 T22, fault F4 of Claude's try-out (step B4), module web.elements. 2026-12-17.
+Branch wp/B0.18-T22-elements-units from origin/main 6ad0d14.
+Test: apps/web/tests/elements-table.spec.ts, "R21, V17: the project's units read in plain words in the table; areas follow the system".
+Set-up on screen only: sign-in screen, projects page, Unit system Imperial, Create project.
+
+== Before the fix (test written first; just e2e tests/elements-table.spec.ts -g R21, port 4191) ==
+  ✘  1 [chromium] › tests\elements-table.spec.ts:133:1 › R21, V17: the project's units read in plain words in the table; areas follow the system (9.0s)
+    Error: expect(locator).toHaveValue(expected) failed
+    Expected: "Imperial"
+    Received: "imperial"
+  1 failed
+
+== After the fix (just e2e tests/elements-table.spec.ts, the whole file, port 4191) ==
+  ✓  1 [chromium] › tests\elements-table.spec.ts:63:1 › V12: answer, edit and undo in the table; the model, Properties and the table agree (8.4s)
+  ✓  2 [chromium] › tests\elements-table.spec.ts:133:1 › R21, V17: the project's units read in plain words in the table; areas follow the system (5.0s)
+  ✓  3 [chromium] › tests\elements-table.spec.ts:164:1 › a table edit shows at once, and a second edit right after it is taken (6.4s)
+  ✓  4 [chromium] › tests\elements-table.spec.ts:191:1 › V27: a fault in the table shows its message with Report; switched off, it is hidden (6.6s)
+  ✓  5 [chromium] › tests\elements-table.spec.ts:233:1 › D-100: a value outside its usual range is kept and noted, in the table and in Properties (5.7s)
+  ✓  6 [chromium] › tests\elements-table.spec.ts:321:1 › a long Elements list scrolls inside the panel; the panel stays within the window (3.6s)
+  6 passed (1.7m)
+
+Screenshot after the fix: T22-elements-units.png (Unit system Imperial, Length unit Feet and inches, Area unit and Plot area unit Square feet).
+
+== Checks for the pull request (port 4191) ==
+Screen-test scan, uv run pytest tests/pipeline-faults/test_screen_tests.py: 12 passed in 57.38s
+just fmt-check: 1 Prettier pass line; exit 0
+just lint: ruff all checks passed; mypy no issues; eslint and token lint 0 literal values; tsc clean; exit 0
+just test-module web.elements: vitest 2 passed; e2e elements-table.spec.ts 6 passed; web.elements: 0 of 2 test commands failed
+just modules (web.elements now depends on web.plot, for the shared unit names): module register: 35 modules, 0 problems

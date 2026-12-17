@@ -239,7 +239,7 @@ e2e = ["tests/planning.spec.ts", "tests/rooms-by-hand.spec.ts"]
 paths = ["apps/web/src/elements/"]
 # The Elements table, a tab of the Properties panel: the stored register's rows, edits through
 # the register's route, its own error boundary and the register's switch (B0.11 D2, D-098).
-depends_on = ["web.design", "web.state", "web.properties", "server.register", "core.units"]
+depends_on = ["web.design", "web.state", "web.properties", "web.plot", "server.register", "core.units"]
 vitest = ["src/elements"]
 e2e = ["tests/elements-table.spec.ts"]
 
