@@ -66,7 +66,7 @@ import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { PlanningData } from "../planning/PlanningData.js";
 import { PlanningLayer } from "../planning/PlanningLayer.js";
 import { PlanningOptions } from "../planning/PlanningOptions.js";
-import { usePlanning } from "../planning/store.js";
+import { usePlanning, type Carry } from "../planning/store.js";
 import {
   gridCommand,
   missing,
@@ -210,6 +210,33 @@ export function PlanView() {
   const [, setTick] = useState(0);
   const [preview, setPreview] = useState<Preview | null>(null);
   const pending = useRef<string | null>(null);
+  // B0.18 T22, the owner's fault O1 (review M1 of PR 133): while a block's body is dragged or
+  // turned, its grid and rooms are drawn through the same preview. Kept after release until the
+  // planning view has read the moved grid and rooms back, so they do not jump back meanwhile; it
+  // applies only to the rows read before the drag, so the moved rows are never moved twice. It is
+  // let go once those rows change, or at the next change of the model after the move has landed
+  // (when the planning view could not read them back).
+  const [held, setHeld] = useState<{ carry: Carry; rows: unknown[] } | null>(null);
+  const plannedRows = [
+    usePlanning((st) => st.grids),
+    usePlanning((st) => st.spaces),
+    usePlanning((st) => st.conflicts),
+  ];
+  const sameRows = held !== null && held.rows.every((r, i) => r === plannedRows[i]);
+  const carry = sameRows ? held.carry : null;
+  const setCarry = (c: Carry | null) => {
+    landed.current = null;
+    if (c === null) {
+      setHeld(null);
+      return;
+    }
+    const st = usePlanning.getState();
+    setHeld({ carry: c, rows: [st.grids, st.spaces, st.conflicts] });
+  };
+  const landed = useRef<string | null>(null);
+  useEffect(() => {
+    if (held !== null && !sameRows) setHeld(null);
+  }, [held, sameRows]);
   const drag = useRef<Drag | null>(null);
   const [drawing, setDrawing] = useState<FreeDrawing>(EMPTY_FREE);
   const [hover, setHover] = useState<Point | null>(null);
@@ -310,8 +337,12 @@ export function PlanView() {
     scene.current?.setModel(snapshot, style === "wireframe");
     if (pending.current !== null && pending.current !== snapshot.hash) {
       pending.current = null;
+      landed.current = snapshot.hash;
       setPreview(null);
       scene.current?.setPreview(null, null);
+    } else if (landed.current !== null && landed.current !== snapshot.hash) {
+      landed.current = null;
+      setHeld(null);
     }
   }, [snapshot, style, theme]);
 
@@ -470,6 +501,7 @@ export function PlanView() {
         .catch((e: unknown) => {
           pending.current = null;
           setPreview(null);
+          setCarry(null);
           scene.current?.setPreview(null, null);
           refuse(message(e));
           return false;
@@ -746,6 +778,12 @@ export function PlanView() {
       ...(outline === undefined ? {} : { outline }),
     });
     scene.current?.setPreview(d.object, r.preview.affine, outline !== undefined);
+    const affine = r.preview.affine;
+    setCarry(
+      d.handle === "move" || d.handle === "rotate"
+        ? { block: d.object, through: (p) => applyAffine(affine, p) }
+        : null,
+    );
   };
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -762,6 +800,7 @@ export function PlanView() {
     const command = d.result?.command ?? null;
     if (command === null || snapshot === null) {
       setPreview(null);
+      setCarry(null);
       scene.current?.setPreview(null, null);
       return;
     }
@@ -916,6 +955,7 @@ export function PlanView() {
       onPointerCancel={() => {
         drag.current = null;
         setPreview(null);
+        setCarry(null);
         scene.current?.setPreview(null, null);
       }}
       onWheel={onWheel}
@@ -942,6 +982,7 @@ export function PlanView() {
               ws={(p) => toWorld(c, p)}
               editable={tool === "select" || tool === "move"}
               step={step ?? 0.1}
+              carry={carry}
             />
           </PanelBoundary>
         </div>
