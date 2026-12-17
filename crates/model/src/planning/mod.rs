@@ -24,7 +24,10 @@ pub use grid::{
     Conflict, DragHandle, GridStart, Inside, Proposal, RoomEdge, Snapped, conflicts, grid_start,
     propose, snap, snap_move,
 };
-pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, placed, totals, totals_placed};
+pub use totals::{
+    ProgrammeOut, RowPlaced, RowTotal, Totals, from_template, placed, placed_rows, totals,
+    totals_placed,
+};
 
 /// How much a finding matters, from the space type's need or the check's kind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

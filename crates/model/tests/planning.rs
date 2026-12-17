@@ -1396,3 +1396,149 @@ fn t22_bad_corners_and_handles_are_planning_errors() {
         assert_eq!(e.module_code, Some("core.planning.invalid_input"), "{h:?}");
     }
 }
+
+/// B0.18 T22, fault F17 of Claude's try-out, decided in D-130: a programme row that names a
+/// level counts only the rooms on the storey in that position among the block's levels,
+/// ordered by elevation. "ground" is the first storey at or above ground level (elevation 0
+/// or more, lowest first); "first" the next one up, "second" the one after; "basement" the
+/// highest storey below ground. A row with no level counts rooms on every storey. A row whose
+/// storey does not exist counts nothing and says so plainly. Areas worked by hand beside each
+/// check.
+mod f17_programme_levels {
+    use super::common::{apply, empty};
+    use model::planning::placed_rows;
+    use model::programme::Programme;
+    use model::{Body, Id, Parent, Session};
+    use serde_json::{Value, json};
+
+    const BLOCK: &str = "0193d000000070008000000000000c01";
+    const BASEMENT: &str = "0193d000000070008000000000000c02";
+
+    /// The block's levels, lowest first, as the block makes them: one per floor.
+    fn levels(s: &Session) -> Vec<String> {
+        let parent = Parent::Object(Id::parse(BLOCK).unwrap());
+        let mut out: Vec<(String, f64)> = s
+            .model()
+            .objects
+            .iter()
+            .filter(|(_, o)| o.parent == parent)
+            .filter_map(|(id, o)| match &o.body {
+                Body::Level { elevation, .. } => Some((id.as_str().to_string(), *elevation)),
+                _ => None,
+            })
+            .collect();
+        out.sort_by(|a, b| a.1.total_cmp(&b.1));
+        out.into_iter().map(|(id, _)| id).collect()
+    }
+
+    fn rect(x0: f64, y0: f64, w: f64, d: f64) -> Value {
+        json!([
+            [x0, y0, 0.0],
+            [x0 + w, y0, 0.0],
+            [x0 + w, y0 + d, 0.0],
+            [x0, y0 + d, 0.0]
+        ])
+    }
+
+    fn place(s: &mut Session, n: u32, level: &str, outline: Value, time: i64) {
+        apply(
+            s,
+            &json!({"name": "space.place", "version": 1, "args": {
+                "id": format!("0193d000000070008000000000000d{n:02}"), "level": level,
+                "type": "bedroom", "name": "Bedroom", "outline": outline}}),
+            time,
+        );
+    }
+
+    /// A block of 12 m by 10 m from (4, 5) to (16, 15), 2 floors of 3 m from 0: Ground at 0 m and
+    /// Level 1 at 3 m. A bedroom of 3.6 × 4.2 = 15.12 m² on Ground; one of 3.0 × 4.0 = 12.00 m² on
+    /// Level 1.
+    fn house() -> Session {
+        let mut s = empty();
+        apply(
+            &mut s,
+            &json!({"name": "block.add", "version": 2, "args": {
+                "id": BLOCK, "parent": "site", "name": "House",
+                "footprint": {"box": {"centre": [10.0, 10.0], "width": 12.0, "depth": 10.0,
+                    "rotation": 0.0}},
+                "floors": 2, "floor_height": 3.0, "base_level": 0.0}}),
+            1,
+        );
+        let l = levels(&s);
+        assert_eq!(l.len(), 2, "two floors make two levels");
+        place(&mut s, 1, &l[0], rect(5.0, 6.0, 3.6, 4.2), 2);
+        place(&mut s, 2, &l[1], rect(5.0, 6.0, 3.0, 4.0), 3);
+        s
+    }
+
+    fn programme() -> Programme {
+        let row = |level: Option<&str>| match level {
+            Some(l) => json!({"type": "bedroom", "count": 1, "size": [3.6, 4.2], "level": l}),
+            None => json!({"type": "bedroom", "count": 1, "size": [3.6, 4.2]}),
+        };
+        serde_json::from_value(json!({"circulation": 0.1, "rows": [
+            row(Some("ground")), row(Some("first")), row(None), row(Some("second")),
+            row(Some("basement"))]}))
+        .unwrap()
+    }
+
+    fn close(g: f64, want: f64, what: &str) {
+        assert!(
+            (g - want).abs() < 0.01,
+            "{what}: expected {want} m², got {g} m²"
+        );
+    }
+
+    #[test]
+    fn f17_each_level_row_counts_only_its_own_storey() {
+        let s = house();
+        let t = placed_rows(&programme(), s.model());
+        // Bedroom, ground: only the 15.12 m² room on Ground.
+        close(t[0].placed, 15.12, "Bedroom, ground");
+        assert_eq!(t[0].note, None);
+        // Bedroom, first: only the 12.00 m² room on Level 1.
+        close(t[1].placed, 12.0, "Bedroom, first");
+        assert_eq!(t[1].note, None);
+    }
+
+    #[test]
+    fn f17_a_row_with_no_level_counts_every_storey() {
+        let s = house();
+        let t = placed_rows(&programme(), s.model());
+        // 15.12 + 12.00 = 27.12 m².
+        close(t[2].placed, 27.12, "Bedroom");
+        assert_eq!(t[2].note, None);
+    }
+
+    #[test]
+    fn f17_a_missing_storey_counts_nothing_and_says_so() {
+        let s = house();
+        let t = placed_rows(&programme(), s.model());
+        // The block has two storeys: no second floor and nothing below ground.
+        close(t[3].placed, 0.0, "Bedroom, second");
+        assert_eq!(t[3].note.as_deref(), Some("No second floor yet"));
+        close(t[4].placed, 0.0, "Bedroom, basement");
+        assert_eq!(t[4].note.as_deref(), Some("No basement yet"));
+    }
+
+    #[test]
+    fn f17_the_basement_is_the_highest_storey_below_ground() {
+        let mut s = house();
+        // A level at −3 m under the block, and a bedroom of 2.0 × 3.0 = 6.00 m² on it. Ground stays
+        // the level at 0 m: the lowest at or above ground level.
+        apply(
+            &mut s,
+            &json!({"name": "level.add", "version": 1, "args": {"id": BASEMENT, "parent": BLOCK,
+                "name": "Basement", "elevation": -3.0}}),
+            4,
+        );
+        place(&mut s, 3, BASEMENT, rect(5.0, 6.0, 2.0, 3.0), 5);
+        let t = placed_rows(&programme(), s.model());
+        close(t[4].placed, 6.0, "Bedroom, basement");
+        assert_eq!(t[4].note, None);
+        close(t[0].placed, 15.12, "Bedroom, ground");
+        close(t[1].placed, 12.0, "Bedroom, first");
+        // No level: 15.12 + 12.00 + 6.00 = 33.12 m².
+        close(t[2].placed, 33.12, "Bedroom");
+    }
+}
