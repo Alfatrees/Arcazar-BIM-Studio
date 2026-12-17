@@ -143,6 +143,9 @@ export type DisplayObjectAnswer = {
   vertices: [number, number];
 };
 
+/** What a person holds when dragging a room on the plan (B0.18 T22): the room itself, one of its corners, or one of its sides (from corner `i` to the next). */
+export type DragHandle = "move" | { corner: number } | { side: number };
+
 /** The answer to `read_dxf`. */
 export type DxfAnswer = {
   file_units?: SourceUnits | null;
@@ -724,16 +727,14 @@ export type SnapArgs = {
   wall?: number;
 };
 
-/** How far a room dragged on the plan travels so its moved edges sit where they snap (B0.18 T22), site metres each way. */
-export type SnapMove = { across: number; along: number };
+/** The answer to `planning.snap_move`: where the dragged room lands. */
+export type SnapMoveAnswer = { outline: [number, number, number][] };
 
-/** Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved edges snap. */
+/** Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was held; the core answers where it lands. */
 export type SnapMoveArgs = {
-  across: number[];
-  along: number[];
   exclude?: string | null;
-  grid: GridRef;
-  layout: LayoutRef;
+  handle: DragHandle;
+  level: string;
   outline: [number, number, number][];
   wall?: number;
 };

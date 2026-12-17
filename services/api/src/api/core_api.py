@@ -227,6 +227,22 @@ class DisplayObjectAnswer(TypedDict):
     vertices: list[int]
 
 
+class DragHandleCorner(TypedDict):
+    """Corner `i`: it moves both ways."""
+
+    corner: int
+
+
+class DragHandleSide(TypedDict):
+    """The side from corner `i` to the next: both its ends move square to it."""
+
+    side: int
+
+
+# What a person holds when dragging a room on the plan (B0.18 T22): the room itself, one of its corners, or one of its sides (from corner `i` to the next).
+type DragHandle = Literal["move"] | DragHandleCorner | DragHandleSide
+
+
 class DxfAnswer(TypedDict):
     """The answer to `read_dxf`."""
 
@@ -1181,21 +1197,18 @@ class SnapArgs(TypedDict):
     wall: NotRequired[float]
 
 
-class SnapMove(TypedDict):
-    """How far a room dragged on the plan travels so its moved edges sit where they snap (B0.18 T22), site metres each way."""
+class SnapMoveAnswer(TypedDict):
+    """The answer to `planning.snap_move`: where the dragged room lands."""
 
-    across: float
-    along: float
+    outline: list[list[float]]
 
 
 class SnapMoveArgs(TypedDict):
-    """Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved edges snap."""
+    """Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was held; the core answers where it lands."""
 
-    across: list[int]
-    along: list[int]
     exclude: NotRequired[str | None]
-    grid: GridRef
-    layout: LayoutRef
+    handle: DragHandle
+    level: str
     outline: list[list[float]]
     wall: NotRequired[float]
 

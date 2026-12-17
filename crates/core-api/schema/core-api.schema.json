@@ -868,6 +868,46 @@
       ],
       "type": "object"
     },
+    "DragHandle": {
+      "description": "What a person holds when dragging a room on the plan (B0.18 T22): the room itself, one of\nits corners, or one of its sides (from corner `i` to the next).",
+      "oneOf": [
+        {
+          "const": "move",
+          "description": "The whole room: every corner moves both ways.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Corner `i`: it moves both ways.",
+          "properties": {
+            "corner": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "corner"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The side from corner `i` to the next: both its ends move square to it.",
+          "properties": {
+            "side": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "side"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "DxfAnswer": {
       "description": "The answer to `read_dxf`.",
       "properties": {
@@ -4418,48 +4458,32 @@
       ],
       "type": "object"
     },
-    "SnapMove": {
-      "description": "How far a room dragged on the plan travels so its moved edges sit where they snap\n(B0.18 T22), site metres each way.",
+    "SnapMoveAnswer": {
+      "description": "The answer to `planning.snap_move`: where the dragged room lands.",
       "properties": {
-        "across": {
-          "description": "The travel of the corners moved across (their x), metres; 0 when they stay.",
-          "format": "double",
-          "type": "number"
-        },
-        "along": {
-          "description": "The travel of the corners moved along (their y), metres; 0 when they stay.",
-          "format": "double",
-          "type": "number"
+        "outline": {
+          "description": "Its outline, `[x, y, bulge]` in site metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
         }
       },
       "required": [
-        "across",
-        "along"
+        "outline"
       ],
       "type": "object"
     },
     "SnapMoveArgs": {
       "additionalProperties": false,
-      "description": "Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, where its moved\nedges snap.",
+      "description": "Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was\nheld; the core answers where it lands.",
       "properties": {
-        "across": {
-          "description": "The corners (by place in the outline) the drag moves across, their x.",
-          "items": {
-            "format": "uint",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": "array"
-        },
-        "along": {
-          "description": "The corners the drag moves along, their y.",
-          "items": {
-            "format": "uint",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": "array"
-        },
         "exclude": {
           "default": null,
           "description": "The space being dragged, left out.",
@@ -4468,16 +4492,16 @@
             "null"
           ]
         },
-        "grid": {
-          "$ref": "#/$defs/GridRef",
-          "description": "The grid."
+        "handle": {
+          "$ref": "#/$defs/DragHandle",
+          "description": "What was held: `\"move\"`, `{\"corner\": i}` or `{\"side\": i}`."
         },
-        "layout": {
-          "$ref": "#/$defs/LayoutRef",
-          "description": "The level or layout whose space edges may be snapped to."
+        "level": {
+          "description": "The level the room stands on: its spaces may be snapped to, and its block's grid.",
+          "type": "string"
         },
         "outline": {
-          "description": "The room's outline as dragged, `[x, y, bulge]` in site metres.",
+          "description": "The room's outline as dropped, `[x, y, bulge]` in site metres.",
           "items": {
             "items": {
               "format": "double",
@@ -4497,11 +4521,9 @@
         }
       },
       "required": [
-        "layout",
-        "grid",
+        "level",
         "outline",
-        "across",
-        "along"
+        "handle"
       ],
       "type": "object"
     },
@@ -5537,6 +5559,9 @@
     "DisplayIndex": {
       "$ref": "#/$defs/DisplayIndex"
     },
+    "DragHandle": {
+      "$ref": "#/$defs/DragHandle"
+    },
     "DxfAnswer": {
       "$ref": "#/$defs/DxfAnswer"
     },
@@ -5672,8 +5697,8 @@
     "SnapArgs": {
       "$ref": "#/$defs/SnapArgs"
     },
-    "SnapMove": {
-      "$ref": "#/$defs/SnapMove"
+    "SnapMoveAnswer": {
+      "$ref": "#/$defs/SnapMoveAnswer"
     },
     "SnapMoveArgs": {
       "$ref": "#/$defs/SnapMoveArgs"

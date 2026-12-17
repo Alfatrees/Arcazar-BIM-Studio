@@ -555,15 +555,18 @@ impl Project {
                 "planning.snap_move" => {
                     let a: shapes::SnapMoveArgs = read_args(&r.name, &args)?;
                     let m = self.session.model();
-                    to(serde_json::to_value(model::planning::snap_move(
-                        &layout_of(m, a.layout)?,
-                        &grid_of(m, a.grid)?,
+                    let level = model::Id::parse(&a.level)?;
+                    let layout = model::planning::LayoutIn::from_model(m, &level)?;
+                    let grid = model::planning::level_grid(m, &level)?;
+                    let outline = model::planning::snap_move(
+                        &layout,
+                        grid.as_ref(),
                         &a.outline,
-                        &a.across,
-                        &a.along,
+                        &a.handle,
                         a.wall,
                         a.exclude.as_deref(),
-                    )?))
+                    )?;
+                    to(serde_json::to_value(shapes::SnapMoveAnswer { outline }))
                 }
                 "grid.start" => {
                     let a: shapes::GridStartArgs = read_args(&r.name, &args)?;

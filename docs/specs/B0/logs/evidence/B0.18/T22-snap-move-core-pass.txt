@@ -1047,3 +1047,1014 @@ FAILED tests/core_py/test_lock_released.py::test_v19_two_applies_on_two_projects
 2 failed, 1 passed in 14.96s
 
 
+
+# D-130 (2026-12-17): the core takes the handle and answers the outline.
+## cargo test -p model -p core-api
+﻿cargo :    Compiling model v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\model)
+At line:1 char:705
++ ... ct -Last 2; cargo test -p model -p core-api *> C:\Users\arpra\AppData ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling mo...5\crates\model):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Compiling tessellate v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\tessellate)
+   Compiling core-api v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-api)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 03s
+     Running unittests src\lib.rs (target\debug\build\core-api/ff52014eadffc80a\out\core_api-ff52014eadffc80a.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\canvas.rs (target\debug\build\core-api/3c2d12576bd0eb46\out\canvas-3c2d12576bd0eb46.exe)
+
+running 5 tests
+test angle_needs_exactly_one_finite_value ... ok
+test angle_turns_degrees_into_radians_and_back ... ok
+test measure_gives_each_length_and_the_total ... ok
+test measure_refuses_fewer_than_two_points_and_bad_numbers ... ok
+test site_totals_give_the_footprint_with_the_coverage ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\coordinate.rs (target\debug\build\core-api/aa7947abb3d194a7\out\coordinate-aa7947abb3d194a7.exe)
+
+running 7 tests
+test a_request_that_cannot_be_read_is_an_invalid_argument ... ok
+test decimal_degrees_plain_signed_and_with_a_hemisphere_letter ... ok
+test dms_80_56_46_32_e ... ok
+test dms_a_southern_or_western_letter_turns_the_sign ... ok
+test refused_with_a_reason_a_person_can_act_on ... ok
+test the_problem_texts_are_the_screens_words ... ok
+test dms_lucknow_26_50_48_12_n ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\entry_point.rs (target\debug\build\core-api/4d739e91242637d4\out\entry_point-4d739e91242637d4.exe)
+
+running 6 tests
+test b018_a_refusal_carries_its_numbers_across_the_boundary ... ok
+test entry_point_errors_carry_code_and_message ... ok
+test entry_point_empty_project_matches_the_shared_fixture ... ok
+test entry_point_queries ... ok
+test entry_point_apply_store_and_reopen ... ok
+test entry_point_runs_the_500_step_script ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\layers.rs (target\debug\build\core-api/c35bd7bc4e893784\out\layers-c35bd7bc4e893784.exe)
+
+running 5 tests
+test a_broken_layer_is_refused_with_its_file_and_line ... ok
+test a_layer_sent_as_the_other_kind_is_refused ... ok
+test a_malformed_request_is_a_bad_request ... ok
+test the_standard_alone_has_nothing_refused ... ok
+test good_layers_are_accepted_and_the_project_keeps_its_version ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\move_plot.rs (target\debug\build\core-api/0057c65c4e9e222c\out\move_plot-0057c65c4e9e222c.exe)
+
+running 4 tests
+test r26_a_move_of_nothing_leaves_every_corner ... ok
+test r26_a_plot_moved_12_m_east_and_minus_5_m_north ... ok
+test r26_a_plot_with_an_arc_keeps_its_arc_and_area ... ok
+test r26_bad_input_is_refused_in_plain_words ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\panel.rs (target\debug\build\core-api/87fc00a9788af3dc\out\panel-87fc00a9788af3dc.exe)
+
+running 6 tests
+test a_choices_names_come_with_its_values ... ok
+test a_typed_answer_is_read_by_its_propertys_type ... ok
+test typed_text_is_read_in_the_projects_units ... ok
+test an_elements_properties_come_shown_with_the_position_they_were_read_at ... ok
+test d100_a_value_outside_its_usual_range_is_kept_and_noted ... ok
+test values_are_shown_in_the_projects_units ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\planning.rs (target\debug\build\core-api/3ef9352e0a680ba7\out\planning-3ef9352e0a680ba7.exe)
+
+running 5 tests
+test relations_start_from_the_library_and_show_the_project_s_change ... ok
+test the_space_type_list_has_every_type_of_the_library_by_label ... ok
+test b018_grid_start_and_own_row_totals_through_the_entry_point ... ok
+test the_template_list_has_the_ten_standard_templates ... ok
+test b018_snap_move_through_the_entry_point ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\plot.rs (target\debug\build\core-api/ba04a6e6b12630dc\out\plot-ba04a6e6b12630dc.exe)
+
+running 11 tests
+test plot_calls_local_coordinates_both_ways ... ok
+test plot_calls_table_8_1_by_sides_and_by_bearings ... ok
+test plot_calls_answer_edge_lengths ... ok
+test plot_calls_read_dxf ... ok
+test plot_calls_table_8_2_closures ... ok
+test plot_north_angle_typed_in_degrees_stored_in_radians ... ok
+test plot_site_question_answers_location_and_plot ... ok
+test plot_query_names_are_all_answered ... ok
+test plot_display_through_the_entry_point ... ok
+test v8_read_dxf_scaled_by_a_known_dimension ... ok
+test plot_entry_through_the_entry_point ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\quantity.rs (target\debug\build\core-api/b6b407d3ba1fab93\out\quantity-b6b407d3ba1fab93.exe)
+
+running 7 tests
+test a_bad_request_is_refused ... ok
+test a_bare_number_is_in_the_display_unit ... ok
+test a_unit_typed_wins_over_the_display_unit ... ok
+test feet_are_converted_by_the_core ... ok
+test nonsense_is_refused_in_plain_words ... ok
+test reads_what_the_field_shows ... ok
+test thousands_separators_are_read_not_cut ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\register.rs (target\debug\build\core-api/701da2a8bf983e83\out\register-701da2a8bf983e83.exe)
+
+running 8 tests
+test an_upgraded_history_gives_the_same_rows ... ok
+test module_codes_cross_the_boundary ... ok
+test a_deleted_element_is_listed_as_removed ... ok
+test v30_a_malformed_request_gives_bad_request ... ok
+test the_definitions_question_lists_the_projects_own_properties ... ok
+test the_elements_question_lists_rows_by_kind_and_need ... ok
+test v30_a_width_change_returns_the_blocks_and_its_parents_rows ... ok
+test v30_readiness_lists_the_questions ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\steps.rs (target\debug\build\core-api/62aad3d7beb15b6e\out\steps-62aad3d7beb15b6e.exe)
+
+running 2 tests
+test steps_name_the_entry_undo_and_redo_would_act_on ... ok
+test project_question_gives_units_and_number_format ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\model/a40815e33f3a34c1\out\model-a40815e33f3a34c1.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\bad_commands.rs (target\debug\build\model/7990eae2a7185f09\out\bad_commands-7990eae2a7185f09.exe)
+
+running 3 tests
+test bad_commands_undo_after_a_refusal_undoes_the_last_good_command ... ok
+test bad_commands_each_fixture_gives_its_error_code ... ok
+test bad_commands_short_random_run_does_not_panic ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests\catalogue.rs (target\debug\build\model/0f256aad7f9994f9\out\catalogue-0f256aad7f9994f9.exe)
+
+running 46 tests
+test b018_d127_labels_for_some_values_are_accepted ... ok
+test b018_d129_a_retired_inch_fraction_still_reads_but_is_not_offered ... ok
+test b018_d127_a_label_for_a_value_not_in_values_is_refused_when_read ... ok
+test b018_d129_a_value_both_offered_and_retired_is_refused_when_read ... ok
+test b018_v42_the_inch_fractions_offered_are_1_1_2_1_4_1_8 ... ok
+test d100_a_value_outside_its_usual_range_is_kept ... ok
+test d100_impossible_values_are_still_refused ... ok
+test d100_the_usual_range_is_never_outside_what_is_possible ... ok
+test r3_a_computed_property_cannot_be_typed ... ok
+test r3_a_value_may_be_cleared_with_null ... ok
+test r3_an_unknown_property_is_refused ... ok
+test r3_good_values_pass ... ok
+test r3_values_out_of_range_or_not_in_the_list_are_refused ... ok
+test r3_wrong_types_are_refused ... ok
+test v13_a_pile_needs_its_own_properties_and_a_raft_does_not ... ok
+test b018_v9_each_occupancy_group_has_a_plain_name_and_the_letter_is_stored ... ok
+test b018_v9_the_usual_floor_to_floor_is_2_7_to_4_5_m ... ok
+test r3_a_property_that_does_not_apply_to_the_kind_is_refused ... ok
+test v13_a_variant_may_bring_a_requirement_earlier ... ok
+test v13_each_services_discipline_has_its_kinds ... ok
+test v13_every_family_of_plan_5_2_is_covered_once ... ok
+test v13_every_layer_is_in_the_plans_layer_tree ... ok
+test v13_shafts_cut_slabs_and_carry_something ... ok
+test v13_the_grid_asks_for_what_its_form_needs ... ok
+test v14_units_are_asked_at_the_brief ... ok
+test v13_the_self_check_finds_a_variant_on_an_unknown_value ... ok
+test v16_every_file_in_the_catalogue_folder_is_loaded ... ok
+test v1_a_block_needs_name_floors_floor_height_and_occupancy_at_lod100 ... ok
+test v1_every_kind_with_a_layer_names_a_discipline_of_the_plan ... ok
+test v1_every_modelled_kind_maps_computed_properties_to_core_measures ... ok
+test v1_every_property_is_defined_once ... ok
+test v13_every_kind_states_how_it_is_placed ... ok
+test v13_service_runs_are_drawn_as_a_path_at_a_set_height ... ok
+test v16_every_kind_belongs_to_one_module_of_its_discipline ... ok
+test v1_every_kind_of_the_plan_is_defined_and_only_those ... ok
+test v13_family_and_list_values_are_checked ... ok
+test v1_milestones_d1_to_d6_set_targets_for_the_project ... ok
+test v1_our_own_sets_never_take_the_reserved_ifc_prefixes ... ok
+test v1_stages_are_cumulative ... ok
+test v1_the_catalogue_checks_itself_and_finds_nothing ... ok
+test v1_the_self_check_finds_a_kind_using_an_undefined_property ... ok
+test v1_the_self_check_finds_a_property_defined_twice ... ok
+test v1_the_stages_are_the_five_of_d070_in_order ... ok
+test v1_units_are_si_only ... ok
+test v1_the_self_check_finds_an_unknown_stage_and_a_reserved_prefix ... ok
+test v1_the_self_check_finds_a_unit_that_is_not_si ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\entries.rs (target\debug\build\model/23cff79626375b7a\out\entries-23cff79626375b7a.exe)
+
+running 2 tests
+test entries_an_agent_run_names_the_person_who_started_it ... ok
+test entries_carry_every_field ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests\format_versions.rs 
+(target\debug\build\model/7ad3e58e8184c9cc\out\format_versions-7ad3e58e8184c9cc.exe)
+
+running 1 test
+test format_versions_v1_history_opens_through_its_upgrade ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\fuzz.rs (target\debug\build\model/2f8d6c3ea025046a\out\fuzz-2f8d6c3ea025046a.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\identities.rs (target\debug\build\model/31b7c1930b35bf2b\out\identities-31b7c1930b35bf2b.exe)
+
+running 4 tests
+test identities_a_used_identity_is_refused ... ok
+test identities_delete_then_undo_restores_the_same_identity ... ok
+test identities_promotion_keeps_the_identity ... ok
+test identities_survive_replay_and_branching ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\ids.rs (target\debug\build\model/99242606b00855d3\out\ids-99242606b00855d3.exe)
+
+running 4 tests
+test v11_a_block_at_lod100_requires_its_name_storeys_floor_height_and_occupancy ... ok
+test v11_an_unknown_stage_is_refused_with_its_code ... ok
+test v11_stages_are_cumulative_in_the_files ... ok
+test v11_the_file_names_the_catalogue_version_stage_and_attribution ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\layers.rs (target\debug\build\model/0855c945242ec657\out\layers-0855c945242ec657.exe)
+
+running 11 tests
+test d100_the_standard_sizes_meet_their_reference_minimums ... ok
+test r17_value_checks_carry_their_module_codes ... ok
+test v17_the_standard_alone_is_the_built_in_catalogue ... ok
+test v18_a_broken_office_layer_is_refused_alone_with_its_file_and_line ... ok
+test v18_a_broken_project_layer_is_refused_alone_and_the_office_holds ... ok
+test v18_text_that_is_not_json_is_refused_with_its_line ... ok
+test d100_a_layer_size_under_its_reference_minimum_is_kept_with_a_note ... ok
+test v17_a_project_keeps_its_recorded_version ... ok
+test v17_an_office_size_wins_over_the_standard ... ok
+test v17_a_project_size_wins_over_the_office_and_the_standard ... ok
+test v18_each_kind_of_layer_fault_is_refused ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests\levels.rs (target\debug\build\model/1b2489d019cf25f7\out\levels-1b2489d019cf25f7.exe)
+
+running 8 tests
+test review_2_a_floor_whose_level_holds_anything_stays ... ok
+test review_2_a_level_made_with_its_block_follows_the_floors_only ... ok
+test review_4_planning_orders_levels_by_their_height_above_the_datum ... ok
+test v1_a_block_comes_with_one_level_per_floor_and_one_undo_takes_them_all ... ok
+test v1_version_1_commands_make_no_levels_as_before ... ok
+test v2_levels_follow_the_floors_and_a_floor_with_a_room_stays ... ok
+test v2_the_refusal_counts_rooms_in_plural ... ok
+test v5_an_impossible_floor_height_is_refused_in_plain_words ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\lod.rs (target\debug\build\model/7602dd5993a6b338\out\lod-7602dd5993a6b338.exe)
+
+running 13 tests
+test without_a_phase_d1_is_assumed_and_said ... ok
+test v7_switching_to_d3_asks_for_lod200_and_lod300_and_fills_one_by_one ... ok
+test v7_design_commands_are_never_refused_for_a_level ... ok
+test v7_a_block_at_d1_rises_only_when_a_stage_is_complete ... ok
+test v19_an_unknown_kind_is_reported_and_the_others_are_unchanged ... ok
+test the_project_is_asked_for_its_brief ... ok
+test every_element_is_assessed_in_order ... ok
+test an_elements_own_target_wins_over_the_phase ... ok
+test an_element_without_a_name_is_named_by_its_kind_and_number ... ok
+test an_agents_value_counts_and_is_listed_as_proposed ... ok
+test a_question_names_the_unit_when_it_is_not_a_length ... ok
+test a_project_property_required_from_a_stage_is_asked_for ... ok
+test a_kind_with_no_target_at_this_phase_asks_nothing ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\measures.rs (target\debug\build\model/20f5437cbc47ce9a\out\measures-20f5437cbc47ce9a.exe)
+
+running 1 test
+test measures_every_case_matches_its_hand_value ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\no_screen.rs (target\debug\build\model/a33581d4ef1fd5c8\out\no_screen-a33581d4ef1fd5c8.exe)
+
+running 1 test
+test no_screen_in_the_dependency_trees ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests\options.rs (target\debug\build\model/0af2f8a81162f7a5\out\options-0af2f8a81162f7a5.exe)
+
+running 1 test
+test options_diverge_and_replay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests\planning.rs (target\debug\build\model/75362ec10179172b\out\planning-75362ec10179172b.exe)
+
+running 29 tests
+test placed_area_per_type_is_the_sum_of_the_drawn_outlines ... ok
+test t22_a_room_dropped_more_than_0_3_m_from_every_place_stays ... ok
+test t22_a_room_moved_0_2_m_off_its_bay_goes_back_by_the_travel_that_seats_both_edges ... ok
+test t22_a_side_drag_snaps_only_the_side_and_only_square_to_it ... ok
+test t22_an_edge_within_the_core_length_of_a_place_counts_as_seated ... ok
+test t22_bad_corners_and_handles_are_planning_errors ... ok
+test t22_the_moved_room_is_left_out_of_the_places_it_snaps_to ... ok
+test t22_ties_go_to_the_shorter_travel_then_the_lower ... ok
+test v14_bad_input_gives_a_planning_error_and_editing_goes_on ... ok
+test v15_with_the_entrance_removed_circulation_fails_alone ... ok
+test v1_an_unknown_template_or_no_copies_is_a_planning_error ... ok
+test v1_the_three_bedroom_house_totals_equal_the_hand_sum ... ok
+test v2_kitchen_and_dining_sharing_1_2_m_is_met_and_0_6_m_is_not ... ok
+test v2_the_matrix_starts_from_the_library_and_can_be_changed ... ok
+test v5_a_bedroom_between_lines_has_no_conflict ... ok
+test v5_a_crossing_inside_the_wall_zone_is_not_counted ... ok
+test v5_a_parking_area_counts_none_and_a_living_room_is_preferred ... ok
+test v5_moved_both_ways_one_column_stands_inside ... ok
+test v5_moved_one_way_the_columns_stay_in_its_own_walls ... ok
+test v6_a_three_bedroom_house_gets_residential_bays_on_300_mm_the_same_every_time ... ok
+test v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them ... ok
+test v6_the_ranges_are_the_specifications ... ok
+test v7_an_edge_80_mm_off_a_line_snaps_115_mm_from_it ... ok
+test v7_exactly_0_3_m_from_a_corner_snaps_and_0_302_m_does_not ... ok
+test v8_the_checks_report_and_never_stop_an_edit ... ok
+test v6_the_house_3bed_totals_equal_those_before_the_repair ... ok
+test v7_an_edge_snaps_onto_a_nearer_space_edge_and_a_far_edge_stays ... ok
+test v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it ... ok
+test v7_on_a_turned_block_the_start_moves_onto_its_corner_and_its_edge ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests\planning_model.rs 
+(target\debug\build\model/58ca543f79cdd84b\out\planning_model-58ca543f79cdd84b.exe)
+
+running 9 tests
+test programme_and_adjacency_are_set_by_commands_and_undone ... ok
+test v10_planted_command_faults_change_nothing ... ok
+test v3_a_bedroom_has_its_area_and_sits_on_its_level ... ok
+test v3_a_sketch_box_promoted_to_a_room_keeps_its_outline ... ok
+test v3_reshaping_a_space_changes_its_area_and_undo_restores_it ... ok
+test v4_bubble_ends_follow_the_grid_property ... ok
+test v4_grid_labels_skip_i_and_o ... ok
+test v4_letters_go_on_past_z_and_never_use_i_or_o ... ok
+test v11_a_project_saved_before_b0_12_opens_unchanged ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests\plot_entry.rs (target\debug\build\model/ae1d0631c3fca820\out\plot_entry-ae1d0631c3fca820.exe)
+
+running 4 tests
+test plot_entry_refuses_bad_records ... ok
+test plot_entry_is_recorded_and_undone ... ok
+test plot_entry_every_method ... ok
+test plot_entry_old_histories_keep_their_hash ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests\programme_own.rs (target\debug\build\model/583da287d6202643\out\programme_own-583da287d6202643.exe)
+
+running 4 tests
+test d130_a_second_own_row_of_the_same_name_and_type_is_refused ... ok
+test v4_a_faulty_own_row_is_refused_and_the_programme_stays ... ok
+test v4_own_rows_are_accepted_and_read_back_equal ... ok
+test v4_a_programme_saved_before_the_repair_reads_back_unchanged ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\properties.rs (target\debug\build\model/f584c521e0c687c4\out\properties-f584c521e0c687c4.exe)
+
+running 26 tests
+test r9_a_definition_is_checked ... ok
+test r4_an_agents_value_is_proposed_until_a_person_confirms_it ... ok
+test r4_a_persons_value_replaces_a_proposal_and_only_a_person_may_import ... ok
+test r3_each_kind_of_fault_is_refused_with_its_code ... ok
+test promoting_a_sketch_keeps_the_values_a_block_uses ... ok
+test lod_set_target_sets_the_phase_or_an_elements_own_target ... ok
+test every_property_of_a_modelled_element_is_readable ... ok
+test an_edit_made_on_an_old_reading_is_refused_with_the_present_value ... ok
+test a_width_change_lists_the_block_and_the_elements_that_follow ... ok
+test a_value_that_drives_geometry_goes_to_the_cores_own_field ... ok
+test a_stored_value_is_set_and_read_with_who_gave_it ... ok
+test a_stored_command_always_replays_even_if_it_would_now_be_out_of_date ... ok
+test a_saved_state_keeps_values_definitions_and_change_positions ... ok
+test a_null_clears_a_value ... ok
+test a_model_without_values_saves_as_before ... ok
+test a_format_1_saved_state_still_opens ... ok
+test a_design_command_drops_the_note_of_who_gave_a_geometry_value ... ok
+test a_definition_lists_every_element ... ok
+test r9_a_project_defines_uses_and_retires_its_own_property ... ok
+test r9_another_project_never_sees_it ... ok
+test review_1_a_geometry_refusal_carries_a_module_code_and_its_line ... ok
+test review_5_a_level_refusal_does_not_name_a_line_nobody_wrote ... ok
+test the_project_and_the_site_take_values_too ... ok
+test review_3_the_first_faulty_line_is_reported_even_when_a_later_one_is_out_of_date ... ok
+test v22_three_lines_the_second_out_of_range_refused_whole ... ok
+test review_6_a_label_is_counted_in_characters ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\regeneration.rs (target\debug\build\model/133cd1ee08f095fd\out\regeneration-133cd1ee08f095fd.exe)
+
+running 1 test
+test regeneration_floors_of_one_block_among_50 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\replay.rs (target\debug\build\model/c6eaf83bfed1d816\out\replay-c6eaf83bfed1d816.exe)
+
+running 4 tests
+test replay_undo_continues_after_opening_from_a_saved_state ... ok
+test replay_a_saved_state_is_due_after_opening_past_200 ... ok
+test replay_a_saved_state_is_due_every_200_commands ... ok
+test replay_script_500_from_empty_and_from_every_saved_state ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests\spaces.rs (target\debug\build\model/31e4cd48e25f13e5\out\spaces-31e4cd48e25f13e5.exe)
+
+running 9 tests
+test v15_a_space_and_a_sketch_carry_their_type ... ok
+test v15_every_preset_meets_its_reference_minimum ... ok
+test v15_presets_grow_from_small_to_large ... ok
+test v15_rooms_that_must_be_free_of_columns_say_so ... ok
+test v15_the_owners_room_types_are_there ... ok
+test v15_the_reference_minimums_are_the_sources_values ... ok
+test v15_the_self_check_finds_a_preset_under_its_minimum_and_an_unknown_type ... ok
+test v15_the_usual_relationships_are_there ... ok
+test v15_wet_rooms_are_marked_so_they_can_be_stacked ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\state_hash.rs (target\debug\build\model/f2fdcc7fe64825da\out\state_hash-f2fdcc7fe64825da.exe)
+
+running 1 test
+test the_kept_canonical_text_is_always_the_text_made_from_scratch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+
+     Running tests\templates.rs (target\debug\build\model/ae9a4113471b7757\out\templates-ae9a4113471b7757.exe)
+
+running 6 tests
+test v12_an_office_template_beats_the_standard_and_a_project_one_beats_the_office ... ok
+test v12_every_template_loads_with_its_format_version_one_per_scope_type ... ok
+test v13_a_faulty_template_is_refused_alone_and_its_last_good_version_stays ... ok
+test v13_a_faulty_template_with_no_last_good_version_falls_back_to_the_layer_below ... ok
+test v1_the_three_bedroom_house_has_the_counts_worked_by_hand ... ok
+test v13_other_faults_are_each_refused_with_file_and_line ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\undo_redo.rs (target\debug\build\model/b3ae27fe59154557\out\undo_redo-b3ae27fe59154557.exe)
+
+running 1 test
+test undo_redo_random_500_cases_of_100_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.56s
+
+     Running tests\unit_choice.rs (target\debug\build\model/f4fdfbc343cdaa8c\out\unit_choice-f4fdfbc343cdaa8c.exe)
+
+running 5 tests
+test review_9_an_agents_unconfirmed_unit_is_not_used_until_a_person_confirms_it ... ok
+test d127_areas_follow_the_length_system_and_decimal_feet_show_as_feet_and_inches ... ok
+test review_close_an_agent_cannot_change_the_projects_length_unit ... ok
+test the_length_unit_lives_in_the_cores_own_field ... ok
+test the_unit_choice_comes_from_the_project ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests core_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+## just types-check: 0 findings. just build-wasm, then the planning contract in WebAssembly (vitest src/planning-contract.test.ts): 1 passed; in Python (services/hello/tests/test_planning_contract.py): 1 passed.
+## just test-module core.planning: 25 of 26 commands pass; the one failure is V19 timing again (fails on main too, above).
+﻿just : uv run python tools/modules/modules.py test core.planning 
+At line:1 char:772
++ ... resql\bin'; just test-module core.planning *> C:\Users\arpra\AppData\ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (uv run python t... core.planning :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+# core.planning: its own tests
+$ cargo test --locked -p model --test planning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests\planning.rs (target\debug\build\model/75362ec10179172b\out\planning-75362ec10179172b.exe)
+
+running 29 tests
+test t22_a_room_dropped_more_than_0_3_m_from_every_place_stays ... ok
+test t22_a_room_moved_0_2_m_off_its_bay_goes_back_by_the_travel_that_seats_both_edges ... ok
+test t22_a_side_drag_snaps_only_the_side_and_only_square_to_it ... ok
+test t22_bad_corners_and_handles_are_planning_errors ... ok
+test t22_ties_go_to_the_shorter_travel_then_the_lower ... ok
+test placed_area_per_type_is_the_sum_of_the_drawn_outlines ... ok
+test v14_bad_input_gives_a_planning_error_and_editing_goes_on ... ok
+test v15_with_the_entrance_removed_circulation_fails_alone ... ok
+test v1_an_unknown_template_or_no_copies_is_a_planning_error ... ok
+test v2_kitchen_and_dining_sharing_1_2_m_is_met_and_0_6_m_is_not ... ok
+test v2_the_matrix_starts_from_the_library_and_can_be_changed ... ok
+test v5_a_bedroom_between_lines_has_no_conflict ... ok
+test v5_a_crossing_inside_the_wall_zone_is_not_counted ... ok
+test v5_a_parking_area_counts_none_and_a_living_room_is_preferred ... ok
+test v5_moved_both_ways_one_column_stands_inside ... ok
+test t22_an_edge_within_the_core_length_of_a_place_counts_as_seated ... ok
+test t22_the_moved_room_is_left_out_of_the_places_it_snaps_to ... ok
+test v1_the_three_bedroom_house_totals_equal_the_hand_sum ... ok
+test v5_moved_one_way_the_columns_stay_in_its_own_walls ... ok
+test v6_a_three_bedroom_house_gets_residential_bays_on_300_mm_the_same_every_time ... ok
+test v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them ... ok
+test v6_the_ranges_are_the_specifications ... ok
+test v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it ... ok
+test v7_an_edge_snaps_onto_a_nearer_space_edge_and_a_far_edge_stays ... ok
+test v7_exactly_0_3_m_from_a_corner_snaps_and_0_302_m_does_not ... ok
+test v7_on_a_turned_block_the_start_moves_onto_its_corner_and_its_edge ... ok
+test v8_the_checks_report_and_never_stop_an_edit ... ok
+test v7_an_edge_80_mm_off_a_line_snaps_115_mm_from_it ... ok
+test v6_the_house_3bed_totals_equal_those_before_the_repair ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+# core.api: depends on core.planning or shares its group, quick tests
+$ cargo test --locked -p core-api
+   Compiling model v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\model)
+   Compiling tessellate v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\tessellate)
+   Compiling core-api v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-api)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 36s
+     Running unittests src\lib.rs (target\debug\build\core-api/45b93105d6c26b38\out\core_api-45b93105d6c26b38.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\canvas.rs (target\debug\build\core-api/ae897a0f8b570070\out\canvas-ae897a0f8b570070.exe)
+
+running 5 tests
+test angle_turns_degrees_into_radians_and_back ... ok
+test angle_needs_exactly_one_finite_value ... ok
+test measure_gives_each_length_and_the_total ... ok
+test measure_refuses_fewer_than_two_points_and_bad_numbers ... ok
+test site_totals_give_the_footprint_with_the_coverage ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\coordinate.rs (target\debug\build\core-api/5292ba5aece28fee\out\coordinate-5292ba5aece28fee.exe)
+
+running 7 tests
+test a_request_that_cannot_be_read_is_an_invalid_argument ... ok
+test decimal_degrees_plain_signed_and_with_a_hemisphere_letter ... ok
+test dms_80_56_46_32_e ... ok
+test dms_lucknow_26_50_48_12_n ... ok
+test the_problem_texts_are_the_screens_words ... ok
+test refused_with_a_reason_a_person_can_act_on ... ok
+test dms_a_southern_or_western_letter_turns_the_sign ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\entry_point.rs (target\debug\build\core-api/6d71af535687bfc9\out\entry_point-6d71af535687bfc9.exe)
+
+running 6 tests
+test b018_a_refusal_carries_its_numbers_across_the_boundary ... ok
+test entry_point_empty_project_matches_the_shared_fixture ... ok
+test entry_point_errors_carry_code_and_message ... ok
+test entry_point_queries ... ok
+test entry_point_apply_store_and_reopen ... ok
+test entry_point_runs_the_500_step_script ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests\layers.rs (target\debug\build\core-api/197cf21f6c9cca31\out\layers-197cf21f6c9cca31.exe)
+
+running 5 tests
+test a_layer_sent_as_the_other_kind_is_refused ... ok
+test a_malformed_request_is_a_bad_request ... ok
+test the_standard_alone_has_nothing_refused ... ok
+test a_broken_layer_is_refused_with_its_file_and_line ... ok
+test good_layers_are_accepted_and_the_project_keeps_its_version ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\move_plot.rs (target\debug\build\core-api/9f4669ba5c0acf77\out\move_plot-9f4669ba5c0acf77.exe)
+
+running 4 tests
+test r26_a_plot_moved_12_m_east_and_minus_5_m_north ... ok
+test r26_a_move_of_nothing_leaves_every_corner ... ok
+test r26_a_plot_with_an_arc_keeps_its_arc_and_area ... ok
+test r26_bad_input_is_refused_in_plain_words ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\panel.rs (target\debug\build\core-api/f61fc372002f1b36\out\panel-f61fc372002f1b36.exe)
+
+running 6 tests
+test typed_text_is_read_in_the_projects_units ... ok
+test a_choices_names_come_with_its_values ... ok
+test a_typed_answer_is_read_by_its_propertys_type ... ok
+test values_are_shown_in_the_projects_units ... ok
+test d100_a_value_outside_its_usual_range_is_kept_and_noted ... ok
+test an_elements_properties_come_shown_with_the_position_they_were_read_at ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\planning.rs (target\debug\build\core-api/46349979e5bad6bc\out\planning-46349979e5bad6bc.exe)
+
+running 5 tests
+test the_template_list_has_the_ten_standard_templates ... ok
+test the_space_type_list_has_every_type_of_the_library_by_label ... ok
+test relations_start_from_the_library_and_show_the_project_s_change ... ok
+test b018_grid_start_and_own_row_totals_through_the_entry_point ... ok
+test b018_snap_move_through_the_entry_point ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\plot.rs (target\debug\build\core-api/0de975d7a856bf27\out\plot-0de975d7a856bf27.exe)
+
+running 11 tests
+test plot_calls_local_coordinates_both_ways ... ok
+test plot_calls_table_8_2_closures ... ok
+test plot_calls_answer_edge_lengths ... ok
+test plot_calls_table_8_1_by_sides_and_by_bearings ... ok
+test v8_read_dxf_scaled_by_a_known_dimension ... ok
+test plot_calls_read_dxf ... ok
+test plot_entry_through_the_entry_point ... ok
+test plot_north_angle_typed_in_degrees_stored_in_radians ... ok
+test plot_site_question_answers_location_and_plot ... ok
+test plot_display_through_the_entry_point ... ok
+test plot_query_names_are_all_answered ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\quantity.rs (target\debug\build\core-api/43a84c25585e3875\out\quantity-43a84c25585e3875.exe)
+
+running 7 tests
+test a_bad_request_is_refused ... ok
+test thousands_separators_are_read_not_cut ... ok
+test feet_are_converted_by_the_core ... ok
+test a_unit_typed_wins_over_the_display_unit ... ok
+test a_bare_number_is_in_the_display_unit ... ok
+test reads_what_the_field_shows ... ok
+test nonsense_is_refused_in_plain_words ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\register.rs (target\debug\build\core-api/c000ef05a83e8be0\out\register-c000ef05a83e8be0.exe)
+
+running 8 tests
+test an_upgraded_history_gives_the_same_rows ... ok
+test v30_a_malformed_request_gives_bad_request ... ok
+test module_codes_cross_the_boundary ... ok
+test a_deleted_element_is_listed_as_removed ... ok
+test v30_readiness_lists_the_questions ... ok
+test the_definitions_question_lists_the_projects_own_properties ... ok
+test v30_a_width_change_returns_the_blocks_and_its_parents_rows ... ok
+test the_elements_question_lists_rows_by_kind_and_need ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\steps.rs (target\debug\build\core-api/6019d13438e87dd1\out\steps-6019d13438e87dd1.exe)
+
+running 2 tests
+test project_question_gives_units_and_number_format ... ok
+test steps_name_the_entry_undo_and_redo_would_act_on ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests core_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo test --locked -p core-cli
+   Compiling core-cli v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.00s
+     Running unittests src\main.rs (target\debug\build\core-cli/d364fc22025088ed\out\core_cli-d364fc22025088ed.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo test --locked -p core-wasm
+   Compiling model v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\model)
+   Compiling tessellate v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\tessellate)
+   Compiling core-api v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-api)
+   Compiling core-wasm v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-wasm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.19s
+     Running unittests src\lib.rs (target\debug\build\core-wasm/7e81fdfe8094583f\out\core_wasm-7e81fdfe8094583f.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\units.rs (target\debug\build\core-wasm/6e86ccb39532f3f4\out\units-6e86ccb39532f3f4.exe)
+
+running 3 tests
+test faults_are_answered_in_words_with_the_module_code ... ok
+test format_quantity_shows_feet_and_inches_and_areas ... ok
+test parse_quantity_reads_what_is_shown ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests core_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ uv run pytest -q services/hello/tests tests/core_py
+....F.                                                                   [100%]
+================================== FAILURES ===================================
+_______________ test_v19_two_scripts_on_two_threads_run_at_once _______________
+
+    @pytest.mark.speed
+    def test_v19_two_scripts_on_two_threads_run_at_once() -> None:
+        def make(corners: int) -> Callable[[], object]:
+            # The script's steps before its first block, then that block as a star of `corners`.
+            steps = SCRIPT["steps"][:FIRST_BLOCK] + [json.loads(_block_request(corners))]
+            steps[-1] = {"op": "apply", "command": steps[-1]["command"]}
+            text = json.dumps({**SCRIPT, "steps": steps})
+            return lambda: core_py.run_script(text)
+    
+        corners = _grow(make, 8_000)
+        print(f"V19 script: {FIRST_BLOCK} steps, then one block of {corners} corners")
+>       _check("script", lambda: make(corners))
+
+tests\core_py\test_lock_released.py:135: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+name = 'script'
+make = <function test_v19_two_scripts_on_two_threads_run_at_once.<locals>.<lambda> at 0x0000023305783530>
+
+    def _check(name: str, make: Callable[[], Callable[[], object]]) -> None:
+        for run in range(1, RUNS + 1):
+            alone, both = _two_threads(make())
+            print(
+                f"V19 {name}, run {run}: alone {alone:.2f} s, two threads {both:.2f} s,"
+                f" ratio {both / alone:.2f}; limit {LIMIT}"
+            )
+>           assert both < LIMIT * alone
+E           assert 1.1322333000134677 < (1.5 * 0.5769065999775194)
+
+tests\core_py\test_lock_released.py:89: AssertionError
+---------------------------- Captured stdout call -----------------------------
+V19 script: 23 steps, then one block of 15596 corners
+V19 script, run 1: alone 0.82 s, two threads 0.88 s, ratio 1.07; limit 1.5
+V19 script, run 2: alone 0.58 s, two threads 1.13 s, ratio 1.96; limit 1.5
+=========================== short test summary info ===========================
+FAILED tests/core_py/test_lock_released.py::test_v19_two_scripts_on_two_threads_run_at_once
+1 failed, 5 passed in 14.09s
+$ pnpm --dir apps/web exec vitest run src/planning-contract.test.ts
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  13:18:34
+   Duration  364ms (tests 60%, import 20%, transform 13%, worker 7%)
+
+# infra.localdb: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/localdb
+..................................                                       [100%]
+============================== warnings summary ===============================
+tests/localdb/test_localdb.py::test_v2_data_lasts_across_a_restart
+  C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+34 passed, 1 warning in 411.39s (0:06:51)
+# infra.migrations: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/server/test_migrations.py tests/server/test_register_tables.py
+.........................                                                [100%]
+25 passed in 63.33s (0:01:03)
+# server.accounts: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/server/test_signin.py tests/server/test_key_fetch.py tests/isolation
+.......................................................                  [100%]
+============================== warnings summary ===============================
+tests/server/test_signin.py::test_signing_in_twice_reaches_the_same_account_and_stores_no_password
+  C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+55 passed, 1 warning in 53.37s
+# server.app: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/server/test_faults.py tests/server/test_no_secrets.py tests/server/test_speed.py
+......                                                                   [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+6 passed, 1 warning in 98.24s (0:01:38)
+# server.approvals: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/server/test_approvals.py
+..........                                                               [100%]
+============================== warnings summary ===============================
+tests/server/test_approvals.py::test_v15_a_body_flag_no_longer_approves_a_rebuild
+  C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 1 warning in 19.60s
+# server.files: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/server/test_storage.py tests/server/test_uploads_are_data.py tests/server/test_export_import.py tests/server/test_google_cloud.py
+.................................                                        [100%]
+============================== warnings summary ===============================
+tests/server/test_uploads_are_data.py::test_hostile_names_and_contents_are_stored_and_returned_byte_for_byte
+  C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 1 warning in 29.30s
+# server.jobs: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/server/test_jobs.py
+..........                                                               [100%]
+============================== warnings summary ===============================
+tests/server/test_jobs.py::test_jobs_export_runs_once_and_reports_its_state
+  C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 1 warning in 43.98s
+# server.library: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/server/test_library.py
+.......                                                                  [100%]
+============================== warnings summary ===============================
+tests/server/test_library.py::test_v25_each_account_and_project_reads_only_its_own_layers
+  C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+7 passed, 1 warning in 22.73s
+# server.projects: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/server/test_projects.py tests/server/test_reopen.py tests/server/test_sequences.py tests/server/test_undo_target.py tests/server/test_register.py
+...........................                                              [100%]
+============================== warnings summary ===============================
+tests/server/test_projects.py::test_projects_create_list_open_rename_archive
+  C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+27 passed, 1 warning in 110.07s (0:01:50)
+# server.register: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/server/test_register.py tests/server/test_register_tables.py tests/server/test_register_tools.py tests/server/test_register_close.py
+......................................                                   [100%]
+============================== warnings summary ===============================
+tests/server/test_register.py::test_v2_every_change_stores_its_rows_in_the_same_transaction
+  C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+38 passed, 1 warning in 76.36s (0:01:16)
+# web.canvas: depends on core.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+   Start at  13:34:19
+   Duration  1.20s (transform 51%, import 24%, tests 20%, worker 4%)
+
+# web.elements: depends on core.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/elements
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:34:21
+   Duration  380ms (tests 42%, transform 41%, import 15%, worker 2%)
+
+# web.planning: depends on core.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts src/planning
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  29 passed (29)
+   Start at  13:34:22
+   Duration  1.89s (transform 56%, import 35%, tests 7%, worker 1%)
+
+# web.plot: depends on core.planning or shares its group, quick tests
+$ uv run pytest -q tests/web/test_derive_misclosure.py
+..                                                                       [100%]
+2 passed in 0.15s
+$ pnpm --dir apps/web exec vitest run src/plot-entry
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  10 passed (10)
+      Tests  58 passed (58)
+   Start at  13:34:26
+   Duration  3.48s (transform 48%, tests 39%, import 12%, worker 2%)
+
+# web.programme: depends on core.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts src/programme
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  20 passed (20)
+   Start at  13:34:31
+   Duration  800ms (transform 35%, import 29%, tests 28%, worker 8%)
+
+# web.properties: depends on core.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/panels
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  13 passed (13)
+   Start at  13:34:33
+   Duration  1.09s (transform 48%, import 25%, tests 19%, worker 8%)
+
+# web.shell: depends on core.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+   Start at  13:34:35
+   Duration  1.37s (transform 46%, tests 31%, import 19%, worker 4%)
+
+# web.state: depends on core.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/state src/core.test.ts
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  7 passed (7)
+      Tests  72 passed (72)
+   Start at  13:34:37
+   Duration  3.85s (tests 65%, transform 27%, import 7%, worker 1%)
+
+# web.view3d: depends on core.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/viewport3d
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  22 passed (22)
+   Start at  13:34:43
+   Duration  1.04s (import 44%, transform 36%, worker 11%, tests 9%)
+
+FAILED: uv run pytest -q services/hello/tests tests/core_py
+core.planning: 1 of 26 test commands failed
+error: recipe `test-module` failed on line 111 with exit code 1
+## just fmt-check and just lint: pass.

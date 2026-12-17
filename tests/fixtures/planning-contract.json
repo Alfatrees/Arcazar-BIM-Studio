@@ -34,16 +34,6 @@
    "expect": {"at": 4.315}
   },
   {
-   "check": "B0.18 T22",
-   "about": "A room 3.97 by 3.37 m dragged to x 4.315 to 8.285, y 3.915 to 7.285 on the same grid. Along, the faces are 3.715 and 7.085 (and 7.315): moved -0.2 both edges are seated, moved +0.03 only one, so -0.2. Across, the edges are on the faces 4.315 and 8.285 already: 0.",
-   "query": {"name": "planning.snap_move", "args": {
-    "layout": {"spaces": []},
-    "grid": {"origin": [0.0, 0.0], "across": [4.2, 4.2, 4.2], "along": [3.6, 3.6, 3.6]},
-    "outline": [[4.315, 3.915, 0.0], [8.285, 3.915, 0.0], [8.285, 7.285, 0.0], [4.315, 7.285, 0.0]],
-    "across": [0, 1, 2, 3], "along": [0, 1, 2, 3], "wall": 0.23}},
-   "expect": {"across": 0.0, "along": -0.2}
-  },
-  {
    "check": "V10",
    "about": "A space on a level that does not exist is refused.",
    "apply": {"name": "space.place", "version": 1, "args": {"id": "0193c000000070008000000000000011", "level": "0193c0000000700080000000000000ff", "type": "bedroom", "name": "Nowhere", "outline": [[0.0, 0.0, 0.0], [3.0, 0.0, 0.0], [3.0, 3.0, 0.0], [0.0, 3.0, 0.0]]}},
@@ -69,6 +59,16 @@
     "grid": {"origin": [0.0, 0.0], "across": [4.2, 0.0], "along": [3.6]},
     "wall": 0.23, "column": [0.23, 0.45]}},
    "error": "core.planning.invalid_input"
+  },
+  {
+   "check": "B0.18 T22",
+   "about": "The house block gets a grid from (0, 0), bays 4.2 across and 3.6 along. A room 3.97 by 3.37 m on Ground dragged to x 4.315 to 8.285, y 3.915 to 7.285: along, the faces are 3.715 and 7.085 (and 7.315); moved -0.2 both edges are seated, moved +0.03 only one, so -0.2. Across, the edges are on the faces 4.315 and 8.285 already. It lands at y 3.715 to 7.085.",
+   "apply": {"name": "grid.set", "version": 1, "args": {"id": "0193c000000070008000000000000020", "block": "0193c000000070008000000000000001", "origin": [0.0, 0.0], "across": [4.2, 4.2, 4.2], "along": [3.6, 3.6, 3.6]}},
+   "query": {"name": "planning.snap_move", "args": {
+    "level": "0193c000000070008000000000000002",
+    "outline": [[4.315, 3.915, 0.0], [8.285, 3.915, 0.0], [8.285, 7.285, 0.0], [4.315, 7.285, 0.0]],
+    "handle": "move", "wall": 0.23}},
+   "expect": {"outline": [[4.315, 3.715, 0.0], [8.285, 3.715, 0.0], [8.285, 7.085, 0.0], [4.315, 7.085, 0.0]]}
   }
  ]
 }

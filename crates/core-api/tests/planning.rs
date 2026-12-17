@@ -135,24 +135,72 @@ fn b018_grid_start_and_own_row_totals_through_the_entry_point() {
 
 #[test]
 fn b018_snap_move_through_the_entry_point() {
-    // B0.18 T22 (fault C6): a grid given in full from (0, 0), bays 4.2 across and 3.6 along;
-    // 0.23 m walls put the faces along at 3.715 and 7.085 (and 7.315). A room 3.97 by 3.37 m
-    // dragged to y 3.915 to 7.285 goes back −0.2 m (both edges seated) rather than +0.03 m
-    // (one); its x edges, 4.315 and 8.285, are on faces already: no travel across.
-    let p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
-    let outline = [
-        [4.315, 3.915, 0.0],
-        [8.285, 3.915, 0.0],
-        [8.285, 7.285, 0.0],
-        [4.315, 7.285, 0.0],
+    // B0.18 T22 (fault C6): a block from (1, 1) to (21, 26), its level, and its grid from
+    // (1, 1), bays 4.2 across and 3.6 along: lines across at x 1, 5.2, 9.4, 13.6 and along at
+    // y 1, 4.6, 8.2, 11.8. With 0.23 m walls the faces along are 4.715, 8.085 and 8.315; a room
+    // seated in the bay is x 5.315 to 9.285, y 4.715 to 8.085. Dragged 0.2 m north (y 4.915 to
+    // 8.285), it is offered −0.2 (south edge onto 4.715, both seated) and +0.03 (north edge
+    // onto 8.315, one seated): it lands back at y 4.715 to 8.085.
+    let block = "0193c000000070008000000000000001";
+    let level = "0193c000000070008000000000000002";
+    let grid = "0193c000000070008000000000000003";
+    let room = "0193c000000070008000000000000010";
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    for (t, c) in [
+        json!({"name": "block.add", "version": 1, "args": {"id": block, "parent": "site",
+            "name": "Block", "footprint": {"box": {"centre": [11.0, 13.5], "width": 20.0,
+            "depth": 25.0, "rotation": 0.0}}, "floors": 1, "floor_height": 3.0,
+            "base_level": 0.0}}),
+        json!({"name": "level.add", "version": 1, "args": {"id": level, "parent": block,
+            "name": "Ground", "elevation": 0.0}}),
+        json!({"name": "grid.set", "version": 1, "args": {"id": grid, "block": block,
+            "origin": [1.0, 1.0], "across": [4.2, 4.2, 4.2], "along": [3.6, 3.6, 3.6]}}),
+        json!({"name": "space.place", "version": 1, "args": {"id": room, "level": level,
+            "type": "bedroom", "name": "Bedroom", "outline": [[5.315, 4.715, 0.0],
+            [9.285, 4.715, 0.0], [9.285, 8.085, 0.0], [5.315, 8.085, 0.0]]}}),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        apply(&mut p, c, t as u64 + 1);
+    }
+    let ask =
+        |level: &str, outline: Value| -> Value {
+            serde_json::from_str(&p.query(
+            &json!({"name": "planning.snap_move", "args": {"level": level, "outline": outline,
+                "handle": "move", "exclude": room}})
+            .to_string(),
+        ))
+        .unwrap()
+        };
+    let dropped = json!([
+        [5.315, 4.915, 0.0],
+        [9.285, 4.915, 0.0],
+        [9.285, 8.285, 0.0],
+        [5.315, 8.285, 0.0]
+    ]);
+    let a = ask(level, dropped.clone());
+    let got = a["ok"]["outline"].as_array().unwrap();
+    let want = [
+        [5.315, 4.715],
+        [9.285, 4.715],
+        [9.285, 8.085],
+        [5.315, 8.085],
     ];
-    let m = ok(&p.query(
-        &json!({"name": "planning.snap_move", "args": {
-            "layout": {"spaces": []},
-            "grid": {"origin": [0.0, 0.0], "across": [4.2, 4.2, 4.2], "along": [3.6, 3.6, 3.6]},
-            "outline": outline, "across": [0, 1, 2, 3], "along": [0, 1, 2, 3]}})
-        .to_string(),
-    ));
-    assert!((m["along"].as_f64().unwrap() + 0.2).abs() < 1e-9, "{m}");
-    assert!(m["across"].as_f64().unwrap().abs() < 1e-9, "{m}");
+    for (g, w) in got.iter().zip(want) {
+        assert!((g[0].as_f64().unwrap() - w[0]).abs() < 1e-9, "{a}");
+        assert!((g[1].as_f64().unwrap() - w[1]).abs() < 1e-9, "{a}");
+    }
+    // A level that does not exist, and the block given as the level: planning errors, coded.
+    for wrong in ["0193c0000000700080000000000000ff", block] {
+        let e = ask(wrong, dropped.clone());
+        assert_eq!(e["error"]["module"], "core.planning.invalid_input", "{e}");
+    }
+    // A corner that is not a number (null in the request) is refused with a code, never a
+    // panic.
+    let e = ask(
+        level,
+        json!([[null, 4.915, 0.0], [9.285, 4.915, 0.0], [9.285, 8.285, 0.0]]),
+    );
+    assert!(e["error"]["code"].is_string(), "{e}");
 }

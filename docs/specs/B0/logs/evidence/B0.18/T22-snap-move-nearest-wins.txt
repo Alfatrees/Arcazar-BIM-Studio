@@ -1,0 +1,34 @@
+# T22 D-130: the C6 cases run against a 'nearest edge wins' choice (the shortest offered travel, the count of seated corners ignored), changed for this run only and put back. The two C6 cases fail: that choice lands the room at +0.03 (one edge seated) instead of -0.2 (both).
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 49.27s
+     Running tests\planning.rs (target\debug\build\model/75362ec10179172b\out\planning-75362ec10179172b.exe)
+
+running 7 tests
+test t22_a_room_dropped_more_than_0_3_m_from_every_place_stays ... ok
+test t22_a_side_drag_snaps_only_the_side_and_only_square_to_it ... ok
+test t22_the_moved_room_is_left_out_of_the_places_it_snaps_to ... ok
+test t22_ties_go_to_the_shorter_travel_then_the_lower ... ok
+test t22_bad_corners_and_handles_are_planning_errors ... ok
+test t22_a_room_moved_0_2_m_off_its_bay_goes_back_by_the_travel_that_seats_both_edges ... FAILED
+test t22_an_edge_within_the_core_length_of_a_place_counts_as_seated ... FAILED
+
+failures:
+
+---- t22_a_room_moved_0_2_m_off_its_bay_goes_back_by_the_travel_that_seats_both_edges stdout ----
+
+thread 't22_a_room_moved_0_2_m_off_its_bay_goes_back_by_the_travel_that_seats_both_edges' (740) panicked at crates\model\tests\planning.rs:693:9:
+[[4.315, 3.9450000000000003, 0.0], [8.285, 3.9450000000000003, 0.0], [8.285, 7.315, 0.0], [4.315, 7.315, 0.0]] against [[4.315, 3.715, 0.0], [8.285, 3.715, 0.0], [8.285, 7.085, 0.0], [4.315, 7.085, 0.0]]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- t22_an_edge_within_the_core_length_of_a_place_counts_as_seated stdout ----
+
+thread 't22_an_edge_within_the_core_length_of_a_place_counts_as_seated' (28884) panicked at crates\model\tests\planning.rs:693:9:
+[[4.315, 3.9449994999999998, 0.0], [8.285, 3.9449994999999998, 0.0], [8.285, 7.315, 0.0], [4.315, 7.315, 0.0]] against [[4.315, 3.715, 0.0], [8.285, 3.715, 0.0], [8.285, 7.0850005, 0.0], [4.315, 7.0850005, 0.0]]
+
+
+failures:
+    t22_a_room_moved_0_2_m_off_its_bay_goes_back_by_the_travel_that_seats_both_edges
+    t22_an_edge_within_the_core_length_of_a_place_counts_as_seated
+
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p model --test planning`
