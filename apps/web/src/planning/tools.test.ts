@@ -1,0 +1,127 @@
+/**
+ * B0.18 T22 (D-130 N5, review notes): a room dragged with Snap on waits for the core's
+ * `planning.snap_move`, with undo and redo held, and never waits for ever. The core is a fake
+ * here: its answer is the snapped outline below, a refusal, or no answer at all.
+ */
+import { describe, expect, test } from "vitest";
+import { createShellStore } from "../shell/store.js";
+import type { ModelTools } from "../state/modelContext.js";
+import type { Vertex } from "./rooms.js";
+import { placeDragged } from "./tools.js";
+
+function memoryStorage(): Storage {
+  const m = new Map<string, string>();
+  return {
+    get length() {
+      return m.size;
+    },
+    clear: () => {
+      m.clear();
+    },
+    getItem: (k) => m.get(k) ?? null,
+    key: (i) => [...m.keys()][i] ?? null,
+    removeItem: (k) => m.delete(k),
+    setItem: (k, v) => m.set(k, v),
+  };
+}
+
+/** As dropped, and as the fake core snaps it (the numbers are only carried, not worked out). */
+const DROPPED: Vertex[] = [
+  [9.6, 30.715, 0],
+  [13.57, 30.715, 0],
+  [13.57, 34.085, 0],
+  [9.6, 34.085, 0],
+];
+const SNAPPED: Vertex[] = [
+  [9.515, 30.715, 0],
+  [13.485, 30.715, 0],
+  [13.485, 34.085, 0],
+  [9.515, 34.085, 0],
+];
+
+/** A fake core whose answer to `planning.snap_move` the test settles by hand. */
+function fakeCore() {
+  let settle: { ok: (a: unknown) => void; fail: (e: unknown) => void } | null = null;
+  const tools = {
+    query: () =>
+      new Promise((ok, fail) => {
+        settle = { ok, fail };
+      }),
+  } as unknown as ModelTools;
+  return {
+    tools,
+    answer: (outline: Vertex[]) => settle?.ok({ outline }),
+    refuse: (why: string) => settle?.fail(new Error(why)),
+  };
+}
+
+function setUp() {
+  const shell = createShellStore(memoryStorage());
+  shell.getState().setProject({ id: "p", name: "A1" }, null);
+  const core = fakeCore();
+  const landed: Vertex[][] = [];
+  const place = (wait?: number) =>
+    placeDragged(
+      shell,
+      core.tools,
+      { room: "r", level: "l", outline: DROPPED, handle: "move" },
+      (o) => landed.push(o),
+      wait,
+    );
+  return { shell, core, landed, place };
+}
+
+const tick = () => new Promise((done) => setTimeout(done, 0));
+
+describe("a dragged room waits for the core's snap (B0.18 T22)", () => {
+  test("while the answer is on its way undo waits; then the room lands snapped", async () => {
+    const { shell, core, landed, place } = setUp();
+    const placed = place();
+    await tick();
+    expect(shell.getState().held?.why).toBe("the room is still being placed");
+    core.answer(SNAPPED);
+    await placed;
+    expect(landed).toEqual([SNAPPED]);
+    expect(shell.getState().held).toBeNull();
+  });
+
+  test("a refusal lands the room as dropped and says why", async () => {
+    const { shell, core, landed, place } = setUp();
+    const placed = place();
+    await tick();
+    core.refuse("core.planning.invalid_input: no such level");
+    await placed;
+    expect(landed).toEqual([DROPPED]);
+    expect(shell.getState().held).toBeNull();
+    expect(shell.getState().status).toContain("core.planning.invalid_input");
+  });
+
+  test("no answer within the wait: the room lands as dropped, undo goes again, and it says so", async () => {
+    const { shell, landed, place } = setUp();
+    // The fake core never answers, as when its worker dies without being stopped. A 50 ms wait
+    // stands in for the 5 s one.
+    await place(50);
+    expect(landed).toEqual([DROPPED]);
+    expect(shell.getState().held).toBeNull();
+    expect(shell.getState().status).toContain("web.planning.snap_timeout");
+  });
+
+  test("another project opened while waiting: the late answer is dropped without a word", async () => {
+    for (const late of ["answer", "refuse"] as const) {
+      const { shell, core, landed, place } = setUp();
+      const placed = place();
+      await tick();
+      shell.getState().setProject({ id: "q", name: "A2" }, null);
+      expect(shell.getState().held).toBeNull();
+      // The new project's own wait is not let go by the old project's answer.
+      shell.getState().hold("web.planning.drag.new", "the room is still being placed");
+      shell.getState().setStatus("Ready");
+      if (late === "answer") core.answer(SNAPPED);
+      else core.refuse("core.planning.snap_failed: lost");
+      await placed;
+      expect(landed).toEqual([]);
+      expect(shell.getState().status).toBe("Ready");
+      expect(shell.getState().held?.owner).toBe("web.planning.drag.new");
+    }
+  });
+});

@@ -30,7 +30,7 @@ import {
   type Vertex,
 } from "./rooms.js";
 import { shownRooms, usePlanning, type SpaceRow } from "./store.js";
-import { snappedDrag } from "./tools.js";
+import { placeDragged } from "./tools.js";
 import "./planning.css";
 
 /** Pixels a press must travel before it is a drag rather than a click. */
@@ -56,14 +56,11 @@ interface RoomDrag {
 
 const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Why the plan waits while a dragged room's place is asked of the core. */
-const PLACING = "the room is still being placed";
-
 /** Whether a dragged room is still being placed; if so, the status bar says to wait. */
 function waiting(): boolean {
   const s = shellStore.getState();
   if (s.held === null) return false;
-  s.setStatus(`Wait: ${s.held}.`);
+  s.setStatus(`Wait: ${s.held.why}.`);
   return true;
 }
 
@@ -205,18 +202,14 @@ export function PlanningLayer({
       return;
     }
     setPreview({ room: d.room, outline });
-    // Until the core answers, nothing else may change the model or the history before it.
-    shellStore.getState().hold(PLACING);
-    // When the core cannot say where it snaps, the room lands as dropped and its words show.
-    snappedDrag(tools, d.room, d.level, outline, d.handle).then(
-      (snapped) => {
-        shellStore.getState().hold(null);
-        reshape(d.room, snapped);
-      },
-      (err: unknown) => {
-        shellStore.getState().hold(null);
-        reshape(d.room, outline);
-        shellStore.getState().setStatus(failure(err));
+    // Until the core answers, nothing else may change the model or the history before it; when
+    // it cannot say where the room snaps, or takes too long, the room lands as dropped.
+    void placeDragged(
+      shellStore,
+      tools,
+      { room: d.room, level: d.level, outline, handle: d.handle },
+      (placed) => {
+        reshape(d.room, placed);
       },
     );
   };
