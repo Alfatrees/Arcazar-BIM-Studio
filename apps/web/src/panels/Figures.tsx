@@ -1,8 +1,8 @@
 /**
  * Figures: plot area, footprint, built-up area, coverage and floor area ratio achieved
  * (plan 9.9, R10). Every number comes from the core's `site_totals` question, asked after each
- * change (T20), and is formatted by the shared function; until there is a plot each shows a
- * dash.
+ * change (T20), and is formatted by the shared function; until there is a plot each says so,
+ * "No plot yet" (B0.18 T22, fault F19), and before the model is read each shows a dash.
  */
 import { IconButton } from "../design/controls.js";
 import { formatArea, formatNumber } from "../format.js";
@@ -19,7 +19,9 @@ const FIGURES: [name: string, label: string, show: (v: number) => string][] = [
 ];
 
 export function Figures() {
-  const totals = useSnapshot()?.totals ?? {};
+  const snapshot = useSnapshot();
+  const totals = snapshot?.totals ?? {};
+  const missing = snapshot !== null && totals.plot_area === undefined ? "No plot yet" : "–";
   return (
     <dl className="figures">
       {FIGURES.map(([name, label, show]) => {
@@ -27,7 +29,7 @@ export function Figures() {
         return (
           <div key={name} className="figure-row">
             <dt>{label}</dt>
-            <dd data-figure={name}>{v === undefined ? "–" : show(v)}</dd>
+            <dd data-figure={name}>{v === undefined ? missing : show(v)}</dd>
           </div>
         );
       })}

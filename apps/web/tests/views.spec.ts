@@ -201,6 +201,29 @@ test("F18: the view cube's Top looks straight down with north up, like the plan"
 });
 
 /**
+ * B0.18 T22, fault F19 of Claude's try-out: with no plot, Figures says plainly why it has no
+ * figure, not a bare dash. Set up on screen only: a new project with no plot, Concept > Box
+ * clicked at (15, 20), Floors 2, Promote to > Block; then Figures from its button. Each of the
+ * five figures reads "No plot yet". Before the repair each read "–".
+ */
+test("F19: Figures says there is no plot yet, not a bare dash", async ({ page }) => {
+  await openPlan(page, false);
+  await blockOnScreen(page, [15, 20], 2);
+  await page.keyboard.press("Escape");
+  await showFigures(page);
+  for (const name of [
+    "plot_area",
+    "footprint_area",
+    "built_up_area",
+    "ground_coverage",
+    "far_achieved",
+  ])
+    await expect(page.locator(`[data-figure="${name}"]`), name).toHaveText("No plot yet");
+  await page.screenshot({ path: `${SCREENS}/b0-18-t22-f19-figures-no-plot.png` });
+  await inStep(page);
+});
+
+/**
  * B0.18 T22 (R38): the plan window's title and the status bar name the level chosen in the Level
  * list, by the name the model gives it, not "Ground" whatever is chosen. Set up on screen only:
  * Concept > Box clicked at (15, 20), Floors 3 in Properties, Concept > Promote to > Block (the
