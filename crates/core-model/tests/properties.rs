@@ -244,7 +244,10 @@ fn v22_three_lines_the_second_out_of_range_refused_whole() {
         line(BLOCK, "arc.description", json!("third"), seen),
     ]));
     let e = refused(&mut s, person(), &c, "core.catalogue.out_of_range");
-    assert!(e.message.starts_with("line 2:"), "{}", e.message);
+    assert!(
+        e.message.starts_with("line 2:"),
+        "the refusal does not name the line it should"
+    );
     assert_eq!(value(&s, BLOCK, "arc.comments"), Value::Null);
 }
 
@@ -277,7 +280,10 @@ fn r3_each_kind_of_fault_is_refused_with_its_code() {
             &set(json!([line(BLOCK, prop, v, seen)])),
             code,
         );
-        assert!(e.message.starts_with("line 1:"), "{}", e.message);
+        assert!(
+            e.message.starts_with("line 1:"),
+            "the refusal does not name the line it should"
+        );
     }
     // A width on a block whose footprint is free has no number to set (B0.3 keeps outlines).
     let free = "0193c000000070008000000000000010";
@@ -314,7 +320,10 @@ fn r3_each_kind_of_fault_is_refused_with_its_code() {
             &core_model::Context::new(person(), 1),
         )
         .expect_err("a zero width is refused");
-    assert!(e.message.starts_with("line 1:"), "{}", e.message);
+    assert!(
+        e.message.starts_with("line 1:"),
+        "the refusal does not name the line it should"
+    );
     // An empty command, and a property named twice.
     refused(&mut s, person(), &set(json!([])), "core.model.no_lines");
     refused(
@@ -963,7 +972,10 @@ fn review_1_a_geometry_refusal_carries_a_module_code_and_its_line() {
         ])),
         "core.model.invalid_geometry",
     );
-    assert!(e.message.starts_with("line 2:"), "{}", e.message);
+    assert!(
+        e.message.starts_with("line 2:"),
+        "the refusal does not name the line it should"
+    );
 }
 
 #[test]
@@ -985,7 +997,10 @@ fn review_3_the_first_faulty_line_is_reported_even_when_a_later_one_is_out_of_da
         ])),
         "core.catalogue.wrong_type",
     );
-    assert!(e.message.starts_with("line 1:"), "{}", e.message);
+    assert!(
+        e.message.starts_with("line 1:"),
+        "the refusal does not name the line it should"
+    );
 }
 
 #[test]
@@ -998,7 +1013,10 @@ fn review_5_a_level_refusal_does_not_name_a_line_nobody_wrote() {
         "args": {"scope": "project", "level": "lod300"}}),
         "core.catalogue.wrong_type",
     );
-    assert!(!e.message.starts_with("line"), "{}", e.message);
+    assert!(
+        !e.message.starts_with("line"),
+        "a refusal of the whole command names no line"
+    );
 }
 
 #[test]

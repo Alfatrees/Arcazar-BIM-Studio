@@ -196,7 +196,10 @@ fn review_close_an_agent_cannot_change_the_projects_length_unit() {
         )
         .unwrap_err();
     assert_eq!(e.module_code, Some("core.model.unit_needs_a_person"));
-    assert!(e.message.starts_with("line 1:"), "{}", e.message);
+    assert!(
+        e.message.starts_with("line 1:"),
+        "the refusal does not name the line it should"
+    );
     assert_eq!(s.unit_choice().length, LengthUnit::M);
     apply(&mut s, &line("ft_in"), 2);
     assert_eq!(s.unit_choice().length, LengthUnit::FtIn);
