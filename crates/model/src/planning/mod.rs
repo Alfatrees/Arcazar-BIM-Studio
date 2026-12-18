@@ -19,9 +19,15 @@ use crate::geom;
 use crate::id::Id;
 use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
 
-pub use checks::{Finding, PairResult, Score, adjacency_score, layout_check};
-pub use grid::{Conflict, GridStart, Proposal, Snapped, conflicts, grid_start, propose, snap};
-pub use totals::{ProgrammeOut, RowTotal, Totals, from_template, placed, totals, totals_placed};
+pub use checks::{Finding, PairResult, Score, WALL, adjacency_score, layout_check};
+pub use grid::{
+    Conflict, DragHandle, GridStart, Inside, Proposal, RoomEdge, Snapped, conflicts, grid_start,
+    propose, snap, snap_move,
+};
+pub use totals::{
+    ProgrammeOut, RowPlaced, RowTotal, Totals, from_template, placed, placed_rows, totals,
+    totals_placed,
+};
 
 /// How much a finding matters, from the space type's need or the check's kind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -223,6 +229,44 @@ impl LayoutIn {
             upper: here > lowest,
         })
     }
+}
+
+/// The grid of the block the model's level `id` stands on, or `None` when the block has none
+/// (B0.18 T22).
+///
+/// # Errors
+///
+/// `core.planning.invalid_input` when `id` is not a level.
+pub fn level_grid(m: &Model, id: &Id) -> Result<Option<GridIn>, ModelError> {
+    let Some(Object {
+        body: Body::Level { .. },
+        parent,
+        ..
+    }) = m.objects.get(id)
+    else {
+        return Err(invalid("that is not a level"));
+    };
+    m.objects
+        .iter()
+        .find(|(_, o)| &o.parent == parent && matches!(o.body, Body::Grid { .. }))
+        .map(|(gid, _)| GridIn::from_model(m, gid))
+        .transpose()
+}
+
+/// The turn of block `id`'s grid, radians, as `grid.set` keeps it when the grid is set again;
+/// nought when the block has no grid yet (B0.18 T22, review of F11).
+///
+/// # Errors
+///
+/// `core.planning.invalid_input` when the grid cannot be read.
+pub fn block_grid_rotation(m: &Model, id: &Id) -> Result<f64, ModelError> {
+    let parent = Parent::Object(id.clone());
+    m.objects
+        .iter()
+        .find(|(_, o)| o.parent == parent && matches!(o.body, Body::Grid { .. }))
+        .map(|(gid, _)| GridIn::from_model(m, gid).map(|g| g.rotation))
+        .transpose()
+        .map(|r| r.unwrap_or(0.0))
 }
 
 /// The footprint of the model's block `id`, `[x, y, bulge]` in site metres: a box's four

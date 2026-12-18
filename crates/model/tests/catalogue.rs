@@ -686,13 +686,13 @@ fn v13_the_self_check_finds_a_variant_on_an_unknown_value() {
 #[test]
 fn v14_units_are_asked_at_the_brief() {
     let brief: BTreeSet<&str> = c().required("project", "brief").collect();
-    for id in [
-        "arc.project.unit_system",
-        "arc.project.length_unit",
-        "arc.project.area_unit",
-        "arc.project.plot_area_unit",
-    ] {
+    for id in ["arc.project.unit_system", "arc.project.length_unit"] {
         assert!(brief.contains(id), "{id}");
+    }
+    // Areas follow the system and are never chosen, so they are never asked (D-127 item 3,
+    // B0.18 R46, T22).
+    for id in ["arc.project.area_unit", "arc.project.plot_area_unit"] {
+        assert!(!brief.contains(id), "{id}");
     }
 }
 
@@ -850,6 +850,67 @@ fn b018_v9_each_occupancy_group_has_a_plain_name_and_the_letter_is_stored() {
         "arc.block.occupancy_group",
         &json!("B Educational"),
     ));
+}
+
+/// B0.18 T22 (try-out faults F10 and F20): the grid's form, the design phase and the principal
+/// use are offered by plain names, and the stored value stays the code. A phase is named by
+/// its letter and number and the phase's own name in the catalogue's milestones ("D2 Concept");
+/// a principal use as an occupancy group ("A Residential").
+#[test]
+fn b018_t22_grid_form_design_phase_and_principal_use_have_plain_names() {
+    let names = |id: &str| -> Vec<(String, String)> {
+        let d = c().property(id).unwrap();
+        let labels = d
+            .labels
+            .as_ref()
+            .unwrap_or_else(|| panic!("{id} has names"));
+        d.values
+            .iter()
+            .flatten()
+            .map(|v| (v.clone(), labels.get(v).cloned().unwrap_or_default()))
+            .collect()
+    };
+    let pairs = |p: &[(&str, &str)]| -> Vec<(String, String)> {
+        p.iter()
+            .map(|(a, b)| ((*a).to_string(), (*b).to_string()))
+            .collect()
+    };
+    assert_eq!(
+        names("arc.grid.form"),
+        pairs(&[
+            ("rectangular", "Rectangular"),
+            ("radial", "Radial"),
+            ("skewed", "Skewed"),
+            ("irregular", "Irregular"),
+        ])
+    );
+    let phases: Vec<(String, String)> = c()
+        .milestones
+        .iter()
+        .map(|(k, m)| (k.clone(), format!("{k} {}", m.label)))
+        .collect();
+    assert_eq!(names("arc.project.milestone"), phases);
+    assert_eq!(names("arc.project.principal_use"), pairs(OCCUPANCY));
+    c().check_value("project", "arc.project.milestone", &json!("D2"))
+        .unwrap();
+    refused(c().check_value("project", "arc.project.milestone", &json!("D2 Concept")));
+}
+
+/// B0.18 T22 (try-out fault F10, decided for the owner in D-130): no choice is offered by its
+/// codes. Every value of every choice in the catalogue has a plain name, which is not empty
+/// and is not the code itself when the code is written with an underscore.
+#[test]
+fn b018_t22_every_value_of_every_choice_has_a_plain_name() {
+    let mut missing = Vec::new();
+    for d in c().properties.iter().filter(|d| d.data_type == "choice") {
+        for v in d.values.iter().flatten() {
+            let name = d.labels.as_ref().and_then(|l| l.get(v));
+            if name.is_none_or(|n| n.trim().is_empty() || (v.contains('_') && n == v)) {
+                missing.push(format!("{} {v}", d.id));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "values without a name: {missing:?}");
 }
 
 /// The catalogue's sources with `change` applied to properties.json.

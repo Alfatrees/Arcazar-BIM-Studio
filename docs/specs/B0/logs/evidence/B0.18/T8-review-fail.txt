@@ -1,0 +1,231 @@
+﻿== just test-web src/planning/bays.test.ts
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a32600d12a7bcda1a/apps/web
+
+ ❯ src/planning/bays.test.ts (7 tests | 5 failed) 91ms
+   ❯ a width with a grouping comma (4)
+     × is refused in a Millimetres project, not split into 4 and 200 14ms
+     × is refused in a Centimetres project 1ms
+   × a width that does not read is refused with its field's name 2ms
+   ❯ widths kept through unit changes (2)
+     × Metric 4.2 m, Imperial, Metric again: the grid's widths are 4.2 m exactly 1ms
+     × a width typed after a change is used as typed 1ms
+pnpm.exe : 
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/planning/bays.test.ts > a width with a grouping comma > is refused in a Millimetres project, not split into 
+4 and 200
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/planning/bays.test.ts:36:72
+     34| describe("a width with a grouping comma", () => {
+     35|   test("is refused in a Millimetres project, not split into 4 and 200"…
+     36|     expect(() => readBays("Bays across", "4,200, 4,200", units("mm")))…
+       |                                                                        ^
+     37|     expect(() => readBays("Bays across", "4,200 mm, 4,200 mm", units("…
+     38|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/planning/bays.test.ts > a width with a grouping comma > is refused in a Centimetres project
+AssertionError: expected [Function] to throw an error
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ src/planning/bays.test.ts:41:78
+     39|
+     40|   test("is refused in a Centimetres project", () => {
+     41|     expect(() => readBays("Bays across", "1,200 cm, 1,200 cm", units("…
+       |                                                                              ^
+     42|   });
+     43|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/planning/bays.test.ts > a width that does not read is refused with its field's name
+AssertionError: expected [Function] to throw error matching /^Bays along: / but got 'wide is not a length I can read. 
+Try …'
+
+- Expected:
+/^Bays along: /
+
++ Received:
+"wide is not a length I can read. Try 12.5 m or 12′-6″."
+
+ ❯ src/planning/bays.test.ts:58:60
+     56|
+     57| test("a width that does not read is refused with its field's name", ()…
+     58|   expect(() => readBays("Bays along", "wide", units("m"))).toThrow(/^B…
+       |                                                            ^
+     59| });
+     60|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/planning/bays.test.ts > widths kept through unit changes > Metric 4.2 m, Imperial, Metric again: the grid's 
+widths are 4.2 m exactly
+TypeError: rewrittenBays is not a function
+ ❯ step src/planning/bays.test.ts:72:20
+     70|     });
+     71|     const step = (to: ProjectUnits) => {
+     72|       const next = rewrittenBays(usePlanning.getState().choice, to);
+       |                    ^
+     73|       if (next !== null) usePlanning.getState().choose(next);
+     74|     };
+ ❯ src/planning/bays.test.ts:75:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/planning/bays.test.ts > widths kept through unit changes > a width typed after a change is used as typed
+TypeError: bayValues is not a function
+ ❯ src/planning/bays.test.ts:94:18
+     92|       bays: { across: null, along: null },
+     93|     });
+     94|     const read = bayValues("Bays across", "across", usePlanning.getSta…
+       |                  ^
+     95|     expect(Math.abs((read[0] ?? 0) - 4.25)).toBeLessThan(1e-9);
+     96|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 2 passed (7)
+   Start at  17:35:21
+   Duration  1.03s (transform 44%, import 35%, tests 18%, worker 3%)
+
+== playwright tests/units.spec.ts (before the repair)
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ t...outDir dist-dev:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[WebServer] [ELIFECYCLE] Command failed with exit code 2.
+
+Error: Process from config.webServer was not able to start. Exit code: 2
+
+(bays.test.ts set aside for this run only: the build's type check refuses its imports of functions not yet written)
+
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ t...outDir dist-dev:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (node:31068) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+Running 7 tests using 1 worker
+
+(node:26336) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/7] [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it
+[2/7] [chromium] › tests\units.spec.ts:151:1 › V17: every unit is shown in a plain name, and the area units are never empty
+[3/7] [chromium] › tests\units.spec.ts:186:1 › V11 (status bar and Project information): the status bar follows the project's units
+[4/7] [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again
+[5/7] [chromium] › tests\units.spec.ts:338:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units
+  1) [chromium] › tests\units.spec.ts:338:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 0.000001
+    Received:   0.000005705077237294631
+
+      376 |   const room = await drawRoom(page, [x0 + 1.524, y0 + 1.524], [x0 + 4.572, y0 + 4.572], block);
+      377 |   const space = await ask<SpaceInfo>(page, "space", { id: room });
+    > 378 |   expect(Math.abs(space.area - 9.290304)).toBeLessThan(EXACT);
+          |                                           ^
+      379 |   await expect(roomLabel(page, room)).toContainText("100.00 ft²");
+      380 |   await expect(roomSides(page, room)).toHaveText(["10′-0″", "10′-0″", "10′-0″", "10′-0″"]);
+      381 |
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a32600d12a7bcda1a\apps\web\tests\units.spec.ts:378:43
+
+    Error Context: test-results\units-V11-box-tool-block-l-0ec37-lace-in-the-project-s-units-chromium\error-context.md
+
+
+(node:7316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[6/7] [chromium] › tests\units.spec.ts:431:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m²
+  2) [chromium] › tests\units.spec.ts:431:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² 
+
+    Error: expect(received).toBeLessThan(expected)
+
+    Expected: < 0.000001
+    Received:   0.000002604784778981184
+
+      438 |   const room = await drawRoom(page, [13.476, 18.1712], [16.524, 21.8288], block);
+      439 |   const space = await ask<SpaceInfo>(page, "space", { id: room });
+    > 440 |   expect(Math.abs(space.area - 11.14836)).toBeLessThan(EXACT);
+          |                                           ^
+      441 |   // The room's sides, south, east, north and west, and its area 10 × 12 = 120 ft².
+      442 |   await expect(roomSides(page, room)).toHaveText(["10′-0″", "12′-0″", "10′-0″", "12′-0″"]);
+      443 |   await expect(roomLabel(page, room)).toContainText("120.00 ft²");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a32600d12a7bcda1a\apps\web\tests\units.spec.ts:440:43
+
+    Error Context: test-results\units-V37-room-a-10-by-12--dcdd6-nd-120-00-ft²-then-11-15-m²-chromium\error-context.md
+
+
+(node:9828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[7/7] [chromium] › tests\units.spec.ts:461:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text
+  3) [chromium] › tests\units.spec.ts:461:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+    -   "4.200 m, 4.200 m",
+    +   "4.201 m, 4.201 m",
+        "3.000 m",
+      ]
+
+      477 |   expect((await bayFields(page))[0]).toBe("13′-9 3/8″, 13′-9 3/8″");
+      478 |   await changeUnits(page, "Metric", "Metres");
+    > 479 |   expect(await bayFields(page)).toEqual(["4.200 m, 4.200 m", "3.000 m"]);
+          |                                 ^
+      480 |   await architectureTool(page, "architecture.datum.grid", "Datum");
+      481 |   const before = await commandNames(page);
+      482 |   await clickAt(page, [10.1, 15.1]);
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a32600d12a7bcda1a\apps\web\tests\units.spec.ts:479:33
+
+    Error Context: test-results\units-V11-grid-bay-widths--dce26-yped-never-the-rounded-text-chromium\error-context.md
+
+
+  3 failed
+    [chromium] › tests\units.spec.ts:338:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units 
+    [chromium] › tests\units.spec.ts:431:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² 
+    [chromium] › tests\units.spec.ts:461:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text 
+  4 passed (1.5m)

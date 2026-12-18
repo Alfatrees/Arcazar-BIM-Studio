@@ -268,11 +268,15 @@ fn plot_query_names_are_all_answered() {
             "planning.conflicts",
             "grid.propose",
             "planning.snap",
+            // B0.18 T22 (fault C6): where a dragged room's moved edges snap.
+            "planning.snap_move",
             // B0.18 T2 (R7): where a grid clicked on a block starts.
             "grid.start",
             "layout.check",
             "templates",
-            "relations"
+            "relations",
+            // B0.18 T10 (R13): the space-type list for "Add room".
+            "space_types"
         ]
     );
     for name in QUERIES {

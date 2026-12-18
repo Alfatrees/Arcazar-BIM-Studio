@@ -127,6 +127,51 @@ fn typed_text_is_read_in_the_projects_units() {
     assert_eq!(module(&bad), "core.units.unreadable", "{bad}");
 }
 
+/// B0.18 R28 (D-127 item 7): a choice with names in the catalogue is given to the screen with
+/// its names, in the order of its values, so the panel offers "A Residential" and stores "A".
+/// A choice without names has none.
+#[test]
+fn a_choices_names_come_with_its_values() {
+    let mut p = project();
+    let a =
+        ok(&p
+            .query(&json!({"name": "element_properties", "args": {"element": BLOCK}}).to_string()));
+    assert_eq!(
+        line(&a, "arc.block.occupancy_group")["choice_labels"],
+        json!([
+            "A Residential",
+            "B Educational",
+            "C Institutional",
+            "D Assembly",
+            "E Business",
+            "F Mercantile",
+            "G Industrial",
+            "H Storage",
+            "J Hazardous"
+        ])
+    );
+    // A choice without names has none. Every choice of the catalogue now has names (B0.18 T22,
+    // D-130), so the example is the project's own choice, defined here without names.
+    apply(
+        &mut p,
+        &json!({"name": "property.define", "version": 1, "args": {
+            "id": "prj.fire_zone", "label": "Fire zone", "type": "choice",
+            "values": ["A", "B"], "kinds": ["block"], "required_from": "lod200"}}),
+    );
+    let a =
+        ok(&p
+            .query(&json!({"name": "element_properties", "args": {"element": BLOCK}}).to_string()));
+    assert_eq!(
+        line(&a, "prj.fire_zone")["choices"],
+        json!(["A", "B"]),
+        "{a}"
+    );
+    assert!(
+        line(&a, "prj.fire_zone").get("choice_labels").is_none(),
+        "{a}"
+    );
+}
+
 #[test]
 fn an_elements_properties_come_shown_with_the_position_they_were_read_at() {
     let mut p = project();

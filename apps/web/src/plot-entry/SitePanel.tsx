@@ -1,15 +1,16 @@
 /**
  * The Site panel (B0.5 module D): opens when a tool of the Site tab's Location or Plot group is
  * chosen (or File, Import a DXF plot; Manage, Location; Manage, Project information and units;
- * Concept, Import a DXF drawing), and shows that tool's form. It floats
- * beside Properties, clear of the plan window where the map is clicked.
+ * Concept, Import a DXF drawing), and shows that tool's form. It opens over the left dock, below
+ * its heading and as wide as it, clear of the plan where the map is clicked (B0.18 F2).
  */
 import { useEffect, useState } from "react";
 import { Panel } from "../design/Panel.js";
 import { control } from "../shell/commands.js";
-import { PANEL_LIMITS } from "../shell/store.js";
+import { PANEL_LIMITS, shownViews } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { DxfForm } from "./DxfForm.js";
+import { MoveForm } from "./MoveForm.js";
 import { CoordinatesForm, NorthForm, PinForm, SearchForm } from "./LocationForms.js";
 import { ProjectInfoForm } from "./ProjectInfoForm.js";
 import { useSite } from "./site.js";
@@ -38,6 +39,8 @@ function Form({ tool }: { tool: SiteTool }) {
       return <DxfForm />;
     case "dxf_shape":
       return <DxfForm as="shape" />;
+    case "move":
+      return <MoveForm />;
     case "info":
       return <ProjectInfoForm />;
   }
@@ -58,8 +61,7 @@ export function SitePanel() {
     // Tools that click the map need the plan window on screen.
     if (tool === "pin" || tool === "trace") {
       const s = shellStore.getState();
-      const shown = s.windows === "two" ? s.views.slice(0, 2) : [s.activeView];
-      if (!shown.includes("plan-ground")) s.openView("plan-ground");
+      if (!shownViews(s).includes("plan-ground")) s.openView("plan-ground");
     }
   }, [tool, setPreview, setTrace]);
 
@@ -71,7 +73,7 @@ export function SitePanel() {
     <Panel
       id="site"
       title={title}
-      grip="bottom-left"
+      grip="bottom-right"
       className="dock-site"
       minimised={minimised}
       {...size}

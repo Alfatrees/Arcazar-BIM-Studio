@@ -1,0 +1,70 @@
+# T22 review notes 2026-12-17: the grip-press half on its own. C6 with only the grip press's wait taken out for this run (press() without 'if (waiting()) return;'; the arrow key keeps its wait). The arrow key still waits, but the second drag made while the slow answer is on its way goes through: the room ends 1 m further south (y 31.715 to 35.685, not 32.715 to 36.685).
+$ just e2e tests/planning.spec.ts -g "C6"   (ARCAZAR_WEB_PORT=4195)
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:807
++ ... ss-fail.txt'; just e2e tests/planning.spec.ts -g "C6" *> $out; Select ...
++                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Compiling model v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\model)
+   Compiling tessellate v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\tessellate)
+   Compiling core-api v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-api)
+   Compiling core-wasm v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-wasm)
+    Finished `release` profile [optimized] target(s) in 40.60s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts -g C6
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:9644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 1 test using 1 worker
+
+(node:21288) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests\planning.spec.ts:451:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (16.1s)
+
+
+  1) [chromium] › tests\planning.spec.ts:451:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Array [
+        5.315,
+        9.285,
+    -   32.715,
+    -   36.685,
+    +   31.715,
+    +   35.685,
+      ]
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      551 |   await expect
+      552 |     .poll(async () => (await extent()).map((v) => Math.round(v * 1000) / 1000))
+    > 553 |     .toEqual([5.315, 9.285, 32.715, 36.685]);
+          |      ^
+      554 |   await drawn(page);
+      555 |   expect(await commandNames(page)).toEqual([...before, "space.reshape"]);
+      556 |   expect(await entries()).toBe(was2 + 1);
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\apps\web\tests\planning.spec.ts:553:6
+
+    Error Context: test-results\planning-C6-a-room-dragged-807d1-nap-off-it-lands-as-dropped-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\planning.spec.ts:451:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped 
+error: recipe `e2e` failed on line 102 with exit code 1

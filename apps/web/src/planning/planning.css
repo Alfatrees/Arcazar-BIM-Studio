@@ -119,8 +119,70 @@
   background: var(--glass);
   border-radius: var(--radius-sm);
 }
+/* It opens at the foot of the left dock's column of panels, above Figures and as wide as the
+ * dock (B0.18 F8), so it never covers the 3D window, its view cube or its Orbit and Pan buttons
+ * (D-121 item 4), nor another panel's heading; it scrolls inside when short of room. */
 .dock-planning {
-  right: var(--dock-gap);
-  bottom: calc(var(--status-space) + var(--panel-ai-height) + var(--dock-gap) * 2);
   max-height: calc(var(--panel-ai-height) * 3);
+}
+/* B0.18 R48: rooms picked and dragged with the Select tool; the selected room's grips. */
+.planning-room.is-editable {
+  pointer-events: visiblePainted;
+  cursor: grab;
+}
+.planning-room.is-selected {
+  stroke: var(--sel);
+  stroke-width: var(--underline);
+}
+.planning-label.is-grip {
+  pointer-events: auto;
+  border: none;
+  font-family: inherit;
+  cursor: grab;
+}
+/* B0.18 T22, fault F24: a selected room's label stood above the room takes no pointer. */
+.planning-label.is-grip.is-outside {
+  pointer-events: none;
+}
+.planning-label.is-grip:focus-visible {
+  outline: var(--focus-width) solid var(--sel);
+}
+.planning-grip {
+  pointer-events: auto;
+}
+.planning-side {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--glass);
+  color: var(--text);
+  font-size: var(--font-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* B0.18 T22, fault F9: a label, or a line of one, that does not fit is left out; it is still
+   measured. */
+.planning-label.is-hidden,
+.planning-side.is-hidden {
+  visibility: hidden;
+}
+.planning-label .is-off {
+  position: absolute;
+  visibility: hidden;
+}
+/* B0.18 T22, fault F16: a grid picked with Select by its lines or bubbles; the selected grid. */
+.planning-grid-hit {
+  stroke: transparent;
+  stroke-width: var(--handle-size);
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.planning-bubble.is-editable {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+[data-grid].is-selected .planning-grid-line,
+[data-grid].is-selected .planning-bubble circle {
+  stroke: var(--sel);
 }

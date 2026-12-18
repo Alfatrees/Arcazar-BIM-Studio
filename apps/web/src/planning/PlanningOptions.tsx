@@ -1,17 +1,21 @@
 /**
  * B0.12 module F (R19): the options of the Room, Promote to Room and Grid tools, shown in the
  * plan's tool options. Room and Promote to Room: the level and the room type (the programme's
- * types). Grid: the bay widths across and along, typed as a list.
+ * types, then the standard templates'). Room also: its shape, a rectangle or any outline (B0.18
+ * R48). Grid: the bay widths across and along, typed as a list in the project's units (B0.18
+ * R11); when the project's units change, the widths in the fields are written in the new ones.
  */
 import { useEffect } from "react";
-import { usePlanning } from "./store.js";
-import type { PlanningTool } from "./tools.js";
+import { useUnits } from "../state/units.js";
+import { usePlanning, type RoomShape } from "./store.js";
+import { exampleBays, rewrittenBays, type PlanningTool } from "./tools.js";
 
 export function PlanningOptions({ tool }: { tool: PlanningTool }) {
   const levels = usePlanning((s) => s.levels);
   const types = usePlanning((s) => s.types);
   const choice = usePlanning((s) => s.choice);
   const choose = usePlanning((s) => s.choose);
+  const units = useUnits();
 
   // The first level and type stand chosen until the person picks others.
   useEffect(() => {
@@ -20,6 +24,14 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
     if (!types.some((t) => t.type === choice.type) && types[0] !== undefined)
       choose({ type: types[0].type });
   }, [levels, types, choice, choose]);
+
+  // The project's units changed since the bay lists were written: each is written in the new
+  // ones from its widths in metres, never from its rounded text (review of PR 101).
+  useEffect(() => {
+    if (units === null) return;
+    const next = rewrittenBays(choice, units);
+    if (next !== null) choose(next);
+  }, [units, choice, choose]);
 
   if (tool === "grid")
     return (
@@ -35,10 +47,14 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
             <input
               className="field-value"
               aria-label={label}
-              placeholder="4.2, 4.2, 3.6"
+              placeholder={units === null ? undefined : exampleBays(units)}
               value={choice[key]}
               onChange={(e) => {
-                choose({ [key]: e.currentTarget.value });
+                choose({
+                  [key]: e.currentTarget.value,
+                  written: units,
+                  bays: { ...choice.bays, [key]: null },
+                });
               }}
             />
           </label>
@@ -46,16 +62,25 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
       </>
     );
 
-  if (levels.length === 0 || types.length === 0)
-    return (
-      <p className="panel-note">
-        {levels.length === 0
-          ? "Add a level to a block first."
-          : "Use a template in the Area schedule first."}
-      </p>
-    );
+  if (levels.length === 0) return <p className="panel-note">Add a level to a block first.</p>;
   return (
     <>
+      {tool === "room" && (
+        <label className="field planning-field">
+          <span className="field-label">Shape</span>
+          <select
+            className="field-value"
+            aria-label="Shape"
+            value={choice.shape}
+            onChange={(e) => {
+              choose({ shape: e.currentTarget.value as RoomShape });
+            }}
+          >
+            <option value="rectangle">Rectangle</option>
+            <option value="outline">Outline</option>
+          </select>
+        </label>
+      )}
       <label className="field planning-field">
         <span className="field-label">Level</span>
         <select

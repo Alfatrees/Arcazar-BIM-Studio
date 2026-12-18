@@ -166,7 +166,7 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Group | Tools |
 | --- | --- |
 | Location | Search an address, Coordinates, Drop pin, North: now. |
-| Plot | Trace on the map, Sides and angles, Bearings and distances, Import a DXF plot: now. |
+| Plot | Trace on the map, Sides and angles, Bearings and distances, Import a DXF plot, Move plot: now. |
 | Edges | Edge roles and road widths: B0.6. |
 | Rules | Rule sheet, Envelope: B0.6. |
 | Context | Context frame, terrain, roads and neighbouring buildings: B1. |

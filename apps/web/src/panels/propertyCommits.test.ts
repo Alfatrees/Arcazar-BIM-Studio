@@ -57,3 +57,21 @@ test("a refused value is reported and the next value is still sent", async () =>
   await good;
   expect(core.box).toEqual({ width: 10, depth: 8 });
 });
+
+test("a name entered after a width is sent after it, in the same queue (review of PR 102)", async () => {
+  const core = fakeCore();
+  const commit = committer(core.tools);
+  let readWidth: (v: number) => void = () => undefined;
+  const width = commit("b", "width", () => new Promise<number>((r) => (readWidth = r)));
+  const name = commit.command(() =>
+    Promise.resolve({
+      name: "object.set_properties",
+      version: 1,
+      args: { lines: [{ element: "b", property: "arc.name", value: "Tower A", seen_at: 0 }] },
+    }),
+  );
+  await Promise.resolve();
+  readWidth(12.5);
+  await Promise.all([width, name]);
+  expect(core.applied.map((c) => c.name)).toEqual(["object.transform", "object.set_properties"]);
+});

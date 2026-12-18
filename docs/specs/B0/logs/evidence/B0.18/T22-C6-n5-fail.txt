@@ -1,0 +1,66 @@
+# T22 D-130 N5, before the fix.
+## The store test (src/shell/store.test.ts) against the store before 'hold':
+     × while a change is on its way (B0.18 T22, D-130 N5), undo and redo wait and say so 5ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/shell/store.test.ts > the open project (T9 to T12) > while a change is on its way (B0.18 T22, D-130 N5), undo and redo wait and say so
+TypeError: store.getState(...).hold is not a function
+      Tests  1 failed | 21 passed (22)
+
+## The browser race: C6 with the slow snap planted (1.5 s) and the plan's hold taken out for this run only. Undo, pressed while the snap answer is on its way, does not wait: the status bar never says 'Wait'.
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:772
++ ... resql\bin'; just e2e tests/planning.spec.ts -g "C6" *> C:\Users\arpra ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Compiling model v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\model)
+   Compiling tessellate v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\tessellate)
+   Compiling core-api v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-api)
+   Compiling core-wasm v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-wasm)
+    Finished `release` profile [optimized] target(s) in 16.91s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts -g C6
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+
+Running 1 test using 1 worker
+
+(node:25376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests\planning.spec.ts:449:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (11.7s)
+
+
+  1) [chromium] › tests\planning.spec.ts:449:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-status-message]')
+    Expected substring: "Wait: the room is still being placed."
+    Received string:    "core.planning.snap_failed: a fault planted by a test."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('[data-status-message]') with timeout 5000ms
+      - waiting for locator('[data-status-message]')
+        14 × locator resolved to <span role="status" class="status-message" data-status-message="true">core.planning.snap_failed: a fault planted by a t…</span>
+           - unexpected value "core.planning.snap_failed: a fault planted by a test."
+
+
+      522 |   await drag(page, await screenOf(page, [7.1, 34.4]), await screenOf(page, [7.1, 35.4]));
+      523 |   await page.getByRole("button", { name: "Undo", exact: true }).click();
+    > 524 |   await expect(page.locator("[data-status-message]")).toContainText(
+          |                                                       ^
+      525 |     "Wait: the room is still being placed.",
+      526 |   );
+      527 |   await expect.poll(() => commandNames(page)).toEqual([...before, "space.reshape"]);
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\apps\web\tests\planning.spec.ts:524:55
+
+    Error Context: test-results\planning-C6-a-room-dragged-807d1-nap-off-it-lands-as-dropped-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\planning.spec.ts:449:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped 
+error: recipe `e2e` failed on line 102 with exit code 1

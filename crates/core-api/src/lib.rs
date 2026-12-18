@@ -18,7 +18,7 @@ pub mod shapes;
 pub use canvas::{angle, measure};
 pub use coordinate::read_coordinate;
 pub use plot::{
-    close_traverse, north_angle, read_dxf, to_geo, to_local, traverse_bearings,
+    close_traverse, north_angle, read_dxf, to_geo, to_local, translate_outline, traverse_bearings,
     traverse_sides_angles,
 };
 pub use quantity::{format_quantity, parse_quantity, read_quantity};
@@ -61,10 +61,12 @@ pub const QUERIES: &[&str] = &[
     "planning.conflicts",
     "grid.propose",
     "planning.snap",
+    "planning.snap_move",
     "grid.start",
     "layout.check",
     "templates",
     "relations",
+    "space_types",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
@@ -260,8 +262,9 @@ impl Project {
     /// `steps` (the entries undo and redo would act on) or `project` (name, units, number
     /// format); and for planning (B0.12) `space`, `grid`, `programme.from_template`,
     /// `programme.totals`, `adjacency.score`, `planning.conflicts`, `grid.propose`,
-    /// `planning.snap`, `grid.start` (B0.18), `layout.check`, `templates` and `relations`,
-    /// which compute and never change the model.
+    /// `planning.snap`, `planning.snap_move` (B0.18), `grid.start` (B0.18), `layout.check`,
+    /// `templates`, `relations` and `space_types` (B0.18), which compute and never change the
+    /// model.
     /// Short answers only, never geometry in bulk.
     pub fn query(&self, request: &str) -> String {
         let answer = || -> Result<Value, ModelError> {
@@ -465,6 +468,20 @@ impl Project {
                         .collect();
                     to(serde_json::to_value(list))
                 }
+                // B0.18 T10 (R13): every space type of the library, by label, for "Add room".
+                "space_types" => {
+                    let mut list: Vec<shapes::SpaceTypeInfo> = model::catalogue::catalogue()
+                        .spaces
+                        .types
+                        .iter()
+                        .map(|t| shapes::SpaceTypeInfo {
+                            space_type: t.id.clone(),
+                            label: t.label.clone(),
+                        })
+                        .collect();
+                    list.sort_by(|a, b| a.label.cmp(&b.label));
+                    to(serde_json::to_value(list))
+                }
                 // The relationships between space types: the library's, with the project's
                 // changes over them, for the Adjacency matrix.
                 "relations" => to(serde_json::to_value(model::programme::relations(
@@ -483,6 +500,7 @@ impl Project {
                     to(serde_json::to_value(shapes::TotalsAnswer {
                         totals: model::planning::totals_placed(&p, self.session.model())?,
                         placed: model::planning::placed(self.session.model()),
+                        placed_rows: model::planning::placed_rows(&p, self.session.model()),
                     }))
                 }
                 "adjacency.score" => {
@@ -533,15 +551,34 @@ impl Project {
                         a.at,
                         a.wall,
                         a.exclude.as_deref(),
+                        a.room,
                     )?))
+                }
+                "planning.snap_move" => {
+                    let a: shapes::SnapMoveArgs = read_args(&r.name, &args)?;
+                    let m = self.session.model();
+                    let level = model::Id::parse(&a.level)?;
+                    let layout = model::planning::LayoutIn::from_model(m, &level)?;
+                    let grid = model::planning::level_grid(m, &level)?;
+                    let outline = model::planning::snap_move(
+                        &layout,
+                        grid.as_ref(),
+                        &a.outline,
+                        &a.handle,
+                        a.wall,
+                        a.exclude.as_deref(),
+                    )?;
+                    to(serde_json::to_value(shapes::SnapMoveAnswer { outline }))
                 }
                 "grid.start" => {
                     let a: shapes::GridStartArgs = read_args(&r.name, &args)?;
                     let m = self.session.model();
-                    let footprint =
-                        model::planning::block_footprint(m, &model::Id::parse(&a.block)?)?;
+                    let block = model::Id::parse(&a.block)?;
+                    let footprint = model::planning::block_footprint(m, &block)?;
+                    let size = [a.across.iter().sum(), a.along.iter().sum()];
+                    let turn = model::planning::block_grid_rotation(m, &block)?;
                     to(serde_json::to_value(model::planning::grid_start(
-                        &footprint, a.at,
+                        &footprint, a.at, size, turn,
                     )?))
                 }
                 other => Err(ModelError::new(

@@ -209,6 +209,19 @@ pub(crate) fn plan_programme(m: &Model, a: &ProgrammeSet) -> Result<Change, Mode
                         ),
                     )));
                 }
+                // D-130: one own row per name and space type.
+                let same = |o: &Row| o.name.as_ref() == Some(n) && o.space_type == r.space_type;
+                if p.rows[..i].iter().any(same) {
+                    let label = catalogue()
+                        .space_type(&r.space_type)
+                        .map_or(r.space_type.as_str(), |t| t.label.as_str());
+                    return Err(at(bad(
+                        "core.model.invalid_programme",
+                        format!(
+                            "There is already a room named {n} of type {label} in the programme"
+                        ),
+                    )));
+                }
             }
             if r.count == 0 {
                 return Err(at(bad(

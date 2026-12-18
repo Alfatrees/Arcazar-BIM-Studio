@@ -1,0 +1,91 @@
+B0.18 T22, fault F1 of Claude's try-out (web.canvas: the plan's dashed plot outline): runs on 2026-12-17, branch wp/B0.18-T22-plot-outline.
+Test: apps/web/tests/plan.spec.ts "F1: after One window and Two windows again, the plan's plot lies on the map's".
+Set-up on screen: F2 typed in Site > Bearings and distances, the pin typed in Site > Coordinates. Read: the map's pin (its
+bottom centre, drawn by the map) against the plan's (0, 0) through the named read plan.toScreen.
+
+Cause: while the plan follows the map, its camera is read from the map on each map move. When the window
+widened, the map answered its own resize first, while the plan camera still held the old width; the plan then
+took the new width but kept the old centre, so it was drawn off the map by half the change in width
+(1440 - 720) / 2 = 360 px, about 48 m at 1:504. The fix reads the camera from the map again after the plan's
+own resize (apps/web/src/concept-canvas/PlanView.tsx).
+
+=== BEFORE the fix: playwright test tests/plan.spec.ts -g F1: (port 4195) ===
+Running 1 test using 1 worker
+[1/1] [chromium] › tests\plan.spec.ts:497:1 › F1: after One window and Two windows again, the plan's plot lies on the map's
+  1) [chromium] › tests\plan.spec.ts:497:1 › F1: after One window and Two windows again, the plan's plot lies on the map's 
+    Error: expect(received).toBeLessThan(expected)
+    Expected: < 2
+    Received:   360.5
+    Call Log:
+    - Timeout 3000ms exceeded while waiting on the predicate
+      519 |   // The plan window is wider now; the plan has been told its new size.
+      520 |   await expect.poll(async () => (await plan.boundingBox())?.width ?? 0).toBeGreaterThan(twoWide);
+    > 521 |   await expect.poll(gap, { timeout: 3000 }).toBeLessThan(2);
+          |                                             ^
+      522 |   await page.screenshot({ path: `${SCREENS}/T22-F1-one-window.png` });
+      523 |
+      524 |   await bar.getByRole("button", { name: "Two windows side by side" }).click();
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ac5d4926f55b24df6\apps\web\tests\plan.spec.ts:521:45
+    Error Context: test-results\plan-F1-after-One-window-a-447dd-an-s-plot-lies-on-the-map-s-chromium\error-context.md
+  1 failed
+    [chromium] › tests\plan.spec.ts:497:1 › F1: after One window and Two windows again, the plan's plot lies on the map's 
+[exited with code 0]
+
+=== AFTER the fix: just test-module web.canvas (port 4195) ===
+uv run python tools/modules/modules.py test web.canvas 
+# web.canvas: its own tests
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ac5d4926f55b24df6/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+   Start at  21:25:15
+   Duration  1.77s (transform 54%, import 24%, tests 15%, worker 6%)
+
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/plan.spec.ts tests/sketch.spec.ts tests/canvas-screens.spec.ts tests/smooth.spec.ts
+
+Running 19 tests using 3 workers
+
+  ✓   3 [chromium] › tests\plan.spec.ts:29:1 › T17: the plot opens fitted clear of the docked panels (9.2s)
+  ✓   2 [chromium] › tests\canvas-screens.spec.ts:21:3 › screens of the plan, the 3D view and the panels: Dark (13.2s)
+  ✓   4 [chromium] › tests\plan.spec.ts:50:1 › T17: pan, zoom and fit (6.1s)
+  ✓   1 [chromium] › tests\sketch.spec.ts:44:1 › V8: table 8.4 with the sketch tools, one command per gesture, undo restores (19.0s)
+  ✓   6 [chromium] › tests\plan.spec.ts:98:1 › T17: select by click, clear by Escape; snap on and off (3.9s)
+  ✓   5 [chromium] › tests\canvas-screens.spec.ts:21:3 › screens of the plan, the 3D view and the panels: Light (6.6s)
+  ✓   8 [chromium] › tests\plan.spec.ts:144:1 › T17: measure two points; the length is the core's (2.4s)
+  ✓   7 [chromium] › tests\sketch.spec.ts:181:1 › V8: the keyboard reaches the same tools: place, stretch, turn, move and delete (4.5s)
+  ✓   9 [chromium] › tests\canvas-screens.spec.ts:21:3 › screens of the plan, the 3D view and the panels: Wireframe (4.8s)
+  ✓  10 [chromium] › tests\plan.spec.ts:155:1 › T17: with a site pin, the map stays under the plan as it moves (3.4s)
+  ✓  11 [chromium] › tests\sketch.spec.ts:222:1 › V8: typed dimensions in Properties are exact, and a refused value is explained (4.0s)
+  ✓  12 [chromium] › tests\plan.spec.ts:197:1 › T24: the plan bar shows the drawing scale of the plan camera, and follows the zoom (3.0s)
+  ✓  13 [chromium] › tests\sketch.spec.ts:241:1 › V8: what is typed in Properties is kept when another change lands before Enter (5.8s)
+  ✓  14 [chromium] › tests\plan.spec.ts:309:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1366 by 768 (7.5s)
+  ✓  15 [chromium] › tests\sketch.spec.ts:267:1 › a selection in a Properties field survives a value that lands before typing (4.4s)
+  ✓  16 [chromium] › tests\plan.spec.ts:309:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1440 by 900 (6.4s)
+  ✓  17 [chromium] › tests\plan.spec.ts:409:1 › R50: the options bar moves clear of a dock opened while its tool is armed (2.0s)
+  ✓  18 [chromium] › tests\plan.spec.ts:451:1 › T22: a refusal on the plan is gone once a later change succeeds (2.5s)
+  ✓  19 [chromium] › tests\plan.spec.ts:497:1 › F1: after One window and Two windows again, the plan's plot lies on the map's (2.9s)
+
+  19 passed (2.2m)
+# web.shell: depends on web.canvas or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-ac5d4926f55b24df6/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+   Start at  21:27:32
+   Duration  739ms (transform 38%, tests 37%, import 19%, worker 5%)
+
+web.canvas: 0 of 3 test commands failed
+
+[exited with code 0]
+
+=== Other checks on this branch ===
+Screen-test scan (uv run pytest tests/pipeline-faults/test_screen_tests.py): 12 passed in 45.37s.
+just fmt-check: exit 0.
+just lint: exit 0 (ruff "All checks passed!", mypy "Success: no issues found in 69 source files", eslint, token lint "0 literal values", tsc).
+Screenshot after the fix, One window: T22-F1-one-window-after.png (one outline, its corner on the pin).

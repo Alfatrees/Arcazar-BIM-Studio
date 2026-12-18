@@ -16,6 +16,12 @@ use crate::programme::{PairRule, Relation};
 /// A shared edge at least this long can take a door: "adjacent", metres.
 pub const DOOR_WIDTH: f64 = 0.9;
 
+/// The wall thickness planning assumes, metres: 230 mm (D-102 item 5). The plan snaps a
+/// room's sides to its faces, half of it off a grid line (R7); rooms on its two faces share
+/// it; an outside wall has its centre on the block's outline. The one value of the core:
+/// `core-api` gives it when a question names no wall.
+pub const WALL: f64 = 0.23;
+
 /// One relationship and the spaces it concerns.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -66,8 +72,37 @@ fn centre(p: &Placed<'_>) -> [f64; 2] {
     geom2d::centroid(&p.shape).map_or([0.0, 0.0], |c| [c.x, c.y])
 }
 
+/// The wall two spaces share, metres: the length of their sides that touch plus the length
+/// their straight sides face each other across one [`WALL`] (B0.18 T22, fault F22).
 fn shared(a: &Placed<'_>, b: &Placed<'_>) -> f64 {
-    geom2d::shared_boundary(&a.shape, &b.shape)
+    let touching = geom2d::shared_boundary(&a.shape, &b.shape);
+    let theirs: Vec<geom2d::Edge> = b.shape.edges().filter(|f| f.arc().is_none()).collect();
+    let across: f64 = a
+        .shape
+        .edges()
+        .filter(|e| e.arc().is_none())
+        .map(|e| theirs.iter().map(|f| across_wall(&e, f)).sum::<f64>())
+        .sum();
+    touching + across
+}
+
+/// The length straight edges `e` and `f` run side by side one [`WALL`] apart, metres.
+fn across_wall(e: &geom2d::Edge, f: &geom2d::Edge) -> f64 {
+    use geom2d::math::{cross, dot, norm, scale, sub};
+    let d = sub(e.end, e.start);
+    let len = norm(d);
+    if len <= LENGTH {
+        return 0.0;
+    }
+    let u = scale(d, 1.0 / len);
+    let off = |p: geom2d::Point2| cross(u, sub(p, e.start));
+    let (o0, o1) = (off(f.start), off(f.end));
+    if (o0 - o1).abs() > LENGTH || (o0.abs() - WALL).abs() > LENGTH {
+        return 0.0;
+    }
+    let (t0, t1) = (dot(sub(f.start, e.start), u), dot(sub(f.end, e.start), u));
+    let (lo, hi) = (t0.min(t1).max(0.0), t0.max(t1).min(len));
+    if hi - lo > LENGTH { hi - lo } else { 0.0 }
 }
 
 fn score_of(placed: &[Placed<'_>], rel: &[PairRule]) -> Score {
@@ -358,13 +393,16 @@ fn minimums(placed: &[Placed<'_>]) -> Result<Vec<Finding>, String> {
     Ok(out)
 }
 
-/// A space that needs daylight and has no edge on the block's outside.
+/// A space that needs daylight and has no edge on the block's outside. An edge is outside
+/// when it lies on the block's outline, or on the inside face of the outside wall centred on
+/// it, half of [`WALL`] in, where the plan snaps a room (B0.18 T22, fault F12).
 fn daylight(layout: &LayoutIn, placed: &[Placed<'_>]) -> Result<Vec<Finding>, String> {
     let outline = layout
         .footprint
         .as_ref()
         .ok_or("the level's block has no footprint to find its outside walls")?;
     let outside = geom::outline_shape(outline).map_err(|e| e.message)?;
+    let face = geom2d::offset(&outside, -WALL / 2.0, geom2d::Join::Mitre).map_err(|e| e.message)?;
     Ok(placed
         .iter()
         .filter_map(|p| {
@@ -373,7 +411,9 @@ fn daylight(layout: &LayoutIn, placed: &[Placed<'_>]) -> Result<Vec<Finding>, St
                 "preferred" => Severity::Preferred,
                 _ => return None,
             };
-            if geom2d::shared_boundary(&p.shape, &outside) > LENGTH {
+            if geom2d::shared_boundary(&p.shape, &outside) > LENGTH
+                || geom2d::shared_boundary(&p.shape, &face) > LENGTH
+            {
                 return None;
             }
             Some(finding(

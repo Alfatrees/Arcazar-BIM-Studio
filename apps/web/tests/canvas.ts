@@ -8,33 +8,55 @@
  */
 import { expect, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
-import { keepInside } from "./site.js";
+import { keepInside, useSiteTool } from "./site.js";
 import { inStep, linkReady } from "./session.js";
 import { openWorkspace } from "./workspace.js";
 
-/** The plot F2 of B0.2: a 30 by 40 m rectangle, area 1200 m². */
-export const F2: RawCommand = {
-  name: "site.set_plot",
-  version: 1,
-  args: {
-    outline: [
-      [0, 0, 0],
-      [30, 0, 0],
-      [30, 40, 0],
-      [0, 40, 0],
-    ],
-    edges: [{ role: "front" }, { role: "side" }, { role: "rear" }, { role: "side" }],
-  },
-};
+/**
+ * The plot F2 of B0.2, a 30 by 40 m rectangle of 1200 m² with corners (0, 0), (30, 0),
+ * (30, 40) and (0, 40), as its four sides are typed in Site > Bearings and distances from the
+ * start point (0, 0): bearings clockwise from north, metres.
+ */
+const F2_SIDES: [string, string][] = [
+  ["30", "90"],
+  ["40", "0"],
+  ["30", "270"],
+  ["40", "180"],
+];
 
-/** Opens a new project at 1440 by 900 with the plan drawn; with `plot`, F2 is set first. */
+/** Types F2 on screen (Site > Bearings and distances, Apply), then closes the Site panel and
+ * goes back to the Concept tab, where the plan opens. */
+export async function typeF2(page: Page): Promise<void> {
+  await useSiteTool(page, "Bearings and distances");
+  const panel = page.locator('[data-panel="site"]');
+  for (const [i, [length, bearing]] of F2_SIDES.entries()) {
+    await panel.getByLabel(`Side ${String(i + 1)} length`).fill(length);
+    await panel.getByLabel(`Side ${String(i + 1)} bearing`).fill(bearing);
+  }
+  // 30 × 40 = 1200 m², within 0.01 m².
+  const previewArea = async () =>
+    Number(await page.locator("[data-plot-preview]").getAttribute("data-area"));
+  await expect.poll(async () => Math.abs((await previewArea()) - 1200)).toBeLessThan(0.01);
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect
+    .poll(async () =>
+      Math.abs((await ask<{ plot_area: number }>(page, "site_totals")).plot_area - 1200),
+    )
+    .toBeLessThan(0.01);
+  await panel.getByRole("button", { name: "Close Bearings and distances" }).click();
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  await drawn(page);
+}
+
+/** Opens a new project at 1440 by 900 with the plan drawn; with `plot`, F2 is typed first on
+ * screen. */
 export async function openPlan(page: Page, plot = true): Promise<void> {
   await keepInside(page);
   await openWorkspace(page);
   await linkReady(page);
   await inStep(page);
   await page.locator("[data-plan][data-ready]").waitFor();
-  if (plot) await apply(page, F2);
+  if (plot) await typeF2(page);
 }
 
 /** Waits until the plan, if open, draws the core's present state; a large change may be given
@@ -190,4 +212,69 @@ export async function expectFiguresEqualCore(page: Page): Promise<void> {
   for (const [name, text] of expected) {
     await expect(page.locator(`[data-figure="${name}"]`), name).toHaveText(text);
   }
+}
+
+/**
+ * A block made on screen (B0.18): Concept > Box with the size typed in its options, a click on the
+ * plan at `at` (the box's centre), Floors typed in Properties, then Concept > Promote to > Block.
+ * Nothing reaches past the screen but the named reads. Returns the block's identity.
+ */
+export async function blockOnScreen(
+  page: Page,
+  at: [number, number],
+  floors: number,
+  size?: { width: string; depth: string },
+): Promise<string> {
+  await useTool(page, "Box");
+  if (size !== undefined)
+    for (const [name, value] of [
+      ["Width", size.width],
+      ["Depth", size.depth],
+    ] as const) {
+      const field = page.locator("[data-plan] .plan-options").getByLabel(name, { exact: true });
+      await field.fill(value);
+      await field.press("Enter");
+    }
+  await clickAt(page, at);
+  const id = await selected(page);
+  await showProperties(page);
+  const field = property(page, "Floors");
+  await field.fill(String(floors));
+  await field.press("Enter");
+  await expect
+    .poll(async () => {
+      const o = await ask<{ parameters: { shape?: Record<string, { floors?: number | null }> } }>(
+        page,
+        "object",
+        { id },
+      );
+      return Object.values(o.parameters.shape ?? {})[0]?.floors;
+    })
+    .toBe(floors);
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  const promote = page.locator('[data-bar="tools"] [data-control="concept.promote-to.block"]');
+  if ((await promote.count()) === 0) {
+    await page.getByRole("button", { name: "All Promote to tools" }).click();
+    await page.getByRole("dialog").locator('[data-control="concept.promote-to.block"]').click();
+  } else {
+    await promote.click();
+  }
+  await expect
+    .poll(async () => (await ask<{ kind: string }>(page, "object", { id })).kind)
+    .toBe("block");
+  await drawn(page);
+  return id;
+}
+
+/** A block's levels as the core holds them, lowest first: identity and name. */
+export async function levelsOf(page: Page, block: string): Promise<{ id: string; name: string }[]> {
+  const children = await ask<{ id: string; kind: string }[]>(page, "children", { id: block });
+  const out: { id: string; name: string; elevation: number }[] = [];
+  for (const c of children.filter((x) => x.kind === "level")) {
+    const o = await ask<{ parameters: { name: string; elevation: number } }>(page, "object", {
+      id: c.id,
+    });
+    out.push({ id: c.id, name: o.parameters.name, elevation: o.parameters.elevation });
+  }
+  return out.sort((a, b) => a.elevation - b.elevation).map(({ id, name }) => ({ id, name }));
 }

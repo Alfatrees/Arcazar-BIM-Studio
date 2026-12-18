@@ -44,11 +44,15 @@ const QUERY_SET: Record<QueryName, true> = {
   "planning.conflicts": true,
   "grid.propose": true,
   "planning.snap": true,
+  // B0.18 T22 (fault C6): where a dragged room's moved edges snap.
+  "planning.snap_move": true,
   // B0.18 T2 (R7): where a grid clicked on a block starts.
   "grid.start": true,
   "layout.check": true,
   templates: true,
   relations: true,
+  // B0.18 T10 (R13): the space-type list for the Room list's "Add room".
+  space_types: true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 
@@ -64,6 +68,7 @@ export const CORE_FUNCTIONS = [
   "traverseSidesAngles",
   "traverseBearings",
   "closeTraverse",
+  "translateOutline",
   "readDxf",
 ] as const satisfies readonly CoreFunctionName[];
 export type CoreFunction = (typeof CORE_FUNCTIONS)[number];
@@ -313,6 +318,13 @@ export const controls: readonly Control[] = [
       "now",
       core("readDxf"),
       { prompt: "Import a DXF plot: choose a file, then pick the outline." },
+    ],
+    [
+      "Move plot",
+      "move",
+      "now",
+      core("translateOutline"),
+      { prompt: "Move plot: type how far to move the plot east and north, then Apply." },
     ],
   ]),
   ...group("Site", "Edges", [["Edge roles and road widths", "edges", "B0.6"]]),

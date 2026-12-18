@@ -16,7 +16,8 @@ interface WorkspaceProps {
   slots: WindowSlots;
   actionLog: ActionLog;
   onSettings: () => void;
-  /** Panels other modules float over the windows while the screen is open, such as the Site panel. */
+  /** Panels other modules float over the left dock while the screen is open, such as the Site
+   * panel: the top of the dock's column of panels (B0.18 F8). */
   panels?: ReactNode;
 }
 
@@ -47,8 +48,7 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
       {framed && <TopBar onSettings={onSettings} />}
       {framed && <Ribbon />}
       <WindowHost slots={slots} />
-      {screen === "open" && <Docks actionLog={actionLog} />}
-      {screen === "open" && panels}
+      {screen === "open" && <Docks actionLog={actionLog}>{panels}</Docks>}
       {framed && statusBar && <ShellStatusBar />}
       <TooltipLayer />
     </div>

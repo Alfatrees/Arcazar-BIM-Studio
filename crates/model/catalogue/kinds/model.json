@@ -27,12 +27,10 @@
      "required_from": "brief"
     },
     {
-     "id": "arc.project.area_unit",
-     "required_from": "brief"
+     "id": "arc.project.area_unit"
     },
     {
-     "id": "arc.project.plot_area_unit",
-     "required_from": "brief"
+     "id": "arc.project.plot_area_unit"
     },
     {
      "id": "arc.project.inch_fraction"

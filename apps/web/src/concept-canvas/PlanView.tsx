@@ -24,23 +24,25 @@ import type {
   WheelEvent as ReactWheelEvent,
 } from "react";
 import { Field } from "../design/controls.js";
-import { formatArea, formatLength } from "../format.js";
 import { usePin, useSite } from "../plot-entry/site.js";
 import { SiteMap } from "../plot-entry/SiteMap.js";
 import { NoGraphics } from "../viewport3d/NoGraphics.js";
 import type {
+  ApplyAnswer,
+  Entry,
   MeasureAnswer,
   Place,
-  QuantityAnswer,
-  QuantityKind,
+  Quantity,
   RawCommand,
 } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
+import { formatQuantity, parseQuantity, useUnits } from "../state/units.js";
 import type { DrawnObject } from "../state/modelView.js";
 import { CoreRefusal } from "../state/worker/client.js";
 import { control } from "../shell/commands.js";
 import { panelInsets, type Insets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
+import { READY } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { cameraBus } from "../viewport3d/cameraBus.js";
 import { eye } from "../viewport3d/orbit.js";
@@ -71,10 +73,11 @@ import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { PlanningData } from "../planning/PlanningData.js";
 import { PlanningLayer } from "../planning/PlanningLayer.js";
 import { PlanningOptions } from "../planning/PlanningOptions.js";
-import { usePlanning } from "../planning/store.js";
+import { usePlanning, type Carry } from "../planning/store.js";
 import {
   gridCommand,
   missing,
+  outlineRoomCommand,
   planningToolOf,
   promoteRoom,
   roomCommand,
@@ -87,6 +90,8 @@ import {
   addFree,
   EMPTY_FREE,
   freeClick,
+  keepsCorner,
+  lastSequence,
   newId,
   promote,
   remove,
@@ -99,6 +104,12 @@ import "./plan.css";
 
 /** Pixels a press must travel before it is a drag rather than a click. */
 const DRAG_PX = 3;
+
+/** How many history entries one reading asks for: the core's most (`HISTORY_LIMIT`). */
+const HISTORY_PAGE = 1000;
+
+/** The Room tool's pending room: its first corner, or the corners of an outline so far. */
+type Corner = { start: Point | null; drawing: FreeDrawing };
 /** Margin round a fitted drawing, px. */
 const FIT_MARGIN = 24;
 /** How far an arrow key pans, px. */
@@ -185,6 +196,7 @@ export function PlanView() {
   const selection = useShell((s) => s.selection);
   const snapOn = useShell((s) => s.snap);
   const layers = useShell((s) => s.layers);
+  const historyMoves = useShell((s) => s.historyMoves);
   const fitCount = useShell((s) => s.fits.plan);
   const style = useShell((s) => s.styles.plan);
   const theme = useShell((s) => s.theme);
@@ -194,7 +206,54 @@ export function PlanView() {
   const planning = planningOff ? null : planningToolOf(activeTool);
   const [roomStart, setRoomStart] = useState<Point | null>(null);
   const focus = usePlanning((p) => p.focus);
+  const roomShape = usePlanning((p) => p.choice.shape);
+  // B0.18 T22, fault F9 (D-130): a block's area label is left out where it would overlap a
+  // room's label drawn on the plan; its area stays in Properties and the figures. Measured on
+  // the screen after each drawing of the plan, and again whenever the room labels change: the
+  // planning layer draws, moves and leaves out its labels on its own, without the plan.
+  const [covered, setCovered] = useState<string[]>([]);
+  const measureCovered = useCallback(() => {
+    const el = root.current;
+    if (el === null) return;
+    const rooms = [...el.querySelectorAll<HTMLElement>("[data-space-label]")]
+      .filter((r) => getComputedStyle(r).visibility !== "hidden")
+      .map((r) => r.getBoundingClientRect());
+    const now = [...el.querySelectorAll<HTMLElement>(".plan-labels [data-label-for]")]
+      .filter((b) => {
+        const a = b.getBoundingClientRect();
+        return rooms.some(
+          (r) => a.left < r.right && r.left < a.right && a.top < r.bottom && r.top < a.bottom,
+        );
+      })
+      .map((b) => b.dataset.labelFor ?? "");
+    setCovered((was) => (was.join() === now.join() ? was : now));
+  }, []);
+  useLayoutEffect(measureCovered);
+  useEffect(() => {
+    const el = root.current;
+    if (el === null) return;
+    const watch = new MutationObserver(measureCovered);
+    watch.observe(el, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class", "style"],
+    });
+    return () => {
+      watch.disconnect();
+    };
+  }, [measureCovered]);
   const s = shellStore.getState;
+  /** The plan's last refusal, as the status bar shows it: the next change that succeeds puts
+   * the status bar back to Ready while it still shows those words (B0.18 R38). */
+  const refused = useRef<string | null>(null);
+  const refuse = useCallback(
+    (words: string) => {
+      refused.current = words;
+      s().setStatus(words);
+    },
+    [s],
+  );
 
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -203,35 +262,63 @@ export function PlanView() {
   const [, setTick] = useState(0);
   const [preview, setPreview] = useState<Preview | null>(null);
   const pending = useRef<string | null>(null);
+  // B0.18 T22, the owner's fault O1 (review M1 of PR 133): while a block's body is dragged or
+  // turned, its grid and rooms are drawn through the same preview. Kept after release until the
+  // planning view has read the moved grid and rooms back, so they do not jump back meanwhile; it
+  // applies only to the rows read before the drag, so the moved rows are never moved twice. It is
+  // let go once those rows change, or at the next change of the model after the move has landed
+  // (when the planning view could not read them back).
+  const [held, setHeld] = useState<{ carry: Carry; rows: unknown[] } | null>(null);
+  const plannedRows = [
+    usePlanning((st) => st.grids),
+    usePlanning((st) => st.spaces),
+    usePlanning((st) => st.conflicts),
+  ];
+  const sameRows = held !== null && held.rows.every((r, i) => r === plannedRows[i]);
+  const carry = sameRows ? held.carry : null;
+  const setCarry = (c: Carry | null) => {
+    landed.current = null;
+    if (c === null) {
+      setHeld(null);
+      return;
+    }
+    const st = usePlanning.getState();
+    setHeld({ carry: c, rows: [st.grids, st.spaces, st.conflicts] });
+  };
+  const landed = useRef<string | null>(null);
+  useEffect(() => {
+    if (held !== null && !sameRows) setHeld(null);
+  }, [held, sameRows]);
   const drag = useRef<Drag | null>(null);
   const [drawing, setDrawing] = useState<FreeDrawing>(EMPTY_FREE);
   const [hover, setHover] = useState<Point | null>(null);
   const [measure, setMeasure] = useState<{ points: Point[]; total?: number }>({ points: [] });
   const [options, setOptions] = useState({ width: 10, depth: 10, floorHeight: 3, area: 50 });
-  /** The options as last read, and the core's reading of a typed option still on its way:
-   * placing waits for it, so a value typed and entered just before placing is the one used. */
+  /** The options as last read: a value typed and entered just before placing is the one used. */
   const optionsNow = useRef(options);
-  const optionRead = useRef<Promise<void>>(Promise.resolve());
-  /** A typed tool option, read by the core as the field shows it (B0.5 review); a value that
-   * is not more than nought is refused in words. */
+  /** The project's units: the tool options and the labels are shown and read in them (B0.18
+   * R15, R51), by the one units function. */
+  const units = useUnits();
+  /** A typed tool option, read by the core in the project's units as the field shows it (B0.5
+   * review, B0.18 R15); a value that is not more than nought is refused in words. */
   const readOption = (
     text: string,
-    kind: QuantityKind,
+    quantity: Quantity,
     name: string,
     next: (current: typeof options, value: number) => typeof options,
   ) => {
-    if (tools === null) return;
-    optionRead.current = tools
-      .call<QuantityAnswer>("readQuantity", { text, kind, display_units: "m" })
-      .then((r) => {
-        if (r.value > 0) {
-          optionsNow.current = next(optionsNow.current, r.value);
-          setOptions(optionsNow.current);
-        } else shellStore.getState().setStatus(`${name}: type a value more than nought.`);
-      })
-      .catch((e: unknown) => {
-        shellStore.getState().setStatus(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-      });
+    if (units === null) return;
+    let value: number;
+    try {
+      value = parseQuantity(text, quantity, units);
+    } catch (e) {
+      refuse(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+      return;
+    }
+    if (value > 0) {
+      optionsNow.current = next(optionsNow.current, value);
+      setOptions(optionsNow.current);
+    } else refuse(`${name}: type a value more than nought.`);
   };
   const east = useRef<{ origin: Place; east: Place } | null>(null);
   const [follow, setFollow] = useState(false);
@@ -274,7 +361,12 @@ export function PlanView() {
     };
   }, []);
 
-  // The window's size.
+  // While the plan follows the map, the camera is read again from the map (B0.18 T22, fault F1).
+  const readMap = useRef<(() => void) | null>(null);
+
+  // The window's size. Following the map, the camera is read from it again at the new size:
+  // the map may have answered its own resize while the camera still had the old width, and
+  // the plan would then be drawn off the map by half the change in width.
   useEffect(() => {
     const el = root.current;
     if (el === null) return;
@@ -283,6 +375,7 @@ export function PlanView() {
       if (width === 0 || height === 0) return;
       scene.current?.setSize(width, height);
       setCamera({ ...cam.current, width, height });
+      readMap.current?.();
     });
     observe.observe(el);
     return () => {
@@ -296,8 +389,12 @@ export function PlanView() {
     scene.current?.setModel(snapshot, style === "wireframe");
     if (pending.current !== null && pending.current !== snapshot.hash) {
       pending.current = null;
+      landed.current = snapshot.hash;
       setPreview(null);
       scene.current?.setPreview(null, null);
+    } else if (landed.current !== null && landed.current !== snapshot.hash) {
+      landed.current = null;
+      setHeld(null);
     }
   }, [snapshot, style, theme]);
 
@@ -344,7 +441,12 @@ export function PlanView() {
       setCamera({ ...c, ppm: k, cx: (c.width / 2 - p0.x) / k, cy: (p0.y - c.height / 2) / k });
     };
     read();
-    return map.onMove(read);
+    readMap.current = read;
+    const off = map.onMove(read);
+    return () => {
+      readMap.current = null;
+      off();
+    };
   }, [following, map, setCamera]);
 
   const pan = useCallback(
@@ -438,23 +540,26 @@ export function PlanView() {
     site.info?.plot?.outline.map((v): Point => [v[0], v[1]]) ?? null;
 
   const run = useCallback(
-    (command: RawCommand, after?: () => void) => {
+    (command: RawCommand, after?: (answer: ApplyAnswer) => void) => {
       if (tools === null) return Promise.resolve(false);
       return tools
         .apply(command)
-        .then(() => {
-          after?.();
+        .then((answer) => {
+          if (refused.current !== null && s().status === refused.current) s().setStatus(READY);
+          refused.current = null;
+          after?.(answer as ApplyAnswer);
           return true;
         })
         .catch((e: unknown) => {
           pending.current = null;
           setPreview(null);
+          setCarry(null);
           scene.current?.setPreview(null, null);
-          s().setStatus(message(e));
+          refuse(message(e));
           return false;
         });
     },
-    [tools, s],
+    [tools, s, refuse],
   );
 
   const choose = useCallback(
@@ -483,12 +588,116 @@ export function PlanView() {
       });
   }, [tool, selection, run, choose, s]);
 
-  // Leaving a tool drops what it was drawing.
+  // Leaving a tool, or changing the Room tool's shape, drops what it was drawing.
   useEffect(() => {
     setDrawing(EMPTY_FREE);
     setMeasure({ points: [] });
     setRoomStart(null);
-  }, [tool, activeTool]);
+    ownRoom.current = null;
+    deferred.current = null;
+  }, [tool, activeTool, roomShape]);
+
+  // A change of the model (an Undo, a Redo) drops the Room tool's pending room: its first corner,
+  // or the corners of an outline, so the next click starts a new room (B0.18 T22, fault F15).
+  // The landing of the room this tool has just placed is not such a change: the plan's model
+  // follows the core after the command's answer, and a first corner clicked meanwhile is kept.
+  // Which it is, the core's history says: the corner is kept only while that room's entry is
+  // the last one (`keepsCorner`); an Undo, a Redo or any other change after it drops the corner.
+  // `ownRoom`: the room this tool sent, "sending" while it is on its way, then its history entry;
+  // `mark`: the last entry of the core's history when it was sent; `seen`: an entry known to
+  // exist, where that reading starts.
+  const ownRoom = useRef<number | "sending" | null>(null);
+  const mark = useRef<number | null>(null);
+  const seen = useRef(1);
+  const deferred = useRef<Corner | null>(null);
+  const pendingCorner = useRef<Corner>({ start: roomStart, drawing });
+  pendingCorner.current = { start: roomStart, drawing };
+  const planningNow = useRef(planning);
+  planningNow.current = planning;
+  /** Drops the pending corner; given `was`, only if it is still the one pending. */
+  const dropCorner = useCallback((was?: Corner) => {
+    setRoomStart((now) => (was === undefined || now === was.start ? null : now));
+    if (planningNow.current === "room")
+      setDrawing((now) => (was === undefined || now === was.drawing ? EMPTY_FREE : now));
+  }, []);
+  /** Asks the core's history whether the corner `was` outlives the change just drawn. */
+  const checkCorner = useCallback(
+    (own: number, was: Corner) => {
+      const forget = () => {
+        if (ownRoom.current === own) ownRoom.current = null;
+        dropCorner(was);
+      };
+      const since = mark.current;
+      if (tools === null || since === null) {
+        forget();
+        return;
+      }
+      tools.query<Entry[]>("history", { from: since + 1, limit: 2 }).then((after) => {
+        if (!keepsCorner(since, own, after)) forget();
+      }, forget);
+    },
+    [tools, dropCorner],
+  );
+  /** The room this tool sent has its history entry: a change drawn meanwhile is checked now. */
+  const roomPlaced = (answer: ApplyAnswer) => {
+    ownRoom.current = answer.entry.sequence;
+    seen.current = Math.max(seen.current, answer.entry.sequence);
+    const was = deferred.current;
+    deferred.current = null;
+    if (was !== null) checkCorner(answer.entry.sequence, was);
+  };
+  /** The Room tool sends a room: the core's last entry is read first, in order before it. */
+  const sendingRoom = () => {
+    ownRoom.current = "sending";
+    mark.current = null;
+    if (tools === null) return;
+    void lastSequence(
+      (from, limit) => tools.query<Entry[]>("history", { from, limit }),
+      seen.current,
+      HISTORY_PAGE,
+    ).then(
+      (n) => {
+        if (ownRoom.current === "sending") mark.current = n;
+        seen.current = Math.max(seen.current, n);
+      },
+      () => undefined,
+    );
+  };
+  /** The room this tool sent was refused: a change drawn meanwhile drops the corner. */
+  const roomRefused = () => {
+    ownRoom.current = null;
+    const was = deferred.current;
+    deferred.current = null;
+    if (was !== null) dropCorner(was);
+  };
+  const lastModel = useRef(snapshot);
+  useEffect(() => {
+    const landed = lastModel.current !== snapshot;
+    lastModel.current = snapshot;
+    const own = ownRoom.current;
+    if (landed && own === "sending") {
+      deferred.current ??= pendingCorner.current;
+      return;
+    }
+    if (landed && typeof own === "number") {
+      checkCorner(own, pendingCorner.current);
+      return;
+    }
+    ownRoom.current = null;
+    deferred.current = null;
+    dropCorner();
+  }, [snapshot, planning, checkCorner, dropCorner]);
+
+  // Undo and Redo themselves drop the pending room, whenever they reach the core (F15).
+  const lastMoves = useRef(historyMoves);
+  useEffect(() => {
+    if (lastMoves.current === historyMoves) return;
+    lastMoves.current = historyMoves;
+    ownRoom.current = null;
+    mark.current = null;
+    deferred.current = null;
+    dropCorner();
+  }, [historyMoves, dropCorner]);
 
   // A finding chosen in the planning checks centres the plan on its point.
   const focused = useRef(focus?.n ?? 0);
@@ -499,18 +708,42 @@ export function PlanView() {
     if (el !== null) setCamera(centreOn(cam.current, focus.at, panelInsets(el)));
   }, [focus, setCamera]);
 
+  /** A room of any outline, by its corners: one command; the room is selected. */
+  const placeOutline = (corners: Point[]) => {
+    const id = newId();
+    setDrawing(EMPTY_FREE);
+    sendingRoom();
+    void run(outlineRoomCommand(id, corners), (answer) => {
+      roomPlaced(answer);
+      choose(id);
+    }).then((ok) => {
+      if (!ok) roomRefused();
+    });
+  };
+
   /** A click with the Room, Promote to Room or Grid tool: one command each. */
   const planningClick = (e: ReactPointerEvent, at: Point) => {
     if (tools === null || planning === null) return;
     const names = { room: "Room", "promote-room": "Promote to room", grid: "Grid" };
     const why = missing(planning);
     if (why !== null) {
-      s().setStatus(`${names[planning]}: ${why}.`);
+      refuse(`${names[planning]}: ${why}.`);
       return;
     }
     const failed = (err: unknown) => {
-      s().setStatus(message(err));
+      refuse(message(err));
     };
+    if (planning === "room" && roomShape === "outline") {
+      // Any outline (B0.18 R48): corners as clicked, closed on the first corner or with Enter.
+      const c = freeClick(drawing, at, 10 / ppm);
+      setDrawing(c.state);
+      if (c.closed !== null) placeOutline(c.closed);
+      else
+        s().setStatus(
+          "Room: click the next corner; click the first corner or press Enter to close.",
+        );
+      return;
+    }
     if (planning === "room") {
       if (roomStart === null) {
         setRoomStart(at);
@@ -519,12 +752,19 @@ export function PlanView() {
       }
       const id = newId();
       setRoomStart(null);
+      sendingRoom();
       roomCommand(tools, id, roomStart, at).then(
         (c) =>
-          run(c, () => {
+          run(c, (answer) => {
+            roomPlaced(answer);
             choose(id);
+          }).then((ok) => {
+            if (!ok) roomRefused();
           }),
-        failed,
+        (err: unknown) => {
+          roomRefused();
+          failed(err);
+        },
       );
       return;
     }
@@ -539,7 +779,7 @@ export function PlanView() {
       };
       const target = sketch(selection) ? selection : sketch(hit) ? hit : null;
       if (target === null) {
-        s().setStatus("Promote to room: select or click a box or a free shape.");
+        refuse("Promote to room: select or click a box or a free shape.");
         return;
       }
       s().use(control("concept.edit.select"));
@@ -549,10 +789,11 @@ export function PlanView() {
       return;
     }
     if (hit === null || kind !== "block") {
-      s().setStatus("Grid: click inside a block.");
+      refuse("Grid: click inside a block.");
       return;
     }
-    gridCommand(tools, newId(), hit, snapped(at)).then((c) => run(c), failed);
+    if (units !== null)
+      gridCommand(tools, newId(), hit, snapped(at), units).then((c) => run(c), failed);
   };
 
   const worldAt = (e: { clientX: number; clientY: number }): Point => {
@@ -568,18 +809,15 @@ export function PlanView() {
 
   const place = (at: Point) => {
     const id = newId();
-    const kind = tool;
-    void optionRead.current.then(() => {
-      const o = optionsNow.current;
-      if (kind === "box")
-        void run(addBox(id, at, o), () => {
-          choose(id);
-        });
-      else if (kind === "bubble")
-        void run(addBubble(id, at, o.area), () => {
-          choose(id);
-        });
-    });
+    const o = optionsNow.current;
+    if (tool === "box")
+      void run(addBox(id, at, o), () => {
+        choose(id);
+      });
+    else if (tool === "bubble")
+      void run(addBubble(id, at, o.area), () => {
+        choose(id);
+      });
   };
 
   const measureClick = (p: Point) => {
@@ -612,12 +850,9 @@ export function PlanView() {
       setDrawing(c.state);
       if (c.closed !== null) {
         const id = newId();
-        const closed = c.closed;
-        void optionRead.current.then(() =>
-          run(addFree(id, closed, optionsNow.current.floorHeight), () => {
-            choose(id);
-          }),
-        );
+        void run(addFree(id, c.closed, optionsNow.current.floorHeight), () => {
+          choose(id);
+        });
       }
       return;
     }
@@ -685,7 +920,8 @@ export function PlanView() {
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (tool === "free" || tool === "measure") setHover(snapped(worldAt(e)));
-    if (planning === "room" && roomStart !== null) setHover(worldAt(e));
+    if (planning === "room" && (roomStart !== null || drawing.points.length > 0))
+      setHover(worldAt(e));
     if (d === null || d.id !== e.pointerId) return;
     const at = screenAt(e);
     if (d.kind === "pan") {
@@ -709,6 +945,12 @@ export function PlanView() {
       ...(outline === undefined ? {} : { outline }),
     });
     scene.current?.setPreview(d.object, r.preview.affine, outline !== undefined);
+    const affine = r.preview.affine;
+    setCarry(
+      d.handle === "move" || d.handle === "rotate"
+        ? { block: d.object, through: (p) => applyAffine(affine, p) }
+        : null,
+    );
   };
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -725,6 +967,7 @@ export function PlanView() {
     const command = d.result?.command ?? null;
     if (command === null || snapshot === null) {
       setPreview(null);
+      setCarry(null);
       scene.current?.setPreview(null, null);
       return;
     }
@@ -743,7 +986,11 @@ export function PlanView() {
     const unit = step ?? 0.1;
     if (h.kind === "rotate") {
       const turn = key === "ArrowLeft" || key === "ArrowUp" ? Math.PI / 12 : -Math.PI / 12;
-      void run({ name: "object.transform", version: 1, args: { id: selected.id, rotate: turn } });
+      void run({
+        name: "object.transform",
+        version: 1,
+        args: { id: selected.id, rotate: turn, with_contents: true },
+      });
       return true;
     }
     const move: Record<string, Point> = {
@@ -784,7 +1031,7 @@ export function PlanView() {
         void run({
           name: "object.transform",
           version: 1,
-          args: { id: selected.id, move: [dir[0] * unit, dir[1] * unit] },
+          args: { id: selected.id, move: [dir[0] * unit, dir[1] * unit], with_contents: true },
         });
       } else pan(-dir[0] * KEY_PAN, dir[1] * KEY_PAN);
     } else if (e.key === "+" || e.key === "=") zoom([c.width / 2, c.height / 2], 1.25);
@@ -796,13 +1043,13 @@ export function PlanView() {
         const id = newId();
         const points = drawing.points;
         setDrawing(EMPTY_FREE);
-        void optionRead.current.then(() =>
-          run(addFree(id, points, optionsNow.current.floorHeight), () => {
-            choose(id);
-          }),
-        );
-      } else return;
-    } else if (e.key === "Backspace" && tool === "free") {
+        void run(addFree(id, points, optionsNow.current.floorHeight), () => {
+          choose(id);
+        });
+      } else if (planning === "room" && roomShape === "outline" && drawing.points.length >= 3)
+        placeOutline(drawing.points);
+      else return;
+    } else if (e.key === "Backspace" && (tool === "free" || planning === "room")) {
       setDrawing({ points: drawing.points.slice(0, -1) });
     } else if ((e.key === "Delete" || e.key === "Backspace") && selection !== null) {
       const id = selection;
@@ -812,6 +1059,7 @@ export function PlanView() {
     } else if (e.key === "Escape") {
       if (drawing.points.length > 0) setDrawing(EMPTY_FREE);
       else if (measure.points.length > 0) setMeasure({ points: [] });
+      else if (roomStart !== null) setRoomStart(null);
       else s().select(null);
     } else return;
     e.preventDefault();
@@ -875,6 +1123,7 @@ export function PlanView() {
       onPointerCancel={() => {
         drag.current = null;
         setPreview(null);
+        setCarry(null);
         scene.current?.setPreview(null, null);
       }}
       onWheel={onWheel}
@@ -896,7 +1145,13 @@ export function PlanView() {
         <div className="planning-host">
           <PlanningData />
           <PanelBoundary code="web.planning.failed" message="This panel stopped working." showError>
-            <PlanningLayer sp={sp} />
+            <PlanningLayer
+              sp={sp}
+              ws={(p) => toWorld(c, p)}
+              editable={tool === "select" || tool === "move"}
+              step={step ?? 0.1}
+              carry={carry}
+            />
           </PanelBoundary>
         </div>
       )}
@@ -980,7 +1235,7 @@ export function PlanView() {
           if (o.answer === undefined || !shown(o.kind)) return null;
           const shape = shapeOf(o.answer.parameters);
           const area = o.answer.values.area ?? o.answer.values.footprint_area;
-          if (shape === null || area === undefined) return null;
+          if (shape === null || area === undefined || units === null) return null;
           const at =
             preview?.object === o.id && preview.outline !== undefined
               ? labelAt({ type: "free", outline: preview.outline.map(([x, y]) => [x, y, 0]) })
@@ -989,15 +1244,15 @@ export function PlanView() {
           return (
             <span
               key={o.id}
-              className="plan-label"
+              className={`plan-label${covered.includes(o.id) ? " is-hidden" : ""}`}
               data-label-for={o.id}
               style={{ left: x, top: y }}
             >
-              {formatArea(area)}
+              {formatQuantity(area, "area", units)}
             </span>
           );
         })}
-        {measure.total !== undefined && measure.points.length === 2 && (
+        {measure.total !== undefined && measure.points.length === 2 && units !== null && (
           <span
             className="plan-label is-measure"
             data-measure
@@ -1006,7 +1261,8 @@ export function PlanView() {
               top: (sp(measure.points[0] ?? [0, 0])[1] + sp(measure.points[1] ?? [0, 0])[1]) / 2,
             }}
           >
-            {formatLength(measure.total)}
+            {/* A measurement keeps the precision of a typed field: to the millimetre or 1/8″. */}
+            {formatQuantity(measure.total, "length", units, "field")}
           </span>
         )}
       </div>
@@ -1057,7 +1313,7 @@ export function PlanView() {
           <PlanningOptions tool={planning} />
         </div>
       )}
-      {(tool === "box" || tool === "bubble") && (
+      {(tool === "box" || tool === "bubble") && units !== null && (
         <div
           className="plan-options"
           style={freeStyle}
@@ -1069,21 +1325,21 @@ export function PlanView() {
             <>
               <Field
                 label="Width"
-                value={formatLength(options.width, "m")}
+                value={formatQuantity(options.width, "length", units, "field")}
                 onCommit={(t) => {
                   readOption(t, "length", "Width", (o, v) => ({ ...o, width: v }));
                 }}
               />
               <Field
                 label="Depth"
-                value={formatLength(options.depth, "m")}
+                value={formatQuantity(options.depth, "length", units, "field")}
                 onCommit={(t) => {
                   readOption(t, "length", "Depth", (o, v) => ({ ...o, depth: v }));
                 }}
               />
               <Field
                 label="Floor height"
-                value={formatLength(options.floorHeight, "m")}
+                value={formatQuantity(options.floorHeight, "length", units, "field")}
                 onCommit={(t) => {
                   readOption(t, "length", "Floor height", (o, v) => ({ ...o, floorHeight: v }));
                 }}
@@ -1092,7 +1348,8 @@ export function PlanView() {
           ) : (
             <Field
               label="Area"
-              value={formatArea(options.area)}
+              // Areas to 0.01, as Properties shows them.
+              value={formatQuantity(options.area, "area", units)}
               onCommit={(t) => {
                 readOption(t, "area", "Area", (o, v) => ({ ...o, area: v }));
               }}

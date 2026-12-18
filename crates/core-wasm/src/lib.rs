@@ -195,6 +195,13 @@ pub fn close_traverse(request: &str) -> String {
     core_api::close_traverse(request)
 }
 
+/// An outline moved by distances east and north, metres, its arcs kept (Move plot).
+#[wasm_bindgen(js_name = translateOutline)]
+#[must_use]
+pub fn translate_outline(request: &str) -> String {
+    core_api::translate_outline(request)
+}
+
 /// The closed outlines of a DXF drawing given as bytes (a `Uint8Array`).
 #[wasm_bindgen(js_name = readDxf)]
 #[must_use]

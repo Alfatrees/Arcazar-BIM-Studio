@@ -1,0 +1,308 @@
+B0.18 T21 (web.shell): R33 / V24, the walks of try-out scripts A, B and C, 2026-12-14.
+Since then: faults B5 and C6 below are repaired (B5 in PR 111; C6 in PRs 117, 118, 112); see "Rebased on main 111fcc5" at the end.
+Files: apps/web/tests/tryout-a.spec.ts, tryout-b.spec.ts, tryout-c.spec.ts. Set-ups: the sign-in
+screen and the projects page (R32 c and d, both through the screen); page link reads only
+(query, selection, plan.toScreen, plan.camera, view3d.camera); page.route only for the outside
+map style and address search (site.ts keepInside, R32 f).
+
+Each step of section 8, walked or not, and why
+-----------------------------------------------
+A1 walked   sign in on screen, project created on the projects page opens by itself.
+A2 walked   Search an address "Gomti", Gomti Nagar chosen: pin 26.8508 N 80.9993 E, map centred there.
+A3 walked   Trace on the map, 4 corners (120 x 90 px at zoom 19) closed on the first, Apply;
+            Figures plot area within 2% of 120 x 90 x 0.1332^2 = 191.6 m2 (hand calc in file).
+A4 walked   Import a DXF plot (fixture of V8), units "m", Edge 1 known 30 m: 30/40/30/40 m,
+            1,200 m2; Replace asked first; Move plot 12 m east, -5 m north: corners moved.
+A5 walked   One window (1 window), Two windows (plan and 3D); a wheel zoom in the plan moves
+            the plan camera only, the 3D camera is unchanged; Four windows greyed, tooltip
+            "Four windows: arrives in B2".
+A6 walked   reload, then Switch project > All projects > the project's name: pin, plot and
+            address as left.
+A7 walked   (read as: nothing blocked) no "panel stopped" fault, no page error, nothing sent outside.
+B1 walked   Unit system Imperial chosen before Create project; status bar "Feet and inches",
+            "Square feet".
+B2 walked   Box, click, Floors 2, Promote to > Block; label 1,076.39 ft2 (100 / 0.09290304).
+B3 walked   one question "What is the occupancy (NBC group)", A Residential chosen, LOD 100.
+B4 walked   Elements, Needs input ticked: the block row gone; each remaining row below its target.
+B5 FAULT    The script says a click away keeps the value. Seen: the Name typed and left by a
+            click away is dropped (block keeps "Box", no command). Kept in the failing test
+            "B5 fault: a Name typed in Properties and left by a click away is kept". The walk
+            continues keeping each value with Enter: Name "House A", Floors 3, built-up
+            3,229.17 ft2. ("Floors above ground" is labelled "Floors" in Properties.)
+B6 walked   Undo x2: floors 2 (2,152.78 ft2), name "Box"; Redo x1: name "House A", floors 2.
+B7 walked   Floor-to-floor 40' = 12.192 m stored, shown 40'-0", note "A reference, not a limit.",
+            not refused.
+C1 walked   Area schedule, house template (carpet 169.20 m2), own room Study 12 m2 x 1: carpet
+            181.20 m2.
+C2 walked   block 20 x 15 m made on screen, Fit; Grid bays 4x5 across, 5x3 along, clicked 0.2 m
+            inside the corner: line 1 at x 5, line A at y 12.5; Rooms and areas on "Box, Ground":
+            living room 37.06 m2, study 19.08 m2 (rooms snap to wall faces, 0.23 m walls on the
+            lines); Area targets: Study target 12.00 m2, drawn 19.08 m2; living room 37.06 m2.
+C3 walked   Adjacency matrix: Living room and Study set adjacent; study dragged 10 m away; the
+            planning checks show "Living room should share a wall with a door Study or home
+            office, and does not". (Read as: the check appears in the checks shown with the plan;
+            the plan itself marks only column conflicts.)
+C4 walked   A bedroom drawn inside the living room is placed and the work goes on (a kitchen is
+            drawn after it). No conflict shows: see "backlog: overlapping rooms check" below.
+C5 not walked  no screen offers a proposal until B0.7 (comment in tryout-c.spec.ts).
+C6 FAULT    The study dragged to 0.2 m off the wall faces of lines A and B stays where let go
+            (south edge 12.815, expected 12.615); only the Room tool snaps. The walk records the
+            move (one command, within 0.3 m, adjacency met again); the snap is kept in the
+            failing test "C6 fault: a room dragged to 0.2 m off a grid line snaps onto it".
+C7 walked   (read as: what an architect sees) each room named with its area on the plan; no fault
+            panel, no page error.
+
+backlog: overlapping rooms check (D-130, spec section 10: a fault needing a new feature goes to the backlog)
+------------------------------------------------------------------------------------------------------
+Step C4 asks "Draw or move one room over another on purpose. Does a conflict show?" Seen on
+2026-12-14: a bedroom drawn wholly inside the living room (clicked (6, 13.5) and (10, 16.5), inside
+x 5.115 to 12.885, y 12.615 to 17.385) is placed with no marker on the plan and no line in the
+planning checks about it; the checks listed only "The circulation check could not run ...",
+"Bedroom needs daylight ...", "Living room needs daylight ...", "Study or home office needs
+daylight ...". No check of layout.check looks for rooms over one another; it needs a new core
+check. The test "C4 fault: a room drawn over another shows a conflict" written for it (it failed,
+see the first run below) was removed from PR 110 on the main session's decision; walk C's step 4
+keeps its assertions (the room is accepted and the work goes on).
+
+Run: just e2e tests/tryout-a.spec.ts tests/tryout-b.spec.ts tests/tryout-c.spec.ts
+------------------------------------------------------------------------------------
+﻿
+cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+    Finished `release` profile [optimized] target(s) in 0.13s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/tryout-a.spec.ts tests/tryout-b.spec.ts 
+tests/tryout-c.spec.ts
+Running 7 tests using 3 workers
+  ✓  3 [chromium] › tests\tryout-a.spec.ts:27:1 › V14: creating a project on the projects page opens its workspace, 
+with no other click (1.8s)
+  ✓  2 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (4.5s)
+  ✓  1 [chromium] › tests\tryout-c.spec.ts:160:1 › script C: space planning on the grid, walked on screen (7.6s)
+  ✓  4 [chromium] › tests\tryout-a.spec.ts:65:1 › script A: the workspace and the map, walked on screen (7.7s)
+  ✘  5 [chromium] › tests\tryout-b.spec.ts:167:1 › B5 fault: a Name typed in Properties and left by a click away is 
+kept (8.2s)
+  ✘  6 [chromium] › tests\tryout-c.spec.ts:280:1 › C4 fault: a room drawn over another shows a conflict (9.1s)
+  ✘  7 [chromium] › tests\tryout-c.spec.ts:309:1 › C6 fault: a room dragged to 0.2 m off a grid line snaps onto it 
+(4.5s)
+  1) [chromium] › tests\tryout-b.spec.ts:167:1 › B5 fault: a Name typed in Properties and left by a click away is kept 
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "House A"
+    Received: "Box"
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+      182 |   await expect
+      183 |     .poll(async () => (await ask<Block>(page, "object", { id: block })).parameters.name)
+    > 184 |     .toBe("House A");
+          |      ^
+      185 |   await expect(name).toHaveValue("House A");
+      186 | });
+      187 |
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad834bced3fdb92aa\apps\web\tests
+\tryout-b.spec.ts:184:6
+    Error Context: test-results\tryout-b-B5-fault-a-Name-t-eb58d-eft-by-a-click-away-is-kept-chromium\error-context.md
+  2) [chromium] › tests\tryout-c.spec.ts:280:1 › C4 fault: a room drawn over another shows a conflict 
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('[data-panel="planning"]')
+    Expected pattern: /(Bedroom.*Living room|Living room.*Bedroom).*(overlap|over)/i
+    Received string:  "Planning checksNoteThe circulation check could not run: this level has no entrance: a foyer, an 
+entrance lobby or a reception; on an upper level, a staircaseRequiredBedroom needs daylight and has no outside 
+wallRequiredLiving room needs daylight and has no outside wallRequiredStudy or home office needs daylight and has no 
+outside wall"
+    Timeout: 5000ms
+    Call log:
+      - Expect "toContainText" locator('[data-panel="planning"]') with timeout 5000ms
+      - waiting for locator('[data-panel="planning"]')
+        14 × locator resolved to <section data-panel="planning" class="panel dock-planning" aria-label="Planning 
+checks">…</section>
+           - unexpected value "Planning checksNoteThe circulation check could not run: this level has no entrance: a 
+foyer, an entrance lobby or a reception; on an upper level, a staircaseRequiredBedroom needs daylight and has no 
+outside wallRequiredLiving room needs daylight and has no outside wallRequiredStudy or home office needs daylight and 
+has no outside wall"
+      293 |   const under = await space(page, living);
+      294 |   const bed = await space(page, bedroom);
+    > 295 |   await expect(checks(page)).toContainText(
+          |                              ^
+      296 |     new RegExp(`(${bed.name}.*${under.name}|${under.name}.*${bed.name}).*(overlap|over)`, "i"),
+      297 |   );
+      298 | });
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad834bced3fdb92aa\apps\web\tests
+\tryout-c.spec.ts:295:30
+    Error Context: test-results\tryout-c-C4-fault-a-room-drawn-over-another-shows-a-conflict-chromium\error-context.md
+  3) [chromium] › tests\tryout-c.spec.ts:309:1 › C6 fault: a room dragged to 0.2 m off a grid line snaps onto it 
+    Error: south edge at 12.815001453939207
+    expect(received).toBeLessThan(expected)
+    Expected: < 0.001
+    Received:   0.20000145393920654
+      319 |   await moveRoom(page, study, [15, 25], [15, 15.2]);
+      320 |   const [south, north] = await along(page, study);
+    > 321 |   expect(Math.abs(south - 12.615), `south edge at ${String(south)}`).toBeLessThan(LENGTH);
+          |                                                                      ^
+      322 |   expect(Math.abs(north - 17.385), `north edge at ${String(north)}`).toBeLessThan(LENGTH);
+      323 | });
+      324 |
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-ad834bced3fdb92aa\apps\web\tests
+\tryout-c.spec.ts:321:70
+    Error Context: test-results\tryout-c-C6-fault-a-room-d-e2772-f-a-grid-line-snaps-onto-it-chromium\error-context.md
+  3 failed
+    [chromium] › tests\tryout-b.spec.ts:167:1 › B5 fault: a Name typed in Properties and left by a click away is kept 
+    [chromium] › tests\tryout-c.spec.ts:280:1 › C4 fault: a room drawn over another shows a conflict 
+    [chromium] › tests\tryout-c.spec.ts:309:1 › C6 fault: a room dragged to 0.2 m off a grid line snaps onto it 
+  4 passed (44.4s)
+error: recipe `e2e` failed on line 102 with exit code 1
+
+Result: the four walk tests pass (V14, scripts A, B and C); the three fault tests fail, as found,
+and are left failing (not skipped, not marked as expected to fail). The C4 fault test was then
+removed (backlog, above); B5 and C6 stay, to be repaired in web.design and web.planning.
+
+Other checks, 2026-12-14
+------------------------
+$ just fmt-check   -> cargo fmt clean; ruff "238 files already formatted"; prettier "All matched files use Prettier code style!"
+$ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", eslint and token lint 0, tsc --noEmit clean)
+$ just modules     -> module register: 35 modules, 0 problems
+$ just skipped     -> skipped-test check: 482 files read, 0 findings
+
+Rebased on main 111fcc5, 2026-12-17 (B5 repaired: PR 111; C6 repaired: PRs 117, 118, 112; scan: PR 84)
+-----------------------------------------------------------------------------------------------------
+Changes to the walk files after the rebase. No assertion and no expected value changed or removed.
+- tryout-b.spec.ts, step B5: each value is now kept by a click away (on the Properties panel's
+  level line, which takes no input), as the script says, instead of Enter. The same assertions
+  follow: stored name "House A", stored floors 3, fields "House A" and "3", built-up 3,229.17 ft2.
+- tryout-b.spec.ts "B5 fault" and tryout-c.spec.ts "C6 fault": comments say the fault is
+  repaired and where; the test bodies are unchanged. Walk C step 6 comment likewise.
+- C6 expected values unchanged: the study, dragged back to y 12.815 to 17.585, snaps onto the
+  wall faces of lines A and B, 12.615 and 17.385 (line 12.5 + 0.115; line 17.5 - 0.115), within 1 mm.
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+10 passed, 1 failed: test_v23_the_real_folder_reports_nothing, 3 reports, none in a try-out file:
+  planning.spec.ts:511 "C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped": sessionStorage.setItem("arcazar.plant", ...)
+  planning.spec.ts:518 (same test): sessionStorage.setItem("arcazar.plant", ...)
+  planning.spec.ts:558 (same test): sessionStorage.removeItem("arcazar.plant", ...)
+These come from main (PR 112 merged after PR 84); this branch does not touch planning.spec.ts.
+Main's own run 50036595414 fails "Unit tests" with the same 3 reports. No exemption added.
+
+$ just e2e tests/tryout-a.spec.ts tests/tryout-b.spec.ts tests/tryout-c.spec.ts   (port 4195, 4.08 GB free)
+Running 6 tests using 3 workers
+  ✓  2 [chromium] › tests\tryout-a.spec.ts:27:1 › V14: creating a project on the projects page opens its workspace, with no other click (7.4s)
+  ✓  1 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (19.4s)
+  ✓  5 [chromium] › tests\tryout-b.spec.ts:168:1 › B5 fault: a Name typed in Properties and left by a click away is kept (9.5s)
+  ✓  3 [chromium] › tests\tryout-c.spec.ts:160:1 › script C: space planning on the grid, walked on screen (28.4s)
+  ✓  4 [chromium] › tests\tryout-a.spec.ts:65:1 › script A: the workspace and the map, walked on screen (24.0s)
+  ✓  6 [chromium] › tests\tryout-c.spec.ts:282:1 › C6 fault: a room dragged to 0.2 m off a grid line snaps onto it (12.9s)
+  6 passed (2.2m)
+(First run before the B5 walk change: 6 passed as well. The web server printed a "database
+system is in recovery mode" reconnect message after the tests; no test was affected.)
+
+$ just test-module web.shell   (run 1)
+# web.shell: its own tests
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+Running 125 tests using 9 workers
+  ✘    5 [chromium] › tests\open-failure.spec.ts:10:1 › a project that cannot be opened says so and opens on Try again (12.1s)
+  ✘    2 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (14.4s)
+  ✘    1 [chromium] › tests\project-number.spec.ts:9:1 › V24: the projects page shows P-0001 and P-0002 beside the two names (15.9s)
+  ✘    6 [chromium] › tests\signin.spec.ts:17:1 › V1: each person sees only their own projects, even by typed address (13.0s)
+  ✘   12 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (29.9s)
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  ✘   31 [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (24.5s)
+  ✘   28 [chromium] › tests\signin.spec.ts:99:1 › V15: a project's address keeps its sign-in in a new tab, and opens after sign-in when signed out (13.0s)
+  ✘   33 [chromium] › tests\layout.spec.ts:159:3 › B0.5 V21: the approved layout › every group's pop-up lists every tool of its group, with names and phases (30.2s)
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  8 failed
+  117 passed (5.6m)
+web.shell: 1 of 2 test commands failed
+
+Rerun of the failed files (run 2):
+Running 39 tests using 7 workers
+  ✘   2 [chromium] › tests\open-failure.spec.ts:10:1 › a project that cannot be opened says so and opens on Try again (14.5s)
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  ✘   6 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (16.9s)
+  ✘   4 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (18.0s)
+  ✘   5 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (18.0s)
+  ✘   1 [chromium] › tests\project-number.spec.ts:9:1 › V24: the projects page shows P-0001 and P-0002 beside the two names (20.2s)
+  5 failed
+  34 passed (2.7m)
+
+Rerun of the five still failing (run 3, the last allowed):
+Running 12 tests using 5 workers
+  ✘   2 [chromium] › tests\open-failure.spec.ts:10:1 › a project that cannot be opened says so and opens on Try again (12.6s)
+  ✘   3 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (14.8s)
+  ✘   5 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (12.6s)
+  ✘   4 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (30.0s)
+    Error: apiRequestContext.get: Protocol error (Storage.getCookies): Failed to find browser context for id E40F5331801CDFBA8049728A81B632BD
+  4 failed
+  8 passed (1.6m)
+
+Reading: the failing tests are in files this branch does not change, except tryout-b, whose
+failure is in step B1 (unchanged): the status bar had not shown "Feet and inches" within 5 s.
+tryout-b passes in both runs of the three try-out files on their own. The same files pass on
+GitHub for main (run 50036595414, Browser tests 1-3 of 3: success). The machine had 102 leftover
+database processes; the runs show lost connections (WinError 10054) and a lost browser context.
+Left open: to be run again once the leftover processes are cleared (waits on the owner).
+
+$ just fmt-check   -> exit 0 (ruff "239 files already formatted"; prettier "All matched files use Prettier code style!")
+$ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", tsc --noEmit clean)
+
+Review notes on 58065c2 applied, 2026-12-17 (none loosens a check)
+-----------------------------------------------------------------
+- tryout-b B1: linkReady and inStep now come before the status-bar reads.
+- tryout-b B4: after "Needs input", exactly 2 rows, "project" and "site" (added). Reason: in the
+  assumed phase D1 (Brief) only project and site (target Brief) and block (LOD 100) have a target;
+  levels have none. The block was answered in B3. The project lacks design phase and principal
+  use; the site lacks latitude, longitude, address and authority (script B places no pin).
+- tryout-c C6: hand calculation completed. Faces 12.385, 12.615, 17.385, 17.615. +0.03 seats the
+  north edge only (south at 12.845): 2 corners; -0.2 seats both edges: 4 corners; most corners
+  wins, so 12.615 to 17.385. The walk step now checks this within 1 mm (was 0.3 m).
+- tryout-a A5: the 3D camera is read until two reads 200 ms apart agree, before the wheel zoom.
+
+$ just e2e tests/tryout-a.spec.ts tests/tryout-b.spec.ts tests/tryout-c.spec.ts   (port 4195, 3.64 GB free)
+Running 6 tests using 3 workers
+  ✓  2 [chromium] › tests\tryout-a.spec.ts:27:1 › V14: creating a project on the projects page opens its workspace, with no other click (4.0s)
+  ✓  1 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (9.8s)
+  ✓  5 [chromium] › tests\tryout-b.spec.ts:177:1 › B5 fault: a Name typed in Properties and left by a click away is kept (7.7s)
+  ✓  3 [chromium] › tests\tryout-c.spec.ts:164:1 › script C: space planning on the grid, walked on screen (17.4s)
+  ✓  4 [chromium] › tests\tryout-a.spec.ts:65:1 › script A: the workspace and the map, walked on screen (22.3s)
+  ✓  6 [chromium] › tests\tryout-c.spec.ts:287:1 › C6 fault: a room dragged to 0.2 m off a grid line snaps onto it (9.9s)
+  6 passed (3.2m)
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+10 passed, 1 failed: test_v23_the_real_folder_reports_nothing, the same 3 reports in planning.spec.ts
+(511, 518, 558; from main, PR 112); no try-out line. Waits for the C6 plant entry on main.
+
+$ just fmt-check   -> exit 0 (ruff "239 files already formatted"; prettier "All matched files use Prettier code style!")
+$ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", tsc --noEmit clean)
+
+CodeQL alert on 110 fixed, 2026-12-17
+-------------------------------------
+tryout-a.spec.ts step A7: the refused list leaves out only entries whose exact host is
+tiles.openfreemap.org (new URL(u).hostname, as site.ts does), not any text containing it; an entry
+that is not a URL is kept. No other .includes( on a URL in the three try-out files.
+
+$ just e2e tests/tryout-a.spec.ts   (port 4195, 4.58 GB free)
+Running 2 tests using 1 worker
+  ✓  1 [chromium] › tests\tryout-a.spec.ts:27:1 › V14: creating a project on the projects page opens its workspace, with no other click (3.3s)
+  ✓  2 [chromium] › tests\tryout-a.spec.ts:65:1 › script A: the workspace and the map, walked on screen (17.0s)
+  2 passed (1.2m)
+$ just fmt-check   -> exit 0 (ruff "239 files already formatted"; prettier "All matched files use Prettier code style!")
+$ just lint        -> exit 0 (ruff "All checks passed!", mypy "no issues found in 69 source files", tsc --noEmit clean)
+
+After the leftover databases were stopped (owner approved), 2026-12-17, on fe36f02
+-------------------------------------------------------------------------------
+postgres processes before: 0.
+
+$ uv run pytest tests/pipeline-faults/test_screen_tests.py -v
+12 passed (PR 119's C6 plant exemption now on this branch); test_v23_the_real_folder_reports_nothing PASSED.
+
+$ just test-module web.shell   (port 4195, 3.69 GB free)
+# web.shell: its own tests
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+Running 125 tests using 9 workers
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  125 passed (2.9m)
+web.shell: 0 of 2 test commands failed
+(The three WinError 10054 lines are the web server logging browsers that closed their
+connection; no test failed.) This supersedes the three failing module runs above, which were
+made with about 100 leftover database processes on the machine.
+
+postgres processes after the run: 0 (no leak seen in this run; backlog 74).

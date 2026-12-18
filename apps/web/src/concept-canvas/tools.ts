@@ -2,7 +2,7 @@
  * B0.5 T18: the plan's tools and the commands they make. Each Concept control of the registry
  * that works now is one of these tools; placing, promoting and deleting each make one command.
  */
-import type { RawCommand, SketchAdd } from "../state/generated/core-api.js";
+import type { Entry, RawCommand, SketchAdd } from "../state/generated/core-api.js";
 import type { Point } from "./snap.js";
 
 export type Tool =
@@ -81,8 +81,10 @@ export function addFree(id: string, points: Point[], floorHeight = 3): RawComman
   });
 }
 
+/** `sketch.promote` to a block, at version 2: the block comes with one level per floor (B0.18
+ * R1, R10), so its floors are offered in the Level list. */
 export function promote(id: string): RawCommand {
-  return { name: "sketch.promote", version: 1, args: { id, kind: "block" } };
+  return { name: "sketch.promote", version: 2, args: { id, kind: "block" } };
 }
 
 export function remove(id: string): RawCommand {
@@ -121,4 +123,36 @@ export function freeClick(
   const last = s.points[s.points.length - 1];
   if (last !== undefined && last[0] === p[0] && last[1] === p[1]) return { state: s, closed: null };
   return { state: { points: [...s.points, p] }, closed: null };
+}
+
+/**
+ * Review of pull request 160: whether the Room tool keeps its pending first corner when the
+ * plan's model changes. `mark` is the last entry of the core's history when the room was sent,
+ * `own` the room's own entry, `after` the history from the entry after `mark`. The corner is kept
+ * only when the one change since the room was sent is that room: an Undo, a Redo or any other
+ * change before or after it drops the corner (F15).
+ */
+export function keepsCorner(mark: number | null, own: number | null, after: Entry[]): boolean {
+  return (
+    mark !== null &&
+    own === mark + 1 &&
+    after.length === 1 &&
+    after[0]?.sequence === own &&
+    after[0].kind === "command"
+  );
+}
+
+/** The last entry of the core's history, read `limit` entries at a time from entry `from`; 0
+ * when it is empty. */
+export async function lastSequence(
+  page: (from: number, limit: number) => Promise<Entry[]>,
+  from: number,
+  limit: number,
+): Promise<number> {
+  let last = Math.max(0, from - 1);
+  for (;;) {
+    const entries = await page(last + 1, limit);
+    last = entries.at(-1)?.sequence ?? last;
+    if (entries.length < limit) return last;
+  }
 }

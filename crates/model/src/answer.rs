@@ -26,6 +26,10 @@ pub struct ShownProperty {
     /// The allowed values of a `choice`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub choices: Option<Vec<String>>,
+    /// The names of a `choice`'s values, in the order of `choices`, when the catalogue gives
+    /// them ("A Residential" for "A"); a value without a name is named by itself (B0.18 R28).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub choice_labels: Option<Vec<String>>,
     /// True when an agent gave the value and no person has confirmed it.
     pub proposed: bool,
     /// True when the core computes the value.
@@ -133,6 +137,17 @@ pub(crate) fn shown(
                 computed: r.computed,
                 choices: (def.data_type == "choice")
                     .then(|| def.values.clone().unwrap_or_default()),
+                choice_labels: def
+                    .labels
+                    .as_ref()
+                    .filter(|_| def.data_type == "choice")
+                    .map(|names| {
+                        def.values
+                            .iter()
+                            .flatten()
+                            .map(|v| names.get(v).unwrap_or(v).clone())
+                            .collect()
+                    }),
                 data_type: def.data_type,
                 label: def.label,
                 property: r.id,

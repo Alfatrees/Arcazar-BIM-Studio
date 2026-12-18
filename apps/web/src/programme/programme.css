@@ -1,9 +1,5 @@
-/* B0.12 module E: the Programme panel. Tokens only (design system, section 2). */
-.dock-programme {
-  top: calc(var(--frame-top) + var(--dock-gap));
-  right: calc(var(--panel-width) + var(--dock-gap) * 2);
-  max-height: calc(100% - var(--frame-top) - var(--status-space) - var(--dock-gap) * 2);
-}
+/* B0.12 module E: the Programme's tables, shown as a view (B0.18 F7). Tokens only (design system,
+ * section 2). */
 .programme {
   display: flex;
   flex-direction: column;
@@ -22,10 +18,6 @@
 }
 .programme-pick .field-value {
   width: 100%;
-}
-.dock-programme .tabs-head .tab {
-  white-space: nowrap;
-  padding: 0 var(--space-4);
 }
 .programme-select {
   text-align: left;
@@ -134,4 +126,44 @@
   color: var(--text);
   font: inherit;
   font-size: var(--font-xs);
+}
+/* B0.18 (R13): the Room list's "Add room" and own rows. */
+.programme-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.programme-add .field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  height: auto;
+}
+.programme-add .field-value {
+  width: 100%;
+}
+.programme-own {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.programme-name,
+.programme-area {
+  width: 100%;
+  text-align: left;
+}
+.programme-error {
+  margin: 0;
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+.programme-rooms [data-required] {
+  white-space: nowrap;
+}
+/* B0.18 T10 review: the panel's controls, disabled while a change is on its way. */
+.programme-sending {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }

@@ -1,7 +1,13 @@
 /** B0.5 T20a (R26): the command line's entries, read from the core's history. */
-import { describe, expect, test } from "vitest";
+import { readFile } from "node:fs/promises";
+import { beforeAll, describe, expect, test } from "vitest";
 import { describeHistory, wordsOf } from "./actionLog.js";
 import type { Entry, RawCommand } from "./generated/core-api.js";
+import { formatQuantity, loadUnits, projectUnits } from "./units.js";
+
+beforeAll(async () => {
+  await loadUnits(await readFile(new URL("../wasm/core_wasm_bg.wasm", import.meta.url)));
+});
 
 const ME = "0193c000000070008000000000000004";
 const OTHER = "0193c0000000700080000000000000aa";
@@ -66,8 +72,11 @@ describe("the command line's entries", () => {
       "You",
       "You",
       "You",
-      "Agent run 0193c000",
-      "Person 0193c000",
+      // B0.18 R29 (D-130): no identity code; before, "Agent run 0193c000" and
+      // "Person 0193c000". Another person is numbered by their first action: the screen has
+      // no way to know another person's name.
+      "Agent run 1",
+      "Person 1",
     ]);
     expect(shown.map((e) => e.authorKind)).toEqual([
       "person",
@@ -102,6 +111,65 @@ describe("the command line's entries", () => {
     expect(shown.map((e) => e.objectId)).toEqual([BOX, BOX, BOX, BOX, BOX, FREE, BOX]);
   });
 
+  test("agent runs are numbered in the order they first act", () => {
+    const second = "0193c0000000700080000000000000cc";
+    const shown = describeHistory(
+      [
+        entry(1, "command", { person: ME, agent_run: RUN }, box),
+        entry(2, "command", { person: ME, agent_run: second }, free),
+        entry(3, "command", { person: ME, agent_run: RUN }, floors),
+      ],
+      ME,
+      time,
+    );
+    expect(shown.map((e) => e.author)).toEqual(["Agent run 1", "Agent run 2", "Agent run 1"]);
+  });
+
+  test("the exact form names the author by identity, beside the command (D-045, D-130)", () => {
+    const shown = describeHistory(
+      [
+        entry(1, "command", { person: ME, agent_run: RUN }, box),
+        entry(2, "undo", { person: OTHER }),
+      ],
+      ME,
+      time,
+    );
+    expect(JSON.parse(shown[0]?.by ?? "")).toEqual({ person: ME, agent_run: RUN });
+    expect(JSON.parse(shown[1]?.by ?? "")).toEqual({ person: OTHER });
+    expect(shown[0]?.exact).toBe(JSON.stringify(box));
+  });
+
+  test("people other than the reader are numbered by their first action in the history", () => {
+    const third = "0193c0000000700080000000000000dd";
+    const shown = describeHistory(
+      [
+        entry(1, "command", { person: third }, box),
+        entry(2, "command", { person: ME }, floors),
+        entry(3, "command", { person: OTHER }, free),
+        entry(4, "undo", { person: third }),
+      ],
+      ME,
+      time,
+    );
+    expect(shown.map((e) => e.author)).toEqual(["Person 1", "You", "Person 2", "Person 1"]);
+  });
+
+  test("a length or an area in the words is written in the project's units by the core", () => {
+    // 3.6576 m = 12 × 0.3048 m = 12′-0″; 9.290304 m² = 100 × 0.09290304 m² = 100.00 ft².
+    const units = projectUnits({
+      name: "P",
+      units: "ft_in",
+      number_format: { decimals: 2, grouping: "international" },
+    });
+    const write = (value: number, quantity: "length" | "area") =>
+      formatQuantity(value, quantity, units);
+    const of = (name: string, value: number) =>
+      wordsOf({ name: "object.set_parameter", version: 1, args: { id: BOX, name, value } }, write);
+    expect(of("floor_height", 3.6576)).toBe("Set floor height to 12′-0″");
+    expect(of("area", 9.290304)).toBe("Set area to 100.00 ft²");
+    expect(of("floors", 4)).toBe("Set floors to 4");
+  });
+
   test("an undo whose command is before the list still shows", () => {
     const shown = describeHistory([entry(201, "undo", { person: ME })], ME, time);
     expect(shown[0]?.words).toBe("Undo");
@@ -123,5 +191,16 @@ describe("the command line's entries", () => {
     expect(of("sketch.add", { label: "B", shape: { bubble: {} } })).toBe('Add bubble "B"');
     expect(of("level.add", { name: "Ground" })).toBe('Add level "Ground"');
     expect(of("future.thing", {})).toBe("future.thing");
+    // B0.18 R29 (D-130): no code name or key in the words.
+    expect(of("object.set_parameter", { id: BOX, name: "floor_height", value: 3 })).toBe(
+      "Set floor height to 3",
+    );
+    expect(of("grid.set", { id: BOX })).toBe("Set the grid");
+    expect(of("space.place", { name: "Living room", type: "living_room" })).toBe(
+      'Place room "Living room"',
+    );
+    expect(of("object.set_properties", { lines: [] })).toBe("Set values");
+    expect(of("property.confirm", { lines: [] })).toBe("Confirm a proposed value");
+    expect(of("lod.set_target", { scope: "project" })).toBe("Set the target level");
   });
 });

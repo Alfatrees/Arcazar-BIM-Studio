@@ -576,6 +576,30 @@ pub struct CloseAnswer {
     pub misclosure: MisclosureAnswer,
 }
 
+/// `translate_outline` (B0.18 R26, Move plot): an outline and the distances to move it by.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct TranslateRequest {
+    /// The outline, `[x, y, bulge]` metres, as the stored plot has it.
+    pub outline: Vec<model::VertexArr>,
+    /// Distance east, metres; negative moves west.
+    pub dx: f64,
+    /// Distance north, metres; negative moves south.
+    pub dy: f64,
+}
+
+/// The answer to `translate_outline`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TranslateAnswer {
+    /// The outline moved, `[x, y, bulge]`, ready for `site.set_plot`: every corner moved by
+    /// the distances, every bulge kept, so arcs stay arcs.
+    pub outline: Vec<model::VertexArr>,
+    /// Its area, m²: the same as before the move.
+    pub area: f64,
+}
+
 /// `read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -797,8 +821,9 @@ pub enum GridRef {
     Given(model::planning::GridIn),
 }
 
-/// The wall thickness planning assumes when none is given: 230 mm (D-102 item 5), metres.
-pub const WALL: f64 = 0.23;
+/// The wall thickness planning assumes when none is given: 230 mm (D-102 item 5), metres;
+/// the core's one value, [`model::planning::WALL`].
+pub const WALL: f64 = model::planning::WALL;
 
 fn wall() -> f64 {
     WALL
@@ -897,6 +922,39 @@ pub struct SnapArgs {
     /// The space being drawn, left out.
     #[serde(default)]
     pub exclude: Option<String>,
+    /// The edge of a room drawn corner to corner: which way the room lies and the edge's
+    /// extent. A grid line then offers only the wall face on the room's side, and another
+    /// space's edge only where it runs beside this one (B0.18 T22, fault F14).
+    #[serde(default)]
+    pub room: Option<model::planning::RoomEdge>,
+}
+
+/// Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was
+/// held; the core answers where it lands.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SnapMoveArgs {
+    /// The level the room stands on: its spaces may be snapped to, and its block's grid.
+    pub level: String,
+    /// The room's outline as dropped, `[x, y, bulge]` in site metres.
+    pub outline: Vec<model::VertexArr>,
+    /// What was held: `"move"`, `{"corner": i}` or `{"side": i}`.
+    pub handle: model::planning::DragHandle,
+    /// Wall thickness, metres; 0.23 when not given.
+    #[serde(default = "wall")]
+    pub wall: f64,
+    /// The space being dragged, left out.
+    #[serde(default)]
+    pub exclude: Option<String>,
+}
+
+/// The answer to `planning.snap_move`: where the dragged room lands.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SnapMoveAnswer {
+    /// Its outline, `[x, y, bulge]` in site metres.
+    pub outline: Vec<model::VertexArr>,
 }
 
 /// Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts.
@@ -908,6 +966,13 @@ pub struct GridStartArgs {
     pub block: String,
     /// The point clicked, site metres.
     pub at: [f64; 2],
+    /// The grid's bay widths across, metres, so that it grows over the block (B0.18 T22,
+    /// fault F11); none when not given.
+    #[serde(default)]
+    pub across: Vec<f64>,
+    /// The grid's bay widths along, metres; none when not given.
+    #[serde(default)]
+    pub along: Vec<f64>,
 }
 
 /// The answer to `grid`: its lines and bays.
@@ -931,6 +996,20 @@ pub struct TotalsAnswer {
     pub totals: model::planning::Totals,
     /// Area drawn on the plan per space type, m². An own row's rooms are in its `placed`.
     pub placed: BTreeMap<String, f64>,
+    /// Each row's drawn area on its own storey, in the programme's order, with a plain note
+    /// when its storey does not exist (D-130), for Area targets.
+    pub placed_rows: Vec<model::planning::RowPlaced>,
+}
+
+/// One space type of the library, as "Add room" lists it (`space_types`, B0.18).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SpaceTypeInfo {
+    /// Its identifier, such as `study`, for a programme row's `type`.
+    #[serde(rename = "type")]
+    pub space_type: String,
+    /// What the list shows, such as "Study or home office".
+    pub label: String,
 }
 
 /// One standard template, as the template picker lists it (`templates`).

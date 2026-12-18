@@ -1,0 +1,40 @@
+B0.18 T13, module web.shell: apps/web/tests/views.spec.ts and apps/web/tests/layout.spec.ts set-ups through the screen (R32, V23).
+2026-12-14. Scan: tests/pipeline-faults/test_screen_tests.py of branch wp/B0.18-T12-screen-scan at 5204987 (PR 84), run from a copy outside the repository on this branch's apps/web/tests, reports of these files shown.
+
+Assertion count per file: occurrences of "expect(" and "expect.poll(" in the code, counting
+"expect" and ".poll(" written over two lines as one (comments and strings left out).
+  views.spec.ts   before (origin/main 5aa9155): 36 (29 expect, 7 expect.poll)   after: 36 (29, 7)   unchanged
+  layout.spec.ts  before (origin/main 5aa9155): 113 (106 expect, 7 expect.poll) after: 113 (106, 7) unchanged
+No expected value changed. (layout.spec.ts counted only where "expect.poll(" stands on one line
+gives 111 before and 110 after: the one wait rewritten is now written over three lines; it is the
+same single expect.poll.)
+
+Scan before (origin/main 5aa9155): 4 reports
+  views.spec.ts:57  T20: Layers ... : the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  views.spec.ts:67  T20: Layers ... : the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  views.spec.ts:141 T20 (R10): Figures ... : the page link's `apply`, not a named read (through apply at canvas.ts:74)
+  layout.spec.ts:592 V41: the options bar and the framing after a reload ... : the page link's `plan`, not a named read
+
+Rewrite:
+  views.spec.ts, T20 Layers: the box 10 by 20 centred at (15, 20) is placed with Concept > Box,
+  Width 10 and Depth 20 typed in the tool options, a click at (15, 20); the free shape, the
+  triangle (0, 0), (10, 0), (0, 10), is drawn with Concept > Free shape by four clicks, closed at
+  its start. The box's identity is now read from the selection (named read `selection`) instead
+  of the fixed identity 0193b5000000700080000000000008a1; the expected value (no area label for
+  the box, count 0) is unchanged.
+  views.spec.ts, T20 (R10) Figures: the box 10 by 12 at (10, 10) is placed with Concept > Box,
+  Width 10, Depth 12 and Floor height 3 typed in the tool options, a click at (10, 10), then Floors
+  5 typed in Properties. Expected figures unchanged: 120.00 m², 600.00 m², 0.10, 0.50.
+  layout.spec.ts V41: the plan-link wait `window.arcazar?.plan !== undefined` becomes the named
+  read `window.arcazar?.plan?.camera() !== undefined` (log, T13 decision: plan-link waits become an
+  allowed wait in their own files; the scan is not widened). Still one expect.poll, still toBe(true).
+
+Scan after (this branch): 0 reports for views.spec.ts, 0 for layout.spec.ts.
+
+Checks on this branch:
+  just fmt-check: passed (cargo fmt, ruff format 238 files, prettier all files).
+  just lint: passed, exit 0 (clippy, ruff, mypy 69 files, eslint and token lint, tsc).
+  just e2e tests/views.spec.ts tests/layout.spec.ts (port 4191): 26 passed (1.5 min), none failed or skipped.
+  just test-module web.shell (port 4191): vitest 5 files, 48 passed; playwright layout, command-line,
+    controls, signin, open-failure, views, smoke, project-number, two-projects, tryout-a, units:
+    119 passed (3.3 min); "web.shell: 0 of 2 test commands failed", exit 0.

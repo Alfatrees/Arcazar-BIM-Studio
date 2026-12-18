@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { controls } from "./commands.js";
-import { createShellStore, PANEL_LIMITS } from "./store.js";
+import { createShellStore, PANEL_LIMITS, shownViews } from "./store.js";
 
 /** A stand-in for the browser's local storage, kept between two stores to act as a reload. */
 function memoryStorage(): Storage {
@@ -165,6 +165,161 @@ describe("screen states, windows and views", () => {
   });
 });
 
+describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
+  test("a Program tool opens it in the 3D window's place; closing it brings the 3D view back", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().runScreenAction("programme.rooms");
+    expect(store.getState().views).toEqual(["plan-ground", "programme", "3d-south-east"]);
+    expect(store.getState().activeView).toBe("programme");
+    expect(store.getState().programmeTab).toBe("rooms");
+    // A second Program tool changes the tab, not the views.
+    store.getState().runScreenAction("programme.matrix");
+    expect(store.getState().views).toEqual(["plan-ground", "programme", "3d-south-east"]);
+    expect(store.getState().programmeTab).toBe("matrix");
+    store.getState().closeView("programme");
+    expect(store.getState().views).toEqual(["plan-ground", "3d-south-east"]);
+    // Opened from the views menu, it takes the same place.
+    store.getState().openView("programme");
+    expect(store.getState().views).toEqual(["plan-ground", "programme", "3d-south-east"]);
+  });
+
+  // Review of 142 (D-130): the Programme always takes the 3D view's window, whatever the order;
+  // choosing a 3D view or a 3D control closes it; opening the plan always shows the plan.
+  const shown = (store: ReturnType<typeof createShellStore>) => shownViews(store.getState());
+
+  test("plan then 3D: the Programme shows beside the plan, in the 3D view's window", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().runScreenAction("programme.schedule");
+    expect(shown(store)).toEqual(["plan-ground", "programme"]);
+  });
+
+  test("3D then plan: the Programme takes the 3D view's window, not the plan's", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().closeView("plan-ground");
+    store.getState().openView("plan-ground");
+    expect(store.getState().views).toEqual(["3d-south-east", "plan-ground"]);
+    store.getState().runScreenAction("programme.schedule");
+    expect(shown(store)).toEqual(["programme", "plan-ground"]);
+    // Opening the plan always shows the plan.
+    store.getState().openView("plan-ground");
+    expect(shown(store)).toContain("plan-ground");
+    expect(shown(store)).toContain("programme");
+  });
+
+  test("with the 3D view closed, the Programme shows beside the plan", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().closeView("3d-south-east");
+    store.getState().runScreenAction("programme.schedule");
+    expect(shown(store)).toEqual(["plan-ground", "programme"]);
+  });
+
+  test("choosing the 3D view, opening it, or a 3D control closes the Programme", () => {
+    for (const act of [
+      (st: ReturnType<typeof createShellStore>) => {
+        st.getState().chooseView("3d-south-east");
+      },
+      (st: ReturnType<typeof createShellStore>) => {
+        st.getState().openView("3d-south-east");
+      },
+      (st: ReturnType<typeof createShellStore>) => {
+        st.getState().runScreenAction("view.3d");
+      },
+      (st: ReturnType<typeof createShellStore>) => {
+        st.getState().setStyle("3d", "wireframe");
+      },
+      (st: ReturnType<typeof createShellStore>) => {
+        st.getState().fitView("3d");
+      },
+    ]) {
+      const store = createShellStore(memoryStorage());
+      store.getState().runScreenAction("programme.rooms");
+      act(store);
+      expect(store.getState().views).not.toContain("programme");
+      expect(shown(store)).toEqual(["plan-ground", "3d-south-east"]);
+    }
+  });
+
+  test("the ribbon's visual style, with the Programme chosen, closes it and styles the 3D view", () => {
+    for (const style of ["wireframe", "shaded"] as const) {
+      const store = createShellStore(memoryStorage());
+      if (style === "shaded") store.getState().setStyle("3d", "wireframe");
+      store.getState().runScreenAction("programme.rooms");
+      expect(store.getState().activeView).toBe("programme");
+      store.getState().runScreenAction(`style.${style}`);
+      expect(store.getState().views).not.toContain("programme");
+      expect(store.getState().styles["3d"]).toBe(style);
+      expect(store.getState().styles.plan).toBe("shaded");
+      expect(shown(store)).toEqual(["plan-ground", "3d-south-east"]);
+    }
+  });
+
+  test("in One window, a 3D control with the Programme shown closes it and shows the 3D view", () => {
+    const routes: [string, (st: ReturnType<typeof createShellStore>) => void][] = [
+      [
+        "visual style",
+        (st) => {
+          st.getState().runScreenAction("style.wireframe");
+        },
+      ],
+      [
+        "Fit",
+        (st) => {
+          st.getState().fitView("3d");
+        },
+      ],
+      [
+        "the 3D tab",
+        (st) => {
+          st.getState().chooseView("3d-south-east");
+        },
+      ],
+    ];
+    for (const [name, act] of routes) {
+      const store = createShellStore(memoryStorage());
+      store.getState().runScreenAction("windows.one");
+      store.getState().chooseView("plan-ground");
+      store.getState().runScreenAction("programme.rooms");
+      expect(shown(store)).toEqual(["programme"]);
+      act(store);
+      expect(shown(store), name).toEqual(["3d-south-east"]);
+      expect(store.getState().views, name).not.toContain("programme");
+    }
+  });
+
+  test("Two windows with the Programme open keeps it beside the plan, the plan chosen", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().runScreenAction("windows.one");
+    store.getState().runScreenAction("programme.rooms");
+    expect(shown(store)).toEqual(["programme"]);
+    store.getState().runScreenAction("windows.two");
+    expect(shown(store)).toEqual(["plan-ground", "programme"]);
+    expect(store.getState().activeView).toBe("plan-ground");
+  });
+
+  test("in One window, closing the Programme returns to the view shown before it", () => {
+    for (const before of ["plan-ground", "3d-south-east"] as const) {
+      const store = createShellStore(memoryStorage());
+      store.getState().runScreenAction("windows.one");
+      store.getState().chooseView(before);
+      store.getState().runScreenAction("programme.matrix");
+      expect(shown(store)).toEqual(["programme"]);
+      store.getState().closeView("programme");
+      expect(shown(store)).toEqual([before]);
+    }
+  });
+
+  test("a project switch closes the Programme", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().setProject({ id: "a", name: "A" }, null);
+    store.getState().runScreenAction("programme.rooms");
+    store.getState().setProject({ id: "a", name: "A, renamed" }, null);
+    expect(store.getState().views).toContain("programme");
+    store.getState().setProject({ id: "b", name: "B" }, null);
+    expect(store.getState().views).toEqual(["plan-ground", "3d-south-east"]);
+    expect(shown(store)).toEqual(["plan-ground", "3d-south-east"]);
+  });
+});
+
 describe("greyed controls do nothing (V16)", () => {
   test("using any later control leaves the whole screen state unchanged", () => {
     const store = createShellStore(memoryStorage());
@@ -191,6 +346,32 @@ describe("the open project (T9 to T12)", () => {
     if (c === undefined) throw new Error("no undo control");
     return c;
   };
+  const redo = () => {
+    const c = controls.find((x) => x.id === "top-bar.top-bar.redo");
+    if (c === undefined) throw new Error("no redo control");
+    return c;
+  };
+
+  test("each undo and redo sent to the project is counted, so a tool can drop what it waits on (F15)", () => {
+    // Recheck of pull request 160: the Room tool drops its pending first corner on Undo and Redo
+    // themselves, not only when the model is drawn again.
+    const store = createShellStore(memoryStorage());
+    expect(store.getState().historyMoves).toBe(0);
+    store.getState().use(undo());
+    expect(store.getState().historyMoves).toBe(0);
+    store.getState().setProject(
+      { id: "p", name: "A1" },
+      {
+        undo: () => undefined,
+        redo: () => undefined,
+        switchTo: () => undefined,
+        allProjects: () => undefined,
+      },
+    );
+    store.getState().use(undo());
+    store.getState().use(redo());
+    expect(store.getState().historyMoves).toBe(2);
+  });
 
   test("undo and redo go to the open project; with none open, nothing happens", () => {
     const store = createShellStore(memoryStorage());
@@ -208,6 +389,57 @@ describe("the open project (T9 to T12)", () => {
     );
     store.getState().use(undo());
     expect(calls).toEqual(["undo"]);
+  });
+
+  test("while a change is on its way (B0.18 T22, D-130 N5), undo and redo wait and say so", () => {
+    const store = createShellStore(memoryStorage());
+    const calls: string[] = [];
+    store.getState().setProject(
+      { id: "p", name: "A1" },
+      {
+        undo: () => calls.push("undo"),
+        redo: () => calls.push("redo"),
+        switchTo: () => undefined,
+        allProjects: () => undefined,
+      },
+    );
+    expect(store.getState().hold("plan", "the room is still being placed")).toBe(true);
+    store.getState().use(undo());
+    expect(calls).toEqual([]);
+    expect(store.getState().status).toBe("Wait: the room is still being placed.");
+    store.getState().use(redo());
+    expect(calls).toEqual([]);
+    expect(store.getState().status).toBe("Wait: the room is still being placed.");
+    store.getState().release("plan");
+    store.getState().use(undo());
+    store.getState().use(redo());
+    expect(calls).toEqual(["undo", "redo"]);
+  });
+
+  test("only the holder lets undo go again, and a hold must say why (B0.18 T22)", () => {
+    const store = createShellStore(memoryStorage());
+    expect(() => store.getState().hold("plan", "")).toThrow();
+    expect(() => store.getState().hold("plan", "   ")).toThrow();
+    expect(store.getState().held).toBeNull();
+    expect(store.getState().hold("plan", "the room is still being placed")).toBe(true);
+    // A second part may not take over the hold, nor release one it does not own.
+    expect(store.getState().hold("other", "something else")).toBe(false);
+    store.getState().release("other");
+    expect(store.getState().held).toEqual({
+      owner: "plan",
+      why: "the room is still being placed",
+    });
+    store.getState().release("plan");
+    expect(store.getState().held).toBeNull();
+  });
+
+  test("opening another project lets undo and redo go again (B0.18 T22)", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().hold("plan", "the room is still being placed");
+    store.getState().setProject({ id: "q", name: "A2" }, null);
+    expect(store.getState().held).toBeNull();
+    store.getState().use(undo());
+    expect(store.getState().status).toBe("Nothing to undo.");
   });
 
   test("selecting an object names it, and a new project starts with nothing selected", () => {

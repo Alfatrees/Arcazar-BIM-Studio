@@ -18,14 +18,14 @@ export type VisualStyle = "shaded" | "wireframe";
 export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
 export type Screen = "open" | "collapsed" | "viewOnly";
-export type PanelId = "left" | "figures" | "ai" | "commandLine" | "programme" | "planning";
+export type PanelId = "left" | "figures" | "ai" | "commandLine" | "planning";
 /** The tabs of the left dock: Project browser, Layers and Properties (D-121 item 4). */
 export type LeftTab = "browser" | "layers" | "properties";
 /** The Programme panel's tabs, one per Program tool (B0.12 module E). */
 export type ProgrammeTab = "schedule" | "rooms" | "targets" | "matrix";
 /** The five panel buttons, and the command line's button in the status bar. */
 export type PanelButton = "browser" | "layers" | "properties" | "figures" | "ai" | "commandLine";
-export type ViewId = "plan-ground" | "3d-south-east";
+export type ViewId = "plan-ground" | "3d-south-east" | "programme";
 export type MenuId = "projects" | "theme" | "help" | "account" | "views" | null;
 
 export interface PanelState {
@@ -39,11 +39,32 @@ export interface PanelState {
 /** How small and how large a panel may be made, in CSS pixels. */
 export const PANEL_LIMITS = { minWidth: 200, maxWidth: 560, minHeight: 120, maxHeight: 720 };
 
-/** The views B0.5 offers, with the window each is drawn in. */
-export const VIEWS: Record<ViewId, { label: string; kind: WindowKind }> = {
+/** What a window shows: the model, as a plan or in 3D, or the Programme's tables. */
+export type ViewKind = WindowKind | "programme";
+
+/** The views B0.5 offers, with the window each is drawn in. The Programme is a view too, in the
+ * 3D window's place while it is open (B0.18 F7, D-130), as schedules are in BIM tools. */
+export const VIEWS: Record<ViewId, { label: string; kind: ViewKind }> = {
   "plan-ground": { label: "Plan: Ground", kind: "plan" },
   "3d-south-east": { label: "3D: South-east", kind: "3d" },
+  programme: { label: "Programme", kind: "programme" },
 };
+
+/**
+ * The views on screen, in their windows from the left. With two windows, the Programme takes the
+ * 3D view's window, whatever the order of the tabs (B0.18 F7, D-130), and shows beside the plan
+ * when no 3D view is open.
+ */
+export function shownViews(s: Pick<ShellState, "windows" | "views" | "activeView">): ViewId[] {
+  if (s.windows === "one") return s.activeView === null ? [] : [s.activeView];
+  const programme = s.views.includes("programme") && s.views.includes("3d-south-east");
+  const order = programme
+    ? s.views
+        .filter((v) => v !== "programme")
+        .map((v): ViewId => (VIEWS[v].kind === "3d" ? "programme" : v))
+    : s.views;
+  return order.slice(0, 2);
+}
 
 /** Requests the shell passes on to other modules, such as the project list (T9). */
 export type ShellRequest = "project.new" | "project.open" | "project.recent" | "project.settings";
@@ -90,6 +111,8 @@ export interface ShellState {
   windows: "one" | "two";
   views: ViewId[];
   activeView: ViewId | null;
+  /** The view chosen when the Programme opened, chosen again when it closes. */
+  beforeProgramme: ViewId | null;
   ribbonTab: string;
   fileMenu: boolean;
   popup: string | null;
@@ -105,6 +128,14 @@ export interface ShellState {
   projects: ProjectName[];
   link: LinkView;
   editor: Editor | null;
+  /**
+   * Who makes undo and redo wait and why, while a change is on its way (B0.18 T22); null when
+   * they need not. Opening another project clears it.
+   */
+  held: { owner: string; why: string } | null;
+  /** Counts the undos and redos sent to the open project: a tool drops what it waits on, such
+   * as the Room tool's first corner, when it changes (F15). */
+  historyMoves: number;
   /** The identity of the selected object, if any. */
   selection: string | null;
   /** What the Layers panel lets the windows draw (display only, D-043). */
@@ -117,6 +148,13 @@ export interface ShellState {
   setDensity: (density: Density) => void;
   setReducedMotion: (on: boolean) => void;
   setSnap: (on: boolean) => void;
+  /**
+   * Makes undo and redo wait, saying why. Refuses an empty reason (throws), and returns false
+   * without change while another owner holds them.
+   */
+  hold: (owner: string, why: string) => boolean;
+  /** Lets undo and redo go again, if `owner` is the one holding them. */
+  release: (owner: string) => void;
   pressPanelButton: (button: PanelButton) => void;
   isLit: (button: PanelButton) => boolean;
   minimise: (panel: PanelId) => void;
@@ -162,9 +200,9 @@ const PANELS: Record<PanelId, PanelState> = {
   figures: { open: false, minimised: false, width: 260 },
   ai: { open: true, minimised: false, width: 260 },
   commandLine: { open: false, minimised: false, width: 880, height: 180 },
-  programme: { open: false, minimised: false, width: 520 },
   // B0.12 module F: shown whenever rooms are drawn, until closed.
-  planning: { open: true, minimised: false, width: 300 },
+  // B0.18 F8: as wide as the left dock it opens over.
+  planning: { open: true, minimised: false, width: 260 },
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -185,7 +223,21 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
         };
         const styleOfActive = (style: VisualStyle) => {
           const view = get().activeView;
-          if (view !== null) get().setStyle(VIEWS[view].kind, style);
+          const kind = view === null ? null : VIEWS[view].kind;
+          // With the Programme chosen, the style is for the 3D view: setStyle closes the
+          // Programme and brings the 3D view back (D-130).
+          if (kind !== null) get().setStyle(kind === "programme" ? "3d" : kind, style);
+        };
+        /** A 3D view or 3D control chosen with the Programme open closes it and shows the 3D
+         * view, in One window too, even if the plan was shown before it (D-130). */
+        const threeDChosen = () => {
+          if (!get().views.includes("programme")) return;
+          get().closeView("programme");
+          const views = get().views;
+          set({
+            views: views.includes("3d-south-east") ? views : [...views, "3d-south-east"],
+            activeView: "3d-south-east",
+          });
         };
         const arm = (c: Control, prompt: string) => {
           set({ activeTool: c.id, status: prompt });
@@ -205,6 +257,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           windows: "two",
           views: ["plan-ground", "3d-south-east"],
           activeView: "plan-ground",
+          beforeProgramme: null,
           ribbonTab: "Concept",
           fileMenu: false,
           popup: null,
@@ -217,6 +270,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           projects: [],
           link: { connection: "connecting", unsent: 0 },
           editor: null,
+          held: null,
+          historyMoves: 0,
           selection: null,
           layers: { scope: "all", hidden: [], active: null },
           fits: { plan: 0, "3d": 0 },
@@ -229,6 +284,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             );
           },
           setStyle: (window, style) => {
+            if (window === "3d") threeDChosen();
             set((s) => ({ styles: { ...s.styles, [window]: style } }));
           },
           setDensity: (density) => {
@@ -236,6 +292,16 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           },
           setReducedMotion: (reducedMotion) => {
             set({ reducedMotion });
+          },
+          hold: (owner, why) => {
+            if (why.trim() === "") throw new Error("A hold must say why undo and redo wait.");
+            const { held } = get();
+            if (held !== null && held.owner !== owner) return false;
+            set({ held: { owner, why } });
+            return true;
+          },
+          release: (owner) => {
+            if (get().held?.owner === owner) set({ held: null });
           },
           setSnap: (snap) => {
             set({ snap });
@@ -298,15 +364,31 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ windows });
           },
           openView: (view) => {
-            const views = get().views.includes(view) ? get().views : [...get().views, view];
-            set({ views, activeView: view });
+            // A 3D view opened while the Programme is open closes it (D-130).
+            if (VIEWS[view].kind === "3d") threeDChosen();
+            const { views: open, activeView } = get();
+            if (view === "programme" && !open.includes(view)) {
+              // Its tab goes before the 3D view's, whose window it takes.
+              const at = open.indexOf("3d-south-east");
+              set({
+                views: at < 0 ? [...open, view] : [...open.slice(0, at), view, ...open.slice(at)],
+                beforeProgramme: activeView,
+              });
+            } else if (!open.includes(view)) set({ views: [...open, view] });
+            set({ activeView: view });
           },
           closeView: (view) => {
-            const views = get().views.filter((v) => v !== view);
-            const active = get().activeView === view ? (views[0] ?? null) : get().activeView;
-            set({ views, activeView: active });
+            const { views: open, activeView, beforeProgramme } = get();
+            if (!open.includes(view)) return;
+            const views = open.filter((v) => v !== view);
+            const back =
+              view === "programme" && beforeProgramme !== null && views.includes(beforeProgramme)
+                ? beforeProgramme
+                : (views[0] ?? null);
+            set({ views, activeView: activeView === view ? back : activeView });
           },
           chooseView: (view) => {
+            if (VIEWS[view].kind === "3d") threeDChosen();
             set({ activeView: view });
           },
           setRibbonTab: (tab) => {
@@ -336,13 +418,17 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               "core" in c.binding &&
               (c.binding.core === "undo" || c.binding.core === "redo")
             ) {
-              const editor = get().editor;
-              if (editor === null) {
+              const { editor, held } = get();
+              if (held !== null) set({ status: `Wait: ${held.why}.` });
+              else if (editor === null) {
                 set({
                   status: c.binding.core === "undo" ? "Nothing to undo." : "Nothing to redo.",
                 });
-              } else if (c.binding.core === "undo") editor.undo();
-              else editor.redo();
+              } else {
+                set({ historyMoves: get().historyMoves + 1 });
+                if (c.binding.core === "undo") editor.undo();
+                else editor.redo();
+              }
             } else if (c.prompt !== undefined) {
               arm(c, c.prompt);
             }
@@ -406,7 +492,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "windows.two":
                 s.setWindows("two");
                 s.openView("plan-ground");
-                s.openView("3d-south-east");
+                // With the Programme open it stays beside the plan, in the 3D view's window.
+                if (!get().views.includes("programme")) s.openView("3d-south-east");
+                else if (!get().views.includes("3d-south-east")) {
+                  set({ views: [...get().views, "3d-south-east"] });
+                }
                 return;
               case "view.plan":
                 s.openView("plan-ground");
@@ -454,7 +544,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "programme.matrix":
                 if (isOff("web.programme")) return;
                 set({ programmeTab: action.slice(10) as ProgrammeTab, screen: "open" });
-                setPanel("programme", { open: true, minimised: false });
+                get().openView("programme");
                 return;
               case "settings.appearance":
               case "settings.units":
@@ -467,7 +557,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ focusRequest: null });
           },
           setProject: (project, editor) => {
-            set({ project, editor, selection: null });
+            // The Programme belongs to the project left behind.
+            if ((get().project?.id ?? null) !== (project?.id ?? null)) get().closeView("programme");
+            set({ project, editor, selection: null, held: null });
           },
           setProjects: (projects) => {
             set({ projects });
@@ -497,6 +589,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set((s) => ({ layers: { ...s.layers, active } }));
           },
           fitView: (window) => {
+            if (window === "3d") threeDChosen();
             set((s) => ({ fits: { ...s.fits, [window]: s.fits[window] + 1 } }));
           },
         };

@@ -1,0 +1,106 @@
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:712
++ ... postgresql\bin'; just e2e tests/planning.spec.ts -g "C6" 2>&1 | Tee-O ...
++                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Compiling proc-macro2 v1.0.107
+   Compiling wasm-bindgen-shared v0.2.130
+   Compiling rustversion v1.0.23
+   Compiling bumpalo v3.20.4
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling getrandom v0.4.4
+   Compiling typenum v1.20.1
+   Compiling once_cell v1.21.4
+   Compiling i_key_sort v0.12.0
+   Compiling smallvec v1.16.6
+   Compiling libm v0.2.16
+   Compiling zerocopy v0.8.66
+   Compiling serde_core v1.0.229
+   Compiling num-traits v0.2.19
+   Compiling ahash v0.8.16
+   Compiling i_tree v0.20.0
+   Compiling serde v1.0.229
+   Compiling zmij v1.0.23
+   Compiling const-oid v0.10.3
+   Compiling serde_json v1.0.157
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling hybrid-array v0.4.15
+   Compiling i_float v5.0.0
+   Compiling block-buffer v0.12.2
+   Compiling crypto-common v0.2.2
+   Compiling quote v1.0.47
+   Compiling i_shape v5.0.0
+   Compiling syn v3.0.10
+   Compiling static_aabb2d_index v2.1.0
+   Compiling earcut v0.4.12
+   Compiling i_overlay v9.2.1
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling wasm-bindgen v0.2.130
+   Compiling wasm-bindgen-macro-support v0.2.130
+   Compiling serde_derive v1.0.229
+   Compiling units v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\units)
+   Compiling wasm-bindgen-macro v0.2.130
+   Compiling cavalier_contours v0.9.0
+   Compiling geom2d v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\geom2d)
+   Compiling model v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\model)
+   Compiling interop v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\interop)
+   Compiling tessellate v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\tessellate)
+   Compiling core-api v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-api)
+   Compiling core-wasm v0.0.0 
+(C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\crates\core-wasm)
+    Finished `release` profile [optimized] target(s) in 41.73s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts -g C6
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:25068) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 1 test using 1 worker
+
+(node:30252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests\planning.spec.ts:430:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (5.3s)
+
+
+  1) [chromium] › tests\planning.spec.ts:430:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped 
+
+    Error: edge 0: 9.715001696262407
+
+    expect(received).toBeLessThan(expected)
+
+    Expected: < 0.001
+    Received:   0.20000169626240627
+
+      453 |     const got = await extent();
+      454 |     want.forEach((w, i) => {
+    > 455 |       expect(Math.abs((got[i] ?? NaN) - w), `edge ${String(i)}: ${String(got[i])}`).toBeLessThan(
+          |                                                                                     ^
+      456 |         LENGTH,
+      457 |       );
+      458 |     });
+        at forEach (C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\apps\web\tests\planning.spec.ts:455:85)
+        at expectAt (C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\apps\web\tests\planning.spec.ts:454:10)
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\apps\web\tests\planning.spec.ts:471:3
+
+    Error Context: test-results\planning-C6-a-room-dragged-807d1-nap-off-it-lands-as-dropped-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\planning.spec.ts:430:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped 
+error: recipe `e2e` failed on line 102 with exit code 1

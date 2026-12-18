@@ -1,0 +1,70 @@
+# T22 review notes 2026-12-17: checks on wp/B0.18-T22-drag-snap rebased on 118 (web.shell) after 117 merged. ARCAZAR_WEB_PORT=4195.
+
+$ just e2e tests/planning.spec.ts tests/rooms-by-hand.spec.ts tests/units.spec.ts
+  ✓   2 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (8.2s)
+  ✓   1 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (10.5s)
+  ✓   5 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (7.7s)
+  ✓   4 [chromium] › tests\units.spec.ts:151:1 › V17: every unit is shown in a plain name, and the area units are never empty (9.5s)
+  ✓   3 [chromium] › tests\planning.spec.ts:152:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (22.2s)
+  ✓   7 [chromium] › tests\units.spec.ts:186:1 › V11 (status bar and Project information): the status bar follows the project's units (7.6s)
+  ✓   6 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (8.9s)
+  ✓   9 [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (5.2s)
+  ✓   8 [chromium] › tests\planning.spec.ts:282:1 › V20: a failed check, a thrown view and the switch each leave the rest working (16.8s)
+  ✓  10 [chromium] › tests\units.spec.ts:343:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units (13.6s)
+  ✓  11 [chromium] › tests\planning.spec.ts:346:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (10.4s)
+  ✓  12 [chromium] › tests\units.spec.ts:436:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² (8.9s)
+  ✓  14 [chromium] › tests\units.spec.ts:466:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text (11.1s)
+  ✓  13 [chromium] › tests\planning.spec.ts:451:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (21.1s)
+  ✓  15 [chromium] › tests\planning.spec.ts:569:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (3.0s)
+  ✓  16 [chromium] › tests\planning.spec.ts:600:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (5.2s)
+  16 passed (2.2m)
+
+$ just test-module web.planning
+ Test Files  6 passed (6)
+      Tests  33 passed (33)
+  9 passed (1.9m)
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+ Test Files  5 passed (5)
+      Tests  51 passed (51)
+web.planning: 0 of 4 test commands failed
+
+$ just fmt-check; just lint
+fmt-check exit 0; lint exit 0
+
+$ just test-module web.shell  (three runs; each failure at a moment the local server lost its database connection, WinError 64)
+--- tm-shell.txt
+      Tests  51 passed (51)
+  ✘    3 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (30.1s)
+  119 passed (4.9m)
+ Test Files  5 passed (5)
+web.shell: 1 of 2 test commands failed
+--- tm-shell2.txt
+      Tests  51 passed (51)
+  ✘    2 [chromium] › tests\open-failure.spec.ts:10:1 › a project that cannot be opened says so and opens on Try again (12.8s)
+  ✘    6 [chromium] › tests\project-number.spec.ts:9:1 › V24: the projects page shows P-0001 and P-0002 beside the two names (19.4s)
+  ✘    7 [chromium] › tests\signin.spec.ts:17:1 › V1: each person sees only their own projects, even by typed address (12.4s)
+  ✘    9 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (18.1s)
+  ✘   10 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (12.8s)
+  115 passed (4.1m)
+ Test Files  5 passed (5)
+[WebServer] ConnectionResetError: [WinError 64] The specified network name is no longer available
+[WebServer] OSError: [WinError 64] The specified network name is no longer available
+web.shell: 1 of 2 test commands failed
+--- tm-shell3.txt
+      Tests  51 passed (51)
+  ✘    4 [chromium] › tests\signin.spec.ts:17:1 › V1: each person sees only their own projects, even by typed address (19.3s)
+  ✘    6 [chromium] › tests\open-failure.spec.ts:10:1 › a project that cannot be opened says so and opens on Try again (11.4s)
+  ✘    7 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (10.0s)
+  ✘    9 [chromium] › tests\project-number.spec.ts:9:1 › V24: the projects page shows P-0001 and P-0002 beside the two names (10.3s)
+  ✘   10 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (11.5s)
+  ✘   16 [chromium] › tests\units.spec.ts:151:1 › V17: every unit is shown in a plain name, and the area units are never empty (30.8s)
+  114 passed (5.4m)
+ Test Files  5 passed (5)
+[WebServer] ConnectionResetError: [WinError 64] The specified network name is no longer available
+[WebServer] OSError: [WinError 64] The specified network name is no longer available
+web.shell: 1 of 2 test commands failed
+
+$ just e2e tests/two-projects.spec.ts  (V29 alone, between runs 1 and 2)
+  ✓  1 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (13.1s)
+  1 passed (1.7m)

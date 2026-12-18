@@ -1,0 +1,160 @@
+B0.18 T10 (web.programme, with core.model D-130 and core.api space_types): the tests written first, run before the change, 2026-12-14.
+
+$ cargo test -p model --test programme_own   (before the change)
+     Running tests\programme_own.rs (target\debug\build\model/583da287d6202643\out\programme_own-583da287d6202643.exe)
+
+running 4 tests
+test v4_a_programme_saved_before_the_repair_reads_back_unchanged ... ok
+test v4_own_rows_are_accepted_and_read_back_equal ... ok
+test d130_a_second_own_row_of_the_same_name_and_type_is_refused ... FAILED
+test v4_a_faulty_own_row_is_refused_and_the_programme_stays ... ok
+
+failures:
+
+---- d130_a_second_own_row_of_the_same_name_and_type_is_refused stdout ----
+
+thread 'd130_a_second_own_row_of_the_same_name_and_type_is_refused' (32808) panicked at crates\model\tests\programme_own.rs:95:49:
+called `Result::unwrap_err()` on an `Ok` value: Applied { entry: Entry { project: Id("0193d000000070008000000000000001"), option: Id("0193d000000070008000000000000002"), sequence: 2, author: Author { person: Id("0193d000000070008000000000000003"), agent_run: None }, kind: Command, command: Some(RawCommand { name: "programme.set", version: 1, args: Object {"programme": Object {"circulation": Number(0.3), "rows": Array [Object {"count": Number(2), "name": String("Study"), "size": Object {"area": Number(12.0)}, "type": String("study")}, Object {"count": Number(1), "name": String("Store"), "size": Object {"area": Number(4.0)}, "type": String("store")}, Object {"count": Number(1), "name": String("Study"), "size": Object {"area": Number(9.0)}, "type": String("study")}]}} }), upgrade_of: None, time: 2 }, changed: ["project"], elements: ["project"], recomputed: [], save_state_due: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    d130_a_second_own_row_of_the_same_name_and_type_is_refused
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p model --test programme_own`
+
+$ cargo test -p core-api --no-fail-fast --test planning --test plot   (before the change)
+     Running tests\planning.rs (target\debug\build\core-api/46349979e5bad6bc\out\planning-46349979e5bad6bc.exe)
+
+running 4 tests
+test the_space_type_list_has_every_type_of_the_library_by_label ... FAILED
+test the_template_list_has_the_ten_standard_templates ... ok
+test relations_start_from_the_library_and_show_the_project_s_change ... ok
+test b018_grid_start_and_own_row_totals_through_the_entry_point ... ok
+
+failures:
+
+---- the_space_type_list_has_every_type_of_the_library_by_label stdout ----
+
+thread 'the_space_type_list_has_every_type_of_the_library_by_label' (34404) panicked at crates\core-api\tests\planning.rs:15:5:
+{"error":{"code":"InvalidArgument","message":"no question named \"space_types\"; ask object, children, site_totals, history, options, site, steps, project, elements, readiness, definitions, show, read, element_properties, read_property, space, grid, programme.from_template, programme.totals, adjacency.score, planning.conflicts, grid.propose, planning.snap, grid.start, layout.check, templates, relations"}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_space_type_list_has_every_type_of_the_library_by_label
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p core-api --test planning`
+     Running tests\plot.rs (target\debug\build\core-api/0de975d7a856bf27\out\plot-0de975d7a856bf27.exe)
+
+running 11 tests
+test plot_calls_local_coordinates_both_ways ... ok
+test plot_query_names_are_all_answered ... FAILED
+test plot_calls_table_8_2_closures ... ok
+test plot_calls_answer_edge_lengths ... ok
+test v8_read_dxf_scaled_by_a_known_dimension ... ok
+test plot_calls_table_8_1_by_sides_and_by_bearings ... ok
+test plot_calls_read_dxf ... ok
+test plot_north_angle_typed_in_degrees_stored_in_radians ... ok
+test plot_entry_through_the_entry_point ... ok
+test plot_site_question_answers_location_and_plot ... ok
+test plot_display_through_the_entry_point ... ok
+
+failures:
+
+---- plot_query_names_are_all_answered stdout ----
+
+thread 'plot_query_names_are_all_answered' (25916) panicked at crates\core-api\tests\plot.rs:242:5:
+assertion `left == right` failed
+  left: ["object", "children", "site_totals", "history", "options", "site", "steps", "project", "elements", "readiness", "definitions", "show", "read", "element_properties", "read_property", "space", "grid", "programme.from_template", "programme.totals", "adjacency.score", "planning.conflicts", "grid.propose", "planning.snap", "grid.start", "layout.check", "templates", "relations"]
+ right: ["object", "children", "site_totals", "history", "options", "site", "steps", "project", "elements", "readiness", "definitions", "show", "read", "element_properties", "read_property", "space", "grid", "programme.from_template", "programme.totals", "adjacency.score", "planning.conflicts", "grid.propose", "planning.snap", "grid.start", "layout.check", "templates", "relations", "space_types"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    plot_query_names_are_all_answered
+
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p core-api --test plot`
+error: 2 targets failed:
+    `-p core-api --test planning`
+    `-p core-api --test plot`
+
+$ just e2e tests/programme.spec.ts   (before the change; ARCAZAR_WEB_PORT=4195)
+﻿
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ t...outDir dist-dev:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+Running 4 tests using 1 worker
+
+
+[1/4] [chromium] › tests\programme.spec.ts:65:1 › V17: the house template's totals, a count and a relationship by one command each, undone
+[2/4] [chromium] › tests\programme.spec.ts:123:1 › V12: own rooms added, edited and removed on screen, one command each, undone
+  1) [chromium] › tests\programme.spec.ts:123:1 › V12: own rooms added, edited and removed on screen, one command each, undone 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for locator('[data-panel="programme"]').getByRole('button', { name: 'Start empty', exact: true })
+
+
+      132 |   await programTool(page, "Area schedule");
+      133 |   let names = await commandNames(page);
+    > 134 |   await p.getByRole("button", { name: "Start empty", exact: true }).click();
+          |                                                                     ^
+      135 |   await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+      136 |   await programTool(page, "Room list");
+      137 |   await expect(p.locator("[data-own-row]")).toHaveCount(0);
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a0431ad6d37b5cd9a\apps\web\tests\programme.spec.ts:134:69
+
+    Error Context: test-results\programme-V12-own-rooms-ad-94c0f-een-one-command-each-undone-chromium\error-context.md
+
+
+
+[3/4] [chromium] › tests\programme.spec.ts:190:1 › V12: a second own room of the same name and type is refused beside the form
+  2) [chromium] › tests\programme.spec.ts:190:1 › V12: a second own room of the same name and type is refused beside the form 
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.click: Test timeout of 90000ms exceeded.
+    Call log:
+      - waiting for locator('[data-panel="programme"]').getByRole('button', { name: 'Start empty', exact: true })
+
+
+      195 |   const p = panel(page);
+      196 |   await programTool(page, "Area schedule");
+    > 197 |   await p.getByRole("button", { name: "Start empty", exact: true }).click();
+          |                                                                     ^
+      198 |   await programTool(page, "Room list");
+      199 |   let names = await commandNames(page);
+      200 |   await addRoom(page, "Study", "study", "12", "1");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a0431ad6d37b5cd9a\apps\web\tests\programme.spec.ts:197:69
+
+    Error Context: test-results\programme-V12-a-second-own-f93ad--is-refused-beside-the-form-chromium\error-context.md
+
+
+
+[4/4] [chromium] › tests\programme.spec.ts:212:1 › V18: a fault in the panel stays in the panel; switched off, the Program tools are gone
+  2 failed
+    [chromium] › tests\programme.spec.ts:123:1 › V12: own rooms added, edited and removed on screen, one command each, undone 
+    [chromium] › tests\programme.spec.ts:190:1 › V12: a second own room of the same name and type is refused beside the form 
+  2 passed (4.6m)

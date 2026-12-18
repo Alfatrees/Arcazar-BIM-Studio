@@ -868,6 +868,46 @@
       ],
       "type": "object"
     },
+    "DragHandle": {
+      "description": "What a person holds when dragging a room on the plan (B0.18 T22): the room itself, one of\nits corners, or one of its sides (from corner `i` to the next).",
+      "oneOf": [
+        {
+          "const": "move",
+          "description": "The whole room: every corner moves both ways.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Corner `i`: it moves both ways.",
+          "properties": {
+            "corner": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "corner"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The side from corner `i` to the next: both its ends move square to it.",
+          "properties": {
+            "side": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "side"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "DxfAnswer": {
       "description": "The answer to `read_dxf`.",
       "properties": {
@@ -1727,7 +1767,17 @@
       "description": "Where a grid starts (B0.18 R7).",
       "properties": {
         "at": {
-          "description": "The grid's origin, site metres.",
+          "description": "Where the grid starts, site metres: the point clicked, or the corner or edge of the\nblock it moved onto.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "origin": {
+          "description": "The grid's origin, the crossing of its first lines, site metres: `at`, moved back by\nthe grid's length along each of its own axes on which `at` lies past the middle of the\nblock, so that the grid grows from `at` over the block (B0.18 T22, fault F11).",
           "items": {
             "format": "double",
             "type": "number"
@@ -1745,7 +1795,8 @@
         }
       },
       "required": [
-        "at"
+        "at",
+        "origin"
       ],
       "type": "object"
     },
@@ -1753,6 +1804,24 @@
       "additionalProperties": false,
       "description": "Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts.",
       "properties": {
+        "across": {
+          "default": [],
+          "description": "The grid's bay widths across, metres, so that it grows over the block (B0.18 T22,\nfault F11); none when not given.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "along": {
+          "default": [],
+          "description": "The grid's bay widths along, metres; none when not given.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
         "at": {
           "description": "The point clicked, site metres.",
           "items": {
@@ -1834,6 +1903,21 @@
         "id"
       ],
       "type": "object"
+    },
+    "Inside": {
+      "description": "Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher\nx (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its\neast or north edge.",
+      "oneOf": [
+        {
+          "const": "higher",
+          "description": "The room lies towards the higher x (or y).",
+          "type": "string"
+        },
+        {
+          "const": "lower",
+          "description": "The room lies towards the lower x (or y).",
+          "type": "string"
+        }
+      ]
     },
     "KnownEdge": {
       "additionalProperties": false,
@@ -3316,6 +3400,31 @@
         }
       ]
     },
+    "RoomEdge": {
+      "additionalProperties": false,
+      "description": "The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room\nlies from it, and its extent along the other axis (its lowest and highest y for an edge\nacross, x for an edge along), site metres.",
+      "properties": {
+        "inside": {
+          "$ref": "#/$defs/Inside",
+          "description": "Which way the room lies."
+        },
+        "span": {
+          "description": "The edge's extent along the other axis.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "inside",
+        "span"
+      ],
+      "type": "object"
+    },
     "Row": {
       "description": "One element's register row, register version 1.",
       "properties": {
@@ -3484,6 +3593,27 @@
         "type",
         "count",
         "size"
+      ],
+      "type": "object"
+    },
+    "RowPlaced": {
+      "description": "What one programme row has drawn against it (D-130), for Area targets.",
+      "properties": {
+        "note": {
+          "description": "In plain words, why the row counts nothing: its storey does not exist, such as \"No\nfirst floor yet\". Not written otherwise.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "placed": {
+          "description": "The area of the drawn rooms counted against the row, m².",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "placed"
       ],
       "type": "object"
     },
@@ -4010,6 +4140,16 @@
     "ShownProperty": {
       "description": "One property of an element as the panel shows it.",
       "properties": {
+        "choice_labels": {
+          "description": "The names of a `choice`'s values, in the order of `choices`, when the catalogue gives\nthem (\"A Residential\" for \"A\"); a value without a name is named by itself (B0.18 R28).",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "choices": {
           "description": "The allowed values of a `choice`.",
           "items": {
@@ -4393,6 +4533,18 @@
           "$ref": "#/$defs/LayoutRef",
           "description": "The level or layout whose space edges may be snapped to."
         },
+        "room": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoomEdge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The edge of a room drawn corner to corner: which way the room lies and the edge's\nextent. A grid line then offers only the wall face on the room's side, and another\nspace's edge only where it runs beside this one (B0.18 T22, fault F14)."
+        },
         "wall": {
           "default": 0.23,
           "description": "Wall thickness, metres; 0.23 when not given.",
@@ -4405,6 +4557,75 @@
         "grid",
         "axis",
         "at"
+      ],
+      "type": "object"
+    },
+    "SnapMoveAnswer": {
+      "description": "The answer to `planning.snap_move`: where the dragged room lands.",
+      "properties": {
+        "outline": {
+          "description": "Its outline, `[x, y, bulge]` in site metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline"
+      ],
+      "type": "object"
+    },
+    "SnapMoveArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was\nheld; the core answers where it lands.",
+      "properties": {
+        "exclude": {
+          "default": null,
+          "description": "The space being dragged, left out.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "handle": {
+          "$ref": "#/$defs/DragHandle",
+          "description": "What was held: `\"move\"`, `{\"corner\": i}` or `{\"side\": i}`."
+        },
+        "level": {
+          "description": "The level the room stands on: its spaces may be snapped to, and its block's grid.",
+          "type": "string"
+        },
+        "outline": {
+          "description": "The room's outline as dropped, `[x, y, bulge]` in site metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "wall": {
+          "default": 0.23,
+          "description": "Wall thickness, metres; 0.23 when not given.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "level",
+        "outline",
+        "handle"
       ],
       "type": "object"
     },
@@ -4677,6 +4898,24 @@
       ],
       "type": "object"
     },
+    "SpaceTypeInfo": {
+      "description": "One space type of the library, as \"Add room\" lists it (`space_types`, B0.18).",
+      "properties": {
+        "label": {
+          "description": "What the list shows, such as \"Study or home office\".",
+          "type": "string"
+        },
+        "type": {
+          "description": "Its identifier, such as `study`, for a programme row's `type`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "label"
+      ],
+      "type": "object"
+    },
     "StepRequest": {
       "additionalProperties": false,
       "description": "`undo` and `redo`.",
@@ -4920,6 +5159,13 @@
           "description": "Area drawn on the plan per space type, m². An own row's rooms are in its `placed`.",
           "type": "object"
         },
+        "placed_rows": {
+          "description": "Each row's drawn area on its own storey, in the programme's order, with a plain note\nwhen its storey does not exist (D-130), for Area targets.",
+          "items": {
+            "$ref": "#/$defs/RowPlaced"
+          },
+          "type": "array"
+        },
         "totals": {
           "$ref": "#/$defs/Totals",
           "description": "The programme's figures."
@@ -4927,7 +5173,8 @@
       },
       "required": [
         "totals",
-        "placed"
+        "placed",
+        "placed_rows"
       ],
       "type": "object"
     },
@@ -4989,10 +5236,80 @@
             }
           ],
           "description": "New width and depth, boxes only."
+        },
+        "with_contents": {
+          "description": "For a block: its grid and the rooms on its levels move and turn with it, in the same\nchange (B0.18 T22, the owner's fault O1). The screen sets it on a move or turn, not on a\nresize (web.canvas). A move recorded before it existed has none and replays as it did.\nNot written when absent.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "required": [
         "id"
+      ],
+      "type": "object"
+    },
+    "TranslateAnswer": {
+      "description": "The answer to `translate_outline`.",
+      "properties": {
+        "area": {
+          "description": "Its area, m²: the same as before the move.",
+          "format": "double",
+          "type": "number"
+        },
+        "outline": {
+          "description": "The outline moved, `[x, y, bulge]`, ready for `site.set_plot`: every corner moved by\nthe distances, every bulge kept, so arcs stay arcs.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline",
+        "area"
+      ],
+      "type": "object"
+    },
+    "TranslateRequest": {
+      "additionalProperties": false,
+      "description": "`translate_outline` (B0.18 R26, Move plot): an outline and the distances to move it by.",
+      "properties": {
+        "dx": {
+          "description": "Distance east, metres; negative moves west.",
+          "format": "double",
+          "type": "number"
+        },
+        "dy": {
+          "description": "Distance north, metres; negative moves south.",
+          "format": "double",
+          "type": "number"
+        },
+        "outline": {
+          "description": "The outline, `[x, y, bulge]` metres, as the stored plot has it.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline",
+        "dx",
+        "dy"
       ],
       "type": "object"
     },
@@ -5306,10 +5623,12 @@
     "planning.conflicts",
     "grid.propose",
     "planning.snap",
+    "planning.snap_move",
     "grid.start",
     "layout.check",
     "templates",
-    "relations"
+    "relations",
+    "space_types"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -5356,6 +5675,9 @@
     },
     "DisplayIndex": {
       "$ref": "#/$defs/DisplayIndex"
+    },
+    "DragHandle": {
+      "$ref": "#/$defs/DragHandle"
     },
     "DxfAnswer": {
       "$ref": "#/$defs/DxfAnswer"
@@ -5492,11 +5814,20 @@
     "SnapArgs": {
       "$ref": "#/$defs/SnapArgs"
     },
+    "SnapMoveAnswer": {
+      "$ref": "#/$defs/SnapMoveAnswer"
+    },
+    "SnapMoveArgs": {
+      "$ref": "#/$defs/SnapMoveArgs"
+    },
     "Snapped": {
       "$ref": "#/$defs/Snapped"
     },
     "SpaceInfo": {
       "$ref": "#/$defs/SpaceInfo"
+    },
+    "SpaceTypeInfo": {
+      "$ref": "#/$defs/SpaceTypeInfo"
     },
     "StepRequest": {
       "$ref": "#/$defs/StepRequest"
@@ -5524,6 +5855,12 @@
     },
     "TotalsArgs": {
       "$ref": "#/$defs/TotalsArgs"
+    },
+    "TranslateAnswer": {
+      "$ref": "#/$defs/TranslateAnswer"
+    },
+    "TranslateRequest": {
+      "$ref": "#/$defs/TranslateRequest"
     },
     "TraverseAnswer": {
       "$ref": "#/$defs/TraverseAnswer"

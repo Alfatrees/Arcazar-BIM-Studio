@@ -81,3 +81,32 @@ fn v4_a_programme_saved_before_the_repair_reads_back_unchanged() {
         f["programme"]
     );
 }
+
+#[test]
+fn d130_a_second_own_row_of_the_same_name_and_type_is_refused() {
+    let mut s = empty();
+    apply(&mut s, &set(&own_rows()), 1);
+    let before = s.model().project.programme.clone();
+    let hash = s.state_hash();
+    let p = json!({"circulation": 0.3, "rows": [
+        {"name": "Study", "type": "study", "count": 2, "size": {"area": 12.0}},
+        {"name": "Store", "type": "store", "count": 1, "size": {"area": 4.0}},
+        {"name": "Study", "type": "study", "count": 1, "size": {"area": 9.0}}]});
+    let e = s.apply(raw(&set(&p)), author(), 2).unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.invalid_programme"));
+    assert!(
+        e.message
+            .contains("row 3: There is already a room named Study of type Study or home office in the programme"),
+        "{:?}",
+        e.message
+    );
+    assert_eq!(s.model().project.programme, before);
+    assert_eq!(s.state_hash(), hash);
+    // "Study or home office" is the label of `study` in the space-type library.
+    // The same name with another type, and the same type with another name, are accepted.
+    let p = json!({"circulation": 0.3, "rows": [
+        {"name": "Study", "type": "study", "count": 2, "size": {"area": 12.0}},
+        {"name": "Study", "type": "store", "count": 1, "size": {"area": 4.0}},
+        {"name": "Study 2", "type": "study", "count": 1, "size": {"area": 9.0}}]});
+    apply(&mut s, &set(&p), 3);
+}

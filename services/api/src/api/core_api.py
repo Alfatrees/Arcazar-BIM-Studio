@@ -227,6 +227,22 @@ class DisplayObjectAnswer(TypedDict):
     vertices: list[int]
 
 
+class DragHandleCorner(TypedDict):
+    """Corner `i`: it moves both ways."""
+
+    corner: int
+
+
+class DragHandleSide(TypedDict):
+    """The side from corner `i` to the next: both its ends move square to it."""
+
+    side: int
+
+
+# What a person holds when dragging a room on the plan (B0.18 T22): the room itself, one of its corners, or one of its sides (from corner `i` to the next).
+type DragHandle = Literal["move"] | DragHandleCorner | DragHandleSide
+
+
 class DxfAnswer(TypedDict):
     """The answer to `read_dxf`."""
 
@@ -436,12 +452,15 @@ class GridStart(TypedDict):
     """Where a grid starts (B0.18 R7)."""
 
     at: list[float]
+    origin: list[float]
     to: NotRequired[str | None]
 
 
 class GridStartArgs(TypedDict):
     """Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts."""
 
+    across: NotRequired[list[float]]
+    along: NotRequired[list[float]]
     at: list[float]
     block: str
 
@@ -468,6 +487,10 @@ class IdArgs(TypedDict):
     """Arguments naming one object, or `site`."""
 
     id: str
+
+
+# Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher x (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its east or north edge.
+type Inside = Literal["higher"] | Literal["lower"]
 
 
 class KnownEdge(TypedDict):
@@ -885,6 +908,13 @@ class Retire(TypedDict):
 type Role = Literal["front"] | Literal["rear"] | Literal["side"]
 
 
+class RoomEdge(TypedDict):
+    """The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room lies from it, and its extent along the other axis (its lowest and highest y for an edge across, x for an edge along), site metres."""
+
+    inside: Inside
+    span: list[float]
+
+
 class Row(TypedDict):
     """One element's register row, register version 1."""
 
@@ -916,6 +946,13 @@ class Row2(TypedDict):
     size: Size
     type: str
     unit: NotRequired[str | None]
+
+
+class RowPlaced(TypedDict):
+    """What one programme row has drawn against it (D-130), for Area targets."""
+
+    note: NotRequired[str | None]
+    placed: float
 
 
 class RowTotal(TypedDict):
@@ -1075,6 +1112,7 @@ class ShowItem(TypedDict):
 class ShownProperty(TypedDict):
     """One property of an element as the panel shows it."""
 
+    choice_labels: NotRequired[list[str] | None]
     choices: NotRequired[list[str] | None]
     computed: bool
     data_type: str
@@ -1177,6 +1215,23 @@ class SnapArgs(TypedDict):
     exclude: NotRequired[str | None]
     grid: GridRef
     layout: LayoutRef
+    room: NotRequired[RoomEdge | None]
+    wall: NotRequired[float]
+
+
+class SnapMoveAnswer(TypedDict):
+    """The answer to `planning.snap_move`: where the dragged room lands."""
+
+    outline: list[list[float]]
+
+
+class SnapMoveArgs(TypedDict):
+    """Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was held; the core answers where it lands."""
+
+    exclude: NotRequired[str | None]
+    handle: DragHandle
+    level: str
+    outline: list[list[float]]
     wall: NotRequired[float]
 
 
@@ -1248,6 +1303,13 @@ class SpaceReshape(TypedDict):
     outline: list[list[float]]
 
 
+class SpaceTypeInfo(TypedDict):
+    """One space type of the library, as "Add room" lists it (`space_types`, B0.18)."""
+
+    label: str
+    type: str
+
+
 class StepRequest(TypedDict):
     """`undo` and `redo`."""
 
@@ -1317,6 +1379,7 @@ class TotalsAnswer(TypedDict):
     """The answer to `programme.totals`: the programme's figures, and the area already drawn for each space type, for Area targets."""
 
     placed: dict[str, float]
+    placed_rows: list[RowPlaced]
     totals: Totals
 
 
@@ -1333,6 +1396,22 @@ class Transform(TypedDict):
     move: NotRequired[list[float] | None]
     rotate: NotRequired[float | None]
     size: NotRequired[Size2 | None]
+    with_contents: NotRequired[bool | None]
+
+
+class TranslateAnswer(TypedDict):
+    """The answer to `translate_outline`."""
+
+    area: float
+    outline: list[list[float]]
+
+
+class TranslateRequest(TypedDict):
+    """`translate_outline` (B0.18 R26, Move plot): an outline and the distances to move it by."""
+
+    dx: float
+    dy: float
+    outline: list[list[float]]
 
 
 class TraverseAnswer(TypedDict):

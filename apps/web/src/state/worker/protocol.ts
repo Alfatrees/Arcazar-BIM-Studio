@@ -16,6 +16,7 @@ export const FREE_FUNCTIONS = [
   "traverseSidesAngles",
   "traverseBearings",
   "closeTraverse",
+  "translateOutline",
 ] as const;
 export type FreeFunction = (typeof FREE_FUNCTIONS)[number];
 

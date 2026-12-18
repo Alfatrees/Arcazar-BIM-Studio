@@ -1,0 +1,93 @@
+﻿
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ t...outDir dist-dev:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[WebServer] (node:26188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+Running 2 tests using 1 worker
+
+(node:34928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/2] [chromium] › tests\units.spec.ts:338:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units
+  1) [chromium] › tests\units.spec.ts:338:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Array [
+    -   "20′-0″",
+    -   "30′-0″",
+    +   "6.096 m",
+    +   "9.144 m",
+      ]
+
+      352 |   await expect(property(page, "Depth")).toHaveValue("30′-0″");
+      353 |   const [width, depth, floor] = await boxFields(page);
+    > 354 |   expect([width, depth]).toEqual(["20′-0″", "30′-0″"]);
+          |                          ^
+      355 |   expect(floor).toMatch(/^\d+′-\d+( \d\/\d)?″$/);
+      356 |   // The block's area label: 20 × 30 = 600 ft².
+      357 |   await expect(label(page, block)).toHaveText("600.00 ft²");
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a32600d12a7bcda1a\apps\web\tests\units.spec.ts:354:26
+
+    Error Context: test-results\units-V11-box-tool-block-l-0ec37-lace-in-the-project-s-units-chromium\error-context.md
+
+
+(node:34724) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[2/2] [chromium] › tests\units.spec.ts:431:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m²
+  2) [chromium] › tests\units.spec.ts:431:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: locator('[data-plan] [data-room-side^="2532a787c28042e38f464a1ab257f130:"]')
+    Timeout: 5000ms
+    - Expected  - 6
+    + Received  + 1
+
+    - Array [
+    -   "10′-0″",
+    -   "12′-0″",
+    -   "10′-0″",
+    -   "12′-0″",
+    - ]
+    + Array []
+
+    Call log:
+      - Expect "toHaveText" locator('[data-plan] [data-room-side^="2532a787c28042e38f464a1ab257f130:"]') with timeout 5000ms
+      - waiting for locator('[data-plan] [data-room-side^="2532a787c28042e38f464a1ab257f130:"]')
+        14 × locator resolved to 0 elements
+
+
+      440 |   expect(Math.abs(space.area - 11.14836)).toBeLessThan(1e-4);
+      441 |   // The room's sides, south, east, north and west, and its area 10 × 12 = 120 ft².
+    > 442 |   await expect(roomSides(page, room)).toHaveText(["10′-0″", "12′-0″", "10′-0″", "12′-0″"]);
+          |                                       ^
+      443 |   await expect(roomLabel(page, room)).toContainText("120.00 ft²");
+      444 |   await expect(roomLabel(page, room)).not.toContainText(METRIC);
+      445 |   await page.screenshot({ path: "../../docs/specs/B0/logs/evidence/B0.18/T8-V37-room-feet.png" });
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a32600d12a7bcda1a\apps\web\tests\units.spec.ts:442:39
+
+    Error Context: test-results\units-V37-room-a-10-by-12--dcdd6-nd-120-00-ft²-then-11-15-m²-chromium\error-context.md
+
+
+  2 failed
+    [chromium] › tests\units.spec.ts:338:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units 
+    [chromium] › tests\units.spec.ts:431:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² 

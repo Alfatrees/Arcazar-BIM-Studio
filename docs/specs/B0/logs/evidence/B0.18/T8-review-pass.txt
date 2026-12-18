@@ -1,0 +1,190 @@
+﻿== just test-web
+just : pnpm --dir apps/web exec vitest run 
+At line:1 char:938
++ ...  test-web" | Out-File -Encoding utf8 $out; just test-web 2>&1 | Out-F ...
++                                                ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pnpm --dir apps/web exec vitest run :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a32600d12a7bcda1a/apps/web
+
+
+ Test Files  40 passed (40)
+      Tests  297 passed (297)
+   Start at  17:38:43
+   Duration  4.97s (tests 37%, transform 33%, import 28%, worker 3%)
+
+    Isolate  40 workers spawned · ~626ms startup each (spawn + environment, per file)
+             at least ~847ms faster with isolate: false — reuses workers across files instead of one per file
+
+== just e2e tests/units.spec.ts tests/planning.spec.ts
+pnpm.exe : [WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+At C:\Users\arpra\AppData\Local\Programs\nodejs\pnpm.ps1:14 char:3
++   & "$basedir/node_modules/pnpm/pnpm.exe"   $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] $ t...outDir dist-dev:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[WebServer] (node:29724) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+Running 12 tests using 2 workers
+
+(node:30924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+(node:6592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1/12] [chromium] › tests\planning.spec.ts:119:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan
+[2/12] [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it
+[WebServer] Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+[WebServer] handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+[WebServer] Traceback (most recent call last):
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\events.py", line 94, in _run
+[WebServer]     self._context.run(self._callback, *self._args)
+[WebServer]     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\proactor_events.py", line 
+167, in _call_connection_lost
+[WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+[3/12] [chromium] › tests\units.spec.ts:151:1 › V17: every unit is shown in a plain name, and the area units are never empty
+[4/12] [chromium] › tests\planning.spec.ts:256:1 › V20: a failed check, a thrown view and the switch each leave the rest working
+[5/12] [chromium] › tests\units.spec.ts:186:1 › V11 (status bar and Project information): the status bar follows the project's units
+[6/12] [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again
+[7/12] [chromium] › tests\units.spec.ts:343:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units
+[8/12] [chromium] › tests\planning.spec.ts:320:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone
+[9/12] [chromium] › tests\planning.spec.ts:392:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen
+[WebServer] Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+[WebServer] handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+[WebServer] Traceback (most recent call last):
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\events.py", line 94, in _run
+[WebServer]     self._context.run(self._callback, *self._args)
+[WebServer]     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\proactor_events.py", line 
+167, in _call_connection_lost
+[WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+[10/12] [chromium] › tests\units.spec.ts:436:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m²
+[11/12] [chromium] › tests\planning.spec.ts:423:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner
+[12/12] [chromium] › tests\units.spec.ts:466:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text
+  12 passed (1.7m)
+== just test-module web.planning
+just : uv run python tools/modules/modules.py test web.planning 
+At line:1 char:946
++ ... ppend -Encoding utf8 $out; just test-module web.planning 2>&1 | Out-F ...
++                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (uv run python t...t web.planning :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Building core-py @ 
+file:///C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a32600d12a7bcda1a/crates/core-py
+      Built core-py @ 
+file:///C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a32600d12a7bcda1a/crates/core-py
+Uninstalled 1 package in 13ms
+Installed 1 package in 8ms
+# web.planning: its own tests
+$ pnpm --dir apps/web exec vitest run src/shell/commands.test.ts src/planning
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a32600d12a7bcda1a/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  29 passed (29)
+   Start at  17:42:07
+   Duration  609ms (tests 41%, import 30%, transform 22%, worker 7%)
+
+$ pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts tests/rooms-by-hand.spec.ts
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] (node:19640) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: 
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 8 tests using 2 workers
+
+(node:26700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30724) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests\rooms-by-hand.spec.ts:97:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (5.6s)
+  ✓  2 [chromium] › tests\planning.spec.ts:119:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (6.5s)
+  ✓  3 [chromium] › tests\rooms-by-hand.spec.ts:176:1 › a selected block is dragged by a press over a room; with nothing selected the room is picked (2.7s)
+  ✓  5 [chromium] › tests\rooms-by-hand.spec.ts:204:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (2.5s)
+  ✓  4 [chromium] › tests\planning.spec.ts:256:1 › V20: a failed check, a thrown view and the switch each leave the rest working (4.8s)
+[WebServer] Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+[WebServer] handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+[WebServer] Traceback (most recent call last):
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\events.py", line 94, in _run
+[WebServer]     self._context.run(self._callback, *self._args)
+[WebServer]     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\proactor_events.py", line 
+167, in _call_connection_lost
+[WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  ✓  6 [chromium] › tests\planning.spec.ts:320:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (3.0s)
+[WebServer] Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+[WebServer] handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+[WebServer] Traceback (most recent call last):
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\events.py", line 94, in _run
+[WebServer]     self._context.run(self._callback, *self._args)
+[WebServer]     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[WebServer]   File 
+"C:\Users\arpra\AppData\Roaming\uv\python\cpython-3.14.10-windows-x86_64-none\Lib\asyncio\proactor_events.py", line 
+167, in _call_connection_lost
+[WebServer]     self._sock.shutdown(socket.SHUT_RDWR)
+[WebServer]     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+[WebServer] ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  ✓  7 [chromium] › tests\planning.spec.ts:392:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (1.7s)
+  ✓  8 [chromium] › tests\planning.spec.ts:423:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (1.7s)
+
+  8 passed (45.3s)
+# web.canvas: depends on web.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/concept-canvas
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a32600d12a7bcda1a/apps/web
+
+
+ Test Files  3 passed (3)
+      Tests  28 passed (28)
+   Start at  17:42:54
+   Duration  421ms (tests 45%, transform 26%, import 23%, worker 6%)
+
+# web.shell: depends on web.planning or shares its group, quick tests
+$ pnpm --dir apps/web exec vitest run src/shell src/auth
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a32600d12a7bcda1a/apps/web
+
+
+ Test Files  5 passed (5)
+      Tests  48 passed (48)
+   Start at  17:42:55
+   Duration  580ms (tests 57%, import 21%, transform 16%, worker 6%)
+
+web.planning: 0 of 4 test commands failed

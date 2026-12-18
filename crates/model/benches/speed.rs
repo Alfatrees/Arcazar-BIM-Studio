@@ -6,9 +6,12 @@
 //!   the ground coverage: under 1 ms.
 //! - Opening a history of 10,000 commands from a saved state and the 200 entries after it
 //!   (the most ever replayed, since a state is due every 200 entries): under 200 ms.
-//! - One change and its state hash on a model of 5,000 blocks: under 5 ms (B0.11, D-094). The
-//!   server stores a change in 50 ms on such a model (the B0.11 speed marker), and measured
-//!   about 13 ms of its own besides the core; 5 ms leaves the rest as margin.
+//! - One change and its state hash on a model of 5,000 blocks: under 7.5 ms (B0.11, D-094;
+//!   raised from 5 ms in B0.18 with the owner's approval, D-130). The server stores a change in
+//!   50 ms on such a model (the B0.11 speed marker), and measured about 13 ms of its own besides
+//!   the core; 7.5 ms still leaves more than half as margin. The core takes about 3 ms (median
+//!   of 20 pipeline runs: 3.33 ms), but shared pipeline machines read up to 7.06 ms now and then;
+//!   the fault D-094 fixed cost 34.7 ms, so the budget still catches it coming back.
 //!
 //! The 1,000 blocks stand in 25 terraced rows of 40, each block overlapping its neighbours,
 //! so a change to one block recomputes the joined footprint of its whole row.
@@ -197,7 +200,7 @@ fn main() -> ExitCode {
         report(
             "one change and its state hash, 5,000 blocks",
             change_and_hash,
-            5.0,
+            7.5,
         ),
     ];
     if ok.iter().all(|&x| x) {

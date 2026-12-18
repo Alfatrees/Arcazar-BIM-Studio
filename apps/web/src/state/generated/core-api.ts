@@ -143,6 +143,9 @@ export type DisplayObjectAnswer = {
   vertices: [number, number];
 };
 
+/** What a person holds when dragging a room on the plan (B0.18 T22): the room itself, one of its corners, or one of its sides (from corner `i` to the next). */
+export type DragHandle = "move" | { corner: number } | { side: number };
+
 /** The answer to `read_dxf`. */
 export type DxfAnswer = {
   file_units?: SourceUnits | null;
@@ -289,10 +292,15 @@ export type GridSet = {
 };
 
 /** Where a grid starts (B0.18 R7). */
-export type GridStart = { at: [number, number]; to?: string | null };
+export type GridStart = { at: [number, number]; origin: [number, number]; to?: string | null };
 
 /** Arguments of `grid.start` (B0.18): where a grid clicked at `at` on `block` starts. */
-export type GridStartArgs = { at: [number, number]; block: string };
+export type GridStartArgs = {
+  across?: number[];
+  along?: number[];
+  at: [number, number];
+  block: string;
+};
 
 /** How digits are grouped when a number is shown. */
 export type Grouping = "international" | "indian";
@@ -305,6 +313,9 @@ export type Id = string;
 
 /** Arguments naming one object, or `site`. */
 export type IdArgs = { id: string };
+
+/** Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher x (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its east or north edge. */
+export type Inside = "higher" | "lower";
 
 /** A known dimension of a DXF plot: which edge of which outline, and its true length. */
 export type KnownEdge = { edge: number; length: number; outline: number };
@@ -548,6 +559,9 @@ export type Retire = { id: string };
 /** The role of a plot edge. */
 export type Role = "front" | "rear" | "side";
 
+/** The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room lies from it, and its extent along the other axis (its lowest and highest y for an edge across, x for an edge along), site metres. */
+export type RoomEdge = { inside: Inside; span: [number, number] };
+
 /** One element's register row, register version 1. */
 export type Row = {
   catalogue_version: string;
@@ -578,6 +592,9 @@ export type Row2 = {
   type: string;
   unit?: string | null;
 };
+
+/** What one programme row has drawn against it (D-130), for Area targets. */
+export type RowPlaced = { note?: string | null; placed: number };
 
 /** One row's figures. */
 export type RowTotal = {
@@ -656,6 +673,7 @@ export type ShowItem = { context: Context; quantity: Quantity; value: number };
 
 /** One property of an element as the panel shows it. */
 export type ShownProperty = {
+  choice_labels?: string[] | null;
   choices?: string[] | null;
   computed: boolean;
   data_type: string;
@@ -720,6 +738,19 @@ export type SnapArgs = {
   exclude?: string | null;
   grid: GridRef;
   layout: LayoutRef;
+  room?: RoomEdge | null;
+  wall?: number;
+};
+
+/** The answer to `planning.snap_move`: where the dragged room lands. */
+export type SnapMoveAnswer = { outline: [number, number, number][] };
+
+/** Arguments of `planning.snap_move` (B0.18 T22): a room dragged on the plan, and what was held; the core answers where it lands. */
+export type SnapMoveArgs = {
+  exclude?: string | null;
+  handle: DragHandle;
+  level: string;
+  outline: [number, number, number][];
   wall?: number;
 };
 
@@ -763,6 +794,9 @@ export type SpacePlace = {
 /** `space.reshape`: a new outline for a space. */
 export type SpaceReshape = { id: Id; outline: [number, number, number][] };
 
+/** One space type of the library, as "Add room" lists it (`space_types`, B0.18). */
+export type SpaceTypeInfo = { label: string; type: string };
+
 /** `undo` and `redo`. */
 export type StepRequest = { author: Author; time: number };
 
@@ -804,7 +838,11 @@ export type Totals = {
 };
 
 /** The answer to `programme.totals`: the programme's figures, and the area already drawn for each space type, for Area targets. */
-export type TotalsAnswer = { placed: Record<string, number>; totals: Totals };
+export type TotalsAnswer = {
+  placed: Record<string, number>;
+  placed_rows: RowPlaced[];
+  totals: Totals;
+};
 
 /** Arguments of `programme.totals`: a programme, or the project's own when none is given. */
 export type TotalsArgs = { programme?: Programme | null };
@@ -815,7 +853,14 @@ export type Transform = {
   move?: [number, number] | null;
   rotate?: number | null;
   size?: Size2 | null;
+  with_contents?: boolean | null;
 };
+
+/** The answer to `translate_outline`. */
+export type TranslateAnswer = { area: number; outline: [number, number, number][] };
+
+/** `translate_outline` (B0.18 R26, Move plot): an outline and the distances to move it by. */
+export type TranslateRequest = { dx: number; dy: number; outline: [number, number, number][] };
 
 /** The answer to `traverse_sides_angles` and `traverse_bearings`. */
 export type TraverseAnswer = {
@@ -913,7 +958,9 @@ export type QueryName =
   | "planning.conflicts"
   | "grid.propose"
   | "planning.snap"
+  | "planning.snap_move"
   | "grid.start"
   | "layout.check"
   | "templates"
-  | "relations";
+  | "relations"
+  | "space_types";

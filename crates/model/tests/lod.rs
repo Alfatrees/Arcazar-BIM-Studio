@@ -260,10 +260,11 @@ fn a_kind_with_no_target_at_this_phase_asks_nothing() {
 #[test]
 fn the_project_is_asked_for_its_brief() {
     let s = model();
-    // The project at D1 targets the brief: name (empty), unit system, area and plot area
-    // units, design phase and principal use, in table order. The length unit is not asked:
-    // it lives in the core's own field, which always holds one (metres from the start,
-    // set by the project form and the new-project dialog), D-090 item 3.
+    // The project at D1 targets the brief: name (empty), unit system, design phase and
+    // principal use, in table order. The length unit is not asked: it lives in the core's
+    // own field, which always holds one (metres from the start, set by the project form and
+    // the new-project dialog), D-090 item 3. The area and plot area units are not asked
+    // either: they follow the system and are never chosen (D-127 item 3, B0.18 R46, T22).
     let r = one(&s, "project");
     assert_eq!(r.target.as_deref(), Some("brief"));
     assert_eq!(r.reached, None, "below the brief");
@@ -272,8 +273,6 @@ fn the_project_is_asked_for_its_brief() {
         vec![
             "arc.name",
             "arc.project.unit_system",
-            "arc.project.area_unit",
-            "arc.project.plot_area_unit",
             "arc.project.milestone",
             "arc.project.principal_use",
         ]
@@ -282,6 +281,37 @@ fn the_project_is_asked_for_its_brief() {
         r.missing[0].question,
         "What is the name of the project? (needed for the brief)"
     );
+}
+
+#[test]
+fn b018_f5_area_units_follow_the_system_and_are_never_asked() {
+    // B0.18 T22, fault F5: areas follow the unit system and are never chosen (D-127 item 3,
+    // B0.18 R46), so a project whose system is set lacks no area unit. With the name, the
+    // system, the design phase and the principal use given, the project reaches the brief:
+    // the length unit is the core's own field (D-090 item 3), and nothing else is required
+    // at the brief in the table of `catalogue/kinds/model.json`.
+    let mut s = model();
+    phase(&mut s, "D1");
+    set(
+        &mut s,
+        "project",
+        "arc.project.unit_system",
+        json!("metric"),
+    );
+    let r = one(&s, "project");
+    for id in ["arc.project.area_unit", "arc.project.plot_area_unit"] {
+        assert!(
+            r.missing.iter().all(|m| m.property != id),
+            "{id} is asked: {:?}",
+            missing(&r)
+        );
+    }
+    set(&mut s, "project", "arc.name", json!("Housing at Noida"));
+    set(&mut s, "project", "arc.project.principal_use", json!("A"));
+    let r = one(&s, "project");
+    assert_eq!(r.target.as_deref(), Some("brief"));
+    assert_eq!(r.reached.as_deref(), Some("brief"), "{:?}", missing(&r));
+    assert!(r.missing.is_empty(), "{:?}", missing(&r));
 }
 
 #[test]
@@ -317,6 +347,36 @@ fn every_element_is_assessed_in_order() {
     let e: ModelError = readiness(&s, catalogue(), Some("0193c0000000700080000000000000ff"))
         .expect_err("no such element");
     assert_eq!(e.module_code, Some("core.model.unknown_element"));
+}
+
+/// B0.18 R29 (fault 12): an element with no name is named by its kind and its number among the
+/// elements of that kind, in identity order, never by a piece of its identity ("the grid
+/// 093a96d3"). A grid has no name; two blocks each get one, the second block added after the
+/// first, with an identity after the first's.
+#[test]
+fn an_element_without_a_name_is_named_by_its_kind_and_number() {
+    let mut s = model();
+    let (second, g1, g2) = (
+        "0193c000000070008000000000000005",
+        "0193c000000070008000000000000006",
+        "0193c000000070008000000000000007",
+    );
+    for c in [
+        json!({"name": "block.add", "version": 1, "args": {
+            "id": second, "parent": ZONE, "name": "Block B",
+            "footprint": {"box": {"centre": [10.0, 30.0], "width": 8.0, "depth": 8.0, "rotation": 0.0}},
+            "floors": 1, "floor_height": 3.0, "base_level": 0.0}}),
+        json!({"name": "grid.set", "version": 1, "args": {"id": g1, "block": BLOCK,
+            "origin": [5.0, 3.75], "across": [5.0], "along": [6.25]}}),
+        json!({"name": "grid.set", "version": 1, "args": {"id": g2, "block": second,
+            "origin": [6.0, 26.0], "across": [4.0], "along": [4.0]}}),
+    ] {
+        apply(&mut s, &c, 0);
+    }
+    assert_eq!(one(&s, g1).name, "Grid 1");
+    assert_eq!(one(&s, g2).name, "Grid 2");
+    // A named element keeps its name.
+    assert_eq!(one(&s, BLOCK).name, "Block A");
 }
 
 // V19 ------------------------------------------------------------------------------------

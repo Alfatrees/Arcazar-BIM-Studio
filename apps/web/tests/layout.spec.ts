@@ -5,7 +5,15 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { controls, RIBBON_TABS } from "../src/shell/commands.js";
-import { inStep, newPerson, signInByScreen } from "./session.js";
+import {
+  createProject,
+  inStep,
+  linkReady,
+  newPerson,
+  signIn,
+  signInByScreen,
+  signInPage,
+} from "./session.js";
 import { heightOf, openWorkspace, SCREENS } from "./workspace.js";
 
 test.describe("B0.5 V21: the approved layout", () => {
@@ -45,6 +53,40 @@ test.describe("B0.5 V21: the approved layout", () => {
     await expect(page.locator('[data-panel="left"]')).toContainText("Project browser");
     await expect(page.locator('[data-panel="left"]')).toContainText("Layers");
     await expect(page.locator('[data-panel="left"]')).toContainText("Properties");
+  });
+
+  test("B0.18 T22: the left dock's tabs, minimise and close fit its heading in a wide font", async ({
+    page,
+  }) => {
+    // Geist Sans is not shipped, so each computer falls back to its own font. GitHub's Linux
+    // machines use a wider one than Windows, and there the three tabs pushed the close button
+    // past the dock's right edge, where it was cut off (found by pull request 123's F2 test).
+    // Verdana (Windows) and DejaVu Sans (Linux) are wide fonts present on each machine.
+    await page.addStyleTag({
+      content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }',
+    });
+    const left = page.locator('section[data-panel="left"]');
+    const controls = [
+      ...(await left.getByRole("tablist", { name: "Left panel" }).getByRole("tab").all()),
+      left.getByRole("button", { name: /^Minimise / }),
+      left.getByRole("button", { name: /^Close / }),
+    ];
+    expect(controls.length).toBe(3 + 2);
+    const dock = await left.boundingBox();
+    if (dock === null) throw new Error("the left dock is not on screen");
+    for (const c of controls) {
+      const b = await c.boundingBox();
+      if (b === null) throw new Error("a heading control is not on screen");
+      const name = (await c.getAttribute("aria-label")) ?? (await c.textContent()) ?? "";
+      // Wholly inside the dock's 260 px box, to 0.5 px: nothing cut off at its edge.
+      expect.soft(b.x, `${name}: left edge`).toBeGreaterThanOrEqual(dock.x - 0.5);
+      expect
+        .soft(b.x + b.width, `${name}: right edge`)
+        .toBeLessThanOrEqual(dock.x + dock.width + 0.5);
+      // And the click lands on it.
+      await c.click({ trial: true, timeout: 2000 });
+    }
+    await page.screenshot({ path: `${SCREENS}/T22-left-dock-heading-wide-font.png` });
   });
 
   test("every panel has a solid heading over a glass body", async ({ page }) => {
@@ -225,6 +267,108 @@ test.describe("B0.5 V21: the approved layout", () => {
     await expect(page.locator('[data-window="3d"]')).toBeVisible();
   });
 
+  // B0.18 T22, F7 (D-130): the Programme is a view. It always takes the 3D view's window,
+  // whatever the order of the tabs; choosing the 3D view closes it; the plan always stays.
+  test("the Programme opens from Open a view as a tab in the 3D window's place; its close brings 3D back", async ({
+    page,
+  }) => {
+    const bar = page.locator('[data-bar="status"]');
+    const plan = page.locator('[data-window="plan"]');
+    const three = page.locator('[data-window="3d"]');
+    const programme = page.locator('[data-window="programme"]');
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "Programme" }).click();
+    await expect(bar.getByRole("tab")).toHaveText(["Plan: Ground", "Programme", "3D: South-east"]);
+    await expect(bar.getByRole("tab", { name: "Programme" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(programme).toBeVisible();
+    await expect(three).toHaveCount(0);
+    const p = await plan.boundingBox();
+    const g = await programme.boundingBox();
+    // Beside the plan, on its right, where the 3D window was.
+    expect(g && p ? g.x - (p.x + p.width) : -1).toBeGreaterThanOrEqual(0);
+    await page.screenshot({ path: `${SCREENS}/T22-F7-view-tab.png` });
+    await bar.getByRole("button", { name: "Close Programme" }).click();
+    await expect(programme).toHaveCount(0);
+    await expect(bar.getByRole("tab")).toHaveText(["Plan: Ground", "3D: South-east"]);
+    await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+  });
+
+  test("with the tabs 3D then plan, the Programme takes the 3D window, not the plan's; choosing 3D closes it", async ({
+    page,
+  }) => {
+    const bar = page.locator('[data-bar="status"]');
+    const plan = page.locator('[data-window="plan"]');
+    const three = page.locator('[data-window="3d"]');
+    const programme = page.locator('[data-window="programme"]');
+    await bar.getByRole("button", { name: "Close Plan: Ground" }).click();
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "Plan: Ground" }).click();
+    await expect(bar.getByRole("tab")).toHaveText(["3D: South-east", "Plan: Ground"]);
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "Programme" }).click();
+    await expect(programme).toBeVisible();
+    await expect(plan).toBeVisible();
+    await expect(three).toHaveCount(0);
+    await page.screenshot({ path: `${SCREENS}/T22-F7-view-3d-first.png` });
+    // The 3D view's tab chosen: the Programme closes and the 3D window comes back, ready.
+    await bar.getByRole("tab", { name: "3D: South-east" }).click();
+    await expect(programme).toHaveCount(0);
+    await expect(bar.getByRole("tab")).toHaveText(["3D: South-east", "Plan: Ground"]);
+    await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+    await expect(plan).toBeVisible();
+  });
+
+  test("with the Programme chosen, the ribbon's Wireframe closes it and styles the 3D view", async ({
+    page,
+  }) => {
+    const bar = page.locator('[data-bar="status"]');
+    const three = page.locator('[data-window="3d"]');
+    const programme = page.locator('[data-window="programme"]');
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "Programme" }).click();
+    await expect(programme).toBeVisible();
+    await page.getByRole("tab", { name: "View", exact: true }).click();
+    await page.locator('[data-control="view.visual-style.wireframe"]').first().click();
+    await expect(programme).toHaveCount(0);
+    await expect(three).toHaveAttribute("data-style", "wireframe");
+    await expect(page.locator('[data-window="plan"]')).toHaveAttribute("data-style", "shaded");
+  });
+
+  test("in One window, closing the Programme returns to the view shown before it", async ({
+    page,
+  }) => {
+    const bar = page.locator('[data-bar="status"]');
+    const three = page.locator('[data-window="3d"]');
+    const programme = page.locator('[data-window="programme"]');
+    await bar.getByRole("button", { name: "One window" }).click();
+    await bar.getByRole("tab", { name: "3D: South-east" }).click();
+    await expect(three).toBeVisible();
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "Programme" }).click();
+    await expect(programme).toBeVisible();
+    await expect(three).toHaveCount(0);
+    await bar.getByRole("button", { name: "Close Programme" }).click();
+    await expect(programme).toHaveCount(0);
+    await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+    await expect(page.locator('[data-window="plan"]')).toHaveCount(0);
+
+    // With the plan shown before it, the ribbon's Wireframe closes the Programme and shows the
+    // 3D view it styles, not the plan (D-130).
+    await bar.getByRole("tab", { name: "Plan: Ground" }).click();
+    await expect(page.locator('[data-window="plan"]')).toBeVisible();
+    await bar.getByRole("button", { name: "Open a view" }).click();
+    await page.getByRole("menuitem", { name: "Programme" }).click();
+    await expect(programme).toBeVisible();
+    await page.getByRole("tab", { name: "View", exact: true }).click();
+    await page.locator('[data-control="view.visual-style.wireframe"]').first().click();
+    await expect(programme).toHaveCount(0);
+    await expect(three).toHaveAttribute("data-style", "wireframe");
+    await expect(page.locator('[data-window="plan"]')).toHaveCount(0);
+  });
+
   test("the three screen states: open, collapsed with one key, view only", async ({ page }) => {
     await page.keyboard.press("F4");
     await expect(page.locator("[data-panel]")).toHaveCount(0);
@@ -394,6 +538,19 @@ for (const [width, height] of [
     // The Properties tab shows the block's values: a Block of 3 floors, as typed.
     await expect(props.getByLabel("Kind", { exact: true })).toHaveValue("Block");
     await expect(props.getByLabel("Floors", { exact: true })).toHaveValue("3");
+    // The block's Name typed and committed in Properties is stored, read from the core
+    // (D-129 item 5: the Name field comes with T14).
+    const name = props.getByLabel("Name", { exact: true });
+    await name.fill("Tower A");
+    await name.press("Enter");
+    await expect
+      .poll(
+        async () =>
+          (await ask<{ parameters: { name?: string } }>(page, "object", { id: block })).parameters
+            .name,
+      )
+      .toBe("Tower A");
+    await expect(name).toHaveValue("Tower A");
     // No element of the Properties panel lies outside the left dock: each element's shown part
     // (clipped by the scrolling boxes inside the dock, not by the dock itself) is inside it.
     const outside = await props.evaluate((root) => {
@@ -576,7 +733,10 @@ for (const [width, height] of [
     await inStep(page);
     await page.reload();
     await page.locator("[data-plan][data-ready]").waitFor();
-    await expect.poll(() => page.evaluate(() => window.arcazar?.plan !== undefined)).toBe(true);
+    // The plan's link is back once its named read `plan.camera` answers.
+    await expect
+      .poll(() => page.evaluate(() => window.arcazar?.plan?.camera() !== undefined))
+      .toBe(true);
 
     // Each box's screen rectangle, from its corners in metres through `plan.toScreen`.
     const rectOf = async (id: string): Promise<Rect> => {
@@ -707,3 +867,44 @@ for (const [width, height] of [
     });
   });
 }
+
+// B0.18 T22, F7 (D-130): a project switch closes the Programme; the Programme is not offered in
+// Open a view while web.programme is switched off for the session (the session setting
+// `arcazar.off`, as V18 of programme.spec sets it: no screen control switches a module).
+test("a project switch closes the Programme", async ({ page }) => {
+  test.setTimeout(90_000);
+  const who = await signIn(page.request);
+  const first = await createProject(page.request, who, "Programme switch one");
+  await createProject(page.request, who, "Programme switch two");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInPage(page, who);
+  await page.goto(`/projects/${first}`);
+  await linkReady(page);
+  const bar = page.locator('[data-bar="status"]');
+  await bar.getByRole("button", { name: "Open a view" }).click();
+  await page.getByRole("menuitem", { name: "Programme" }).click();
+  await expect(page.locator('[data-window="programme"]')).toBeVisible();
+  await page.getByRole("button", { name: "Switch project" }).click();
+  await page.getByRole("menuitem", { name: "Programme switch two" }).click();
+  await linkReady(page);
+  await expect(page.getByRole("button", { name: "Switch project" })).toContainText(
+    "Programme switch two",
+  );
+  await expect(page.locator('[data-window="programme"]')).toHaveCount(0);
+  await expect(bar.getByRole("tab")).toHaveText(["Plan: Ground", "3D: South-east"]);
+  await expect(page.locator('[data-window="3d"] [data-view3d][data-ready]')).toBeVisible();
+});
+
+test("Open a view does not offer the Programme while web.programme is switched off", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("arcazar.off", "web.programme");
+  });
+  await openWorkspace(page);
+  const bar = page.locator('[data-bar="status"]');
+  await bar.getByRole("button", { name: "Open a view" }).click();
+  const menu = page.getByRole("menu", { name: "Open a view" });
+  await expect(menu.getByRole("menuitem", { name: "Plan: Ground" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Programme" })).toHaveCount(0);
+});

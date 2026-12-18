@@ -26,6 +26,7 @@ export function fakePlotCore(failures: Partial<Record<Call | "apply", ErrorAnswe
     traverseSidesAngles: fail("traverseSidesAngles"),
     traverseBearings: fail("traverseBearings"),
     closeTraverse: fail("closeTraverse"),
+    translateOutline: fail("translateOutline"),
     readDxf: fail("readDxf"),
     apply: fail("apply"),
     site: fail("site"),

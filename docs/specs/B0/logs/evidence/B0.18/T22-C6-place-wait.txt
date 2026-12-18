@@ -1,0 +1,83 @@
+# T22 review notes 2026-12-17: a dragged room never waits for ever, and a late answer after a project switch is dropped.
+# Tests written first (apps/web/src/planning/tools.test.ts). Run against placeDragged holding the drag's logic as it was in PlanningLayer (owned hold, no time limit, no project check): the two new checks fail.
+$ npx vitest run src/planning/tools.test.ts
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/Arcazar_BIM_App/.claude/worktrees/agent-a07dbaa5244b1efc5/apps/web
+
+ ❯ src/planning/tools.test.ts (4 tests | 2 failed) 5056ms
+   ❯ a dragged room waits for the core's snap (B0.18 T22) (4)
+     × no answer within the wait: the room lands as dropped, undo goes again, and it says so 5015ms
+     × another project opened while waiting: the late answer is dropped without a word 11ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/planning/tools.test.ts > a dragged room waits for the core's snap (B0.18 T22) > no answer within the wait: the room lands as dropped, undo goes again, and it says so
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/planning/tools.test.ts:97:3
+     95|   });
+     96|
+     97|   test("no answer within the wait: the room lands as dropped, undo goe…
+       |   ^
+     98|     const { shell, landed, place } = setUp();
+     99|     // The fake core never answers, as when its worker dies without be…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/planning/tools.test.ts > a dragged room waits for the core's snap (B0.18 T22) > another project opened while waiting: the late answer is dropped without a word
+AssertionError: expected [ [ [ 9.515, 30.715, +0 ], …(3) ] ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   [
++     [
++       9.515,
++       30.715,
++       0,
++     ],
++     [
++       13.485,
++       30.715,
++       0,
++     ],
++     [
++       13.485,
++       34.085,
++       0,
++     ],
++     [
++       9.515,
++       34.085,
++       0,
++     ],
++   ],
++ ]
+
+ ❯ src/planning/tools.test.ts:120:22
+    118|       else core.refuse("core.planning.snap_failed: lost");
+    119|       await placed;
+    120|       expect(landed).toEqual([]);
+       |                      ^
+    121|       expect(shell.getState().status).toBe("Ready");
+    122|       expect(shell.getState().held?.owner).toBe("web.planning.drag.new…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  15:07:15
+   Duration  5.44s (tests 97%, transform 2%, import 1%)
+
+
+# After: a 5 s limit (SNAP_WAIT_MS), and an answer for a project no longer open is dropped without a word.
+$ npx vitest run src/planning/tools.test.ts
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  15:10:10
+   Duration  534ms (tests 45%, transform 29%, import 24%, worker 2%)
+

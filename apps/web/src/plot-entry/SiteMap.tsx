@@ -52,14 +52,16 @@ export function SiteMap() {
   const { map, info, totals, preview, trace, core } = site;
   const pin = usePin();
   const loaded = info !== null;
-  const centred = useRef(false);
+  const centred = useRef<MapHandle | null>(null);
 
-  // The pin, and the map at the site the first time both are known.
+  // The pin, and the map at the site the first time both are known. Kept per map: a plan window
+  // opened again (One window, its tab chosen after the 3D view's) makes a new map, which opens at
+  // the whole country until it is centred too (B0.18 T22, fault F6).
   useEffect(() => {
     if (map === null || !loaded) return;
     map.showPin(pin);
-    if (!centred.current && pin !== null) map.setCentre(pin, SITE_ZOOM);
-    centred.current = true;
+    if (centred.current !== map && pin !== null) map.setCentre(pin, SITE_ZOOM);
+    centred.current = map;
   }, [map, loaded, pin]);
 
   const plotOutline = info?.plot?.outline ?? null;

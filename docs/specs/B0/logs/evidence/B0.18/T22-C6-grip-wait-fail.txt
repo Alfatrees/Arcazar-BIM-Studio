@@ -1,0 +1,56 @@
+# T22 D-130: a grip press and an arrow key while the snap answer is on its way. C6 with the plan's own wait taken out for this run only (waiting() answering false): the arrow key does not wait.
+﻿just : cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+At line:1 char:772
++ ... resql\bin'; just e2e tests/planning.spec.ts -g "C6" *> C:\Users\arpra ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (cargo build --l...known --release:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.43s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web exec playwright test --project=chromium tests/planning.spec.ts -g C6
+https://rolldown.rs/reference/OutputOptions.codeSplitting
+
+Running 1 test using 1 worker
+
+(node:14132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests\planning.spec.ts:451:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (22.3s)
+\Lib\site-packages\asyncpg\pool.py", line 564, in _maintain_min_size
+\Lib\site-packages\asyncpg\pool.py", line 172, in connect
+\Lib\site-packages\asyncpg\pool.py", line 655, in _get_new_connection
+\Lib\site-packages\asyncpg\connection.py", line 2498, in connect
+\Lib\site-packages\asyncpg\connect_utils.py", line 1307, in _connect
+\Lib\site-packages\asyncpg\connect_utils.py", line 1173, in __connect_addr
+
+
+  1) [chromium] › tests\planning.spec.ts:451:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-status-message]')
+    Expected substring: "Wait: the room is still being placed."
+    Received string:    "Selected Bedroom: drag it, a corner or a side; arrow keys on a grip; rename it in Properties."
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('[data-status-message]') with timeout 5000ms
+      - waiting for locator('[data-status-message]')
+        12 × locator resolved to <span role="status" class="status-message" data-status-message="true">Selected Bedroom: drag it, a corner or a side; ar…</span>
+           - unexpected value "Selected Bedroom: drag it, a corner or a side; arrow keys on a grip; rename it in Properties."
+
+
+      545 |   await expect(status).toContainText("Selected");
+      546 |   await page.locator(`[data-plan] [data-space-label="${room}"]`).press("ArrowRight");
+    > 547 |   await expect(status).toContainText("Wait: the room is still being placed.");
+          |                        ^
+      548 |   await drag(page, await screenOf(page, [7.3, 34.4]), await screenOf(page, [7.3, 33.4]));
+      549 |   // The key and the second drag were not kept for later: the room lands where it was dropped,
+      550 |   // by one command.
+        at C:\Users\arpra\claude-api-apps\apps\Arcazar_BIM_App\.claude\worktrees\agent-a07dbaa5244b1efc5\apps\web\tests\planning.spec.ts:547:24
+
+    Error Context: test-results\planning-C6-a-room-dragged-807d1-nap-off-it-lands-as-dropped-chromium\error-context.md
+
+  1 failed
+    [chromium] › tests\planning.spec.ts:451:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped 
+error: recipe `e2e` failed on line 102 with exit code 1
