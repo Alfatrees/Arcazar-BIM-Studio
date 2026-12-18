@@ -141,15 +141,14 @@ pub fn totals(p: &Programme) -> Result<Totals, ModelError> {
 
 /// The figures of a programme, with each own row counted against the model (R6): its
 /// `placed` is the area of the rooms made from it, those whose name and space type are the
-/// row's, on its storey when it names one ([`placed_rows`]). Template rows are as [`totals`]
-/// gives them.
+/// row's, on its storey when it names one. Template rows are as [`totals`] gives them.
 ///
 /// # Errors
 ///
 /// As [`totals`].
 pub fn totals_placed(p: &Programme, m: &Model) -> Result<Totals, ModelError> {
     let mut t = totals(p)?;
-    for ((row, out), placed) in p.rows.iter().zip(&mut t.rows).zip(placed_rows(p, m)) {
+    for ((row, out), placed) in p.rows.iter().zip(&mut t.rows).zip(counted(p, m, true)) {
         if let (Size::Area { .. }, Some(_)) = (&row.size, &row.name) {
             out.placed = Some(placed.placed);
         }
@@ -169,20 +168,27 @@ pub struct RowPlaced {
     pub note: Option<String>,
 }
 
-/// Each row's drawn area, in the programme's order (D-130): the drawn rooms of its space
-/// type, and for an own row also of its name. A row that names a level counts only the rooms
-/// on that storey of their block ([`storeys`]); a row with no level counts every storey.
-/// When no block has the row's storey, it counts nothing and its `note` says so, once the
-/// project has at least one level; with none, it counts nothing and has no note.
+/// Each row's drawn area, in the programme's order, for Area targets (D-130): the drawn
+/// rooms of its space type, own rows as template rows, whatever the rooms are named (a room
+/// drawn with the Room tool is named by its type). A row that names a level counts only the
+/// rooms on that storey of their block ([`storeys`]); a row with no level counts every
+/// storey. When no block has the row's storey, it counts nothing and its `note` says so, once
+/// the project has at least one level; with none, it counts nothing and has no note.
 #[must_use]
 pub fn placed_rows(p: &Programme, m: &Model) -> Vec<RowPlaced> {
+    counted(p, m, false)
+}
+
+/// Each row's drawn area as [`placed_rows`] counts it; with `by_name`, an own row counts only
+/// the rooms of its name (R6).
+fn counted(p: &Programme, m: &Model, by_name: bool) -> Vec<RowPlaced> {
     let positions = storeys(m);
     let rooms = drawn(m, &positions);
     p.rows
         .iter()
         .map(|row| {
             let own = match (&row.size, &row.name) {
-                (Size::Area { .. }, Some(name)) => Some(name.as_str()),
+                (Size::Area { .. }, Some(name)) if by_name => Some(name.as_str()),
                 _ => None,
             };
             let storey = row.level.as_deref().map(|w| (w, position(w)));
