@@ -91,6 +91,7 @@ import {
   EMPTY_FREE,
   freeClick,
   keepsCorner,
+  lastSequence,
   newId,
   promote,
   remove,
@@ -103,6 +104,9 @@ import "./plan.css";
 
 /** Pixels a press must travel before it is a drag rather than a click. */
 const DRAG_PX = 3;
+
+/** How many history entries one reading asks for: the core's most (`HISTORY_LIMIT`). */
+const HISTORY_PAGE = 1000;
 
 /** The Room tool's pending room: its first corner, or the corners of an outline so far. */
 type Corner = { start: Point | null; drawing: FreeDrawing };
@@ -192,6 +196,7 @@ export function PlanView() {
   const selection = useShell((s) => s.selection);
   const snapOn = useShell((s) => s.snap);
   const layers = useShell((s) => s.layers);
+  const historyMoves = useShell((s) => s.historyMoves);
   const fitCount = useShell((s) => s.fits.plan);
   const style = useShell((s) => s.styles.plan);
   const theme = useShell((s) => s.theme);
@@ -598,8 +603,12 @@ export function PlanView() {
   // follows the core after the command's answer, and a first corner clicked meanwhile is kept.
   // Which it is, the core's history says: the corner is kept only while that room's entry is
   // the last one (`keepsCorner`); an Undo, a Redo or any other change after it drops the corner.
-  // `ownRoom`: the room this tool sent, "sending" while it is on its way, then its history entry.
+  // `ownRoom`: the room this tool sent, "sending" while it is on its way, then its history entry;
+  // `mark`: the last entry of the core's history when it was sent; `seen`: an entry known to
+  // exist, where that reading starts.
   const ownRoom = useRef<number | "sending" | null>(null);
+  const mark = useRef<number | null>(null);
+  const seen = useRef(1);
   const deferred = useRef<Corner | null>(null);
   const pendingCorner = useRef<Corner>({ start: roomStart, drawing });
   pendingCorner.current = { start: roomStart, drawing };
@@ -618,12 +627,13 @@ export function PlanView() {
         if (ownRoom.current === own) ownRoom.current = null;
         dropCorner(was);
       };
-      if (tools === null) {
+      const since = mark.current;
+      if (tools === null || since === null) {
         forget();
         return;
       }
-      tools.query<Entry[]>("history", { from: own, limit: 2 }).then((after) => {
-        if (!keepsCorner(own, after)) forget();
+      tools.query<Entry[]>("history", { from: since + 1, limit: 2 }).then((after) => {
+        if (!keepsCorner(since, own, after)) forget();
       }, forget);
     },
     [tools, dropCorner],
@@ -631,9 +641,27 @@ export function PlanView() {
   /** The room this tool sent has its history entry: a change drawn meanwhile is checked now. */
   const roomPlaced = (answer: ApplyAnswer) => {
     ownRoom.current = answer.entry.sequence;
+    seen.current = Math.max(seen.current, answer.entry.sequence);
     const was = deferred.current;
     deferred.current = null;
     if (was !== null) checkCorner(answer.entry.sequence, was);
+  };
+  /** The Room tool sends a room: the core's last entry is read first, in order before it. */
+  const sendingRoom = () => {
+    ownRoom.current = "sending";
+    mark.current = null;
+    if (tools === null) return;
+    void lastSequence(
+      (from, limit) => tools.query<Entry[]>("history", { from, limit }),
+      seen.current,
+      HISTORY_PAGE,
+    ).then(
+      (n) => {
+        if (ownRoom.current === "sending") mark.current = n;
+        seen.current = Math.max(seen.current, n);
+      },
+      () => undefined,
+    );
   };
   /** The room this tool sent was refused: a change drawn meanwhile drops the corner. */
   const roomRefused = () => {
@@ -660,6 +688,17 @@ export function PlanView() {
     dropCorner();
   }, [snapshot, planning, checkCorner, dropCorner]);
 
+  // Undo and Redo themselves drop the pending room, whenever they reach the core (F15).
+  const lastMoves = useRef(historyMoves);
+  useEffect(() => {
+    if (lastMoves.current === historyMoves) return;
+    lastMoves.current = historyMoves;
+    ownRoom.current = null;
+    mark.current = null;
+    deferred.current = null;
+    dropCorner();
+  }, [historyMoves, dropCorner]);
+
   // A finding chosen in the planning checks centres the plan on its point.
   const focused = useRef(focus?.n ?? 0);
   useEffect(() => {
@@ -673,7 +712,7 @@ export function PlanView() {
   const placeOutline = (corners: Point[]) => {
     const id = newId();
     setDrawing(EMPTY_FREE);
-    ownRoom.current = "sending";
+    sendingRoom();
     void run(outlineRoomCommand(id, corners), (answer) => {
       roomPlaced(answer);
       choose(id);
@@ -713,7 +752,7 @@ export function PlanView() {
       }
       const id = newId();
       setRoomStart(null);
-      ownRoom.current = "sending";
+      sendingRoom();
       roomCommand(tools, id, roomStart, at).then(
         (c) =>
           run(c, (answer) => {

@@ -127,12 +127,32 @@ export function freeClick(
 
 /**
  * Review of pull request 160: whether the Room tool keeps its pending first corner when the
- * plan's model changes. `own` is the history entry of the room this tool last placed, `after`
- * the core's history from that entry on. The corner is kept only when that room is the one
- * change since: an Undo, a Redo or any other command after it drops the corner (F15).
+ * plan's model changes. `mark` is the last entry of the core's history when the room was sent,
+ * `own` the room's own entry, `after` the history from the entry after `mark`. The corner is kept
+ * only when the one change since the room was sent is that room: an Undo, a Redo or any other
+ * change before or after it drops the corner (F15).
  */
-export function keepsCorner(own: number | null, after: Entry[]): boolean {
+export function keepsCorner(mark: number | null, own: number | null, after: Entry[]): boolean {
   return (
-    own !== null && after.length === 1 && after[0]?.sequence === own && after[0].kind === "command"
+    mark !== null &&
+    own === mark + 1 &&
+    after.length === 1 &&
+    after[0]?.sequence === own &&
+    after[0].kind === "command"
   );
+}
+
+/** The last entry of the core's history, read `limit` entries at a time from entry `from`; 0
+ * when it is empty. */
+export async function lastSequence(
+  page: (from: number, limit: number) => Promise<Entry[]>,
+  from: number,
+  limit: number,
+): Promise<number> {
+  let last = Math.max(0, from - 1);
+  for (;;) {
+    const entries = await page(last + 1, limit);
+    last = entries.at(-1)?.sequence ?? last;
+    if (entries.length < limit) return last;
+  }
 }

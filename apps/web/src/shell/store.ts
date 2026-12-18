@@ -133,6 +133,9 @@ export interface ShellState {
    * they need not. Opening another project clears it.
    */
   held: { owner: string; why: string } | null;
+  /** Counts the undos and redos sent to the open project: a tool drops what it waits on, such
+   * as the Room tool's first corner, when it changes (F15). */
+  historyMoves: number;
   /** The identity of the selected object, if any. */
   selection: string | null;
   /** What the Layers panel lets the windows draw (display only, D-043). */
@@ -268,6 +271,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           link: { connection: "connecting", unsent: 0 },
           editor: null,
           held: null,
+          historyMoves: 0,
           selection: null,
           layers: { scope: "all", hidden: [], active: null },
           fits: { plan: 0, "3d": 0 },
@@ -420,8 +424,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 set({
                   status: c.binding.core === "undo" ? "Nothing to undo." : "Nothing to redo.",
                 });
-              } else if (c.binding.core === "undo") editor.undo();
-              else editor.redo();
+              } else {
+                set({ historyMoves: get().historyMoves + 1 });
+                if (c.binding.core === "undo") editor.undo();
+                else editor.redo();
+              }
             } else if (c.prompt !== undefined) {
               arm(c, c.prompt);
             }
