@@ -69,4 +69,4 @@ Taken from § 12.2. The exit tests are shortened here; the full wording is there
 
 ## Where the status lives
 
-What is done and what comes next is in `docs/status/`, one file per phase. Decisions are in `docs/decisions/decision-log.md`. Each package's evidence is in its log under `docs/specs/<phase>/logs/`.
+What is done and what comes next is in `docs/status/`, one file per phase. Decisions are in `docs/decisions/decision-log.md`. Each package's evidence is in its log under `docs/records/<phase>/`.

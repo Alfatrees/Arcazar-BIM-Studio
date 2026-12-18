@@ -497,6 +497,12 @@ _CONST = re.compile(r"\b(?:export\s+)?(?:const|let)\s+(\w+)\s*(?::[^=;]+)?=")
 _SPEC_FILE = re.compile(r"\.(?:spec|test)\.[cm]?[jt]sx?$")  # Playwright's default testMatch
 
 
+def _name(file: str) -> str:
+    """A spec file's name without its folder: R32's lists and the allow-list name files so, and
+    each name is used once (D-131 item 8 groups the files into folders)."""
+    return file.rsplit("/", 1)[-1]
+
+
 def _spec_files(folder: Path) -> list[str]:
     """Every file Playwright's default `testMatch` runs in `folder`, at any depth."""
     return sorted(
@@ -1278,12 +1284,12 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
     titles: dict[str, set[str]] = {}
     for file in _spec_files(folder):
         s.load(file)
-        if file not in TRYOUT and file not in NOT_TRYOUT:
+        if _name(file) not in TRYOUT and _name(file) not in NOT_TRYOUT:
             reports.append(
                 Report(file, 1, "", "file.unlisted", "a spec file in neither list of R32")
             )
         tests, hooks = s.tests(file)
-        titles[file] = {t.title for t in tests}
+        titles[_name(file)] = {t.title for t in tests}
         found: dict[str, list[tuple[int, bool, str, str, str, int, tuple]]] = {
             t.title: [] for t in tests
         }
@@ -1300,7 +1306,7 @@ def scan(folder: Path = TESTS, allow: tuple[Exempt, ...] | None = None) -> list[
         for line, _, kind, what, via, *_ in outside:
             reports.append(Report(file, line, "", kind, what, via))
         for title, items in found.items():
-            entries = [e for e in allow if e.file == file and e.title == title]
+            entries = [e for e in allow if e.file == _name(file) and e.title == title]
             if any(e.only is None for e in entries):
                 continue
             items = sorted(set(items), key=lambda r: (not r[1], r[0], r[5], r[2], r[3], r[4]))
@@ -1405,9 +1411,22 @@ def scanned(folder: Path = TESTS) -> list[str]:
 
 
 def _copy(tmp_path: Path) -> Path:
+    """A copy of the tests folder for planting faults in, with the spec files laid out flat as
+    before D-131 item 8 grouped them (`walks/`, `tools/`, `screens/`), so each plant goes into the
+    file it names, beside the helpers. Their paths are written back one folder up; no line moves."""
     folder = tmp_path / "tests"
     shutil.copytree(TESTS, folder)
     shutil.copy(CONFIG, tmp_path / CONFIG.name)
+    for spec in _spec_files(folder):
+        if "/" not in spec:
+            continue
+        text = (folder / spec).read_text(encoding="utf-8")
+        text = re.sub(r'(["`])\.\./([\w-]+\.js)', r"\1./\2", text)
+        text = text.replace('"../../src/', '"../src/').replace(
+            "../../../../tests/", "../../../tests/"
+        )
+        (folder / spec).unlink()
+        (folder / _name(spec)).write_text(text, encoding="utf-8", newline="\n")
     return folder
 
 
@@ -2414,7 +2433,7 @@ def test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact() -> None:
         value = value.strip()
         assert value == "TIMING" or re.fullmatch(r'"[^"*?/\\]+"', value), value
         files += re.findall(r'"([^"]*)"', value)
-    assert files and set(files) <= set(_spec_files(TESTS)), files
+    assert files and set(files) <= {_name(f) for f in _spec_files(TESTS)}, files
 
     typing = {
         (
@@ -2459,10 +2478,11 @@ def test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact() -> None:
         "request POST /dev/register-off",
     }
     s = _Scan(TESTS)
+    where = {_name(f): f for f in _spec_files(TESTS)}
     for e in ALLOW:
-        assert e.file in TRYOUT + NOT_TRYOUT and (TESTS / e.file).is_file(), e
-        s.load(e.file)
-        assert e.title in {t.title for t in s.tests(e.file)[0]}, e
+        assert e.file in TRYOUT + NOT_TRYOUT and e.file in where, e
+        s.load(where[e.file])
+        assert e.title in {t.title for t in s.tests(where[e.file])[0]}, e
         assert len(e.reason.strip()) > 20, e
         if e.file in TRYOUT:
             assert (
@@ -2504,3 +2524,27 @@ def test_d131_the_walks_never_open_a_prepared_model() -> None:
     for walk in walks:
         text = walk.read_text(encoding="utf-8")
         assert "openPrepared" not in text and "/dev/fixture" not in text, walk.name
+
+
+def test_d131_the_browser_tests_are_grouped_by_kind() -> None:
+    # D-131 item 8: the walks of R33 in `walks/`, the other try-out files of R32 in `tools/`, the
+    # files that are not try-out paths in `screens/`; each name once; the helpers stay beside them
+    # and the prepared models in `fixtures/`.
+    files = _spec_files(TESTS)
+    assert len({_name(f) for f in files}) == len(files), "a spec file's name is used twice"
+    for f in files:
+        name = _name(f)
+        folder = (
+            "walks"
+            if name.startswith("tryout-")
+            else "tools"
+            if name in TRYOUT
+            else "screens"
+            if name in NOT_TRYOUT
+            else None
+        )
+        assert f == f"{folder}/{name}", f
+    assert all("/" not in p.relative_to(TESTS).as_posix() for p in TESTS.glob("*.ts"))
+    assert sorted(p.suffix for p in (TESTS / "fixtures").iterdir()) == [".json"] * len(
+        list((TESTS / "fixtures").iterdir())
+    )

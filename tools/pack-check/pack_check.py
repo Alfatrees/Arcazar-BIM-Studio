@@ -239,7 +239,8 @@ def check_packages(pack: Pack) -> None:
                 if r not in in_steps:
                     warnings.append(f"{rel}: {r} is not named in any step")
         if m.get("status") == "done":
-            log = f"{os.path.dirname(rel)}/logs/{ident}.log.md"
+            # Work records live in docs/records/<phase>/ (D-131 item 8).
+            log = f"docs/records/{os.path.basename(os.path.dirname(rel))}/{ident}.log.md"
             if log not in pack:
                 errors.append(f"{rel}: status is done but {log} does not exist")
             else:
@@ -326,7 +327,7 @@ def check_refs(pack: Pack) -> None:
                 continue
             if rel == DECISION_LOG:
                 p = renamed(p)
-            if re.search(r"logs/[\w.]+\.log\.md$", p):
+            if re.search(r"(?:logs|records/[\w.]+)/[\w.]+\.log\.md$", p):
                 continue
             if not os.path.exists(os.path.join(ROOT, p.rstrip("/"))):
                 errors.append(f"{rel}: path does not exist: {p}")

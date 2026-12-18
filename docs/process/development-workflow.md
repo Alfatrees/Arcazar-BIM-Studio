@@ -21,7 +21,7 @@ A work package is selected, and then goes through the same seven steps, in this 
 | File | Holds | Who writes it |
 | --- | --- | --- |
 | `docs/specs/<phase>/<id>-<name>.md` | The specification: goal, scope, deliverables, requirements, acceptance checks. The contract. | Written before the phase. Changed only through step 7 or a decision record. |
-| `docs/specs/<phase>/logs/<id>.log.md` | The working record: questions and answers, the plan, the task list, decisions, and the evidence for every check. | Claude, starting from `templates/work-log.md`. |
+| `docs/records/<phase>/<id>.log.md` | The working record: questions and answers, the plan, the task list, decisions, and the evidence for every check. | Claude, starting from `templates/work-log.md`. |
 
 There are no other planning files. Anything that would otherwise become a new document goes into the log.
 

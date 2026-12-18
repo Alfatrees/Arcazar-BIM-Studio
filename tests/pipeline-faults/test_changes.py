@@ -29,7 +29,7 @@ def jobs(tool, *args):
 
 
 def test_documents_alone_run_no_heavy_job(tool):
-    got = jobs(tool, "--files", "docs/status/B0.md", "docs/specs/B0/logs/B0.5.log.md", "README.md")
+    got = jobs(tool, "--files", "docs/status/B0.md", "docs/records/B0/B0.5.log.md", "README.md")
     assert [j for j in HEAVY if got[j]] == []
 
 

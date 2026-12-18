@@ -22,7 +22,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
    - every package in `depends_on` is settled (D-114 item 1, with D-121 and D-122 item 1): its status is `done`, or it is `in-review` with `pending: [try-out]` in its front matter and nothing else in that list, so only a try-out waits. A dependency `in-review` whose `pending` lists anything else (such as `[check V13]` or `[try-out, check V13]`), or that has no `pending`, is not settled. `just next-package` applies the same rule;
    - every item in `human_inputs` that is needed before the first step is available.
 4. If any check fails, stop. Tell the owner what is missing. Change nothing.
-5. If the status is `in-progress`, open the log at `docs/specs/<phase>/logs/$ARGUMENTS.log.md`, read its tasks and session notes, and continue from the first unticked task. Skip to section 4 below.
+5. If the status is `in-progress`, open the log at `docs/records/<phase>/$ARGUMENTS.log.md`, read its tasks and session notes, and continue from the first unticked task. Skip to section 4 below.
 6. Confirm a green pipeline run on the current commit of main, or run the quick tests once with `just test` (D-066, D-131). For B0.1 itself, where nothing is built yet, run `python tools/pack-check/pack_check.py` instead. If the repository is not in a working state, report it and fix that first.
 
 ## 1. Understand
@@ -31,7 +31,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
 2. Read only the plan sections listed under `plan_refs`, and the decisions it cites in `docs/decisions/decision-log.md`. Do not read the rest of `docs/core-build-plan/`.
 3. Read `docs/process/engineering-rules.md`.
 4. Look at the code and tests the package touches. Use a subagent for wide searches.
-5. Create the log from `docs/process/templates/work-log.md` at `docs/specs/<phase>/logs/$ARGUMENTS.log.md`.
+5. Create the log from `docs/process/templates/work-log.md` at `docs/records/<phase>/$ARGUMENTS.log.md`.
 6. Fill in "Understanding": the goal in two or three sentences, and anything in the specification that looks wrong, contradictory or impossible.
 7. Write every open question under "Questions and answers". **Ask the owner all of them now, in one message, in plain words.** Wait. Record the answers.
 
@@ -56,7 +56,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
 1. Work through the tasks in order. After each: run the relevant tests, format, lint, commit with a message such as `$ARGUMENTS T3: <task>`, and tick the task in the log.
 2. One pull request per module, opened when the module's work is complete and tested: run once locally `just test-module <id>` and the module's own browser files, then push; the pipeline runs the complete suite once, and green there means done. Put all faults of one module from one try-out sitting into one pull request. The log and status changes ride in that pull request (D-131).
 3. A fresh review (a new subagent) for each pull request that changes the Rust core, the server, data and migrations, security or sign-in; at most two rounds. Other pull requests wait for the package's close review (D-131).
-4. Browser tests start from a prepared model (apps/web/tests/fixtures, to be built under D-131 item 5) unless they test a tool's own clicks, drags or typing, or are a try-out walk (D-131).
+4. Browser tests start from a prepared model (`openPrepared` in `apps/web/tests/canvas.ts`, models in `apps/web/tests/fixtures/`, `just record-fixtures` after a command changes) unless they test a tool's own clicks, drags or typing, or are a try-out walk (D-131). New browser test files go in `apps/web/tests/walks/`, `tools/` or `screens/`, as R32 of B0.18 lists them.
 5. Stay inside the specification's scope and `paths`. Put other ideas in the backlog of the status file.
 6. If a stop condition in `docs/process/development-workflow.md` is met, stop, record it in the log and the status file, set the package to `blocked` if needed, and tell the owner.
 7. When every task is ticked and local checks pass (gate G3), tell the owner the package is ready for `/wp-verify $ARGUMENTS`.
