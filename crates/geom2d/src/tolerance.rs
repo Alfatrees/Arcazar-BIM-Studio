@@ -1,8 +1,8 @@
 //! The tolerance policy of the whole core (deliverable D3).
 //!
-//! Every comparison of lengths, areas and positions in the core uses the values here. No
-//! other crate defines a tolerance of its own: it asks this module. Units are metres and
-//! square metres.
+//! Every comparison of lengths, areas, positions and angles in the core uses the values here.
+//! No other crate defines a tolerance of its own: it asks this module. Units are metres,
+//! square metres and radians.
 
 /// Two points closer than this are the same point, in metres.
 pub const LENGTH: f64 = 1e-6;
