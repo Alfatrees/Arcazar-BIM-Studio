@@ -416,6 +416,45 @@ test("the Room tool's first corner clicked while the room before lands is kept",
 });
 
 /**
+ * Review of pull request 160: Undo pressed right after a room is placed, with the next room's
+ * first corner already clicked, still drops that corner (F15), even while the placed room is on
+ * its way to the plan. Screen only, the V39 block: a rectangle (0, 0)–(4, 3), the next corner
+ * (6, 0) and Undo at once; once the plan has drawn the result, a click at (9, 3) is a first
+ * corner again: the Room tool asks for the opposite corner and no room is added.
+ */
+test("Undo right after a room is placed drops the next room's first corner", async ({ page }) => {
+  await roomsOnLevel1(page);
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  const [a, b, c, d] = await Promise.all(
+    (
+      [
+        [0, 0],
+        [4, 3],
+        [6, 0],
+        [9, 3],
+      ] as [number, number][]
+    ).map((p) => screenOf(page, p)),
+  );
+  if (a === undefined || b === undefined || c === undefined || d === undefined)
+    throw new Error("no points");
+  const before = await commandNames(page);
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.click(b.x, b.y);
+  await page.mouse.click(c.x, c.y);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  await undo.click();
+  await expect(page.locator("[data-plan] [data-space]")).toHaveCount(0);
+  await drawn(page);
+  await page.mouse.click(d.x, d.y);
+  await expect(page.locator("[data-status-message]")).toHaveText(
+    "Room: click the opposite corner.",
+  );
+  expect(await commandNames(page)).toEqual([...before, "space.place"]);
+  await inStep(page);
+});
+
+/**
  * Review of pull request 98: Backspace past the last corner of an outline does nothing (the
  * selected room stays), and Enter after Shape is switched to Rectangle places no outline.
  */

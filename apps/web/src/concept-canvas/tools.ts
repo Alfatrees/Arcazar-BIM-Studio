@@ -2,7 +2,7 @@
  * B0.5 T18: the plan's tools and the commands they make. Each Concept control of the registry
  * that works now is one of these tools; placing, promoting and deleting each make one command.
  */
-import type { RawCommand, SketchAdd } from "../state/generated/core-api.js";
+import type { Entry, RawCommand, SketchAdd } from "../state/generated/core-api.js";
 import type { Point } from "./snap.js";
 
 export type Tool =
@@ -123,4 +123,16 @@ export function freeClick(
   const last = s.points[s.points.length - 1];
   if (last !== undefined && last[0] === p[0] && last[1] === p[1]) return { state: s, closed: null };
   return { state: { points: [...s.points, p] }, closed: null };
+}
+
+/**
+ * Review of pull request 160: whether the Room tool keeps its pending first corner when the
+ * plan's model changes. `own` is the history entry of the room this tool last placed, `after`
+ * the core's history from that entry on. The corner is kept only when that room is the one
+ * change since: an Undo, a Redo or any other command after it drops the corner (F15).
+ */
+export function keepsCorner(own: number | null, after: Entry[]): boolean {
+  return (
+    own !== null && after.length === 1 && after[0]?.sequence === own && after[0].kind === "command"
+  );
 }

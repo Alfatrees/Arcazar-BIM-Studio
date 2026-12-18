@@ -27,7 +27,14 @@ import { Field } from "../design/controls.js";
 import { usePin, useSite } from "../plot-entry/site.js";
 import { SiteMap } from "../plot-entry/SiteMap.js";
 import { NoGraphics } from "../viewport3d/NoGraphics.js";
-import type { MeasureAnswer, Place, Quantity, RawCommand } from "../state/generated/core-api.js";
+import type {
+  ApplyAnswer,
+  Entry,
+  MeasureAnswer,
+  Place,
+  Quantity,
+  RawCommand,
+} from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { formatQuantity, parseQuantity, useUnits } from "../state/units.js";
 import type { DrawnObject } from "../state/modelView.js";
@@ -83,6 +90,7 @@ import {
   addFree,
   EMPTY_FREE,
   freeClick,
+  keepsCorner,
   newId,
   promote,
   remove,
@@ -95,6 +103,9 @@ import "./plan.css";
 
 /** Pixels a press must travel before it is a drag rather than a click. */
 const DRAG_PX = 3;
+
+/** The Room tool's pending room: its first corner, or the corners of an outline so far. */
+type Corner = { start: Point | null; drawing: FreeDrawing };
 /** Margin round a fitted drawing, px. */
 const FIT_MARGIN = 24;
 /** How far an arrow key pans, px. */
@@ -524,14 +535,14 @@ export function PlanView() {
     site.info?.plot?.outline.map((v): Point => [v[0], v[1]]) ?? null;
 
   const run = useCallback(
-    (command: RawCommand, after?: () => void) => {
+    (command: RawCommand, after?: (answer: ApplyAnswer) => void) => {
       if (tools === null) return Promise.resolve(false);
       return tools
         .apply(command)
-        .then(() => {
+        .then((answer) => {
           if (refused.current !== null && s().status === refused.current) s().setStatus(READY);
           refused.current = null;
-          after?.();
+          after?.(answer as ApplyAnswer);
           return true;
         })
         .catch((e: unknown) => {
@@ -577,24 +588,77 @@ export function PlanView() {
     setDrawing(EMPTY_FREE);
     setMeasure({ points: [] });
     setRoomStart(null);
+    ownRoom.current = null;
+    deferred.current = null;
   }, [tool, activeTool, roomShape]);
 
   // A change of the model (an Undo, a Redo) drops the Room tool's pending room: its first corner,
   // or the corners of an outline, so the next click starts a new room (B0.18 T22, fault F15).
   // The landing of the room this tool has just placed is not such a change: the plan's model
   // follows the core after the command's answer, and a first corner clicked meanwhile is kept.
-  const roomLanding = useRef(false);
+  // Which it is, the core's history says: the corner is kept only while that room's entry is
+  // the last one (`keepsCorner`); an Undo, a Redo or any other change after it drops the corner.
+  // `ownRoom`: the room this tool sent, "sending" while it is on its way, then its history entry.
+  const ownRoom = useRef<number | "sending" | null>(null);
+  const deferred = useRef<Corner | null>(null);
+  const pendingCorner = useRef<Corner>({ start: roomStart, drawing });
+  pendingCorner.current = { start: roomStart, drawing };
+  const planningNow = useRef(planning);
+  planningNow.current = planning;
+  /** Drops the pending corner; given `was`, only if it is still the one pending. */
+  const dropCorner = useCallback((was?: Corner) => {
+    setRoomStart((now) => (was === undefined || now === was.start ? null : now));
+    if (planningNow.current === "room")
+      setDrawing((now) => (was === undefined || now === was.drawing ? EMPTY_FREE : now));
+  }, []);
+  /** Asks the core's history whether the corner `was` outlives the change just drawn. */
+  const checkCorner = useCallback(
+    (own: number, was: Corner) => {
+      const forget = () => {
+        if (ownRoom.current === own) ownRoom.current = null;
+        dropCorner(was);
+      };
+      if (tools === null) {
+        forget();
+        return;
+      }
+      tools.query<Entry[]>("history", { from: own, limit: 2 }).then((after) => {
+        if (!keepsCorner(own, after)) forget();
+      }, forget);
+    },
+    [tools, dropCorner],
+  );
+  /** The room this tool sent has its history entry: a change drawn meanwhile is checked now. */
+  const roomPlaced = (answer: ApplyAnswer) => {
+    ownRoom.current = answer.entry.sequence;
+    const was = deferred.current;
+    deferred.current = null;
+    if (was !== null) checkCorner(answer.entry.sequence, was);
+  };
+  /** The room this tool sent was refused: a change drawn meanwhile drops the corner. */
+  const roomRefused = () => {
+    ownRoom.current = null;
+    const was = deferred.current;
+    deferred.current = null;
+    if (was !== null) dropCorner(was);
+  };
   const lastModel = useRef(snapshot);
   useEffect(() => {
     const landed = lastModel.current !== snapshot;
     lastModel.current = snapshot;
-    if (landed && roomLanding.current) {
-      roomLanding.current = false;
+    const own = ownRoom.current;
+    if (landed && own === "sending") {
+      deferred.current ??= pendingCorner.current;
       return;
     }
-    setRoomStart(null);
-    if (planning === "room") setDrawing(EMPTY_FREE);
-  }, [snapshot, planning]);
+    if (landed && typeof own === "number") {
+      checkCorner(own, pendingCorner.current);
+      return;
+    }
+    ownRoom.current = null;
+    deferred.current = null;
+    dropCorner();
+  }, [snapshot, planning, checkCorner, dropCorner]);
 
   // A finding chosen in the planning checks centres the plan on its point.
   const focused = useRef(focus?.n ?? 0);
@@ -609,11 +673,12 @@ export function PlanView() {
   const placeOutline = (corners: Point[]) => {
     const id = newId();
     setDrawing(EMPTY_FREE);
-    roomLanding.current = true;
-    void run(outlineRoomCommand(id, corners), () => {
+    ownRoom.current = "sending";
+    void run(outlineRoomCommand(id, corners), (answer) => {
+      roomPlaced(answer);
       choose(id);
     }).then((ok) => {
-      if (!ok) roomLanding.current = false;
+      if (!ok) roomRefused();
     });
   };
 
@@ -648,16 +713,17 @@ export function PlanView() {
       }
       const id = newId();
       setRoomStart(null);
-      roomLanding.current = true;
+      ownRoom.current = "sending";
       roomCommand(tools, id, roomStart, at).then(
         (c) =>
-          run(c, () => {
+          run(c, (answer) => {
+            roomPlaced(answer);
             choose(id);
           }).then((ok) => {
-            if (!ok) roomLanding.current = false;
+            if (!ok) roomRefused();
           }),
         (err: unknown) => {
-          roomLanding.current = false;
+          roomRefused();
           failed(err);
         },
       );
