@@ -8,6 +8,8 @@ import type {
   Axis2,
   DragHandle,
   GridStart,
+  Inside,
+  RoomEdge,
   RawCommand,
   SnapMoveAnswer,
   Snapped,
@@ -44,8 +46,16 @@ export function missing(tool: PlanningTool): string | null {
   return null;
 }
 
-/** One edge of a room, where the core snaps it on the level's grid; as drawn without a grid. */
-async function snap(tools: ModelTools, level: string, axis: Axis2, at: number): Promise<number> {
+/** One edge of a room, where the core snaps it on the level's grid: on the wall face on the
+ * room's side, or onto another room's edge that runs beside it (`room`, B0.18 T22 fault F14);
+ * as drawn without a grid. */
+async function snap(
+  tools: ModelTools,
+  level: string,
+  axis: Axis2,
+  at: number,
+  room: RoomEdge,
+): Promise<number> {
   const { levels, grids } = usePlanning.getState();
   const block = levels.find((l) => l.id === level)?.block;
   const grid = grids.find((g) => g.block === block);
@@ -55,6 +65,7 @@ async function snap(tools: ModelTools, level: string, axis: Axis2, at: number): 
     grid: grid.id,
     axis,
     at,
+    room,
   });
   return r.at;
 }
@@ -155,12 +166,17 @@ export async function roomCommand(
   b: Point,
 ): Promise<RawCommand> {
   const { choice } = usePlanning.getState();
-  const [x0, x1] = await Promise.all(
-    [Math.min(a[0], b[0]), Math.max(a[0], b[0])].map((x) => snap(tools, choice.level, "across", x)),
-  );
-  const [y0, y1] = await Promise.all(
-    [Math.min(a[1], b[1]), Math.max(a[1], b[1])].map((y) => snap(tools, choice.level, "along", y)),
-  );
+  // The room lies above its lower edge and below its upper edge; each edge runs between the
+  // clicked corners.
+  const xs: [number, number] = [a[0], b[0]];
+  const ys: [number, number] = [a[1], b[1]];
+  const edge = (inside: Inside, span: [number, number]): RoomEdge => ({ inside, span });
+  const [x0, x1, y0, y1] = await Promise.all([
+    snap(tools, choice.level, "across", Math.min(...xs), edge("higher", ys)),
+    snap(tools, choice.level, "across", Math.max(...xs), edge("lower", ys)),
+    snap(tools, choice.level, "along", Math.min(...ys), edge("higher", xs)),
+    snap(tools, choice.level, "along", Math.max(...ys), edge("lower", xs)),
+  ]);
   return {
     name: "space.place",
     version: 1,
@@ -295,8 +311,9 @@ export function rewrittenBays(choice: ToolChoice, units: ProjectUnits): Partial<
 }
 
 /** `grid.set` on a block from the clicked point, where the core's `grid.start` puts it: on the
- * block's corner or edge when the click is near one (B0.18 R7, R12); the block's grid is changed
- * if it has one. The bay fields then show the widths as the core read them. */
+ * block's corner or edge when the click is near one (B0.18 R7, R12), growing from there over the
+ * block (B0.18 T22, fault F11); the block's grid is changed if it has one. The bay fields then
+ * show the widths as the core read them. */
 export async function gridCommand(
   tools: ModelTools,
   id: string,
@@ -307,7 +324,7 @@ export async function gridCommand(
   const { choice, grids, choose } = usePlanning.getState();
   const across = bayValues("Bays across", "across", choice, units);
   const along = bayValues("Bays along", "along", choice, units);
-  const start = await tools.query<GridStart>("grid.start", { block, at });
+  const start = await tools.query<GridStart>("grid.start", { block, at, across, along });
   choose({
     across: showBays(across, units),
     along: showBays(along, units),
@@ -320,7 +337,7 @@ export async function gridCommand(
     args: {
       id: grids.find((g) => g.block === block)?.id ?? id,
       block,
-      origin: start.at,
+      origin: start.origin,
       across,
       along,
     },

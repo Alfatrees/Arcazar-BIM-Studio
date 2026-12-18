@@ -14,9 +14,12 @@
  *   `planning.snap`), so rooms are drawn by clicking just inside the lines. On Ground:
  *   - the living room, clicked (5.05, 12.55) and (12.95, 17.45): edges x 5.115 and 12.885,
  *     y 12.615 and 17.385, so 7.77 × 4.77 = 37.0629 m², shown 37.06 m²;
- *   - the study, clicked (12.9, 12.55) and (16.95, 17.45): its west edge onto the living room's
- *     east edge, x 12.885 to 16.885, y 12.615 to 17.385: 4 × 4.77 = 19.08 m². The two share
- *     4.77 m of edge, more than a door's 0.9 m.
+ *   - the study, clicked (12.9, 12.55) and (16.95, 17.45): its west edge on the wall face of
+ *     line 3 on its own side (R7, the wall centre on line 13; D-130), not onto the living
+ *     room's east edge 12.885 across that wall: x 13.115 to 16.885, y 12.615 to 17.385:
+ *     3.77 × 4.77 = 17.9829 m², shown 17.98 m² (was 4 × 4.77 = 19.08 m² while F14's snap fault
+ *     stood). The two stand either side of the 230 mm wall on line 3 along 4.77 m, more than a
+ *     door's 0.9 m, and so share it (F22).
  * - C3: Living room and Study marked adjacent; the study dragged 10 m north shares no edge with
  *   the living room: the relationship is not met.
  * - C4: a bedroom drawn over the living room, clicked (6, 13.5) and (10, 16.5), every edge
@@ -204,15 +207,17 @@ test("script C: space planning on the grid, walked on screen", async ({ page }) 
 
     ({ living, study } = await livingAndStudy(page));
     expect(Math.abs((await space(page, living)).area - 37.0629)).toBeLessThan(AREA);
-    expect(Math.abs((await space(page, study)).area - 19.08)).toBeLessThan(AREA);
+    // 3.77 × 4.77 = 17.9829, R7 wall on line 13, D-130 (was 19.08).
+    expect(Math.abs((await space(page, study)).area - 17.9829)).toBeLessThan(AREA);
 
-    // Required against placed, in Area targets: the Study row's target 12.00 m² and 19.08 m²
+    // Required against placed, in Area targets: the Study row's target 12.00 m² and 17.98 m²
     // drawn; the living room's 37.06 m² drawn.
     await programTool(page, "Area targets");
     const row = (name: RegExp) =>
       p.locator("[data-target-row]").filter({ has: page.locator("th", { hasText: name }) });
     await expect(row(/^Study/).locator("[data-target]")).toHaveText("12.00 m²");
-    await expect(row(/^Study/).locator("[data-drawn]")).toHaveText("19.08 m²");
+    // 3.77 × 4.77 = 17.9829, shown 17.98 m², R7 wall on line 13, D-130 (was 19.08 m²).
+    await expect(row(/^Study/).locator("[data-drawn]")).toHaveText("17.98 m²");
     await expect(row(/^Living room/).locator("[data-drawn]")).toHaveText("37.06 m²");
     await page.screenshot({ path: `${SCREENS}/tryout-c2-rooms.png` });
     await page.getByRole("button", { name: "Close Programme" }).click();
@@ -266,7 +271,8 @@ test("script C: space planning on the grid, walked on screen", async ({ page }) 
     // Read on screen: each room drawn carries its name and area on the plan, and no panel stopped.
     for (const [id, words] of [
       [living, /Living room[\s\S]*37\.06 m²/],
-      [study, /Study[\s\S]*19\.08 m²/],
+      // 3.77 × 4.77 = 17.9829, shown 17.98 m², R7 wall on line 13, D-130 (was 19.08 m²).
+      [study, /Study[\s\S]*17\.98 m²/],
     ] as const)
       await expect(page.locator(`[data-plan] [data-space-label="${id}"]`)).toHaveText(words);
     await expect(page.locator("[data-fault]")).toHaveCount(0);
@@ -300,4 +306,89 @@ test("C6 fault: a room dragged to 0.2 m off a grid line snaps onto it", async ({
   const [south, north] = await along(page, study);
   expect(Math.abs(south - 12.615), `south edge at ${String(south)}`).toBeLessThan(LENGTH);
   expect(Math.abs(north - 17.385), `north edge at ${String(north)}`).toBeLessThan(LENGTH);
+});
+
+/**
+ * Fault F14 (C2): one 4 × 5 m bay gave three room sizes, 3.77 × 4.77, 3.77 × 5.00 and
+ * 4.00 × 5.00, by where its corners were clicked. Drawn corner to corner in a bay, a room's
+ * edges go to the wall faces on the room's side of the lines (R7: the wall centre on the grid),
+ * so every room below is (4 − 0.23) × (5 − 0.23) = 3.77 × 4.77 = 17.9829 m², with its west and
+ * south edges 0.115 m inside the lines:
+ * - bay 1 to 2, A to B, clicked exactly on the crossings (5, 12.5) and (9, 17.5): x 5.115 to
+ *   8.885, y 12.615 to 17.385 (before the repair a click on a line went to the lower face:
+ *   4.885 to 8.885 and 12.385 to 17.385, 4.00 × 5.00);
+ * - bay 2 to 3, A to B, beside the first room, clicked 0.02 m outside line 2 at (8.98, 12.5)
+ *   and on the crossing (13, 17.5): x 9.115 to 12.885. The first room's east edge, 8.885, is
+ *   nearer (0.095 m against 0.135 m) but lies across line 2 from this room within half a wall,
+ *   so it is not a place for this room's west edge (review of #139);
+ * - bay 3 to 4, A to B, clicked just inside, (13.05, 12.55) and (16.95, 17.45): x 13.115;
+ * - bay 5 to 6, B to C, clicked on the crossing (21, 17.5) and just inside (24.95, 22.45):
+ *   x 21.115, y 17.615.
+ */
+test("F14: a room drawn corner to corner in a 4 × 5 m bay is 3.77 × 4.77 m however it is clicked", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await newProject(page, "One bay, one size");
+  await blockAndGrid(page);
+  for (const [type, a, b, west, south] of [
+    ["living_room", [5, 12.5], [9, 17.5], 5.115, 12.615],
+    ["bedroom", [8.98, 12.5], [13, 17.5], 9.115, 12.615],
+    ["kitchen", [13.05, 12.55], [16.95, 17.45], 13.115, 12.615],
+    ["bedroom", [21, 17.5], [24.95, 22.45], 21.115, 17.615],
+  ] as const) {
+    const id = await room(page, type, [...a], [...b]);
+    const outline = (await space(page, id)).outline ?? [];
+    const xs = outline.map((v) => v[0]);
+    const ys = outline.map((v) => v[1]);
+    const got = `${type}: x ${String(Math.min(...xs))} to ${String(Math.max(...xs))}, y ${String(Math.min(...ys))} to ${String(Math.max(...ys))}`;
+    expect(Math.abs(Math.min(...xs) - west), got).toBeLessThan(LENGTH);
+    expect(Math.abs(Math.max(...xs) - (west + 3.77)), got).toBeLessThan(LENGTH);
+    expect(Math.abs(Math.min(...ys) - south), got).toBeLessThan(LENGTH);
+    expect(Math.abs(Math.max(...ys) - (south + 4.77)), got).toBeLessThan(LENGTH);
+    expect(Math.abs((await space(page, id)).area - 17.9829), got).toBeLessThan(AREA);
+  }
+  await page.screenshot({ path: `${SCREENS}/b0-18-f14-one-bay-one-size.png` });
+});
+
+/**
+ * Fault F11 (C2): a grid started at the block's north-west corner grew north, outside the block.
+ * The block of C2 is x 5 to 25, y 12.5 to 27.5; bays 4, 4, 4, 4, 4 across (20 m) and 5, 5, 5
+ * along (15 m). Started 0.2 m inside its north-west corner (5, 27.5), the grid grows south and
+ * east over the block: line 1 at x = 5 and line A at y = 27.5 − 15 = 12.5. Started at the
+ * north-east corner (25, 27.5) instead, it grows south and west: line 1 at 25 − 20 = 5, line A
+ * at 12.5, the same grid.
+ */
+test("F11: a grid started at the block's north-west or north-east corner lies over the block", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await newProject(page, "Grid from the north");
+  const block = await blockOnScreen(page, [15, 20], 2, { width: "20", depth: "15" });
+  await page
+    .getByRole("toolbar", { name: "Plan view controls" })
+    .getByRole("button", { name: "Fit", exact: true })
+    .click();
+  for (const corner of [
+    [5.2, 27.3],
+    [24.8, 27.3],
+  ] as [number, number][]) {
+    await tool(page, "Architecture", "architecture.datum.grid", "Datum");
+    await options(page).getByLabel("Bays across").fill("4, 4, 4, 4, 4");
+    await options(page).getByLabel("Bays along").fill("5, 5, 5");
+    const before = await commandNames(page);
+    await clickAt(page, corner);
+    await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+    const gridId = (
+      await ask<{ id: string; kind: string }[]>(page, "children", { id: block })
+    ).find((c) => c.kind === "grid")?.id;
+    const grid = await ask<{ lines: { label: string; start: [number, number] }[] }>(page, "grid", {
+      id: gridId,
+    });
+    const line = (label: string) => grid.lines.find((l) => l.label === label)?.start ?? [NaN, NaN];
+    const got = `from ${String(corner)}: line 1 at x ${String(line("1")[0])}, line A at y ${String(line("A")[1])}`;
+    expect(Math.abs(line("1")[0] - 5), got).toBeLessThan(LENGTH);
+    expect(Math.abs(line("A")[1] - 12.5), got).toBeLessThan(LENGTH);
+  }
+  await page.screenshot({ path: `${SCREENS}/b0-18-f11-grid-from-north.png` });
 });
