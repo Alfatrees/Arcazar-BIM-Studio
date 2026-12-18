@@ -1,0 +1,68 @@
+{
+  "name": "Grid with a room",
+  "about": "No plot. A box of 10 by 10 m at (15, 20), one floor, promoted to a block; its grid by Architecture > Grid, bays 4, 4 across and 5 along, clicked at its south-west corner (10.1, 15.1), so line 2 is at x = 14; a Rectangle room on Box, Ground from (10.5, 16) to (13, 18). The set-up of planning.spec.ts F16 and F23.",
+  "commands": [
+    {
+      "args": {
+        "id": "bb1e7a4dc7c64d17be99a4425a68ac8e",
+        "label": "Box",
+        "parent": "site",
+        "shape": {
+          "box": {
+            "centre": [15, 20],
+            "depth": 10,
+            "floor_height": 3,
+            "rotation": 0,
+            "width": 10
+          }
+        }
+      },
+      "name": "sketch.add",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "bb1e7a4dc7c64d17be99a4425a68ac8e",
+        "name": "floors",
+        "value": 1
+      },
+      "name": "object.set_parameter",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "bb1e7a4dc7c64d17be99a4425a68ac8e",
+        "kind": "block"
+      },
+      "name": "sketch.promote",
+      "version": 2
+    },
+    {
+      "args": {
+        "across": [4, 4],
+        "along": [5],
+        "block": "bb1e7a4dc7c64d17be99a4425a68ac8e",
+        "id": "9b3abedecd8b4c94ac0112ae68bc776c",
+        "origin": [10, 15]
+      },
+      "name": "grid.set",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "c82f3a94f1fd421da58c65154e625588",
+        "level": "ca2f6ad05b7bd8b97b1d06dd638b0134",
+        "name": "Living room",
+        "outline": [
+          [10.5, 16, 0],
+          [13, 16, 0],
+          [13, 18, 0],
+          [10.5, 18, 0]
+        ],
+        "type": "living_room"
+      },
+      "name": "space.place",
+      "version": 1
+    }
+  ]
+}

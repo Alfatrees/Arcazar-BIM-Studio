@@ -1,0 +1,41 @@
+{
+  "name": "Block",
+  "about": "No plot. A box of 10 by 10 m clicked at (15, 20) with the Box tool (x 10 to 20, y 15 to 25), Floors 2 typed in Properties, then Promote to > Block: levels Ground and Level 1, 3 m apart (`blockOnScreen`).",
+  "commands": [
+    {
+      "args": {
+        "id": "10df0ce392504907852a65d78c30dbec",
+        "label": "Box",
+        "parent": "site",
+        "shape": {
+          "box": {
+            "centre": [15, 20],
+            "depth": 10,
+            "floor_height": 3,
+            "rotation": 0,
+            "width": 10
+          }
+        }
+      },
+      "name": "sketch.add",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "10df0ce392504907852a65d78c30dbec",
+        "name": "floors",
+        "value": 2
+      },
+      "name": "object.set_parameter",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "10df0ce392504907852a65d78c30dbec",
+        "kind": "block"
+      },
+      "name": "sketch.promote",
+      "version": 2
+    }
+  ]
+}

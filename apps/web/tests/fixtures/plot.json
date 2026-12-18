@@ -1,0 +1,37 @@
+{
+  "name": "Plot F2",
+  "about": "Plot F2 of B0.5, a 30 by 40 m rectangle of 1,200 m², typed on screen as four bearings and distances (30 m at 90°, 40 m at 0°, 30 m at 270°, 40 m at 180°) by `typeF2`.",
+  "commands": [
+    {
+      "args": {
+        "edges": [
+          {
+            "role": "side"
+          },
+          {
+            "role": "side"
+          },
+          {
+            "role": "side"
+          },
+          {
+            "role": "side"
+          }
+        ],
+        "entry": {
+          "closing": "none",
+          "method": "bearings",
+          "misclosure": 8.630368153024207e-15
+        },
+        "outline": [
+          [0, 0, 0],
+          [30, 1.83697019872103e-15, 0],
+          [30, 40, 0],
+          [0, 39.99999999999999, 0]
+        ]
+      },
+      "name": "site.set_plot",
+      "version": 1
+    }
+  ]
+}

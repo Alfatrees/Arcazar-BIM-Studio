@@ -11,6 +11,8 @@ import {
   drawn,
   levelsOf,
   openPlan,
+  openPrepared,
+  pickBlock,
   property,
   selected,
   showFigures,
@@ -30,7 +32,7 @@ async function option(page: Page, name: string, value: string) {
 test("V23: a view opened from the browser and its tab appear and disappear together", async ({
   page,
 }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   const bar = page.locator('[data-bar="status"]');
   const tabs = bar.getByRole("tablist", { name: "Open views" });
   const browser = page.locator('[data-panel="left"]');
@@ -72,7 +74,7 @@ test("V23: a view opened from the browser and its tab appear and disappear toget
 });
 
 test("T20: Layers show and hide what the plan and 3D draw; solo, set and all", async ({ page }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   // A box 10 by 20 centred at (15, 20), placed on screen with Concept > Box, its size typed in
   // the tool options; its identity is read from the selection.
   await useTool(page, "Box");
@@ -136,7 +138,7 @@ test("T20: Layers show and hide what the plan and 3D draw; solo, set and all", a
 });
 
 test("T20 (R10): Figures shows the core's five figures, live", async ({ page }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   // B0.18 (D-125 item 3): Figures opens from its button.
   await showFigures(page);
   const fig = (name: string) => page.locator(`[data-figure="${name}"]`);
@@ -202,13 +204,13 @@ test("F18: the view cube's Top looks straight down with north up, like the plan"
 
 /**
  * B0.18 T22, fault F19 of Claude's try-out: with no plot, Figures says plainly why it has no
- * figure, not a bare dash. Set up on screen only: a new project with no plot, Concept > Box
+ * figure, not a bare dash. The prepared model `block` (D-131 item 5): no plot, Concept > Box
  * clicked at (15, 20), Floors 2, Promote to > Block; then Figures from its button. Each of the
  * five figures reads "No plot yet". Before the repair each read "–".
  */
 test("F19: Figures says there is no plot yet, not a bare dash", async ({ page }) => {
-  await openPlan(page, false);
-  await blockOnScreen(page, [15, 20], 2);
+  await openPrepared(page, "block");
+  await pickBlock(page);
   await page.keyboard.press("Escape");
   await showFigures(page);
   for (const name of [
@@ -225,14 +227,14 @@ test("F19: Figures says there is no plot yet, not a bare dash", async ({ page })
 
 /**
  * B0.18 T22 (R38): the plan window's title and the status bar name the level chosen in the Level
- * list, by the name the model gives it, not "Ground" whatever is chosen. Set up on screen only:
- * Concept > Box clicked at (15, 20), Floors 3 in Properties, Concept > Promote to > Block (the
+ * list, by the name the model gives it, not "Ground" whatever is chosen. The prepared model
+ * `block-three-floors` (D-131 item 5): Concept > Box clicked at (15, 20), Floors 3 in Properties, Concept > Promote to > Block (the
  * block "Box", levels "Ground", "Level 1" and "Level 2", R1); then Architecture > Build > Rooms
  * and areas, and "Box, Level 1" chosen in its Level list.
  */
 test("T22: the plan window and the status bar name the level chosen", async ({ page }) => {
-  await openPlan(page, false);
-  const block = await blockOnScreen(page, [15, 20], 3);
+  await openPrepared(page, "block-three-floors");
+  const block = await pickBlock(page);
   const levels = await levelsOf(page, block);
   expect(levels.map((l) => l.name)).toEqual(["Ground", "Level 1", "Level 2"]);
   const plan = page.locator('[data-window="plan"]');

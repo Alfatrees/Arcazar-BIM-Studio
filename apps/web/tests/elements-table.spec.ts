@@ -17,6 +17,8 @@ import {
   blockOnScreen,
   clickAt,
   openPlan,
+  openPrepared,
+  pickBlock,
   property,
   selected,
   showFigures,
@@ -278,10 +280,10 @@ test("F10: plain names for a room's type, a grid's form and a block's structural
 
 test("F20: Design phase is a list; a refusal is said on the row", async ({ page }) => {
   // B0.18 T22, fault F20 of Claude's try-out (step R38): "Concept" typed in Design phase was
-  // cleared with no word on the row, and there was no list. Only the screen is used (R32): the
-  // block is the Box tool's 10 by 10 m at (15, 20), with 2 floors.
-  await openPlan(page, false);
-  const block = await blockOnScreen(page, [15, 20], 2);
+  // cleared with no word on the row, and there was no list. The prepared model `block` (D-131 item 5):
+  // the Box tool's 10 by 10 m at (15, 20), with 2 floors, picked with Select.
+  await openPrepared(page, "block");
+  const block = await pickBlock(page);
   await inStep(page);
   await showProperties(page);
   await openTab(page, "Elements");

@@ -9,7 +9,7 @@
 import { expect, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
 import { keepInside, useSiteTool } from "./site.js";
-import { inStep, linkReady } from "./session.js";
+import { inStep, linkReady, signIn, signInPage } from "./session.js";
 import { openWorkspace } from "./workspace.js";
 
 /**
@@ -57,6 +57,49 @@ export async function openPlan(page: Page, plot = true): Promise<void> {
   await inStep(page);
   await page.locator("[data-plan][data-ready]").waitFor();
   if (plot) await typeF2(page);
+}
+
+/** The prepared models of `tests/fixtures/` (D-131 item 5); each file says how it was made. */
+export type Prepared =
+  "empty" | "plot" | "block" | "block-three-floors" | "grid-rooms" | "feet-block";
+
+/**
+ * Opens a prepared model at 1440 by 900 with the plan drawn: a new test person's project, made by
+ * the harness from the commands saved in `tests/fixtures/<name>.json` (recorded on screen by
+ * `record-fixtures.ts`). For tests whose subject is not the building of that model; the try-out
+ * walks and the tests of a tool's own clicks, drags and typing build through the screen (D-131).
+ */
+export async function openPrepared(page: Page, name: Prepared): Promise<void> {
+  await keepInside(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const who = await signIn(page.request);
+  await signInPage(page, who);
+  const answer = await page.request.post("/dev/fixture", {
+    headers: who.headers,
+    data: { fixture: name },
+  });
+  expect(answer.status(), await answer.text()).toBe(200);
+  const { project } = (await answer.json()) as { project: string };
+  await page.goto(`/projects/${project}`);
+  await page.locator("[data-shell-ready]").waitFor();
+  await linkReady(page);
+  await inStep(page);
+  await page.locator("[data-plan][data-ready]").waitFor();
+  await drawn(page);
+}
+
+/**
+ * Selects the block of a prepared model as a person would, with Select and a click at `at` (the
+ * prepared blocks are centred at (15, 20)), and shows Properties, as `blockOnScreen` leaves it.
+ * Returns the block's identity.
+ */
+export async function pickBlock(page: Page, at: [number, number] = [15, 20]): Promise<string> {
+  await useTool(page, "Select");
+  await clickAt(page, at);
+  const id = await selected(page);
+  expect((await ask<{ kind: string }>(page, "object", { id })).kind).toBe("block");
+  await showProperties(page);
+  return id;
 }
 
 /** Waits until the plan, if open, draws the core's present state; a large change may be given

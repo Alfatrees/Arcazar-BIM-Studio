@@ -9,18 +9,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   ask,
-  blockOnScreen,
   clickAt,
   commandCount,
   label,
-  openPlan,
-  showProperties,
+  openPrepared,
+  pickBlock,
   property,
   selected,
+  showProperties,
   useTool,
 } from "./canvas.js";
-import { linkReady, signIn, signInPage } from "./session.js";
-import { keepInside } from "./site.js";
 
 async function typeInto(page: Page, field: ReturnType<Page["locator"]>, value: string) {
   await field.fill(value);
@@ -34,7 +32,7 @@ function option(page: Page, name: string) {
 test("a typed length or area is read as the field shows it, and Enter alone sends nothing", async ({
   page,
 }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   await showProperties(page);
   await useTool(page, "Box");
   await clickAt(page, [15, 20]);
@@ -61,7 +59,7 @@ test("a typed length or area is read as the field shows it, and Enter alone send
 });
 
 test("a bubble's area typed as shown is read whole", async ({ page }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   await showProperties(page);
   await useTool(page, "Bubble");
   await clickAt(page, [15, 20]);
@@ -99,8 +97,8 @@ async function expectPlainRefusal(page: Page, limit: string, value: string): Pro
 test("V5: an impossible floor-to-floor height is refused in plain words, in metres", async ({
   page,
 }) => {
-  await openPlan(page, false);
-  const block = await blockOnScreen(page, [15, 20], 3);
+  await openPrepared(page, "block-three-floors");
+  const block = await pickBlock(page);
   // The box tool's floor height, 3 m, is kept through the refusal.
   expect(await floorHeight(page, block)).toBe(3);
   await typeInto(page, property(page, "Floor-to-floor height"), "120 m");
@@ -112,17 +110,8 @@ test("V5: an impossible floor-to-floor height is refused in plain words, in metr
 test("V5: an impossible floor-to-floor height is refused in feet and inches in a feet project", async ({
   page,
 }) => {
-  await keepInside(page);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const who = await signIn(page.request);
-  await signInPage(page, who);
-  await page.goto("/");
-  await page.getByLabel("New project name").fill("Guard in feet");
-  await page.getByLabel("Unit system", { exact: true }).selectOption("Imperial");
-  await page.getByRole("button", { name: "Create project" }).click();
-  await page.locator("[data-plan][data-ready]").waitFor();
-  await linkReady(page);
-  const block = await blockOnScreen(page, [15, 20], 3);
+  await openPrepared(page, "feet-block");
+  const block = await pickBlock(page);
   const before = await floorHeight(page, block);
   await typeInto(page, property(page, "Floor-to-floor height"), "394 ft");
   // 100 m / 0.3048 = 328.084 ft = 328 ft 1.0079 in; to 1/8 in: 328′-1″ (D-127 item 2, Q1: the
@@ -134,7 +123,7 @@ test("V5: an impossible floor-to-floor height is refused in feet and inches in a
 test("tool options show formatted values, read typed ones in the core, refuse non-numbers", async ({
   page,
 }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   await useTool(page, "Box");
   await expect(option(page, "Width")).toHaveValue("10.000 m");
   await expect(option(page, "Floor height")).toHaveValue("3.000 m");
@@ -160,8 +149,8 @@ test("B5 (T22): a value typed and left by a click away is kept as Enter keeps it
 }) => {
   // Script B step 5 and script D step 2: "Click away after each so it is kept". The click away
   // is on the panel's level line, which takes no input.
-  await openPlan(page, false);
-  const block = await blockOnScreen(page, [15, 20], 2);
+  await openPrepared(page, "block");
+  const block = await pickBlock(page);
   const name = property(page, "Name");
   const away = page.locator('[data-panel="properties"] [data-questions] [data-level-reached]');
   const stored = async () =>
@@ -201,8 +190,8 @@ test("B5 (T22): a value typed and left by a click away is kept as Enter keeps it
 test("T22: leaving the window or tab keeps a half-typed value unsent; back, a click away sends it", async ({
   page,
 }) => {
-  await openPlan(page, false);
-  const block = await blockOnScreen(page, [15, 20], 2);
+  await openPrepared(page, "block");
+  const block = await pickBlock(page);
   const name = property(page, "Name");
   const away = page.locator('[data-panel="properties"] [data-questions] [data-level-reached]');
   const stored = async () =>
@@ -237,7 +226,7 @@ test("T22: a width typed for one box and left by choosing another goes to the fi
   // Review of the B5 repair: the Properties fields were keyed by label alone, so a change of
   // selection kept the same box with what was typed in it. A click on the plan leaves the field
   // first, so the text goes to the box it was typed for; the other box's field shows its own value.
-  await openPlan(page);
+  await openPrepared(page, "plot");
   await showProperties(page);
   await useTool(page, "Box");
   // Two 10 m boxes inside the 30 by 40 m plot, apart: 3 to 13 by 5 to 15, and 17 to 27 by 25 to 35.

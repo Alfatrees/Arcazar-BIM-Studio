@@ -1,0 +1,67 @@
+{
+  "name": "Feet",
+  "about": "No plot. A project created as Imperial on the projects page (lengths in feet and inches), then a box of 10 by 10 m at (15, 20), Floors 3, promoted to a block (`blockOnScreen`).",
+  "commands": [
+    {
+      "args": {
+        "name": "Feet",
+        "number_format": {
+          "decimals": 2,
+          "grouping": "international"
+        },
+        "units": "ft_in"
+      },
+      "name": "project.set_info",
+      "version": 1
+    },
+    {
+      "args": {
+        "lines": [
+          {
+            "element": "project",
+            "property": "arc.project.unit_system",
+            "seen_at": 0,
+            "value": "imperial"
+          }
+        ]
+      },
+      "name": "object.set_properties",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "fdda7b21982c489ea5a54ed6c1fc919f",
+        "label": "Box",
+        "parent": "site",
+        "shape": {
+          "box": {
+            "centre": [15, 20],
+            "depth": 10,
+            "floor_height": 3,
+            "rotation": 0,
+            "width": 10
+          }
+        }
+      },
+      "name": "sketch.add",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "fdda7b21982c489ea5a54ed6c1fc919f",
+        "name": "floors",
+        "value": 3
+      },
+      "name": "object.set_parameter",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "fdda7b21982c489ea5a54ed6c1fc919f",
+        "kind": "block"
+      },
+      "name": "sketch.promote",
+      "version": 2
+    }
+  ]
+}

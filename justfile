@@ -101,6 +101,10 @@ test-web *paths:
 e2e *args: build-wasm
     pnpm --dir apps/web exec playwright test --project=chromium {{ args }}
 
+# Records the browser tests' prepared models again through the screen (D-131 item 5)
+record-fixtures: build-wasm
+    pnpm --dir apps/web exec playwright test --config record-fixtures.config.ts
+
 # The browser tests that measure time (V10, V11, V19), alone and one at a time (D-066)
 e2e-timing: build-wasm
     pnpm --dir apps/web run e2e-timing

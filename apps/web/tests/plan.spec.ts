@@ -10,6 +10,7 @@ import {
   clickAt,
   drawn,
   openPlan,
+  openPrepared,
   pixelsPerMetre,
   property,
   screenOf,
@@ -29,7 +30,7 @@ async function option(page: Page, name: string, value: string) {
 }
 
 test("T17: the plot opens fitted clear of the docked panels", async ({ page }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   const plan = await page.locator('[data-window="plan"]').boundingBox();
   const left = await page.locator('[data-panel="left"]').boundingBox();
   if (plan === null || left === null) throw new Error("no plan window or browser panel");
@@ -50,7 +51,7 @@ test("T17: the plot opens fitted clear of the docked panels", async ({ page }) =
 });
 
 test("T17: pan, zoom and fit", async ({ page }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   const ppm = await pixelsPerMetre(page);
   const origin = await screenOf(page, [0, 0]);
 
@@ -98,7 +99,7 @@ test("T17: pan, zoom and fit", async ({ page }) => {
 });
 
 test("T17: select by click, clear by Escape; snap on and off", async ({ page }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   // A box 10 by 20 centred at (15, 20), placed on screen with Concept > Box, its size typed in
   // the tool options. Its identity is read from the selection; the selection is then cleared
   // with Escape, so that the click below is what selects it.
@@ -144,7 +145,7 @@ test("T17: select by click, clear by Escape; snap on and off", async ({ page }) 
 });
 
 test("T17: measure two points; the length is the core's", async ({ page }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   await useTool(page, "Measure");
   // Corner to corner of F2: √(30² + 40²) = 50 m.
   await clickAt(page, [0, 0]);
@@ -155,7 +156,7 @@ test("T17: measure two points; the length is the core's", async ({ page }) => {
 });
 
 test("T17: with a site pin, the map stays under the plan as it moves", async ({ page }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   await typePin(page, "26.8467", "80.9462");
   await page.keyboard.press("Escape");
   await useTool(page, "Select");
@@ -199,7 +200,7 @@ test("T17: with a site pin, the map stays under the plan as it moves", async ({ 
 test("T24: the plan bar shows the drawing scale of the plan camera, and follows the zoom", async ({
   page,
 }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   const reading = page.locator("[data-plan-scale]");
   // The scale is 1 : 96 / (0.0254 × ppm): one metre drawn as ppm CSS pixels of 0.0254 / 96 m.
   const expected = async () =>
@@ -499,7 +500,7 @@ test("T22: a refusal on the plan is gone once a later change succeeds", async ({
 test("F1: after One window and Two windows again, the plan's plot lies on the map's", async ({
   page,
 }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   await typePin(page, "26.8467", "80.9462");
   await page.keyboard.press("Escape");
   const pin = page.locator("[data-pin]");
@@ -538,7 +539,7 @@ test("F1: after One window and Two windows again, the plan's plot lies on the ma
  * 40 m is a small fraction of a pixel.
  */
 test("F6: in One window, the plan opened after the 3D view shows the plot", async ({ page }) => {
-  await openPlan(page);
+  await openPrepared(page, "plot");
   await typePin(page, "26.8467", "80.9462");
   await page.keyboard.press("Escape");
   const bar = page.locator('[data-bar="status"]');
@@ -601,7 +602,7 @@ test("F6: in One window, the plan opened after the 3D view shows the plot", asyn
 test("O1: a block dragged or turned on screen carries its grid and its rooms", async ({ page }) => {
   test.setTimeout(120_000);
   const MM = 1e-3;
-  await openPlan(page);
+  await openPrepared(page, "plot");
   const block = await blockOnScreen(page, [15, 20], 2, { width: "20", depth: "15" });
   const options = page.locator("[data-plan] .plan-options");
   const history = () => ask<Entry[]>(page, "history", { from: 1, limit: 1000 });

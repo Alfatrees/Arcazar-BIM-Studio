@@ -14,6 +14,8 @@ import {
   blockOnScreen,
   clickAt,
   openPlan,
+  openPrepared,
+  pickBlock,
   property,
   selected,
   showProperties,
@@ -341,8 +343,8 @@ async function stored(page: Page, element: string, id: string): Promise<string |
 test("V9: floor-to-floor heights outside the usual range carry a note; occupancy is a named list", async ({
   page,
 }) => {
-  await openPlan(page, false);
-  const block = await blockOnScreen(page, [15, 20], 3);
+  await openPrepared(page, "block-three-floors");
+  const block = await pickBlock(page);
   const q = questions(page);
   const height = property(page, "Floor-to-floor height");
   const note = q.locator('[data-note="arc.block.floor_height"]');
