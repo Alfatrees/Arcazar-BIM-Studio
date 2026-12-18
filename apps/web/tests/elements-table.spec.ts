@@ -19,6 +19,7 @@ import {
   openPlan,
   property,
   selected,
+  showFigures,
   showProperties,
 } from "./canvas.js";
 import {
@@ -328,6 +329,30 @@ test("F20: Design phase is a list; a refusal is said on the row", async ({ page 
 
   // Once a phase is set, "not set" would do nothing: it is not offered.
   await expect(notSet(page, "project", "Design phase (milestone)")).toBeDisabled();
+});
+
+test("F25: the site's coverage and floor area ratio read as Figures shows them", async ({
+  page,
+}) => {
+  // B0.18 T22, fault F25 of the R38 third sitting: Elements showed the site's coverage as
+  // "0.150900358123…", cut off at the box edge. Only the screen is used (R32): plot F2 typed in
+  // Site > Bearings and distances (30 × 40 = 1200 m²), and the Box tool's 10 by 10 m block at
+  // (15, 20) with 2 floors. Coverage 100 ÷ 1200 = 0.0833… shows 0.08; floor area ratio
+  // 2 × 100 ÷ 1200 = 0.1666… shows 0.17, to two decimals as in Figures.
+  await openPlan(page);
+  await blockOnScreen(page, [15, 20], 2);
+  await inStep(page);
+  await showFigures(page);
+  await expect(page.locator('[data-figure="ground_coverage"]')).toHaveText("0.08");
+  await expect(page.locator('[data-figure="far_achieved"]')).toHaveText("0.17");
+  await showProperties(page);
+  await openTab(page, "Elements");
+  await expect(cellOf(page, "site", "Ground coverage achieved")).toHaveValue("0.08");
+  await expect(cellOf(page, "site", "Floor area ratio achieved")).toHaveValue("0.17");
+  await cellOf(page, "site", "Ground coverage achieved").evaluate((e) => {
+    e.scrollIntoView({ block: "center" });
+  });
+  await page.screenshot({ path: `${SCREENS}/b0.18-t22-elements-ratios.png` });
 });
 
 test("a table edit shows at once, and a second edit right after it is taken", async ({

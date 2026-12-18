@@ -8,10 +8,12 @@
  * ("Level Brief, target LOD 100"), and an element without a name is named by the core by its kind
  * and number. B0.18 T22 (try-out faults F10, F20): every choice is chosen from its list, named as
  * the catalogue names its values, and a room's type from the space-type library's names; the code
- * is stored. A typed value the core refuses is said on its row, in plain words.
+ * is stored. A typed value the core refuses is said on its row, in plain words. B0.18 T22 (F25):
+ * the site's coverage and floor area ratio are shown as Figures shows them, to two decimals.
  */
 import { useEffect, useState } from "react";
 import { Button, Field } from "../design/controls.js";
+import { formatNumber } from "../format.js";
 import { planted } from "../panels/PanelBoundary.js";
 import { type ChoiceOption, choiceOptions, plainRefusal, stage } from "../panels/plain.js";
 import type {
@@ -41,6 +43,10 @@ const UNIT_NAMES: Partial<Record<string, (u: ProjectUnits) => string>> = {
   "arc.project.area_unit": (u) => areaName(u.system),
   "arc.project.plot_area_unit": (u) => areaName(u.system),
 };
+
+/** B0.18 T22 (F25): the site's ratios, shown by the shared function to two decimals as in
+ * Figures, not as the core's full text ("0.08333333333333333"). Formatting only. */
+const RATIOS = new Set(["arc.site.ground_coverage", "arc.site.far_achieved"]);
 
 export function ElementsTable({ rows }: { rows: Row[] }) {
   if (planted("web.elements.table")) throw new Error("A fault planted by a test.");
@@ -140,6 +146,8 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
               const open = new Set(r.missing.map((m) => m.property));
               const cells = (shown[r.element] ?? [])
                 .map((p) => {
+                  if (RATIOS.has(p.property) && p.text !== "")
+                    return { ...p, text: formatNumber(Number(p.text), 2) };
                   const name = r.element === "project" ? UNIT_NAMES[p.property] : undefined;
                   return name === undefined || units === null
                     ? p
