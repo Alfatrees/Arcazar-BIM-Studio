@@ -28,7 +28,7 @@
  * working" while the ribbon and Properties respond; switched off for the session, the planning
  * tools and drawing are gone and the rest works.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry, SpaceInfo } from "../src/state/generated/core-api.js";
 import {
   ask,
@@ -45,6 +45,7 @@ import {
   useTool,
 } from "./canvas.js";
 import { inStep } from "./session.js";
+import { useSiteTool } from "./site.js";
 import { SCREENS } from "./workspace.js";
 
 async function commandNames(page: Page): Promise<string[]> {
@@ -627,3 +628,232 @@ test("V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on th
   expect(Math.abs((lines.lines[3]?.start[1] ?? 0) - 15)).toBeLessThan(1e-3);
   await inStep(page);
 });
+
+// B0.18 T22, fault F8 of Claude's try-out (D-121 item 4, as F2 for the Site panels): the
+// Planning checks panel floated over the right of the 3D window. With Two windows side by side
+// it may not cover the 3D window, its view cube or its Orbit and Pan buttons, nor the left dock's
+// tabs and its minimise and close buttons; and it covers no more of the plan than the left dock
+// does, so the middle of the plan stays clear and the plan's fit is the same open or closed.
+
+/** The points of an element, its centre and its corners moved 2 px inwards, where
+ * `elementFromPoint` finds something other than the element or one of its parts. */
+async function coveredPoints(target: Locator): Promise<string[]> {
+  return target.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const points: [string, number, number][] = [
+      ["centre", b.left + b.width / 2, b.top + b.height / 2],
+      ["top left", b.left + 2, b.top + 2],
+      ["top right", b.right - 2, b.top + 2],
+      ["bottom left", b.left + 2, b.bottom - 2],
+      ["bottom right", b.right - 2, b.bottom - 2],
+    ];
+    return points
+      .filter(([, x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        return hit === null || !el.contains(hit);
+      })
+      .map(([name, x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        const by = hit?.closest("[data-panel]")?.getAttribute("data-panel") ?? hit?.tagName;
+        return `${name} under ${String(by)}`;
+      });
+  });
+}
+
+const overlap = (
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) => {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+};
+
+for (const [width, height] of [
+  [1440, 900],
+  [1366, 768],
+] as const) {
+  test(`F8: the Planning checks panel leaves the 3D window, its view cube, Orbit and Pan, the left dock's tabs and the middle of the plan clear, at ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    await openPlan(page, false);
+    await page.setViewportSize({ width, height });
+    await blockOnScreen(page, [15, 20], 2);
+    // A room on the block's ground floor: the Planning checks panel opens with its findings.
+    await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+    await options(page).getByLabel("Level").selectOption({ label: "Box, Ground" });
+    const before = await commandNames(page);
+    await clickAt(page, [11, 16]);
+    await clickAt(page, [15, 20]);
+    await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+    await drawn(page);
+    await page.keyboard.press("Escape");
+    const panel = checks(page);
+    await expect(panel.locator(".planning-checks")).toBeVisible();
+    const bar = page.locator('[data-bar="status"]');
+    await expect(bar.getByRole("button", { name: "Two windows side by side" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const three = page.locator('[data-window="3d"]');
+    await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+    const cube = three.getByRole("group", { name: "View cube" });
+    const modes = three.getByRole("group", { name: "Drag mode" });
+    const left = page.locator('section[data-panel="left"]');
+    const rect = async (l: Locator) => {
+      const b = await l.boundingBox();
+      if (b === null) throw new Error("not on screen");
+      return b;
+    };
+    const box = await rect(panel);
+    // No part of the panel lies over the 3D window, its cube or its drag-mode buttons: 0 px².
+    expect.soft(overlap(box, await rect(cube)), "over the view cube").toBe(0);
+    expect.soft(overlap(box, await rect(modes)), "over Orbit and Pan").toBe(0);
+    expect.soft(overlap(box, await rect(three)), "over the 3D window").toBe(0);
+    // It reaches no further into the plan than the left dock does.
+    const dock = await rect(left);
+    expect
+      .soft(box.x + box.width, "right edge against the left dock's")
+      .toBeLessThanOrEqual(dock.x + dock.width);
+    const controls: [string, Locator][] = [
+      ...(await cube.getByRole("button").all()).map((b, i): [string, Locator] => [
+        `cube face ${String(i + 1)}`,
+        b,
+      ]),
+      ...(await modes.getByRole("button").all()).map((b, i): [string, Locator] => [
+        `drag mode ${String(i + 1)}`,
+        b,
+      ]),
+      ...(await left.getByRole("tablist", { name: "Left panel" }).getByRole("tab").all()).map(
+        (b, i): [string, Locator] => [`left dock tab ${String(i + 1)}`, b],
+      ),
+      ["left dock minimise", left.getByRole("button", { name: /^Minimise / })],
+      ["left dock close", left.getByRole("button", { name: /^Close / })],
+      ["checks minimise", panel.getByRole("button", { name: /^Minimise / })],
+      ["checks close", panel.getByRole("button", { name: /^Close / })],
+    ];
+    expect(controls.length).toBe(7 + 2 + 3 + 2 + 2);
+    for (const [name, c] of controls) {
+      expect.soft(await coveredPoints(c), name).toEqual([]);
+    }
+    if (test.info().errors.length > 0) return;
+    for (const [, c] of controls) await c.click({ trial: true, timeout: 2000 });
+    await page.screenshot({ path: `${SCREENS}/T22-F8-${String(width)}x${String(height)}.png` });
+
+    // Figures opens at the foot of the left dock too: with both open, neither hides the other's
+    // heading buttons or the other's first line.
+    await page.getByRole("tab", { name: "View", exact: true }).click();
+    await page.locator('[data-control="view.panels.figures"]').first().click();
+    const figures = page.locator('section[data-panel="figures"]');
+    await expect(figures).toBeVisible();
+    const both: [string, Locator][] = [
+      ["Figures minimise", figures.getByRole("button", { name: /^Minimise / })],
+      ["Figures close", figures.getByRole("button", { name: /^Close / })],
+      ["Figures first row", figures.locator(".figure-row").first()],
+      ["checks minimise", panel.getByRole("button", { name: /^Minimise / })],
+      ["checks close", panel.getByRole("button", { name: /^Close / })],
+      ["checks first finding", panel.locator(".planning-finding, .panel-note").first()],
+    ];
+    for (const [name, c] of both) {
+      // A panel's own resize grip may lie on the corner of its first line: only the other
+      // panel counts here.
+      const own = name.startsWith("Figures") ? "figures" : "planning";
+      const covered = (await coveredPoints(c)).filter((p) => !p.endsWith(`under ${own}`));
+      expect.soft(covered, `with Figures: ${name}`).toEqual([]);
+    }
+    expect.soft(overlap(await rect(panel), await rect(three)), "with Figures: over 3D").toBe(0);
+    await page.screenshot({
+      path: `${SCREENS}/T22-F8-${String(width)}x${String(height)}-with-Figures.png`,
+    });
+
+    // A Site tool's panel opens too, below the dock's heading: with Site, Figures and the checks
+    // all open, every heading's minimise and close stays visible (review of 140).
+    await useSiteTool(page, "Search an address");
+    const site = page.locator('section[data-panel="site"]');
+    const three3: [string, Locator][] = [site, figures, panel].flatMap((x, i) => {
+      const n = ["Site", "Figures", "checks"][i] ?? "";
+      return [
+        [`${n} minimise`, x.getByRole("button", { name: /^Minimise / })],
+        [`${n} close`, x.getByRole("button", { name: /^Close / })],
+      ] as [string, Locator][];
+    });
+    for (const [name, c] of three3) {
+      expect.soft(await coveredPoints(c), `Site, Figures and checks: ${name}`).toEqual([]);
+    }
+    // And the checks' first finding can be read, not just its heading: wholly inside the panel's
+    // body as shown, and nothing on top of it.
+    const first = panel.locator(".planning-finding").first();
+    const body = await rect(panel.locator("[data-panel-body]"));
+    const line = await rect(first);
+    expect
+      .soft(line.y + line.height, "first finding within the checks' body as shown")
+      .toBeLessThanOrEqual(body.y + body.height + 1);
+    expect
+      .soft(
+        (await coveredPoints(first)).filter((x) => !x.endsWith("under planning")),
+        "first finding",
+      )
+      .toEqual([]);
+    await page.screenshot({
+      path: `${SCREENS}/T22-F8-${String(width)}x${String(height)}-with-Site-and-Figures.png`,
+    });
+    await site.getByRole("button", { name: /^Close / }).click();
+    await expect(site).toHaveCount(0);
+
+    // Its height drawn up from its top-right grip grows it upwards: the foot stays put.
+    const low = await rect(panel);
+    const grip = await rect(panel.getByRole("button", { name: "Resize Planning checks" }));
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 - 40, { steps: 4 });
+    await page.mouse.up();
+    const grown = await rect(panel);
+    expect.soft(grown.height, "drawn up 40 px: taller").toBeGreaterThan(low.height + 20);
+    expect
+      .soft(Math.abs(grown.y + grown.height - (low.y + low.height)), "its foot stays")
+      .toBeLessThanOrEqual(1);
+
+    // Figures closed again: the checks go back to the foot of the dock.
+    await figures.getByRole("button", { name: /^Close / }).click();
+    await expect(figures).toHaveCount(0);
+    const back = await rect(panel);
+    expect.soft(back.y + back.height, "back at the foot").toBeCloseTo(box.y + box.height, 0);
+  });
+
+  test(`F8: the Planning checks panel opening with Figures already open leaves both readable, at ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    await openPlan(page, false);
+    await page.setViewportSize({ width, height });
+    await page.getByRole("tab", { name: "View", exact: true }).click();
+    await page.locator('[data-control="view.panels.figures"]').first().click();
+    const figures = page.locator('section[data-panel="figures"]');
+    await expect(figures).toBeVisible();
+    await blockOnScreen(page, [15, 20], 2);
+    await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+    await options(page).getByLabel("Level").selectOption({ label: "Box, Ground" });
+    const before = await commandNames(page);
+    await clickAt(page, [11, 16]);
+    await clickAt(page, [15, 20]);
+    await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+    await drawn(page);
+    await page.keyboard.press("Escape");
+    const panel = checks(page);
+    await expect(panel.locator(".planning-checks")).toBeVisible();
+    for (const [name, c] of [
+      ["Figures minimise", figures.getByRole("button", { name: /^Minimise / })],
+      ["Figures close", figures.getByRole("button", { name: /^Close / })],
+      ["checks minimise", panel.getByRole("button", { name: /^Minimise / })],
+      ["checks close", panel.getByRole("button", { name: /^Close / })],
+    ] as [string, Locator][]) {
+      expect.soft(await coveredPoints(c), name).toEqual([]);
+    }
+    const three = page.locator('[data-window="3d"]');
+    const p = await panel.boundingBox();
+    const t = await three.boundingBox();
+    expect(p && t ? overlap(p, t) : -1, "over the 3D window").toBe(0);
+    await page.screenshot({
+      path: `${SCREENS}/T22-F8-${String(width)}x${String(height)}-Figures-first.png`,
+    });
+  });
+}

@@ -16,7 +16,7 @@
  * (12 × 2) and 4.0 m², then Store 5.0 (5 × 1). Each change adds exactly one command.
  * B0.18 (R32, D-119 item 4): V17's two undos are made with the Undo button, not the page link.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry } from "../src/state/generated/core-api.js";
 import { ask } from "./canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "./session.js";
@@ -385,3 +385,137 @@ test("T22: an area typed in place and left by a click is kept as Enter keeps it;
   expect(await commandNames(page)).toEqual([...names, "programme.set", "programme.set"]);
   await expect(required).toHaveText("6.00 m²");
 });
+
+// B0.18 T22, fault F7 of Claude's try-out (D-121 item 4): the Programme panel floated over both
+// windows, and its Room list over nearly all the 3D window. By the owner's decision (D-130, F7)
+// the Programme opens as a view, a tab like "Plan: Ground", in the 3D window's place, at full
+// width; closing its tab brings the 3D window back. With Two windows side by side none of it lies
+// over the plan or the left dock, and every tab and button stays visible and can be clicked.
+
+/** The points of an element, its centre and its corners moved 2 px inwards, where
+ * `elementFromPoint` finds something other than the element or one of its parts. */
+async function coveredPoints(target: Locator): Promise<string[]> {
+  return target.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const points: [string, number, number][] = [
+      ["centre", b.left + b.width / 2, b.top + b.height / 2],
+      ["top left", b.left + 2, b.top + 2],
+      ["top right", b.right - 2, b.top + 2],
+      ["bottom left", b.left + 2, b.bottom - 2],
+      ["bottom right", b.right - 2, b.bottom - 2],
+    ];
+    return points
+      .filter(([, x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        return hit === null || !el.contains(hit);
+      })
+      .map(([name, x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        const by = hit?.closest("[data-panel]")?.getAttribute("data-panel") ?? hit?.tagName;
+        return `${name} under ${String(by)}`;
+      });
+  });
+}
+
+const overlap = (
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) => {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+};
+
+for (const [width, height] of [
+  [1440, 900],
+  [1366, 768],
+] as const) {
+  test(`F7: the Programme opens in the 3D window's place, clear of the plan and the left dock, and closing it brings the 3D window back, at ${String(width)} by ${String(height)}`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await open(page, `Programme F7 ${String(width)}`);
+    await page.setViewportSize({ width, height });
+    const bar = page.locator('[data-bar="status"]');
+    await expect(bar.getByRole("button", { name: "Two windows side by side" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const three = page.locator('[data-window="3d"]');
+    await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+    const plan = page.locator('[data-window="plan"]');
+    const left = page.locator('section[data-panel="left"]');
+    const p = panel(page);
+    const viewTabs = bar.getByRole("tablist", { name: "Open views" });
+    const rect = async (l: Locator) => {
+      const b = await l.boundingBox();
+      if (b === null) throw new Error("not on screen");
+      return b;
+    };
+    await useHouseTemplate(page);
+    for (const tool of ["Area schedule", "Room list", "Area targets", "Adjacency matrix"]) {
+      await programTool(page, tool);
+      await expect(p.getByRole("tab", { name: tool })).toHaveAttribute("aria-selected", "true");
+      // A view, as "Plan: Ground" is: its tab in the status bar, chosen; the 3D window gives
+      // way to it while the plan stays.
+      await expect(viewTabs.getByRole("tab", { name: "Programme" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await expect(three).toHaveCount(0);
+      await expect(plan).toBeVisible();
+      const box = await rect(p);
+      // No part of it lies over the plan window or the left dock: 0 px².
+      expect.soft(overlap(box, await rect(plan)), `${tool} over the plan`).toBe(0);
+      expect.soft(overlap(box, await rect(left)), `${tool} over the left dock`).toBe(0);
+      // Each of its tabs, each tab of the left dock, the dock's minimise and close, and the
+      // Programme's own close (its view tab's) is wholly visible.
+      const controls: [string, Locator][] = [
+        ...(await p.getByRole("tablist", { name: "Programme panel" }).getByRole("tab").all()).map(
+          (b, i): [string, Locator] => [`Programme tab ${String(i + 1)}`, b],
+        ),
+        ...(await left.getByRole("tablist", { name: "Left panel" }).getByRole("tab").all()).map(
+          (b, i): [string, Locator] => [`left dock tab ${String(i + 1)}`, b],
+        ),
+        ["left dock minimise", left.getByRole("button", { name: /^Minimise / })],
+        ["left dock close", left.getByRole("button", { name: /^Close / })],
+        ["Programme close", page.getByRole("button", { name: "Close Programme" })],
+      ];
+      expect(controls.length).toBe(4 + 3 + 2 + 1);
+      for (const [name, c] of controls) {
+        expect.soft(await coveredPoints(c), `${tool}: ${name}`).toEqual([]);
+      }
+      // Scrolled to its foot, its last control is clear of the Arcazar AI panel, which lies over
+      // the lower right of this window as it does over the 3D window.
+      if (tool === "Room list") {
+        await p.locator(".panel-body").evaluate((b) => {
+          b.scrollTop = b.scrollHeight;
+        });
+        const add = p.getByRole("button", { name: "Add room", exact: true });
+        expect.soft(await coveredPoints(add), "Add room, scrolled to the foot").toEqual([]);
+      }
+      if (test.info().errors.length > 0) return;
+      for (const [, c] of controls) await c.click({ trial: true, timeout: 2000 });
+      await page.screenshot({
+        path: `${SCREENS}/T22-F7-${String(width)}x${String(height)}-${tool.replaceAll(" ", "-")}.png`,
+      });
+    }
+
+    // In One window it fills the window, still clear of the left dock.
+    await bar.getByRole("button", { name: "One window" }).click();
+    await expect(plan).toHaveCount(0);
+    expect(overlap(await rect(p), await rect(left)), "One window: over the left dock").toBe(0);
+    await page.screenshot({ path: `${SCREENS}/T22-F7-${String(width)}x${String(height)}-one.png` });
+    await bar.getByRole("button", { name: "Two windows side by side" }).click();
+
+    // Closed by its tab's close: the 3D window comes back beside the plan, ready.
+    await page.getByRole("button", { name: "Close Programme" }).click();
+    await expect(p).toHaveCount(0);
+    await expect(viewTabs.getByRole("tab")).toHaveText(["Plan: Ground", "3D: South-east"]);
+    await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+    await expect(plan).toBeVisible();
+    await page.screenshot({
+      path: `${SCREENS}/T22-F7-${String(width)}x${String(height)}-closed.png`,
+    });
+  });
+}
