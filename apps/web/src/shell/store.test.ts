@@ -352,6 +352,27 @@ describe("the open project (T9 to T12)", () => {
     return c;
   };
 
+  test("each undo and redo sent to the project is counted, so a tool can drop what it waits on (F15)", () => {
+    // Recheck of pull request 160: the Room tool drops its pending first corner on Undo and Redo
+    // themselves, not only when the model is drawn again.
+    const store = createShellStore(memoryStorage());
+    expect(store.getState().historyMoves).toBe(0);
+    store.getState().use(undo());
+    expect(store.getState().historyMoves).toBe(0);
+    store.getState().setProject(
+      { id: "p", name: "A1" },
+      {
+        undo: () => undefined,
+        redo: () => undefined,
+        switchTo: () => undefined,
+        allProjects: () => undefined,
+      },
+    );
+    store.getState().use(undo());
+    store.getState().use(redo());
+    expect(store.getState().historyMoves).toBe(2);
+  });
+
   test("undo and redo go to the open project; with none open, nothing happens", () => {
     const store = createShellStore(memoryStorage());
     store.getState().use(undo());
