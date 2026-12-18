@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::id::Id;
+use crate::id::ObjectId;
 use crate::object::{Model, Object, ProjectDef, ProjectInfo, SiteInfo};
 
 /// One object before and after. `None` before means added; `None` after means deleted.
@@ -13,7 +13,7 @@ use crate::object::{Model, Object, ProjectDef, ProjectInfo, SiteInfo};
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ObjectChange {
     /// The object.
-    pub id: Id,
+    pub id: ObjectId,
     /// Its record before.
     pub before: Option<Object>,
     /// Its record after.
@@ -35,7 +35,7 @@ pub struct Change {
     pub objects: Vec<ObjectChange>,
     /// Identities this command adds to the used set. They stay used after an undo.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub added: Vec<Id>,
+    pub added: Vec<ObjectId>,
     /// The project's own property definitions, before and after (B0.11, D-088).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub definitions: Option<(BTreeMap<String, ProjectDef>, BTreeMap<String, ProjectDef>)>,
@@ -70,7 +70,7 @@ impl Change {
         }
     }
 
-    pub(crate) fn replace(id: &Id, before: &Object, after: Object) -> Self {
+    pub(crate) fn replace(id: &ObjectId, before: &Object, after: Object) -> Self {
         Self::object(ObjectChange {
             id: id.clone(),
             before: Some(before.clone()),
@@ -78,7 +78,7 @@ impl Change {
         })
     }
 
-    pub(crate) fn with_added(mut self, id: Id) -> Self {
+    pub(crate) fn with_added(mut self, id: ObjectId) -> Self {
         self.added.push(id);
         self
     }

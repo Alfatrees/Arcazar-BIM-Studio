@@ -25,7 +25,7 @@ use std::hint::black_box;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use core_model::{Author, Id, RawCommand, SavedState, Session};
+use core_model::{Author, BranchId, PersonId, ProjectId, RawCommand, SavedState, Session};
 use serde_json::{Value, json};
 
 const ROWS: usize = 25;
@@ -95,9 +95,9 @@ fn report(what: &str, ms: f64, budget: f64) -> bool {
 }
 
 fn main() -> ExitCode {
-    let project = Id::parse(&id(0x0193_d000, 1)).expect("an identity");
-    let option = Id::parse(&id(0x0193_d000, 2)).expect("an identity");
-    let author = Author::person(Id::parse(&id(0x0193_d000, 3)).expect("an identity"));
+    let project = ProjectId::parse(&id(0x0193_d000, 1)).expect("an identity");
+    let option = BranchId::parse(&id(0x0193_d000, 2)).expect("an identity");
+    let author = Author::person(PersonId::parse(&id(0x0193_d000, 3)).expect("an identity"));
     let mut time = 1_796_688_000_000_i64;
     let mut s = Session::new(project.clone(), option.clone());
     for c in setup() {

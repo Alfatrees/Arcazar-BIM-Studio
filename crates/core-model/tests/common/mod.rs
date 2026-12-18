@@ -5,19 +5,21 @@
 
 use std::path::PathBuf;
 
+use core_model::{
+    AgentRunId, Author, BranchId, ModelError, PersonId, ProjectId, RawCommand, Session,
+};
 use geom2d::testkit::Rng;
-use core_model::{Author, Id, ModelError, RawCommand, Session};
 use serde_json::{Value, json};
 
 /// The project and option every test runs in.
-pub fn project() -> Id {
-    Id::parse("0193d000000070008000000000000001").unwrap()
+pub fn project() -> ProjectId {
+    ProjectId::parse("0193d000000070008000000000000001").unwrap()
 }
-pub fn option() -> Id {
-    Id::parse("0193d000000070008000000000000002").unwrap()
+pub fn option() -> BranchId {
+    BranchId::parse("0193d000000070008000000000000002").unwrap()
 }
 pub fn author() -> Author {
-    Author::person(Id::parse("0193d000000070008000000000000003").unwrap())
+    Author::person(PersonId::parse("0193d000000070008000000000000003").unwrap())
 }
 
 /// A fixture file of `tests/model/`.
@@ -42,7 +44,7 @@ pub fn raw(v: &Value) -> RawCommand {
 /// The test agent run, started by the test person.
 pub fn agent() -> Author {
     Author::agent_run(
-        Id::parse("0193d0000000700080000000000000aa").unwrap(),
+        AgentRunId::parse("0193d0000000700080000000000000aa").unwrap(),
         author().person,
     )
 }
@@ -476,7 +478,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
             }
             27 => match pick(rng, &blocks) {
                 Some(b) => {
-                    let bid = Id::parse(b).unwrap();
+                    let bid = core_model::ObjectId::parse(b).unwrap();
                     let gid = s
                         .model()
                         .grid_of(&bid)

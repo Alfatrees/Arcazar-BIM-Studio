@@ -25,7 +25,7 @@ use geom2d::{Bounds, Shape};
 use crate::change::Change;
 use crate::error::{ErrorCode, ModelError};
 use crate::geom;
-use crate::id::Id;
+use crate::id::ObjectId;
 use crate::object::{Body, BoxShape, Footprint, Model, Object, Parent, SketchShape, VertexArr};
 
 /// The site's name as a target of values and counters.
@@ -39,9 +39,9 @@ pub type Counters = BTreeMap<(String, String), u64>;
 pub struct Derived {
     /// Values by target (identity or `site`) and name.
     pub values: BTreeMap<String, BTreeMap<&'static str, f64>>,
-    shapes: BTreeMap<Id, (Shape, Bounds)>,
+    shapes: BTreeMap<ObjectId, (Shape, Bounds)>,
     plot: Option<Shape>,
-    clusters: BTreeMap<Vec<Id>, f64>,
+    clusters: BTreeMap<Vec<ObjectId>, f64>,
     /// Recomputations since the counters were last taken.
     pub counters: Counters,
 }
@@ -187,7 +187,7 @@ impl Derived {
         d
     }
 
-    fn drop_clusters_with(&mut self, id: &Id) {
+    fn drop_clusters_with(&mut self, id: &ObjectId) {
         self.clusters.retain(|k, _| !k.contains(id));
     }
 
@@ -231,7 +231,7 @@ impl Derived {
         let mut site_built = !self.values.contains_key(SITE);
         let mut site_height = site_built;
         let mut coverage = false;
-        let mut zones: BTreeSet<Id> = BTreeSet::new();
+        let mut zones: BTreeSet<ObjectId> = BTreeSet::new();
 
         if let Some((b, a)) = &change.site {
             let (old, new) = if forward { (b, a) } else { (a, b) };
@@ -388,7 +388,7 @@ impl Derived {
         Ok(())
     }
 
-    fn reshape(&mut self, id: &Id, o: &Object) -> Result<(), ModelError> {
+    fn reshape(&mut self, id: &ObjectId, o: &Object) -> Result<(), ModelError> {
         if let Some(shape) = geom::object_shape(&o.body) {
             let shape = shape?;
             let b = geom2d::bounds(&shape).ok_or_else(|| {
@@ -422,7 +422,7 @@ impl Derived {
         let Some(plot) = self.plot.clone() else {
             return Ok(0.0);
         };
-        let mut items: Vec<(&Id, Bounds)> = m
+        let mut items: Vec<(&ObjectId, Bounds)> = m
             .objects
             .iter()
             .filter(|(_, o)| counted(o).is_some())
@@ -441,12 +441,12 @@ impl Derived {
             }
             active.push(i);
         }
-        let mut groups: BTreeMap<usize, Vec<Id>> = BTreeMap::new();
+        let mut groups: BTreeMap<usize, Vec<ObjectId>> = BTreeMap::new();
         for (i, item) in items.iter().enumerate() {
             let r = find(&mut parent, i);
             groups.entry(r).or_default().push(item.0.clone());
         }
-        let mut clusters: Vec<Vec<Id>> = groups
+        let mut clusters: Vec<Vec<ObjectId>> = groups
             .into_values()
             .map(|mut g| {
                 g.sort();

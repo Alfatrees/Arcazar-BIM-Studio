@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::id::Id;
+use crate::id::{AgentRunId, ObjectId, PersonId};
 
 /// A vertex `[x, y, bulge]` of an outline, in the form of B0.2.
 pub type VertexArr = [f64; 3];
@@ -33,16 +33,16 @@ pub struct Given {
     /// How it was given.
     pub by: GivenBy,
     /// The person, or the person who started the agent run.
-    pub person: Id,
+    pub person: PersonId,
     /// The agent run, when an agent gave it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub agent_run: Option<Id>,
+    pub agent_run: Option<AgentRunId>,
     /// True for an agent's value no person has confirmed yet.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub proposed: bool,
     /// The person who confirmed an agent's value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub confirmed_by: Option<Id>,
+    pub confirmed_by: Option<PersonId>,
 }
 
 /// One stored property: its value and who gave it. For a property held in the core's own
@@ -333,7 +333,7 @@ pub enum Parent {
     /// The site.
     Site,
     /// Another object.
-    Object(Id),
+    Object(ObjectId),
 }
 
 impl Parent {
@@ -373,7 +373,7 @@ impl<'de> Deserialize<'de> for Parent {
         if s == "site" {
             Ok(Self::Site)
         } else {
-            Id::parse(&s)
+            ObjectId::parse(&s)
                 .map(Self::Object)
                 .map_err(|e| D::Error::custom(e.message))
         }
@@ -577,9 +577,9 @@ pub struct Model {
     /// The site's parameters.
     pub site: SiteInfo,
     /// The objects, in identity order.
-    pub objects: BTreeMap<Id, Object>,
+    pub objects: BTreeMap<ObjectId, Object>,
     /// Every identity ever added, alive or not. Only grows, and is not undone.
-    pub used: BTreeSet<Id>,
+    pub used: BTreeSet<ObjectId>,
     /// The project's own property definitions, by `prj.<name>` (B0.11, D-088). Not written
     /// when empty.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -590,7 +590,7 @@ impl Model {
     /// The identities of `id` and everything below it, `id` first, then in identity order
     /// level by level.
     #[must_use]
-    pub fn subtree(&self, id: &Id) -> Vec<Id> {
+    pub fn subtree(&self, id: &ObjectId) -> Vec<ObjectId> {
         let mut out = vec![id.clone()];
         let mut i = 0;
         while i < out.len() {

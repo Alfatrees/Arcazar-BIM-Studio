@@ -4,7 +4,7 @@
 mod common;
 
 use common::{apply, author, empty, fixture, project, step};
-use core_model::{Id, Session};
+use core_model::Session;
 use serde_json::json;
 
 #[test]
@@ -23,8 +23,8 @@ fn options_diverge_and_replay() {
     let parent_hash = parent.state_hash();
     let parent_len = parent.history().len();
 
-    let a_id = Id::parse("0193d0000000700080000000000000a1").unwrap();
-    let b_id = Id::parse("0193d0000000700080000000000000b1").unwrap();
+    let a_id = core_model::BranchId::parse("0193d0000000700080000000000000a1").unwrap();
+    let b_id = core_model::BranchId::parse("0193d0000000700080000000000000b1").unwrap();
     let (a_rec, a_state) = parent.branch(a_id.clone(), "Option A").unwrap();
     let (b_rec, b_state) = parent.branch(b_id.clone(), "Option B").unwrap();
     assert_eq!(a_rec.parent, Some(common::option()));

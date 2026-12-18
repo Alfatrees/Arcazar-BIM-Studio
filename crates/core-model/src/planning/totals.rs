@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use super::invalid;
 use crate::catalogue::catalogue;
 use crate::error::ModelError;
-use crate::id::Id;
+use crate::id::ObjectId;
 use crate::object::{Body, Model, Parent};
 use crate::programme::{Programme, Row, Size};
 use crate::templates::standard;
@@ -246,8 +246,8 @@ fn missing(word: &str) -> String {
 /// Every level's storey among the levels of its block (or of the site), ordered by
 /// elevation (D-130): elevations of 0 m or above count 0, 1, 2 from the lowest up; those
 /// below count −1, −2 from the highest down. Levels at the same elevation share one storey.
-fn storeys(m: &Model) -> BTreeMap<Id, i32> {
-    let mut groups: BTreeMap<&Parent, Vec<(&Id, f64)>> = BTreeMap::new();
+fn storeys(m: &Model) -> BTreeMap<ObjectId, i32> {
+    let mut groups: BTreeMap<&Parent, Vec<(&ObjectId, f64)>> = BTreeMap::new();
     for (id, o) in &m.objects {
         if let Body::Level { elevation, .. } = &o.body {
             groups.entry(&o.parent).or_default().push((id, *elevation));
@@ -278,7 +278,7 @@ struct Room<'a> {
 }
 
 /// Every drawn room of the model with an outline and a type.
-fn drawn<'a>(m: &'a Model, storeys: &BTreeMap<Id, i32>) -> Vec<Room<'a>> {
+fn drawn<'a>(m: &'a Model, storeys: &BTreeMap<ObjectId, i32>) -> Vec<Room<'a>> {
     m.objects
         .iter()
         .filter_map(|(id, o)| {

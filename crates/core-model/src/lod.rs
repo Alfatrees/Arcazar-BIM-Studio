@@ -121,7 +121,7 @@ pub fn readiness(
 
 /// Each object's number among the objects of its kind, in identity order, counted once per
 /// `readiness` call (B0.18 R29).
-fn numbers(s: &Session) -> BTreeMap<&crate::Id, usize> {
+fn numbers(s: &Session) -> BTreeMap<&crate::ObjectId, usize> {
     let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
     s.model()
         .objects
@@ -143,14 +143,14 @@ fn kind_and_name(
     s: &Session,
     e: &str,
     readings: &[PropertyReading],
-    numbers: &BTreeMap<&crate::Id, usize>,
+    numbers: &BTreeMap<&crate::ObjectId, usize>,
 ) -> (String, String) {
     match e {
         "project" => ("project".into(), "the project".into()),
         "site" => ("site".into(), "the site".into()),
         _ => {
             // Looked up by key, not searched: every row asks (early review of F, finding 8).
-            let id = crate::Id::parse(e).ok();
+            let id = crate::ObjectId::parse(e).ok();
             let body: Option<&Body> = id
                 .as_ref()
                 .and_then(|id| s.model().objects.get(id))
@@ -187,7 +187,7 @@ fn assess(
     e: &str,
     readings: &[PropertyReading],
     phase: Option<&str>,
-    numbers: &BTreeMap<&crate::Id, usize>,
+    numbers: &BTreeMap<&crate::ObjectId, usize>,
 ) -> Readiness {
     let (kind, name) = kind_and_name(s, e, readings, numbers);
     let value = |id: &str| readings.iter().find(|r| r.id == id).map(|r| &r.value);

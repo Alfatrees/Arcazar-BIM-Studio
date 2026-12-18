@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use crate::catalogue::{SpaceType, catalogue};
 use crate::error::{ErrorCode, ModelError};
 use crate::geom;
-use crate::id::Id;
+use crate::id::ObjectId;
 use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
 
 pub use checks::{Finding, PairResult, Score, WALL, adjacency_score, layout_check};
@@ -120,7 +120,7 @@ impl GridIn {
     /// # Errors
     ///
     /// `core.planning.invalid_input` when `id` is not a grid.
-    pub fn from_model(m: &Model, id: &Id) -> Result<Self, ModelError> {
+    pub fn from_model(m: &Model, id: &ObjectId) -> Result<Self, ModelError> {
         let lines = m.grid_lines(id).map_err(|e| invalid(&e.message))?;
         let bays = m.grid_bays(id).map_err(|e| invalid(&e.message))?;
         let (origin, rotation) = match m.objects.get(id) {
@@ -162,7 +162,7 @@ impl LayoutIn {
     /// # Errors
     ///
     /// `core.planning.invalid_input` when `id` is not a level.
-    pub fn from_model(m: &Model, id: &Id) -> Result<Self, ModelError> {
+    pub fn from_model(m: &Model, id: &ObjectId) -> Result<Self, ModelError> {
         let Some(
             lv @ Object {
                 body: Body::Level { .. },
@@ -173,7 +173,7 @@ impl LayoutIn {
         else {
             return Err(invalid("that is not a level"));
         };
-        let spaces_of = |level: &Id| -> Vec<SpaceIn> {
+        let spaces_of = |level: &ObjectId| -> Vec<SpaceIn> {
             m.objects
                 .iter()
                 .filter(|(_, o)| o.parent == Parent::Object(level.clone()))
@@ -196,7 +196,7 @@ impl LayoutIn {
                 })
                 .collect()
         };
-        let mut levels: Vec<(f64, &Id)> = m
+        let mut levels: Vec<(f64, &ObjectId)> = m
             .objects
             .iter()
             .filter(|(_, o)| o.parent == *parent)
@@ -237,7 +237,7 @@ impl LayoutIn {
 /// # Errors
 ///
 /// `core.planning.invalid_input` when `id` is not a level.
-pub fn level_grid(m: &Model, id: &Id) -> Result<Option<GridIn>, ModelError> {
+pub fn level_grid(m: &Model, id: &ObjectId) -> Result<Option<GridIn>, ModelError> {
     let Some(Object {
         body: Body::Level { .. },
         parent,
@@ -259,7 +259,7 @@ pub fn level_grid(m: &Model, id: &Id) -> Result<Option<GridIn>, ModelError> {
 /// # Errors
 ///
 /// `core.planning.invalid_input` when the grid cannot be read.
-pub fn block_grid_rotation(m: &Model, id: &Id) -> Result<f64, ModelError> {
+pub fn block_grid_rotation(m: &Model, id: &ObjectId) -> Result<f64, ModelError> {
     let parent = Parent::Object(id.clone());
     m.objects
         .iter()
@@ -275,7 +275,7 @@ pub fn block_grid_rotation(m: &Model, id: &Id) -> Result<f64, ModelError> {
 /// # Errors
 ///
 /// `core.planning.invalid_input` when `id` is not a block.
-pub fn block_footprint(m: &Model, id: &Id) -> Result<Vec<VertexArr>, ModelError> {
+pub fn block_footprint(m: &Model, id: &ObjectId) -> Result<Vec<VertexArr>, ModelError> {
     match m.objects.get(id).map(|o| &o.body) {
         Some(Body::Block {
             footprint: Footprint::Box(bx),

@@ -13,7 +13,7 @@ use crate::change::Change;
 use crate::command::{add, check_geometry};
 use crate::error::{ErrorCode, ModelError};
 use crate::geom;
-use crate::id::{Author, Id};
+use crate::id::{Author, BlockId, GridId, LevelId, ObjectId, SpaceId};
 use crate::object::{Body, Model, Object, Parent, Props, VertexArr};
 use crate::programme::known_type;
 use crate::property::{self, PropertyLine, SetProperties, bad};
@@ -24,9 +24,9 @@ use crate::property::{self, PropertyLine, SetProperties, bad};
 #[serde(deny_unknown_fields)]
 pub struct SpacePlace {
     /// New identity.
-    pub id: Id,
+    pub id: SpaceId,
     /// The level it stands on.
-    pub level: Id,
+    pub level: LevelId,
     /// Its space type, from the space-type library.
     #[serde(rename = "type")]
     pub space_type: String,
@@ -42,7 +42,7 @@ pub struct SpacePlace {
 #[serde(deny_unknown_fields)]
 pub struct SpaceReshape {
     /// The space.
-    pub id: Id,
+    pub id: SpaceId,
     /// Its new outline, `[x, y, bulge]` in site metres.
     pub outline: Vec<VertexArr>,
 }
@@ -53,9 +53,9 @@ pub struct SpaceReshape {
 #[serde(deny_unknown_fields)]
 pub struct GridSet {
     /// The grid: a new identity, or the block's grid to change it.
-    pub id: Id,
+    pub id: GridId,
     /// The block.
-    pub block: Id,
+    pub block: BlockId,
     /// Where the first lines meet, site metres.
     pub origin: [f64; 2],
     /// Bay widths across, left to right, metres; each above 0.
@@ -80,7 +80,7 @@ pub struct SpaceInfo {
     /// with its block (B0.18), else the block's base level plus the level's elevation.
     pub elevation: f64,
     /// The level it stands on.
-    pub level: Option<Id>,
+    pub level: Option<ObjectId>,
     /// Its outline, when it has one.
     pub outline: Option<Vec<VertexArr>>,
 }
@@ -107,7 +107,7 @@ pub(crate) fn outline_ok(outline: &[VertexArr]) -> Result<(), ModelError> {
     }
 }
 
-fn level_ok(m: &Model, level: &Id) -> Result<(), ModelError> {
+fn level_ok(m: &Model, level: &ObjectId) -> Result<(), ModelError> {
     match m.objects.get(level) {
         Some(Object {
             body: Body::Level { .. },
@@ -163,7 +163,7 @@ pub(crate) fn then(
 /// Sets property values on an element through the B0.11 checks.
 pub(crate) fn set_props(
     m: &Model,
-    element: &Id,
+    element: &ObjectId,
     values: &[(&str, Value)],
     author: &Author,
 ) -> Result<Change, ModelError> {
@@ -181,7 +181,7 @@ pub(crate) fn set_props(
 }
 
 pub(crate) fn plan_place(m: &Model, a: &SpacePlace, author: &Author) -> Result<Change, ModelError> {
-    level_ok(m, &a.level)?;
+    level_ok(m, &a.level.any())?;
     known_type(&a.space_type)?;
     outline_ok(&a.outline)?;
     let body = Body::Space {
@@ -189,12 +189,12 @@ pub(crate) fn plan_place(m: &Model, a: &SpacePlace, author: &Author) -> Result<C
         target_area: None,
         outline: Some(a.outline.clone()),
     };
-    let first = add(m, &a.id, &Parent::Object(a.level.clone()), body)
+    let first = add(m, &a.id.any(), &Parent::Object(a.level.any()), body)
         .map_err(|e| model_code(e, "core.model.invalid_argument"))?;
     then(m, first, |after| {
         set_props(
             after,
-            &a.id,
+            &a.id.any(),
             &[("arc.space.type", json!(a.space_type))],
             author,
         )
@@ -204,7 +204,7 @@ pub(crate) fn plan_place(m: &Model, a: &SpacePlace, author: &Author) -> Result<C
 pub(crate) fn plan_reshape(m: &Model, a: &SpaceReshape) -> Result<Change, ModelError> {
     let o = m
         .objects
-        .get(&a.id)
+        .get(&a.id.any())
         .filter(|o| matches!(o.body, Body::Space { .. }))
         .ok_or_else(|| {
             ModelError::new(
@@ -219,7 +219,7 @@ pub(crate) fn plan_reshape(m: &Model, a: &SpaceReshape) -> Result<Change, ModelE
         *outline = Some(a.outline.clone());
     }
     check_geometry(&n.body).map_err(|e| model_code(e, "core.model.invalid_geometry"))?;
-    Ok(Change::replace(&a.id, o, n))
+    Ok(Change::replace(&a.id.any(), o, n))
 }
 
 fn spacing_ok(bays: &[f64], what: &str) -> Result<(), ModelError> {
@@ -244,7 +244,7 @@ fn spacing_ok(bays: &[f64], what: &str) -> Result<(), ModelError> {
 }
 
 pub(crate) fn plan_grid(m: &Model, a: &GridSet, author: &Author) -> Result<Change, ModelError> {
-    match m.objects.get(&a.block) {
+    match m.objects.get(&a.block.any()) {
         Some(Object {
             body: Body::Block { .. },
             ..
@@ -267,14 +267,14 @@ pub(crate) fn plan_grid(m: &Model, a: &GridSet, author: &Author) -> Result<Chang
             ));
         }
     }
-    let existing = m.grid_of(&a.block);
-    let first = match (&existing, m.objects.get(&a.id)) {
-        (Some(g), Some(o)) if *g == a.id => {
+    let existing = m.grid_of(&a.block.any());
+    let first = match (&existing, m.objects.get(&a.id.any())) {
+        (Some(g), Some(o)) if *g == a.id.any() => {
             let mut n = o.clone();
             if let Body::Grid { origin, .. } = &mut n.body {
                 *origin = a.origin;
             }
-            Change::replace(&a.id, o, n)
+            Change::replace(&a.id.any(), o, n)
         }
         (Some(g), _) => {
             return Err(bad(
@@ -287,8 +287,8 @@ pub(crate) fn plan_grid(m: &Model, a: &GridSet, author: &Author) -> Result<Chang
         }
         (None, _) => add(
             m,
-            &a.id,
-            &Parent::Object(a.block.clone()),
+            &a.id.any(),
+            &Parent::Object(a.block.any()),
             Body::Grid {
                 name: "Grid".to_string(),
                 origin: a.origin,
@@ -299,7 +299,7 @@ pub(crate) fn plan_grid(m: &Model, a: &GridSet, author: &Author) -> Result<Chang
     then(m, first, |after| {
         set_props(
             after,
-            &a.id,
+            &a.id.any(),
             &[
                 ("arc.grid.form", json!("rectangular")),
                 ("arc.grid.spacing_across", json!(a.across)),
@@ -329,7 +329,7 @@ pub(crate) fn sketch_outline(body: &Body) -> Option<Vec<VertexArr>> {
 pub(crate) fn promoted_room(
     m: &Model,
     o: &Object,
-    level: Option<&Id>,
+    level: Option<&ObjectId>,
 ) -> Result<Object, ModelError> {
     let level = level.ok_or_else(|| {
         bad(
@@ -374,7 +374,7 @@ impl Model {
     ///
     /// `core.model.unknown_space` when `id` is not a space; the geometry error of a stored
     /// outline that cannot be read.
-    pub fn space_info(&self, id: &Id) -> Result<SpaceInfo, ModelError> {
+    pub fn space_info(&self, id: &ObjectId) -> Result<SpaceInfo, ModelError> {
         let o = self.objects.get(id).ok_or_else(|| {
             ModelError::new(
                 ErrorCode::UnknownIdentity,

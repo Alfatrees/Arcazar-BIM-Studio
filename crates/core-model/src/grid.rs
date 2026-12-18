@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{ErrorCode, ModelError};
-use crate::id::Id;
+use crate::id::ObjectId;
 use crate::object::{Body, Model, Object};
 
 /// How far a line runs past the outermost lines when `arc.grid.extension` is not set, metres.
@@ -114,7 +114,7 @@ fn list(o: &Object, id: &str) -> Vec<f64> {
 impl Model {
     /// The grid of a block, if it has one: its identity.
     #[must_use]
-    pub fn grid_of(&self, block: &Id) -> Option<Id> {
+    pub fn grid_of(&self, block: &ObjectId) -> Option<ObjectId> {
         self.objects
             .iter()
             .find(|(_, o)| {
@@ -129,7 +129,7 @@ impl Model {
     /// # Errors
     ///
     /// `core.model.unknown_grid` when `id` is not a grid.
-    pub fn grid_bays(&self, id: &Id) -> Result<Bays, ModelError> {
+    pub fn grid_bays(&self, id: &ObjectId) -> Result<Bays, ModelError> {
         let o = self.grid_object(id)?;
         Ok(Bays {
             across: list(o, "arc.grid.spacing_across"),
@@ -137,7 +137,7 @@ impl Model {
         })
     }
 
-    fn grid_object(&self, id: &Id) -> Result<&Object, ModelError> {
+    fn grid_object(&self, id: &ObjectId) -> Result<&Object, ModelError> {
         self.objects
             .get(id)
             .filter(|o| matches!(o.body, Body::Grid { .. }))
@@ -155,7 +155,7 @@ impl Model {
     /// # Errors
     ///
     /// `core.model.unknown_grid` when `id` is not a grid.
-    pub fn grid_lines(&self, id: &Id) -> Result<Vec<GridLine>, ModelError> {
+    pub fn grid_lines(&self, id: &ObjectId) -> Result<Vec<GridLine>, ModelError> {
         let o = self.grid_object(id)?;
         let Body::Grid { origin, .. } = &o.body else {
             return Ok(Vec::new());

@@ -36,7 +36,10 @@ pub use derived::{Counters, SITE};
 pub use entry::{Entry, EntryKind, RawCommand};
 pub use error::{ErrorCode, ModelError};
 pub use geom::{COORDINATE_LIMIT, box_outline, bubble_radius, object_shape, outline_shape};
-pub use id::{Author, Id};
+pub use id::{
+    AgentRunId, Author, BlockId, BranchId, GridId, GroupId, Id, LevelId, ObjectId, PersonId,
+    ProjectId, SketchId, SpaceId, ZoneId, kind,
+};
 pub use layout::{GridSet, SpaceInfo, SpacePlace, SpaceReshape};
 pub use object::{
     Body, BoxShape, EntryMethod, Footprint, Given, GivenBy, Location, Model, Object, Parent, Plot,

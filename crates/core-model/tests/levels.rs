@@ -7,7 +7,7 @@
 mod common;
 
 use common::{apply, author, empty, raw};
-use core_model::{Body, Entry, Id, Parent, Session};
+use core_model::{Body, Entry, ObjectId, Parent, Session};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -29,7 +29,7 @@ fn level_id(block: &str, i: u32) -> String {
 
 /// The levels under `block`, lowest first: (identity, name, elevation).
 fn levels(s: &Session, block: &str) -> Vec<(String, String, f64)> {
-    let parent = Parent::Object(Id::parse(block).unwrap());
+    let parent = Parent::Object(ObjectId::parse(block).unwrap());
     let mut out: Vec<(String, String, f64)> = s
         .model()
         .objects
@@ -109,7 +109,7 @@ fn v1_a_block_comes_with_one_level_per_floor_and_one_undo_takes_them_all() {
     s.undo(author(), 5).unwrap();
     assert!(levels(&s, SKETCH).is_empty(), "the levels go with the undo");
     assert!(matches!(
-        s.model().objects[&Id::parse(SKETCH).unwrap()].body,
+        s.model().objects[&ObjectId::parse(SKETCH).unwrap()].body,
         Body::Sketch { .. }
     ));
 }
@@ -429,14 +429,15 @@ fn review_4_planning_orders_levels_by_their_height_above_the_datum() {
             "outline": [[5.0, 6.0, 0.0], [9.0, 6.0, 0.0], [9.0, 9.0, 0.0], [5.0, 9.0, 0.0]]}}),
         3,
     );
-    let at = core_model::planning::LayoutIn::from_model(s.model(), &Id::parse(mezzanine).unwrap())
-        .unwrap();
+    let at =
+        core_model::planning::LayoutIn::from_model(s.model(), &ObjectId::parse(mezzanine).unwrap())
+            .unwrap();
     assert_eq!(at.below.len(), 1, "Ground is below the mezzanine");
     assert_eq!(at.below[0].id, ROOM);
     assert!(at.upper, "the mezzanine is above the lowest level");
     let ground = core_model::planning::LayoutIn::from_model(
         s.model(),
-        &Id::parse(&level_id(BLOCK, 0)).unwrap(),
+        &ObjectId::parse(&level_id(BLOCK, 0)).unwrap(),
     )
     .unwrap();
     assert!(!ground.upper, "Ground is the lowest level");

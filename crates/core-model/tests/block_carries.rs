@@ -9,7 +9,7 @@
 mod common;
 
 use common::{apply, author, empty};
-use core_model::{Id, Session};
+use core_model::{ObjectId, Session};
 use serde_json::{Value, json};
 use std::f64::consts::FRAC_PI_2;
 
@@ -21,8 +21,8 @@ const GRID: &str = "0193b000000070008000000000000005";
 /// Within 1 mm (quality gates, lengths).
 const MM: f64 = 1e-3;
 
-fn id(s: &str) -> Id {
-    Id::parse(s).unwrap()
+fn id(s: &str) -> ObjectId {
+    ObjectId::parse(s).unwrap()
 }
 
 /// A block 20 m by 15 m with its corner at the origin (centre 10, 7.5); its ground level; a

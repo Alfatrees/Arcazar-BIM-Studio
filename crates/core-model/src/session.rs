@@ -15,7 +15,7 @@ use crate::command::Command;
 use crate::derived::{Counters, Derived, SITE};
 use crate::entry::{Entry, EntryKind, RawCommand};
 use crate::error::{ErrorCode, ModelError, invalid};
-use crate::id::{Author, Id};
+use crate::id::{Author, BranchId, ObjectId, ProjectId};
 use crate::object::{Body, Model, Parent, SketchShape};
 use crate::property::{self, MILESTONE, PropertyReading, RecRef};
 use crate::registry::Registry;
@@ -48,8 +48,8 @@ struct Step {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct SavedState {
     format: u32,
-    project: Id,
-    option: Id,
+    project: ProjectId,
+    option: BranchId,
     sequence: u64,
     model: Model,
     undo: Vec<Step>,
@@ -69,7 +69,7 @@ impl SavedState {
 
     /// The option it belongs to.
     #[must_use]
-    pub fn option(&self) -> &Id {
+    pub fn option(&self) -> &BranchId {
         &self.option
     }
 }
@@ -79,11 +79,11 @@ impl SavedState {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct OptionRecord {
     /// The option's identity.
-    pub id: Id,
+    pub id: BranchId,
     /// Its name.
     pub name: String,
     /// The option it branched from.
-    pub parent: Option<Id>,
+    pub parent: Option<BranchId>,
     /// The parent's sequence it branched at.
     pub branched_at: u64,
 }
@@ -123,8 +123,8 @@ pub struct ObjectInfo {
 /// One project option, open: the model, its derived values and its history.
 #[derive(Debug, Clone)]
 pub struct Session {
-    project: Id,
-    option: Id,
+    project: ProjectId,
+    option: BranchId,
     registry: Registry,
     model: Model,
     derived: Derived,
@@ -140,11 +140,11 @@ pub struct Session {
     /// The canonical text of each object, kept with the model: made whole on open, then
     /// remade only for the objects a change touches, so the state hash after a change costs
     /// what the change touched, not the model's size (D-094).
-    texts: BTreeMap<Id, String>,
+    texts: BTreeMap<ObjectId, String>,
 }
 
 /// The canonical text of every object of `model`.
-fn texts_of(model: &Model) -> BTreeMap<Id, String> {
+fn texts_of(model: &Model) -> BTreeMap<ObjectId, String> {
     model
         .objects
         .iter()
@@ -155,7 +155,7 @@ fn texts_of(model: &Model) -> BTreeMap<Id, String> {
 impl Session {
     /// An empty model in `project` and `option`, with the standard registry.
     #[must_use]
-    pub fn new(project: Id, option: Id) -> Self {
+    pub fn new(project: ProjectId, option: BranchId) -> Self {
         let model = Model::default();
         let derived = Derived::empty();
         Self {
@@ -182,8 +182,8 @@ impl Session {
     ///
     /// As [`Session::open_with`].
     pub fn open(
-        project: Id,
-        option: Id,
+        project: ProjectId,
+        option: BranchId,
         saved: Option<SavedState>,
         entries: Vec<Entry>,
     ) -> Result<(Self, Vec<Entry>), ModelError> {
@@ -201,8 +201,8 @@ impl Session {
     /// cannot be replayed.
     pub fn open_with(
         registry: Registry,
-        project: Id,
-        option: Id,
+        project: ProjectId,
+        option: BranchId,
         saved: Option<SavedState>,
         entries: Vec<Entry>,
     ) -> Result<(Self, Vec<Entry>), ModelError> {
@@ -669,7 +669,11 @@ impl Session {
     /// # Errors
     ///
     /// `InvalidArgument` when `id` is this option's own identity.
-    pub fn branch(&self, id: Id, name: &str) -> Result<(OptionRecord, SavedState), ModelError> {
+    pub fn branch(
+        &self,
+        id: BranchId,
+        name: &str,
+    ) -> Result<(OptionRecord, SavedState), ModelError> {
         if id == self.option {
             return Err(invalid("a new option needs its own identity"));
         }
@@ -701,13 +705,13 @@ impl Session {
 
     /// The project.
     #[must_use]
-    pub fn project(&self) -> &Id {
+    pub fn project(&self) -> &ProjectId {
         &self.project
     }
 
     /// The option.
     #[must_use]
-    pub fn option(&self) -> &Id {
+    pub fn option(&self) -> &BranchId {
         &self.option
     }
 
@@ -753,7 +757,7 @@ impl Session {
     /// One object.
     #[must_use]
     pub fn object(&self, id: &str) -> Option<ObjectInfo> {
-        let id = Id::parse(id).ok()?;
+        let id = ObjectId::parse(id).ok()?;
         self.model.objects.get(&id).map(|o| info(&id, o))
     }
 
@@ -867,7 +871,7 @@ fn orient<T>(forward: bool, before: T, after: T) -> (T, T) {
     }
 }
 
-fn info(id: &Id, o: &crate::object::Object) -> ObjectInfo {
+fn info(id: &ObjectId, o: &crate::object::Object) -> ObjectInfo {
     let promotable = matches!(
         &o.body,
         Body::Sketch {

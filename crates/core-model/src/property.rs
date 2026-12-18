@@ -13,7 +13,7 @@ use crate::catalogue::{KindDef, PropertyDef, catalogue};
 use crate::change::{Change, ObjectChange};
 use crate::command::check_geometry;
 use crate::error::{ErrorCode, ModelError};
-use crate::id::{Author, Id};
+use crate::id::{Author, ObjectId};
 use crate::object::{
     Body, Footprint, Given, GivenBy, Model, Object, ProjectDef, ProjectInfo, PropRecord, Props,
     SiteInfo,
@@ -212,7 +212,7 @@ impl<'a> RecRef<'a> {
         match name {
             "project" => Ok(Self::Project(&m.project)),
             "site" => Ok(Self::Site(&m.site)),
-            _ => Id::parse(name)
+            _ => ObjectId::parse(name)
                 .ok()
                 .and_then(|id| m.objects.get(&id))
                 .map(Self::Object)
@@ -242,7 +242,7 @@ impl<'a> RecRef<'a> {
 enum Rec {
     Project(ProjectInfo),
     Site(SiteInfo),
-    Object(Id, Object),
+    Object(ObjectId, Object),
 }
 
 impl Rec {
@@ -251,7 +251,7 @@ impl Rec {
             RecRef::Project(p) => Self::Project(p.clone()),
             RecRef::Site(s) => Self::Site(s.clone()),
             RecRef::Object(o) => {
-                let id = Id::parse(name)?;
+                let id = ObjectId::parse(name)?;
                 Self::Object(id, o.clone())
             }
         })

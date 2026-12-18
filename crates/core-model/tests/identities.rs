@@ -5,7 +5,7 @@
 mod common;
 
 use common::{apply, author, empty, option, project, raw};
-use core_model::{Id, Session};
+use core_model::Session;
 use serde_json::json;
 
 const S: &str = "0193d000000070008000000000001001";
@@ -95,7 +95,7 @@ fn identities_survive_replay_and_branching() {
     let s = setup();
     let (r, _) = Session::open(project(), option(), None, s.history().to_vec()).unwrap();
     assert!(r.object(S).is_some());
-    let a = Id::parse("0193d0000000700080000000000000a9").unwrap();
+    let a = core_model::BranchId::parse("0193d0000000700080000000000000a9").unwrap();
     let (_, st) = s.branch(a.clone(), "A").unwrap();
     let (mut b, _) = Session::open(project(), a, Some(st), vec![]).unwrap();
     assert!(b.object(S).is_some());

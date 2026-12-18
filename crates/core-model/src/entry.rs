@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::id::{Author, Id};
+use crate::id::{Author, BranchId, ProjectId};
 
 /// A command as it crosses the boundary and is stored: name, format version, arguments.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -40,9 +40,9 @@ pub enum EntryKind {
 #[serde(deny_unknown_fields)]
 pub struct Entry {
     /// The project. Set by the server, never by the caller's payload.
-    pub project: Id,
+    pub project: ProjectId,
     /// The option.
-    pub option: Id,
+    pub option: BranchId,
     /// Position in the option's history, from 1, with no gaps.
     pub sequence: u64,
     /// Who made the change.

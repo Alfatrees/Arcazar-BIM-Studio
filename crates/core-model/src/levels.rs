@@ -11,13 +11,13 @@ use crate::canon::sha256_hex;
 use crate::change::{Change, ObjectChange};
 use crate::command::add;
 use crate::error::{ModelError, invalid};
-use crate::id::Id;
+use crate::id::ObjectId;
 use crate::object::{Body, Model, Object, Parent, Props};
 
 /// The identity of floor `floor`'s level of `block`.
-fn level_id(block: &Id, floor: u32) -> Result<Id, ModelError> {
+fn level_id(block: &ObjectId, floor: u32) -> Result<ObjectId, ModelError> {
     let hex = sha256_hex(&format!("{}/level/{floor}", block.as_str()));
-    Id::parse(&hex[..32])
+    ObjectId::parse(&hex[..32])
 }
 
 /// The name of floor `floor`'s level.
@@ -30,9 +30,9 @@ fn level_name(floor: u32) -> String {
 }
 
 /// The levels made with `block`: (floor, identity, name, elevation), in floor order.
-fn made_levels(m: &Model, block: &Id) -> Vec<(u32, Id, String, f64)> {
+fn made_levels(m: &Model, block: &ObjectId) -> Vec<(u32, ObjectId, String, f64)> {
     let parent = Parent::Object(block.clone());
-    let mut out: Vec<(u32, Id, String, f64)> = m
+    let mut out: Vec<(u32, ObjectId, String, f64)> = m
         .objects
         .iter()
         .filter(|(_, o)| o.parent == parent)
@@ -87,7 +87,7 @@ pub(crate) fn fixed(m: &Model, level: &Object) -> Result<(), ModelError> {
 /// `InvalidArgument` "Level 3 of House holds 2 rooms; move or delete them before removing
 /// the floor" when a removed floor's level holds rooms, and the error of a level that
 /// cannot be added.
-pub(crate) fn follow(m: &Model, block: &Id, make: bool) -> Result<Change, ModelError> {
+pub(crate) fn follow(m: &Model, block: &ObjectId, make: bool) -> Result<Change, ModelError> {
     let Some(Body::Block {
         name: block_name,
         floors,

@@ -13,7 +13,7 @@ use core_model::planning::{
 };
 use core_model::programme::relations;
 use core_model::templates::GridRange;
-use core_model::{Id, Session};
+use core_model::{ObjectId, Session};
 use serde_json::json;
 
 const TOL: f64 = 1e-9;
@@ -678,7 +678,7 @@ fn v8_house(with_foyer: bool) -> Session {
 }
 
 fn ground_check(s: &Session) -> Vec<Finding> {
-    let input = LayoutIn::from_model(s.model(), &Id::parse(GROUND).unwrap()).unwrap();
+    let input = LayoutIn::from_model(s.model(), &ObjectId::parse(GROUND).unwrap()).unwrap();
     planning::layout_check(&input, &relations(s.model())).unwrap()
 }
 
@@ -1008,7 +1008,7 @@ fn v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it() {
             "depth": 25.0, "rotation": 0.0}}, "floors": 1, "floor_height": 3.0, "base_level": 0.0}}),
         1,
     );
-    let f = planning::block_footprint(s.model(), &Id::parse(BLOCK).unwrap()).unwrap();
+    let f = planning::block_footprint(s.model(), &ObjectId::parse(BLOCK).unwrap()).unwrap();
     let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.001;
     // (1.2, 1.1) is √(0.2² + 0.1²) = 0.224 m from the corner (1, 1): within 0.3 m.
     let g = planning::grid_start(&f, [1.2, 1.1], NO_SIZE, 0.0).unwrap();
@@ -1033,7 +1033,7 @@ fn v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it() {
     let e = planning::grid_start(&f, [f64::NAN, 1.0], NO_SIZE, 0.0).unwrap_err();
     assert_eq!(e.module_code, Some("core.planning.invalid_input"));
     // Something that is not a block has no footprint.
-    let e = planning::block_footprint(s.model(), &Id::parse(GROUND).unwrap()).unwrap_err();
+    let e = planning::block_footprint(s.model(), &ObjectId::parse(GROUND).unwrap()).unwrap_err();
     assert_eq!(e.module_code, Some("core.planning.invalid_input"));
 }
 
@@ -1113,7 +1113,7 @@ fn block_footprint_of(centre: [f64; 2], width: f64, depth: f64, rotation: f64) -
             "base_level": 0.0}}),
         1,
     );
-    planning::block_footprint(s.model(), &Id::parse(BLOCK).unwrap()).unwrap()
+    planning::block_footprint(s.model(), &ObjectId::parse(BLOCK).unwrap()).unwrap()
 }
 
 #[test]
@@ -1408,7 +1408,7 @@ mod f17_programme_levels {
     use super::common::{apply, empty};
     use core_model::planning::placed_rows;
     use core_model::programme::Programme;
-    use core_model::{Body, Id, Parent, Session};
+    use core_model::{Body, ObjectId, Parent, Session};
     use serde_json::{Value, json};
 
     const BLOCK: &str = "0193d000000070008000000000000c01";
@@ -1416,7 +1416,7 @@ mod f17_programme_levels {
 
     /// The block's levels, lowest first, as the block makes them: one per floor.
     fn levels(s: &Session) -> Vec<String> {
-        let parent = Parent::Object(Id::parse(BLOCK).unwrap());
+        let parent = Parent::Object(ObjectId::parse(BLOCK).unwrap());
         let mut out: Vec<(String, f64)> = s
             .model()
             .objects
@@ -1590,7 +1590,7 @@ mod f17_programme_levels {
                 "floors": 2, "floor_height": 3.0, "base_level": 0.0}}),
             4,
         );
-        let parent = Parent::Object(Id::parse(SECOND_BLOCK).unwrap());
+        let parent = Parent::Object(ObjectId::parse(SECOND_BLOCK).unwrap());
         let upper = s
             .model()
             .objects

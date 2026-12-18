@@ -5,7 +5,7 @@
 mod common;
 
 use common::{apply, author, empty, option, project, raw};
-use core_model::{Author, GivenBy, Id, ModelError, SavedState, Session};
+use core_model::{Author, GivenBy, ModelError, SavedState, Session};
 use serde_json::{Value, json};
 
 const ZONE: &str = "0193c000000070008000000000000001";
@@ -19,8 +19,8 @@ fn person() -> Author {
 
 fn agent() -> Author {
     Author::agent_run(
-        Id::parse("0193d0000000700080000000000000aa").unwrap(),
-        Id::parse("0193d000000070008000000000000003").unwrap(),
+        core_model::AgentRunId::parse("0193d0000000700080000000000000aa").unwrap(),
+        core_model::PersonId::parse("0193d000000070008000000000000003").unwrap(),
     )
 }
 

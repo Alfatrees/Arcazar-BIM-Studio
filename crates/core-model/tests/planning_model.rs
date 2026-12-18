@@ -7,7 +7,7 @@
 mod common;
 
 use common::{apply, author, empty, fixture, option, project, raw};
-use core_model::{Id, SavedState, Session};
+use core_model::{ObjectId, SavedState, Session};
 use serde_json::{Value, json};
 
 const BLOCK: &str = "0193b000000070008000000000000001";
@@ -18,8 +18,8 @@ const GRID: &str = "0193b000000070008000000000000005";
 const SKETCH: &str = "0193b000000070008000000000000006";
 const UNKNOWN: &str = "0193b0000000700080000000000000ff";
 
-fn id(s: &str) -> Id {
-    Id::parse(s).unwrap()
+fn id(s: &str) -> ObjectId {
+    ObjectId::parse(s).unwrap()
 }
 
 /// A block 20 m by 15 m with its corner at the origin, base level 0.6 m, and two levels.

@@ -51,8 +51,8 @@ fn entries_carry_every_field() {
 fn entries_an_agent_run_names_the_person_who_started_it() {
     let mut s = empty();
     let a = core_model::Author::agent_run(
-        core_model::Id::parse("0193d000000070008000000000000a01").unwrap(),
-        core_model::Id::parse("0193d000000070008000000000000003").unwrap(),
+        core_model::AgentRunId::parse("0193d000000070008000000000000a01").unwrap(),
+        core_model::PersonId::parse("0193d000000070008000000000000003").unwrap(),
     );
     let c = serde_json::json!({"name": "zone.add", "version": 1, "args": {"id": "0193d000000070008000000000000a02", "parent": "site", "name": "z", "use": "x"}});
     s.apply(common::raw(&c), a.clone(), 5).unwrap();

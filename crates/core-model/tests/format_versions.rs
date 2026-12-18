@@ -4,13 +4,13 @@
 mod common;
 
 use common::{apply, author, fixture, raw};
-use core_model::{Entry, EntryKind, Id, Registry, Session};
+use core_model::{Entry, EntryKind, Registry, Session};
 
 #[test]
 fn format_versions_v1_history_opens_through_its_upgrade() {
     let f = fixture("v1-history.json");
-    let project = Id::parse(f["project"].as_str().unwrap()).unwrap();
-    let option = Id::parse(f["option"].as_str().unwrap()).unwrap();
+    let project = core_model::ProjectId::parse(f["project"].as_str().unwrap()).unwrap();
+    let option = core_model::BranchId::parse(f["option"].as_str().unwrap()).unwrap();
     let entries: Vec<Entry> = serde_json::from_value(f["entries"].clone()).unwrap();
 
     let mut expected = Session::new(project.clone(), option.clone());

@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::change::{Change, ObjectChange};
 use crate::error::{ErrorCode, ModelError, invalid};
 use crate::geom::{self, COORDINATE_LIMIT};
-use crate::id::{Author, Id};
+use crate::id::{Author, BlockId, LevelId, ObjectId, SketchId, SpaceId, ZoneId};
 use crate::object::{
     Body, BoxShape, EdgeData, EntryMethod, Footprint, Location, Model, NumberFormat, Object,
     Parent, Plot, PlotEntry, ProjectInfo, Role, SketchShape, Units, VertexArr,
@@ -78,7 +78,7 @@ pub struct SetEdge {
 #[serde(deny_unknown_fields)]
 pub struct ZoneAdd {
     /// New identity.
-    pub id: Id,
+    pub id: ZoneId,
     /// Parent: the site.
     pub parent: Parent,
     /// Name.
@@ -140,7 +140,7 @@ impl From<BoxArg> for BoxShape {
 #[serde(deny_unknown_fields)]
 pub struct BlockAdd {
     /// New identity.
-    pub id: Id,
+    pub id: BlockId,
     /// Parent: the site or a zone.
     pub parent: Parent,
     /// Name.
@@ -167,7 +167,7 @@ pub struct BlockAdd {
 #[serde(deny_unknown_fields)]
 pub struct LevelAdd {
     /// New identity.
-    pub id: Id,
+    pub id: LevelId,
     /// Parent: a block.
     pub parent: Parent,
     /// Name.
@@ -182,7 +182,7 @@ pub struct LevelAdd {
 #[serde(deny_unknown_fields)]
 pub struct SpaceAdd {
     /// New identity.
-    pub id: Id,
+    pub id: SpaceId,
     /// Parent: a level.
     pub parent: Parent,
     /// Name.
@@ -253,7 +253,7 @@ pub enum SketchShapeArg {
 #[serde(deny_unknown_fields)]
 pub struct SketchAdd {
     /// New identity.
-    pub id: Id,
+    pub id: SketchId,
     /// Parent: the site, a block or a level.
     pub parent: Parent,
     /// Label.
@@ -270,7 +270,7 @@ pub struct SketchAdd {
 #[serde(deny_unknown_fields)]
 pub struct SetParameter {
     /// The object.
-    pub id: Id,
+    pub id: ObjectId,
     /// Parameter name.
     pub name: String,
     /// New value.
@@ -294,7 +294,7 @@ pub struct Size {
 #[serde(deny_unknown_fields)]
 pub struct Transform {
     /// The object.
-    pub id: Id,
+    pub id: ObjectId,
     /// Move by `[dx, dy]`, metres.
     #[serde(rename = "move")]
     pub move_: Option<[f64; 2]>,
@@ -316,7 +316,7 @@ pub struct Transform {
 #[serde(deny_unknown_fields)]
 pub struct SetOutline {
     /// The object.
-    pub id: Id,
+    pub id: ObjectId,
     /// The new outline.
     pub outline: Vec<VertexArr>,
 }
@@ -327,7 +327,7 @@ pub struct SetOutline {
 #[serde(deny_unknown_fields)]
 pub struct Reparent {
     /// The object.
-    pub id: Id,
+    pub id: ObjectId,
     /// The new parent.
     pub parent: Parent,
 }
@@ -338,7 +338,7 @@ pub struct Reparent {
 #[serde(deny_unknown_fields)]
 pub struct Delete {
     /// The object; its children go with it.
-    pub id: Id,
+    pub id: ObjectId,
 }
 
 /// `sketch.promote`.
@@ -347,13 +347,13 @@ pub struct Delete {
 #[serde(deny_unknown_fields)]
 pub struct Promote {
     /// The sketch object.
-    pub id: Id,
+    pub id: SketchId,
     /// The kind it becomes: `block` (D-030) or `room` (B0.12, D-102).
     pub kind: String,
     /// For a room: the level it stands on. Optional, so commands written before B0.12 read
     /// exactly as before and `sketch.promote` stays at format version 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub level: Option<Id>,
+    pub level: Option<LevelId>,
     /// For a room: its space type, when given.
     #[serde(default, rename = "type", skip_serializing_if = "Option::is_none")]
     pub space_type: Option<String>,
@@ -370,7 +370,7 @@ pub struct Promote {
 #[serde(deny_unknown_fields)]
 pub struct TestLabel {
     /// The sketch object.
-    pub id: Id,
+    pub id: ObjectId,
     /// The new label.
     pub text: String,
 }
@@ -503,7 +503,7 @@ fn edges_ok(edges: &[EdgeData]) -> Result<(), ModelError> {
     Ok(())
 }
 
-fn object<'m>(m: &'m Model, id: &Id) -> Result<&'m Object, ModelError> {
+fn object<'m>(m: &'m Model, id: &ObjectId) -> Result<&'m Object, ModelError> {
     m.objects.get(id).ok_or_else(|| {
         ModelError::new(
             ErrorCode::UnknownIdentity,
@@ -512,7 +512,7 @@ fn object<'m>(m: &'m Model, id: &Id) -> Result<&'m Object, ModelError> {
     })
 }
 
-fn fresh(m: &Model, id: &Id) -> Result<(), ModelError> {
+fn fresh(m: &Model, id: &ObjectId) -> Result<(), ModelError> {
     if m.used.contains(id) {
         return Err(ModelError::new(
             ErrorCode::DuplicateIdentity,
@@ -555,7 +555,12 @@ fn parent_ok(m: &Model, kind: &str, parent: &Parent) -> Result<(), ModelError> {
     }
 }
 
-pub(crate) fn add(m: &Model, id: &Id, parent: &Parent, body: Body) -> Result<Change, ModelError> {
+pub(crate) fn add(
+    m: &Model,
+    id: &ObjectId,
+    parent: &Parent,
+    body: Body,
+) -> Result<Change, ModelError> {
     fresh(m, id)?;
     parent_ok(m, body.kind(), parent)?;
     let o = Object {
@@ -815,7 +820,7 @@ fn transform(o: &Object, t: &Transform) -> Result<Object, ModelError> {
 /// the block itself was (B0.18 T22, O1). `after` already holds the moved block `moved`.
 fn carry(
     after: &Model,
-    block: &Id,
+    block: &ObjectId,
     moved: &Object,
     t: &Transform,
     author: &Author,
@@ -867,7 +872,7 @@ fn carry(
         out.objects.extend(Change::replace(&g, o, n).objects);
         grid = Some(g);
     }
-    let levels: Vec<&Id> = after
+    let levels: Vec<&ObjectId> = after
         .objects
         .iter()
         .filter(|(_, o)| {
@@ -936,7 +941,7 @@ pub(crate) fn follow_blocks(m: &Model, change: Change) -> Result<Change, ModelEr
         }) => Some((*floors, floor_height.to_bits(), base_level.to_bits())),
         _ => None,
     };
-    let moved: Vec<Id> = change
+    let moved: Vec<ObjectId> = change
         .objects
         .iter()
         .filter(|c| c.before.is_some() && storeys(&c.after).is_some())
@@ -1063,7 +1068,7 @@ impl Command {
             }
             Self::ZoneAdd(a) => add(
                 m,
-                &a.id,
+                &a.id.any(),
                 &a.parent,
                 Body::Zone {
                     name: a.name.clone(),
@@ -1084,16 +1089,18 @@ impl Command {
                     floor_height: a.floor_height,
                     base_level: a.base_level,
                 };
-                let block = add(m, &a.id, &a.parent, body)?;
+                let block = add(m, &a.id.any(), &a.parent, body)?;
                 if a.levels {
-                    crate::layout::then(m, block, |after| crate::levels::follow(after, &a.id, true))
+                    crate::layout::then(m, block, |after| {
+                        crate::levels::follow(after, &a.id.any(), true)
+                    })
                 } else {
                     Ok(block)
                 }
             }
             Self::LevelAdd(a) => add(
                 m,
-                &a.id,
+                &a.id.any(),
                 &a.parent,
                 Body::Level {
                     name: a.name.clone(),
@@ -1103,7 +1110,7 @@ impl Command {
             ),
             Self::SpaceAdd(a) => add(
                 m,
-                &a.id,
+                &a.id.any(),
                 &a.parent,
                 Body::Space {
                     name: a.name.clone(),
@@ -1135,7 +1142,7 @@ impl Command {
                 };
                 add(
                     m,
-                    &a.id,
+                    &a.id.any(),
                     &a.parent,
                     Body::Sketch {
                         label: a.label.clone(),
@@ -1220,17 +1227,21 @@ impl Command {
                 Ok(Change::objects(changes))
             }
             Self::Promote(a) if a.kind == "room" => {
-                let o = object(m, &a.id)?;
-                let n = crate::layout::promoted_room(m, o, a.level.as_ref())?;
+                let o = object(m, &a.id.any())?;
+                let n = crate::layout::promoted_room(
+                    m,
+                    o,
+                    a.level.as_ref().map(LevelId::any).as_ref(),
+                )?;
                 check_geometry(&n.body)?;
-                let first = Change::replace(&a.id, o, n);
+                let first = Change::replace(&a.id.any(), o, n);
                 match &a.space_type {
                     Some(t) => {
                         crate::programme::known_type(t)?;
                         crate::layout::then(m, first, |after| {
                             crate::layout::set_props(
                                 after,
-                                &a.id,
+                                &a.id.any(),
                                 &[("arc.space.type", Value::String(t.clone()))],
                                 author,
                             )
@@ -1240,7 +1251,7 @@ impl Command {
                 }
             }
             Self::Promote(a) => {
-                let o = object(m, &a.id)?;
+                let o = object(m, &a.id.any())?;
                 if a.kind != "block" {
                     return Err(invalid(format!(
                         "promotion to {:?} is not available; a sketch object can become a block or a room",
@@ -1294,9 +1305,11 @@ impl Command {
                     },
                 };
                 check_geometry(&n.body)?;
-                let block = Change::replace(&a.id, o, n);
+                let block = Change::replace(&a.id.any(), o, n);
                 if a.levels {
-                    crate::layout::then(m, block, |after| crate::levels::follow(after, &a.id, true))
+                    crate::layout::then(m, block, |after| {
+                        crate::levels::follow(after, &a.id.any(), true)
+                    })
                 } else {
                     Ok(block)
                 }

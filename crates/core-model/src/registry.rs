@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::command::{Command, TestLabel, args};
 use crate::entry::RawCommand;
 use crate::error::{ErrorCode, ModelError, invalid};
-use crate::id::Id;
+use crate::id::ObjectId;
 
 /// Every command of B0, each at format version 1 (B0.12's five included), except those
 /// of [`WITH_LEVELS`], at version 2.
@@ -48,7 +48,7 @@ pub const WITH_LEVELS: &[&str] = &["block.add", "sketch.promote"];
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TestLabelV1 {
-    id: Id,
+    id: ObjectId,
     label: String,
 }
 
