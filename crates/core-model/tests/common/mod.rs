@@ -88,6 +88,54 @@ pub fn apply(s: &mut Session, v: &Value, time: i64) {
     if let Err(e) = s.apply(raw(v), &core_model::Context::new(author(), time)) {
         panic!("command refused: {e}\n{v}");
     }
+    record_levels(s);
+}
+
+/// With `RECORD_LAYOUTS=1`, writes each level of `s` that holds a room, as the planning
+/// checks read it, to `tests/planning/layouts/`, where `core.graph`'s check V14 reads every
+/// layout of the B0.12 planning tests (B0.14).
+pub fn record_levels(s: &Session) {
+    if std::env::var("RECORD_LAYOUTS").is_err() {
+        return;
+    }
+    let m = s.model();
+    let rules = core_model::programme::relations(m);
+    for (id, o) in &m.objects {
+        if matches!(o.body, core_model::Body::Level { .. })
+            && let Ok(l) = core_model::planning::LayoutIn::from_model(m, id)
+            && !l.spaces.is_empty()
+        {
+            record_layout(&l, &rules);
+        }
+    }
+}
+
+/// With `RECORD_LAYOUTS=1`, writes one layout and its relationships to
+/// `tests/planning/layouts/<test>-<hash>.json`: named by the test and its content, so a
+/// layout met twice is written once and a run writes the same files.
+pub fn record_layout(
+    layout: &core_model::planning::LayoutIn,
+    rules: &[core_model::programme::PairRule],
+) {
+    if std::env::var("RECORD_LAYOUTS").is_err() {
+        return;
+    }
+    let test = std::thread::current()
+        .name()
+        .unwrap_or("test")
+        .replace("::", "-");
+    let body = json!({"layout": layout, "rules": rules});
+    let hash = core_model::sha256_hex(&core_model::canonical(&body));
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/planning/layouts");
+    std::fs::create_dir_all(&dir).unwrap();
+    let text =
+        serde_json::to_string_pretty(&json!({"test": test, "layout": layout, "rules": rules}))
+            .unwrap();
+    std::fs::write(
+        dir.join(format!("{test}-{}.json", &hash[..12])),
+        text + "\n",
+    )
+    .unwrap();
 }
 
 /// The seed of a random test: `MODEL_SEED` if set, otherwise `default`. Printed.
@@ -149,7 +197,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 28) {
+        let c = match rng.int(0, 29) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -503,6 +551,37 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
                 }
                 None => continue,
             },
+            29 => {
+                // B0.14: a room linked to a row of its own type and to a grid's first line.
+                let rooms = of("space");
+                let Some(r) = pick(rng, &rooms) else { continue };
+                let rid = core_model::ObjectId::parse(r).unwrap();
+                let kind = s.model().objects[&rid]
+                    .properties
+                    .get("arc.space.type")
+                    .and_then(|p| p.value.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let rows = s
+                    .model()
+                    .project
+                    .programme
+                    .as_ref()
+                    .map(|p| p.rows.clone())
+                    .unwrap_or_default();
+                let fulfils = rows
+                    .iter()
+                    .position(|w| w.space_type == kind)
+                    .filter(|_| rng.chance(0.7))
+                    .map(|i| json!({"row": i, "type": kind}));
+                let grids = of("grid");
+                let aligned: Vec<Value> = pick(rng, &grids)
+                    .filter(|_| rng.chance(0.7))
+                    .map(|g| json!({"grid": g, "axis": "across", "index": 0}))
+                    .into_iter()
+                    .collect();
+                json!({"name": "space.link", "version": 1, "args": {"id": r, "fulfils": fulfils, "aligned_to": aligned}})
+            }
             28 => {
                 json!({"name": "project.set_stage", "version": 1, "args": {"stage": format!("P{}", rng.int(0, 13))}})
             }

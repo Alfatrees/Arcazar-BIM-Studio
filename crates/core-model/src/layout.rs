@@ -187,6 +187,8 @@ pub(crate) fn plan_place(m: &Model, a: &SpacePlace, author: &Author) -> Result<C
         name: a.name.clone(),
         target_area: None,
         outline: Some(a.outline.clone()),
+        fulfils: None,
+        aligned_to: Vec::new(),
     };
     let first = add(m, &a.id.any(), &Parent::Object(a.level.any()), body)
         .map_err(|e| model_code(e, "core.model.invalid_argument"))?;
@@ -362,6 +364,8 @@ pub(crate) fn promoted_room(
             name: label.clone(),
             target_area: *target_area,
             outline: Some(outline),
+            fulfils: None,
+            aligned_to: Vec::new(),
         },
     })
 }

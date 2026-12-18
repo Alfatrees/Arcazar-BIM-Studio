@@ -19,7 +19,9 @@ use crate::geom;
 use crate::id::ObjectId;
 use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
 
-pub use checks::{Finding, PairResult, Score, WALL, adjacency_score, layout_check};
+pub use checks::{
+    Finding, PairResult, Passages, Score, WALL, adjacency_score, layout_check, passages,
+};
 pub use grid::{
     Conflict, DragHandle, GridStart, Inside, Proposal, RoomEdge, Snapped, conflicts, grid_start,
     propose, snap, snap_move,
