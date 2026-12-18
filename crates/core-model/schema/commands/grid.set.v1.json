@@ -1,0 +1,53 @@
+{
+  "$defs": {
+    "GridSet": {
+      "additionalProperties": false,
+      "properties": {
+        "across": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "along": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "block": {
+          "$ref": "#/$defs/Id"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "origin": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "block",
+        "origin",
+        "across",
+        "along"
+      ],
+      "type": "object"
+    },
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/GridSet"
+  }
+}

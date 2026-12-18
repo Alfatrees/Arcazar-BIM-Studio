@@ -1,0 +1,30 @@
+{
+  "$defs": {
+    "SetLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "format": "double",
+          "type": "number"
+        },
+        "longitude": {
+          "format": "double",
+          "type": "number"
+        },
+        "north_angle": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "north_angle"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetLocation"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "$defs": {
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "Parent": {
+      "pattern": "^(site|[0-9a-f]{32})$",
+      "type": "string"
+    },
+    "Reparent": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent"
+        }
+      },
+      "required": [
+        "id",
+        "parent"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/Reparent"
+  }
+}

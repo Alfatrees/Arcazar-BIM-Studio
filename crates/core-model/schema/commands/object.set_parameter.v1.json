@@ -1,0 +1,29 @@
+{
+  "$defs": {
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "SetParameter": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {}
+      },
+      "required": [
+        "id",
+        "name",
+        "value"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetParameter"
+  }
+}

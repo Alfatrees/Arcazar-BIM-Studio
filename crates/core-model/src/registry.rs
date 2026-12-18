@@ -1,0 +1,271 @@
+//! The command registry: names, format versions, readers and upgrade steps (D3, R6).
+
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::command::{Command, TestLabel, args};
+use crate::entry::RawCommand;
+use crate::error::{ErrorCode, ModelError, invalid};
+use crate::id::ObjectId;
+
+/// Every command of B0, each at format version 1 (B0.12's five included), except those
+/// of [`WITH_LEVELS`], at version 2.
+pub const COMMANDS: &[&str] = &[
+    "project.set_info",
+    "project.set_stage",
+    "site.set_location",
+    "site.set_plot",
+    "site.set_edge",
+    "zone.add",
+    "block.add",
+    "level.add",
+    "space.add",
+    "sketch.add",
+    "object.set_parameter",
+    "object.transform",
+    "object.set_outline",
+    "object.reparent",
+    "object.delete",
+    "sketch.promote",
+    "object.set_properties",
+    "property.define",
+    "property.retire",
+    "property.confirm",
+    "lod.set_target",
+    "programme.set",
+    "adjacency.set",
+    "space.place",
+    "space.reshape",
+    "grid.set",
+];
+
+/// The commands whose version 2 makes a block's levels (B0.18, D-127 item 6). Version 2
+/// changes what the command does, not its arguments, so version 1 is read as it is, with
+/// no upgrade step and no `upgrade` entry: a history recorded before B0.18 replays to the
+/// state it recorded, without levels (R3).
+pub const WITH_LEVELS: &[&str] = &["block.add", "sketch.promote"];
+
+/// The test command of check V5 at version 1: `label` was renamed `text` in version 2.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TestLabelV1 {
+    id: ObjectId,
+    label: String,
+}
+
+/// The commands known, with their current format versions and upgrade steps.
+#[derive(Debug, Clone, Default)]
+pub struct Registry {
+    test_label: Option<u32>,
+}
+
+impl Registry {
+    /// The command set of B0.
+    #[must_use]
+    pub fn standard() -> Self {
+        Self::default()
+    }
+
+    /// Adds the test command `test.label` with `version` (1 or 2) as its current version,
+    /// for check V5. Test kit only.
+    #[cfg(feature = "testkit")]
+    #[must_use]
+    pub fn with_test_label(mut self, version: u32) -> Self {
+        self.test_label = Some(version.clamp(1, 2));
+        self
+    }
+
+    /// The current format version of a command, or `None` if it is not known.
+    #[must_use]
+    pub fn current_version(&self, name: &str) -> Option<u32> {
+        if WITH_LEVELS.contains(&name) {
+            Some(2)
+        } else if COMMANDS.contains(&name) {
+            Some(1)
+        } else if name == "test.label" {
+            self.test_label
+        } else {
+            None
+        }
+    }
+
+    /// Reads a stored or given command at its current version. Returns the command, and
+    /// its upgraded form when it was written in an older version.
+    ///
+    /// # Errors
+    ///
+    /// `UnknownCommand`, `UnsupportedFormatVersion`, or `InvalidArgument` for arguments of
+    /// the wrong shape.
+    pub fn read(&self, raw: &RawCommand) -> Result<(Command, Option<RawCommand>), ModelError> {
+        let current = self.current_version(&raw.name).ok_or_else(|| {
+            ModelError::new(
+                ErrorCode::UnknownCommand,
+                format!("no command named {:?}", raw.name),
+            )
+        })?;
+        if raw.version == 0 || raw.version > current {
+            return Err(ModelError::new(
+                ErrorCode::UnsupportedFormatVersion,
+                format!(
+                    "{} has format versions 1 to {current}; version {} is not known",
+                    raw.name, raw.version
+                ),
+            ));
+        }
+        let mut a = raw.args.clone();
+        let same_arguments = WITH_LEVELS.contains(&raw.name.as_str());
+        if !same_arguments {
+            for from in raw.version..current {
+                a = upgrade(&raw.name, from, a)?;
+            }
+        }
+        let upgraded = (raw.version < current && !same_arguments).then(|| RawCommand {
+            name: raw.name.clone(),
+            version: current,
+            args: a.clone(),
+        });
+        let n = raw.name.as_str();
+        let cmd = match n {
+            "project.set_info" => Command::SetInfo(args(n, &a)?),
+            "project.set_stage" => Command::SetStage(args(n, &a)?),
+            "site.set_location" => Command::SetLocation(args(n, &a)?),
+            "site.set_plot" => Command::SetPlot(args(n, &a)?),
+            "site.set_edge" => Command::SetEdge(args(n, &a)?),
+            "zone.add" => Command::ZoneAdd(args(n, &a)?),
+            "block.add" => Command::BlockAdd(crate::command::BlockAdd {
+                levels: raw.version >= 2,
+                ..args(n, &a)?
+            }),
+            "level.add" => Command::LevelAdd(args(n, &a)?),
+            "space.add" => Command::SpaceAdd(args(n, &a)?),
+            "sketch.add" => Command::SketchAdd(args(n, &a)?),
+            "object.set_parameter" => Command::SetParameter(args(n, &a)?),
+            "object.transform" => Command::Transform(args(n, &a)?),
+            "object.set_outline" => Command::SetOutline(args(n, &a)?),
+            "object.reparent" => Command::Reparent(args(n, &a)?),
+            "object.delete" => Command::Delete(args(n, &a)?),
+            "sketch.promote" => Command::Promote(crate::command::Promote {
+                levels: raw.version >= 2,
+                ..args(n, &a)?
+            }),
+            "object.set_properties" => Command::SetProperties(args(n, &a)?),
+            "property.define" => Command::Define(args(n, &a)?),
+            "property.retire" => Command::Retire(args(n, &a)?),
+            "property.confirm" => Command::Confirm(args(n, &a)?),
+            "lod.set_target" => Command::SetTarget(args(n, &a)?),
+            "programme.set" => Command::ProgrammeSet(args(n, &a)?),
+            "adjacency.set" => Command::AdjacencySet(args(n, &a)?),
+            "space.place" => Command::SpacePlace(args(n, &a)?),
+            "space.reshape" => Command::SpaceReshape(args(n, &a)?),
+            "grid.set" => Command::GridSet(args(n, &a)?),
+            _ if current == 1 => {
+                let v1: TestLabelV1 = args(n, &a)?;
+                Command::TestLabel(TestLabel {
+                    id: v1.id,
+                    text: v1.label,
+                })
+            }
+            _ => Command::TestLabel(args(n, &a)?),
+        };
+        Ok((cmd, upgraded))
+    }
+}
+
+/// The upgrade step of a command's arguments from version `from` to `from + 1`.
+fn upgrade(name: &str, from: u32, mut a: Value) -> Result<Value, ModelError> {
+    match (name, from) {
+        ("test.label", 1) => {
+            let o = a
+                .as_object_mut()
+                .ok_or_else(|| invalid("test.label: arguments must be an object"))?;
+            if let Some(label) = o.remove("label") {
+                o.insert("text".to_string(), label);
+            }
+            Ok(a)
+        }
+        _ => Err(ModelError::new(
+            ErrorCode::UnsupportedFormatVersion,
+            format!("no upgrade step for {name} from version {from}"),
+        )),
+    }
+}
+
+/// The argument shape of every product command, by name, for the JSON Schema (check V10).
+/// Kept beside [`Registry::read`]; the test `every_command_has_an_argument_schema` checks
+/// the two name lists agree.
+#[cfg(feature = "schema")]
+#[must_use]
+pub fn argument_schemas(
+    g: &mut schemars::SchemaGenerator,
+) -> std::collections::BTreeMap<&'static str, schemars::Schema> {
+    use crate::command as c;
+    [
+        ("project.set_info", g.subschema_for::<c::SetInfo>()),
+        ("project.set_stage", g.subschema_for::<c::SetStage>()),
+        ("site.set_location", g.subschema_for::<c::SetLocation>()),
+        ("site.set_plot", g.subschema_for::<c::SetPlot>()),
+        ("site.set_edge", g.subschema_for::<c::SetEdge>()),
+        ("zone.add", g.subschema_for::<c::ZoneAdd>()),
+        ("block.add", g.subschema_for::<c::BlockAdd>()),
+        ("level.add", g.subschema_for::<c::LevelAdd>()),
+        ("space.add", g.subschema_for::<c::SpaceAdd>()),
+        ("sketch.add", g.subschema_for::<c::SketchAdd>()),
+        ("object.set_parameter", g.subschema_for::<c::SetParameter>()),
+        ("object.transform", g.subschema_for::<c::Transform>()),
+        ("object.set_outline", g.subschema_for::<c::SetOutline>()),
+        ("object.reparent", g.subschema_for::<c::Reparent>()),
+        ("object.delete", g.subschema_for::<c::Delete>()),
+        ("sketch.promote", g.subschema_for::<c::Promote>()),
+        (
+            "object.set_properties",
+            g.subschema_for::<crate::property::SetProperties>(),
+        ),
+        (
+            "property.define",
+            g.subschema_for::<crate::property::Define>(),
+        ),
+        (
+            "property.retire",
+            g.subschema_for::<crate::property::Retire>(),
+        ),
+        (
+            "property.confirm",
+            g.subschema_for::<crate::property::Confirm>(),
+        ),
+        (
+            "lod.set_target",
+            g.subschema_for::<crate::property::SetTarget>(),
+        ),
+        (
+            "programme.set",
+            g.subschema_for::<crate::programme::ProgrammeSet>(),
+        ),
+        (
+            "adjacency.set",
+            g.subschema_for::<crate::programme::AdjacencySet>(),
+        ),
+        (
+            "space.place",
+            g.subschema_for::<crate::layout::SpacePlace>(),
+        ),
+        (
+            "space.reshape",
+            g.subschema_for::<crate::layout::SpaceReshape>(),
+        ),
+        ("grid.set", g.subschema_for::<crate::layout::GridSet>()),
+    ]
+    .into_iter()
+    .collect()
+}
+
+#[cfg(all(test, feature = "schema"))]
+mod schema_tests {
+    #[test]
+    fn every_command_has_an_argument_schema() {
+        let mut g = schemars::SchemaGenerator::default();
+        let names: Vec<&str> = super::argument_schemas(&mut g).into_keys().collect();
+        let mut expected = super::COMMANDS.to_vec();
+        expected.sort_unstable();
+        assert_eq!(names, expected);
+    }
+}

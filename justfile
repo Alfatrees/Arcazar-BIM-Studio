@@ -85,6 +85,7 @@ test-all: test test-db test-slow
 test-slow: geometry-same same-hash
     cargo test --locked -p geom2d --features crosscheck,slow --test crosscheck --test fuzz -- --nocapture
     cargo test --locked -p model --features slow --test fuzz -- --nocapture
+    cargo test --locked -p core-model --features slow --test fuzz --test replay_facts -- --nocapture
     uv run pytest -m slow
 
 # One module's tests (D-066). Examples: `just test-crate model`, `just test-py tests/model`,

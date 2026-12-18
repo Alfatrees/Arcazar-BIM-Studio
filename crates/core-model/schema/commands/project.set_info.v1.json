@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "Grouping": {
+      "oneOf": [
+        {
+          "const": "international",
+          "type": "string"
+        },
+        {
+          "const": "indian",
+          "type": "string"
+        }
+      ]
+    },
+    "NumberFormat": {
+      "additionalProperties": false,
+      "properties": {
+        "decimals": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "grouping": {
+          "$ref": "#/$defs/Grouping"
+        }
+      },
+      "required": [
+        "decimals",
+        "grouping"
+      ],
+      "type": "object"
+    },
+    "SetInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "number_format": {
+          "$ref": "#/$defs/NumberFormat"
+        },
+        "units": {
+          "$ref": "#/$defs/Units"
+        }
+      },
+      "required": [
+        "name",
+        "units",
+        "number_format"
+      ],
+      "type": "object"
+    },
+    "Units": {
+      "oneOf": [
+        {
+          "const": "m",
+          "type": "string"
+        },
+        {
+          "const": "mm",
+          "type": "string"
+        },
+        {
+          "const": "ft",
+          "type": "string"
+        },
+        {
+          "const": "cm",
+          "type": "string"
+        },
+        {
+          "const": "ft_in",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetInfo"
+  }
+}

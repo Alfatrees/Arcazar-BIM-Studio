@@ -1,0 +1,64 @@
+{
+  "$defs": {
+    "LineSource": {
+      "oneOf": [
+        {
+          "const": "import",
+          "type": "string"
+        }
+      ]
+    },
+    "PropertyLine": {
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LineSource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "element": {
+          "type": "string"
+        },
+        "property": {
+          "type": "string"
+        },
+        "seen_at": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "value": {}
+      },
+      "required": [
+        "element",
+        "property",
+        "value",
+        "seen_at"
+      ],
+      "type": "object"
+    },
+    "SetProperties": {
+      "additionalProperties": false,
+      "properties": {
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/PropertyLine"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetProperties"
+  }
+}

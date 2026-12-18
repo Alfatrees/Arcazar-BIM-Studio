@@ -1,0 +1,137 @@
+{
+  "$defs": {
+    "BlockAdd": {
+      "additionalProperties": false,
+      "properties": {
+        "base_level": {
+          "format": "double",
+          "type": "number"
+        },
+        "floor_height": {
+          "format": "double",
+          "type": "number"
+        },
+        "floors": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "footprint": {
+          "$ref": "#/$defs/FootprintArg"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent"
+        }
+      },
+      "required": [
+        "id",
+        "parent",
+        "name",
+        "footprint",
+        "floors",
+        "floor_height",
+        "base_level"
+      ],
+      "type": "object"
+    },
+    "BoxArg": {
+      "additionalProperties": false,
+      "properties": {
+        "centre": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "depth": {
+          "format": "double",
+          "type": "number"
+        },
+        "rotation": {
+          "format": "double",
+          "type": "number"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "centre",
+        "width",
+        "depth",
+        "rotation"
+      ],
+      "type": "object"
+    },
+    "FootprintArg": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "box": {
+              "$ref": "#/$defs/BoxArg"
+            }
+          },
+          "required": [
+            "box"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "free": {
+              "$ref": "#/$defs/FreeOutline"
+            }
+          },
+          "required": [
+            "free"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "FreeOutline": {
+      "additionalProperties": false,
+      "properties": {
+        "outline": {
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline"
+      ],
+      "type": "object"
+    },
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "Parent": {
+      "pattern": "^(site|[0-9a-f]{32})$",
+      "type": "string"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/BlockAdd"
+  }
+}

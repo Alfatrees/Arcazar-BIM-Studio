@@ -1,0 +1,39 @@
+{
+  "$defs": {
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "Parent": {
+      "pattern": "^(site|[0-9a-f]{32})$",
+      "type": "string"
+    },
+    "ZoneAdd": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent"
+        },
+        "use": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "parent",
+        "name",
+        "use"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/ZoneAdd"
+  }
+}

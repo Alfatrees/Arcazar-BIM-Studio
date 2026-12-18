@@ -1,0 +1,19 @@
+{
+  "$defs": {
+    "SetStage": {
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetStage"
+  }
+}

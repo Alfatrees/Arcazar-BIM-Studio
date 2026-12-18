@@ -1,0 +1,193 @@
+{
+  "$defs": {
+    "BubbleArg": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "format": "double",
+          "type": "number"
+        },
+        "centre": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "centre",
+        "area"
+      ],
+      "type": "object"
+    },
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "Parent": {
+      "pattern": "^(site|[0-9a-f]{32})$",
+      "type": "string"
+    },
+    "SketchAdd": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "label": {
+          "type": "string"
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent"
+        },
+        "shape": {
+          "$ref": "#/$defs/SketchShapeArg"
+        },
+        "target_area": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "parent",
+        "label",
+        "shape"
+      ],
+      "type": "object"
+    },
+    "SketchBoxArg": {
+      "additionalProperties": false,
+      "properties": {
+        "centre": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "depth": {
+          "format": "double",
+          "type": "number"
+        },
+        "floor_height": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "floors": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "rotation": {
+          "format": "double",
+          "type": "number"
+        },
+        "width": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "centre",
+        "width",
+        "depth",
+        "rotation"
+      ],
+      "type": "object"
+    },
+    "SketchFreeArg": {
+      "additionalProperties": false,
+      "properties": {
+        "floor_height": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "floors": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "outline": {
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline"
+      ],
+      "type": "object"
+    },
+    "SketchShapeArg": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "box": {
+              "$ref": "#/$defs/SketchBoxArg"
+            }
+          },
+          "required": [
+            "box"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "bubble": {
+              "$ref": "#/$defs/BubbleArg"
+            }
+          },
+          "required": [
+            "bubble"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "free": {
+              "$ref": "#/$defs/SketchFreeArg"
+            }
+          },
+          "required": [
+            "free"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SketchAdd"
+  }
+}
