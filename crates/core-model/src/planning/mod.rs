@@ -13,7 +13,7 @@ mod totals;
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalogue::{SpaceType, catalogue};
+use crate::catalogue::{Catalogue, SpaceType};
 use crate::error::{ErrorCode, ModelError};
 use crate::geom;
 use crate::id::ObjectId;
@@ -325,17 +325,20 @@ pub(crate) fn invalid(detail: &str) -> ModelError {
 pub(crate) struct Placed<'a> {
     pub(crate) input: &'a SpaceIn,
     pub(crate) shape: geom2d::Shape,
-    pub(crate) kind: &'static SpaceType,
+    pub(crate) kind: &'a SpaceType,
 }
 
 /// Reads spaces, refusing an outline that is not one simple loop or a type not in the library.
-pub(crate) fn place(spaces: &[SpaceIn]) -> Result<Vec<Placed<'_>>, ModelError> {
+pub(crate) fn place<'a>(
+    c: &'a Catalogue,
+    spaces: &'a [SpaceIn],
+) -> Result<Vec<Placed<'a>>, ModelError> {
     spaces
         .iter()
         .map(|s| {
             let shape = geom::outline_shape(&s.outline)
                 .map_err(|e| invalid(&format!("{}: {}", s.name, e.message)))?;
-            let kind = catalogue()
+            let kind = c
                 .space_type(&s.space_type)
                 .ok_or_else(|| invalid(&format!("{} is not a space type", s.space_type)))?;
             Ok(Placed {

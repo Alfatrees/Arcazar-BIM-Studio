@@ -8,7 +8,7 @@ use geom2d::tolerance::LENGTH;
 use serde::{Deserialize, Serialize};
 
 use super::{LayoutIn, Placed, Severity, place};
-use crate::catalogue::catalogue;
+use crate::catalogue::Catalogue;
 use crate::error::ModelError;
 use crate::geom;
 use crate::programme::{PairRule, Relation};
@@ -159,8 +159,12 @@ fn score_of(placed: &[Placed<'_>], rel: &[PairRule]) -> Score {
 /// # Errors
 ///
 /// `core.planning.invalid_input` for an outline that is not one loop or an unknown type.
-pub fn adjacency_score(layout: &LayoutIn, rel: &[PairRule]) -> Result<Score, ModelError> {
-    Ok(score_of(&place(&layout.spaces)?, rel))
+pub fn adjacency_score(
+    c: &Catalogue,
+    layout: &LayoutIn,
+    rel: &[PairRule],
+) -> Result<Score, ModelError> {
+    Ok(score_of(&place(c, &layout.spaces)?, rel))
 }
 
 fn finding(
@@ -183,13 +187,16 @@ fn finding(
     }
 }
 
-fn label(t: &str) -> String {
-    catalogue()
-        .space_type(t)
+fn label(c: &Catalogue, t: &str) -> String {
+    c.space_type(t)
         .map_or_else(|| t.to_string(), |k| k.label.clone())
 }
 
-fn adjacency(placed: &[Placed<'_>], rel: &[PairRule]) -> Result<Vec<Finding>, String> {
+fn adjacency(
+    c: &Catalogue,
+    placed: &[Placed<'_>],
+    rel: &[PairRule],
+) -> Result<Vec<Finding>, String> {
     let s = score_of(placed, rel);
     Ok(s.not_met
         .into_iter()
@@ -211,7 +218,7 @@ fn adjacency(placed: &[Placed<'_>], rel: &[PairRule]) -> Result<Vec<Finding>, St
                 severity,
                 r.spaces.clone(),
                 point,
-                format!("{} {want} {}, and does not", label(&r.a), label(&r.b)),
+                format!("{} {want} {}, and does not", label(c, &r.a), label(c, &r.b)),
             )
         })
         .collect())
@@ -300,8 +307,12 @@ fn dry_habitable(p: &Placed<'_>) -> bool {
 }
 
 /// A wet space over a dry habitable one, between this level and the one below or above.
-fn wet_stacking(layout: &LayoutIn, placed: &[Placed<'_>]) -> Result<Vec<Finding>, String> {
-    let read = |s| place(s).map_err(|e: ModelError| e.message);
+fn wet_stacking(
+    c: &Catalogue,
+    layout: &LayoutIn,
+    placed: &[Placed<'_>],
+) -> Result<Vec<Finding>, String> {
+    let read = |s| place(c, s).map_err(|e: ModelError| e.message);
     let (below, above) = (read(&layout.below)?, read(&layout.above)?);
     let mut out = Vec::new();
     let mut pair = |wet: &Placed<'_>, dry: &Placed<'_>, here_is_wet: bool| {
@@ -346,14 +357,14 @@ fn wet_stacking(layout: &LayoutIn, placed: &[Placed<'_>]) -> Result<Vec<Finding>
 }
 
 /// Area and the shorter side against the type's reference minimum: notes, marked reference.
-fn minimums(placed: &[Placed<'_>]) -> Result<Vec<Finding>, String> {
+fn minimums(c: &Catalogue, placed: &[Placed<'_>]) -> Result<Vec<Finding>, String> {
     let mut out = Vec::new();
     for p in placed {
         let Some(m) = p
             .kind
             .minimum
             .as_deref()
-            .and_then(|id| catalogue().spaces.minimums.iter().find(|m| m.id == id))
+            .and_then(|id| c.spaces.minimums.iter().find(|m| m.id == id))
         else {
             continue;
         };
@@ -439,13 +450,17 @@ type Run<'a> = Box<dyn Fn() -> Result<Vec<Finding>, String> + 'a>;
 ///
 /// `core.planning.invalid_input` for an outline that is not one loop or an unknown type on
 /// the level itself.
-pub fn layout_check(layout: &LayoutIn, rel: &[PairRule]) -> Result<Vec<Finding>, ModelError> {
-    let placed = place(&layout.spaces)?;
+pub fn layout_check(
+    c: &Catalogue,
+    layout: &LayoutIn,
+    rel: &[PairRule],
+) -> Result<Vec<Finding>, ModelError> {
+    let placed = place(c, &layout.spaces)?;
     let runs: [(&str, &str, Run<'_>); 5] = [
         (
             "adjacency",
             "adjacency",
-            Box::new(|| adjacency(&placed, rel)),
+            Box::new(|| adjacency(c, &placed, rel)),
         ),
         (
             "circulation",
@@ -455,9 +470,9 @@ pub fn layout_check(layout: &LayoutIn, rel: &[PairRule]) -> Result<Vec<Finding>,
         (
             "wet_stacking",
             "wet-stacking",
-            Box::new(|| wet_stacking(layout, &placed)),
+            Box::new(|| wet_stacking(c, layout, &placed)),
         ),
-        ("minimums", "minimums", Box::new(|| minimums(&placed))),
+        ("minimums", "minimums", Box::new(|| minimums(c, &placed))),
         (
             "daylight",
             "daylight",

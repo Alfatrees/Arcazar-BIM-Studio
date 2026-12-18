@@ -3,8 +3,14 @@
 //! The minimums below are written out by hand from NBC 2016 Part 3 clause 12, the Harmonised
 //! Guidelines 2021, CBSE norms and IPHS 2022, not read from the catalogue under test.
 
-use core_model::catalogue::{Catalogue, catalogue};
+use core_model::catalogue::Catalogue;
 use serde_json::json;
+
+/// The standard bundle's catalogue (B0.14: the catalogue is data, not a global).
+fn catalogue() -> &'static core_model::catalogue::Catalogue {
+    static B: std::sync::OnceLock<core_model::Bundle> = std::sync::OnceLock::new();
+    B.get_or_init(core_model::Bundle::standard).catalogue()
+}
 
 fn c() -> &'static Catalogue {
     catalogue()

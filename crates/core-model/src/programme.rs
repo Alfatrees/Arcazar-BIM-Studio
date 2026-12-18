@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalogue::catalogue;
+use crate::catalogue::Catalogue;
 use crate::change::Change;
 use crate::error::ModelError;
 use crate::object::{Model, ProjectInfo};
@@ -123,8 +123,8 @@ pub struct AdjacencySet {
 }
 
 /// Refuses a space type the library does not have: `core.model.unknown_space_type`.
-pub(crate) fn known_type(id: &str) -> Result<(), ModelError> {
-    if catalogue().space_type(id).is_some() {
+pub(crate) fn known_type(c: &Catalogue, id: &str) -> Result<(), ModelError> {
+    if c.space_type(id).is_some() {
         Ok(())
     } else {
         Err(bad(
@@ -141,7 +141,8 @@ pub fn relations(m: &Model) -> Vec<PairRule> {
     let same = |r: &PairRule, a: &str, b: &str| {
         (r.a == a && r.b == b) || (r.relation != Relation::NotFrom && r.a == b && r.b == a)
     };
-    let mut out: Vec<PairRule> = catalogue()
+    let mut out: Vec<PairRule> = m
+        .catalogue()
         .spaces
         .adjacency
         .iter()
@@ -195,7 +196,7 @@ pub(crate) fn plan_programme(m: &Model, a: &ProgrammeSet) -> Result<Change, Mode
                 let code = e.module_code.unwrap_or("core.model.invalid_programme");
                 bad(code, format!("row {}: {}", i + 1, e.message))
             };
-            known_type(&r.space_type).map_err(at)?;
+            known_type(m.catalogue(), &r.space_type).map_err(at)?;
             if let Some(n) = &r.name {
                 let chars = n.chars().count();
                 if n.trim().is_empty() {
@@ -212,7 +213,8 @@ pub(crate) fn plan_programme(m: &Model, a: &ProgrammeSet) -> Result<Change, Mode
                 // D-130: one own row per name and space type.
                 let same = |o: &Row| o.name.as_ref() == Some(n) && o.space_type == r.space_type;
                 if p.rows[..i].iter().any(same) {
-                    let label = catalogue()
+                    let label = m
+                        .catalogue()
                         .space_type(&r.space_type)
                         .map_or(r.space_type.as_str(), |t| t.label.as_str());
                     return Err(at(bad(
@@ -268,8 +270,8 @@ pub(crate) fn plan_programme(m: &Model, a: &ProgrammeSet) -> Result<Change, Mode
 }
 
 pub(crate) fn plan_adjacency(m: &Model, a: &AdjacencySet) -> Result<Change, ModelError> {
-    known_type(&a.a)?;
-    known_type(&a.b)?;
+    known_type(m.catalogue(), &a.a)?;
+    known_type(m.catalogue(), &a.b)?;
     if a.a == a.b {
         return Err(bad(
             "core.model.invalid_programme",

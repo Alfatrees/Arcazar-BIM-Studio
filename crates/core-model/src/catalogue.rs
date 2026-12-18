@@ -6,7 +6,6 @@
 //! Lengths are metres and areas square metres: every unit is SI, converted for display only.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::OnceLock;
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -486,16 +485,6 @@ fn read_files(sources: &[(&str, &str)]) -> Result<Catalogue, String> {
             adjacency,
         },
     })
-}
-
-/// The catalogue built into the core. Its own tests prove the data reads and is consistent.
-///
-/// # Panics
-/// Only if the built-in data does not read, which the catalogue's tests rule out.
-pub fn catalogue() -> &'static Catalogue {
-    static C: OnceLock<Catalogue> = OnceLock::new();
-    #[allow(clippy::expect_used)]
-    C.get_or_init(|| read(SOURCES).expect("the built-in catalogue reads"))
 }
 
 /// An `InvalidArgument` error carrying the catalogue's own code, such as

@@ -4,8 +4,19 @@
 
 use std::collections::BTreeMap;
 
-use core_model::catalogue::catalogue;
-use core_model::templates::{GridRange, STANDARD, TemplateSet, standard};
+use core_model::templates::{GridRange, STANDARD, TemplateSet};
+
+/// The standard bundle's catalogue (B0.14: the catalogue is data, not a global).
+fn catalogue() -> &'static core_model::catalogue::Catalogue {
+    static B: std::sync::OnceLock<core_model::Bundle> = std::sync::OnceLock::new();
+    B.get_or_init(core_model::Bundle::standard).catalogue()
+}
+
+/// The standard bundle's templates (B0.14).
+fn standard() -> &'static TemplateSet {
+    static B: std::sync::OnceLock<core_model::Bundle> = std::sync::OnceLock::new();
+    B.get_or_init(core_model::Bundle::standard).templates()
+}
 
 /// The project types of the specification's scope item 1, written out by hand.
 const SCOPE: &[&str] = &[

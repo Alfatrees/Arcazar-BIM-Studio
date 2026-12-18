@@ -248,18 +248,3 @@ impl TemplateSet {
         self.templates.keys().map(String::as_str)
     }
 }
-
-/// The standard templates, read once over the built-in catalogue.
-#[must_use]
-pub fn standard() -> &'static TemplateSet {
-    static S: std::sync::OnceLock<TemplateSet> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        TemplateSet::load(
-            crate::catalogue::catalogue(),
-            STANDARD,
-            &[],
-            &[],
-            &LastGood::new(),
-        )
-    })
-}

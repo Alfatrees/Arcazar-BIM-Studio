@@ -3,14 +3,13 @@
 
 use std::path::PathBuf;
 
-use core_model::catalogue::catalogue;
-
 fn main() -> std::process::ExitCode {
     let Some(folder) = std::env::args().nth(1).map(PathBuf::from) else {
         eprintln!("give the folder to write into");
         return std::process::ExitCode::FAILURE;
     };
-    let c = catalogue();
+    let bundle = core_model::Bundle::standard();
+    let c = bundle.catalogue();
     for stage in &c.stages {
         if let Ok(xml) = c.ids(stage) {
             let file = folder.join(format!("arcazar-{stage}.ids"));

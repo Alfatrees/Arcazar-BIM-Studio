@@ -6,7 +6,7 @@ use geom2d::{Containment, Point2};
 use serde::{Deserialize, Serialize};
 
 use super::{GridIn, LayoutIn, Severity, invalid, length_ok, place};
-use crate::catalogue::catalogue;
+use crate::catalogue::Catalogue;
 use crate::error::ModelError;
 use crate::geom;
 use crate::grid::{Axis, labels};
@@ -116,12 +116,13 @@ fn lines(g: &GridIn) -> Result<Lines, ModelError> {
 /// `core.planning.invalid_input` for an outline that is not one loop, an unknown type, a bay
 /// of 0 m or less, or a wall or column size that cannot be.
 pub fn conflicts(
+    c: &Catalogue,
     layout: &LayoutIn,
     grid: &GridIn,
     wall: f64,
     column: [f64; 2],
 ) -> Result<Vec<Conflict>, ModelError> {
-    let placed = place(&layout.spaces)?;
+    let placed = place(c, &layout.spaces)?;
     let l = lines(grid)?;
     length_ok(wall, "a wall of")?;
     for c in column {
@@ -192,6 +193,7 @@ fn spacings(range: GridRange) -> Vec<f64> {
 /// `core.planning.invalid_input` for a wall or footprint size that cannot be, or a row whose
 /// type or size the library does not have.
 pub fn propose(
+    c: &Catalogue,
     programme: &Programme,
     range: GridRange,
     footprint: Option<[f64; 2]>,
@@ -205,7 +207,7 @@ pub fn propose(
     }
     let mut rooms = Vec::new();
     for r in &programme.rows {
-        let kind = catalogue()
+        let kind = c
             .space_type(&r.space_type)
             .ok_or_else(|| invalid(&format!("{} is not a space type", r.space_type)))?;
         if kind.column_free != "required" {
@@ -386,7 +388,12 @@ fn nearest(places: &[(f64, String)], at: f64) -> Option<&(f64, String)> {
 ///
 /// `core.planning.invalid_input` for bad outlines, bays or wall, or a turned grid (snapping
 /// to a turned grid comes later).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the project's catalogue joins the seven arguments of the planning contract (B0.14)"
+)]
 pub fn snap(
+    c: &Catalogue,
     layout: &LayoutIn,
     grid: &GridIn,
     axis: Axis,
@@ -395,7 +402,7 @@ pub fn snap(
     exclude: Option<&str>,
     room: Option<RoomEdge>,
 ) -> Result<Snapped, ModelError> {
-    let placed = place(&layout.spaces)?;
+    let placed = place(c, &layout.spaces)?;
     let l = lines(grid)?;
     length_ok(wall, "a wall of")?;
     if !at.is_finite() {
@@ -525,6 +532,7 @@ fn travel(places: &[(f64, String)], edges: &[f64]) -> f64 {
 /// `core.planning.invalid_input` for an empty outline, a corner that is not a number, a handle
 /// naming a corner or side the room does not have, or bad outlines, bays or wall.
 pub fn snap_move(
+    c: &Catalogue,
     layout: &LayoutIn,
     grid: Option<&GridIn>,
     outline: &[VertexArr],
@@ -542,7 +550,7 @@ pub fn snap_move(
         return Err(invalid("a corner's place must be a number"));
     }
     let (across, along) = moved_corners(outline, handle)?;
-    let placed = place(&layout.spaces)?;
+    let placed = place(c, &layout.spaces)?;
     length_ok(wall, "a wall of")?;
     let Some(grid) = grid.filter(|g| g.rotation.abs() <= geom2d::tolerance::ANGLE) else {
         return Ok(outline.to_vec());

@@ -5,7 +5,11 @@
 //! The expected names are written out by hand from the specification's required-from table
 //! (block and wall, D-070) and their IFC names, not read from the code under test.
 
-use core_model::catalogue::catalogue;
+/// The standard bundle's catalogue (B0.14: the catalogue is data, not a global).
+fn catalogue() -> &'static core_model::catalogue::Catalogue {
+    static B: std::sync::OnceLock<core_model::Bundle> = std::sync::OnceLock::new();
+    B.get_or_init(core_model::Bundle::standard).catalogue()
+}
 
 /// The `<ids:specification>` element for `identifier`, as text.
 fn spec<'a>(ids: &'a str, identifier: &str) -> &'a str {

@@ -6,10 +6,15 @@
 mod common;
 
 use common::{agent, apply, author, empty};
-use core_model::catalogue::catalogue;
 use core_model::lod::{Readiness, TargetFrom, readiness};
 use core_model::{ModelError, Session};
 use serde_json::{Value, json};
+
+/// The standard bundle's catalogue (B0.14: the catalogue is data, not a global).
+fn catalogue() -> &'static core_model::catalogue::Catalogue {
+    static B: std::sync::OnceLock<core_model::Bundle> = std::sync::OnceLock::new();
+    B.get_or_init(core_model::Bundle::standard).catalogue()
+}
 
 const ZONE: &str = "0193c000000070008000000000000001";
 const BLOCK: &str = "0193c000000070008000000000000002";

@@ -970,10 +970,10 @@ impl Command {
             Self::SetProperties(_) | Self::Confirm(_) | Self::SetTarget(_) | Self::Retire(_)
         ) {
             if let Some((b, a)) = change.project.as_mut() {
-                keep_given_project(b, a);
+                keep_given_project(m.catalogue(), b, a);
             }
             if let Some((b, a)) = change.site.as_mut() {
-                keep_given_site(b, a);
+                keep_given_site(m.catalogue(), b, a);
             }
             for c in &mut change.objects {
                 if let (Some(b), Some(a)) = (&c.before, c.after.as_mut()) {
@@ -1237,7 +1237,7 @@ impl Command {
                 let first = Change::replace(&a.id.any(), o, n);
                 match &a.space_type {
                     Some(t) => {
-                        crate::programme::known_type(t)?;
+                        crate::programme::known_type(m.catalogue(), t)?;
                         crate::layout::then(m, first, |after| {
                             crate::layout::set_props(
                                 after,

@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 use units::{Context, Quantity, UnitChoice};
 
-use crate::catalogue::{PropertyDef, catalogue};
+use crate::catalogue::PropertyDef;
 use crate::error::{ErrorCode, ModelError};
 use crate::object::Model;
 use crate::property::{PropertyReading, project_def};
@@ -61,7 +61,10 @@ pub(crate) fn definition(m: &Model, id: &str) -> Result<PropertyDef, ModelError>
     if id.starts_with("prj.") {
         return project_def(m, id).ok_or_else(|| unknown(id));
     }
-    catalogue().property(id).cloned().ok_or_else(|| unknown(id))
+    m.catalogue()
+        .property(id)
+        .cloned()
+        .ok_or_else(|| unknown(id))
 }
 
 /// The quantity a number of unit `unit` is shown and read as, if it is a length or an area.

@@ -357,7 +357,11 @@ impl Session {
         let mut touched: Vec<(String, Vec<String>)> = Vec::new();
         if let Some((b, a)) = &change.project {
             let (old, new) = orient(forward, b, a);
-            let props = property::differ(Some(RecRef::Project(old)), Some(RecRef::Project(new)));
+            let props = property::differ(
+                self.model.catalogue(),
+                Some(RecRef::Project(old)),
+                Some(RecRef::Project(new)),
+            );
             every |= props.iter().any(|p| p == MILESTONE);
             touched.push(("project".to_string(), props));
         }
@@ -365,7 +369,11 @@ impl Session {
             let (old, new) = orient(forward, b, a);
             touched.push((
                 "site".to_string(),
-                property::differ(Some(RecRef::Site(old)), Some(RecRef::Site(new))),
+                property::differ(
+                    self.model.catalogue(),
+                    Some(RecRef::Site(old)),
+                    Some(RecRef::Site(new)),
+                ),
             ));
         }
         for c in &change.objects {
@@ -373,6 +381,7 @@ impl Session {
             touched.push((
                 c.id.as_str().to_string(),
                 property::differ(
+                    self.model.catalogue(),
                     old.as_ref().map(RecRef::Object),
                     new.as_ref().map(RecRef::Object),
                 ),

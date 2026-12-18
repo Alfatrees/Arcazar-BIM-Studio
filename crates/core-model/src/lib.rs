@@ -7,6 +7,7 @@
 //! reads a clock or draws a random number. All geometry comes from `geom2d`.
 
 mod answer;
+mod bundle;
 mod canon;
 pub mod catalogue;
 mod change;
@@ -29,6 +30,7 @@ mod session;
 pub mod templates;
 
 pub use answer::{ShownProperty, show};
+pub use bundle::Bundle;
 pub use canon::{canonical, sha256_hex};
 pub use change::{Change, ObjectChange};
 pub use command::Command;

@@ -5,9 +5,15 @@
 
 use std::collections::BTreeSet;
 
-use core_model::catalogue::{Catalogue, catalogue};
+use core_model::catalogue::Catalogue;
 use core_model::{ErrorCode, ModelError};
 use serde_json::json;
+
+/// The standard bundle's catalogue (B0.14: the catalogue is data, not a global).
+fn catalogue() -> &'static core_model::catalogue::Catalogue {
+    static B: std::sync::OnceLock<core_model::Bundle> = std::sync::OnceLock::new();
+    B.get_or_init(core_model::Bundle::standard).catalogue()
+}
 
 /// Every kind: plan 5.1 (the model's levels), every category of plan 5.2 (the element library),
 /// sketch objects, and the owner's review of 2026-12-10 (grids, shafts, cores, and building

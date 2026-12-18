@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::catalogue::{KindDef, PropertyDef, catalogue};
+use crate::catalogue::{Catalogue, KindDef, PropertyDef};
 use crate::change::{Change, ObjectChange};
 use crate::command::check_geometry;
 use crate::error::{ErrorCode, ModelError};
@@ -534,9 +534,9 @@ pub(crate) fn unit_choice(m: &Model) -> units::UnitChoice {
 
 /// Every property the element holds that is not computed: the core's own fields of its
 /// kind and its stored values, each with who gave it.
-pub(crate) fn held(r: RecRef<'_>) -> BTreeMap<String, (Value, Option<Given>)> {
+pub(crate) fn held(c: &Catalogue, r: RecRef<'_>) -> BTreeMap<String, (Value, Option<Given>)> {
     let mut out = BTreeMap::new();
-    if let Some(k) = catalogue().kind(r.kind()) {
+    if let Some(k) = c.kind(r.kind()) {
         for u in uses(k) {
             if let Some(f) = u.maps_to.as_deref().filter(|f| !f.starts_with("measure:")) {
                 out.insert(u.id.clone(), (read_field(r, f), None));
@@ -555,9 +555,13 @@ pub(crate) fn held(r: RecRef<'_>) -> BTreeMap<String, (Value, Option<Given>)> {
 
 /// The properties whose value or giver differs between two records of one element; a
 /// missing record (added or deleted) differs in every property it holds.
-pub(crate) fn differ(old: Option<RecRef<'_>>, new: Option<RecRef<'_>>) -> Vec<String> {
-    let a = old.map(held).unwrap_or_default();
-    let b = new.map(held).unwrap_or_default();
+pub(crate) fn differ(
+    c: &Catalogue,
+    old: Option<RecRef<'_>>,
+    new: Option<RecRef<'_>>,
+) -> Vec<String> {
+    let a = old.map(|r| held(c, r)).unwrap_or_default();
+    let b = new.map(|r| held(c, r)).unwrap_or_default();
     let keys: BTreeSet<&String> = a.keys().chain(b.keys()).collect();
     keys.into_iter()
         .filter(|k| a.get(*k) != b.get(*k))
@@ -574,7 +578,7 @@ pub(crate) fn readings(
 ) -> Result<Vec<PropertyReading>, ModelError> {
     let r = RecRef::find(m, name)?;
     let kind = r.kind();
-    let held = held(r);
+    let held = held(m.catalogue(), r);
     let mut out: Vec<PropertyReading> = Vec::new();
     let mut push = |id: &str, value: Value, given: Option<Given>, computed: bool| {
         if !out.iter().any(|x| x.id == id) {
@@ -586,7 +590,7 @@ pub(crate) fn readings(
             });
         }
     };
-    if let Some(k) = catalogue().kind(kind) {
+    if let Some(k) = m.catalogue().kind(kind) {
         let value_of = |p: &str| {
             held.get(p)
                 .and_then(|(v, _)| v.as_str())
@@ -661,13 +665,13 @@ fn as_def(id: &str, d: &ProjectDef) -> PropertyDef {
 
 /// Checks a value for property `id` of the element; returns its definition and the core's
 /// own field it maps to, if any.
-fn check(
-    m: &Model,
+fn check<'m>(
+    m: &'m Model,
     r: RecRef<'_>,
     id: &str,
     v: &Value,
-) -> Result<(PropertyDef, Option<&'static str>), ModelError> {
-    let c = catalogue();
+) -> Result<(PropertyDef, Option<&'m str>), ModelError> {
+    let c = m.catalogue();
     let kind = r.kind();
     if id.starts_with("prj.") {
         let d = m
@@ -884,7 +888,7 @@ fn name_ok(id: &str) -> bool {
 
 /// The change of `property.define` (D-088 item 7).
 pub(crate) fn plan_define(m: &Model, a: &Define) -> Result<Change, ModelError> {
-    let c = catalogue();
+    let c = m.catalogue();
     let no = |why: String| bad("core.model.bad_definition", format!("{}: {why}", a.id));
     if !name_ok(&a.id) {
         return Err(no(
@@ -1033,7 +1037,7 @@ pub(crate) fn keep_given_object(m: &Model, before: &Object, after: &mut Object) 
         return;
     }
     let (kb, ka) = (before.body.kind(), after.body.kind());
-    let Some(k) = catalogue().kind(ka) else {
+    let Some(k) = m.catalogue().kind(ka) else {
         after.properties.clear();
         return;
     };
@@ -1055,26 +1059,31 @@ pub(crate) fn keep_given_object(m: &Model, before: &Object, after: &mut Object) 
 }
 
 /// As [`keep_given_object`], for the project's or the site's own fields.
-pub(crate) fn keep_given_project(before: &ProjectInfo, after: &mut ProjectInfo) {
+pub(crate) fn keep_given_project(c: &Catalogue, before: &ProjectInfo, after: &mut ProjectInfo) {
     if after.properties.is_empty() {
         return;
     }
-    let changed = differ_fields("project", RecRef::Project(before), RecRef::Project(after));
+    let changed = differ_fields(
+        c,
+        "project",
+        RecRef::Project(before),
+        RecRef::Project(after),
+    );
     after.properties.retain(|id, _| !changed.contains(id));
 }
 
 /// As [`keep_given_object`], for the site.
-pub(crate) fn keep_given_site(before: &SiteInfo, after: &mut SiteInfo) {
+pub(crate) fn keep_given_site(c: &Catalogue, before: &SiteInfo, after: &mut SiteInfo) {
     if after.properties.is_empty() {
         return;
     }
-    let changed = differ_fields("site", RecRef::Site(before), RecRef::Site(after));
+    let changed = differ_fields(c, "site", RecRef::Site(before), RecRef::Site(after));
     after.properties.retain(|id, _| !changed.contains(id));
 }
 
 /// The properties of `kind` held in a core field whose value differs.
-fn differ_fields(kind: &str, a: RecRef<'_>, b: RecRef<'_>) -> Vec<String> {
-    catalogue().kind(kind).map_or_else(Vec::new, |k| {
+fn differ_fields(c: &Catalogue, kind: &str, a: RecRef<'_>, b: RecRef<'_>) -> Vec<String> {
+    c.kind(kind).map_or_else(Vec::new, |k| {
         uses(k)
             .filter_map(|u| {
                 let f = u

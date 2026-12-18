@@ -16,6 +16,12 @@ use core_model::templates::GridRange;
 use core_model::{ObjectId, Session};
 use serde_json::json;
 
+/// The standard bundle's catalogue (B0.14: the catalogue is data, not a global).
+fn catalogue() -> &'static core_model::catalogue::Catalogue {
+    static B: std::sync::OnceLock<core_model::Bundle> = std::sync::OnceLock::new();
+    B.get_or_init(core_model::Bundle::standard).catalogue()
+}
+
 const TOL: f64 = 1e-9;
 /// A grid of no length: `grid.start` leaves its origin where it starts.
 const NO_SIZE: [f64; 2] = [0.0, 0.0];
@@ -54,7 +60,7 @@ fn level(spaces: Vec<SpaceIn>) -> LayoutIn {
 fn v1_the_three_bedroom_house_totals_equal_the_hand_sum() {
     // Worked by hand in the B0.12 log: carpet 86.67 + 82.53 = 169.20 m²; balcony 4.50 m²
     // outdoor; circulation 10% = 16.92 m²; gross 186.12 m²; 18 spaces.
-    let out = from_template("house-3bed", 1).unwrap();
+    let out = from_template(&core_model::Bundle::standard(), "house-3bed", 1).unwrap();
     let t = &out.totals;
     assert_eq!(t.spaces, 18);
     assert!((t.carpet - 169.20).abs() < 1e-6, "carpet {}", t.carpet);
@@ -62,7 +68,7 @@ fn v1_the_three_bedroom_house_totals_equal_the_hand_sum() {
     assert!((t.circulation - 16.92).abs() < 1e-6);
     assert!((t.gross - 186.12).abs() < 1e-6);
     // Two copies: every count and area doubles.
-    let two = from_template("house-3bed", 2).unwrap();
+    let two = from_template(&core_model::Bundle::standard(), "house-3bed", 2).unwrap();
     assert_eq!(two.totals.spaces, 36);
     assert!((two.totals.carpet - 338.40).abs() < 1e-6);
     assert_eq!(out.programme.template.as_deref(), Some("house-3bed"));
@@ -70,9 +76,9 @@ fn v1_the_three_bedroom_house_totals_equal_the_hand_sum() {
 
 #[test]
 fn v1_an_unknown_template_or_no_copies_is_a_planning_error() {
-    let e = from_template("castle", 1).unwrap_err();
+    let e = from_template(&core_model::Bundle::standard(), "castle", 1).unwrap_err();
     assert_eq!(e.module_code, Some("core.planning.invalid_input"));
-    let e = from_template("house-3bed", 0).unwrap_err();
+    let e = from_template(&core_model::Bundle::standard(), "house-3bed", 0).unwrap_err();
     assert_eq!(e.module_code, Some("core.planning.invalid_input"));
 }
 
@@ -101,9 +107,9 @@ fn pair_met(score: &planning::Score, a: &str, b: &str) -> Option<bool> {
 #[test]
 fn v2_kitchen_and_dining_sharing_1_2_m_is_met_and_0_6_m_is_not() {
     let rel = relations(&core_model::Model::default());
-    let s = planning::adjacency_score(&kitchen_and_dining(1.2), &rel).unwrap();
+    let s = planning::adjacency_score(catalogue(), &kitchen_and_dining(1.2), &rel).unwrap();
     assert_eq!(pair_met(&s, "kitchen", "dining"), Some(true));
-    let s = planning::adjacency_score(&kitchen_and_dining(0.6), &rel).unwrap();
+    let s = planning::adjacency_score(catalogue(), &kitchen_and_dining(0.6), &rel).unwrap();
     assert_eq!(pair_met(&s, "kitchen", "dining"), Some(false));
 }
 
@@ -118,7 +124,7 @@ fn v2_the_matrix_starts_from_the_library_and_can_be_changed() {
         1,
     );
     let rel = relations(s.model());
-    let sc = planning::adjacency_score(&kitchen_and_dining(1.2), &rel).unwrap();
+    let sc = planning::adjacency_score(catalogue(), &kitchen_and_dining(1.2), &rel).unwrap();
     // Touching, so "apart" is not met.
     assert_eq!(pair_met(&sc, "kitchen", "dining"), Some(false));
 }
@@ -148,32 +154,32 @@ fn f22_rooms_either_side_of_a_shared_wall_count_as_adjacent() {
     let wall = kitchen_and_dining_across_a_wall(4.0 + WALL / 2.0);
     assert_eq!(
         pair_met(
-            &planning::adjacency_score(&wall, &rel).unwrap(),
+            &planning::adjacency_score(catalogue(), &wall, &rel).unwrap(),
             "kitchen",
             "dining"
         ),
         Some(true)
     );
-    let f = planning::layout_check(&wall, &rel).unwrap();
+    let f = planning::layout_check(catalogue(), &wall, &rel).unwrap();
     assert!(!says_share_a_wall(&f), "{f:#?}");
     // 1 m apart (dining from 3.885 + 1 = 4.885): no shared wall, the finding stands.
     let apart = kitchen_and_dining_across_a_wall(4.885);
     assert_eq!(
         pair_met(
-            &planning::adjacency_score(&apart, &rel).unwrap(),
+            &planning::adjacency_score(catalogue(), &apart, &rel).unwrap(),
             "kitchen",
             "dining"
         ),
         Some(false)
     );
-    let f = planning::layout_check(&apart, &rel).unwrap();
+    let f = planning::layout_check(catalogue(), &apart, &rel).unwrap();
     assert!(says_share_a_wall(&f), "{f:#?}");
 }
 
 fn kitchen_dining_met(l: &LayoutIn) -> Option<bool> {
     let rel = relations(&core_model::Model::default());
     pair_met(
-        &planning::adjacency_score(l, &rel).unwrap(),
+        &planning::adjacency_score(catalogue(), l, &rel).unwrap(),
         "kitchen",
         "dining",
     )
@@ -273,7 +279,8 @@ fn bedroom_at(x0: f64, y0: f64) -> LayoutIn {
 #[test]
 fn v5_a_bedroom_between_lines_has_no_conflict() {
     // x 4.2 to 8.4, y 3.6 to 7.2: the four crossings are its corners, 0 m inside. 0.
-    let c = planning::conflicts(&bedroom_at(4.2, 3.6), &v5_grid(), WALL, COLUMN).unwrap();
+    let c =
+        planning::conflicts(catalogue(), &bedroom_at(4.2, 3.6), &v5_grid(), WALL, COLUMN).unwrap();
     assert!(c.is_empty(), "{c:?}");
 }
 
@@ -281,7 +288,8 @@ fn v5_a_bedroom_between_lines_has_no_conflict() {
 fn v5_moved_one_way_the_columns_stay_in_its_own_walls() {
     // x 5.4 to 9.6, y 3.6 to 7.2: the crossings (8.4, 3.6) and (8.4, 7.2) lie on its bottom
     // and top edges, 0 m inside, so within half the wall plus half the column. 0.
-    let c = planning::conflicts(&bedroom_at(5.4, 3.6), &v5_grid(), WALL, COLUMN).unwrap();
+    let c =
+        planning::conflicts(catalogue(), &bedroom_at(5.4, 3.6), &v5_grid(), WALL, COLUMN).unwrap();
     assert!(c.is_empty(), "{c:?}");
 }
 
@@ -291,7 +299,8 @@ fn v5_moved_both_ways_one_column_stands_inside() {
     // Its distances to the edges: 8.4 − 5.4 = 3.0, 9.6 − 8.4 = 1.2, 7.2 − 4.8 = 2.4,
     // 8.4 − 7.2 = 1.2. Nearest 1.2 m > 0.115 + 0.115 = 0.23 m. One conflict, required
     // (a bedroom keeps columns out: `column_free` required).
-    let c = planning::conflicts(&bedroom_at(5.4, 4.8), &v5_grid(), WALL, COLUMN).unwrap();
+    let c =
+        planning::conflicts(catalogue(), &bedroom_at(5.4, 4.8), &v5_grid(), WALL, COLUMN).unwrap();
     assert_eq!(c.len(), 1, "{c:?}");
     let k = &c[0];
     assert_eq!(k.grid, "C-3");
@@ -309,7 +318,8 @@ fn v5_moved_both_ways_one_column_stands_inside() {
 fn v5_a_crossing_inside_the_wall_zone_is_not_counted() {
     // Moved 0.2 m both ways: x 4.4 to 8.6, y 3.8 to 7.4. The crossing (8.4, 7.2) is
     // 8.6 − 8.4 = 0.2 m and 7.4 − 7.2 = 0.2 m from the edges: 0.2 ≤ 0.23, hidden in the wall.
-    let c = planning::conflicts(&bedroom_at(4.4, 3.8), &v5_grid(), WALL, COLUMN).unwrap();
+    let c =
+        planning::conflicts(catalogue(), &bedroom_at(4.4, 3.8), &v5_grid(), WALL, COLUMN).unwrap();
     assert!(c.is_empty(), "{c:?}");
 }
 
@@ -323,7 +333,7 @@ fn v5_a_parking_area_counts_none_and_a_living_room_is_preferred() {
         rect(1.0, 1.0, 11.0, 9.0),
     )]);
     assert!(
-        planning::conflicts(&park, &v5_grid(), WALL, COLUMN)
+        planning::conflicts(catalogue(), &park, &v5_grid(), WALL, COLUMN)
             .unwrap()
             .is_empty()
     );
@@ -334,7 +344,7 @@ fn v5_a_parking_area_counts_none_and_a_living_room_is_preferred() {
         "living_room",
         rect(5.4, 4.8, 4.2, 3.6),
     )]);
-    let c = planning::conflicts(&living, &v5_grid(), WALL, COLUMN).unwrap();
+    let c = planning::conflicts(catalogue(), &living, &v5_grid(), WALL, COLUMN).unwrap();
     assert_eq!(c.len(), 1);
     assert_eq!(c[0].severity, Severity::Preferred);
 }
@@ -343,9 +353,25 @@ fn v5_a_parking_area_counts_none_and_a_living_room_is_preferred() {
 
 #[test]
 fn v6_a_three_bedroom_house_gets_residential_bays_on_300_mm_the_same_every_time() {
-    let p = from_template("house-3bed", 1).unwrap().programme;
-    let a = propose(&p, GridRange::Residential, Some([12.0, 15.0]), WALL).unwrap();
-    let b = propose(&p, GridRange::Residential, Some([12.0, 15.0]), WALL).unwrap();
+    let p = from_template(&core_model::Bundle::standard(), "house-3bed", 1)
+        .unwrap()
+        .programme;
+    let a = propose(
+        catalogue(),
+        &p,
+        GridRange::Residential,
+        Some([12.0, 15.0]),
+        WALL,
+    )
+    .unwrap();
+    let b = propose(
+        catalogue(),
+        &p,
+        GridRange::Residential,
+        Some([12.0, 15.0]),
+        WALL,
+    )
+    .unwrap();
     assert_eq!(a, b);
     assert!(!a.is_empty());
     let first = &a[0];
@@ -361,13 +387,15 @@ fn v6_a_three_bedroom_house_gets_residential_bays_on_300_mm_the_same_every_time(
 
 #[test]
 fn v6_the_ranges_are_the_specifications() {
-    let p = from_template("office-floor", 1).unwrap().programme;
-    let a = propose(&p, GridRange::Office, None, WALL).unwrap();
+    let p = from_template(&core_model::Bundle::standard(), "office-floor", 1)
+        .unwrap()
+        .programme;
+    let a = propose(catalogue(), &p, GridRange::Office, None, WALL).unwrap();
     assert!(
         a.iter()
             .all(|x| (6.0 - TOL..=9.0 + TOL).contains(&x.across))
     );
-    let a = propose(&p, GridRange::Parking, None, WALL).unwrap();
+    let a = propose(catalogue(), &p, GridRange::Parking, None, WALL).unwrap();
     assert!(a.iter().all(|x| (7.5 - TOL..=8.4 + TOL).contains(&x.along)));
 }
 
@@ -378,6 +406,7 @@ fn v7_an_edge_80_mm_off_a_line_snaps_115_mm_from_it() {
     // Line 2 is at x = 4.2. An edge dropped at 4.28 has two places half a 230 mm wall off
     // the line: 4.315 (0.035 away) and 4.085 (0.195 away). It goes to 4.315: 0.115 m from it.
     let s = planning::snap(
+        catalogue(),
         &level(vec![]),
         &v5_grid(),
         Axis::Across,
@@ -396,10 +425,21 @@ fn v7_an_edge_snaps_onto_a_nearer_space_edge_and_a_far_edge_stays() {
     // Another space's edge at x = 6.0: an edge at 6.05 goes to it (0.05 away), not to a
     // line's wall face (the nearest, 8.4 − 0.115 = 8.285, is far).
     let l = level(vec![space("a", "A", "bedroom", rect(2.5, 0.0, 3.5, 3.0))]);
-    let s = planning::snap(&l, &v5_grid(), Axis::Across, 6.05, WALL, None, None).unwrap();
+    let s = planning::snap(
+        catalogue(),
+        &l,
+        &v5_grid(),
+        Axis::Across,
+        6.05,
+        WALL,
+        None,
+        None,
+    )
+    .unwrap();
     assert!((s.at - 6.0).abs() < TOL, "{}", s.at);
     // Nothing within 0.3 m of 6.5: it stays.
     let s = planning::snap(
+        catalogue(),
         &level(vec![]),
         &v5_grid(),
         Axis::Across,
@@ -423,6 +463,7 @@ fn f14_an_edge_told_where_its_room_lies_snaps_to_the_wall_face_on_that_side() {
     let g = v5_grid();
     let at = |axis, x, inside, span| {
         planning::snap(
+            catalogue(),
             &none,
             &g,
             axis,
@@ -465,9 +506,18 @@ fn f14_a_room_beside_one_in_the_next_bay_is_still_the_bay_less_a_wall() {
     // 12.485: 12.485 − 8.515 = 3.97 m, the bay less a wall.
     let g = v5_grid();
     let edge = |l: &LayoutIn, axis, at, inside, span| {
-        planning::snap(l, &g, axis, at, WALL, None, Some(RoomEdge { inside, span }))
-            .unwrap()
-            .at
+        planning::snap(
+            catalogue(),
+            l,
+            &g,
+            axis,
+            at,
+            WALL,
+            None,
+            Some(RoomEdge { inside, span }),
+        )
+        .unwrap()
+        .at
     };
     let kitchen = level(vec![space(
         "k",
@@ -518,6 +568,7 @@ fn f14_another_space_s_edge_is_offered_only_where_it_runs_beside_the_edge() {
     let l = level(vec![space("a", "A", "bedroom", rect(2.5, 0.0, 3.5, 3.0))]);
     let at = |span| {
         planning::snap(
+            catalogue(),
             &l,
             &g,
             Axis::Across,
@@ -545,6 +596,7 @@ fn f14_another_space_s_edge_is_offered_only_where_it_runs_beside_the_edge() {
         rect(4.315, 0.115, 3.97, 3.37),
     )]);
     let s = planning::snap(
+        catalogue(),
         &k,
         &g,
         Axis::Along,
@@ -560,6 +612,7 @@ fn f14_another_space_s_edge_is_offered_only_where_it_runs_beside_the_edge() {
     assert!((s.at - 3.715).abs() < TOL, "{}", s.at);
     // Not a pair of numbers: a planning error, never a panic.
     let e = planning::snap(
+        catalogue(),
         &l,
         &g,
         Axis::Across,
@@ -679,7 +732,7 @@ fn v8_house(with_foyer: bool) -> Session {
 
 fn ground_check(s: &Session) -> Vec<Finding> {
     let input = LayoutIn::from_model(s.model(), &ObjectId::parse(GROUND).unwrap()).unwrap();
-    planning::layout_check(&input, &relations(s.model())).unwrap()
+    planning::layout_check(catalogue(), &input, &relations(s.model())).unwrap()
 }
 
 fn has(f: &[Finding], check: &str, space: &str) -> bool {
@@ -753,14 +806,37 @@ fn v14_bad_input_gives_a_planning_error_and_editing_goes_on() {
     let zero = GridIn::new([0.0, 0.0], vec![4.2, 0.0], vec![3.6]);
     let rel = relations(&core_model::Model::default());
     let codes = [
-        planning::adjacency_score(&crossed, &rel).map(|_| ()),
-        planning::conflicts(&crossed, &v5_grid(), WALL, COLUMN).map(|_| ()),
-        planning::conflicts(&bedroom_at(0.0, 0.0), &zero, WALL, COLUMN).map(|_| ()),
-        planning::snap(&crossed, &v5_grid(), Axis::Across, 1.0, WALL, None, None).map(|_| ()),
-        planning::snap(&level(vec![]), &zero, Axis::Across, 1.0, WALL, None, None).map(|_| ()),
-        planning::layout_check(&crossed, &rel).map(|_| ()),
+        planning::adjacency_score(catalogue(), &crossed, &rel).map(|_| ()),
+        planning::conflicts(catalogue(), &crossed, &v5_grid(), WALL, COLUMN).map(|_| ()),
+        planning::conflicts(catalogue(), &bedroom_at(0.0, 0.0), &zero, WALL, COLUMN).map(|_| ()),
+        planning::snap(
+            catalogue(),
+            &crossed,
+            &v5_grid(),
+            Axis::Across,
+            1.0,
+            WALL,
+            None,
+            None,
+        )
+        .map(|_| ()),
+        planning::snap(
+            catalogue(),
+            &level(vec![]),
+            &zero,
+            Axis::Across,
+            1.0,
+            WALL,
+            None,
+            None,
+        )
+        .map(|_| ()),
+        planning::layout_check(catalogue(), &crossed, &rel).map(|_| ()),
         propose(
-            &from_template("house-3bed", 1).unwrap().programme,
+            catalogue(),
+            &from_template(&core_model::Bundle::standard(), "house-3bed", 1)
+                .unwrap()
+                .programme,
             GridRange::Residential,
             Some([0.0, 10.0]),
             WALL,
@@ -977,7 +1053,7 @@ fn v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them() {
     assert!((t.carpet - 34.5).abs() < 1e-9, "carpet {}", t.carpet);
     assert!((t.gross - 44.85).abs() < 1e-9, "gross {}", t.gross);
     // The totals without the model give the same required areas.
-    let plain = planning::totals(&p).unwrap();
+    let plain = planning::totals(catalogue(), &p).unwrap();
     for (a, b) in plain.rows.iter().zip(&t.rows) {
         assert!((a.area - b.area).abs() < 1e-12);
     }
@@ -986,7 +1062,7 @@ fn v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them() {
 #[test]
 fn v6_the_house_3bed_totals_equal_those_before_the_repair() {
     let before: serde_json::Value = serde_json::from_str(HOUSE_3BED_TOTALS_BEFORE).unwrap();
-    let out = from_template("house-3bed", 1).unwrap();
+    let out = from_template(&core_model::Bundle::standard(), "house-3bed", 1).unwrap();
     assert_eq!(serde_json::to_value(&out.totals).unwrap(), before);
     // Read with a model that has rooms drawn, template rows are not counted per row: their
     // totals stay as before (the drawn area per type is `placed`, as today).
@@ -1183,7 +1259,7 @@ fn lands(got: &[[f64; 3]], want: &[[f64; 3]]) {
 }
 
 fn drag(l: &LayoutIn, g: Option<&GridIn>, moved: &[[f64; 3]], h: DragHandle) -> Vec<[f64; 3]> {
-    planning::snap_move(l, g, moved, &h, WALL, Some("r")).unwrap()
+    planning::snap_move(catalogue(), l, g, moved, &h, WALL, Some("r")).unwrap()
 }
 
 #[test]
@@ -1265,7 +1341,16 @@ fn t22_the_moved_room_is_left_out_of_the_places_it_snaps_to() {
     )]);
     let moved = rect(5.2, 4.5, 2.5, 2.0);
     lands(&drag(&l, Some(&g), &moved, DragHandle::Move), &moved);
-    let counted = planning::snap_move(&l, Some(&g), &moved, &DragHandle::Move, WALL, None).unwrap();
+    let counted = planning::snap_move(
+        catalogue(),
+        &l,
+        Some(&g),
+        &moved,
+        &DragHandle::Move,
+        WALL,
+        None,
+    )
+    .unwrap();
     lands(&counted, &rect(5.0, 4.5, 2.5, 2.0));
 }
 
@@ -1391,8 +1476,16 @@ fn t22_bad_corners_and_handles_are_planning_errors() {
         (ok.clone(), DragHandle::Side(4)),
         (vec![], DragHandle::Move),
     ] {
-        let e =
-            planning::snap_move(&level(vec![]), Some(&g), &outline, &h, WALL, None).unwrap_err();
+        let e = planning::snap_move(
+            catalogue(),
+            &level(vec![]),
+            Some(&g),
+            &outline,
+            &h,
+            WALL,
+            None,
+        )
+        .unwrap_err();
         assert_eq!(e.module_code, Some("core.planning.invalid_input"), "{h:?}");
     }
 }

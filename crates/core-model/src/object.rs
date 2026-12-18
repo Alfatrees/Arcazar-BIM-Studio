@@ -584,9 +584,26 @@ pub struct Model {
     /// when empty.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub definitions: BTreeMap<String, ProjectDef>,
+    /// The catalogue bundle the model is computed from: its project's pin. Not stored and
+    /// not part of any fingerprint; the host opens the model with it (B0.14, R11).
+    #[serde(skip)]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub(crate) bundle: crate::bundle::Bundle,
 }
 
 impl Model {
+    /// The catalogue bundle the model is computed from.
+    #[must_use]
+    pub fn bundle(&self) -> &crate::bundle::Bundle {
+        &self.bundle
+    }
+
+    /// The catalogue of its bundle.
+    #[must_use]
+    pub fn catalogue(&self) -> &crate::catalogue::Catalogue {
+        self.bundle.catalogue()
+    }
+
     /// The identities of `id` and everything below it, `id` first, then in identity order
     /// level by level.
     #[must_use]

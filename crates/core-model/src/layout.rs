@@ -8,7 +8,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::catalogue::catalogue;
 use crate::change::Change;
 use crate::command::{add, check_geometry};
 use crate::error::{ErrorCode, ModelError};
@@ -182,7 +181,7 @@ pub(crate) fn set_props(
 
 pub(crate) fn plan_place(m: &Model, a: &SpacePlace, author: &Author) -> Result<Change, ModelError> {
     level_ok(m, &a.level.any())?;
-    known_type(&a.space_type)?;
+    known_type(m.catalogue(), &a.space_type)?;
     outline_ok(&a.outline)?;
     let body = Body::Space {
         name: a.name.clone(),
@@ -399,7 +398,7 @@ impl Model {
         let colour = text(&o.properties, "arc.space.colour").or_else(|| {
             space_type
                 .as_deref()
-                .and_then(|t| catalogue().space_type(t))
+                .and_then(|t| self.catalogue().space_type(t))
                 .map(|t| t.colour.clone())
         });
         let area = match outline {

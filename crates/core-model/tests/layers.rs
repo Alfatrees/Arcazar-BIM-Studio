@@ -3,8 +3,14 @@
 //! The office and project layers below are written by hand in the test. Their sizes are test
 //! values, not researched minimums.
 
-use core_model::catalogue::{Resolved, catalogue, resolve};
+use core_model::catalogue::{Resolved, resolve};
 use serde_json::json;
+
+/// The standard bundle's catalogue (B0.14: the catalogue is data, not a global).
+fn catalogue() -> &'static core_model::catalogue::Catalogue {
+    static B: std::sync::OnceLock<core_model::Bundle> = std::sync::OnceLock::new();
+    B.get_or_init(core_model::Bundle::standard).catalogue()
+}
 
 const OFFICE: &str = r##"{
   "layer": "office",

@@ -5,12 +5,11 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::invalid;
-use crate::catalogue::catalogue;
+use crate::catalogue::Catalogue;
 use crate::error::ModelError;
 use crate::id::ObjectId;
 use crate::object::{Body, Model, Parent};
 use crate::programme::{Programme, Row, Size};
-use crate::templates::standard;
 
 /// One row's figures.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -74,12 +73,12 @@ pub struct ProgrammeOut {
 }
 
 /// The size of one space of a row: its preset from the type, or the size given.
-fn size_of(r: &Row) -> Result<(f64, f64), ModelError> {
+fn size_of(c: &Catalogue, r: &Row) -> Result<(f64, f64), ModelError> {
     match &r.size {
         Size::Given([w, d]) => Ok((*w, *d)),
         // An own room has an area, not a shape: it is shown as a square of that area.
         Size::Area { area } => Ok((area.sqrt(), area.sqrt())),
-        Size::Preset(p) => catalogue()
+        Size::Preset(p) => c
             .space_type(&r.space_type)
             .and_then(|t| t.presets.get(p))
             .map(|[w, d]| (*w, *d))
@@ -92,7 +91,7 @@ fn size_of(r: &Row) -> Result<(f64, f64), ModelError> {
 /// # Errors
 ///
 /// `core.planning.invalid_input` for a row whose type or size the library does not have.
-pub fn totals(p: &Programme) -> Result<Totals, ModelError> {
+pub fn totals(c: &Catalogue, p: &Programme) -> Result<Totals, ModelError> {
     let mut t = Totals {
         rows: Vec::with_capacity(p.rows.len()),
         spaces: 0,
@@ -102,10 +101,10 @@ pub fn totals(p: &Programme) -> Result<Totals, ModelError> {
         gross: 0.0,
     };
     for r in &p.rows {
-        let kind = catalogue()
+        let kind = c
             .space_type(&r.space_type)
             .ok_or_else(|| invalid(&format!("{} is not a space type", r.space_type)))?;
-        let (w, d) = size_of(r)?;
+        let (w, d) = size_of(c, r)?;
         // An own row requires its area times its count (R6); a template row its width by
         // depth times its count, as before.
         let one = match &r.size {
@@ -147,7 +146,7 @@ pub fn totals(p: &Programme) -> Result<Totals, ModelError> {
 ///
 /// As [`totals`].
 pub fn totals_placed(p: &Programme, m: &Model) -> Result<Totals, ModelError> {
-    let mut t = totals(p)?;
+    let mut t = totals(m.catalogue(), p)?;
     for ((row, out), placed) in p.rows.iter().zip(&mut t.rows).zip(counted(p, m, true)) {
         if let (Size::Area { .. }, Some(_)) = (&row.size, &row.name) {
             out.placed = Some(placed.placed);
@@ -312,8 +311,13 @@ fn drawn<'a>(m: &'a Model, storeys: &BTreeMap<ObjectId, i32>) -> Vec<Room<'a>> {
 /// # Errors
 ///
 /// `core.planning.invalid_input` for an unknown template or 0 copies.
-pub fn from_template(id: &str, copies: u32) -> Result<ProgrammeOut, ModelError> {
-    let t = standard()
+pub fn from_template(
+    bundle: &crate::Bundle,
+    id: &str,
+    copies: u32,
+) -> Result<ProgrammeOut, ModelError> {
+    let t = bundle
+        .templates()
         .get(id)
         .ok_or_else(|| invalid(&format!("there is no template {id}")))?;
     if copies == 0 {
@@ -335,7 +339,7 @@ pub fn from_template(id: &str, copies: u32) -> Result<ProgrammeOut, ModelError> 
         circulation: t.circulation,
         rows,
     };
-    let totals = totals(&programme)?;
+    let totals = totals(bundle.catalogue(), &programme)?;
     Ok(ProgrammeOut { programme, totals })
 }
 
