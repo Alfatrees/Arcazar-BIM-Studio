@@ -9,6 +9,7 @@ when Claude has already been sent back by this hook, the stop is allowed.
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common import list_files, work_packages  # noqa: E402
@@ -16,12 +17,17 @@ from common import list_files, work_packages  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def log_path(ident: str, meta: dict[str, Any]) -> Path:
+    """Where a package's log is kept: `docs/records/<phase>/` (D-131 item 8)."""
+    return ROOT / "docs" / "records" / str(meta["phase"]) / f"{ident}.log.md"
+
+
 def stale() -> list[str]:
     """The hand-off files that are older than the newest other file."""
     records = []
     for ident, meta in work_packages(ROOT).items():
         if meta.get("status") == "in-progress":
-            records.append(meta["_path"].parent / "logs" / f"{ident}.log.md")
+            records.append(log_path(ident, meta))
             records.append(ROOT / "docs" / "status" / f"{meta['phase']}.md")
     if not records:
         return []
