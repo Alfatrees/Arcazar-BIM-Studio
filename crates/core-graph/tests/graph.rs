@@ -479,7 +479,11 @@ fn v14_reaches_agrees_with_the_circulation_check_on_every_planning_test_layout()
     // The planning tests hold 143 layouts (`just record-layouts` writes them; a planning
     // test whose layout is not recorded fails). The layouts of `core-api`'s
     // planning tests join when those tests move onto the new model at T9.
-    assert_eq!(layouts.len(), 143);
+    assert_eq!(
+        layouts.len(),
+        143,
+        "the recorded layouts changed: run `just record-layouts`"
+    );
     let (mut spaces, mut refused) = (0, 0);
     for (name, layout, rules) in &layouts {
         // A layout the planning checks refuse is refused by the graph with the same code.
