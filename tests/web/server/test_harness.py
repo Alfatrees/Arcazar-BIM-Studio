@@ -1,6 +1,7 @@
 """The browser tests' server (B0.5 T9, D-048): development sign-in, the stand-in agent run, the
 web application's addresses, and that the production server gains no development route."""
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -8,7 +9,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from server_kit import ROOT, ServerEnv, set_info
-from web.server.harness import build
+from web.server.harness import FIXTURES, build
 
 pytestmark = pytest.mark.database
 
@@ -175,3 +176,45 @@ def test_the_production_server_has_no_development_route() -> None:
     for path in source.rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         assert "/dev/" not in text, f"{path} names a development route"
+
+
+# --- Prepared models (D-131 item 5) ---------------------------------------------------------------
+
+
+def test_a_prepared_model_is_a_project_of_the_person_made_by_its_commands(harness: Any) -> None:
+    ada, bo = sign_in(harness, "ada"), sign_in(harness, "bo")
+    answer = harness.post("/dev/fixture", headers=ada, json={"fixture": "block"})
+    assert answer.status_code == 200, answer.text
+    project = answer.json()["project"]
+    saved = json.loads((FIXTURES / "block.json").read_text(encoding="utf-8"))
+    history = harness.get(f"/api/v1/projects/{project}/history", headers=ada).json()
+    assert [e["command"] for e in history["entries"]] == saved["commands"]
+    authors = [e["author"] for e in history["entries"]]
+    assert len({a["person"] for a in authors}) == 1, "one person made it"
+    assert all(a.get("agent_run") is None for a in authors), "no agent made it"
+    assert harness.get(f"/api/v1/projects/{project}/state", headers=bo).status_code == 404
+
+
+def test_every_prepared_model_is_accepted_by_the_core(harness: Any) -> None:
+    files = sorted(FIXTURES.glob("*.json"))
+    assert len(files) >= 5, files
+    for path in files:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        assert set(saved) == {"name", "about", "commands"}, path.name
+        assert len(saved["about"].strip()) > 20, f"{path.name}: say where it came from"
+        who = sign_in(harness, f"f-{path.stem}"[:40])
+        answer = harness.post("/dev/fixture", headers=who, json={"fixture": path.stem})
+        assert answer.status_code == 200, (path.name, answer.text)
+        history = harness.get(
+            f"/api/v1/projects/{answer.json()['project']}/history", headers=who
+        ).json()
+        assert len(history["entries"]) == len(saved["commands"]), path.name
+
+
+def test_a_prepared_model_needs_sign_in_and_a_known_name(harness: Any) -> None:
+    ada = sign_in(harness, "ada")
+    assert harness.post("/dev/fixture", json={"fixture": "empty"}).status_code == 401
+    for name in ["no-such", "../empty", "Empty", ""]:
+        refused = harness.post("/dev/fixture", headers=ada, json={"fixture": name})
+        assert refused.status_code == 404, name
+        assert refused.json()["error"]["code"] == "no_fixture", name

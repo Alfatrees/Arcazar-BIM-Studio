@@ -97,12 +97,14 @@ READS = (
     "view3d.objectCount",
     "view3d.drawingBytes",
 )
-# (b) the two read-only server requests, (c) the sign-in, (d) an empty project.
+# (b) the two read-only server requests, (c) the sign-in, (d) an empty project and a prepared
+# model (D-131 item 5).
 ALLOWED_REQUESTS = (
     "GET /api/v1/projects/{id}/state",
     "GET /api/v1/projects/{id}/history",
     "POST /dev/sign-in",
     "POST /api/v1/projects",
+    "POST /dev/fixture",
 )
 TRYOUT = tuple(
     f"{name}.spec.ts"
@@ -2492,3 +2494,13 @@ def test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact() -> None:
 def test_v23_the_real_folder_reports_nothing() -> None:
     reports = scan()
     assert reports == [], f"{len(reports)} reports:\n" + "\n".join(map(str, reports))
+
+
+def test_d131_the_walks_never_open_a_prepared_model() -> None:
+    # D-131 item 5: the try-out walks build through the screen; their files never name the
+    # prepared-model helper or its route.
+    walks = sorted(TESTS.rglob("tryout-*.spec.ts"))
+    assert len(walks) >= 3
+    for walk in walks:
+        text = walk.read_text(encoding="utf-8")
+        assert "openPrepared" not in text and "/dev/fixture" not in text, walk.name

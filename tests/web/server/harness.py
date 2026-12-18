@@ -11,6 +11,10 @@ only here, it offers:
   (B0.5 V25). Answers like the server's command route, with the run's identity.
 - `POST /dev/register-off` with the person's token: switches the elements register off for that
   person's account, as `ARCAZAR_REGISTER_OFF_ACCOUNTS` would (B0.11 D2, V27; D-093 item 5).
+- `POST /dev/fixture` `{"fixture": "block"}` with the person's token: a prepared model (D-131
+  item 5). A new project of that person, made by the server's own routes from the saved commands
+  of `apps/web/tests/fixtures/<fixture>.json`, each one checked by the core as a click would be.
+  Answers `{"project": <id>}`.
 - the built web application from `--web`, with every other address answered by its `index.html`,
   so the application's own addresses (`/projects/<id>`) load on reload.
 
@@ -38,6 +42,8 @@ import webbrowser
 from collections.abc import Awaitable, Callable, MutableMapping
 from pathlib import Path
 from typing import Any, cast
+
+import httpx
 
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT / "tests") not in sys.path:
@@ -67,6 +73,9 @@ PERSON_RULE = (
     " not starting or ending with a space."
 )
 PERSON_CHARACTER = re.compile(r"[A-Za-z0-9 -]")
+# The prepared models (D-131 item 5): one JSON file each, named by lower-case words and hyphens.
+FIXTURES = ROOT / "apps" / "web" / "tests" / "fixtures"
+FIXTURE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 TOKEN_SECONDS = 12 * 3600
 
 
@@ -97,6 +106,10 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         model_config = ConfigDict(extra="forbid")
         project: str
         command: dict[str, Any]
+
+    class FixtureBody(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        fixture: str
 
     class AgentRunModel(Model):
         """A model whose `apply` names an agent run as well as the person (V25's stand-in)."""
@@ -215,6 +228,38 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         off = svc.settings.register_off_accounts + (account.account.replace("-", "").lower(),)
         svc.settings = dataclasses.replace(svc.settings, register_off_accounts=off)
         return JSONResponse({"register": "off"})
+
+    @dev.post("/dev/fixture")
+    async def fixture(request: Request, body: FixtureBody) -> Response:
+        path = FIXTURES / f"{body.fixture}.json"
+        if not FIXTURE_NAME.fullmatch(body.fixture) or not path.is_file():
+            return refusal(404, "no_fixture", f'No prepared model is called "{body.fixture}".')
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        headers = {"authorization": request.headers.get("authorization", "")}
+        # The server's own routes, called in this process: the project is made and each command
+        # applied exactly as the web application would send them.
+        transport = httpx.ASGITransport(app=cast(Any, api))
+        async with httpx.AsyncClient(transport=transport, base_url="http://harness") as client:
+            made = await client.post(
+                "/api/v1/projects", headers=headers, json={"name": saved["name"]}
+            )
+            if made.status_code != 201:
+                return Response(made.content, made.status_code, media_type="application/json")
+            project = made.json()["project"]["id"]
+            for number, command in enumerate(saved["commands"], start=1):
+                applied = await client.post(
+                    f"/api/v1/projects/{project}/commands",
+                    headers=headers,
+                    json={"command": command},
+                )
+                if applied.status_code != 200:
+                    return refusal(
+                        500,
+                        "fixture_refused",
+                        f"{body.fixture}.json, command {number} ({command.get('name')}) was "
+                        f"refused: {applied.text}",
+                    )
+        return JSONResponse({"project": project})
 
     if web is not None:
         root = web.resolve()

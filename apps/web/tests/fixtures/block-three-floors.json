@@ -1,0 +1,41 @@
+{
+  "name": "Block of three floors",
+  "about": "No plot. As `block`, with Floors 3: a box of 10 by 10 m at (15, 20), levels Ground, Level 1 and Level 2, 3 m apart (`blockOnScreen`).",
+  "commands": [
+    {
+      "args": {
+        "id": "53441514ee504b0eae1ef03845b6ca25",
+        "label": "Box",
+        "parent": "site",
+        "shape": {
+          "box": {
+            "centre": [15, 20],
+            "depth": 10,
+            "floor_height": 3,
+            "rotation": 0,
+            "width": 10
+          }
+        }
+      },
+      "name": "sketch.add",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "53441514ee504b0eae1ef03845b6ca25",
+        "name": "floors",
+        "value": 3
+      },
+      "name": "object.set_parameter",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "53441514ee504b0eae1ef03845b6ca25",
+        "kind": "block"
+      },
+      "name": "sketch.promote",
+      "version": 2
+    }
+  ]
+}

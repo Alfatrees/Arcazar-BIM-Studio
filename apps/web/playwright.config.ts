@@ -23,6 +23,9 @@ export default defineConfig({
   testDir: "tests",
   forbidOnly: true,
   retries: 0,
+  // Two workers on the laptop, where more make the core's builds and the browsers compete; the
+  // pipeline's machines keep Playwright's own choice (D-131 item 5).
+  workers: process.env.CI ? undefined : 2,
   // The list in the terminal, and a report page to open in any browser (`pnpm exec playwright
   // show-report`), with each test's steps and screenshots.
   reporter: [["list"], ["html", { open: "never" }]],

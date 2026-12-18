@@ -32,6 +32,10 @@ import { inStep, linkReady } from "./session.js";
 import { keepInside, openSite, preview, storedPlot, typePin, useSiteTool } from "./site.js";
 import { openWorkspace } from "./workspace.js";
 
+// Every test opens a project of its own, so they run side by side: the file is spread over the
+// workers and, on GitHub, over the shards (D-131 item 5), instead of running on one worker.
+test.describe.configure({ mode: "parallel" });
+
 /** What the screen shows, in a form two moments can be compared by. */
 async function fingerprint(page: Page): Promise<string> {
   return page.evaluate(() =>
