@@ -562,7 +562,7 @@ function Targets({ read, units }: { read: Read; units: ProjectUnits }) {
         <tr>
           <th scope="col">Space</th>
           <th scope="col">Target</th>
-          <th scope="col">Drawn</th>
+          <th scope="col">Drawn, this type and floor</th>
         </tr>
       </thead>
       <tbody>
