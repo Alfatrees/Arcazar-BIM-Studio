@@ -211,7 +211,7 @@ New decisions are added below this line.
 | Raised in | B0.2, step 1, re-check of B0.1 asked for by the owner |
 | Approved by | Prakash, 2026-12-07: "go ahead with all your recommendations" |
 
-**Context.** At the owner's request, B0.1 was re-checked against its specification by an independent subagent before B0.2 builds on it. All fifteen deliverables exist and every re-run check passed. It found points needing the owner: a licence allowed without his approval, a closing that was less strict than the workflow, documents that disagree with the pipeline, and small weaknesses in two checks. The findings are listed in `docs/specs/B0/logs/B0.2.log.md`, section 1.
+**Context.** At the owner's request, B0.1 was re-checked against its specification by an independent subagent before B0.2 builds on it. All fifteen deliverables exist and every re-run check passed. It found points needing the owner: a licence allowed without his approval, a closing that was less strict than the workflow, documents that disagree with the pipeline, and small weaknesses in two checks. The findings are listed in `docs/records/B0/B0.2.log.md`, section 1.
 
 **Decision.**
 1. "Apache-2.0 WITH LLVM-exception" is approved by the owner as an allowed licence. D-020 now carries his approval. The Allowed group of the engineering rules is read as including this one pair, and no other "WITH" pair.
@@ -232,7 +232,7 @@ New decisions are added below this line.
 | Raised in | B0.2, steps 1 and 2 |
 | Approved by | Prakash, 2026-12-07: answers to Q1 to Q4 ("go ahead with all your recommendations") and the plan ("okay continue as per plan") |
 
-**Context.** Reading the B0.2 specification against the libraries and the repository found points where it could not be met as written. They are listed in `docs/specs/B0/logs/B0.2.log.md`, section 1. The import rule that V13 names was never built in B0.1. The package must change files outside its `paths`. V7's identities cannot hold within 1e-6 m² when arcs are flattened differently in each operation. Per-edge offset on an arc edge was not defined. No library makes a mitre offset that keeps arcs. Some measures in R1 and R10 had no test data.
+**Context.** Reading the B0.2 specification against the libraries and the repository found points where it could not be met as written. They are listed in `docs/records/B0/B0.2.log.md`, section 1. The import rule that V13 names was never built in B0.1. The package must change files outside its `paths`. V7's identities cannot hold within 1e-6 m² when arcs are flattened differently in each operation. Per-edge offset on an arc edge was not defined. No library makes a mitre offset that keeps arcs. Some measures in R1 and R10 had no test data.
 
 **Decision.**
 1. `paths` gains `Cargo.toml`, `Cargo.lock`, `justfile`, `.github/workflows/`, `tools/common.py`, `deny.toml`, `tests/pipeline-faults/`, `crates/README.md` and the decision log.
@@ -402,7 +402,7 @@ New decisions are added below this line.
 | Raised in | B0.4, steps 1 and 2 |
 | Approved by | Prakash's standing instruction of 2026-12-09: work through B0.4 without stopping, take the recommended answer to every question, choose services only after a careful comparison of proven options, and list what only he can do |
 
-**Context.** B0.4 asks the owner for two choices after two comparisons (hosting, sign-in), for the plan's approval, and for accounts on the chosen services. He asked for the choices to be made for him on the evidence, and for the work not to stop. The comparisons, with sources and prices, are in `docs/specs/B0/logs/B0.4.log.md`, section 3.
+**Context.** B0.4 asks the owner for two choices after two comparisons (hosting, sign-in), for the plan's approval, and for accounts on the chosen services. He asked for the choices to be made for him on the evidence, and for the work not to stop. The comparisons, with sources and prices, are in `docs/records/B0/B0.4.log.md`, section 3.
 
 **Decision.**
 
@@ -2564,7 +2564,7 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 | Approved by | The owner; Claude for the details, on his instruction |
 
 **Decision.**
-1. **B0.13 plan approved, with four corrections to its specification** (`docs/specs/B0/logs/B0.13.log.md`, section 6): the migration runner's forcing check starts at the forcing migration, because the first file creates tables before row-level security exists; the job queue reads across accounts through one policy for the existing worker role, not a new role; a specification in review carries a `pending` key that the start rule reads; a saved state is stored under a path named by its content, so a retry after a failed save is stored under its own path and nothing stored ever changes (check V18 changed, with the owner's approval).
+1. **B0.13 plan approved, with four corrections to its specification** (`docs/records/B0/B0.13.log.md`, section 6): the migration runner's forcing check starts at the forcing migration, because the first file creates tables before row-level security exists; the job queue reads across accounts through one policy for the existing worker role, not a new role; a specification in review carries a `pending` key that the start rule reads; a saved state is stored under a path named by its content, so a retry after a failed save is stored under its own path and nothing stored ever changes (check V18 changed, with the owner's approval).
 2. **What "forced" and "locked" mean here.** Forced row-level security walls each project off from the others; it never makes anything read-only, and everything inside a project stays editable. The migration lock only stops two database updates running at once; it asks no one. Write-once applies to the stored history files, never to the design. A thing becomes fixed only when a person approves or issues it (the approval weights of D-103).
 3. **Units are chosen once.** The projects page and Project information offer one drop-down of unit systems: metres, centimetres, millimetres, feet and inches. "Feet" is not offered beside "Feet and inches": they are one system. Areas and plot areas follow the chosen system (square metres for the metric ones, square feet for feet and inches); they are not chosen separately. Built in B0.18 with the units repair (D-119 fault 2).
 4. **Space planning by hand.** Besides placing programme rooms, a designer can draw any room by hand, as a rectangle or any outline, on any floor of a block, and move, reshape and rename it freely. Built in B0.18 with the level repair (D-119 item 2).
@@ -2660,7 +2660,7 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 | --- | --- |
 | Date | 2026-12-14 |
 | Status | accepted |
-| Raised in | B0.18, `/wp-start` (understanding and plan, `docs/specs/B0/logs/B0.18.log.md` sections 1 and 2) |
+| Raised in | B0.18, `/wp-start` (understanding and plan, `docs/records/B0/B0.18.log.md` sections 1 and 2) |
 | Approved by | The owner (the plan, by starting `/wp-start B0.18` with the instruction to proceed and decide on his behalf); Claude for items 2 to 8, on that instruction; reversible by him |
 
 **Decision.**
@@ -2681,7 +2681,7 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 | --- | --- |
 | Date | 2026-12-14 |
 | Status | accepted |
-| Raised in | B0.18, T17 (`web.view3d`) and T12 (`infra.pipeline`); `docs/specs/B0/logs/B0.18.log.md` section 6 |
+| Raised in | B0.18, T17 (`web.view3d`) and T12 (`infra.pipeline`); `docs/records/B0/B0.18.log.md` section 6 |
 | Approved by | Claude, under the owner's instruction of 2026-12-14 to decide on his behalf with reasons recorded; reversible by him |
 
 **Decision.**
@@ -2698,7 +2698,7 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 | --- | --- |
 | Date | 2026-12-14 |
 | Status | accepted |
-| Raised in | B0.18, T1, T4, T5 and T18 and their fresh reviews (`docs/specs/B0/logs/B0.18.log.md` sections 6 and 8) |
+| Raised in | B0.18, T1, T4, T5 and T18 and their fresh reviews (`docs/records/B0/B0.18.log.md` sections 6 and 8) |
 | Approved by | Claude, under the owner's instruction of 2026-12-14 to decide on his behalf with reasons recorded; reversible by him |
 
 **Decision.**
@@ -2717,7 +2717,7 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 | --- | --- |
 | Date | 2026-12-14 to 2026-12-18 |
 | Status | accepted |
-| Raised in | B0.18, T1 to T23, the try-out and the fresh reviews (`docs/specs/B0/logs/B0.18.log.md` section 6, section 8 and the dated lines of section 10) |
+| Raised in | B0.18, T1 to T23, the try-out and the fresh reviews (`docs/records/B0/B0.18.log.md` section 6, section 8 and the dated lines of section 10) |
 | Approved by | Claude, under the owner's instruction of 2026-12-14 and 2026-12-17 to decide on his behalf with reasons recorded; reversible by him. Items marked (owner) he approved himself |
 
 **Decision.** The full list, each with its reason, is the rows marked D-130 in the B0.18 log, section 6, and the dated lines marked "Decided for the owner (D-130)". In short:
@@ -2813,3 +2813,4 @@ Browser tests rebuild their whole model by clicking before checking anything. Re
 - Items 5 and 8 are built as the first work of the next session, before `/wp-start B0.14`, as listed in `docs/status/B0.md`.
 - The plan's method section (`docs/core-build-plan/12-phases-and-packages.md` § 12.5) is read with this record; the plan is not edited.
 - **Item 5 as built (2026-12-18).** The prepared models are recorded through the screen with the tests' own helpers and saved as the commands that made them, so a model holds exactly what clicks make; the harness applies them through the server's own routes. `controls.spec.ts` is not split: its tests are marked to run in parallel, which spreads them over workers and shards the same way with one file. Tests whose clicks depend on the opening view of an empty plan (three Grid tool tests) stay on the screen.
+- **Item 8 as built (2026-12-18).** Records are in `docs/records/<phase>/` with the same file names (`<id>.log.md`, `evidence/<id>/`), so only the folder changed. The browser test folders follow R32's own lists: its walks in `walks/`, its other try-out files in `tools/`, its other files in `screens/`; R32 and the allow-list keep naming files without their folder, each name used once. Eight screenshots that tests wrote straight into the committed evidence now go to the run's screenshot folder, kept by the pipeline as an artifact. `just clean-local` removes only what holds no work (it found 31 empty agent folders, 43 merged branches and 55 database worker processes whose server had ended).

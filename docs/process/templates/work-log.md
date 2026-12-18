@@ -5,7 +5,7 @@ type: template
 status: approved
 owner: Prakash
 updated: 2026-12-06
-summary: "Copied to docs/specs/<phase>/logs/<id>.log.md by /wp-start. The single working record of a package."
+summary: "Copied to docs/records/<phase>/<id>.log.md by /wp-start. The single working record of a package."
 read_when: "Running /wp-start."
 ---
 # Template: work-package log

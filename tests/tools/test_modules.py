@@ -96,7 +96,7 @@ def test_the_check_names_a_module_missing_from_the_plan(tmp_path):
 
 
 def test_the_check_names_a_test_file_that_does_not_exist(tmp_path):
-    reg = planted(tmp_path, '"tests/map.spec.ts"', '"tests/no-such.spec.ts"')
+    reg = planted(tmp_path, '"tests/tools/map.spec.ts"', '"tests/no-such.spec.ts"')
     done = run("check", "--register", str(reg))
     assert done.returncode == 1
     assert "tests/no-such.spec.ts" in done.stdout

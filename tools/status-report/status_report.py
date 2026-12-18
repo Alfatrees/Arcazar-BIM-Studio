@@ -18,7 +18,8 @@ from common import front_matter, work_packages  # noqa: E402
 def checks(spec: Path, ident: str) -> str:
     """How many acceptance checks of a package have a pass recorded in its log."""
     wanted = set(re.findall(r"^\| (V\d+) \|", spec.read_text(encoding="utf-8"), re.M))
-    log = spec.parent / "logs" / f"{ident}.log.md"
+    # Work records live in docs/records/<phase>/ (D-131 item 8).
+    log = spec.parents[2] / "records" / spec.parent.name / f"{ident}.log.md"
     if not log.exists():
         return f"0 of {len(wanted)}"
     passed = set(

@@ -68,8 +68,9 @@ docs/
 │  ├─ README.md                        the seven phases at a glance
 │  └─ B0.md … B6.md                    one brief per phase: goal, work packages, inputs, exit test
 ├─ specs/
-│  └─ B0/                              nine detailed work-package specifications
-│     └─ logs/                         one log per package, created by /wp-start
+│  └─ B0/                              the detailed work-package specifications
+├─ records/
+│  └─ B0/                              one log per package, created by /wp-start, and its evidence (D-131)
 ├─ status/
 │  ├─ B0.md                            the live status of the current phase
 │  └─ B1.md … B6.md                    one per later phase; "not started" until /phase-plan fills it

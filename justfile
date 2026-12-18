@@ -88,7 +88,7 @@ test-slow: geometry-same same-hash
     uv run pytest -m slow
 
 # One module's tests (D-066). Examples: `just test-crate model`, `just test-py tests/model`,
-# `just test-web src/state`, `just e2e tests/plan.spec.ts`, `just e2e --shard=1/3`
+# `just test-web src/state`, `just e2e tests/tools/plan.spec.ts`, `just e2e --shard=1/3`
 test-crate crate:
     cargo test --locked -p {{ crate }}
 
@@ -100,6 +100,10 @@ test-web *paths:
 
 e2e *args: build-wasm
     pnpm --dir apps/web exec playwright test --project=chromium {{ args }}
+
+# Removes leftovers of earlier work: empty agent folders, merged branches, stray test databases (D-131)
+clean-local *args:
+    uv run python tools/clean-local/clean_local.py {{ args }}
 
 # Records the browser tests' prepared models again through the screen (D-131 item 5)
 record-fixtures: build-wasm

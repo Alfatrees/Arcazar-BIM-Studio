@@ -191,6 +191,17 @@ jobs:
       - run: sudo apt-get update
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
       - run: just e2e --shard=${{ matrix.shard }}/3
+      # The run's screenshots and report, the evidence of its screen checks, kept by the pipeline
+      # instead of committed (D-131 item 8). A log cites the run and this artifact.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: browser-screens-${{ matrix.shard }}
+          path: |
+            apps/web/test-results/screens
+            apps/web/playwright-report
+          retention-days: 90
+          if-no-files-found: ignore
 
   timing:
     # V10, V11 and V19 measure time, so they run alone, one at a time (D-066).
