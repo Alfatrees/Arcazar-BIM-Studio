@@ -1003,6 +1003,16 @@ impl Command {
                         a.number_format.decimals
                     )));
                 }
+                // The units are the core's own field: an agent's value would change how every
+                // value is shown before a person saw it, so only a person changes them, as
+                // `object.set_properties` already rules (security review of B0.14 T4).
+                if author.agent_run.is_some() && a.units != m.project.units {
+                    return Err(ModelError::new(
+                        ErrorCode::InvalidArgument,
+                        "only a person can change the project's length unit; suggest it instead",
+                    )
+                    .with_module_code("core.model.unit_needs_a_person"));
+                }
                 let after = ProjectInfo {
                     name: a.name.clone(),
                     units: a.units,

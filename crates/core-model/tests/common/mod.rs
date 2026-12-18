@@ -61,22 +61,31 @@ pub fn author_of(c: &Value) -> Author {
 
 /// An empty model in the test project and option.
 pub fn empty() -> Session {
-    Session::new(project(), option())
+    Session::new(project(), option(), core_model::Bundle::standard())
 }
 
 /// Runs one script step (`{op: apply, command}`, `{op: undo}` or `{op: redo}`) at `time`.
 pub fn step(s: &mut Session, v: &Value, time: i64) -> Result<(), ModelError> {
     match v["op"].as_str().unwrap() {
-        "apply" => s.apply(raw(&v["command"]), author(), time).map(|_| ()),
-        "undo" => s.undo(author(), time).map(|_| ()),
-        "redo" => s.redo(author(), time).map(|_| ()),
+        "apply" => s
+            .apply(
+                raw(&v["command"]),
+                &core_model::Context::new(author(), time),
+            )
+            .map(|_| ()),
+        "undo" => s
+            .undo(&core_model::Context::new(author(), time))
+            .map(|_| ()),
+        "redo" => s
+            .redo(&core_model::Context::new(author(), time))
+            .map(|_| ()),
         other => panic!("unknown op {other}"),
     }
 }
 
 /// Applies a plain command (`{name, version, args}`), panicking with its error if refused.
 pub fn apply(s: &mut Session, v: &Value, time: i64) {
-    if let Err(e) = s.apply(raw(v), author(), time) {
+    if let Err(e) = s.apply(raw(v), &core_model::Context::new(author(), time)) {
         panic!("command refused: {e}\n{v}");
     }
 }
@@ -577,10 +586,11 @@ pub fn malformed_run(test: &str, default_seed: u64, cases: usize) {
         let pick = rng.int(0, valid.len() - 1);
         let text = malform(&mut rng, valid[pick]);
         let hash = s.state_hash();
-        match s.apply_text(&text, author(), case as i64) {
+        match s.apply_text(&text, &core_model::Context::new(author(), case as i64)) {
             Ok(_) => {
                 // The malformation happened to leave a valid command: take it back.
-                s.undo(author(), case as i64).unwrap();
+                s.undo(&core_model::Context::new(author(), case as i64))
+                    .unwrap();
             }
             Err(e) => {
                 refused += 1;

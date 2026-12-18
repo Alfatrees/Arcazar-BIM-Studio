@@ -6,7 +6,7 @@
 
 mod common;
 
-use common::{author, author_of, empty, random_command, raw, seed};
+use common::{author_of, empty, random_command, raw, seed};
 use geom2d::testkit::Rng;
 
 #[test]
@@ -20,24 +20,29 @@ fn undo_redo_random_500_cases_of_100_commands() {
         // A random start: a plot and up to 20 commands, so undo starts from a varied model.
         for _ in 0..rng.int(1, 20) {
             let c = random_command(&mut rng, &s, &mut n);
-            s.apply(raw(&c), author_of(&c), 0)
+            s.apply(raw(&c), &core_model::Context::new(author_of(&c), 0))
                 .unwrap_or_else(|e| panic!("case {case}: {e}\n{c}"));
         }
         let start = s.state_hash();
+        // Undo is per actor (B0.14, R10): each undo is made by the author of the latest
+        // command still in effect, each redo by the author of the next one to redo, so the
+        // 100 undos and redos walk the whole run back and forth as before.
+        let mut authors = Vec::new();
         for k in 0..100 {
             let c = random_command(&mut rng, &s, &mut n);
             drawn.insert(c["name"].as_str().unwrap_or_default().to_string());
-            s.apply(raw(&c), author_of(&c), k)
+            authors.push(author_of(&c));
+            s.apply(raw(&c), &core_model::Context::new(author_of(&c), k))
                 .unwrap_or_else(|e| panic!("case {case} command {k}: {e}\n{c}"));
         }
         let end = s.state_hash();
-        for k in 0..100 {
-            s.undo(author(), k)
+        for (k, who) in authors.iter().rev().enumerate() {
+            s.undo(&core_model::Context::new(who.clone(), k as i64))
                 .unwrap_or_else(|e| panic!("case {case} undo {k}: {e}"));
         }
         assert_eq!(s.state_hash(), start, "case {case}: after 100 undos");
-        for k in 0..100 {
-            s.redo(author(), k)
+        for (k, who) in authors.iter().enumerate() {
+            s.redo(&core_model::Context::new(who.clone(), k as i64))
                 .unwrap_or_else(|e| panic!("case {case} redo {k}: {e}"));
         }
         assert_eq!(s.state_hash(), end, "case {case}: after 100 redos");

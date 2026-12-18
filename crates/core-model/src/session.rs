@@ -1,63 +1,79 @@
-//! One open option of a project: the model, its derived values and its history (D4).
+//! One open branch of a project: the model, its derived values and its history (D4; B0.14).
 //!
-//! The history only grows. Undo and redo are entries of their own. Each command's change
-//! set is kept on the undo stack; undo applies it backward, redo forward (D-030 item 5).
-//! A saved state holds the model and both stacks, so undo works after opening from one.
+//! The history only grows, and each entry carries its change set: opening replays those as
+//! facts and plans no command again (R9). Undo and redo are entries of their own, per actor;
+//! the actor's stacks live with the host, outside saved states (R10), and an undo changes
+//! only what still holds the actor's value (R28).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::canon::{canonical, canonical_table, sha256_hex_of};
-use crate::change::Change;
+use crate::bundle::Bundle;
+use crate::canon::{canonical, canonical_table, sha256_hex, sha256_hex_of};
+use crate::change::{Change, ObjectChange};
 use crate::command::Command;
+use crate::context::Context;
 use crate::derived::{Counters, Derived, SITE};
 use crate::entry::{Entry, EntryKind, RawCommand};
 use crate::error::{ErrorCode, ModelError, invalid};
-use crate::id::{Author, BranchId, ObjectId, ProjectId};
+use crate::id::{BranchId, ClientId, GroupId, ObjectId, ProjectId};
 use crate::object::{Body, Model, Parent, SketchShape};
 use crate::property::{self, MILESTONE, PropertyReading, RecRef};
 use crate::registry::Registry;
+use crate::stacks::{StackEffect, StackOp, Stacks, Step, actor_of};
+use crate::texts::Texts;
+use crate::undo::{self, Conflict};
 
 /// A saved state is due after every this many entries (specification section 5).
 pub const SAVE_EVERY: u64 = 200;
 
-/// The format of a saved state. Format 2 (B0.11, D-088 item 10) adds the positions of the
-/// last change of each element and property; format 1 still opens, without them. Format 3
-/// (B0.12, D-102 item 7) may hold space outlines, grids, the programme and the adjacency
-/// changes; formats 1 and 2 hold none and open unchanged.
-const SAVED_FORMAT: u32 = 3;
+/// The format of a saved state. Format 4 (B0.14) holds no undo data, carries the epoch,
+/// the pin and the stored-state fingerprint; formats 1 to 3 are refused (R16, D-115).
+const SAVED_FORMAT: u32 = 4;
+
+/// The engine version that makes entries: the interface's version (B0.14 Q12).
+pub const ENGINE: &str = "0.14.0";
+
+/// The epoch of every project: raised only by a restore, which B0 does not build (Q9).
+pub const FIRST_EPOCH: u64 = 1;
 
 /// The history position of the last change, by element (`project`, `site` or an identity).
 type ChangedAt = BTreeMap<String, u64>;
 /// The history position of the last change, by element, then by property.
 type PropertyChangedAt = BTreeMap<String, BTreeMap<String, u64>>;
 
-/// One undoable step: the sequence of the command entry and its change set.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// The catalogue a project is pinned to (R11).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-struct Step {
-    sequence: u64,
-    change: Change,
+pub struct Pin {
+    /// The fingerprint of the standard bundle, 64 hex digits.
+    pub standard: String,
+    /// Its `catalogue_version`.
+    pub catalogue_version: String,
 }
 
-/// A saved state: the model, every identity used, and the undo and redo stacks, as they
-/// were after the entry `sequence`.
+/// A saved state: the model and what goes with it, as it was after the entry `sequence`.
+/// It holds no undo data (R10). An older format is read only far enough to refuse it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct SavedState {
     format: u32,
     project: ProjectId,
     option: BranchId,
+    #[serde(default)]
+    epoch: u64,
     sequence: u64,
-    model: Model,
-    undo: Vec<Step>,
-    redo: Vec<Step>,
+    #[serde(default)]
+    pin: Pin,
+    model: Value,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     changed: ChangedAt,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     property_changed: PropertyChangedAt,
+    #[serde(default)]
+    fingerprint: String,
 }
 
 impl SavedState {
@@ -72,6 +88,31 @@ impl SavedState {
     pub fn option(&self) -> &BranchId {
         &self.option
     }
+
+    /// Its format.
+    #[must_use]
+    pub fn format(&self) -> u32 {
+        self.format
+    }
+}
+
+/// What a branch is opened from, all kept by the host.
+#[derive(Debug, Clone)]
+pub struct Opening {
+    /// The project.
+    pub project: ProjectId,
+    /// The branch.
+    pub branch: BranchId,
+    /// The bundle of the project's pin: the model is computed only from it.
+    pub bundle: Bundle,
+    /// The latest saved state, if any.
+    pub saved: Option<SavedState>,
+    /// The entries after it, in order.
+    pub entries: Vec<Entry>,
+    /// Every actor's undo and redo steps on this branch.
+    pub stacks: Stacks,
+    /// The texts behind the model's references.
+    pub texts: Texts,
 }
 
 /// An option: a branch of the project's history (R5).
@@ -91,7 +132,7 @@ pub struct OptionRecord {
 /// The result of an applied command, undo or redo.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Applied {
-    /// The new history entry.
+    /// The new history entry, for the host to store.
     pub entry: Entry,
     /// What changed: `project`, `site`, then object identities.
     pub changed: Vec<String>,
@@ -103,6 +144,10 @@ pub struct Applied {
     pub recomputed: Vec<(String, String)>,
     /// True when a saved state is due.
     pub save_state_due: bool,
+    /// What it did to the actor's undo and redo stacks, for the host to keep.
+    pub stacks: StackEffect,
+    /// The texts it wrote, for the host to keep.
+    pub texts: Texts,
 }
 
 /// A short description of one object.
@@ -120,7 +165,7 @@ pub struct ObjectInfo {
     pub promotable: bool,
 }
 
-/// One project option, open: the model, its derived values and its history.
+/// One project branch, open: the model, its derived values and its history.
 #[derive(Debug, Clone)]
 pub struct Session {
     project: ProjectId,
@@ -128,19 +173,25 @@ pub struct Session {
     registry: Registry,
     model: Model,
     derived: Derived,
+    epoch: u64,
     sequence: u64,
     /// The sequence before the latest operation, so a saved state is due when that
     /// operation passed a multiple of `SAVE_EVERY`, even an `open` that added several.
     before: u64,
     history: Vec<Entry>,
-    undo: Vec<Step>,
-    redo: Vec<Step>,
+    stacks: Stacks,
+    texts_store: Texts,
     changed: ChangedAt,
     property_changed: PropertyChangedAt,
     /// The canonical text of each object, kept with the model: made whole on open, then
     /// remade only for the objects a change touches, so the state hash after a change costs
     /// what the change touched, not the model's size (D-094).
     texts: BTreeMap<ObjectId, String>,
+    pin: Pin,
+    /// Where in the history each client identity's entry is.
+    clients: BTreeMap<ClientId, usize>,
+    /// The `upgrade` entries opening appended, for the host to store.
+    upgrades: Vec<Entry>,
 }
 
 /// The canonical text of every object of `model`.
@@ -152,90 +203,119 @@ fn texts_of(model: &Model) -> BTreeMap<ObjectId, String> {
         .collect()
 }
 
+fn coded(code: ErrorCode, module_code: &'static str, message: impl Into<String>) -> ModelError {
+    ModelError::new(code, message).with_module_code(module_code)
+}
+
+/// The parameter hash of an undo or redo, which has no arguments.
+fn no_params() -> String {
+    sha256_hex("null")
+}
+
+/// A context's client identity and group, read, and the stored result of a resend.
+type Sent = (Option<ClientId>, Option<GroupId>, Option<Applied>);
+
+/// What one change made, gathered before it is recorded.
+struct Made {
+    kind: EntryKind,
+    command: Option<RawCommand>,
+    params_hash: String,
+    client: Option<ClientId>,
+    group: Option<GroupId>,
+    stage: String,
+    change: Change,
+    elements: Vec<String>,
+    fresh: Counters,
+    stacks: StackEffect,
+}
+
 impl Session {
-    /// An empty model in `project` and `option`, with the standard registry.
+    /// An empty model in `project` and `option`, computed from `bundle`, which becomes its
+    /// pin, with the standard registry.
     #[must_use]
-    pub fn new(project: ProjectId, option: BranchId) -> Self {
-        let model = Model::default();
-        let derived = Derived::empty();
+    pub fn new(project: ProjectId, option: BranchId, bundle: Bundle) -> Self {
+        let pin = Pin {
+            standard: bundle.fingerprint().to_string(),
+            catalogue_version: bundle.catalogue().catalogue_version.clone(),
+        };
+        let model = Model {
+            bundle,
+            ..Model::default()
+        };
         Self {
             project,
             option,
             registry: Registry::standard(),
             model,
-            derived,
+            derived: Derived::empty(),
+            epoch: FIRST_EPOCH,
             sequence: 0,
             before: 0,
             history: Vec::new(),
-            undo: Vec::new(),
-            redo: Vec::new(),
+            stacks: Stacks::default(),
+            texts_store: Texts::default(),
             changed: ChangedAt::new(),
             property_changed: PropertyChangedAt::new(),
             texts: BTreeMap::new(),
+            pin,
+            clients: BTreeMap::new(),
+            upgrades: Vec::new(),
         }
     }
 
-    /// Opens from an optional saved state and the entries after it, with the standard
-    /// registry. See [`Session::open_with`].
+    /// The same session with another registry of commands.
+    #[must_use]
+    pub fn with_registry(mut self, registry: Registry) -> Self {
+        self.registry = registry;
+        self
+    }
+
+    /// Opens a branch with the standard registry. See [`Session::open_with`].
     ///
     /// # Errors
     ///
     /// As [`Session::open_with`].
-    pub fn open(
-        project: ProjectId,
-        option: BranchId,
-        saved: Option<SavedState>,
-        entries: Vec<Entry>,
-    ) -> Result<(Self, Vec<Entry>), ModelError> {
-        Self::open_with(Registry::standard(), project, option, saved, entries)
+    pub fn open(opening: Opening) -> Result<Self, ModelError> {
+        Self::open_with(Registry::standard(), opening)
     }
 
-    /// Opens from an optional saved state and the entries after it, replaying them in
-    /// order. Returns the model and the `upgrade` entries to append to the history: one for
-    /// each entry written in an older format version that has none yet (R6).
+    /// Opens a branch: the saved state, then the entries after it replayed as facts, in
+    /// order. Plans no command again and reads no catalogue (R9). An entry written in an
+    /// older format version of its command is read through the registry's upgrade step,
+    /// and an `upgrade` entry is appended for it once, for the host to store
+    /// ([`Session::upgrades`]).
     ///
     /// # Errors
     ///
-    /// `InvalidArgument` when the saved state or an entry belongs to another project or
-    /// option, or a sequence is out of order; otherwise the error of the first entry that
-    /// cannot be replayed.
-    pub fn open_with(
-        registry: Registry,
-        project: ProjectId,
-        option: BranchId,
-        saved: Option<SavedState>,
-        entries: Vec<Entry>,
-    ) -> Result<(Self, Vec<Entry>), ModelError> {
-        let mut s = Self::new(project, option);
-        s.registry = registry;
+    /// `core.model.old_format` for a saved state of format 1, 2 or 3;
+    /// `core.model.bundle_mismatch` when the saved state is pinned to another bundle;
+    /// `core.model.fingerprint_mismatch` when the saved model is not the one it was saved
+    /// as; `InvalidArgument` when the saved state or an entry belongs to another project,
+    /// branch or epoch, or a sequence is out of order; otherwise the error of the first entry
+    /// that cannot be replayed.
+    pub fn open_with(registry: Registry, opening: Opening) -> Result<Self, ModelError> {
+        let Opening {
+            project,
+            branch,
+            bundle,
+            saved,
+            entries,
+            stacks,
+            texts,
+        } = opening;
+        let mut s = Self::new(project, branch, bundle).with_registry(registry);
         if let Some(st) = saved {
-            if !(1..=SAVED_FORMAT).contains(&st.format) {
-                return Err(invalid(format!(
-                    "saved state format {} is not known",
-                    st.format
-                )));
-            }
-            if st.project != s.project || st.option != s.option {
-                return Err(invalid(
-                    "the saved state belongs to another project or option",
-                ));
-            }
-            s.derived = Derived::rebuild(&st.model)?;
-            s.texts = texts_of(&st.model);
-            s.model = st.model;
-            s.sequence = st.sequence;
-            s.before = st.sequence;
-            s.undo = st.undo;
-            s.redo = st.redo;
-            s.changed = st.changed;
-            s.property_changed = st.property_changed;
+            s.load(st)?;
         }
-        let upgraded: BTreeSet<u64> = entries.iter().filter_map(|e| e.upgrade_of).collect();
+        s.stacks = stacks;
+        s.texts_store = texts;
         let mut pending = Vec::new();
+        let upgraded: std::collections::BTreeSet<u64> =
+            entries.iter().filter_map(|e| e.upgrade_of).collect();
         for e in entries {
-            if e.project != s.project || e.option != s.option {
+            if e.project != s.project || e.option != s.option || e.epoch != s.epoch {
                 return Err(invalid(format!(
-                    "entry {} belongs to another project or option",
+                    "entry {} belongs to another project, branch or epoch",
                     e.sequence
                 )));
             }
@@ -245,53 +325,117 @@ impl Session {
                     e.sequence, s.sequence
                 )));
             }
-            let at = |err: ModelError| {
-                ModelError::new(err.code, format!("entry {}: {}", e.sequence, err.message))
+            let at = |err: ModelError| ModelError {
+                message: format!("entry {}: {}", e.sequence, err.message),
+                ..err
             };
-            match e.kind {
-                EntryKind::Command => {
-                    let raw = e
-                        .command
-                        .as_ref()
-                        .ok_or_else(|| invalid(format!("entry {} has no command", e.sequence)))?;
-                    let (cmd, up) = s.registry.read(raw).map_err(at)?;
-                    let change = cmd.plan(&s.model, &e.author).map_err(at)?;
-                    s.commit(change, e.sequence).map_err(at)?;
-                    if let Some(up) = up
-                        && !upgraded.contains(&e.sequence)
-                    {
-                        pending.push((e.clone(), up));
-                    }
+            if e.kind == EntryKind::Command {
+                let raw = e
+                    .command
+                    .as_ref()
+                    .ok_or_else(|| invalid(format!("entry {} has no command", e.sequence)))?;
+                let (_, up) = s.registry.read(raw).map_err(at)?;
+                if let Some(up) = up
+                    && !upgraded.contains(&e.sequence)
+                {
+                    pending.push((e.clone(), up));
                 }
-                EntryKind::Undo => {
-                    s.step_back(e.sequence).map_err(at)?;
-                }
-                EntryKind::Redo => {
-                    s.step_forward(e.sequence).map_err(at)?;
-                }
-                EntryKind::Upgrade => {}
+            }
+            if e.kind != EntryKind::Upgrade {
+                s.run(&e.change, true, e.sequence).map_err(at)?;
+            }
+            if let Some(c) = &e.client_id {
+                s.clients.insert(c.clone(), s.history.len());
             }
             s.sequence = e.sequence;
             s.history.push(e);
         }
-        let mut out = Vec::new();
         for (original, up) in pending {
             s.sequence += 1;
             let entry = Entry {
                 project: s.project.clone(),
                 option: s.option.clone(),
+                epoch: s.epoch,
                 sequence: s.sequence,
                 author: original.author.clone(),
                 kind: EntryKind::Upgrade,
+                params_hash: sha256_hex(&canonical(&up.args)),
                 command: Some(up),
                 upgrade_of: Some(original.sequence),
+                client_id: None,
+                base: None,
+                group: None,
+                engine: ENGINE.to_string(),
+                design_stage: s.model.project.stage.clone(),
+                change: Change::default(),
                 time: original.time,
             };
             s.history.push(entry.clone());
-            out.push(entry);
+            s.upgrades.push(entry);
         }
         s.derived.counters.clear();
-        Ok((s, out))
+        Ok(s)
+    }
+
+    /// Takes in a saved state, refusing an old format, another pin or a changed model.
+    fn load(&mut self, st: SavedState) -> Result<(), ModelError> {
+        if st.format < SAVED_FORMAT {
+            return Err(coded(
+                ErrorCode::UnsupportedFormatVersion,
+                "core.model.old_format",
+                format!(
+                    "This project was saved in an older format ({}) and cannot be opened. \
+                     Make it again in this version",
+                    st.format
+                ),
+            ));
+        }
+        if st.format > SAVED_FORMAT {
+            return Err(ModelError::new(
+                ErrorCode::UnsupportedFormatVersion,
+                format!(
+                    "saved state format {} is newer than this engine reads",
+                    st.format
+                ),
+            ));
+        }
+        if st.project != self.project || st.option != self.option {
+            return Err(invalid(
+                "the saved state belongs to another project or option",
+            ));
+        }
+        if st.pin.standard != self.pin.standard {
+            return Err(coded(
+                ErrorCode::InvalidArgument,
+                "core.model.bundle_mismatch",
+                format!(
+                    "This project is pinned to catalogue {} and was offered {}; it is never \
+                     computed from another catalogue",
+                    short(&st.pin.standard),
+                    short(&self.pin.standard)
+                ),
+            ));
+        }
+        let mut model: Model = serde_json::from_value(st.model)
+            .map_err(|e| invalid(format!("the saved model does not read: {e}")))?;
+        model.bundle = self.model.bundle.clone();
+        self.derived = Derived::rebuild(&model)?;
+        self.texts = texts_of(&model);
+        self.model = model;
+        self.epoch = st.epoch.max(FIRST_EPOCH);
+        self.sequence = st.sequence;
+        self.before = st.sequence;
+        self.changed = st.changed;
+        self.property_changed = st.property_changed;
+        self.pin = st.pin;
+        if !st.fingerprint.is_empty() && self.stored_fingerprint() != st.fingerprint {
+            return Err(coded(
+                ErrorCode::InvalidArgument,
+                "core.model.fingerprint_mismatch",
+                "The saved state does not match its fingerprint, so it cannot be opened",
+            ));
+        }
+        Ok(())
     }
 
     /// Applies the change set to the model and regenerates, as history entry `seq`. On a
@@ -410,82 +554,6 @@ impl Session {
         out
     }
 
-    fn commit(&mut self, change: Change, sequence: u64) -> Result<Vec<String>, ModelError> {
-        let elements = self.run(&change, true, sequence)?;
-        self.undo.push(Step { sequence, change });
-        self.redo.clear();
-        Ok(elements)
-    }
-
-    fn step_back(&mut self, seq: u64) -> Result<(Change, Vec<String>), ModelError> {
-        let step = self
-            .undo
-            .pop()
-            .ok_or_else(|| ModelError::new(ErrorCode::NothingToUndo, "there is nothing to undo"))?;
-        let elements = match self.run(&step.change, false, seq) {
-            Ok(e) => e,
-            Err(e) => {
-                self.undo.push(step);
-                return Err(e);
-            }
-        };
-        let change = step.change.clone();
-        self.redo.push(step);
-        Ok((change, elements))
-    }
-
-    fn step_forward(&mut self, seq: u64) -> Result<(Change, Vec<String>), ModelError> {
-        let step = self
-            .redo
-            .pop()
-            .ok_or_else(|| ModelError::new(ErrorCode::NothingToRedo, "there is nothing to redo"))?;
-        let elements = match self.run(&step.change, true, seq) {
-            Ok(e) => e,
-            Err(e) => {
-                self.redo.push(step);
-                return Err(e);
-            }
-        };
-        let change = step.change.clone();
-        self.undo.push(step);
-        Ok((change, elements))
-    }
-
-    fn record(
-        &mut self,
-        kind: EntryKind,
-        command: Option<RawCommand>,
-        author: Author,
-        time: i64,
-        (change, elements): (&Change, Vec<String>),
-        fresh: Counters,
-    ) -> Applied {
-        self.before = self.sequence;
-        self.sequence += 1;
-        let entry = Entry {
-            project: self.project.clone(),
-            option: self.option.clone(),
-            sequence: self.sequence,
-            author,
-            kind,
-            command,
-            upgrade_of: None,
-            time,
-        };
-        self.history.push(entry.clone());
-        let recomputed = fresh.keys().cloned().collect();
-        for (k, n) in fresh {
-            *self.derived.counters.entry(k).or_insert(0) += n;
-        }
-        Applied {
-            entry,
-            changed: change.changed(),
-            elements,
-            recomputed,
-            save_state_due: self.save_state_due(),
-        }
-    }
-
     /// Runs `f` with fresh counters; returns its result and what it recomputed, leaving
     /// the counters as they were.
     fn counted<T>(
@@ -498,20 +566,115 @@ impl Session {
         result.map(|t| (t, fresh))
     }
 
+    /// The version of each element the change touches: the sequence of its last change.
+    fn stamp(&self, change: &mut Change) {
+        let mut v = BTreeMap::new();
+        if change.project.is_some() || change.definitions.is_some() {
+            v.insert("project".to_string(), self.changed_at("project"));
+        }
+        if change.site.is_some() {
+            v.insert("site".to_string(), self.changed_at("site"));
+        }
+        for c in &change.objects {
+            v.insert(c.id.as_str().to_string(), self.changed_at(c.id.as_str()));
+        }
+        change.versions = v;
+    }
+
+    fn record(&mut self, ctx: &Context, made: Made) -> Applied {
+        self.before = self.sequence;
+        self.sequence += 1;
+        self.stacks.absorb(&made.stacks);
+        let entry = Entry {
+            project: self.project.clone(),
+            option: self.option.clone(),
+            epoch: self.epoch,
+            sequence: self.sequence,
+            author: ctx.author.clone(),
+            kind: made.kind,
+            command: made.command,
+            upgrade_of: None,
+            params_hash: made.params_hash,
+            client_id: made.client.clone(),
+            base: ctx.base,
+            group: made.group,
+            engine: ENGINE.to_string(),
+            design_stage: made.stage,
+            change: made.change,
+            time: ctx.time,
+        };
+        if let Some(c) = made.client {
+            self.clients.insert(c, self.history.len());
+        }
+        self.history.push(entry.clone());
+        let recomputed = made.fresh.keys().cloned().collect();
+        for (k, n) in made.fresh {
+            *self.derived.counters.entry(k).or_insert(0) += n;
+        }
+        Applied {
+            changed: entry.change.changed(),
+            entry,
+            elements: made.elements,
+            recomputed,
+            save_state_due: self.save_state_due(),
+            stacks: made.stacks,
+            texts: Texts::default(),
+        }
+    }
+
+    /// The client identity and group of a context, read; and, for a client identity seen
+    /// before, its stored result or the refusal of different values (R13).
+    fn sent(
+        &self,
+        ctx: &Context,
+        params_hash: &str,
+    ) -> Result<Sent, ModelError> {
+        let client = ctx.client.as_deref().map(ClientId::parse).transpose()?;
+        let group = ctx.group.as_deref().map(GroupId::parse).transpose()?;
+        if let Some(c) = &client
+            && let Some(&i) = self.clients.get(c)
+        {
+            let e = &self.history[i];
+            if e.params_hash != params_hash {
+                return Err(coded(
+                    ErrorCode::InvalidArgument,
+                    "core.model.params_mismatch",
+                    "This change was already sent with different values",
+                ));
+            }
+            let again = Applied {
+                entry: e.clone(),
+                changed: e.change.changed(),
+                elements: Vec::new(),
+                recomputed: Vec::new(),
+                save_state_due: false,
+                stacks: StackEffect::default(),
+                texts: Texts::default(),
+            };
+            return Ok((client, group, Some(again)));
+        }
+        Ok((client, group, None))
+    }
+
     /// Applies one command: validated first, then applied completely, or refused with the
-    /// model unchanged (R9). The new entry carries `author` and `time` as given.
+    /// model unchanged (R9). The new entry carries the context's author, time, client
+    /// identity, base and group. A second sending with the same client identity and the
+    /// same arguments returns the first result and changes nothing.
     ///
     /// # Errors
     ///
-    /// The error that explains why the command was refused.
-    pub fn apply(
-        &mut self,
-        command: RawCommand,
-        author: Author,
-        time: i64,
-    ) -> Result<Applied, ModelError> {
+    /// `core.model.params_mismatch` for a client identity sent before with other
+    /// arguments; `InvalidArgument` for a client identity or group that is not 32
+    /// lower-case hex digits; otherwise the error that explains why the command was refused.
+    pub fn apply(&mut self, command: RawCommand, ctx: &Context) -> Result<Applied, ModelError> {
+        let params_hash = sha256_hex(&canonical(&command.args));
+        let (client, group, again) = self.sent(ctx, &params_hash)?;
+        if let Some(a) = again {
+            return Ok(a);
+        }
+        let author = &ctx.author;
         let (cmd, _) = self.registry.read(&command)?;
-        let change = match &cmd {
+        let mut change = match &cmd {
             // Out-of-date lines are judged only here, at first apply, in line order with
             // every other fault (D-088 items 5 and 6).
             Command::SetProperties(a) => {
@@ -519,20 +682,42 @@ impl Session {
                     (self.property_changed_at(e, p) > seen_at)
                         .then(|| self.property(e, p).map_or(Value::Null, |r| r.value))
                 };
-                let set = property::plan_set(&self.model, a, &author, Some(&fresh))?;
+                let set = property::plan_set(&self.model, a, author, Some(&fresh))?;
                 crate::command::follow_blocks(&self.model, set)?
             }
-            _ => cmd.plan(&self.model, &author)?,
+            _ => cmd.plan(&self.model, author)?,
         };
+        self.stamp(&mut change);
+        let stage = self.model.project.stage.clone();
         let seq = self.sequence + 1;
-        let (elements, fresh) = self.counted(|s| s.commit(change.clone(), seq))?;
+        let (elements, fresh) = self.counted(|s| s.run(&change, true, seq))?;
+        let stacks = StackEffect {
+            actor: actor_of(author),
+            ops: vec![
+                StackOp::PushUndo {
+                    step: Step {
+                        sequence: seq,
+                        group: group.clone(),
+                        change: change.clone(),
+                    },
+                },
+                StackOp::ClearRedo,
+            ],
+        };
         Ok(self.record(
-            EntryKind::Command,
-            Some(command),
-            author,
-            time,
-            (&change, elements),
-            fresh,
+            ctx,
+            Made {
+                kind: EntryKind::Command,
+                command: Some(command),
+                params_hash,
+                client,
+                group,
+                stage,
+                change,
+                elements,
+                fresh,
+                stacks,
+            },
         ))
     }
 
@@ -541,66 +726,168 @@ impl Session {
     /// # Errors
     ///
     /// `InvalidArgument` for text that is not such an object; otherwise as [`Session::apply`].
-    pub fn apply_text(
-        &mut self,
-        text: &str,
-        author: Author,
-        time: i64,
-    ) -> Result<Applied, ModelError> {
+    pub fn apply_text(&mut self, text: &str, ctx: &Context) -> Result<Applied, ModelError> {
         let command: RawCommand = serde_json::from_str(text).map_err(|e| {
             invalid(format!(
                 "a command is JSON text {{name, version, args}}: {e}"
             ))
         })?;
-        self.apply(command, author, time)
+        self.apply(command, ctx)
     }
 
-    /// Undoes the last command still in effect.
+    /// Undoes the actor's last step still in effect, or the whole run of its latest steps
+    /// that share a group. Only values that still hold the actor's value go back; the
+    /// result is checked like any command's (R28).
     ///
     /// # Errors
     ///
-    /// `NothingToUndo`.
-    pub fn undo(&mut self, author: Author, time: i64) -> Result<Applied, ModelError> {
-        let seq = self.sequence + 1;
-        let ((change, elements), fresh) = self.counted(|s| s.step_back(seq))?;
-        Ok(self.record(
-            EntryKind::Undo,
-            None,
-            author,
-            time,
-            (&change, elements),
-            fresh,
-        ))
+    /// `NothingToUndo` when the actor has no step; `core.model.undo_conflict` naming the
+    /// change in the way when a group's value was changed by someone since, or the result
+    /// would leave an object without its parent or with bad geometry. Nothing changes then.
+    pub fn undo(&mut self, ctx: &Context) -> Result<Applied, ModelError> {
+        self.step(ctx, false)
     }
 
-    /// The sequence of the command entry an undo would act on now, if any.
-    #[must_use]
-    pub fn undo_target(&self) -> Option<u64> {
-        self.undo.last().map(|s| s.sequence)
-    }
-
-    /// The sequence of the command entry a redo would act on now, if any.
-    #[must_use]
-    pub fn redo_target(&self) -> Option<u64> {
-        self.redo.last().map(|s| s.sequence)
-    }
-
-    /// Redoes the last undone command.
+    /// Redoes the actor's last undone step, or the run of them that shares a group.
     ///
     /// # Errors
     ///
-    /// `NothingToRedo`.
-    pub fn redo(&mut self, author: Author, time: i64) -> Result<Applied, ModelError> {
+    /// `NothingToRedo` when the actor has none; otherwise as [`Session::undo`].
+    pub fn redo(&mut self, ctx: &Context) -> Result<Applied, ModelError> {
+        self.step(ctx, true)
+    }
+
+    /// The sequence of the command entry an undo by `ctx`'s actor would act on now.
+    #[must_use]
+    pub fn undo_target(&self, ctx: &Context) -> Option<u64> {
+        self.stacks
+            .actor(&actor_of(&ctx.author))
+            .and_then(|a| a.undo.last())
+            .map(|s| s.sequence)
+    }
+
+    /// The sequence of the command entry a redo by `ctx`'s actor would act on now.
+    #[must_use]
+    pub fn redo_target(&self, ctx: &Context) -> Option<u64> {
+        self.stacks
+            .actor(&actor_of(&ctx.author))
+            .and_then(|a| a.redo.last())
+            .map(|s| s.sequence)
+    }
+
+    fn step(&mut self, ctx: &Context, forward: bool) -> Result<Applied, ModelError> {
+        let params_hash = no_params();
+        let (client, _, again) = self.sent(ctx, &params_hash)?;
+        if let Some(a) = again {
+            return Ok(a);
+        }
+        let actor = actor_of(&ctx.author);
+        let stack = self
+            .stacks
+            .actor(&actor)
+            .map(|a| if forward { &a.redo } else { &a.undo })
+            .cloned()
+            .unwrap_or_default();
+        let Some(top) = stack.last() else {
+            return Err(if forward {
+                ModelError::new(ErrorCode::NothingToRedo, "there is nothing to redo")
+            } else {
+                ModelError::new(ErrorCode::NothingToUndo, "there is nothing to undo")
+            });
+        };
+        // The step, or the run of top steps that share its group, the top one first.
+        let run: Vec<Step> = match &top.group {
+            Some(g) => stack
+                .iter()
+                .rev()
+                .take_while(|s| s.group.as_ref() == Some(g))
+                .cloned()
+                .collect(),
+            None => vec![top.clone()],
+        };
+        let whole = top.group.is_some();
+        let change = self.merged_run(&run, forward, whole)?;
+        let mut change = change;
+        self.stamp(&mut change);
+        let stage = self.model.project.stage.clone();
         let seq = self.sequence + 1;
-        let ((change, elements), fresh) = self.counted(|s| s.step_forward(seq))?;
+        let (elements, fresh) = self
+            .counted(|s| s.run(&change, true, seq))
+            .map_err(|e| conflict_error(&format!("it would leave {}", e.message)))?;
+        let count = run.len();
+        let mut ops = vec![if forward {
+            StackOp::PopRedo { count }
+        } else {
+            StackOp::PopUndo { count }
+        }];
+        for step in run {
+            ops.push(if forward {
+                StackOp::PushUndo { step }
+            } else {
+                StackOp::PushRedo { step }
+            });
+        }
         Ok(self.record(
-            EntryKind::Redo,
-            None,
-            author,
-            time,
-            (&change, elements),
-            fresh,
+            ctx,
+            Made {
+                kind: if forward {
+                    EntryKind::Redo
+                } else {
+                    EntryKind::Undo
+                },
+                command: None,
+                params_hash,
+                client,
+                group: None,
+                stage,
+                change,
+                elements,
+                fresh,
+                stacks: StackEffect { actor, ops },
+            },
         ))
+    }
+
+    /// The one change that takes back (or puts back) every step of `run` on the model as it
+    /// is now, worked out step by step and checked; the model is left as it was.
+    fn merged_run(
+        &mut self,
+        run: &[Step],
+        forward: bool,
+        whole: bool,
+    ) -> Result<Change, ModelError> {
+        let mut done: Vec<Change> = Vec::new();
+        let mut failed = None;
+        for step in run {
+            match undo::merged(&self.model, &step.change, forward, whole) {
+                Ok(c) => {
+                    c.apply(&mut self.model, true);
+                    done.push(c);
+                }
+                Err(c) => {
+                    failed = Some(c);
+                    break;
+                }
+            }
+        }
+        let all = compose(&done);
+        let orphan = undo::orphan(&self.model, &all);
+        for c in done.iter().rev() {
+            c.apply(&mut self.model, false);
+        }
+        if let Some(Conflict { element }) = failed {
+            let seq = self.changed_at(&element);
+            return Err(conflict_error(&format!(
+                "{element} was changed by change {seq} since; undo that change first"
+            )));
+        }
+        if let Some((child, parent)) = orphan {
+            let seq = self.changed_at(child.as_str());
+            return Err(conflict_error(&format!(
+                "{child} (change {seq}) stands in {parent}, which it would remove"
+            )));
+        }
+        Ok(all)
     }
 
     /// The canonical form of the model: project, site, objects and derived values. The
@@ -650,19 +937,90 @@ impl Session {
         sha256_hex_of(|put| self.write_canonical(put))
     }
 
-    /// A saved state of the present model (R2).
+    /// The canonical form of the stored values only: the project's own definitions,
+    /// objects, pin, project and site, members in key order (R12). Derived values are not
+    /// part of it; the text behind a reference is not either, only the reference.
+    fn write_stored(&self, put: &mut dyn FnMut(&[u8])) {
+        put(b"{");
+        if !self.model.definitions.is_empty() {
+            put(b"\"definitions\":");
+            put(canonical(&json!(self.model.definitions)).as_bytes());
+            put(b",");
+        }
+        put(b"\"objects\":{");
+        for (i, (id, text)) in self.texts.iter().enumerate() {
+            if i > 0 {
+                put(b",");
+            }
+            put(b"\"");
+            put(id.as_str().as_bytes());
+            put(b"\":");
+            put(text.as_bytes());
+        }
+        put(b"},\"pin\":");
+        put(canonical(&json!(self.pin)).as_bytes());
+        put(b",\"project\":");
+        put(canonical(&json!(self.model.project)).as_bytes());
+        put(b",\"site\":");
+        put(canonical(&json!(self.model.site)).as_bytes());
+        put(b"}");
+    }
+
+    /// The stored-state fingerprint: SHA-256 of the canonical stored values, 64 hex digits
+    /// (R12, Q6). A query or a recomputation leaves it as it is.
+    #[must_use]
+    pub fn stored_fingerprint(&self) -> String {
+        sha256_hex_of(|put| self.write_stored(put))
+    }
+
+    /// The fingerprint of the computed values: SHA-256 of their canonical table, which
+    /// `core.api` combines with `core.graph`'s (D-133).
+    #[must_use]
+    pub fn result_values_fingerprint(&self) -> String {
+        sha256_hex(&canonical_table(&self.derived.values))
+    }
+
+    /// Works every computed value out again from the stored ones.
+    ///
+    /// # Errors
+    ///
+    /// The error of a value that cannot be worked out.
+    pub fn recompute(&mut self) -> Result<(), ModelError> {
+        let counters = std::mem::take(&mut self.derived.counters);
+        self.derived = Derived::rebuild(&self.model)?;
+        self.derived.counters = counters;
+        Ok(())
+    }
+
+    /// A saved state of the present model: no undo data (R10).
     #[must_use]
     pub fn save_state(&self) -> SavedState {
+        self.state_at(
+            self.option.clone(),
+            self.sequence,
+            &self.changed,
+            &self.property_changed,
+        )
+    }
+
+    fn state_at(
+        &self,
+        option: BranchId,
+        sequence: u64,
+        changed: &ChangedAt,
+        property_changed: &PropertyChangedAt,
+    ) -> SavedState {
         SavedState {
             format: SAVED_FORMAT,
             project: self.project.clone(),
-            option: self.option.clone(),
-            sequence: self.sequence,
-            model: self.model.clone(),
-            undo: self.undo.clone(),
-            redo: self.redo.clone(),
-            changed: self.changed.clone(),
-            property_changed: self.property_changed.clone(),
+            option,
+            epoch: self.epoch,
+            sequence,
+            pin: self.pin.clone(),
+            model: serde_json::to_value(&self.model).unwrap_or(Value::Null),
+            changed: changed.clone(),
+            property_changed: property_changed.clone(),
+            fingerprint: self.stored_fingerprint(),
         }
     }
 
@@ -673,7 +1031,7 @@ impl Session {
     }
 
     /// A new option starting from the present state: its record, and its first saved
-    /// state, at sequence 0 with an empty undo stack (D-030 item 6).
+    /// state, at sequence 0, with no undo steps (D-030 item 6).
     ///
     /// # Errors
     ///
@@ -692,18 +1050,50 @@ impl Session {
             parent: Some(self.option.clone()),
             branched_at: self.sequence,
         };
-        let state = SavedState {
-            format: SAVED_FORMAT,
-            project: self.project.clone(),
-            option: id,
-            sequence: 0,
-            model: self.model.clone(),
-            undo: Vec::new(),
-            redo: Vec::new(),
-            changed: ChangedAt::new(),
-            property_changed: PropertyChangedAt::new(),
-        };
+        let state = self.state_at(id, 0, &ChangedAt::new(), &PropertyChangedAt::new());
         Ok((record, state))
+    }
+
+    /// The epoch.
+    #[must_use]
+    pub fn epoch(&self) -> u64 {
+        self.epoch
+    }
+
+    /// The catalogue the project is pinned to.
+    #[must_use]
+    pub fn pin(&self) -> &Pin {
+        &self.pin
+    }
+
+    /// The bundle the model is computed from.
+    #[must_use]
+    pub fn bundle(&self) -> &Bundle {
+        self.model.bundle()
+    }
+
+    /// The project's design stage, `P0` to `P13`.
+    #[must_use]
+    pub fn stage(&self) -> &str {
+        &self.model.project.stage
+    }
+
+    /// Every actor's undo and redo steps.
+    #[must_use]
+    pub fn stacks(&self) -> &Stacks {
+        &self.stacks
+    }
+
+    /// The texts behind the model's references.
+    #[must_use]
+    pub fn texts(&self) -> &Texts {
+        &self.texts_store
+    }
+
+    /// The `upgrade` entries opening appended, for the host to store.
+    #[must_use]
+    pub fn upgrades(&self) -> &[Entry] {
+        &self.upgrades
     }
 
     /// The entries of this option read or written since it was opened.
@@ -869,6 +1259,50 @@ impl Session {
     pub fn site_target() -> &'static str {
         SITE
     }
+}
+
+/// The first characters of a fingerprint, for a message.
+fn short(fingerprint: &str) -> &str {
+    fingerprint.get(..12).unwrap_or(fingerprint)
+}
+
+fn conflict_error(why: &str) -> ModelError {
+    coded(
+        ErrorCode::InvalidArgument,
+        "core.model.undo_conflict",
+        format!("This cannot be undone or redone as it is: {why}"),
+    )
+}
+
+/// The changes one after another as one change: each record from its first before to its
+/// last after.
+fn compose(changes: &[Change]) -> Change {
+    let mut out = Change::default();
+    for c in changes {
+        if let Some((b, a)) = &c.project {
+            let first = out.project.take().map_or_else(|| b.clone(), |(f, _)| f);
+            out.project = Some((first, a.clone()));
+        }
+        if let Some((b, a)) = &c.site {
+            let first = out.site.take().map_or_else(|| b.clone(), |(f, _)| f);
+            out.site = Some((first, a.clone()));
+        }
+        if let Some((b, a)) = &c.definitions {
+            let first = out.definitions.take().map_or_else(|| b.clone(), |(f, _)| f);
+            out.definitions = Some((first, a.clone()));
+        }
+        for o in &c.objects {
+            match out.objects.iter_mut().find(|x| x.id == o.id) {
+                Some(x) => x.after.clone_from(&o.after),
+                None => out.objects.push(ObjectChange {
+                    id: o.id.clone(),
+                    before: o.before.clone(),
+                    after: o.after.clone(),
+                }),
+            }
+        }
+    }
+    out
 }
 
 /// `(before, after)` of a change step: as recorded going forward, swapped going back.

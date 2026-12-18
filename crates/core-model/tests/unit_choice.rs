@@ -40,8 +40,7 @@ fn the_length_unit_lives_in_the_cores_own_field() {
                 &json!({"name": "project.set_info", "version": 1, "args": {"name": "P", "units": u,
                 "number_format": {"decimals": 2, "grouping": "international"}}}),
             ),
-            author(),
-            1,
+            &core_model::Context::new(author(), 1),
         )
         .unwrap();
         assert_eq!(
@@ -143,8 +142,7 @@ fn review_9_an_agents_unconfirmed_unit_is_not_used_until_a_person_confirms_it() 
             {"element": "project", "property": "arc.project.area_unit", "value": "ft2",
              "seen_at": seen}]}}),
         ),
-        common::agent(),
-        1,
+        &core_model::Context::new(common::agent(), 1),
     )
     .unwrap();
     assert_eq!(s.unit_choice().area, AreaUnit::M2);
@@ -166,8 +164,7 @@ fn review_9_an_agents_unconfirmed_unit_is_not_used_until_a_person_confirms_it() 
             {"element": "project", "property": "arc.project.inch_fraction", "value": "1/16",
              "seen_at": seen}]}}),
         ),
-        common::agent(),
-        3,
+        &core_model::Context::new(common::agent(), 3),
     )
     .unwrap();
     assert_eq!(s.unit_choice().inch_fraction, 8);
@@ -193,7 +190,10 @@ fn review_close_an_agent_cannot_change_the_projects_length_unit() {
              "seen_at": seen}]}})
     };
     let e = s
-        .apply(raw(&line("ft_in")), common::agent(), 1)
+        .apply(
+            raw(&line("ft_in")),
+            &core_model::Context::new(common::agent(), 1),
+        )
         .unwrap_err();
     assert_eq!(e.module_code, Some("core.model.unit_needs_a_person"));
     assert!(e.message.starts_with("line 1:"), "{}", e.message);

@@ -20,13 +20,15 @@ fn run_case(setup: &[Value], case: &Value) -> Result<(), String> {
     }
     let (hash, len) = (s.state_hash(), s.history().len());
     let result = if let Some(c) = case.get("command") {
-        s.apply(raw(c), author(), 1).map(|_| ())
+        s.apply(raw(c), &core_model::Context::new(author(), 1))
+            .map(|_| ())
     } else if let Some(text) = case["raw"].as_str() {
-        s.apply_text(text, author(), 1).map(|_| ())
+        s.apply_text(text, &core_model::Context::new(author(), 1))
+            .map(|_| ())
     } else if case["op"] == "undo" {
-        s.undo(author(), 1).map(|_| ())
+        s.undo(&core_model::Context::new(author(), 1)).map(|_| ())
     } else {
-        s.redo(author(), 1).map(|_| ())
+        s.redo(&core_model::Context::new(author(), 1)).map(|_| ())
     };
     let err = match result {
         Ok(()) => return Err("accepted".into()),
@@ -88,7 +90,10 @@ fn bad_commands_undo_after_a_refusal_undoes_the_last_good_command() {
         }
         t.state_hash()
     };
-    assert!(s.apply_text("{zone.add", author(), 1).is_err());
-    s.undo(author(), 2).unwrap();
+    assert!(
+        s.apply_text("{zone.add", &core_model::Context::new(author(), 1))
+            .is_err()
+    );
+    s.undo(&core_model::Context::new(author(), 2)).unwrap();
     assert_eq!(s.state_hash(), after_five);
 }

@@ -36,10 +36,10 @@ fn identities_delete_then_undo_restores_the_same_identity() {
         1,
     );
     assert!(s.object(S).is_none());
-    s.undo(author(), 2).unwrap();
+    s.undo(&core_model::Context::new(author(), 2)).unwrap();
     assert_eq!(s.object(S).unwrap().kind, "sketch");
     assert_eq!(s.state_hash(), before);
-    s.redo(author(), 3).unwrap();
+    s.redo(&core_model::Context::new(author(), 3)).unwrap();
     assert!(s.object(S).is_none());
 }
 
@@ -58,17 +58,21 @@ fn identities_promotion_keeps_the_identity() {
         2,
     );
     assert_eq!(s.object(L).unwrap().parent, S);
-    s.undo(author(), 3).unwrap();
-    s.undo(author(), 4).unwrap();
+    s.undo(&core_model::Context::new(author(), 3)).unwrap();
+    s.undo(&core_model::Context::new(author(), 4)).unwrap();
     assert_eq!(s.object(S).unwrap().kind, "sketch");
-    s.redo(author(), 5).unwrap();
+    s.redo(&core_model::Context::new(author(), 5)).unwrap();
     assert_eq!(s.object(S).unwrap().kind, "block");
 }
 
 #[test]
 fn identities_a_used_identity_is_refused() {
     let mut s = setup();
-    let code = |s: &mut Session, t| s.apply(raw(&zone_with_s()), author(), t).unwrap_err().code;
+    let code = |s: &mut Session, t| {
+        s.apply(raw(&zone_with_s()), &core_model::Context::new(author(), t))
+            .unwrap_err()
+            .code
+    };
     assert_eq!(code(&mut s, 1).as_str(), "DuplicateIdentity");
     apply(
         &mut s,
@@ -80,8 +84,8 @@ fn identities_a_used_identity_is_refused() {
         "DuplicateIdentity",
         "never reused after delete"
     );
-    s.undo(author(), 4).unwrap();
-    s.undo(author(), 5).unwrap();
+    s.undo(&core_model::Context::new(author(), 4)).unwrap();
+    s.undo(&core_model::Context::new(author(), 5)).unwrap();
     assert!(s.object(S).is_none(), "the add is undone");
     assert_eq!(
         code(&mut s, 6).as_str(),
@@ -93,12 +97,40 @@ fn identities_a_used_identity_is_refused() {
 #[test]
 fn identities_survive_replay_and_branching() {
     let s = setup();
-    let (r, _) = Session::open(project(), option(), None, s.history().to_vec()).unwrap();
+    let (r, _) = Session::open(core_model::Opening {
+        project: project(),
+        branch: option(),
+        bundle: core_model::Bundle::standard(),
+        saved: None,
+        entries: s.history().to_vec(),
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert!(r.object(S).is_some());
     let a = core_model::BranchId::parse("0193d0000000700080000000000000a9").unwrap();
     let (_, st) = s.branch(a.clone(), "A").unwrap();
-    let (mut b, _) = Session::open(project(), a, Some(st), vec![]).unwrap();
+    let (mut b, _) = Session::open(core_model::Opening {
+        project: project(),
+        branch: a,
+        bundle: core_model::Bundle::standard(),
+        saved: Some(st),
+        entries: vec![],
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert!(b.object(S).is_some());
-    let e = b.apply(raw(&zone_with_s()), author(), 1).unwrap_err();
+    let e = b
+        .apply(raw(&zone_with_s()), &core_model::Context::new(author(), 1))
+        .unwrap_err();
     assert_eq!(e.code.as_str(), "DuplicateIdentity");
 }

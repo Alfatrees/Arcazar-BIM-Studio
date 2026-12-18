@@ -158,7 +158,7 @@ fn v7_design_commands_are_never_refused_for_a_level() {
             "floors": 1, "floor_height": 3.0, "base_level": 0.0}}),
         json!({"name": "object.delete", "version": 1, "args": {"id": LEVEL}}),
     ] {
-        s.apply(common::raw(&c), author(), 1)
+        s.apply(common::raw(&c), &core_model::Context::new(author(), 1))
             .unwrap_or_else(|e| panic!("refused: {e}"));
     }
 }
@@ -233,12 +233,8 @@ fn an_agents_value_counts_and_is_listed_as_proposed() {
     let mut s = model();
     phase(&mut s, "D1");
     let seen = s.sequence();
-    s.apply(
-        common::raw(&json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
-            {"element": BLOCK, "property": "arc.block.occupancy_group", "value": "B", "seen_at": seen}]}})),
-        agent(),
-        1,
-    )
+    s.apply(common::raw(&json!({"name": "object.set_properties", "version": 1, "args": {"lines": [
+            {"element": BLOCK, "property": "arc.block.occupancy_group", "value": "B", "seen_at": seen}]}})), &core_model::Context::new(agent(), 1))
     .unwrap();
     let r = one(&s, BLOCK);
     assert_eq!(r.reached.as_deref(), Some("lod100"));

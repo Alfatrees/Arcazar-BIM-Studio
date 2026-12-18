@@ -36,8 +36,20 @@ fn plot_entry_old_histories_keep_their_hash() {
         step(&mut s, st, i as i64).unwrap();
     }
     assert_eq!(s.state_hash(), SCRIPT_500_HASH_BEFORE_B05);
-    let (opened, upgrades) =
-        Session::open(project(), option(), None, s.history().to_vec()).unwrap();
+    let (opened, upgrades) = Session::open(core_model::Opening {
+        project: project(),
+        branch: option(),
+        bundle: core_model::Bundle::standard(),
+        saved: None,
+        entries: s.history().to_vec(),
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert!(
         upgrades.is_empty(),
         "no upgrade entry for an old site.set_plot"
@@ -46,7 +58,20 @@ fn plot_entry_old_histories_keep_their_hash() {
     // A saved state written without `entry` opens to the same hash.
     let saved: core_model::SavedState =
         serde_json::from_value(serde_json::to_value(s.save_state()).unwrap()).unwrap();
-    let (again, _) = Session::open(project(), option(), Some(saved), vec![]).unwrap();
+    let (again, _) = Session::open(core_model::Opening {
+        project: project(),
+        branch: option(),
+        bundle: core_model::Bundle::standard(),
+        saved: Some(saved),
+        entries: vec![],
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert_eq!(again.state_hash(), SCRIPT_500_HASH_BEFORE_B05);
 }
 
@@ -66,10 +91,23 @@ fn plot_entry_is_recorded_and_undone() {
     // The history keeps the command as given.
     let last = s.history().last().unwrap();
     assert_eq!(last.command.as_ref().unwrap().args["entry"], entry);
-    s.undo(author(), 2).unwrap();
+    s.undo(&core_model::Context::new(author(), 2)).unwrap();
     assert_eq!(s.state_hash(), without);
     // Replayed, it gives the same model.
-    let (opened, ups) = Session::open(project(), option(), None, s.history().to_vec()).unwrap();
+    let (opened, ups) = Session::open(core_model::Opening {
+        project: project(),
+        branch: option(),
+        bundle: core_model::Bundle::standard(),
+        saved: None,
+        entries: s.history().to_vec(),
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert!(ups.is_empty());
     assert_eq!(opened.state_hash(), s.state_hash());
 }
@@ -112,7 +150,10 @@ fn plot_entry_refuses_bad_records() {
         let mut s = empty();
         let hash = s.state_hash();
         let err = s
-            .apply(raw(&plot(Some(e.clone()))), author(), 0)
+            .apply(
+                raw(&plot(Some(e.clone()))),
+                &core_model::Context::new(author(), 0),
+            )
             .unwrap_err();
         assert_eq!(err.code.as_str(), "InvalidArgument", "{e}: {err}");
         assert_eq!(s.state_hash(), hash);

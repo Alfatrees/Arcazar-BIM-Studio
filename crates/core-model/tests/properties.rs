@@ -55,7 +55,7 @@ fn line(element: &str, property: &str, value: Value, seen_at: u64) -> Value {
 }
 
 fn run(s: &mut Session, who: Author, c: &Value) -> Result<core_model::Applied, ModelError> {
-    s.apply(raw(c), who, 1)
+    s.apply(raw(c), &core_model::Context::new(who, 1))
 }
 
 fn value(s: &Session, element: &str, property: &str) -> Value {
@@ -118,7 +118,7 @@ fn a_value_that_drives_geometry_goes_to_the_cores_own_field() {
     .unwrap();
     assert_eq!(s.value(BLOCK, "built_up_area"), Some(450.0));
     // Undo brings floors back: 150 × 2 = 300 m².
-    s.undo(person(), 2).unwrap();
+    s.undo(&core_model::Context::new(person(), 2)).unwrap();
     assert_eq!(s.value(BLOCK, "built_up_area"), Some(300.0));
     assert_eq!(value(&s, BLOCK, "arc.block.floors"), json!(2));
 }
@@ -311,8 +311,7 @@ fn r3_each_kind_of_fault_is_refused_with_its_code() {
     let e = s
         .apply(
             raw(&set(json!([line(BLOCK, "arc.width", json!(0.0), seen)]))),
-            person(),
-            1,
+            &core_model::Context::new(person(), 1),
         )
         .expect_err("a zero width is refused");
     assert!(e.message.starts_with("line 1:"), "{}", e.message);
@@ -364,7 +363,7 @@ fn r4_an_agents_value_is_proposed_until_a_person_confirms_it() {
     // Nothing left to confirm.
     refused(&mut s, person(), &confirm, "core.model.not_proposed");
     // Undo takes the confirmation back: proposed again.
-    s.undo(person(), 2).unwrap();
+    s.undo(&core_model::Context::new(person(), 2)).unwrap();
     assert!(
         s.property(BLOCK, "arc.fire_rating")
             .unwrap()
@@ -468,7 +467,7 @@ fn an_edit_made_on_an_old_reading_is_refused_with_the_present_value() {
     .unwrap();
     // An undo is a change too.
     let now = s.sequence();
-    s.undo(person(), 2).unwrap();
+    s.undo(&core_model::Context::new(person(), 2)).unwrap();
     refused(
         &mut s,
         person(),
@@ -494,10 +493,13 @@ fn an_edit_made_on_an_old_reading_is_refused_with_the_present_value() {
 
 #[test]
 fn a_stored_command_always_replays_even_if_it_would_now_be_out_of_date() {
-    // The history is written by hand: entry 2 was read at 0 but stored after entry 1. It
-    // was accepted when it was applied; replaying must accept it again.
+    // Entry 2 was read at 0 but stored after entry 1. It was accepted when it was applied;
+    // replaying must accept it again. Since B0.14 an entry carries its change set, so the
+    // late entry is made as it was really made: applied where it was accepted, on the state
+    // before entry 1, then stored after it.
     let mut s = model();
     let base = s.sequence();
+    let mut elsewhere = s.clone();
     run(
         &mut s,
         person(),
@@ -505,16 +507,29 @@ fn a_stored_command_always_replays_even_if_it_would_now_be_out_of_date() {
     )
     .unwrap();
     let mut entries = s.history().to_vec();
-    let mut late = entries.last().unwrap().clone();
-    late.sequence += 1;
-    late.command = Some(raw(&set(json!([line(
-        BLOCK,
-        "arc.comments",
-        json!("two"),
-        base
-    )]))));
+    let mut late = run(
+        &mut elsewhere,
+        person(),
+        &set(json!([line(BLOCK, "arc.comments", json!("two"), base)])),
+    )
+    .unwrap()
+    .entry;
+    late.sequence = entries.last().unwrap().sequence + 1;
     entries.push(late);
-    let (opened, _) = Session::open(project(), option(), None, entries).unwrap();
+    let (opened, _) = Session::open(core_model::Opening {
+        project: project(),
+        branch: option(),
+        bundle: core_model::Bundle::standard(),
+        saved: None,
+        entries,
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert_eq!(value(&opened, BLOCK, "arc.comments"), json!("two"));
 }
 
@@ -590,7 +605,7 @@ fn r9_a_project_defines_uses_and_retires_its_own_property() {
         "core.model.already_defined",
     );
     // Undoing the retirement brings the value back.
-    s.undo(person(), 2).unwrap();
+    s.undo(&core_model::Context::new(person(), 2)).unwrap();
     assert_eq!(value(&s, BLOCK, "prj.fire_zone"), json!("A"));
 }
 
@@ -750,7 +765,7 @@ fn a_width_change_lists_the_block_and_the_elements_that_follow() {
     assert!(!a.elements.contains(&LEVEL.to_string()));
     assert_eq!(s.changed_at(BLOCK), s.sequence());
     assert_eq!(s.changed_at(ZONE), s.sequence());
-    let u = s.undo(person(), 2).unwrap();
+    let u = s.undo(&core_model::Context::new(person(), 2)).unwrap();
     for e in [BLOCK, ZONE, "site"] {
         assert!(
             u.elements.contains(&e.to_string()),
@@ -806,7 +821,20 @@ fn a_saved_state_keeps_values_definitions_and_change_positions() {
     let saved = s.save_state();
     let text = serde_json::to_string(&saved).unwrap();
     let back: SavedState = serde_json::from_str(&text).unwrap();
-    let (opened, _) = Session::open(project(), option(), Some(back), Vec::new()).unwrap();
+    let (opened, _) = Session::open(core_model::Opening {
+        project: project(),
+        branch: option(),
+        bundle: core_model::Bundle::standard(),
+        saved: Some(back),
+        entries: Vec::new(),
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert_eq!(opened.state_hash(), s.state_hash());
     assert!(
         opened
@@ -822,7 +850,20 @@ fn a_saved_state_keeps_values_definitions_and_change_positions() {
     );
     assert_eq!(opened.changed_at(BLOCK), s.changed_at(BLOCK));
     // Opened from scratch, the history gives the same.
-    let (replayed, _) = Session::open(project(), option(), None, s.history().to_vec()).unwrap();
+    let (replayed, _) = Session::open(core_model::Opening {
+        project: project(),
+        branch: option(),
+        bundle: core_model::Bundle::standard(),
+        saved: None,
+        entries: s.history().to_vec(),
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert_eq!(replayed.state_hash(), s.state_hash());
     assert_eq!(
         replayed.property_changed_at(BLOCK, "arc.fire_rating"),
@@ -831,22 +872,38 @@ fn a_saved_state_keeps_values_definitions_and_change_positions() {
 }
 
 #[test]
-fn a_format_1_saved_state_still_opens() {
+fn a_format_1_saved_state_is_refused() {
+    // Replaces `a_format_1_saved_state_still_opens` (D-115): from B0.14 a project saved in
+    // format 1, 2 or 3 is refused with a clear message.
     let s = model();
     let mut v = serde_json::to_value(s.save_state()).unwrap();
-    assert_eq!(v["format"], json!(3)); // The current format: 3 from B0.12 (D-102 item 7).
+    assert_eq!(v["format"], json!(4)); // The current format: 4 from B0.14 (R16).
     let o = v.as_object_mut().unwrap();
     o.insert("format".into(), json!(1));
-    o.retain(|k, _| {
-        [
-            "format", "project", "option", "sequence", "model", "undo", "redo",
-        ]
-        .contains(&k.as_str())
-    });
+    o.retain(|k, _| ["format", "project", "option", "sequence", "model"].contains(&k.as_str()));
     let old: SavedState = serde_json::from_value(v).unwrap();
-    let (opened, _) = Session::open(project(), option(), Some(old), Vec::new()).unwrap();
-    assert_eq!(opened.state_hash(), s.state_hash());
-    assert_eq!(opened.changed_at(BLOCK), 0);
+    refused_as_old(old, 1);
+}
+
+fn refused_as_old(saved: SavedState, format: u32) {
+    let e = Session::open(core_model::Opening {
+        project: project(),
+        branch: option(),
+        bundle: core_model::Bundle::standard(),
+        saved: Some(saved),
+        entries: Vec::new(),
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.old_format"), "{e}");
+    assert_eq!(
+        e.message,
+        format!(
+            "This project was saved in an older format ({format}) and cannot be opened. \
+             Make it again in this version"
+        )
+    );
 }
 
 // A sketch promoted to a block keeps what a block uses ------------------------------------

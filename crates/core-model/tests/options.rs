@@ -31,11 +31,37 @@ fn options_diverge_and_replay() {
     assert_eq!(a_rec.branched_at, 120);
     assert_eq!(b_rec.name, "Option B");
 
-    let (mut a, _) = Session::open(project(), a_id.clone(), Some(a_state.clone()), vec![]).unwrap();
-    let (mut b, _) = Session::open(project(), b_id.clone(), Some(b_state.clone()), vec![]).unwrap();
+    let (mut a, _) = Session::open(core_model::Opening {
+        project: project(),
+        branch: a_id.clone(),
+        bundle: core_model::Bundle::standard(),
+        saved: Some(a_state.clone()),
+        entries: vec![],
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
+    let (mut b, _) = Session::open(core_model::Opening {
+        project: project(),
+        branch: b_id.clone(),
+        bundle: core_model::Bundle::standard(),
+        saved: Some(b_state.clone()),
+        entries: vec![],
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert_eq!(a.state_hash(), parent_hash);
     assert!(
-        a.undo(author(), 0).is_err(),
+        a.undo(&core_model::Context::new(author(), 0)).is_err(),
         "a new option starts with an empty undo stack (D-030)"
     );
 
@@ -66,8 +92,34 @@ fn options_diverge_and_replay() {
         "each option's history starts at 1"
     );
 
-    let (a2, _) = Session::open(project(), a_id, Some(a_state), a.history().to_vec()).unwrap();
-    let (b2, _) = Session::open(project(), b_id, Some(b_state), b.history().to_vec()).unwrap();
+    let (a2, _) = Session::open(core_model::Opening {
+        project: project(),
+        branch: a_id,
+        bundle: core_model::Bundle::standard(),
+        saved: Some(a_state),
+        entries: a.history().to_vec(),
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
+    let (b2, _) = Session::open(core_model::Opening {
+        project: project(),
+        branch: b_id,
+        bundle: core_model::Bundle::standard(),
+        saved: Some(b_state),
+        entries: b.history().to_vec(),
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert_eq!(a2.state_hash(), a.state_hash());
     assert_eq!(b2.state_hash(), b.state_hash());
 }

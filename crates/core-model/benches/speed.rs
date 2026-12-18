@@ -99,28 +99,42 @@ fn main() -> ExitCode {
     let option = BranchId::parse(&id(0x0193_d000, 2)).expect("an identity");
     let author = Author::person(PersonId::parse(&id(0x0193_d000, 3)).expect("an identity"));
     let mut time = 1_796_688_000_000_i64;
-    let mut s = Session::new(project.clone(), option.clone());
+    let mut s = Session::new(
+        project.clone(),
+        option.clone(),
+        core_model::Bundle::standard(),
+    );
     for c in setup() {
-        s.apply(raw(&c), author.clone(), time)
+        s.apply(raw(&c), &core_model::Context::new(author.clone(), time))
             .expect("setup command");
         time += 1;
     }
     let middle = ROWS * PER_ROW / 2;
     let set_parameter = median_ms(1001, |k| {
         black_box(
-            s.apply(raw(&floors(middle, k)), author.clone(), time)
-                .expect("floors"),
+            s.apply(
+                raw(&floors(middle, k)),
+                &core_model::Context::new(author.clone(), time),
+            )
+            .expect("floors"),
         );
     });
     let transform = median_ms(1001, |k| {
         black_box(
-            s.apply(raw(&width(middle, k)), author.clone(), time)
-                .expect("width"),
+            s.apply(
+                raw(&width(middle, k)),
+                &core_model::Context::new(author.clone(), time),
+            )
+            .expect("width"),
         );
     });
 
     // A history of exactly 10,000 commands: the setup, then changes spread over the blocks.
-    let mut h = Session::new(project.clone(), option.clone());
+    let mut h = Session::new(
+        project.clone(),
+        option.clone(),
+        core_model::Bundle::standard(),
+    );
     let mut saved: Option<SavedState> = None;
     let commands = setup()
         .into_iter()
@@ -135,7 +149,7 @@ fn main() -> ExitCode {
         .take(10_000);
     for c in commands {
         let applied = h
-            .apply(raw(&c), author.clone(), time)
+            .apply(raw(&c), &core_model::Context::new(author.clone(), time))
             .expect("history command");
         // Keep the saved state before the last one, so opening replays a full 200 entries:
         // the most a caller ever replays, when it has not yet stored the newest state.
@@ -159,12 +173,19 @@ fn main() -> ExitCode {
     );
     let want = h.state_hash();
     let open = median_ms(21, |_| {
-        let (opened, _) = Session::open(
-            project.clone(),
-            option.clone(),
-            Some(saved.clone()),
-            after.clone(),
-        )
+        let (opened, _) = Session::open(core_model::Opening {
+            project: project.clone(),
+            branch: option.clone(),
+            bundle: core_model::Bundle::standard(),
+            saved: Some(saved.clone()),
+            entries: after.clone(),
+            stacks: core_model::Stacks::default(),
+            texts: core_model::Texts::default(),
+        })
+        .map(|s| {
+            let u = s.upgrades().to_vec();
+            (s, u)
+        })
         .expect("the history opens");
         assert_eq!(
             opened.state_hash(),
@@ -175,7 +196,11 @@ fn main() -> ExitCode {
     });
 
     // 5,000 blocks apart from each other, in 70 columns 20 m apart.
-    let mut big = Session::new(project.clone(), option.clone());
+    let mut big = Session::new(
+        project.clone(),
+        option.clone(),
+        core_model::Bundle::standard(),
+    );
     for n in 0..5_000 {
         let c = json!({"name": "block.add", "version": 1, "args": {
             "id": id(0x0193_c000, n), "parent": "site", "name": format!("B{n}"),
@@ -183,13 +208,15 @@ fn main() -> ExitCode {
                                    "width": 10.0, "depth": 12.5, "rotation": 0.0}},
             "floors": 2, "floor_height": 3.0, "base_level": 0.0
         }});
-        big.apply(raw(&c), author.clone(), time).expect("a block");
+        big.apply(raw(&c), &core_model::Context::new(author.clone(), time))
+            .expect("a block");
     }
     let change_and_hash = median_ms(201, |k| {
         let c = json!({"name": "object.transform", "version": 1, "args": {
             "id": id(0x0193_c000, (k * 97) % 5_000),
             "size": {"width": 10.0 + (k % 3) as f64 * 0.5, "depth": 12.5}}});
-        big.apply(raw(&c), author.clone(), time).expect("width");
+        big.apply(raw(&c), &core_model::Context::new(author.clone(), time))
+            .expect("width");
         black_box(big.state_hash());
     });
 

@@ -88,7 +88,7 @@ fn v1_a_block_comes_with_one_level_per_floor_and_one_undo_takes_them_all() {
             ("Level 3", 10.1),
         ],
     );
-    s.undo(author(), 2).unwrap();
+    s.undo(&core_model::Context::new(author(), 2)).unwrap();
     assert!(s.model().objects.is_empty(), "the block and its levels go");
 
     // A box sketch with 2 floors of 3 m, promoted: 0 + i × 3: 0 and 3 m.
@@ -106,7 +106,7 @@ fn v1_a_block_comes_with_one_level_per_floor_and_one_undo_takes_them_all() {
         4,
     );
     assert_levels(&s, SKETCH, &[("Ground", 0.0), ("Level 1", 3.0)]);
-    s.undo(author(), 5).unwrap();
+    s.undo(&core_model::Context::new(author(), 5)).unwrap();
     assert!(levels(&s, SKETCH).is_empty(), "the levels go with the undo");
     assert!(matches!(
         s.model().objects[&ObjectId::parse(SKETCH).unwrap()].body,
@@ -161,7 +161,10 @@ fn v2_levels_follow_the_floors_and_a_floor_with_a_room_stays() {
     );
     let hash = s.state_hash();
     let e = s
-        .apply(raw(&set_parameter("floors", json!(2))), author(), 5)
+        .apply(
+            raw(&set_parameter("floors", json!(2))),
+            &core_model::Context::new(author(), 5),
+        )
         .unwrap_err();
     for part in ["Level 3", "House", "1 room"] {
         assert!(e.message.contains(part), "{part:?} not in {:?}", e.message);
@@ -205,8 +208,20 @@ fn v2_levels_follow_the_floors_and_a_floor_with_a_room_stays() {
 
     // Replaying the whole history gives the same identities and the same state hash.
     let entries: Vec<Entry> = s.history().to_vec();
-    let (replayed, upgrades) =
-        Session::open(common::project(), common::option(), None, entries).unwrap();
+    let (replayed, upgrades) = Session::open(core_model::Opening {
+        project: common::project(),
+        branch: common::option(),
+        bundle: core_model::Bundle::standard(),
+        saved: None,
+        entries,
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
+    .unwrap();
     assert!(upgrades.is_empty());
     assert_eq!(replayed.state_hash(), s.state_hash());
     assert_eq!(levels(&replayed, BLOCK), levels(&s, BLOCK));
@@ -233,7 +248,10 @@ fn v2_the_refusal_counts_rooms_in_plural() {
         );
     }
     let e = s
-        .apply(raw(&set_parameter("floors", json!(3))), author(), 3)
+        .apply(
+            raw(&set_parameter("floors", json!(3))),
+            &core_model::Context::new(author(), 3),
+        )
         .unwrap_err();
     assert!(
         e.message.contains(
@@ -272,7 +290,9 @@ fn v5_an_impossible_floor_height_is_refused_in_plain_words() {
         let mut s = empty();
         let mut c = block_add(1);
         c["args"]["floor_height"] = value.clone();
-        let e = s.apply(raw(&c), author(), 1).unwrap_err();
+        let e = s
+            .apply(raw(&c), &core_model::Context::new(author(), 1))
+            .unwrap_err();
         assert_plain(&e.message, typed);
         assert!(s.model().objects.is_empty());
         // Through a change of the block's floor height: refused, the height unchanged.
@@ -281,8 +301,7 @@ fn v5_an_impossible_floor_height_is_refused_in_plain_words() {
         let e = s
             .apply(
                 raw(&set_parameter("floor_height", value.clone())),
-                author(),
-                3,
+                &core_model::Context::new(author(), 3),
             )
             .unwrap_err();
         assert_plain(&e.message, typed);
@@ -313,8 +332,7 @@ fn v5_an_impossible_floor_height_is_refused_in_plain_words() {
                     {"element": BLOCK, "property": "arc.block.floor_height", "value": value,
                      "seen_at": seen}]}}),
                 ),
-                author(),
-                2,
+                &core_model::Context::new(author(), 2),
             )
             .unwrap_err();
         assert_plain(&e.message, typed);
@@ -332,7 +350,9 @@ fn v5_an_impossible_floor_height_is_refused_in_plain_words() {
 
 fn refused(s: &mut Session, c: &Value) -> String {
     let hash = s.state_hash();
-    let e = s.apply(raw(c), author(), 99).unwrap_err();
+    let e = s
+        .apply(raw(c), &core_model::Context::new(author(), 99))
+        .unwrap_err();
     assert_eq!(s.state_hash(), hash, "the model is unchanged");
     e.message
 }

@@ -156,6 +156,21 @@ pub struct ProjectInfo {
     /// Not written when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub adjacency: Vec<crate::programme::PairRule>,
+    /// The design stage, `P0` to `P13` (B0.14, R36): `P0` when the project is made, changed
+    /// only by `project.set_stage`. Not written at `P0`, so older state hashes stay.
+    #[serde(default = "first_stage", skip_serializing_if = "is_first_stage")]
+    pub stage: String,
+}
+
+/// The stage a project starts at.
+pub const FIRST_STAGE: &str = "P0";
+
+fn first_stage() -> String {
+    FIRST_STAGE.to_string()
+}
+
+fn is_first_stage(s: &str) -> bool {
+    s == FIRST_STAGE
 }
 
 impl Default for ProjectInfo {
@@ -170,6 +185,7 @@ impl Default for ProjectInfo {
             properties: Props::new(),
             programme: None,
             adjacency: Vec::new(),
+            stage: first_stage(),
         }
     }
 }

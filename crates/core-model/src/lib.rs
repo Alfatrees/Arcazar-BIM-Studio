@@ -12,6 +12,7 @@ mod canon;
 pub mod catalogue;
 mod change;
 mod command;
+mod context;
 mod derived;
 mod entry;
 mod error;
@@ -27,20 +28,24 @@ pub mod programme;
 mod property;
 mod registry;
 mod session;
+mod stacks;
 pub mod templates;
+mod texts;
+mod undo;
 
 pub use answer::{ShownProperty, show};
 pub use bundle::Bundle;
 pub use canon::{canonical, sha256_hex};
 pub use change::{Change, ObjectChange};
 pub use command::Command;
+pub use context::Context;
 pub use derived::{Counters, SITE};
-pub use entry::{Entry, EntryKind, RawCommand};
+pub use entry::{Base, Entry, EntryKind, RawCommand};
 pub use error::{ErrorCode, ModelError};
 pub use geom::{COORDINATE_LIMIT, box_outline, bubble_radius, object_shape, outline_shape};
 pub use id::{
-    AgentRunId, Author, BlockId, BranchId, GridId, GroupId, Id, LevelId, ObjectId, PersonId,
-    ProjectId, SketchId, SpaceId, ZoneId, kind,
+    AgentRunId, Author, BlockId, BranchId, ClientId, GridId, GroupId, Id, LevelId, ObjectId,
+    PersonId, ProjectId, SketchId, SpaceId, ZoneId, kind,
 };
 pub use layout::{GridSet, SpaceInfo, SpacePlace, SpaceReshape};
 pub use object::{
@@ -55,4 +60,9 @@ pub use property::{
 #[cfg(feature = "schema")]
 pub use registry::argument_schemas;
 pub use registry::{COMMANDS, Registry};
-pub use session::{Applied, ObjectInfo, OptionRecord, SAVE_EVERY, SavedState, Session};
+pub use session::{
+    Applied, ENGINE, FIRST_EPOCH, ObjectInfo, Opening, OptionRecord, Pin, SAVE_EVERY, SavedState,
+    Session,
+};
+pub use stacks::{ActorStacks, StackEffect, StackOp, Stacks, Step, UNDO_LIMIT, actor_of};
+pub use texts::{TextRef, Texts};

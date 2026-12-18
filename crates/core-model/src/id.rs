@@ -65,6 +65,8 @@ pub mod kind {
         AgentRun = "agent run";
         /// A group of commands undone together.
         Group = "group";
+        /// One sending of a change by a client, so a resend is recognised.
+        Client = "client";
         /// Any object of the model, whatever its kind.
         Object = "object";
         /// A zone.
@@ -102,6 +104,8 @@ pub type PersonId = Id<kind::Person>;
 pub type AgentRunId = Id<kind::AgentRun>;
 /// A group's identity.
 pub type GroupId = Id<kind::Group>;
+/// The identity a client gives one sending of a change.
+pub type ClientId = Id<kind::Client>;
 /// The identity of an object of any kind.
 pub type ObjectId = Id<kind::Object>;
 /// A zone's identity.

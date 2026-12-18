@@ -57,7 +57,9 @@ fn v4_a_faulty_own_row_is_refused_and_the_programme_stays() {
         ),
     ] {
         let p = json!({"circulation": 0.3, "rows": [row]});
-        let e = s.apply(raw(&set(&p)), author(), 2).unwrap_err();
+        let e = s
+            .apply(raw(&set(&p)), &core_model::Context::new(author(), 2))
+            .unwrap_err();
         assert!(e.message.contains(says), "{says:?} not in {:?}", e.message);
         assert_eq!(s.model().project.programme, before);
         assert_eq!(s.state_hash(), hash);
@@ -69,16 +71,27 @@ fn v4_a_faulty_own_row_is_refused_and_the_programme_stays() {
 }
 
 #[test]
-fn v4_a_programme_saved_before_the_repair_reads_back_unchanged() {
+fn v4_a_programme_saved_before_the_repair_is_refused() {
+    // Replaces `v4_a_programme_saved_before_the_repair_reads_back_unchanged` (D-115): the
+    // project saved in format 3 before B0.18 is now refused with the old-format message.
     let f = fixture("programme-before-b018.json");
     let saved: SavedState = serde_json::from_value(f["saved"].clone()).unwrap();
-    let (s, _) = Session::open(common::project(), common::option(), Some(saved), vec![]).unwrap();
-    assert_eq!(s.state_hash(), f["state_hash"].as_str().unwrap());
-    let expected: Programme = serde_json::from_value(f["programme"].clone()).unwrap();
-    assert_eq!(s.model().project.programme.as_ref(), Some(&expected));
+    assert_eq!(saved.format(), 3);
+    let e = Session::open(core_model::Opening {
+        project: common::project(),
+        branch: common::option(),
+        bundle: core_model::Bundle::standard(),
+        saved: Some(saved),
+        entries: vec![],
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.old_format"), "{e}");
     assert_eq!(
-        serde_json::to_value(s.model().project.programme.as_ref().unwrap()).unwrap(),
-        f["programme"]
+        e.message,
+        "This project was saved in an older format (3) and cannot be opened. Make it again \
+         in this version"
     );
 }
 
@@ -92,7 +105,9 @@ fn d130_a_second_own_row_of_the_same_name_and_type_is_refused() {
         {"name": "Study", "type": "study", "count": 2, "size": {"area": 12.0}},
         {"name": "Store", "type": "store", "count": 1, "size": {"area": 4.0}},
         {"name": "Study", "type": "study", "count": 1, "size": {"area": 9.0}}]});
-    let e = s.apply(raw(&set(&p)), author(), 2).unwrap_err();
+    let e = s
+        .apply(raw(&set(&p)), &core_model::Context::new(author(), 2))
+        .unwrap_err();
     assert_eq!(e.module_code, Some("core.model.invalid_programme"));
     assert!(
         e.message

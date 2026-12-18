@@ -39,6 +39,10 @@ pub struct Change {
     /// The project's own property definitions, before and after (B0.11, D-088).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub definitions: Option<(BTreeMap<String, ProjectDef>, BTreeMap<String, ProjectDef>)>,
+    /// The version each element it touches had before it: the sequence of that element's
+    /// last change, 0 for one not changed before (B0.14). Not written when empty.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub versions: BTreeMap<String, u64>,
 }
 
 impl Change {

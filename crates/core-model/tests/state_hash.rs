@@ -12,12 +12,19 @@ use core_model::Session;
 use geom2d::testkit::Rng;
 
 fn afresh(s: &Session) -> Session {
-    Session::open(
-        common::project(),
-        common::option(),
-        Some(s.save_state()),
-        vec![],
-    )
+    Session::open(core_model::Opening {
+        project: common::project(),
+        branch: common::option(),
+        bundle: core_model::Bundle::standard(),
+        saved: Some(s.save_state()),
+        entries: vec![],
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .map(|s| {
+        let u = s.upgrades().to_vec();
+        (s, u)
+    })
     .expect("a saved state opens")
     .0
 }
@@ -32,19 +39,22 @@ fn the_kept_canonical_text_is_always_the_text_made_from_scratch() {
         for k in 0..60_i64 {
             match rng.int(0, 9) {
                 0 | 1 => {
-                    let _ = s.undo(author(), k);
+                    let _ = s.undo(&core_model::Context::new(author(), k));
                 }
                 2 => {
-                    let _ = s.redo(author(), k);
+                    let _ = s.redo(&core_model::Context::new(author(), k));
                 }
                 3 => {
                     // A refused change, or one that happens to be valid.
                     let c = random_command(&mut rng, &s, &mut n);
-                    let _ = s.apply_text(&malform(&mut rng, &c), author(), k);
+                    let _ = s.apply_text(
+                        &malform(&mut rng, &c),
+                        &core_model::Context::new(author(), k),
+                    );
                 }
                 _ => {
                     let c = random_command(&mut rng, &s, &mut n);
-                    s.apply(raw(&c), author_of(&c), k)
+                    s.apply(raw(&c), &core_model::Context::new(author_of(&c), k))
                         .unwrap_or_else(|e| panic!("case {case} step {k}: {e}\n{c}"));
                 }
             }

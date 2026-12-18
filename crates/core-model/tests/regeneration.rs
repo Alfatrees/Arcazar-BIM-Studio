@@ -37,8 +37,7 @@ fn regeneration_floors_of_one_block_among_50() {
         .apply(
             raw(&json!({"name": "object.set_parameter", "version": 1,
                 "args": {"id": target, "name": "floors", "value": 5}})),
-            author(),
-            1,
+            &core_model::Context::new(author(), 1),
         )
         .unwrap();
     let counters = s.take_counters();

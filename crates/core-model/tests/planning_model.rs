@@ -64,7 +64,7 @@ fn grid(id: &str, across: Value, along: Value) -> Value {
 
 fn code_of(s: &mut Session, c: &Value) -> String {
     let e = s
-        .apply(raw(c), author(), 9)
+        .apply(raw(c), &core_model::Context::new(author(), 9))
         .expect_err("the command must be refused");
     e.module_code
         .map_or_else(|| format!("{:?}", e.code), str::to_string)
@@ -115,7 +115,7 @@ fn v3_reshaping_a_space_changes_its_area_and_undo_restores_it() {
     // 3.0 m × 4.2 m = 12.6 m².
     let a = s.model().space_info(&id(BED)).unwrap().area;
     assert!((a - 12.6).abs() < 1e-9);
-    s.undo(author(), 5).unwrap();
+    s.undo(&core_model::Context::new(author(), 5)).unwrap();
     assert_eq!(s.state_hash(), before);
 }
 
@@ -232,8 +232,8 @@ fn programme_and_adjacency_are_set_by_commands_and_undone() {
         4,
     );
     assert_eq!(s.model().project.adjacency.len(), 1);
-    s.undo(author(), 5).unwrap();
-    s.undo(author(), 6).unwrap();
+    s.undo(&core_model::Context::new(author(), 5)).unwrap();
+    s.undo(&core_model::Context::new(author(), 6)).unwrap();
     assert_eq!(s.state_hash(), empty_hash);
 }
 
@@ -281,19 +281,26 @@ fn v10_planted_command_faults_change_nothing() {
 // V11 ----------------------------------------------------------------------------------
 
 #[test]
-fn v11_a_project_saved_before_b0_12_opens_unchanged() {
+fn v11_a_project_saved_before_b0_12_is_refused() {
+    // Replaces `v11_a_project_saved_before_b0_12_opens_unchanged` (D-115): the project
+    // saved in format 2 before B0.12 is now refused with the old-format message.
     let f = fixture("saved-format-2.json");
     let saved: SavedState = serde_json::from_value(f["saved"].clone()).unwrap();
-    let objects = f["saved"]["model"]["objects"].clone();
-    let (opened, _) = Session::open(project(), option(), Some(saved), Vec::new()).unwrap();
-    assert_eq!(opened.state_hash(), f["state_hash"].as_str().unwrap());
+    assert_eq!(saved.format(), 2);
+    let e = Session::open(core_model::Opening {
+        project: project(),
+        branch: option(),
+        bundle: core_model::Bundle::standard(),
+        saved: Some(saved),
+        entries: Vec::new(),
+        stacks: core_model::Stacks::default(),
+        texts: core_model::Texts::default(),
+    })
+    .unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.old_format"), "{e}");
     assert_eq!(
-        serde_json::to_value(&opened.model().objects).unwrap(),
-        objects
+        e.message,
+        "This project was saved in an older format (2) and cannot be opened. Make it again \
+         in this version"
     );
-    // Saved again, it is written in the new format and opens the same.
-    let again = opened.save_state();
-    assert_eq!(serde_json::to_value(&again).unwrap()["format"], json!(3));
-    let (reopened, _) = Session::open(project(), option(), Some(again), Vec::new()).unwrap();
-    assert_eq!(reopened.state_hash(), opened.state_hash());
 }

@@ -157,7 +157,7 @@ fn one_undo_puts_the_block_its_grid_and_its_rooms_back() {
             "with_contents": true})),
         5,
     );
-    s.undo(author(), 6).unwrap();
+    s.undo(&core_model::Context::new(author(), 6)).unwrap();
     let (line, bed) = marks(&s);
     near(line, [0.0, -1.5], "line 1 start");
     near(bed, [2.0, 3.0], "bedroom corner");

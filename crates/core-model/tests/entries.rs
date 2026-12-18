@@ -55,7 +55,8 @@ fn entries_an_agent_run_names_the_person_who_started_it() {
         core_model::PersonId::parse("0193d000000070008000000000000003").unwrap(),
     );
     let c = serde_json::json!({"name": "zone.add", "version": 1, "args": {"id": "0193d000000070008000000000000a02", "parent": "site", "name": "z", "use": "x"}});
-    s.apply(common::raw(&c), a.clone(), 5).unwrap();
+    s.apply(common::raw(&c), &core_model::Context::new(a.clone(), 5))
+        .unwrap();
     let v = serde_json::to_value(&s.history()[0]).unwrap();
     assert_eq!(v["author"]["agent_run"], "0193d000000070008000000000000a01");
     assert_eq!(v["author"]["person"], "0193d000000070008000000000000003");
