@@ -38,6 +38,8 @@ describe("the Room tool's pending corner when the model changes", () => {
     expect(keepsCorner(null, 8, [entry(8)])).toBe(false);
     expect(keepsCorner(7, null, [entry(8)])).toBe(false);
     expect(keepsCorner(7, 8, [])).toBe(false);
+    expect(keepsCorner(7, 8, [entry(9)])).toBe(false);
+    expect(keepsCorner(7, 8, [entry(8, "undo")])).toBe(false);
   });
 });
 
