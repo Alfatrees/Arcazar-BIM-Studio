@@ -149,7 +149,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 27) {
+        let c = match rng.int(0, 28) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -503,6 +503,9 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
                 }
                 None => continue,
             },
+            28 => {
+                json!({"name": "project.set_stage", "version": 1, "args": {"stage": format!("P{}", rng.int(0, 13))}})
+            }
             _ => {
                 json!({"name": "site.set_edge", "version": 1, "args": {"index": rng.int(0, 3), "role": "side", "road_width": r3(rng.range(6.0, 20.0))}})
             }

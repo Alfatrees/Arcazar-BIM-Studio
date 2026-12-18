@@ -52,7 +52,7 @@ fn format_versions_v1_history_opens_through_its_upgrade() {
             saved: None,
             entries: entries.clone(),
             stacks: core_model::Stacks::default(),
-            texts: core_model::Texts::default(),
+            texts: writer.texts().clone(),
         },
     )
     .map(|s| {
@@ -82,7 +82,7 @@ fn format_versions_v1_history_opens_through_its_upgrade() {
             saved: None,
             entries: all,
             stacks: core_model::Stacks::default(),
-            texts: core_model::Texts::default(),
+            texts: writer.texts().clone(),
         },
     )
     .map(|s| {
@@ -103,7 +103,7 @@ fn format_versions_v1_history_opens_through_its_upgrade() {
             saved: None,
             entries,
             stacks: core_model::Stacks::default(),
-            texts: core_model::Texts::default(),
+            texts: writer.texts().clone(),
         },
     )
     .map(|s| {

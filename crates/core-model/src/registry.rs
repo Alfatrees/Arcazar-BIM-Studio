@@ -12,6 +12,7 @@ use crate::id::ObjectId;
 /// of [`WITH_LEVELS`], at version 2.
 pub const COMMANDS: &[&str] = &[
     "project.set_info",
+    "project.set_stage",
     "site.set_location",
     "site.set_plot",
     "site.set_edge",
@@ -126,6 +127,7 @@ impl Registry {
         let n = raw.name.as_str();
         let cmd = match n {
             "project.set_info" => Command::SetInfo(args(n, &a)?),
+            "project.set_stage" => Command::SetStage(args(n, &a)?),
             "site.set_location" => Command::SetLocation(args(n, &a)?),
             "site.set_plot" => Command::SetPlot(args(n, &a)?),
             "site.set_edge" => Command::SetEdge(args(n, &a)?),
@@ -199,6 +201,7 @@ pub fn argument_schemas(
     use crate::command as c;
     [
         ("project.set_info", g.subschema_for::<c::SetInfo>()),
+        ("project.set_stage", g.subschema_for::<c::SetStage>()),
         ("site.set_location", g.subschema_for::<c::SetLocation>()),
         ("site.set_plot", g.subschema_for::<c::SetPlot>()),
         ("site.set_edge", g.subschema_for::<c::SetEdge>()),

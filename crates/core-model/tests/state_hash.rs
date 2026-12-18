@@ -19,7 +19,7 @@ fn afresh(s: &Session) -> Session {
         saved: Some(s.save_state()),
         entries: vec![],
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: s.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();

@@ -104,7 +104,7 @@ fn identities_survive_replay_and_branching() {
         saved: None,
         entries: s.history().to_vec(),
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: s.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -121,7 +121,7 @@ fn identities_survive_replay_and_branching() {
         saved: Some(st),
         entries: vec![],
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: s.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();

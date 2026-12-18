@@ -507,15 +507,18 @@ fn a_stored_command_always_replays_even_if_it_would_now_be_out_of_date() {
     )
     .unwrap();
     let mut entries = s.history().to_vec();
-    let mut late = run(
+    let made = run(
         &mut elsewhere,
         person(),
         &set(json!([line(BLOCK, "arc.comments", json!("two"), base)])),
     )
-    .unwrap()
-    .entry;
+    .unwrap();
+    let mut late = made.entry;
     late.sequence = entries.last().unwrap().sequence + 1;
     entries.push(late);
+    // The host keeps the texts each change wrote, in the order it stores the changes (R14).
+    let mut texts = s.texts().clone();
+    texts.absorb(&made.texts);
     let (opened, _) = Session::open(core_model::Opening {
         project: project(),
         branch: option(),
@@ -523,7 +526,7 @@ fn a_stored_command_always_replays_even_if_it_would_now_be_out_of_date() {
         saved: None,
         entries,
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts,
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -828,7 +831,7 @@ fn a_saved_state_keeps_values_definitions_and_change_positions() {
         saved: Some(back),
         entries: Vec::new(),
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: s.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -857,7 +860,7 @@ fn a_saved_state_keeps_values_definitions_and_change_positions() {
         saved: None,
         entries: s.history().to_vec(),
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: s.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();

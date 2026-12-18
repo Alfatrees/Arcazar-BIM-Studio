@@ -215,7 +215,7 @@ fn v2_levels_follow_the_floors_and_a_floor_with_a_room_stays() {
         saved: None,
         entries,
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: s.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();

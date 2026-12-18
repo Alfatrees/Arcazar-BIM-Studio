@@ -180,7 +180,7 @@ fn main() -> ExitCode {
             saved: Some(saved.clone()),
             entries: after.clone(),
             stacks: core_model::Stacks::default(),
-            texts: core_model::Texts::default(),
+            texts: h.texts().clone(),
         })
         .map(|s| {
             let u = s.upgrades().to_vec();

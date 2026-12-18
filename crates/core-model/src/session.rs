@@ -23,7 +23,7 @@ use crate::object::{Body, Model, Parent, SketchShape};
 use crate::property::{self, MILESTONE, PropertyReading, RecRef};
 use crate::registry::Registry;
 use crate::stacks::{StackEffect, StackOp, Stacks, Step, actor_of};
-use crate::texts::Texts;
+use crate::texts::{Book, Record, TextRef, Texts};
 use crate::undo::{self, Conflict};
 
 /// A saved state is due after every this many entries (specification section 5).
@@ -180,7 +180,7 @@ pub struct Session {
     before: u64,
     history: Vec<Entry>,
     stacks: Stacks,
-    texts_store: Texts,
+    book: Book,
     changed: ChangedAt,
     property_changed: PropertyChangedAt,
     /// The canonical text of each object, kept with the model: made whole on open, then
@@ -210,6 +210,16 @@ fn coded(code: ErrorCode, module_code: &'static str, message: impl Into<String>)
 /// The parameter hash of an undo or redo, which has no arguments.
 fn no_params() -> String {
     sha256_hex("null")
+}
+
+/// True when property `p` holds free text: a catalogue property or one the project
+/// defines, of type `text`.
+fn holds_text(m: &Model, p: &str) -> bool {
+    m.catalogue()
+        .property(p)
+        .map(|d| d.data_type == "text")
+        .or_else(|| m.definitions.get(p).map(|d| d.data_type == "text"))
+        .unwrap_or(false)
 }
 
 /// A context's client identity and group, read, and the stored result of a resend.
@@ -253,7 +263,7 @@ impl Session {
             before: 0,
             history: Vec::new(),
             stacks: Stacks::default(),
-            texts_store: Texts::default(),
+            book: Book::default(),
             changed: ChangedAt::new(),
             property_changed: PropertyChangedAt::new(),
             texts: BTreeMap::new(),
@@ -304,11 +314,11 @@ impl Session {
             texts,
         } = opening;
         let mut s = Self::new(project, branch, bundle).with_registry(registry);
+        s.book = Book::new(texts);
         if let Some(st) = saved {
             s.load(st)?;
         }
         s.stacks = stacks;
-        s.texts_store = texts;
         let mut pending = Vec::new();
         let upgraded: std::collections::BTreeSet<u64> =
             entries.iter().filter_map(|e| e.upgrade_of).collect();
@@ -342,7 +352,10 @@ impl Session {
                 }
             }
             if e.kind != EntryKind::Upgrade {
-                s.run(&e.change, true, e.sequence).map_err(at)?;
+                let change = s.read_change(&e.change).map_err(at)?;
+                s.run(&change, true, e.sequence).map_err(at)?;
+                let m = &s.model;
+                s.book.learn_change(&e.change, &|p| holds_text(m, p));
             }
             if let Some(c) = &e.client_id {
                 s.clients.insert(c.clone(), s.history.len());
@@ -367,7 +380,7 @@ impl Session {
                 group: None,
                 engine: ENGINE.to_string(),
                 design_stage: s.model.project.stage.clone(),
-                change: Change::default(),
+                change: Value::Null,
                 time: original.time,
             };
             s.history.push(entry.clone());
@@ -416,9 +429,12 @@ impl Session {
                 ),
             ));
         }
-        let mut model: Model = serde_json::from_value(st.model)
+        let mut shown = st.model.clone();
+        self.book.show(&mut shown)?;
+        let mut model: Model = serde_json::from_value(shown)
             .map_err(|e| invalid(format!("the saved model does not read: {e}")))?;
         model.bundle = self.model.bundle.clone();
+        self.book.learn_model(&st.model, &|p| holds_text(&model, p));
         self.derived = Derived::rebuild(&model)?;
         self.texts = texts_of(&model);
         self.model = model;
@@ -581,10 +597,39 @@ impl Session {
         change.versions = v;
     }
 
-    fn record(&mut self, ctx: &Context, made: Made) -> Applied {
+    /// A stored change set read back: each reference replaced by its text.
+    fn read_change(&self, stored: &Value) -> Result<Change, ModelError> {
+        let mut v = stored.clone();
+        self.book.show(&mut v)?;
+        serde_json::from_value(v).map_err(|e| invalid(format!("the change does not read: {e}")))
+    }
+
+    /// The reference the free text of `field` of `owner` holds now: `owner` is `project`,
+    /// `site`, `definitions` or an object's identity; `field` is `name`, `use`, `label`,
+    /// `properties/<id>`, `programme/rows/<n>/name` or `definitions/<id>/label` (R14).
+    /// `None` when the place holds no text.
+    #[must_use]
+    pub fn text_ref(&self, owner: &str, field: &str) -> Option<TextRef> {
+        self.book.current(owner, field).cloned()
+    }
+
+    fn record(&mut self, ctx: &Context, mut made: Made) -> Applied {
         self.before = self.sequence;
         self.sequence += 1;
+        let m = &self.model;
+        let (stored, written) = self
+            .book
+            .write_change(self.option.as_str(), &made.change, &|p| holds_text(m, p));
+        // The step a command pushes takes its change set as stored.
+        for op in &mut made.stacks.ops {
+            if let StackOp::PushUndo { step } = op
+                && step.change.is_null()
+            {
+                step.change = stored.clone();
+            }
+        }
         self.stacks.absorb(&made.stacks);
+        let changed = made.change.changed();
         let entry = Entry {
             project: self.project.clone(),
             option: self.option.clone(),
@@ -600,7 +645,7 @@ impl Session {
             group: made.group,
             engine: ENGINE.to_string(),
             design_stage: made.stage,
-            change: made.change,
+            change: stored,
             time: ctx.time,
         };
         if let Some(c) = made.client {
@@ -612,23 +657,19 @@ impl Session {
             *self.derived.counters.entry(k).or_insert(0) += n;
         }
         Applied {
-            changed: entry.change.changed(),
+            changed,
             entry,
             elements: made.elements,
             recomputed,
             save_state_due: self.save_state_due(),
             stacks: made.stacks,
-            texts: Texts::default(),
+            texts: written,
         }
     }
 
     /// The client identity and group of a context, read; and, for a client identity seen
     /// before, its stored result or the refusal of different values (R13).
-    fn sent(
-        &self,
-        ctx: &Context,
-        params_hash: &str,
-    ) -> Result<Sent, ModelError> {
+    fn sent(&self, ctx: &Context, params_hash: &str) -> Result<Sent, ModelError> {
         let client = ctx.client.as_deref().map(ClientId::parse).transpose()?;
         let group = ctx.group.as_deref().map(GroupId::parse).transpose()?;
         if let Some(c) = &client
@@ -644,7 +685,7 @@ impl Session {
             }
             let again = Applied {
                 entry: e.clone(),
-                changed: e.change.changed(),
+                changed: self.read_change(&e.change)?.changed(),
                 elements: Vec::new(),
                 recomputed: Vec::new(),
                 save_state_due: false,
@@ -695,10 +736,11 @@ impl Session {
             actor: actor_of(author),
             ops: vec![
                 StackOp::PushUndo {
+                    // Given its stored change set when recorded.
                     step: Step {
                         sequence: seq,
                         group: group.clone(),
-                        change: change.clone(),
+                        change: Value::Null,
                     },
                 },
                 StackOp::ClearRedo,
@@ -859,7 +901,16 @@ impl Session {
         let mut done: Vec<Change> = Vec::new();
         let mut failed = None;
         for step in run {
-            match undo::merged(&self.model, &step.change, forward, whole) {
+            let change = match self.read_change(&step.change) {
+                Ok(c) => c,
+                Err(e) => {
+                    for c in done.iter().rev() {
+                        c.apply(&mut self.model, false);
+                    }
+                    return Err(e);
+                }
+            };
+            match undo::merged(&self.model, &change, forward, whole) {
                 Ok(c) => {
                     c.apply(&mut self.model, true);
                     done.push(c);
@@ -941,28 +992,39 @@ impl Session {
     /// objects, pin, project and site, members in key order (R12). Derived values are not
     /// part of it; the text behind a reference is not either, only the reference.
     fn write_stored(&self, put: &mut dyn FnMut(&[u8])) {
+        let text = |p: &str| holds_text(&self.model, p);
+        let hidden = |record: Record, owner: &str, v: Value| {
+            let mut v = v;
+            self.book.hide(record, owner, &mut v, &text);
+            canonical(&v)
+        };
         put(b"{");
         if !self.model.definitions.is_empty() {
             put(b"\"definitions\":");
-            put(canonical(&json!(self.model.definitions)).as_bytes());
+            put(hidden(
+                Record::Definitions,
+                "definitions",
+                json!(self.model.definitions),
+            )
+            .as_bytes());
             put(b",");
         }
         put(b"\"objects\":{");
-        for (i, (id, text)) in self.texts.iter().enumerate() {
+        for (i, (id, o)) in self.model.objects.iter().enumerate() {
             if i > 0 {
                 put(b",");
             }
             put(b"\"");
             put(id.as_str().as_bytes());
             put(b"\":");
-            put(text.as_bytes());
+            put(hidden(Record::Object, id.as_str(), json!(o)).as_bytes());
         }
         put(b"},\"pin\":");
         put(canonical(&json!(self.pin)).as_bytes());
         put(b",\"project\":");
-        put(canonical(&json!(self.model.project)).as_bytes());
+        put(hidden(Record::Project, "project", json!(self.model.project)).as_bytes());
         put(b",\"site\":");
-        put(canonical(&json!(self.model.site)).as_bytes());
+        put(hidden(Record::Site, "site", json!(self.model.site)).as_bytes());
         put(b"}");
     }
 
@@ -1017,7 +1079,12 @@ impl Session {
             epoch: self.epoch,
             sequence,
             pin: self.pin.clone(),
-            model: serde_json::to_value(&self.model).unwrap_or(Value::Null),
+            model: {
+                let mut v = serde_json::to_value(&self.model).unwrap_or(Value::Null);
+                self.book
+                    .hide_model(&mut v, &|p| holds_text(&self.model, p));
+                v
+            },
             changed: changed.clone(),
             property_changed: property_changed.clone(),
             fingerprint: self.stored_fingerprint(),
@@ -1087,7 +1154,7 @@ impl Session {
     /// The texts behind the model's references.
     #[must_use]
     pub fn texts(&self) -> &Texts {
-        &self.texts_store
+        self.book.store()
     }
 
     /// The `upgrade` entries opening appended, for the host to store.

@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::change::Change;
 use crate::id::{Author, GroupId};
 
 /// The most undo steps kept per actor per branch.
@@ -24,8 +23,9 @@ pub struct Step {
     /// The group it is undone with, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<GroupId>,
-    /// Its change set as first applied.
-    pub change: Change,
+    /// Its change set as first applied, as stored, with each free text replaced by its
+    /// [`TextRef`](crate::TextRef) (R14).
+    pub change: serde_json::Value,
 }
 
 /// One actor's two stacks; the last step is the next to undo or redo.

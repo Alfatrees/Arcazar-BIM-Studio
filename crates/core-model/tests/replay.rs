@@ -29,7 +29,7 @@ fn replay_script_500_from_empty_and_from_every_saved_state() {
         saved: None,
         entries: entries.clone(),
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: live.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -54,7 +54,7 @@ fn replay_script_500_from_empty_and_from_every_saved_state() {
             saved: Some(st),
             entries: after,
             stacks: core_model::Stacks::default(),
-            texts: core_model::Texts::default(),
+            texts: live.texts().clone(),
         })
         .map(|s| {
             let u = s.upgrades().to_vec();
@@ -105,7 +105,7 @@ fn replay_undo_continues_after_opening_from_a_saved_state() {
         entries: vec![],
         // The host keeps the undo steps outside the saved state and hands them back (R10).
         stacks: live.stacks().clone(),
-        texts: core_model::Texts::default(),
+        texts: live.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -147,7 +147,7 @@ fn replay_a_saved_state_is_due_after_opening_past_200() {
         saved: None,
         entries: entries.clone(),
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: live.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -166,7 +166,7 @@ fn replay_a_saved_state_is_due_after_opening_past_200() {
         saved: at_200,
         entries: after,
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: live.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();

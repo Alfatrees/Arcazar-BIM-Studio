@@ -31,6 +31,15 @@ pub struct SetInfo {
     pub number_format: NumberFormat,
 }
 
+/// `project.set_stage`: the design stage the project is now in (R36).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetStage {
+    /// `P0` to `P13`.
+    pub stage: String,
+}
+
 /// `site.set_location`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -380,6 +389,8 @@ pub struct TestLabel {
 pub enum Command {
     /// `project.set_info`.
     SetInfo(SetInfo),
+    /// `project.set_stage`.
+    SetStage(SetStage),
     /// `site.set_location`.
     SetLocation(SetLocation),
     /// `site.set_plot`.
@@ -1017,6 +1028,25 @@ impl Command {
                     name: a.name.clone(),
                     units: a.units,
                     number_format: a.number_format,
+                    ..m.project.clone()
+                };
+                Ok(Change::project(m.project.clone(), after))
+            }
+            Self::SetStage(a) => {
+                let known = a
+                    .stage
+                    .strip_prefix('P')
+                    .filter(|n| n == &"0" || !n.starts_with('0'))
+                    .and_then(|n| n.parse::<u8>().ok())
+                    .is_some_and(|n| n <= 13);
+                if !known {
+                    return Err(invalid(format!(
+                        "design stage {:?} is not one of P0 to P13",
+                        a.stage
+                    )));
+                }
+                let after = ProjectInfo {
+                    stage: a.stage.clone(),
                     ..m.project.clone()
                 };
                 Ok(Change::project(m.project.clone(), after))

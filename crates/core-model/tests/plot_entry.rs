@@ -43,7 +43,7 @@ fn plot_entry_old_histories_keep_their_hash() {
         saved: None,
         entries: s.history().to_vec(),
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: s.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -65,7 +65,7 @@ fn plot_entry_old_histories_keep_their_hash() {
         saved: Some(saved),
         entries: vec![],
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: s.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -101,7 +101,7 @@ fn plot_entry_is_recorded_and_undone() {
         saved: None,
         entries: s.history().to_vec(),
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: s.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();

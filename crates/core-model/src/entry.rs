@@ -3,7 +3,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::change::Change;
 use crate::id::{Author, BranchId, ClientId, GroupId, ProjectId};
 
 /// A command as it crosses the boundary and is stored: name, format version, arguments.
@@ -86,8 +85,9 @@ pub struct Entry {
     pub engine: String,
     /// The project's design stage when the change was made, `P0` to `P13` (R36).
     pub design_stage: String,
-    /// What it changed: the facts opening replays.
-    pub change: Change,
+    /// What it changed: the facts opening replays, as stored, with each free text
+    /// replaced by its [`TextRef`](crate::TextRef) (R14). `null` for an `upgrade` entry.
+    pub change: serde_json::Value,
     /// Milliseconds since 1970 in UTC, supplied by the caller.
     pub time: i64,
 }

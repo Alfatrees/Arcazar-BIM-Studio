@@ -38,7 +38,7 @@ fn options_diverge_and_replay() {
         saved: Some(a_state.clone()),
         entries: vec![],
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: parent.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -52,7 +52,7 @@ fn options_diverge_and_replay() {
         saved: Some(b_state.clone()),
         entries: vec![],
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: parent.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -99,7 +99,7 @@ fn options_diverge_and_replay() {
         saved: Some(a_state),
         entries: a.history().to_vec(),
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: a.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
@@ -113,7 +113,7 @@ fn options_diverge_and_replay() {
         saved: Some(b_state),
         entries: b.history().to_vec(),
         stacks: core_model::Stacks::default(),
-        texts: core_model::Texts::default(),
+        texts: b.texts().clone(),
     })
     .map(|s| {
         let u = s.upgrades().to_vec();
