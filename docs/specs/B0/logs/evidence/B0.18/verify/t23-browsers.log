@@ -1,0 +1,18 @@
+cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+    Finished `release` profile [optimized] target(s) in 0.37s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+pnpm --dir apps/web run e2e-browsers
+$ playwright test --project=firefox --project=webkit
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 2 tests using 2 workers
+
+  ✓  2 [webkit] › tests\smoke.spec.ts:21:1 › V20: sign in, open a project, add a box, see it in 3D (15.7s)
+  ✓  1 [firefox] › tests\smoke.spec.ts:21:1 › V20: sign in, open a project, add a box, see it in 3D (14.6s)
+
+  2 passed (1.1m)

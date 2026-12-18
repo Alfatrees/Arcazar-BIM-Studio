@@ -1,0 +1,2 @@
+uv run python tools/modules/modules.py check
+module register: 35 modules, 0 problems

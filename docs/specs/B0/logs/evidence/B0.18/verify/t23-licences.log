@@ -1,0 +1,8 @@
+cargo deny --locked check bans licenses sources
+bans ok, licenses ok, sources ok
+uv run python tools/licence/licence.py web --dir .
+licence check, web: 176 packages read
+licence check, web: 0 findings
+uv run python tools/licence/licence.py python
+licence check, python: 67 packages read
+licence check, python: 0 findings

@@ -1,0 +1,16 @@
+vitest 0
+test-db 0
+test-slow 0
+webbuild 0
+e2e 1
+browsers 0
+types-check 0
+skipped 0
+licences 0
+forbidden 0
+secrets 0
+register 0
+size 0
+pack-check 0
+modules 0
+done

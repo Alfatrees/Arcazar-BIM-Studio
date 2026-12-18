@@ -1,0 +1,673 @@
+$ playwright test --project=chromium && playwright test --project=timing --workers=1
+[WebServer] $ [WebServer] tsc --noEmit && vite build --mode testbuild --outDir dist-dev[WebServer] 
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 263 tests using 9 workers
+
+empty project state hash from the browser: 77d41b07a1f9f801ddf94a945749578d97010639bd5ed6a90cb827869a36def1
+  ✓    1 [chromium] › tests\hello.spec.ts:6:1 › the page shows the empty project hash of the shared fixture (5.1s)
+  ✓    6 [chromium] › tests\layout.spec.ts:24:3 › B0.5 V21: the approved layout › the four bars have the approved heights (7.0s)
+  ✓    8 [chromium] › tests\design-system.spec.ts:25:1 › the gallery shows every component in all three themes and passes contrast (12.0s)
+0193b5000000700080000000000009b1: footprint 3D 240.0000 m², model 240.0000, formula 240; height 3D 12.0000 m, formula 12; floor rings 5, formula 5
+0193b5000000700080000000000009b2: footprint 3D 75.0000 m², model 75.0000, formula 75; height 3D 7.0000 m, formula 7; floor rings 3, formula 3
+0193b5000000700080000000000009b4: footprint 3D 30.0000 m², model 30.0000, formula 30; height 3D 9.0000 m, formula 9; floor rings 4, formula 4
+  ✓   10 [chromium] › tests\massing.spec.ts:80:1 › V9: the 3D boxes have the model's footprint, floors and height (5.3s)
+  ✓    4 [chromium] › tests\map.spec.ts:12:1 › search, coordinates, a dropped pin, and the pin again after a reload (13.2s)
+  ✓   11 [chromium] › tests\layout.spec.ts:33:3 › B0.5 V21: the approved layout › the docks hold their panels at the approved places (4.4s)
+  ✓    3 [chromium] › tests\canvas-screens.spec.ts:21:3 › screens of the plan, the 3D view and the panels: Dark (14.3s)
+  ✓    5 [chromium] › tests\element-questions.spec.ts:51:1 › V28: answering a question raises the level; confirming an agent's value clears its mark (13.4s)
+  ✓    7 [chromium] › tests\elements-table.spec.ts:92:1 › V12: answer, edit and undo in the table; the model, Properties and the table agree (15.4s)
+  ✓    2 [chromium] › tests\command-line.spec.ts:17:1 › V25: the command line lists every action with its author, and selects on click (14.0s)
+  ✓   14 [chromium] › tests\map.spec.ts:72:1 › a coordinate that cannot be read is refused in plain words, and nothing is stored (3.2s)
+  ✓   13 [chromium] › tests\massing.spec.ts:203:1 › V9: the 3D view turns, zooms and goes to the view cube's faces; styles switch (5.5s)
+  ✓   15 [chromium] › tests\layout.spec.ts:58:3 › B0.5 V21: the approved layout › B0.18 T22: the left dock's tabs, minimise and close fit its heading in a wide font (4.5s)
+  ✓   18 [chromium] › tests\elements-table.spec.ts:162:1 › R21, V17: the project's units read in plain words in the table; areas follow the system (3.6s)
+  ✓   17 [chromium] › tests\element-questions.spec.ts:128:1 › V29: a fault in the questions shows its message with Report, and the panel still edits (4.1s)
+  ✓   22 [chromium] › tests\layout.spec.ts:92:3 › B0.5 V21: the approved layout › every panel has a solid heading over a glass body (2.7s)
+  ✓   16 [chromium] › tests\canvas-screens.spec.ts:21:3 › screens of the plan, the 3D view and the panels: Light (7.7s)
+  ✓   20 [chromium] › tests\map.spec.ts:81:1 › V19: a place answered twice is listed once; the chosen place is the address after a reload (5.8s)
+V33 1366x768: cube 72.0 × 72.0 px
+V33 1366x768 default view: model {"left":605.2896034218688,"top":322.82838008830345,"right":760.7103965781313,"bottom":477.7091954797365}, cube {"left":998,"top":164,"right":1070,"bottom":236}, overlap 0 px²
+V33 1366x768 after Fit: model {"left":433.1352566246195,"top":229.6852335873689,"right":932.8647433753805,"bottom":720.1524211220458}, cube {"left":998,"top":164,"right":1070,"bottom":236}, overlap 0 px²
+  ✓   25 [chromium] › tests\layout.spec.ts:122:5 › B0.5 V21: the approved layout › the Project browser panel minimises, closes, reopens and resizes (4.1s)
+  ✓   12 [chromium] › tests\design-system.spec.ts:68:1 › every working control of the top bar, tabs, panels and status bar is reached by keyboard (18.2s)
+  ✓   24 [chromium] › tests\element-questions.spec.ts:153:1 › V21: a project made in feet shows the Properties panel in feet (18.2s)
+  ✓   27 [chromium] › tests\open-failure.spec.ts:10:1 › a project that cannot be opened says so and opens on Try again (16.8s)
+  ✓   19 [chromium] › tests\offline.spec.ts:37:1 › V14: commands made offline survive a reload and reach the server in order (27.5s)
+V33 1920x1080: cube 72.0 × 72.0 px
+V33 1920x1080 default view: model {"left":842.1478091629666,"top":419.3357552332549,"right":1077.8521908370335,"bottom":654.2212302308586}, cube {"left":1552,"top":164,"right":1624,"bottom":236}, overlap 0 px²
+V33 1920x1080 after Fit: model {"left":581.0660514373368,"top":278.0789304073343,"right":1338.9339485626633,"bottom":1021.9000293837647}, cube {"left":1552,"top":164,"right":1624,"bottom":236}, overlap 0 px²
+  ✓   26 [chromium] › tests\canvas-screens.spec.ts:21:3 › screens of the plan, the 3D view and the panels: Wireframe (27.1s)
+  ✓   21 [chromium] › tests\massing.spec.ts:444:1 › V33: the view cube fits 72 by 72 px inside the 3D window and the model keeps clear of it (31.3s)
+  ✓   28 [chromium] › tests\layout.spec.ts:122:5 › B0.5 V21: the approved layout › the Figures panel minimises, closes, reopens and resizes (26.0s)
+  ✘   30 [chromium] › tests\element-questions.spec.ts:196:1 › V21: a project made in centimetres keeps its areas and its plot area in square metres (15.1s)
+  ✓   31 [chromium] › tests\plan.spec.ts:31:1 › T17: the plot opens fitted clear of the docked panels (28.9s)
+  ✓   35 [chromium] › tests\layout.spec.ts:122:5 › B0.5 V21: the approved layout › the Properties panel minimises, closes, reopens and resizes (21.6s)
+  ✓   34 [chromium] › tests\plot-dxf.spec.ts:29:1 › two outlines are listed by layer and area; the 75 m² one is placed (24.7s)
+V34 Top, from above: highlight contrast 7.86 : 1
+V21 Top, from above: letter determinant 1.0000
+V34 Bottom, from below: highlight contrast 7.86 : 1
+V21 Bottom, from below: letter determinant 1.0000
+V34 Front, from the south: highlight contrast 7.86 : 1
+V21 Front, from the south: letter determinant 1.0000
+  ✘   23 [chromium] › tests\elements-table.spec.ts:212:1 › F10: plain names for a room's type, a grid's form and a block's structural system (12.6s)
+V34 Back, from the north: highlight contrast 7.86 : 1
+V21 Back, from the north: letter determinant 1.0000
+V34 Left, from the west: highlight contrast 7.86 : 1
+V21 Left, from the west: letter determinant 1.0000
+V34 Right, from the east: highlight contrast 7.86 : 1
+V21 Right, from the east: letter determinant 1.0000
+  ✓   37 [chromium] › tests\layout.spec.ts:122:5 › B0.5 V21: the approved layout › the Arcazar AI panel minimises, closes, reopens and resizes (7.8s)
+V34 after the drag: camera {"azimuth":140,"elevation":20.00001220703125,"distance":80,"target":[34.283194161782916,20,0],"fov":40}, nearest face Right, from the east
+  ✓   33 [chromium] › tests\massing.spec.ts:566:1 › V21 and V34: six faces chosen by pointer and keyboard, the current one marked, letters read right (33.7s)
+  ✓   38 [chromium] › tests\plot-dxf.spec.ts:47:1 › a drawing with no units asks for them and does not guess (8.2s)
+  ✓   36 [chromium] › tests\plan.spec.ts:52:1 › T17: pan, zoom and fit (12.2s)
+  ✓   39 [chromium] › tests\layout.spec.ts:161:3 › B0.5 V21: the approved layout › the command line opens above the status bar from its button and its key (3.2s)
+  ✓   41 [chromium] › tests\plot-dxf.spec.ts:65:1 › text in a drawing is data: nothing happens beyond the outline (8.6s)
+  ✘   29 [chromium] › tests\design-system.spec.ts:111:1 › every working ribbon tool of every tab is reached and used by keyboard (30.9s)
+V40 pan: {"azimuth":135,"elevation":30,"distance":80,"target":[15,20,0],"fov":40} -> {"azimuth":135,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40}
+V40 orbit: {"azimuth":135,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40} -> {"azimuth":55,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40}
+  ✓   43 [chromium] › tests\layout.spec.ts:174:3 › B0.5 V21: the approved layout › the panel buttons are lit, in light green with a green underline, while open (7.9s)
+V40 keyboard pan: {"azimuth":55,"elevation":30,"distance":80,"target":[1.3647247258443498,6.364724725844345,0],"fov":40} -> {"azimuth":55,"elevation":30,"distance":80,"target":[-0.9295810195598349,9.641332903000313,0],"fov":40}
+  ✓   40 [chromium] › tests\massing.spec.ts:647:1 › V40: Pan moves the view sideways; Orbit turns it about the target (11.3s)
+  ✓   47 [chromium] › tests\layout.spec.ts:193:3 › B0.5 V21: the approved layout › the ribbon has all fourteen tabs, services last and greyed (4.1s)
+  ✓   42 [chromium] › tests\plan.spec.ts:100:1 › T17: select by click, clear by Escape; snap on and off (16.1s)
+  ✓   45 [chromium] › tests\plot-dxf.spec.ts:89:1 › the public survey's known edge is shown within 1 mm (11.0s)
+  ✘   32 [chromium] › tests\planning.spec.ts:153:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (30.2s)
+corner 1: 66.6 mm off; one pixel 133.2 mm
+corner 2: 76.1 mm off; one pixel 133.2 mm
+corner 3: 85.7 mm off; one pixel 133.2 mm
+corner 4: 77.3 mm off; one pixel 133.2 mm
+  ✓   48 [chromium] › tests\plot-trace.spec.ts:71:1 › F2 traced at its corners lands within a pixel, 1200 m² within 2% (10.1s)
+  ✓   44 [chromium] › tests\element-questions.spec.ts:242:1 › a change never blanks the panel's values while the core answers (21.3s)
+  ✓   51 [chromium] › tests\plot-dxf.spec.ts:132:1 › V8: a plot scaled by one known edge, 30 and 40 m, 1200 m²; a known length of 0 is refused (15.6s)
+  ✓   50 [chromium] › tests\plan.spec.ts:146:1 › T17: measure two points; the length is the core's (20.4s)
+  ✓   52 [chromium] › tests\plot-trace.spec.ts:125:1 › Backspace removes the last corner, Escape cancels, Enter closes (16.0s)
+  ✓   53 [chromium] › tests\design-system.spec.ts:140:1 › a pop-up opens from its corner arrow by keyboard, and its tools are reached (11.6s)
+  ✘   46 [chromium] › tests\elements-table.spec.ts:279:1 › F20: Design phase is a list; a refusal is said on the row (30.7s)
+  ✓   57 [chromium] › tests\plot-typed.spec.ts:44:3 › V4: table 8.1 › by sides and angles: 891 m², misclosure under 1 mm, stored (12.8s)
+  ✓   54 [chromium] › tests\element-questions.spec.ts:341:1 › V9: floor-to-floor heights outside the usual range carry a note; occupancy is a named list (22.4s)
+  ✓   56 [chromium] › tests\plan.spec.ts:157:1 › T17: with a site pin, the map stays under the plan as it moves (19.1s)
+  ✓   55 [chromium] › tests\plot-dxf.spec.ts:162:1 › V18: a DXF over a traced plot asks first; Keep leaves it, Replace stores the DXF plot, Move plot moves it (20.0s)
+  ✘   49 [chromium] › tests\layout.spec.ts:201:3 › B0.5 V21: the approved layout › every group's pop-up lists every tool of its group, with names and phases (30.8s)
+  ✓    9 [chromium] › tests\controls.spec.ts:71:1 › every greyed control is disabled, names its phase, and does nothing (2.4m)
+  ✓   60 [chromium] › tests\plot-typed.spec.ts:71:3 › V4: table 8.1 › by bearings and distances: 891 m², misclosure under 1 mm, stored (11.5s)
+  ✓   63 [chromium] › tests\plot-dxf.spec.ts:230:1 › the question closes when what would be stored changes; Replace stores what is shown (6.0s)
+  ✓   59 [chromium] › tests\programme.spec.ts:65:1 › V17: the house template's totals, a count and a relationship by one command each, undone (18.6s)
+  ✓   62 [chromium] › tests\plan.spec.ts:199:1 › T24: the plan bar shows the drawing scale of the plan camera, and follows the zoom (7.0s)
+  ✓   61 [chromium] › tests\element-questions.spec.ts:421:1 › V20: the Properties panel, the Elements tab and the history name nothing by a code (8.4s)
+  ✓   65 [chromium] › tests\controls.spec.ts:95:1 › the greyed panel parts and settings name their phase (4.5s)
+  ✓   72 [chromium] › tests\controls.spec.ts:866:1 › every working control has an effect check, and every check a working control (35ms)
+  ✓   66 [chromium] › tests\layout.spec.ts:228:3 › B0.5 V21: the approved layout › the File menu lists every File tool (3.2s)
+  ✓   68 [chromium] › tests\plot-dxf.spec.ts:254:1 › a known length that cannot be read is refused; emptying the box clears the refusal (3.8s)
+  ✓   64 [chromium] › tests\elements-table.spec.ts:334:1 › F25: the site's coverage and floor area ratio read as Figures shows them (6.6s)
+  ✓   67 [chromium] › tests\plot-typed.spec.ts:96:3 › V5: table 8.2 › the misclosure is 0.100 m, and each closing gives its own result (5.1s)
+  ✓   73 [chromium] › tests\controls.spec.ts:881:3 › top-bar.top-bar.project-switcher (screen project.switch) shows its effect (3.0s)
+  ✓   71 [chromium] › tests\project-number.spec.ts:9:1 › V24: the projects page shows P-0001 and P-0002 beside the two names (4.5s)
+  ✓   74 [chromium] › tests\layout.spec.ts:240:3 › B0.5 V21: the approved layout › the status bar shows level, snap, units, the open views and the window switch (3.3s)
+  ✓   69 [chromium] › tests\programme.spec.ts:123:1 › V12: own rooms added, edited and removed on screen, one command each, undone (6.8s)
+  ✓   78 [chromium] › tests\controls.spec.ts:881:3 › top-bar.top-bar.save-state (screen project.saveState) shows its effect (2.4s)
+  ✓   75 [chromium] › tests\plot-dxf.spec.ts:279:3 › a rotation typed then Apply at once stores the turned outline, at the drawing's own size (3.9s)
+  ✓   80 [chromium] › tests\layout.spec.ts:260:3 › B0.5 V21: the approved layout › closing a view's tab closes its window; opening it brings both back (3.0s)
+  ✓   70 [chromium] › tests\plan.spec.ts:311:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1366 by 768 (11.3s)
+  ✓   79 [chromium] › tests\save-retry.spec.ts:17:1 › a failed save is retried in the background and nothing is lost (7.0s)
+  ✓   76 [chromium] › tests\elements-table.spec.ts:358:1 › a table edit shows at once, and a second edit right after it is taken (8.4s)
+  ✓   81 [chromium] › tests\programme.spec.ts:190:1 › V12: a second own room of the same name and type is refused beside the form (5.9s)
+  ✓   82 [chromium] › tests\controls.spec.ts:881:3 › top-bar.top-bar.undo (core undo) shows its effect (5.3s)
+  ✓   83 [chromium] › tests\plot-dxf.spec.ts:279:3 › a rotation typed then Apply at once stores the turned outline, scaled by a known edge of 30 m (5.4s)
+  ✘   58 [chromium] › tests\planning.spec.ts:283:1 › V20: a failed check, a thrown view and the switch each leave the rest working (30.0s)
+  ✓   84 [chromium] › tests\layout.spec.ts:272:3 › B0.5 V21: the approved layout › the Programme opens from Open a view as a tab in the 3D window's place; its close brings 3D back (4.3s)
+  ✓   77 [chromium] › tests\rooms-by-hand.spec.ts:98:1 › V39: rooms drawn by hand on Level 1, moved, reshaped, renamed and undone (9.4s)
+  ✓   90 [chromium] › tests\plot-dxf.spec.ts:310:1 › choosing another file empties the known length, so Apply stores the new drawing at its own size (6.8s)
+  ✓   89 [chromium] › tests\controls.spec.ts:881:3 › top-bar.top-bar.redo (core redo) shows its effect (9.7s)
+  ✓   86 [chromium] › tests\signin.spec.ts:17:1 › V1: each person sees only their own projects, even by typed address (9.8s)
+  ✓   87 [chromium] › tests\elements-table.spec.ts:385:1 › V27: a fault in the table shows its message with Report; switched off, it is hidden (10.9s)
+  ✓   91 [chromium] › tests\layout.spec.ts:299:3 › B0.5 V21: the approved layout › with the tabs 3D then plan, the Programme takes the 3D window, not the plan's; choosing 3D closes it (10.8s)
+  ✓   95 [chromium] › tests\controls.spec.ts:881:3 › top-bar.top-bar.theme (screen theme.menu) shows its effect (2.8s)
+  ✓   92 [chromium] › tests\rooms-by-hand.spec.ts:252:1 › F9: a room's labels never overlap and stay inside it, or are left out (11.7s)
+  ✓   88 [chromium] › tests\programme.spec.ts:221:1 › V12: a count that is not a whole number of 1 or more is refused on screen, nothing sent (13.5s)
+  ✓   99 [chromium] › tests\controls.spec.ts:881:3 › top-bar.top-bar.help (screen help.open) shows its effect (5.9s)
+  ✓   96 [chromium] › tests\signin.spec.ts:70:1 › V1: the project list is the server's list for the account (9.2s)
+  ✓   94 [chromium] › tests\plot-dxf.spec.ts:328:1 › a double click on Apply stores the DXF plot once (15.6s)
+  ✓   85 [chromium] › tests\plan.spec.ts:311:3 › R50: the options bars, and the frame after a reload, are clear of panels at 1440 by 900 (23.7s)
+  ✓  102 [chromium] › tests\controls.spec.ts:881:3 › top-bar.top-bar.account (screen account.menu) shows its effect (7.4s)
+  ✓   97 [chromium] › tests\elements-table.spec.ts:427:1 › D-100: a value outside its usual range is kept and noted, in the table and in Properties (14.3s)
+  ✓   98 [chromium] › tests\layout.spec.ts:324:3 › B0.5 V21: the approved layout › with the Programme chosen, the ribbon's Wireframe closes it and styles the 3D view (15.5s)
+  ✓  100 [chromium] › tests\rooms-by-hand.spec.ts:326:1 › F24: a small selected room's grips stay clear of its area label (15.2s)
+  ✓  103 [chromium] › tests\signin.spec.ts:80:1 › V22: a real name signs in, and a refused name is told the rule (8.7s)
+  ✓   93 [chromium] › tests\planning.spec.ts:347:1 › V9: template, rooms on a grid, a conflict, fixed, undone and redone (26.1s)
+  ✓  101 [chromium] › tests\programme.spec.ts:249:1 › V12: a double-click on Add room sends one command and adds one row (16.7s)
+  ✓  104 [chromium] › tests\plot-dxf.spec.ts:343:1 › a rotation that is not a number is refused at Apply; nothing is stored (19.6s)
+  ✓  106 [chromium] › tests\controls.spec.ts:881:3 › file.project.new-project (screen project.new) shows its effect (18.5s)
+  ✘  105 [chromium] › tests\plan.spec.ts:411:1 › R50: the options bar moves clear of a dock opened while its tool is armed (10.5s)
+  ✘  112 [chromium] › tests\programme.spec.ts:269:1 › V12: a refusal beside a row is cleared when the programme changes (28.0s)
+  ✘  109 [chromium] › tests\rooms-by-hand.spec.ts:402:1 › a selected block is dragged by a press outside its rooms; with nothing selected the room is picked (32.4s)
+  ✘  110 [chromium] › tests\signin.spec.ts:99:1 › V15: a project's address keeps its sign-in in a new tab, and opens after sign-in when signed out (30.0s)
+  ✘  108 [chromium] › tests\layout.spec.ts:340:3 › B0.5 V21: the approved layout › in One window, closing the Programme returns to the view shown before it (25.1s)
+  ✘  107 [chromium] › tests\elements-table.spec.ts:515:1 › a long Elements list scrolls inside the panel; the panel stays within the window (32.9s)
+  ✓  114 [chromium] › tests\controls.spec.ts:881:3 › file.project.open-project (screen project.open) shows its effect (20.9s)
+  ✘  111 [chromium] › tests\planning.spec.ts:452:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (32.4s)
+  ✓  113 [chromium] › tests\plot-dxf.spec.ts:356:1 › choosing another outline puts the known edge back to Edge 1 and empties the length (21.3s)
+  ✓  116 [chromium] › tests\controls.spec.ts:881:3 › file.project.recent-projects (screen project.recent) shows its effect (1.3s)
+  ✓  123 [chromium] › tests\controls.spec.ts:881:3 › file.project.project-settings (screen project.settings) shows its effect (1.7s)
+  ✓  115 [chromium] › tests\plan.spec.ts:453:1 › T22: a refusal on the plan is gone once a later change succeeds (4.3s)
+  ✓  120 [chromium] › tests\layout.spec.ts:372:3 › B0.5 V21: the approved layout › the three screen states: open, collapsed with one key, view only (3.0s)
+  ✓  117 [chromium] › tests\programme.spec.ts:301:1 › V18: a fault in the panel stays in the panel; switched off, the Program tools are gone (4.9s)
+  ✓  119 [chromium] › tests\rooms-by-hand.spec.ts:463:1 › the Room tool's first corner clicked while the room before lands is kept (4.8s)
+  ✓  125 [chromium] › tests\controls.spec.ts:881:3 › file.project.close-project (screen project.close) shows its effect (2.4s)
+  ✓  122 [chromium] › tests\plot-dxf.spec.ts:378:1 › Move plot: nothing to move is said, a double click moves once, a far move is refused (4.6s)
+  ✓  118 [chromium] › tests\sketch.spec.ts:50:1 › F9: a block's area label is left out where it would overlap a room's label (5.0s)
+  ✓  124 [chromium] › tests\planning.spec.ts:570:1 › V10: the Level list offers every floor of a block made on screen, and a room goes on the floor chosen (4.6s)
+  ✓  121 [chromium] › tests\smoke.spec.ts:21:1 › V20: sign in, open a project, add a box, see it in 3D (5.5s)
+  ✓  130 [chromium] › tests\controls.spec.ts:881:3 › file.import.dxf-plot (core readDxf) shows its effect (3.5s)
+  ✓  126 [chromium] › tests\plan.spec.ts:499:1 › F1: after One window and Two windows again, the plan's plot lies on the map's (5.2s)
+  ✓  129 [chromium] › tests\rooms-by-hand.spec.ts:501:1 › Undo right after a room is placed drops the next room's first corner (5.1s)
+  ✓  128 [chromium] › tests\programme.spec.ts:345:1 › T22: an area typed in place and left by a click is kept as Enter keeps it; Escape cancels (6.1s)
+  ✓  135 [chromium] › tests\controls.spec.ts:881:3 › home.select.select (screen tool.select) shows its effect (2.5s)
+  ✓  133 [chromium] › tests\planning.spec.ts:601:1 › V7: the Grid tool clicked 0.2 m off a block's corner starts the grid on the corner (5.4s)
+  ✓  127 [chromium] › tests\layout.spec.ts:513:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1366 by 768 (7.5s)
+  ✓  136 [chromium] › tests\plan.spec.ts:540:1 › F6: in One window, the plan opened after the 3D view shows the plot (5.6s)
+  ✓  131 [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1440 by 900 (11.3s)
+  ✓  137 [chromium] › tests\rooms-by-hand.spec.ts:540:1 › Undo pressed right after a room's second corner drops the next first corner (6.3s)
+  ✓  139 [chromium] › tests\controls.spec.ts:881:3 › home.modify.move (command object.transform) shows its effect (5.9s)
+  ✓  134 [chromium] › tests\switch.spec.ts:40:1 › V15: after switching project, nothing of the first one remains (11.7s)
+  ✓  140 [chromium] › tests\planning.spec.ts:676:3 › F8: the Planning checks panel leaves the 3D window, its view cube, Orbit and Pan, the left dock's tabs and the middle of the plan clear, at 1440 by 900 (8.6s)
+  ✓  141 [chromium] › tests\layout.spec.ts:513:3 › V35: Properties is the left dock's third tab, and only Arcazar AI is on the right, at 1920 by 1080 (9.2s)
+  ✓  145 [chromium] › tests\controls.spec.ts:881:3 › home.modify.rotate (command object.transform) shows its effect (5.6s)
+  ✓  144 [chromium] › tests\rooms-by-hand.spec.ts:578:1 › Backspace in an empty outline and Enter after switching to Rectangle change nothing (6.4s)
+  ✓  132 [chromium] › tests\sketch.spec.ts:113:1 › V8: table 8.4 with the sketch tools, one command per gesture, undo restores (17.6s)
+  ✓  138 [chromium] › tests\programme.spec.ts:433:3 › F7: the Programme opens in the 3D window's place, clear of the plan and the left dock, and closing it brings the 3D window back, at 1440 by 900 (13.2s)
+  ✓  146 [chromium] › tests\switch.spec.ts:140:1 › V15: A1's queued changes are in the browser's storage when switching; they are sent, then nothing of A1 remains in any store (7.0s)
+  ✓  147 [chromium] › tests\planning.spec.ts:823:3 › F8: the Planning checks panel opening with Figures already open leaves both readable, at 1440 by 900 (6.3s)
+  ✓  148 [chromium] › tests\layout.spec.ts:635:1 › V36: Figures opens on demand, always in the same place, clear of the left dock's tabs (6.4s)
+  ✓  143 [chromium] › tests\plot-dxf.spec.ts:456:3 › F2: each Site tool panel leaves the 3D window, its view cube, Orbit and Pan and the left dock's tabs clear, at 1366 by 768 (11.7s)
+  ✓  149 [chromium] › tests\controls.spec.ts:881:3 › home.modify.stretch (command object.transform) shows its effect (5.3s)
+  ✓  142 [chromium] › tests\plan.spec.ts:601:1 › O1: a block dragged or turned on screen carries its grid and its rooms (13.5s)
+  ✓  150 [chromium] › tests\rooms-by-hand.spec.ts:619:1 › F15: Escape and Undo drop the Room tool's pending first corner (7.2s)
+  ✓  151 [chromium] › tests\sketch.spec.ts:250:1 › V8: the keyboard reaches the same tools: place, stretch, turn, move and delete (8.0s)
+  ✓  157 [chromium] › tests\tryout-a.spec.ts:27:1 › V14: creating a project on the projects page opens its workspace, with no other click (3.4s)
+  ✓  153 [chromium] › tests\themes.spec.ts:18:3 › the Dark theme switches at once, survives a reload and passes contrast (7.2s)
+  ✓  156 [chromium] › tests\controls.spec.ts:881:3 › home.modify.delete (command object.delete) shows its effect (5.1s)
+  ✓  154 [chromium] › tests\planning.spec.ts:676:3 › F8: the Planning checks panel leaves the 3D window, its view cube, Orbit and Pan, the left dock's tabs and the middle of the plan clear, at 1366 by 768 (8.8s)
+  ✓  163 [chromium] › tests\controls.spec.ts:881:3 › home.measure.measure (screen tool.measure) shows its effect (2.5s)
+  ✓  160 [chromium] › tests\sketch.spec.ts:291:1 › V8: typed dimensions in Properties are exact, and a refused value is explained (5.6s)
+  ✓  165 [chromium] › tests\controls.spec.ts:881:3 › site.location.search-an-address (screen site.search) shows its effect (2.3s)
+  ✓  155 [chromium] › tests\layout.spec.ts:687:3 › V41: the options bar and the framing after a reload are clear of panels, at 1366 by 768 (11.2s)
+  ✓  152 [chromium] › tests\programme.spec.ts:433:3 › F7: the Programme opens in the 3D window's place, clear of the plan and the left dock, and closing it brings the 3D window back, at 1366 by 768 (14.4s)
+  ✓  158 [chromium] › tests\tryout-b.spec.ts:27:1 › script B: element properties, walked on screen (10.5s)
+  ✓  162 [chromium] › tests\themes.spec.ts:18:3 › the Light theme switches at once, survives a reload and passes contrast (7.0s)
+  ✓  167 [chromium] › tests\controls.spec.ts:881:3 › site.location.coordinates (command site.set_location) shows its effect (3.2s)
+  ✓  164 [chromium] › tests\planning.spec.ts:823:3 › F8: the Planning checks panel opening with Figures already open leaves both readable, at 1366 by 768 (6.4s)
+  ✓  166 [chromium] › tests\sketch.spec.ts:310:1 › V8: what is typed in Properties is kept when another change lands before Enter (6.3s)
+  ✓  172 [chromium] › tests\controls.spec.ts:881:3 › site.location.drop-pin (command site.set_location) shows its effect (4.1s)
+  ✓  170 [chromium] › tests\tryout-b.spec.ts:177:1 › B5 fault: a Name typed in Properties and left by a click away is kept (7.0s)
+  ✓  169 [chromium] › tests\programme.spec.ts:564:1 › F17: a ground-floor bedroom counts against Bedroom, ground and not Bedroom, first (7.2s)
+  ✓  171 [chromium] › tests\themes.spec.ts:18:3 › the Wireframe theme switches at once, survives a reload and passes contrast (6.8s)
+  ✓  159 [chromium] › tests\tryout-c.spec.ts:167:1 › script C: space planning on the grid, walked on screen (17.6s)
+  ✓  161 [chromium] › tests\tryout-a.spec.ts:65:1 › script A: the workspace and the map, walked on screen (16.2s)
+  ✓  175 [chromium] › tests\controls.spec.ts:881:3 › site.location.north (command site.set_location) shows its effect (3.8s)
+  ✓  173 [chromium] › tests\planning.spec.ts:870:1 › F16: a click on a grid line or a bubble picks the grid (8.0s)
+  ✓  178 [chromium] › tests\themes.spec.ts:45:1 › each window's visual style switches between shaded and wireframe and is remembered (2.9s)
+  ✓  174 [chromium] › tests\sketch.spec.ts:336:1 › a selection in a Properties field survives a value that lands before typing (7.0s)
+  ✓  168 [chromium] › tests\layout.spec.ts:687:3 › V41: the options bar and the framing after a reload are clear of panels, at 1440 by 900 (11.9s)
+  ✓  177 [chromium] › tests\programme.spec.ts:574:1 › F17: with no first floor, its rows say so plainly (6.4s)
+  ✓  183 [chromium] › tests\themes.spec.ts:61:1 › the theme can also be chosen on the settings page, with density and reduced motion (3.6s)
+  ✓  181 [chromium] › tests\controls.spec.ts:881:3 › site.plot.trace-on-the-map (command site.set_plot) shows its effect (4.6s)
+  ✓  180 [chromium] › tests\typed-values.spec.ts:34:1 › a typed length or area is read as the field shows it, and Enter alone sends nothing (6.9s)
+  ✓  184 [chromium] › tests\units.spec.ts:106:1 › V37: one unit system drop-down on both screens; areas and the plot area follow it (6.4s)
+  ✓  185 [chromium] › tests\layout.spec.ts:793:1 › V13: after an action that succeeds, the status bar holds no text of an earlier refusal (7.3s)
+  ✓  182 [chromium] › tests\planning.spec.ts:952:1 › F16: with a grid selected, a click on a grid line off every block picks that grid (8.0s)
+  ✓  187 [chromium] › tests\controls.spec.ts:881:3 › site.plot.sides-and-angles (core traverseSidesAngles) shows its effect (3.8s)
+  ✓  186 [chromium] › tests\views.spec.ts:30:1 › V23: a view opened from the browser and its tab appear and disappear together (6.7s)
+  ✓  188 [chromium] › tests\typed-values.spec.ts:63:1 › a bubble's area typed as shown is read whole (6.0s)
+V16 1366x768: left 260x560, ai 260x76; covered 165360 of 825064 px² = 0.2004
+  ✓  190 [chromium] › tests\layout.spec.ts:825:3 › V16: the open floating panels cover at most 25% of the main window, at 1366 by 768 (3.6s)
+  ✓  179 [chromium] › tests\tryout-c.spec.ts:293:1 › C6 fault: a room dragged to 0.2 m off a grid line snaps onto it (13.4s)
+  ✓  176 [chromium] › tests\two-projects.spec.ts:68:1 › V29: two projects in two tabs keep their histories apart (15.4s)
+  ✓  192 [chromium] › tests\controls.spec.ts:881:3 › site.plot.bearings-and-distances (core traverseBearings) shows its effect (3.9s)
+  ✓  189 [chromium] › tests\units.spec.ts:151:1 › V17: every unit is shown in a plain name, and the area units are never empty (6.1s)
+  ✓  193 [chromium] › tests\no-graphics.spec.ts:14:1 › without 3D graphics, the plan says why it cannot draw, and the workspace still works (3.6s)
+V16 1440x900: left 260x560, ai 260x76; covered 165360 of 1059840 px² = 0.1560
+  ✓  198 [chromium] › tests\controls.spec.ts:881:3 › site.plot.import-a-dxf-plot (core readDxf) shows its effect (2.8s)
+  ✓  196 [chromium] › tests\layout.spec.ts:825:3 › V16: the open floating panels cover at most 25% of the main window, at 1440 by 900 (3.4s)
+  ✓  195 [chromium] › tests\typed-values.spec.ts:99:1 › V5: an impossible floor-to-floor height is refused in plain words, in metres (3.8s)
+  ✓  194 [chromium] › tests\views.spec.ts:74:1 › T20: Layers show and hide what the plan and 3D draw; solo, set and all (6.5s)
+  ✓  199 [chromium] › tests\units.spec.ts:186:1 › V11 (status bar and Project information): the status bar follows the project's units (6.7s)
+  ✓  191 [chromium] › tests\planning.spec.ts:1035:1 › F16: with nothing selected, a click on a grid line inside a room picks the room (14.0s)
+  ✓  201 [chromium] › tests\layout.spec.ts:874:1 › a project switch closes the Programme (8.7s)
+  ✓  197 [chromium] › tests\tryout-c.spec.ts:328:1 › F14: a room drawn corner to corner in a 4 × 5 m bay is 3.77 × 4.77 m however it is clicked (16.0s)
+  ✓  202 [chromium] › tests\typed-values.spec.ts:112:1 › V5: an impossible floor-to-floor height is refused in feet and inches in a feet project (14.1s)
+  ✓  200 [chromium] › tests\controls.spec.ts:881:3 › site.plot.move-plot (core translateOutline) shows its effect (15.7s)
+  ✓  206 [chromium] › tests\layout.spec.ts:898:1 › Open a view does not offer the Programme while web.programme is switched off (13.2s)
+  ✓  209 [chromium] › tests\controls.spec.ts:881:3 › concept.edit.select (screen tool.select) shows its effect (7.5s)
+  ✓  203 [chromium] › tests\views.spec.ts:138:1 › T20 (R10): Figures shows the core's five figures, live (24.2s)
+  ✓  207 [chromium] › tests\tryout-c.spec.ts:362:1 › F11: a grid started at the block's north-west or north-east corner lies over the block (16.0s)
+  ✓  204 [chromium] › tests\units.spec.ts:209:1 › the units are loaded before a project's screens; a failed load says so and can be tried again (24.4s)
+  ✓  208 [chromium] › tests\typed-values.spec.ts:134:1 › tool options show formatted values, read typed ones in the core, refuse non-numbers (15.7s)
+  ✓  205 [chromium] › tests\planning.spec.ts:1074:1 › F23: with the block selected, a click or drag inside a room acts on the room; a grid line picks the grid (23.1s)
+  ✓  210 [chromium] › tests\controls.spec.ts:881:3 › concept.edit.move (command object.transform) shows its effect (13.0s)
+  ✓  211 [chromium] › tests\views.spec.ts:179:1 › F18: the view cube's Top looks straight down with north up, like the plan (12.9s)
+  ✓  213 [chromium] › tests\typed-values.spec.ts:158:1 › B5 (T22): a value typed and left by a click away is kept as Enter keeps it; Escape cancels (9.0s)
+  ✓  214 [chromium] › tests\controls.spec.ts:881:3 › concept.edit.rotate (command object.transform) shows its effect (8.6s)
+  ✓  215 [chromium] › tests\views.spec.ts:209:1 › F19: Figures says there is no plot yet, not a bare dash (8.1s)
+  ✓  216 [chromium] › tests\typed-values.spec.ts:201:1 › T22: leaving the window or tab keeps a half-typed value unsent; back, a click away sends it (9.7s)
+  ✓  212 [chromium] › tests\units.spec.ts:343:1 › V11 (box tool, block label, grid, room and Programme): every place in the project's units (20.3s)
+  ✓  217 [chromium] › tests\controls.spec.ts:881:3 › concept.edit.delete (command object.delete) shows its effect (7.5s)
+  ✓  218 [chromium] › tests\views.spec.ts:233:1 › T22: the plan window and the status bar name the level chosen (8.2s)
+  ✓  221 [chromium] › tests\controls.spec.ts:881:3 › concept.edit.measure (screen tool.measure) shows its effect (3.0s)
+  ✓  219 [chromium] › tests\typed-values.spec.ts:234:1 › T22: a width typed for one box and left by choosing another goes to the first box only (9.8s)
+  ✓  220 [chromium] › tests\units.spec.ts:436:1 › V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft², then 11.15 m² (9.9s)
+  ✓  222 [chromium] › tests\controls.spec.ts:881:3 › concept.sketch.box (command sketch.add) shows its effect (5.1s)
+  ✓  224 [chromium] › tests\controls.spec.ts:881:3 › concept.sketch.bubble (command sketch.add) shows its effect (5.0s)
+  ✓  223 [chromium] › tests\units.spec.ts:466:1 › V11 (grid): bay widths kept through unit changes are those typed, never the rounded text (8.0s)
+  ✓  225 [chromium] › tests\controls.spec.ts:881:3 › concept.sketch.free-shape (command sketch.add) shows its effect (2.6s)
+  ✓  226 [chromium] › tests\controls.spec.ts:881:3 › concept.sketch.import-a-dxf-drawing (core readDxf) shows its effect (2.0s)
+  ✓  227 [chromium] › tests\controls.spec.ts:881:3 › concept.shape.move-a-corner (command object.set_outline) shows its effect (2.3s)
+  ✓  228 [chromium] › tests\controls.spec.ts:881:3 › concept.promote-to.block (command sketch.promote) shows its effect (1.9s)
+  ✓  229 [chromium] › tests\controls.spec.ts:881:3 › concept.promote-to.room (command sketch.promote) shows its effect (2.9s)
+  ✓  230 [chromium] › tests\controls.spec.ts:881:3 › concept.program.area-schedule (screen programme.schedule) shows its effect (929ms)
+  ✓  231 [chromium] › tests\controls.spec.ts:881:3 › concept.program.room-list (screen programme.rooms) shows its effect (912ms)
+  ✓  232 [chromium] › tests\controls.spec.ts:881:3 › concept.program.area-targets (screen programme.targets) shows its effect (951ms)
+  ✓  233 [chromium] › tests\controls.spec.ts:881:3 › concept.program.adjacency-matrix (screen programme.matrix) shows its effect (854ms)
+  ✓  234 [chromium] › tests\controls.spec.ts:881:3 › architecture.build.rooms-and-areas (command space.place) shows its effect (2.8s)
+  ✓  235 [chromium] › tests\controls.spec.ts:881:3 › architecture.datum.grid (command grid.set) shows its effect (2.7s)
+  ✓  236 [chromium] › tests\controls.spec.ts:881:3 › analyze.analyze.figures (screen panel.figures) shows its effect (866ms)
+  ✓  237 [chromium] › tests\controls.spec.ts:881:3 › view.windows.one (screen windows.one) shows its effect (1.0s)
+  ✓  238 [chromium] › tests\controls.spec.ts:881:3 › view.windows.two-side-by-side (screen windows.two) shows its effect (1.0s)
+  ✓  239 [chromium] › tests\controls.spec.ts:881:3 › view.views.plan-of-the-ground-level (screen view.plan) shows its effect (925ms)
+  ✓  240 [chromium] › tests\controls.spec.ts:881:3 › view.views.3d-view (screen view.3d) shows its effect (904ms)
+  ✓  241 [chromium] › tests\controls.spec.ts:881:3 › view.visual-style.shaded (screen style.shaded) shows its effect (843ms)
+  ✓  242 [chromium] › tests\controls.spec.ts:881:3 › view.visual-style.wireframe (screen style.wireframe) shows its effect (867ms)
+  ✓  243 [chromium] › tests\controls.spec.ts:881:3 › view.panels.browser (screen panel.browser) shows its effect (832ms)
+  ✓  244 [chromium] › tests\controls.spec.ts:881:3 › view.panels.layers (screen panel.layers) shows its effect (943ms)
+  ✓  245 [chromium] › tests\controls.spec.ts:881:3 › view.panels.properties (screen panel.properties) shows its effect (904ms)
+  ✓  246 [chromium] › tests\controls.spec.ts:881:3 › view.panels.figures (screen panel.figures) shows its effect (909ms)
+  ✓  247 [chromium] › tests\controls.spec.ts:881:3 › view.panels.arcazar-ai (screen panel.ai) shows its effect (959ms)
+  ✓  248 [chromium] › tests\controls.spec.ts:881:3 › view.panels.status-bar (screen panel.statusbar) shows its effect (1.1s)
+  ✓  249 [chromium] › tests\controls.spec.ts:881:3 › view.screen-state.open (screen screen.open) shows its effect (868ms)
+  ✓  250 [chromium] › tests\controls.spec.ts:881:3 › view.screen-state.collapsed (screen screen.collapsed) shows its effect (971ms)
+  ✓  251 [chromium] › tests\controls.spec.ts:881:3 › view.screen-state.view-only (screen screen.viewOnly) shows its effect (923ms)
+  ✓  252 [chromium] › tests\controls.spec.ts:881:3 › manage.manage.project-information-and-units (command project.set_info) shows its effect (1.2s)
+  ✓  253 [chromium] › tests\controls.spec.ts:881:3 › manage.manage.location (command site.set_location) shows its effect (1.6s)
+  ✓  254 [chromium] › tests\controls.spec.ts:881:3 › panels.project-browser.views-by-kind-with-search (screen browser.search) shows its effect (699ms)
+  ✓  255 [chromium] › tests\controls.spec.ts:881:3 › panels.layers.the-tree-of-section-7-1-three-deep-with-show-and-hide-solo-set-and-all (screen layers.show) shows its effect (883ms)
+  ✓  256 [chromium] › tests\controls.spec.ts:881:3 › panels.properties.the-selected-object-s-values-each-editable-where-the-core-allows (command object.set_parameter) shows its effect (2.4s)
+  ✓  257 [chromium] › tests\controls.spec.ts:881:3 › panels.figures.plot-area-footprint-built-up-area-coverage-floor-area-ratio-achieved (query site_totals) shows its effect (2.2s)
+  ✓  258 [chromium] › tests\controls.spec.ts:881:3 › panels.command-line.every-action-live-with-author-time-plain-words-exact-form-and-result-filters-select-the-object-an-entry-touched (query history) shows its effect (2.1s)
+  ✓  259 [chromium] › tests\controls.spec.ts:881:3 › settings.application.appearance-theme-density-reduced-motion (screen settings.appearance) shows its effect (1.1s)
+  ✓  260 [chromium] › tests\controls.spec.ts:881:3 › settings.application.units-and-number-formats (screen settings.units) shows its effect (2.3s)
+  ✓  261 [chromium] › tests\controls.spec.ts:881:3 › settings.application.account (screen settings.account) shows its effect (1.1s)
+  ✓  262 [chromium] › tests\controls.spec.ts:889:1 › the settings that work change the screen: theme, density, motion and units (1.6s)
+  ✓  263 [chromium] › tests\controls.spec.ts:902:1 › a DXF drawing turned by a rotation typed then Apply at once becomes a turned free shape (2.1s)
+
+
+  1) [chromium] › tests\design-system.spec.ts:111:1 › every working ribbon tool of every tab is reached and used by keyboard 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: keyboard.press: Test timeout of 30000ms exceeded.
+
+      50 |   const seen: { control: string; name: string; ring: boolean }[] = [];
+      51 |   for (let i = 0; i < limit; i++) {
+    > 52 |     await page.keyboard.press("Tab");
+         |                         ^
+      53 |     const info = await page.evaluate(() => {
+      54 |       const e = document.activeElement as HTMLElement | null;
+      55 |       if (e === null || e === document.body) return null;
+        at tabThrough (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\design-system.spec.ts:52:25)
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\design-system.spec.ts:129:18
+
+    Error Context: test-results\design-system-every-workin-cad6c-eached-and-used-by-keyboard-chromium\error-context.md
+
+  2) [chromium] › tests\element-questions.spec.ts:196:1 › V21: a project made in centimetres keeps its areas and its plot area in square metres 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-shell-ready]')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('[data-shell-ready]') with timeout 5000ms
+      - waiting for locator('[data-shell-ready]')
+
+
+      209 |   await page.getByRole("button", { name: "Create project" }).click();
+      210 |   // Creating a project opens it (B0.18 R18); it is opened again from its link, as before.
+    > 211 |   await expect(page.locator("[data-shell-ready]")).toBeVisible();
+          |                                                    ^
+      212 |   await page.goto("/");
+      213 |   await page.getByRole("link", { name: /In centimetres/ }).click();
+      214 |   await withBlock(page);
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\element-questions.spec.ts:211:52
+
+    Error Context: test-results\element-questions-V21-a-pr-3b752--plot-area-in-square-metres-chromium\error-context.md
+
+  3) [chromium] › tests\elements-table.spec.ts:212:1 › F10: plain names for a room's type, a grid's form and a block's structural system 
+
+    Error: expect(locator).toBeEnabled() failed
+
+    Locator: locator('[data-panel="properties"]').locator('[data-elements]').locator('[data-kind-group="block"]').getByLabel(/: Structural system$/).first().locator('option[value=""]')
+    Expected: enabled
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeEnabled" locator('[data-panel="properties"]').locator('[data-elements]').locator('[data-kind-group="block"]').getByLabel(/: Structural system$/).first().locator('option[value=""]') with timeout 5000ms
+      - waiting for locator('[data-panel="properties"]').locator('[data-elements]').locator('[data-kind-group="block"]').getByLabel(/: Structural system$/).first().locator('option[value=""]')
+
+
+      259 |   await inStep(page);
+      260 |   const system = cellOf(page, "block", "Structural system");
+    > 261 |   await expect(notSet(page, "block", "Structural system")).toBeEnabled();
+          |                                                            ^
+      262 |   await system.selectOption({ label: "RCC frame" });
+      263 |   await inStep(page);
+      264 |   await expect(system).toHaveValue("rcc_frame");
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\elements-table.spec.ts:261:60
+
+    Error Context: test-results\elements-table-F10-plain-n-87708-a-block-s-structural-system-chromium\error-context.md
+
+  4) [chromium] › tests\elements-table.spec.ts:279:1 › F20: Design phase is a list; a refusal is said on the row 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  locator('[data-panel="properties"]').locator('[data-elements]').locator('[data-element-row="b49822deb38f4d108c3927ae0cd21927"]').getByLabel(/: Width$/)
+    Expected: "11.000 m"
+    Received: "10.000 m"
+
+    Call log:
+      - Expect "toHaveValue" locator('[data-panel="properties"]').locator('[data-elements]').locator('[data-element-row="b49822deb38f4d108c3927ae0cd21927"]').getByLabel(/: Width$/) with timeout 5000ms
+      - waiting for locator('[data-panel="properties"]').locator('[data-elements]').locator('[data-element-row="b49822deb38f4d108c3927ae0cd21927"]').getByLabel(/: Width$/)
+        2 × locator resolved to <input value="10.000 m" class="field-value" aria-label="Box: Width"/>
+          - unexpected value "10.000 m"
+      - Test timeout of 30000ms exceeded.
+
+
+      325 |   await width.fill("11");
+      326 |   await width.press("Enter");
+    > 327 |   await expect(width).toHaveValue("11.000 m");
+          |                       ^
+      328 |   await expect(why).toHaveCount(0);
+      329 |
+      330 |   // Once a phase is set, "not set" would do nothing: it is not offered.
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\elements-table.spec.ts:327:23
+
+    Error Context: test-results\elements-table-F20-Design--ed8a0--refusal-is-said-on-the-row-chromium\error-context.md
+
+  5) [chromium] › tests\elements-table.spec.ts:515:1 › a long Elements list scrolls inside the panel; the panel stays within the window 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('[data-control="top-bar.top-bar.save-state"]')
+    Expected: "0"
+    Received: "1"
+
+    Call log:
+      - Expect "toHaveAttribute" locator('[data-control="top-bar.top-bar.save-state"]') with timeout 20000ms
+      - waiting for locator('[data-control="top-bar.top-bar.save-state"]')
+        5 × locator resolved to <button type="button" data-unsent="2" class="save-state" data-connection="online" data-control="top-bar.top-bar.save-state">Saving…</button>
+          - unexpected value "2"
+        5 × locator resolved to <button type="button" data-unsent="1" class="save-state" data-connection="online" data-control="top-bar.top-bar.save-state">Saving…</button>
+          - unexpected value "1"
+      - Test timeout of 30000ms exceeded.
+
+
+       at session.ts:67
+
+      65 |   const save = page.locator('[data-control="top-bar.top-bar.save-state"]');
+      66 |   await expect(save).toHaveAttribute("data-connection", "online", { timeout: 20_000 });
+    > 67 |   await expect(save).toHaveAttribute("data-unsent", "0", { timeout: 20_000 });
+         |                      ^
+      68 | }
+      69 |
+      70 | /** The open project's link, as the page offers it (`window.arcazar` in a test build, `src/state/pageLink.ts`). */
+        at inStep (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\session.ts:67:22)
+        at withBlockByLink (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\elements-table.spec.ts:510:3)
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\elements-table.spec.ts:525:3
+
+    Error Context: test-results\elements-table-a-long-Elem-d1011-nel-stays-within-the-window-chromium\error-context.md
+
+  6) [chromium] › tests\layout.spec.ts:201:3 › B0.5 V21: the approved layout › every group's pop-up lists every tool of its group, with names and phases 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('dialog', { name: 'All Mechanical tools' }).locator('[data-control="mechanical.mechanical.systems-including-heating-ventilation-and-air-conditioning"]')
+    Expected substring: "B5"
+    Error: Test timeout of 30000ms exceeded.
+
+    Call log:
+      - Expect "toContainText" getByRole('dialog', { name: 'All Mechanical tools' }).locator('[data-control="mechanical.mechanical.systems-including-heating-ventilation-and-air-conditioning"]') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'All Mechanical tools' }).locator('[data-control="mechanical.mechanical.systems-including-heating-ventilation-and-air-conditioning"]')
+      - Test timeout of 30000ms exceeded.
+
+
+      215 |           const item = dialog.locator(`[data-control="${c.id}"]`);
+      216 |           await expect(item).toContainText(c.label);
+    > 217 |           if (c.phase !== "now") await expect(item).toContainText(c.phase);
+          |                                                     ^
+      218 |         }
+      219 |         if (tab.name === "Concept" && group.name === "Sketch") {
+      220 |           await page.screenshot({ path: `${SCREENS}/popup-sketch.png` });
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\layout.spec.ts:217:53
+
+    Error Context: test-results\layout-B0-5-V21-the-approv-1f883-group-with-names-and-phases-chromium\error-context.md
+
+  7) [chromium] › tests\layout.spec.ts:340:3 › B0.5 V21: the approved layout › in One window, closing the Programme returns to the view shown before it 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-window="3d"]').locator('[data-view3d][data-ready]')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('[data-window="3d"]').locator('[data-view3d][data-ready]') with timeout 5000ms
+      - waiting for locator('[data-window="3d"]').locator('[data-view3d][data-ready]')
+
+
+      353 |     await bar.getByRole("button", { name: "Close Programme" }).click();
+      354 |     await expect(programme).toHaveCount(0);
+    > 355 |     await expect(three.locator("[data-view3d][data-ready]")).toBeVisible();
+          |                                                              ^
+      356 |     await expect(page.locator('[data-window="plan"]')).toHaveCount(0);
+      357 |
+      358 |     // With the plan shown before it, the ribbon's Wireframe closes the Programme and shows the
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\layout.spec.ts:355:62
+
+    Error Context: test-results\layout-B0-5-V21-the-approv-2efb9-to-the-view-shown-before-it-chromium\error-context.md
+
+  8) [chromium] › tests\plan.spec.ts:411:1 › R50: the options bar moves clear of a dock opened while its tool is armed 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-shell-ready]').or(getByRole('link', { name: /Frame/ })).first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('[data-shell-ready]').or(getByRole('link', { name: /Frame/ })).first() with timeout 5000ms
+      - waiting for locator('[data-shell-ready]').or(getByRole('link', { name: /Frame/ })).first()
+
+
+      243 |   const ready = page.locator("[data-shell-ready]");
+      244 |   const link = page.getByRole("link", { name: /Frame/ });
+    > 245 |   await expect(ready.or(link).first()).toBeVisible();
+          |                                        ^
+      246 |   if (!(await ready.isVisible())) await link.click();
+      247 |   await page.locator("[data-plan][data-ready]").waitFor();
+      248 | }
+        at newProjectOnScreen (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\plan.spec.ts:245:40)
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\plan.spec.ts:414:3
+
+    Error Context: test-results\plan-R50-the-options-bar-m-c865c-ned-while-its-tool-is-armed-chromium\error-context.md
+
+  9) [chromium] › tests\planning.spec.ts:153:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan 
+
+    Error: Test timeout of 30000ms exceeded
+
+       at canvas.ts:253
+
+      251 |       return Object.values(o.parameters.shape ?? {})[0]?.floors;
+      252 |     })
+    > 253 |     .toBe(floors);
+          |      ^
+      254 |   await page.getByRole("tab", { name: "Concept", exact: true }).click();
+      255 |   const promote = page.locator('[data-bar="tools"] [data-control="concept.promote-to.block"]');
+      256 |   if ((await promote.count()) === 0) {
+        at blockOnScreen (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\canvas.ts:253:6)
+        at namedBlock (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\planning.spec.ts:71:17)
+        at setUp (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\planning.spec.ts:117:3)
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\planning.spec.ts:156:18
+
+    Error Context: test-results\planning-V19-rooms-in-thei-8c6ea--a-finding-centres-the-plan-chromium\error-context.md
+
+  10) [chromium] › tests\planning.spec.ts:283:1 › V20: a failed check, a thrown view and the switch each leave the rest working 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.waitFor: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-plan][data-ready]') to be visible
+
+
+      323 |   });
+      324 |   await page.reload();
+    > 325 |   await page.locator("[data-plan][data-ready]").waitFor();
+          |                                                 ^
+      326 |   for (const id of [
+      327 |     "architecture.build.rooms-and-areas",
+      328 |     "architecture.datum.grid",
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\planning.spec.ts:325:49
+
+    Error Context: test-results\planning-V20-a-failed-chec-cf481-each-leave-the-rest-working-chromium\error-context.md
+
+  11) [chromium] › tests\planning.spec.ts:452:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.waitFor: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for locator('[data-shell-ready]') to be visible
+
+
+       at workspace.ts:25
+
+      23 |     await page.goto(path);
+      24 |   }
+    > 25 |   await page.locator("[data-shell-ready]").waitFor();
+         |                                            ^
+      26 | }
+      27 |
+      28 | /** The height of an element in CSS pixels. */
+        at openWorkspace (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\workspace.ts:25:44)
+        at openPlan (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\canvas.ts:55:3)
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\planning.spec.ts:455:3
+
+    Error Context: test-results\planning-C6-a-room-dragged-807d1-nap-off-it-lands-as-dropped-chromium\error-context.md
+
+  12) [chromium] › tests\programme.spec.ts:269:1 › V12: a refusal beside a row is cleared when the programme changes 
+
+    TimeoutError: page.waitForFunction: Timeout 20000ms exceeded.
+
+       at session.ts:72
+
+      70 | /** The open project's link, as the page offers it (`window.arcazar` in a test build, `src/state/pageLink.ts`). */
+      71 | export async function linkReady(page: Page): Promise<void> {
+    > 72 |   await page.waitForFunction(() => window.arcazar !== undefined, undefined, { timeout: 20_000 });
+         |              ^
+      73 | }
+      74 |
+      75 | /** The records of every store of every IndexedDB database of the page. Run in the page. */
+        at linkReady (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\session.ts:72:14)
+        at open (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\programme.spec.ts:38:9)
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\programme.spec.ts:271:3
+
+    Error Context: test-results\programme-V12-a-refusal-be-a72f9--when-the-programme-changes-chromium\error-context.md
+
+  13) [chromium] › tests\rooms-by-hand.spec.ts:402:1 › a selected block is dragged by a press outside its rooms; with nothing selected the room is picked 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  locator('[data-control="top-bar.top-bar.save-state"]')
+    Expected: "online"
+    Received: "connecting"
+
+    Call log:
+      - Expect "toHaveAttribute" locator('[data-control="top-bar.top-bar.save-state"]') with timeout 20000ms
+      - waiting for locator('[data-control="top-bar.top-bar.save-state"]')
+        17 × locator resolved to <button type="button" data-unsent="0" class="save-state" data-connection="connecting" data-control="top-bar.top-bar.save-state">Saved</button>
+           - unexpected value "connecting"
+      - Test timeout of 30000ms exceeded.
+
+
+       at session.ts:66
+
+      64 | export async function inStep(page: Page): Promise<void> {
+      65 |   const save = page.locator('[data-control="top-bar.top-bar.save-state"]');
+    > 66 |   await expect(save).toHaveAttribute("data-connection", "online", { timeout: 20_000 });
+         |                      ^
+      67 |   await expect(save).toHaveAttribute("data-unsent", "0", { timeout: 20_000 });
+      68 | }
+      69 |
+        at inStep (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\session.ts:66:22)
+        at openPlan (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\canvas.ts:57:9)
+        at roomsOnLevel1 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\rooms-by-hand.spec.ts:60:3)
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\rooms-by-hand.spec.ts:405:21
+
+    Error Context: test-results\rooms-by-hand-a-selected-b-ef042-selected-the-room-is-picked-chromium\error-context.md
+
+  14) [chromium] › tests\signin.spec.ts:99:1 › V15: a project's address keeps its sign-in in a new tab, and opens after sign-in when signed out 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test ended.
+    Call log:
+      - navigating to "http://localhost:4173/projects/e58885d136264b238ae7a8bf5ef9320a", waiting until "load"
+
+
+      129 |     await browser.newContext({ viewport: { width: 1440, height: 900 } })
+      130 |   ).newPage();
+    > 131 |   await third.goto(address);
+          |               ^
+      132 |   await expect(third).toHaveURL(/\/sign-in$/);
+      133 |   await third.getByLabel("Test person").fill(person);
+      134 |   await third.getByRole("button", { name: "Sign in" }).click();
+        at C:\Users\arpra\claude-api-apps\apps\wt-tryout2\apps\web\tests\signin.spec.ts:131:15
+
+    Error Context: test-results\signin-V15-a-project-s-add-be95e-ter-sign-in-when-signed-out-chromium\error-context.md
+
+  Slow test file: [chromium] › tests\controls.spec.ts (6.8m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  14 failed
+    [chromium] › tests\design-system.spec.ts:111:1 › every working ribbon tool of every tab is reached and used by keyboard 
+    [chromium] › tests\element-questions.spec.ts:196:1 › V21: a project made in centimetres keeps its areas and its plot area in square metres 
+    [chromium] › tests\elements-table.spec.ts:212:1 › F10: plain names for a room's type, a grid's form and a block's structural system 
+    [chromium] › tests\elements-table.spec.ts:279:1 › F20: Design phase is a list; a refusal is said on the row 
+    [chromium] › tests\elements-table.spec.ts:515:1 › a long Elements list scrolls inside the panel; the panel stays within the window 
+    [chromium] › tests\layout.spec.ts:201:3 › B0.5 V21: the approved layout › every group's pop-up lists every tool of its group, with names and phases 
+    [chromium] › tests\layout.spec.ts:340:3 › B0.5 V21: the approved layout › in One window, closing the Programme returns to the view shown before it 
+    [chromium] › tests\plan.spec.ts:411:1 › R50: the options bar moves clear of a dock opened while its tool is armed 
+    [chromium] › tests\planning.spec.ts:153:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan 
+    [chromium] › tests\planning.spec.ts:283:1 › V20: a failed check, a thrown view and the switch each leave the rest working 
+    [chromium] › tests\planning.spec.ts:452:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped 
+    [chromium] › tests\programme.spec.ts:269:1 › V12: a refusal beside a row is cleared when the programme changes 
+    [chromium] › tests\rooms-by-hand.spec.ts:402:1 › a selected block is dragged by a press outside its rooms; with nothing selected the room is picked 
+    [chromium] › tests\signin.spec.ts:99:1 › V15: a project's address keeps its sign-in in a new tab, and opens after sign-in when signed out 
+  249 passed (7.9m)
+[ELIFECYCLE] Command failed with exit code 1.

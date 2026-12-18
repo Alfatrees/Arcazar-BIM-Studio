@@ -1,0 +1,25 @@
+$ tsc --noEmit && vite build
+[36mvite v8.4.1 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 143 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                             0.42 kB │ gzip:   0.28 kB
+dist/assets/core.worker-BljdebIs.js                        11.38 kB
+dist/assets/geist-sans-latin-400-normal-gapTbOY8.woff2     33.40 kB
+dist/assets/geist-sans-latin-500-normal-uokXdC-Q.woff2     34.71 kB
+dist/assets/geist-sans-latin-600-normal-DFOURf8L.woff2     35.29 kB
+dist/assets/geist-sans-latin-400-normal-BOaIZNA2.woff      38.91 kB
+dist/assets/geist-sans-latin-500-normal-CN2lyvyL.woff      40.52 kB
+dist/assets/geist-sans-latin-600-normal-CA1yjETN.woff      41.20 kB
+dist/assets/maplibre-gl-worker-BIfDCW5g.mjs               524.31 kB
+dist/assets/core_wasm_bg-DzMxMmQg.wasm                  3,908.95 kB │ gzip: 835.49 kB
+dist/assets/workspace-8D280kRd.css                        115.20 kB │ gzip:  19.00 kB
+dist/assets/workspace-CT8FDGmc.js                       2,098.18 kB │ gzip: 581.00 kB
+
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 869ms[39m

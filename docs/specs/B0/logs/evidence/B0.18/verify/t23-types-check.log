@@ -1,0 +1,7 @@
+cargo build --locked -q -p core-cli
+cargo run --locked -q -p core-cli -- schema > target/core-api.schema.json
+uv run python tools/typegen/typegen.py check target/core-api.schema.json
+types check: schema: up to date
+types check: apps/web/src/state/generated/core-api.ts: up to date
+types check: services/api/src/api/core_api.py: up to date
+types check: 0 findings

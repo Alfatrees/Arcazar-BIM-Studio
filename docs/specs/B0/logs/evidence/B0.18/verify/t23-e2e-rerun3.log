@@ -1,0 +1,26 @@
+[WebServer] $ tsc --noEmit && vite build --mode testbuild --outDir dist-dev
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 14 tests using 1 worker
+
+  ✓   1 [chromium] › tests\design-system.spec.ts:111:1 › every working ribbon tool of every tab is reached and used by keyboard (5.7s)
+  ✓   2 [chromium] › tests\element-questions.spec.ts:196:1 › V21: a project made in centimetres keeps its areas and its plot area in square metres (3.1s)
+  ✓   3 [chromium] › tests\elements-table.spec.ts:212:1 › F10: plain names for a room's type, a grid's form and a block's structural system (3.0s)
+  ✓   4 [chromium] › tests\elements-table.spec.ts:279:1 › F20: Design phase is a list; a refusal is said on the row (2.5s)
+  ✓   5 [chromium] › tests\elements-table.spec.ts:515:1 › a long Elements list scrolls inside the panel; the panel stays within the window (1.4s)
+  ✓   6 [chromium] › tests\layout.spec.ts:201:3 › B0.5 V21: the approved layout › every group's pop-up lists every tool of its group, with names and phases (5.8s)
+  ✓   7 [chromium] › tests\layout.spec.ts:340:3 › B0.5 V21: the approved layout › in One window, closing the Programme returns to the view shown before it (1.8s)
+  ✓   8 [chromium] › tests\plan.spec.ts:411:1 › R50: the options bar moves clear of a dock opened while its tool is armed (1.8s)
+  ✓   9 [chromium] › tests\planning.spec.ts:153:1 › V19: rooms in their colour with name and area, the grid with bubbles, conflicts as markers, a finding centres the plan (8.8s)
+  ✓  10 [chromium] › tests\planning.spec.ts:283:1 › V20: a failed check, a thrown view and the switch each leave the rest working (8.3s)
+  ✓  11 [chromium] › tests\planning.spec.ts:452:1 › C6: a room dragged near a grid line snaps onto the wall face; far off, or snap off, it lands as dropped (11.8s)
+  ✓  12 [chromium] › tests\programme.spec.ts:269:1 › V12: a refusal beside a row is cleared when the programme changes (1.6s)
+  ✓  13 [chromium] › tests\rooms-by-hand.spec.ts:402:1 › a selected block is dragged by a press outside its rooms; with nothing selected the room is picked (2.9s)
+  ✓  14 [chromium] › tests\signin.spec.ts:99:1 › V15: a project's address keeps its sign-in in a new tab, and opens after sign-in when signed out (4.5s)
+
+  14 passed (1.5m)
+exit 0

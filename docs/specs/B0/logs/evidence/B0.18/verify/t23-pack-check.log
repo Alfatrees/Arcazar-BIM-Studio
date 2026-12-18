@@ -1,0 +1,2 @@
+uv run python tools/pack-check/pack_check.py
+pack check: 91 files, 0 errors, 0 warnings
