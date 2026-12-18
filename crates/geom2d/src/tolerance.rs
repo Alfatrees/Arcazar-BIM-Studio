@@ -10,6 +10,10 @@ pub const LENGTH: f64 = 1e-6;
 /// Two areas closer than this are equal, for straight-edged shapes, in square metres.
 pub const AREA: f64 = 1e-6;
 
+/// An angle smaller than this, in radians, is no turn: it moves a point 1 km away by 1e-9 m,
+/// far below [`LENGTH`] (B0.14, R7).
+pub const ANGLE: f64 = 1e-12;
+
 /// Largest distance, in metres, between an arc and the chords that replace it before union,
 /// difference and intersection. Called the boolean tolerance.
 pub const BOOLEAN_SAGITTA: f64 = 1e-4;
