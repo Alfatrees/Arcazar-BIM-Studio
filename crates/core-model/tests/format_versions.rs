@@ -68,7 +68,10 @@ fn format_versions_v1_history_opens_through_its_upgrade() {
     assert_eq!(u.sequence, 4, "appended after the last entry");
     let c = u.command.as_ref().unwrap();
     assert_eq!((c.name.as_str(), c.version), ("test.label", 2));
-    assert_eq!(c.args["text"], "renamed");
+    // The stored argument holds the text's reference (R14); the text behind it is the one
+    // sent.
+    let r: core_model::TextRef = serde_json::from_value(c.args["text"].clone()).unwrap();
+    assert_eq!(opened.texts().text(&r), Some("renamed"));
 
     // Opened again with the upgrade entry stored, no second one is written.
     let mut all = entries.clone();

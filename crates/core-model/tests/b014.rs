@@ -489,3 +489,81 @@ fn an_agent_run_cannot_change_the_length_unit_through_project_set_info() {
     h.apply(&agent, &info("m")).unwrap();
     h.apply(&person, &info("mm")).unwrap();
 }
+
+// Review of the core.model pull request -------------------------------------------------
+
+#[test]
+fn v8_the_log_and_the_undo_steps_hold_no_free_text_and_reopen() {
+    // Finding 1: the stored command kept the name as typed.
+    let mut h = Host::new(Bundle::standard());
+    let mut b = block(1);
+    b["args"]["name"] = json!("Secret Name");
+    h.apply(&author(), &b).unwrap();
+    h.apply(
+        &author(),
+        &json!({"name": "object.set_parameter", "version": 1, "args":
+        {"id": id(1), "name": "name", "value": "Other Secret"}}),
+    )
+    .unwrap();
+    h.undo(&author()).unwrap();
+    for e in &h.entries {
+        let text = serde_json::to_string(e).unwrap();
+        assert!(
+            !text.contains("Secret Name") && !text.contains("Other Secret"),
+            "{text}"
+        );
+    }
+    let stacks = serde_json::to_string(&h.stacks).unwrap();
+    assert!(!stacks.contains("Secret"), "{stacks}");
+    let live = h.s.stored_fingerprint();
+    h.reopen();
+    assert_eq!(h.s.stored_fingerprint(), live);
+    let r = h.s.text_ref(&id(1), "name").unwrap();
+    assert_eq!(h.texts.text(&r), Some("Secret Name"));
+}
+
+#[test]
+fn a_saved_state_without_its_fingerprint_is_refused() {
+    // Finding 3: an empty fingerprint skipped the check.
+    let mut h = Host::new(Bundle::standard());
+    h.apply(&author(), &block(1)).unwrap();
+    let mut v = serde_json::to_value(h.s.save_state()).unwrap();
+    v["fingerprint"] = json!("");
+    let saved: SavedState = serde_json::from_value(v).unwrap();
+    let e = Session::open(Opening {
+        project: project(),
+        branch: branch(),
+        bundle: Bundle::standard(),
+        saved: Some(saved),
+        entries: Vec::new(),
+        stacks: Stacks::default(),
+        texts: h.texts.clone(),
+    })
+    .unwrap_err();
+    assert_eq!(
+        e.module_code,
+        Some("core.model.fingerprint_mismatch"),
+        "{e}"
+    );
+}
+
+#[test]
+fn a_saved_state_of_a_newer_format_is_refused_with_its_code() {
+    // Finding 5: the refusal had no module code.
+    let h = Host::new(Bundle::standard());
+    let mut v = serde_json::to_value(h.s.save_state()).unwrap();
+    v["format"] = json!(5);
+    let saved: SavedState = serde_json::from_value(v).unwrap();
+    let e = Session::open(Opening {
+        project: project(),
+        branch: branch(),
+        bundle: Bundle::standard(),
+        saved: Some(saved),
+        entries: Vec::new(),
+        stacks: Stacks::default(),
+        texts: Texts::default(),
+    })
+    .unwrap_err();
+    assert_eq!(e.code, ErrorCode::UnsupportedFormatVersion, "{e}");
+    assert_eq!(e.module_code, Some("core.model.new_format"), "{e}");
+}

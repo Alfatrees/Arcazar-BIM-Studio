@@ -23,7 +23,7 @@ use crate::object::{Body, Model, Parent, SketchShape};
 use crate::property::{self, MILESTONE, PropertyReading, RecRef};
 use crate::registry::Registry;
 use crate::stacks::{StackEffect, StackOp, Stacks, Step, actor_of};
-use crate::texts::{Book, Record, TextRef, Texts};
+use crate::texts::{Book, Record, TextRef, Texts, hide_strings, refs_by_text};
 use crate::undo::{self, Conflict};
 
 /// A saved state is due after every this many entries (specification section 5).
@@ -344,11 +344,16 @@ impl Session {
                     .command
                     .as_ref()
                     .ok_or_else(|| invalid(format!("entry {} has no command", e.sequence)))?;
-                let (_, up) = s.registry.read(raw).map_err(at)?;
+                // The stored arguments hold references; the command is read with its texts.
+                let mut shown = raw.clone();
+                s.book.show(&mut shown.args).map_err(at)?;
+                let (_, up) = s.registry.read(&shown).map_err(at)?;
                 if let Some(up) = up
                     && !upgraded.contains(&e.sequence)
                 {
-                    pending.push((e.clone(), up));
+                    let mut refs = BTreeMap::new();
+                    refs_by_text(&raw.args, &shown.args, &mut refs);
+                    pending.push((e.clone(), up, refs));
                 }
             }
             if e.kind != EntryKind::Upgrade {
@@ -363,7 +368,9 @@ impl Session {
             s.sequence = e.sequence;
             s.history.push(e);
         }
-        for (original, up) in pending {
+        for (original, mut up, refs) in pending {
+            let params_hash = sha256_hex(&canonical(&up.args));
+            hide_strings(&mut up.args, &refs);
             s.sequence += 1;
             let entry = Entry {
                 project: s.project.clone(),
@@ -372,7 +379,7 @@ impl Session {
                 sequence: s.sequence,
                 author: original.author.clone(),
                 kind: EntryKind::Upgrade,
-                params_hash: sha256_hex(&canonical(&up.args)),
+                params_hash,
                 command: Some(up),
                 upgrade_of: Some(original.sequence),
                 client_id: None,
@@ -404,10 +411,12 @@ impl Session {
             ));
         }
         if st.format > SAVED_FORMAT {
-            return Err(ModelError::new(
+            return Err(coded(
                 ErrorCode::UnsupportedFormatVersion,
+                "core.model.new_format",
                 format!(
-                    "saved state format {} is newer than this engine reads",
+                    "This project was saved by a newer version (format {}); update the \
+                     application to open it",
                     st.format
                 ),
             ));
@@ -444,7 +453,8 @@ impl Session {
         self.changed = st.changed;
         self.property_changed = st.property_changed;
         self.pin = st.pin;
-        if !st.fingerprint.is_empty() && self.stored_fingerprint() != st.fingerprint {
+        // Format 4 always writes its fingerprint: one missing is a mismatch.
+        if self.stored_fingerprint() != st.fingerprint {
             return Err(coded(
                 ErrorCode::InvalidArgument,
                 "core.model.fingerprint_mismatch",
@@ -630,6 +640,15 @@ impl Session {
         }
         self.stacks.absorb(&made.stacks);
         let changed = made.change.changed();
+        // The command's arguments are stored with each text the change wrote as its
+        // reference; the parameter hash stays over the arguments as sent (Q7).
+        let command = made.command.map(|mut c| {
+            let mut refs = BTreeMap::new();
+            let shown = serde_json::to_value(&made.change).unwrap_or(Value::Null);
+            refs_by_text(&stored, &shown, &mut refs);
+            hide_strings(&mut c.args, &refs);
+            c
+        });
         let entry = Entry {
             project: self.project.clone(),
             option: self.option.clone(),
@@ -637,7 +656,6 @@ impl Session {
             sequence: self.sequence,
             author: ctx.author.clone(),
             kind: made.kind,
-            command: made.command,
             upgrade_of: None,
             params_hash: made.params_hash,
             client_id: made.client.clone(),
@@ -645,6 +663,7 @@ impl Session {
             group: made.group,
             engine: ENGINE.to_string(),
             design_stage: made.stage,
+            command,
             change: stored,
             time: ctx.time,
         };
@@ -700,7 +719,9 @@ impl Session {
     /// Applies one command: validated first, then applied completely, or refused with the
     /// model unchanged (R9). The new entry carries the context's author, time, client
     /// identity, base and group. A second sending with the same client identity and the
-    /// same arguments returns the first result and changes nothing.
+    /// same arguments returns the first result and changes nothing. The session knows the
+    /// client identities of the entries it holds, those after its saved state; the host
+    /// refuses a client identity it stored before that state (R13).
     ///
     /// # Errors
     ///

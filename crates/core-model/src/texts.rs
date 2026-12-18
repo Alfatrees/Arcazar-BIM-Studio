@@ -165,6 +165,46 @@ pub(crate) fn as_ref(v: &Value) -> Option<TextRef> {
     }
 }
 
+/// Each text of `shown` paired with the reference at the same place in `hidden`, its
+/// stored form.
+pub(crate) fn refs_by_text(hidden: &Value, shown: &Value, out: &mut BTreeMap<String, Value>) {
+    if let (Some(_), Value::String(t)) = (as_ref(hidden), shown) {
+        out.insert(t.clone(), hidden.clone());
+        return;
+    }
+    match (hidden, shown) {
+        (Value::Object(h), Value::Object(s)) => {
+            for (k, hv) in h {
+                if let Some(sv) = s.get(k) {
+                    refs_by_text(hv, sv, out);
+                }
+            }
+        }
+        (Value::Array(h), Value::Array(s)) => {
+            for (hv, sv) in h.iter().zip(s) {
+                refs_by_text(hv, sv, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Every string value of `v` that `refs` holds replaced by its reference. A command's
+/// arguments are stored so (R14): a value equal to a text by chance is shown back as the
+/// same string.
+pub(crate) fn hide_strings(v: &mut Value, refs: &BTreeMap<String, Value>) {
+    match v {
+        Value::String(t) => {
+            if let Some(r) = refs.get(t.as_str()) {
+                *v = r.clone();
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(|x| hide_strings(x, refs)),
+        Value::Object(o) => o.values_mut().for_each(|x| hide_strings(x, refs)),
+        _ => {}
+    }
+}
+
 /// The JSON of a reference.
 pub(crate) fn ref_json(r: &TextRef) -> Value {
     serde_json::json!({"text_id": r.id, "version": r.version})
