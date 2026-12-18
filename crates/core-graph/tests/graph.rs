@@ -1,6 +1,10 @@
 //! B0.14 checks V12, V13 and V14 of `core.graph`.
 #![allow(clippy::disallowed_methods)]
 
+// The model's random command generator, which draws every registry command (V13).
+#[path = "../../core-model/tests/common/mod.rs"]
+mod common;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -59,8 +63,13 @@ fn place(s: &mut Session, n: u32, level: &str, kind: &str, o: Value) {
 
 /// The two-level house of V12, every link worked by hand beside its assertion.
 fn house() -> Session {
+    house_on(branch(), 0.0)
+}
+
+/// The house on `option`, its foyer moved `dy` metres north.
+fn house_on(option: BranchId, dy: f64) -> Session {
     let project = ProjectId::parse("0193d000000070008000000000000001").unwrap();
-    let mut s = Session::new(project, branch(), Bundle::standard());
+    let mut s = Session::new(project, option, Bundle::standard());
     apply(
         &mut s,
         json!({"name": "zone.add", "version": 1, "args": {"id": ZONE, "parent": "site",
@@ -80,7 +89,7 @@ fn house() -> Session {
         );
     }
     // Ground: foyer (0..2.1, 0..2.7), passage (2.1..3.3, 0..9), bedroom (3.3..6.6, 0..3.9).
-    place(&mut s, 1, GROUND, "foyer", rect(0.0, 0.0, 2.1, 2.7));
+    place(&mut s, 1, GROUND, "foyer", rect(0.0, dy, 2.1, 2.7));
     place(&mut s, 2, GROUND, "passage", rect(2.1, 0.0, 1.2, 9.0));
     place(&mut s, 3, GROUND, "bedroom", rect(3.3, 0.0, 3.3, 3.9));
     // First: staircase hall (0..3.3, 0..5.4), bedroom (3.3..6.6, 0..3.9).
@@ -266,9 +275,45 @@ fn a_change_makes_the_computed_links_it_touches_stale() {
         json!({"name": "space.reshape", "version": 1, "args": {"id": id(1),
             "outline": rect(0.0, 20.0, 2.1, 2.7)}}),
     );
-    g.invalidate(&s.history().last().unwrap().change);
+    // No `invalidate`: the versions alone show the level changed.
     assert!(q(&g, &s, Link::AdjacentTo, &obj(&id(1))).is_empty());
     assert_ne!(graph_fingerprint(&s), before);
+    // `invalidate` then frees it; the answer is the same.
+    g.invalidate(&s.history().last().unwrap().change);
+    assert!(q(&g, &s, Link::AdjacentTo, &obj(&id(1))).is_empty());
+}
+
+#[test]
+fn a_level_moved_below_the_others_loses_its_staircase_entrance() {
+    let mut s = house();
+    let g = Graph::new();
+    assert_eq!(
+        q(&g, &s, Link::Reaches, &obj(&id(7))),
+        set(vec![obj(&id(6))])
+    );
+    // The first floor's level put 6 m below the ground level: it is now the lowest, where a
+    // staircase is no entrance (D-102), and it has no foyer.
+    apply(
+        &mut s,
+        json!({"name": "object.set_parameter", "version": 1, "args": {"id": FIRST,
+            "name": "elevation", "value": -6.0}}),
+    );
+    let e = g.query(&s, Link::Reaches, &obj(&id(7))).unwrap_err();
+    assert_eq!(e.module_code, Some("core.graph.no_entrance"), "{e}");
+}
+
+#[test]
+fn one_graph_asked_of_two_options_keeps_their_answers_apart() {
+    // Two options with the same commands in the same order, so every version is the same;
+    // only the foyer's place differs: 0 m in the first, 20 m north in the second.
+    let other = BranchId::parse("0193d000000070008000000000000003").unwrap();
+    let (a, b) = (house(), house_on(other, 20.0));
+    let g = Graph::new();
+    assert_eq!(
+        q(&g, &a, Link::AdjacentTo, &obj(&id(1))),
+        set(vec![obj(&id(2))])
+    );
+    assert!(q(&g, &b, Link::AdjacentTo, &obj(&id(1))).is_empty());
 }
 
 // V13 -----------------------------------------------------------------------------------
@@ -317,6 +362,38 @@ fn v13_no_command_writes_a_computed_link_and_one_naming_it_is_refused() {
             refuse_derived(c).unwrap();
         }
     }
+    // Every command of the registry, by its change sets: random valid commands from the
+    // model's generator until each of the registry's commands has been applied; no change
+    // set holds a computed link and none is refused.
+    let seed = common::seed("v13", 1413);
+    let mut rng = geom2d::testkit::Rng::new(seed);
+    let mut n = 0u64;
+    let mut drawn = BTreeSet::new();
+    for case in 0..200 {
+        let mut s = common::empty();
+        for k in 0..60 {
+            let c = common::random_command(&mut rng, &s, &mut n);
+            let raw = common::raw(&c);
+            refuse_derived(&raw).unwrap_or_else(|e| panic!("case {case}: {e}\n{c}"));
+            let applied = s
+                .apply(raw, &Context::new(common::author_of(&c), k))
+                .unwrap_or_else(|e| panic!("case {case}: {e}\n{c}"));
+            let mut ks = BTreeSet::new();
+            keys(&applied.entry.change, &mut ks);
+            for name in COMPUTED {
+                assert!(!ks.contains(name), "case {case}: {c} wrote {name}");
+            }
+            drawn.insert(c["name"].as_str().unwrap_or_default().to_string());
+        }
+        if drawn.len() == core_model::COMMANDS.len() {
+            break;
+        }
+    }
+    let all: BTreeSet<String> = core_model::COMMANDS
+        .iter()
+        .map(|c| (*c).to_string())
+        .collect();
+    assert_eq!(drawn, all, "every registry command applied at least once");
     // Every command of the registry, by its recorded schema: none has a key or a choice
     // naming a computed link.
     let schemas = core_model::schema::commands();
@@ -360,12 +437,21 @@ fn v13_no_command_writes_a_computed_link_and_one_naming_it_is_refused() {
         );
         assert_eq!(e.message, "A computed link cannot be written by a command");
     }
-    // A room named after a link is free text, not a link: it is not refused.
-    let raw: RawCommand = serde_json::from_value(json!({"name": "space.place", "version": 1,
-        "args": {"id": id(9), "level": GROUND, "type": "bedroom", "name": "Reaches",
-        "outline": rect(0.0, 0.0, 3.0, 3.0)}}))
-    .unwrap();
-    refuse_derived(&raw).unwrap();
+    // Free text named after a link is not a link: a room's name, a row's department, a
+    // property's label and its choices. None is refused.
+    for c in [
+        json!({"name": "space.place", "version": 1, "args": {"id": id(9), "level": GROUND,
+            "type": "bedroom", "name": "Reaches", "outline": rect(0.0, 0.0, 3.0, 3.0)}}),
+        json!({"name": "programme.set", "version": 1, "args": {"programme": {"circulation": 0.3,
+            "rows": [{"name": "Bed", "type": "bedroom", "count": 1, "size": {"area": 12.0},
+            "unit": "Reaches"}]}}}),
+        json!({"name": "property.define", "version": 1, "args": {"id": "own.route",
+            "label": "Connects via", "type": "choice", "kinds": ["space"],
+            "values": ["Adjacent to", "Reaches"]}}),
+    ] {
+        let raw: RawCommand = serde_json::from_value(c.clone()).unwrap();
+        refuse_derived(&raw).unwrap_or_else(|e| panic!("{c}: {e}"));
+    }
 }
 
 // V14 -----------------------------------------------------------------------------------
@@ -390,10 +476,10 @@ fn recorded() -> Vec<(String, LayoutIn, Vec<PairRule>)> {
 fn v14_reaches_agrees_with_the_circulation_check_on_every_planning_test_layout() {
     let c = Bundle::standard();
     let layouts = recorded();
-    // The planning tests hold 108 layouts (`RECORD_LAYOUTS=1 cargo test -p core-model
-    // --test planning --test planning_model` writes them). The layouts of `core-api`'s
+    // The planning tests hold 143 layouts (`just record-layouts` writes them; a planning
+    // test whose layout is not recorded fails). The layouts of `core-api`'s
     // planning tests join when those tests move onto the new model at T9.
-    assert_eq!(layouts.len(), 108);
+    assert_eq!(layouts.len(), 143);
     let (mut spaces, mut refused) = (0, 0);
     for (name, layout, rules) in &layouts {
         // A layout the planning checks refuse is refused by the graph with the same code.

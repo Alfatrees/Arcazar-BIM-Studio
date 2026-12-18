@@ -263,9 +263,14 @@ impl Graph {
 
 /// The elements a level's computed links are made from, each with its version: the
 /// project (its relationships), the level, its block and the block's levels (which level
-/// is lowest), and the rooms on the level.
+/// is lowest), and the rooms on the level. It begins with the session's project, option
+/// and epoch, as two options or projects can hold the same ids at the same versions.
 fn stamp(s: &Session, level: &ObjectId) -> Stamp {
     let m = s.model();
+    let mut head: Stamp = vec![
+        (format!("{} {}", s.project(), s.option()), 0),
+        ("epoch".to_string(), s.epoch()),
+    ];
     let mut ids: Vec<String> = vec!["project".to_string(), level.as_str().to_string()];
     if let Some(o) = m.objects.get(level) {
         if let Parent::Object(b) = &o.parent {
@@ -279,12 +284,11 @@ fn stamp(s: &Session, level: &ObjectId) -> Stamp {
             }
         }
     }
-    ids.into_iter()
-        .map(|id| {
-            let v = s.changed_at(&id);
-            (id, v)
-        })
-        .collect()
+    head.extend(ids.into_iter().map(|id| {
+        let v = s.changed_at(&id);
+        (id, v)
+    }));
+    head
 }
 
 fn exists(s: &Session, from: &Node) -> Result<(), ModelError> {
@@ -536,20 +540,52 @@ pub fn reaches_in(
 /// order. A query that is refused (a link naming what is no more, a level with no entrance)
 /// is written as its code, so the fingerprint is always given. `ProposedBy` belongs to the
 /// history, not the model, and is left out.
+///
+/// Each level is worked out once and each object's children are found by one index, so the
+/// cost grows with the number of objects, not its square.
 #[must_use]
 pub fn graph_fingerprint(s: &Session) -> String {
     let g = Graph::new();
     let m = s.model();
+    let mut children: BTreeMap<Option<&ObjectId>, BTreeSet<Node>> = BTreeMap::new();
+    for (id, o) in &m.objects {
+        let p = match &o.parent {
+            Parent::Site => None,
+            Parent::Object(p) => Some(p),
+        };
+        children
+            .entry(p)
+            .or_default()
+            .insert(Node::Object(id.clone()));
+    }
+    let mut levels: BTreeMap<ObjectId, Result<Rc<LevelLinks>, ModelError>> = BTreeMap::new();
     let mut from = vec![Node::Site];
     from.extend(m.objects.keys().map(|id| Node::Object(id.clone())));
     from.extend((0..rows(m).len()).filter_map(|i| u32::try_from(i).ok().map(Node::Row)));
     let mut text = String::new();
     for n in &from {
         for k in Link::ALL {
-            if k == Link::ProposedBy {
-                continue;
-            }
-            match g.query(s, k, n) {
+            let answer = match (k, n) {
+                (Link::ProposedBy, _) => continue,
+                (Link::Contains, Node::Site) => {
+                    Ok(children.get(&None).cloned().unwrap_or_default())
+                }
+                (Link::Contains, Node::Object(id)) => {
+                    Ok(children.get(&Some(id)).cloned().unwrap_or_default())
+                }
+                (Link::AdjacentTo | Link::ConnectsVia | Link::Reaches, _) => {
+                    match room_on_level(m, n) {
+                        None => Ok(BTreeSet::new()),
+                        Some((level, room)) => levels
+                            .entry(level.clone())
+                            .or_insert_with(|| g.level(s, &level))
+                            .clone()
+                            .and_then(|l| computed(&l, k, &room)),
+                    }
+                }
+                _ => g.query(s, k, n).map(|v| v.into_iter().collect()),
+            };
+            match answer {
                 Ok(to) => {
                     for t in to {
                         text.push_str(&format!("{n} {} {t}\n", k.name()));
@@ -566,7 +602,8 @@ pub fn graph_fingerprint(s: &Session) -> String {
 }
 
 /// Argument keys whose values are free text: a room named "Reaches" names no link.
-const FREE_TEXT: [&str; 5] = ["name", "use", "label", "text", "value"];
+/// `unit` is a programme row's department; `values`, a property's choices.
+const FREE_TEXT: [&str; 7] = ["name", "use", "label", "text", "value", "unit", "values"];
 
 /// A word stripped of case and of `_`, `-` and spaces, so `connects_via` is `ConnectsVia`.
 fn plain(word: &str) -> String {

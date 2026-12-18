@@ -5,7 +5,7 @@
 
 mod common;
 
-use common::{apply, empty};
+use common::empty;
 use core_model::grid::Axis;
 use core_model::planning::{
     self, DragHandle, Finding, GridIn, Inside, LayoutIn, RoomEdge, Severity, SpaceIn,
@@ -45,13 +45,21 @@ fn space(id: &str, name: &str, kind: &str, outline: Vec<[f64; 3]>) -> SpaceIn {
 }
 
 fn level(spaces: Vec<SpaceIn>) -> LayoutIn {
-    LayoutIn {
+    let l = LayoutIn {
         spaces,
         below: vec![],
         above: vec![],
         footprint: None,
         upper: false,
-    }
+    };
+    common::record_layout(&l, &relations(&core_model::Model::default()));
+    l
+}
+
+/// A command applied, and each level that holds a room recorded for V14 (B0.14).
+fn apply(s: &mut Session, v: &serde_json::Value, time: i64) {
+    common::apply(s, v, time);
+    common::record_levels(s);
 }
 
 // V1 -----------------------------------------------------------------------------------
@@ -1508,7 +1516,8 @@ fn t22_bad_corners_and_handles_are_planning_errors() {
 /// storey does not exist counts nothing and says so plainly. Areas worked by hand beside each
 /// check.
 mod f17_programme_levels {
-    use super::common::{apply, empty};
+    use super::apply;
+    use super::common::empty;
     use core_model::planning::placed_rows;
     use core_model::programme::Programme;
     use core_model::{Body, ObjectId, Parent, Session};

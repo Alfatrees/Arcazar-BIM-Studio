@@ -8,7 +8,7 @@ use crate::change::Change;
 use crate::error::{ErrorCode, ModelError};
 use crate::grid::Axis;
 use crate::id::{GridId, SpaceId};
-use crate::object::{Body, Model};
+use crate::object::{Body, Model, Parent};
 
 /// The programme row a room fulfils: its place in the programme's rows, from 0, and the
 /// row's space type, so a row moved or changed is seen and not taken for another.
@@ -76,7 +76,7 @@ pub(crate) fn plan_link(m: &Model, a: &SpaceLink) -> Result<Change, ModelError> 
             .map_or(&[][..], |p| &p.rows[..]);
         let row = rows
             .get(r.row as usize)
-            .ok_or_else(|| bad(format!("the programme has no row {}", r.row + 1)))?;
+            .ok_or_else(|| bad(format!("the programme has no row {}", u64::from(r.row) + 1)))?;
         if row.space_type != r.space_type {
             let label = |t: &str| {
                 m.catalogue()
@@ -91,22 +91,40 @@ pub(crate) fn plan_link(m: &Model, a: &SpaceLink) -> Result<Change, ModelError> 
             )));
         }
     }
-    for l in &a.aligned_to {
+    // The block the room stands in: its level's parent.
+    let block = match &o.parent {
+        Parent::Object(level) => m.objects.get(level).map(|l| &l.parent),
+        Parent::Site => None,
+    };
+    for (i, l) in a.aligned_to.iter().enumerate() {
+        let set = if l.axis == Axis::Across {
+            "across"
+        } else {
+            "along"
+        };
+        if a.aligned_to[..i].contains(l) {
+            return Err(bad(format!("line {} {set} is listed twice", l.index)));
+        }
         let lines = m
             .grid_lines(&l.grid.any())
             .map_err(|_| bad(format!("{} is not a grid", l.grid.as_str())))?;
+        if block != m.objects.get(&l.grid.any()).map(|g| &g.parent) {
+            return Err(bad(format!(
+                "{} is the grid of another block; a room aligns to its own block's grid",
+                l.grid.as_str()
+            )));
+        }
         let n = lines.iter().filter(|g| g.axis == l.axis).count();
         if l.index as usize >= n {
-            return Err(bad(format!(
-                "the grid has {n} lines {}, numbered 0 to {}; there is no line {}",
-                if l.axis == Axis::Across {
-                    "across"
-                } else {
-                    "along"
-                },
-                n.saturating_sub(1),
-                l.index
-            )));
+            return Err(bad(if n == 0 {
+                format!("the grid has no lines {set}")
+            } else {
+                format!(
+                    "the grid has {n} lines {set}, numbered 0 to {}; there is no line {}",
+                    n - 1,
+                    l.index
+                )
+            }));
         }
     }
     let mut n = o.clone();

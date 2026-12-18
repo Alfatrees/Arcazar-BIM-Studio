@@ -124,7 +124,7 @@ name = "core-graph"
 version = "0.0.0"
 dependencies = [
  "core-model",
- "serde",
+ "geom2d",
  "serde_json",
 ]
 

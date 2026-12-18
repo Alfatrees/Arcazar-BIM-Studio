@@ -88,16 +88,11 @@ pub fn apply(s: &mut Session, v: &Value, time: i64) {
     if let Err(e) = s.apply(raw(v), &core_model::Context::new(author(), time)) {
         panic!("command refused: {e}\n{v}");
     }
-    record_levels(s);
 }
 
-/// With `RECORD_LAYOUTS=1`, writes each level of `s` that holds a room, as the planning
-/// checks read it, to `tests/planning/layouts/`, where `core.graph`'s check V14 reads every
-/// layout of the B0.12 planning tests (B0.14).
+/// Each level of `s` that holds a room, as the planning checks read it, through
+/// [`record_layout`].
 pub fn record_levels(s: &Session) {
-    if std::env::var("RECORD_LAYOUTS").is_err() {
-        return;
-    }
     let m = s.model();
     let rules = core_model::programme::relations(m);
     for (id, o) in &m.objects {
@@ -110,16 +105,15 @@ pub fn record_levels(s: &Session) {
     }
 }
 
-/// With `RECORD_LAYOUTS=1`, writes one layout and its relationships to
-/// `tests/planning/layouts/<test>-<hash>.json`: named by the test and its content, so a
-/// layout met twice is written once and a run writes the same files.
+/// A layout of the B0.12 planning tests, for `core.graph`'s check V14 (B0.14), kept in
+/// `tests/planning/layouts/<test>-<hash>.json`, named by the test and its content. With
+/// `RECORD_LAYOUTS=1` (`just record-layouts`) it is written; otherwise its file must be
+/// there, so a planning test that changes a layout fails until the layouts are recorded
+/// again.
 pub fn record_layout(
     layout: &core_model::planning::LayoutIn,
     rules: &[core_model::programme::PairRule],
 ) {
-    if std::env::var("RECORD_LAYOUTS").is_err() {
-        return;
-    }
     let test = std::thread::current()
         .name()
         .unwrap_or("test")
@@ -127,15 +121,19 @@ pub fn record_layout(
     let body = json!({"layout": layout, "rules": rules});
     let hash = core_model::sha256_hex(&core_model::canonical(&body));
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/planning/layouts");
+    let file = dir.join(format!("{test}-{}.json", &hash[..12]));
+    if std::env::var("RECORD_LAYOUTS").is_err() {
+        assert!(
+            file.exists(),
+            "a planning layout is not recorded for core.graph's V14: run `just record-layouts`"
+        );
+        return;
+    }
     std::fs::create_dir_all(&dir).unwrap();
     let text =
         serde_json::to_string_pretty(&json!({"test": test, "layout": layout, "rules": rules}))
             .unwrap();
-    std::fs::write(
-        dir.join(format!("{test}-{}.json", &hash[..12])),
-        text + "\n",
-    )
-    .unwrap();
+    std::fs::write(file, text + "\n").unwrap();
 }
 
 /// The seed of a random test: `MODEL_SEED` if set, otherwise `default`. Printed.
@@ -574,7 +572,19 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
                     .position(|w| w.space_type == kind)
                     .filter(|_| rng.chance(0.7))
                     .map(|i| json!({"row": i, "type": kind}));
-                let grids = of("grid");
+                // A grid of the room's own block (its level's parent).
+                let m = s.model();
+                let block = match &m.objects[&rid].parent {
+                    core_model::Parent::Object(l) => m.objects.get(l).map(|l| l.parent.clone()),
+                    core_model::Parent::Site => None,
+                };
+                let grids: Vec<String> = of("grid")
+                    .into_iter()
+                    .filter(|g| {
+                        let gid = core_model::ObjectId::parse(g).unwrap();
+                        Some(m.objects[&gid].parent.clone()) == block
+                    })
+                    .collect();
                 let aligned: Vec<Value> = pick(rng, &grids)
                     .filter(|_| rng.chance(0.7))
                     .map(|g| json!({"grid": g, "axis": "across", "index": 0}))

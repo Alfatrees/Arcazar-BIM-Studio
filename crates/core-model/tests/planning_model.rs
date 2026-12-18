@@ -6,7 +6,7 @@
 
 mod common;
 
-use common::{apply, author, empty, fixture, option, project, raw};
+use common::{author, empty, fixture, option, project, raw};
 use core_model::{ObjectId, SavedState, Session};
 use serde_json::{Value, json};
 
@@ -17,6 +17,12 @@ const BED: &str = "0193b000000070008000000000000004";
 const GRID: &str = "0193b000000070008000000000000005";
 const SKETCH: &str = "0193b000000070008000000000000006";
 const UNKNOWN: &str = "0193b0000000700080000000000000ff";
+
+/// A command applied, and each level that holds a room recorded for V14 (B0.14).
+fn apply(s: &mut Session, v: &Value, time: i64) {
+    common::apply(s, v, time);
+    common::record_levels(s);
+}
 
 fn id(s: &str) -> ObjectId {
     ObjectId::parse(s).unwrap()

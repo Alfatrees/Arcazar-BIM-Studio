@@ -100,6 +100,17 @@ fn space_link_refuses_a_row_or_a_line_that_is_not_there_or_an_object_that_is_not
             "grid",
         ),
         (json!({"id": GROUND, "fulfils": null}), "room"),
+        // The largest row number a command can carry (review round 1): refused, no overflow.
+        (
+            json!({"id": ROOM, "fulfils": {"row": u32::MAX, "type": "bedroom"}}),
+            "row 4294967296",
+        ),
+        // The same line twice.
+        (
+            json!({"id": ROOM, "aligned_to": [{"grid": GRID, "axis": "across", "index": 1},
+            {"grid": GRID, "axis": "across", "index": 1}]}),
+            "twice",
+        ),
     ] {
         let e = s
             .apply(raw(&link(args.clone())), &Context::new(author(), 9))
@@ -112,4 +123,33 @@ fn space_link_refuses_a_row_or_a_line_that_is_not_there_or_an_object_that_is_not
         );
         assert_eq!(s.state_hash(), hash);
     }
+}
+
+#[test]
+fn space_link_refuses_the_grid_of_another_block() {
+    let mut s = house();
+    let other = "0193c000000070008000000000000011";
+    let other_grid = "0193c000000070008000000000000012";
+    apply(
+        &mut s,
+        &json!({"name": "block.add", "version": 1, "args": {"id": other, "parent": "site",
+            "name": "Shed", "footprint": {"box": {"centre": [30.0, 5.0], "width": 6.0,
+            "depth": 6.0, "rotation": 0.0}}, "floors": 1, "floor_height": 3.0, "base_level": 0.0}}),
+        6,
+    );
+    apply(
+        &mut s,
+        &json!({"name": "grid.set", "version": 1, "args": {"id": other_grid, "block": other,
+            "origin": [27.0, 2.0], "across": [3.0], "along": [3.0]}}),
+        7,
+    );
+    let e = s
+        .apply(
+            raw(&link(json!({"id": ROOM,
+                "aligned_to": [{"grid": other_grid, "axis": "across", "index": 0}]}))),
+            &Context::new(author(), 8),
+        )
+        .unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.bad_link"), "{e}");
+    assert!(e.message.contains("another block"), "{}", e.message);
 }
