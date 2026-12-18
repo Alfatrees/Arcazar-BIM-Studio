@@ -193,9 +193,10 @@ export function PlanView() {
   const roomShape = usePlanning((p) => p.choice.shape);
   // B0.18 T22, fault F9 (D-130): a block's area label is left out where it would overlap a
   // room's label drawn on the plan; its area stays in Properties and the figures. Measured on
-  // the screen after each drawing of the plan.
+  // the screen after each drawing of the plan, and again whenever the room labels change: the
+  // planning layer draws, moves and leaves out its labels on its own, without the plan.
   const [covered, setCovered] = useState<string[]>([]);
-  useLayoutEffect(() => {
+  const measureCovered = useCallback(() => {
     const el = root.current;
     if (el === null) return;
     const rooms = [...el.querySelectorAll<HTMLElement>("[data-space-label]")]
@@ -210,7 +211,22 @@ export function PlanView() {
       })
       .map((b) => b.dataset.labelFor ?? "");
     setCovered((was) => (was.join() === now.join() ? was : now));
-  });
+  }, []);
+  useLayoutEffect(measureCovered);
+  useEffect(() => {
+    const el = root.current;
+    if (el === null) return;
+    const watch = new MutationObserver(measureCovered);
+    watch.observe(el, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class", "style"],
+    });
+    return () => {
+      watch.disconnect();
+    };
+  }, [measureCovered]);
   const s = shellStore.getState;
   /** The plan's last refusal, as the status bar shows it: the next change that succeeds puts
    * the status bar back to Ready while it still shows those words (B0.18 R38). */
