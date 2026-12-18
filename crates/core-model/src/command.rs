@@ -1,0 +1,1307 @@
+//! The command set of B0 (specification section 5): argument shapes, validation, and the
+//! change set each valid command produces. Validation reads the model and never changes
+//! it; a change set, once made, always applies.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::change::{Change, ObjectChange};
+use crate::error::{ErrorCode, ModelError, invalid};
+use crate::geom::{self, COORDINATE_LIMIT};
+use crate::id::{Author, Id};
+use crate::object::{
+    Body, BoxShape, EdgeData, EntryMethod, Footprint, Location, Model, NumberFormat, Object,
+    Parent, Plot, PlotEntry, ProjectInfo, Role, SketchShape, Units, VertexArr,
+};
+use crate::property::{
+    self, Confirm, Define, Retire, SetProperties, SetTarget, keep_given_object, keep_given_project,
+    keep_given_site,
+};
+
+/// `project.set_info`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetInfo {
+    /// Project name.
+    pub name: String,
+    /// Display units.
+    pub units: Units,
+    /// Number format.
+    pub number_format: NumberFormat,
+}
+
+/// `site.set_location`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetLocation {
+    /// Degrees north.
+    pub latitude: f64,
+    /// Degrees east.
+    pub longitude: f64,
+    /// Radians.
+    pub north_angle: f64,
+}
+
+/// `site.set_plot`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetPlot {
+    /// The plot outline.
+    pub outline: Vec<VertexArr>,
+    /// Role and road width of each edge, one per vertex.
+    pub edges: Vec<EdgeData>,
+    /// How the plot was entered (B0.5). Optional: commands written before B0.5 have none
+    /// and read exactly as before, so `site.set_plot` stays at format version 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry: Option<PlotEntry>,
+}
+
+/// `site.set_edge`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetEdge {
+    /// Edge index, from 0: the edge from vertex `index` to the next.
+    pub index: usize,
+    /// Its role.
+    pub role: Role,
+    /// Road width, metres.
+    pub road_width: Option<f64>,
+}
+
+/// `zone.add`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ZoneAdd {
+    /// New identity.
+    pub id: Id,
+    /// Parent: the site.
+    pub parent: Parent,
+    /// Name.
+    pub name: String,
+    /// Use.
+    #[serde(rename = "use")]
+    pub use_: String,
+}
+
+/// A box footprint of `block.add`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct FreeOutline {
+    /// The outline.
+    pub outline: Vec<VertexArr>,
+}
+
+/// A footprint as given in `block.add`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase", deny_unknown_fields)]
+pub enum FootprintArg {
+    /// A box.
+    Box(BoxArg),
+    /// A free outline.
+    Free(FreeOutline),
+}
+
+/// A box as given.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct BoxArg {
+    /// Centre `[x, y]`, metres.
+    pub centre: [f64; 2],
+    /// Width, metres.
+    pub width: f64,
+    /// Depth, metres.
+    pub depth: f64,
+    /// Rotation, radians.
+    pub rotation: f64,
+}
+
+impl From<BoxArg> for BoxShape {
+    fn from(b: BoxArg) -> Self {
+        Self {
+            centre: b.centre,
+            width: b.width,
+            depth: b.depth,
+            rotation: b.rotation,
+        }
+    }
+}
+
+/// `block.add`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct BlockAdd {
+    /// New identity.
+    pub id: Id,
+    /// Parent: the site or a zone.
+    pub parent: Parent,
+    /// Name.
+    pub name: String,
+    /// Footprint.
+    pub footprint: FootprintArg,
+    /// Floors, at least 1.
+    pub floors: u32,
+    /// Floor-to-floor height, metres.
+    pub floor_height: f64,
+    /// Base level, metres.
+    pub base_level: f64,
+    /// Whether the block comes with one level per floor: true at format version 2
+    /// (B0.18), false at version 1, which replays as it was recorded. Set by the registry
+    /// from the version, never given in the arguments.
+    #[serde(skip)]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub levels: bool,
+}
+
+/// `level.add`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LevelAdd {
+    /// New identity.
+    pub id: Id,
+    /// Parent: a block.
+    pub parent: Parent,
+    /// Name.
+    pub name: String,
+    /// Elevation, metres.
+    pub elevation: f64,
+}
+
+/// `space.add`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SpaceAdd {
+    /// New identity.
+    pub id: Id,
+    /// Parent: a level.
+    pub parent: Parent,
+    /// Name.
+    pub name: String,
+    /// Target area, m².
+    pub target_area: Option<f64>,
+}
+
+/// A sketch box as given.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SketchBoxArg {
+    /// Centre `[x, y]`, metres.
+    pub centre: [f64; 2],
+    /// Width, metres.
+    pub width: f64,
+    /// Depth, metres.
+    pub depth: f64,
+    /// Rotation, radians.
+    pub rotation: f64,
+    /// Floors, when set.
+    pub floors: Option<u32>,
+    /// Floor-to-floor height, metres, when set.
+    pub floor_height: Option<f64>,
+}
+
+/// A bubble as given.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct BubbleArg {
+    /// Centre `[x, y]`, metres.
+    pub centre: [f64; 2],
+    /// Area, m².
+    pub area: f64,
+}
+
+/// A free sketch shape as given.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SketchFreeArg {
+    /// The outline.
+    pub outline: Vec<VertexArr>,
+    /// Floors, when set.
+    pub floors: Option<u32>,
+    /// Floor-to-floor height, metres, when set.
+    pub floor_height: Option<f64>,
+}
+
+/// A sketch shape as given in `sketch.add`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase", deny_unknown_fields)]
+pub enum SketchShapeArg {
+    /// A box.
+    Box(SketchBoxArg),
+    /// A bubble.
+    Bubble(BubbleArg),
+    /// A free shape.
+    Free(SketchFreeArg),
+}
+
+/// `sketch.add`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SketchAdd {
+    /// New identity.
+    pub id: Id,
+    /// Parent: the site, a block or a level.
+    pub parent: Parent,
+    /// Label.
+    pub label: String,
+    /// Target area, m².
+    pub target_area: Option<f64>,
+    /// Shape.
+    pub shape: SketchShapeArg,
+}
+
+/// `object.set_parameter`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetParameter {
+    /// The object.
+    pub id: Id,
+    /// Parameter name.
+    pub name: String,
+    /// New value.
+    pub value: Value,
+}
+
+/// New width and depth of a box.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Size {
+    /// Width, metres.
+    pub width: f64,
+    /// Depth, metres.
+    pub depth: f64,
+}
+
+/// `object.transform`: any of move, rotate and new size, applied in that order.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Transform {
+    /// The object.
+    pub id: Id,
+    /// Move by `[dx, dy]`, metres.
+    #[serde(rename = "move")]
+    pub move_: Option<[f64; 2]>,
+    /// Turn by this angle, radians, about the box centre or the outline's centre of area.
+    pub rotate: Option<f64>,
+    /// New width and depth, boxes only.
+    pub size: Option<Size>,
+    /// For a block: its grid and the rooms on its levels move and turn with it, in the same
+    /// change (B0.18 T22, the owner's fault O1). The screen sets it on a move or turn, not on a
+    /// resize (web.canvas). A move recorded before it existed has none and replays as it did.
+    /// Not written when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub with_contents: Option<bool>,
+}
+
+/// `object.set_outline`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetOutline {
+    /// The object.
+    pub id: Id,
+    /// The new outline.
+    pub outline: Vec<VertexArr>,
+}
+
+/// `object.reparent`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Reparent {
+    /// The object.
+    pub id: Id,
+    /// The new parent.
+    pub parent: Parent,
+}
+
+/// `object.delete`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Delete {
+    /// The object; its children go with it.
+    pub id: Id,
+}
+
+/// `sketch.promote`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Promote {
+    /// The sketch object.
+    pub id: Id,
+    /// The kind it becomes: `block` (D-030) or `room` (B0.12, D-102).
+    pub kind: String,
+    /// For a room: the level it stands on. Optional, so commands written before B0.12 read
+    /// exactly as before and `sketch.promote` stays at format version 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<Id>,
+    /// For a room: its space type, when given.
+    #[serde(default, rename = "type", skip_serializing_if = "Option::is_none")]
+    pub space_type: Option<String>,
+    /// For a block: whether it comes with one level per floor, as [`BlockAdd::levels`]:
+    /// true at format version 2 (B0.18). Set by the registry, never given.
+    #[serde(skip)]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub levels: bool,
+}
+
+/// `test.label` at its current version 2: sets a sketch object's label. Test kit only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct TestLabel {
+    /// The sketch object.
+    pub id: Id,
+    /// The new label.
+    pub text: String,
+}
+
+/// A command, read and upgraded to its current format version.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Command {
+    /// `project.set_info`.
+    SetInfo(SetInfo),
+    /// `site.set_location`.
+    SetLocation(SetLocation),
+    /// `site.set_plot`.
+    SetPlot(SetPlot),
+    /// `site.set_edge`.
+    SetEdge(SetEdge),
+    /// `zone.add`.
+    ZoneAdd(ZoneAdd),
+    /// `block.add`.
+    BlockAdd(BlockAdd),
+    /// `level.add`.
+    LevelAdd(LevelAdd),
+    /// `space.add`.
+    SpaceAdd(SpaceAdd),
+    /// `sketch.add`.
+    SketchAdd(SketchAdd),
+    /// `object.set_parameter`.
+    SetParameter(SetParameter),
+    /// `object.transform`.
+    Transform(Transform),
+    /// `object.set_outline`.
+    SetOutline(SetOutline),
+    /// `object.reparent`.
+    Reparent(Reparent),
+    /// `object.delete`.
+    Delete(Delete),
+    /// `sketch.promote`.
+    Promote(Promote),
+    /// `object.set_properties` (B0.11).
+    SetProperties(SetProperties),
+    /// `property.define` (B0.11).
+    Define(Define),
+    /// `property.retire` (B0.11).
+    Retire(Retire),
+    /// `property.confirm` (B0.11).
+    Confirm(Confirm),
+    /// `lod.set_target` (B0.11).
+    SetTarget(SetTarget),
+    /// `programme.set` (B0.12).
+    ProgrammeSet(crate::programme::ProgrammeSet),
+    /// `adjacency.set` (B0.12).
+    AdjacencySet(crate::programme::AdjacencySet),
+    /// `space.place` (B0.12).
+    SpacePlace(crate::layout::SpacePlace),
+    /// `space.reshape` (B0.12).
+    SpaceReshape(crate::layout::SpaceReshape),
+    /// `grid.set` (B0.12).
+    GridSet(crate::layout::GridSet),
+    /// `test.label` (test kit).
+    TestLabel(TestLabel),
+}
+
+/// Reads typed arguments, turning any shape error into `InvalidArgument`.
+pub(crate) fn args<T: for<'de> Deserialize<'de>>(name: &str, v: &Value) -> Result<T, ModelError> {
+    T::deserialize(v).map_err(|e| invalid(format!("{name}: {e}")))
+}
+
+fn finite(v: f64, what: &str, lo: f64, hi: f64) -> Result<(), ModelError> {
+    if v.is_finite() && v >= lo && v <= hi {
+        Ok(())
+    } else {
+        Err(invalid(format!("{what} {v} must be between {lo} and {hi}")))
+    }
+}
+
+fn floors_ok(f: u32) -> Result<(), ModelError> {
+    if (1..=1000).contains(&f) {
+        Ok(())
+    } else {
+        Err(invalid(format!("floors {f} must be from 1 to 1000")))
+    }
+}
+
+/// The highest floor-to-floor height the core takes, metres (backlog 48).
+const FLOOR_HEIGHT_MAX: f64 = 100.0;
+
+/// Refuses a floor-to-floor height of 0 m or less, or above 100 m, in plain words with the
+/// limit and the value (R5); the numbers, in metres, also go in the error's detail so a
+/// screen can write them in feet and inches (D-127 item 2).
+pub(crate) fn floor_height_ok(h: f64) -> Result<(), ModelError> {
+    if h.is_finite() && h > 0.0 && h <= FLOOR_HEIGHT_MAX {
+        Ok(())
+    } else {
+        Err(invalid(format!(
+            "A floor-to-floor height must be more than 0 m and at most {FLOOR_HEIGHT_MAX} m; {h} m was not accepted"
+        ))
+        .with_detail(serde_json::json!({
+            "quantity": "length",
+            "value": h,
+            "above": 0.0,
+            "at_most": FLOOR_HEIGHT_MAX,
+        })))
+    }
+}
+
+fn target_ok(t: Option<f64>) -> Result<(), ModelError> {
+    t.map_or(Ok(()), |t| finite(t, "target area", 0.0, 1e10))
+}
+
+/// Checks a plot's entry record: a misclosure between 0 and the coordinate limit, and the
+/// DXF unit and rotation only on a DXF entry, the rotation finite and at most 1000 radians.
+fn entry_ok(e: &PlotEntry) -> Result<(), ModelError> {
+    finite(e.misclosure, "misclosure", 0.0, COORDINATE_LIMIT)?;
+    if e.method != EntryMethod::Dxf && (e.source_units.is_some() || e.rotation.is_some()) {
+        return Err(invalid(
+            "source_units and rotation belong to a plot entered from a DXF only",
+        ));
+    }
+    if let Some(r) = e.rotation {
+        finite(r, "rotation", -1e3, 1e3)?;
+    }
+    Ok(())
+}
+
+fn edges_ok(edges: &[EdgeData]) -> Result<(), ModelError> {
+    for e in edges {
+        if let Some(w) = e.road_width {
+            finite(w, "road width", 0.0, 1000.0)?;
+        }
+    }
+    Ok(())
+}
+
+fn object<'m>(m: &'m Model, id: &Id) -> Result<&'m Object, ModelError> {
+    m.objects.get(id).ok_or_else(|| {
+        ModelError::new(
+            ErrorCode::UnknownIdentity,
+            format!("no object {}", id.as_str()),
+        )
+    })
+}
+
+fn fresh(m: &Model, id: &Id) -> Result<(), ModelError> {
+    if m.used.contains(id) {
+        return Err(ModelError::new(
+            ErrorCode::DuplicateIdentity,
+            format!(
+                "identity {} is in use or was used before; identities are never reused",
+                id.as_str()
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// The kinds a parent may be for an object of `kind`: `site` or an object kind.
+fn allowed_parents(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "zone" => &["site"],
+        "block" => &["site", "zone"],
+        "level" => &["block"],
+        "space" => &["level"],
+        "grid" => &["block"],
+        _ => &["site", "block", "level"],
+    }
+}
+
+fn parent_ok(m: &Model, kind: &str, parent: &Parent) -> Result<(), ModelError> {
+    let pk = match parent {
+        Parent::Site => "site",
+        Parent::Object(id) => object(m, id)?.body.kind(),
+    };
+    if allowed_parents(kind).contains(&pk) {
+        Ok(())
+    } else {
+        Err(ModelError::new(
+            ErrorCode::WrongParent,
+            format!(
+                "a {kind} cannot sit under a {pk}; it may sit under: {}",
+                allowed_parents(kind).join(", ")
+            ),
+        ))
+    }
+}
+
+pub(crate) fn add(m: &Model, id: &Id, parent: &Parent, body: Body) -> Result<Change, ModelError> {
+    fresh(m, id)?;
+    parent_ok(m, body.kind(), parent)?;
+    let o = Object {
+        parent: parent.clone(),
+        body,
+        properties: crate::object::Props::new(),
+    };
+    check_geometry(&o.body)?;
+    Ok(Change::object(ObjectChange {
+        id: id.clone(),
+        before: None,
+        after: Some(o),
+    })
+    .with_added(id.clone()))
+}
+
+/// Checks the numbers and the geometry of a record.
+pub(crate) fn check_geometry(body: &Body) -> Result<(), ModelError> {
+    match body {
+        Body::Block {
+            floors,
+            floor_height,
+            base_level,
+            ..
+        } => {
+            floors_ok(*floors)?;
+            floor_height_ok(*floor_height)?;
+            finite(*base_level, "base level", -1e4, 1e4)?;
+        }
+        Body::Level { elevation, .. } => finite(*elevation, "elevation", -1e4, 1e4)?,
+        Body::Space { target_area, .. } => target_ok(*target_area)?,
+        Body::Sketch {
+            target_area, shape, ..
+        } => {
+            target_ok(*target_area)?;
+            match shape {
+                SketchShape::Box {
+                    floors,
+                    floor_height,
+                    ..
+                }
+                | SketchShape::Free {
+                    floors,
+                    floor_height,
+                    ..
+                } => {
+                    if let Some(f) = floors {
+                        floors_ok(*f)?;
+                    }
+                    if let Some(h) = floor_height {
+                        floor_height_ok(*h)?;
+                    }
+                }
+                SketchShape::Bubble { centre, area } => {
+                    for c in centre {
+                        finite(*c, "centre", -COORDINATE_LIMIT, COORDINATE_LIMIT)?;
+                    }
+                    if !(area.is_finite() && *area > 0.0 && *area <= 1e10) {
+                        return Err(invalid(format!("bubble area {area} must be above 0 m²")));
+                    }
+                }
+            }
+        }
+        Body::Zone { .. } => {}
+        Body::Grid { origin, .. } => {
+            for c in origin {
+                finite(*c, "origin", -COORDINATE_LIMIT, COORDINATE_LIMIT)?;
+            }
+        }
+    }
+    if let Some(shape) = geom::object_shape(body) {
+        shape?;
+    }
+    Ok(())
+}
+
+fn str_value(v: &Value, name: &str) -> Result<String, ModelError> {
+    v.as_str()
+        .map(str::to_string)
+        .ok_or_else(|| invalid(format!("{name} must be text")))
+}
+
+fn num_value(v: &Value, name: &str) -> Result<f64, ModelError> {
+    v.as_f64()
+        .ok_or_else(|| invalid(format!("{name} must be a number")))
+}
+
+fn opt_num(v: &Value, name: &str) -> Result<Option<f64>, ModelError> {
+    if v.is_null() {
+        Ok(None)
+    } else {
+        num_value(v, name).map(Some)
+    }
+}
+
+fn floors_value(v: &Value) -> Result<u32, ModelError> {
+    v.as_u64()
+        .and_then(|f| u32::try_from(f).ok())
+        .ok_or_else(|| invalid("floors must be a whole number from 1 to 1000"))
+}
+
+fn opt_floors(v: &Value) -> Result<Option<u32>, ModelError> {
+    if v.is_null() {
+        Ok(None)
+    } else {
+        floors_value(v).map(Some)
+    }
+}
+
+/// The record after setting one parameter.
+fn set_parameter(o: &Object, name: &str, v: &Value) -> Result<Object, ModelError> {
+    let mut n = o.clone();
+    let unknown = || invalid(format!("a {} has no parameter {name:?}", o.body.kind()));
+    match &mut n.body {
+        Body::Zone { name: nm, use_ } => match name {
+            "name" => *nm = str_value(v, name)?,
+            "use" => *use_ = str_value(v, name)?,
+            _ => return Err(unknown()),
+        },
+        Body::Block {
+            name: nm,
+            floors,
+            floor_height,
+            base_level,
+            ..
+        } => match name {
+            "name" => *nm = str_value(v, name)?,
+            "floors" => *floors = floors_value(v)?,
+            "floor_height" => *floor_height = num_value(v, name)?,
+            "base_level" => *base_level = num_value(v, name)?,
+            _ => return Err(unknown()),
+        },
+        Body::Level {
+            name: nm,
+            elevation,
+            ..
+        } => match name {
+            "name" => *nm = str_value(v, name)?,
+            "elevation" => *elevation = num_value(v, name)?,
+            _ => return Err(unknown()),
+        },
+        Body::Space {
+            name: nm,
+            target_area,
+            ..
+        } => match name {
+            "name" => *nm = str_value(v, name)?,
+            "target_area" => *target_area = opt_num(v, name)?,
+            _ => return Err(unknown()),
+        },
+        Body::Grid { name: nm, .. } => match name {
+            "name" => *nm = str_value(v, name)?,
+            _ => return Err(unknown()),
+        },
+        Body::Sketch {
+            label,
+            target_area,
+            shape,
+        } => match (name, shape) {
+            ("label", _) => *label = str_value(v, name)?,
+            ("target_area", _) => *target_area = opt_num(v, name)?,
+            ("area", SketchShape::Bubble { area, .. }) => *area = num_value(v, name)?,
+            ("floors", SketchShape::Box { floors, .. } | SketchShape::Free { floors, .. }) => {
+                *floors = opt_floors(v)?
+            }
+            (
+                "floor_height",
+                SketchShape::Box { floor_height, .. } | SketchShape::Free { floor_height, .. },
+            ) => *floor_height = opt_num(v, name)?,
+            _ => return Err(unknown()),
+        },
+    }
+    Ok(n)
+}
+
+/// The record after a transform.
+fn transform(o: &Object, t: &Transform) -> Result<Object, ModelError> {
+    if t.move_.is_none() && t.rotate.is_none() && t.size.is_none() {
+        return Err(invalid(
+            "object.transform needs at least one of move, rotate and size",
+        ));
+    }
+    let (dx, dy) = t.move_.map_or((0.0, 0.0), |m| (m[0], m[1]));
+    for (v, what) in [(dx, "move x"), (dy, "move y")] {
+        finite(v, what, -2.0 * COORDINATE_LIMIT, 2.0 * COORDINATE_LIMIT)?;
+    }
+    let turn = t.rotate.unwrap_or(0.0);
+    finite(turn, "rotate", -1e3, 1e3)?;
+    let mut n = o.clone();
+    let kind = o.body.kind();
+    let move_box = |b: &mut BoxShape| -> Result<(), ModelError> {
+        b.centre = [b.centre[0] + dx, b.centre[1] + dy];
+        b.rotation += turn;
+        if let Some(s) = t.size {
+            b.width = s.width;
+            b.depth = s.depth;
+        }
+        Ok(())
+    };
+    let move_free = |outline: &mut Vec<VertexArr>| -> Result<(), ModelError> {
+        if t.size.is_some() {
+            return Err(invalid(
+                "size applies to boxes only; reshape a free outline with object.set_outline",
+            ));
+        }
+        let moved: Vec<VertexArr> = outline
+            .iter()
+            .map(|v| [v[0] + dx, v[1] + dy, v[2]])
+            .collect();
+        *outline = if t.rotate.is_some() {
+            let c = geom2d::centroid(&geom::outline_shape(&moved)?).ok_or_else(|| {
+                ModelError::new(ErrorCode::InvalidGeometry, "outline has no area")
+            })?;
+            geom::rotate_outline(&moved, turn, c.x, c.y)
+        } else {
+            moved
+        };
+        Ok(())
+    };
+    match &mut n.body {
+        Body::Block {
+            footprint: Footprint::Box(b),
+            ..
+        }
+        | Body::Sketch {
+            shape: SketchShape::Box { shape: b, .. },
+            ..
+        } => {
+            move_box(b)?;
+        }
+        Body::Block {
+            footprint: Footprint::Free { outline },
+            ..
+        }
+        | Body::Sketch {
+            shape: SketchShape::Free { outline, .. },
+            ..
+        } => move_free(outline)?,
+        Body::Sketch {
+            shape: SketchShape::Bubble { centre, .. },
+            ..
+        } => {
+            if t.rotate.is_some() || t.size.is_some() {
+                return Err(invalid(
+                    "a bubble can only be moved; set its area to resize it",
+                ));
+            }
+            *centre = [centre[0] + dx, centre[1] + dy];
+        }
+        _ => return Err(invalid(format!("a {kind} has no shape to transform"))),
+    }
+    Ok(n)
+}
+
+/// The grid of `block` and the rooms on its levels, moved by `t`'s move and turned by its
+/// turn about the moved block's centre (the box centre, or the outline's centre of area), as
+/// the block itself was (B0.18 T22, O1). `after` already holds the moved block `moved`.
+fn carry(
+    after: &Model,
+    block: &Id,
+    moved: &Object,
+    t: &Transform,
+    author: &Author,
+) -> Result<Change, ModelError> {
+    let (dx, dy) = t.move_.map_or((0.0, 0.0), |m| (m[0], m[1]));
+    let turn = t.rotate.unwrap_or(0.0);
+    // A resize alone carries nothing: the rooms and the grid stay where they are.
+    if t.move_.is_none() && t.rotate.is_none() {
+        return Ok(Change::default());
+    }
+    let (cx, cy) = match &moved.body {
+        Body::Block {
+            footprint: Footprint::Box(b),
+            ..
+        } => (b.centre[0], b.centre[1]),
+        Body::Block {
+            footprint: Footprint::Free { outline },
+            ..
+        } => {
+            let c = geom2d::centroid(&geom::outline_shape(outline)?).ok_or_else(|| {
+                ModelError::new(ErrorCode::InvalidGeometry, "outline has no area")
+            })?;
+            (c.x, c.y)
+        }
+        _ => return Ok(Change::default()),
+    };
+    let carried = |points: &[VertexArr]| -> Vec<VertexArr> {
+        let shifted: Vec<VertexArr> = points
+            .iter()
+            .map(|v| [v[0] + dx, v[1] + dy, v[2]])
+            .collect();
+        // No turn asked: none applied, so a pure move adds no rounding (review of 130).
+        if t.rotate.is_some() {
+            geom::rotate_outline(&shifted, turn, cx, cy)
+        } else {
+            shifted
+        }
+    };
+    let mut out = Change::default();
+    let mut grid = None;
+    if let Some(g) = after.grid_of(block)
+        && let Some(o) = after.objects.get(&g)
+    {
+        let mut n = o.clone();
+        if let Body::Grid { origin, .. } = &mut n.body {
+            let p = carried(&[[origin[0], origin[1], 0.0]])[0];
+            *origin = [p[0], p[1]];
+        }
+        out.objects.extend(Change::replace(&g, o, n).objects);
+        grid = Some(g);
+    }
+    let levels: Vec<&Id> = after
+        .objects
+        .iter()
+        .filter(|(_, o)| {
+            matches!(o.body, Body::Level { .. }) && o.parent == Parent::Object(block.clone())
+        })
+        .map(|(id, _)| id)
+        .collect();
+    for (id, o) in &after.objects {
+        let on_level = matches!(&o.parent, Parent::Object(l) if levels.contains(&l));
+        if let (
+            true,
+            Body::Space {
+                outline: Some(outline),
+                ..
+            },
+        ) = (on_level, &o.body)
+        {
+            let mut n = o.clone();
+            if let Body::Space {
+                outline: Some(points),
+                ..
+            } = &mut n.body
+            {
+                *points = carried(outline);
+            }
+            out.objects.extend(Change::replace(id, o, n).objects);
+        }
+    }
+    match grid {
+        Some(g) if turn != 0.0 => crate::layout::then(after, out, |next| {
+            let old = next
+                .objects
+                .get(&g)
+                .and_then(|o| o.properties.get("arc.grid.rotation"))
+                .and_then(|r| r.value.as_f64())
+                .unwrap_or(0.0);
+            // Kept within half a turn either way, so turns that cancel out leave 0 and not a
+            // full turn of 2π, which would read as a turned grid (review of 130).
+            let new = (old + turn + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU)
+                - std::f64::consts::PI;
+            let new = if new.abs() < 1e-12 { 0.0 } else { new };
+            crate::layout::set_props(
+                next,
+                &g,
+                &[("arc.grid.rotation", serde_json::json!(new))],
+                author,
+            )
+        }),
+        _ => Ok(out),
+    }
+}
+
+/// `change`, followed by the levels of every block whose floors, floor height or base
+/// level it changes (B0.18, R2), as one change.
+pub(crate) fn follow_blocks(m: &Model, change: Change) -> Result<Change, ModelError> {
+    let storeys = |o: &Option<Object>| match o.as_ref().map(|o| &o.body) {
+        Some(Body::Block {
+            floors,
+            floor_height,
+            base_level,
+            ..
+        }) => Some((*floors, floor_height.to_bits(), base_level.to_bits())),
+        _ => None,
+    };
+    let moved: Vec<Id> = change
+        .objects
+        .iter()
+        .filter(|c| c.before.is_some() && storeys(&c.after).is_some())
+        .filter(|c| storeys(&c.before) != storeys(&c.after))
+        .map(|c| c.id.clone())
+        .collect();
+    let mut out = change;
+    for id in moved {
+        out = crate::layout::then(m, out, |after| crate::levels::follow(after, &id, false))?;
+    }
+    Ok(out)
+}
+
+impl Command {
+    /// Validates the command against the model and returns its change set. Never changes
+    /// the model. `author` is who gives the command: property values record it (D-088).
+    ///
+    /// # Errors
+    ///
+    /// The error that explains why the command cannot be applied.
+    pub fn plan(&self, m: &Model, author: &Author) -> Result<Change, ModelError> {
+        let mut change = self.plan_records(m, author)?;
+        // A design command that changes a core field drops the note of who gave it.
+        if !matches!(
+            self,
+            Self::SetProperties(_) | Self::Confirm(_) | Self::SetTarget(_) | Self::Retire(_)
+        ) {
+            if let Some((b, a)) = change.project.as_mut() {
+                keep_given_project(b, a);
+            }
+            if let Some((b, a)) = change.site.as_mut() {
+                keep_given_site(b, a);
+            }
+            for c in &mut change.objects {
+                if let (Some(b), Some(a)) = (&c.before, c.after.as_mut()) {
+                    keep_given_object(m, b, a);
+                }
+            }
+        }
+        Ok(change)
+    }
+
+    fn plan_records(&self, m: &Model, author: &Author) -> Result<Change, ModelError> {
+        match self {
+            Self::SetProperties(a) => follow_blocks(m, property::plan_set(m, a, author, None)?),
+            Self::Define(a) => property::plan_define(m, a),
+            Self::Retire(a) => property::plan_retire(m, a),
+            Self::Confirm(a) => property::plan_confirm(m, a, author),
+            Self::SetTarget(a) => property::plan_target(m, a, author),
+            Self::ProgrammeSet(a) => crate::programme::plan_programme(m, a),
+            Self::AdjacencySet(a) => crate::programme::plan_adjacency(m, a),
+            Self::SpacePlace(a) => crate::layout::plan_place(m, a, author),
+            Self::SpaceReshape(a) => crate::layout::plan_reshape(m, a),
+            Self::GridSet(a) => crate::layout::plan_grid(m, a, author),
+            Self::SetInfo(a) => {
+                if a.number_format.decimals > 6 {
+                    return Err(invalid(format!(
+                        "decimals {} must be from 0 to 6",
+                        a.number_format.decimals
+                    )));
+                }
+                let after = ProjectInfo {
+                    name: a.name.clone(),
+                    units: a.units,
+                    number_format: a.number_format,
+                    ..m.project.clone()
+                };
+                Ok(Change::project(m.project.clone(), after))
+            }
+            Self::SetLocation(a) => {
+                finite(a.latitude, "latitude", -90.0, 90.0)?;
+                finite(a.longitude, "longitude", -180.0, 180.0)?;
+                finite(a.north_angle, "north angle", -1e3, 1e3)?;
+                let mut after = m.site.clone();
+                after.location = Some(Location {
+                    latitude: a.latitude,
+                    longitude: a.longitude,
+                    north_angle: a.north_angle,
+                });
+                Ok(Change::site(m.site.clone(), after))
+            }
+            Self::SetPlot(a) => {
+                geom::outline_shape(&a.outline)?;
+                if a.edges.len() != a.outline.len() {
+                    return Err(invalid(format!(
+                        "the plot has {} edges but {} edge entries were given; give one per edge",
+                        a.outline.len(),
+                        a.edges.len()
+                    )));
+                }
+                edges_ok(&a.edges)?;
+                if let Some(e) = &a.entry {
+                    entry_ok(e)?;
+                }
+                let mut after = m.site.clone();
+                after.plot = Some(Plot {
+                    outline: a.outline.clone(),
+                    edges: a.edges.clone(),
+                    entry: a.entry,
+                });
+                Ok(Change::site(m.site.clone(), after))
+            }
+            Self::SetEdge(a) => {
+                let plot = m.site.plot.as_ref().ok_or_else(|| {
+                    invalid("the site has no plot yet; set it with site.set_plot")
+                })?;
+                if a.index >= plot.edges.len() {
+                    return Err(invalid(format!(
+                        "edge {} does not exist; the plot has {} edges, from 0",
+                        a.index,
+                        plot.edges.len()
+                    )));
+                }
+                let e = EdgeData {
+                    role: a.role,
+                    road_width: a.road_width,
+                };
+                edges_ok(&[e])?;
+                let mut after = m.site.clone();
+                if let Some(p) = after.plot.as_mut() {
+                    p.edges[a.index] = e;
+                }
+                Ok(Change::site(m.site.clone(), after))
+            }
+            Self::ZoneAdd(a) => add(
+                m,
+                &a.id,
+                &a.parent,
+                Body::Zone {
+                    name: a.name.clone(),
+                    use_: a.use_.clone(),
+                },
+            ),
+            Self::BlockAdd(a) => {
+                let footprint = match &a.footprint {
+                    FootprintArg::Box(b) => Footprint::Box((*b).into()),
+                    FootprintArg::Free(f) => Footprint::Free {
+                        outline: f.outline.clone(),
+                    },
+                };
+                let body = Body::Block {
+                    name: a.name.clone(),
+                    footprint,
+                    floors: a.floors,
+                    floor_height: a.floor_height,
+                    base_level: a.base_level,
+                };
+                let block = add(m, &a.id, &a.parent, body)?;
+                if a.levels {
+                    crate::layout::then(m, block, |after| crate::levels::follow(after, &a.id, true))
+                } else {
+                    Ok(block)
+                }
+            }
+            Self::LevelAdd(a) => add(
+                m,
+                &a.id,
+                &a.parent,
+                Body::Level {
+                    name: a.name.clone(),
+                    elevation: a.elevation,
+                    floor: None,
+                },
+            ),
+            Self::SpaceAdd(a) => add(
+                m,
+                &a.id,
+                &a.parent,
+                Body::Space {
+                    name: a.name.clone(),
+                    target_area: a.target_area,
+                    outline: None,
+                },
+            ),
+            Self::SketchAdd(a) => {
+                let shape = match &a.shape {
+                    SketchShapeArg::Box(b) => SketchShape::Box {
+                        shape: BoxShape {
+                            centre: b.centre,
+                            width: b.width,
+                            depth: b.depth,
+                            rotation: b.rotation,
+                        },
+                        floors: b.floors,
+                        floor_height: b.floor_height,
+                    },
+                    SketchShapeArg::Bubble(b) => SketchShape::Bubble {
+                        centre: b.centre,
+                        area: b.area,
+                    },
+                    SketchShapeArg::Free(f) => SketchShape::Free {
+                        outline: f.outline.clone(),
+                        floors: f.floors,
+                        floor_height: f.floor_height,
+                    },
+                };
+                add(
+                    m,
+                    &a.id,
+                    &a.parent,
+                    Body::Sketch {
+                        label: a.label.clone(),
+                        target_area: a.target_area,
+                        shape,
+                    },
+                )
+            }
+            Self::SetParameter(a) => {
+                let o = object(m, &a.id)?;
+                if a.name == "elevation" {
+                    crate::levels::fixed(m, o)?;
+                }
+                let n = set_parameter(o, &a.name, &a.value)?;
+                check_geometry(&n.body)?;
+                follow_blocks(m, Change::replace(&a.id, o, n))
+            }
+            Self::Transform(a) => {
+                let o = object(m, &a.id)?;
+                let n = transform(o, a)?;
+                check_geometry(&n.body)?;
+                let change = Change::replace(&a.id, o, n.clone());
+                if a.with_contents == Some(true) && matches!(o.body, Body::Block { .. }) {
+                    crate::layout::then(m, change, |after| carry(after, &a.id, &n, a, author))
+                } else {
+                    Ok(change)
+                }
+            }
+            Self::SetOutline(a) => {
+                let o = object(m, &a.id)?;
+                let mut n = o.clone();
+                match &mut n.body {
+                    Body::Block {
+                        footprint: Footprint::Free { outline },
+                        ..
+                    }
+                    | Body::Sketch {
+                        shape: SketchShape::Free { outline, .. },
+                        ..
+                    } => outline.clone_from(&a.outline),
+                    _ => {
+                        return Err(invalid(format!(
+                            "only a free shape or a free footprint has an outline to set; this is a {} {}",
+                            o.body.shape_kind().unwrap_or(""),
+                            o.body.kind()
+                        )));
+                    }
+                }
+                check_geometry(&n.body)?;
+                Ok(Change::replace(&a.id, o, n))
+            }
+            Self::Reparent(a) => {
+                let o = object(m, &a.id)?;
+                if a.parent == Parent::Object(a.id.clone()) {
+                    return Err(ModelError::new(
+                        ErrorCode::WrongParent,
+                        "an object cannot sit under itself",
+                    ));
+                }
+                parent_ok(m, o.body.kind(), &a.parent)?;
+                if a.parent == o.parent {
+                    return Err(invalid("the object already sits under that parent"));
+                }
+                let mut n = o.clone();
+                n.parent = a.parent.clone();
+                Ok(Change::replace(&a.id, o, n))
+            }
+            Self::Delete(a) => {
+                crate::levels::fixed(m, object(m, &a.id)?)?;
+                let changes = m
+                    .subtree(&a.id)
+                    .into_iter()
+                    .map(|id| {
+                        let before = m.objects.get(&id).cloned();
+                        ObjectChange {
+                            id,
+                            before,
+                            after: None,
+                        }
+                    })
+                    .collect();
+                Ok(Change::objects(changes))
+            }
+            Self::Promote(a) if a.kind == "room" => {
+                let o = object(m, &a.id)?;
+                let n = crate::layout::promoted_room(m, o, a.level.as_ref())?;
+                check_geometry(&n.body)?;
+                let first = Change::replace(&a.id, o, n);
+                match &a.space_type {
+                    Some(t) => {
+                        crate::programme::known_type(t)?;
+                        crate::layout::then(m, first, |after| {
+                            crate::layout::set_props(
+                                after,
+                                &a.id,
+                                &[("arc.space.type", Value::String(t.clone()))],
+                                author,
+                            )
+                        })
+                    }
+                    None => Ok(first),
+                }
+            }
+            Self::Promote(a) => {
+                let o = object(m, &a.id)?;
+                if a.kind != "block" {
+                    return Err(invalid(format!(
+                        "promotion to {:?} is not available; a sketch object can become a block or a room",
+                        a.kind
+                    )));
+                }
+                let Body::Sketch { label, shape, .. } = &o.body else {
+                    return Err(invalid(format!(
+                        "only a sketch object can be promoted; this is a {}",
+                        o.body.kind()
+                    )));
+                };
+                let (footprint, floors, floor_height) = match shape {
+                    SketchShape::Bubble { .. } => {
+                        return Err(invalid(
+                            "a bubble cannot become a block; turn it into a box first (D-030)",
+                        ));
+                    }
+                    SketchShape::Box {
+                        shape,
+                        floors,
+                        floor_height,
+                    } => (Footprint::Box(*shape), *floors, *floor_height),
+                    SketchShape::Free {
+                        outline,
+                        floors,
+                        floor_height,
+                    } => (
+                        Footprint::Free {
+                            outline: outline.clone(),
+                        },
+                        *floors,
+                        *floor_height,
+                    ),
+                };
+                let (Some(floors), Some(floor_height)) = (floors, floor_height) else {
+                    return Err(invalid(
+                        "set the sketch's floors and floor height before promoting it to a block",
+                    ));
+                };
+                parent_ok(m, "block", &o.parent)?;
+                let n = Object {
+                    parent: o.parent.clone(),
+                    properties: o.properties.clone(),
+                    body: Body::Block {
+                        name: label.clone(),
+                        footprint,
+                        floors,
+                        floor_height,
+                        base_level: 0.0,
+                    },
+                };
+                check_geometry(&n.body)?;
+                let block = Change::replace(&a.id, o, n);
+                if a.levels {
+                    crate::layout::then(m, block, |after| crate::levels::follow(after, &a.id, true))
+                } else {
+                    Ok(block)
+                }
+            }
+            Self::TestLabel(a) => {
+                let o = object(m, &a.id)?;
+                let n = set_parameter(o, "label", &Value::String(a.text.clone()))?;
+                Ok(Change::replace(&a.id, o, n))
+            }
+        }
+    }
+}
