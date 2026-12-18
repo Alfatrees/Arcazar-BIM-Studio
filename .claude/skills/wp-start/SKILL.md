@@ -23,7 +23,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
    - every item in `human_inputs` that is needed before the first step is available.
 4. If any check fails, stop. Tell the owner what is missing. Change nothing.
 5. If the status is `in-progress`, open the log at `docs/specs/<phase>/logs/$ARGUMENTS.log.md`, read its tasks and session notes, and continue from the first unticked task. Skip to section 4 below.
-6. Run the quick tests once with `just test` (D-066). For B0.1 itself, where nothing is built yet, run `python tools/pack-check/pack_check.py` instead. If the repository is not in a working state, report it and fix that first.
+6. Confirm a green pipeline run on the current commit of main, or run the quick tests once with `just test` (D-066, D-131). For B0.1 itself, where nothing is built yet, run `python tools/pack-check/pack_check.py` instead. If the repository is not in a working state, report it and fix that first.
 
 ## 1. Understand
 
@@ -54,9 +54,12 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
 ## 4. Build
 
 1. Work through the tasks in order. After each: run the relevant tests, format, lint, commit with a message such as `$ARGUMENTS T3: <task>`, and tick the task in the log.
-2. Stay inside the specification's scope and `paths`. Put other ideas in the backlog of the status file.
-3. If a stop condition in `docs/process/development-workflow.md` is met, stop, record it in the log and the status file, set the package to `blocked` if needed, and tell the owner.
-4. When every task is ticked and local checks pass (gate G3), tell the owner the package is ready for `/wp-verify $ARGUMENTS`.
+2. One pull request per module, opened when the module's work is complete and tested: run once locally `just test-module <id>` and the module's own browser files, then push; the pipeline runs the complete suite once, and green there means done. Put all faults of one module from one try-out sitting into one pull request. The log and status changes ride in that pull request (D-131).
+3. A fresh review (a new subagent) for each pull request that changes the Rust core, the server, data and migrations, security or sign-in; at most two rounds. Other pull requests wait for the package's close review (D-131).
+4. Browser tests start from a prepared model (apps/web/tests/fixtures, to be built under D-131 item 5) unless they test a tool's own clicks, drags or typing, or are a try-out walk (D-131).
+5. Stay inside the specification's scope and `paths`. Put other ideas in the backlog of the status file.
+6. If a stop condition in `docs/process/development-workflow.md` is met, stop, record it in the log and the status file, set the package to `blocked` if needed, and tell the owner.
+7. When every task is ticked and local checks pass (gate G3), tell the owner the package is ready for `/wp-verify $ARGUMENTS`.
 
 ## Before the session ends
 

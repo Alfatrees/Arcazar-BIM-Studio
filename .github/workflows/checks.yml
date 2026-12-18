@@ -6,9 +6,12 @@
 name: checks
 
 on:
+  # D-131: one run per pull request. A branch push starts no run of its own; the pull request
+  # runs on each new commit, and main runs once after each merge.
   push:
+    branches: [main]
   pull_request:
-    types: [opened, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_call:
 
 permissions:

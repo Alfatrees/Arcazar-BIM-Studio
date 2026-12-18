@@ -20,15 +20,15 @@ Follow `docs/process/development-workflow.md`, steps 5 and 6, and `docs/process/
 
 ## 2. Run every acceptance check (gate G4)
 
-1. Run the complete local suite once: `just check`. If a step fails, fix it and run `just check --failed`, which runs only what failed. A green pipeline run on this exact commit counts for the suite-wide checks: record its run number (D-066).
+1. Do not run the suite again. The evidence for every check implemented by a test is the green pipeline run on the commit being verified: record its run number (D-066, D-131). Run `just check` locally only when the pipeline is unavailable; after a failure, `just check --failed` runs only what failed.
 2. Go through the specification's "Acceptance checks" table from the first row to the last. For each check:
-   - run it exactly as the "How it is run" column says, in this session;
+   - if a test implements it, name the test and cite the green pipeline run; otherwise (a try-out, a check judged by eye or by the owner, a timing check the pipeline cannot run) run it exactly as the "How it is run" column says, in this session;
    - compare with the "Passes when" column;
    - record in the log's evidence table: the command or procedure, pass or fail, and where the output is;
    - paste the output under a heading with the check number and today's date, or save the file or screenshot and give its path.
 3. A check that cannot be run is a failed check. Record why.
 4. For a number, show the expected value, the actual value and the tolerance.
-5. Do not summarise a result you did not see. Do not reuse a result from an earlier session.
+5. Do not summarise a result you did not see. Do not reuse a result from an earlier session, except a pipeline run on the verified commit.
 
 ## 3. If any check fails
 
@@ -44,7 +44,7 @@ Push the branch. Wait for the pipeline. Record its run and result in the log. A 
 ## 5. Independent review (gate G5, first part)
 
 1. Set the specification's `status` to `in-review`. Update the status file.
-2. Start a fresh subagent. Give it only: the specification, the diff of the branch against main, and `docs/process/engineering-rules.md`. Do not give it the log.
+2. Start a fresh subagent. Give it only: the specification, the diff of the whole package against main (every merged pull request of the package), and `docs/process/engineering-rules.md`. Do not give it the log. This close review is the one review of the package's small screen fixes and documents (D-131). At most two rounds: what is left after two becomes a backlog item or a question to the owner.
 3. Ask it three questions, and to answer each with evidence from the diff:
    - Is every requirement R and every check V in the specification met by this change? List any that is not.
    - Does the change break any engineering rule? List each, with the file and line.
