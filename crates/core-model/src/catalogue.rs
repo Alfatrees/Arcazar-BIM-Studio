@@ -298,7 +298,10 @@ pub struct Catalogue {
 
 macro_rules! source {
     ($name:literal) => {
-        ($name, include_str!(concat!("../../model/catalogue/", $name)))
+        (
+            $name,
+            include_str!(concat!("../../model/catalogue/", $name)),
+        )
     };
 }
 
@@ -712,8 +715,9 @@ impl Catalogue {
             };
             for (size, [w, d]) in &t.presets {
                 let short = w.min(*d);
-                if m.area.is_some_and(|a| w * d < a - 1e-9)
-                    || m.width.is_some_and(|x| short < x - 1e-9)
+                if m.area.is_some_and(|a| w * d < a - geom2d::tolerance::AREA)
+                    || m.width
+                        .is_some_and(|x| short < x - geom2d::tolerance::LENGTH)
                 {
                     out.push(format!(
                         "space type {} {size}: {w} m by {d} m is under its reference minimum {} (a reference, not a limit)",

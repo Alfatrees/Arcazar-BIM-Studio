@@ -429,13 +429,15 @@ fn review_4_planning_orders_levels_by_their_height_above_the_datum() {
             "outline": [[5.0, 6.0, 0.0], [9.0, 6.0, 0.0], [9.0, 9.0, 0.0], [5.0, 9.0, 0.0]]}}),
         3,
     );
-    let at =
-        core_model::planning::LayoutIn::from_model(s.model(), &Id::parse(mezzanine).unwrap()).unwrap();
+    let at = core_model::planning::LayoutIn::from_model(s.model(), &Id::parse(mezzanine).unwrap())
+        .unwrap();
     assert_eq!(at.below.len(), 1, "Ground is below the mezzanine");
     assert_eq!(at.below[0].id, ROOM);
     assert!(at.upper, "the mezzanine is above the lowest level");
-    let ground =
-        core_model::planning::LayoutIn::from_model(s.model(), &Id::parse(&level_id(BLOCK, 0)).unwrap())
-            .unwrap();
+    let ground = core_model::planning::LayoutIn::from_model(
+        s.model(),
+        &Id::parse(&level_id(BLOCK, 0)).unwrap(),
+    )
+    .unwrap();
     assert!(!ground.upper, "Ground is the lowest level");
 }

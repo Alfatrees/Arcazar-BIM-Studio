@@ -42,8 +42,10 @@ fn undo_redo_random_500_cases_of_100_commands() {
         }
         assert_eq!(s.state_hash(), end, "case {case}: after 100 redos");
     }
-    let all: std::collections::BTreeSet<String> =
-        core_model::COMMANDS.iter().map(|c| (*c).to_string()).collect();
+    let all: std::collections::BTreeSet<String> = core_model::COMMANDS
+        .iter()
+        .map(|c| (*c).to_string())
+        .collect();
     println!(
         "undo_redo_random: {} of {} commands drawn",
         drawn.len(),

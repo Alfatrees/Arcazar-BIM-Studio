@@ -8,8 +8,8 @@
 mod common;
 
 use common::{author, author_of, empty, malform, random_command, raw, seed};
-use geom2d::testkit::Rng;
 use core_model::Session;
+use geom2d::testkit::Rng;
 
 fn afresh(s: &Session) -> Session {
     Session::open(

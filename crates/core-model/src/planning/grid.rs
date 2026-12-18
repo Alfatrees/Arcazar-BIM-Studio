@@ -226,7 +226,7 @@ pub fn propose(
     }
     let required = rooms.iter().map(|r| r.2).sum();
     let left = |len: f64, bay: f64| {
-        let n = (len / bay + 1e-9).floor();
+        let n = ((len + LENGTH) / bay).floor();
         (len - n * bay).max(0.0)
     };
     let sizes = spacings(range);
@@ -401,7 +401,7 @@ pub fn snap(
     if !at.is_finite() {
         return Err(invalid("the edge's place must be a number"));
     }
-    if grid.rotation.abs() > 1e-12 {
+    if grid.rotation.abs() > geom2d::tolerance::ANGLE {
         return Err(invalid("snapping to a turned grid comes later"));
     }
     if room.is_some_and(|r| !(r.span[0].is_finite() && r.span[1].is_finite())) {
@@ -544,7 +544,7 @@ pub fn snap_move(
     let (across, along) = moved_corners(outline, handle)?;
     let placed = place(&layout.spaces)?;
     length_ok(wall, "a wall of")?;
-    let Some(grid) = grid.filter(|g| g.rotation.abs() <= 1e-12) else {
+    let Some(grid) = grid.filter(|g| g.rotation.abs() <= geom2d::tolerance::ANGLE) else {
         return Ok(outline.to_vec());
     };
     let l = lines(grid)?;

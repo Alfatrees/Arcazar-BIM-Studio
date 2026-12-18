@@ -908,7 +908,11 @@ fn carry(
             // full turn of 2π, which would read as a turned grid (review of 130).
             let new = (old + turn + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU)
                 - std::f64::consts::PI;
-            let new = if new.abs() < 1e-12 { 0.0 } else { new };
+            let new = if new.abs() < geom2d::tolerance::ANGLE {
+                0.0
+            } else {
+                new
+            };
             crate::layout::set_props(
                 next,
                 &g,
