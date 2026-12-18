@@ -315,6 +315,82 @@ test("F9: a room's labels never overlap and stay inside it, or are left out", as
 });
 
 /**
+ * B0.18 T22, fault F24 of the R38 third sitting: at 1:133 a selected 1.50 × 2.00 m toilet's side
+ * grips sat on its area label, which read "99 m" for "2.99 m²". The selected room's label always
+ * shows (it is the room's move grip), so it is placed clear of the room's grips. Set up through
+ * the screen only: the Box tool's 12 × 15 m block at (15, 20), Floors 1, the plan's Fit button,
+ * then the mouse wheel out to at most 30 px a metre (1:133 is 28.4 px a metre); a toilet drawn as
+ * a rectangle from (13.5, 13) to (15, 15) on its Ground: 1.5 × 2.0 = 3.00 m². At that scale the
+ * room is at most 1.5 × 30 = 45 px wide, narrower than its area label, as in the try-out.
+ */
+test("F24: a small selected room's grips stay clear of its area label", async ({ page }) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 1, { width: "12", depth: "15" });
+  await page
+    .getByRole("toolbar", { name: "Plan view controls" })
+    .getByRole("button", { name: "Fit", exact: true })
+    .click();
+  const middle = await screenOf(page, [14.25, 14]);
+  await page.mouse.move(middle.x, middle.y);
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, 100);
+      return page.evaluate(() => window.arcazar?.plan?.camera().ppm ?? 0);
+    })
+    .toBeLessThanOrEqual(30);
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const onBar = page.locator(
+    '[data-bar="tools"] [data-control="architecture.build.rooms-and-areas"]',
+  );
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: "All Build tools" }).click();
+    await page
+      .getByRole("dialog")
+      .locator('[data-control="architecture.build.rooms-and-areas"]')
+      .click();
+  } else {
+    await onBar.click();
+  }
+  await options(page).getByLabel("Level").selectOption({ label: "Box, Ground" });
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  await clickAt(page, [13.5, 13]);
+  await clickAt(page, [15, 15]);
+  const toilet = await selected(page, block);
+  expect(Math.abs((await ask<SpaceInfo>(page, "space", { id: toilet })).area - 3)).toBeLessThan(
+    0.01,
+  );
+  await useTool(page, "Select");
+  await clickAt(page, [14.25, 14]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(toilet);
+
+  const label = page.locator(`[data-plan] [data-space-label="${toilet}"]`);
+  await expect(label).toBeVisible();
+  await expect(label.locator("span").nth(1)).toHaveText("3.00 m²");
+  const box = await label.boundingBox();
+  const room = await roomBox(page, toilet);
+  if (box === null) throw new Error("the label has no box");
+  // The case of the fault: the label is wider than the room.
+  expect(box.width, `label ${JSON.stringify(box)}, room ${JSON.stringify(room)}`).toBeGreaterThan(
+    room.width,
+  );
+  // A grip's visible square is 8 px (the token --handle-size) at the middle of its button.
+  const grips = page.locator("[data-plan] [data-room-handle]");
+  await expect(grips).toHaveCount(8);
+  for (const g of await grips.all()) {
+    const b = await g.boundingBox();
+    if (b === null) continue;
+    const square = { x: b.x + b.width / 2 - 4, y: b.y + b.height / 2 - 4, width: 8, height: 8 };
+    expect(
+      crosses(square, box),
+      `grip ${String(await g.getAttribute("data-room-handle"))} ${JSON.stringify(square)} covers the label ${JSON.stringify(box)}`,
+    ).toBe(false);
+  }
+  await page.screenshot({ path: `${SCREENS}/b0-18-f24-small-room-selected.png` });
+  await inStep(page);
+});
+
+/**
  * Review of pull request 98: rooms never take a press meant for the plan. With a block selected,
  * a drag inside it outside its rooms moves the block (one `object.transform`) and does not edit
  * the room; with nothing selected, a click on the room picks the room. Since fault F23 (B0.18

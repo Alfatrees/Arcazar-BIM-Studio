@@ -34,6 +34,7 @@ import {
 } from "./rooms.js";
 import {
   boxAt,
+  clearOfGrips,
   extent,
   labelFit,
   sideLabelAt,
@@ -312,6 +313,13 @@ export function PlanningLayer({
       ? { fit: grip ? ("full" as const) : ("none" as const), size: [0, 0] as Size }
       : labelFit(extent(r.at), middle(r.at), parts, grip);
   };
+  /** Where a room's label stands: in the middle, or for the selected room clear of its grips,
+   * each a square of a grip's size (F24). */
+  const labelAt = (r: { id: string; at: Point[]; outline: Vertex[] }): Point => {
+    if (picked?.id !== r.id) return middle(r.at);
+    const grips = roomHandles(r.outline).map((h) => boxAt(sp(h.at), [sizes.gap, sizes.gap]));
+    return clearOfGrips(middle(r.at), fitOf(r, true).size, grips, extent(r.at), sizes.gap);
+  };
 
   return (
     <div ref={layer} className="planning-layer">
@@ -374,7 +382,7 @@ export function PlanningLayer({
         ))}
       </svg>
       {rooms.map((r) => {
-        const [x, y] = middle(r.at);
+        const [x, y] = labelAt(r);
         const { fit } = fitOf(r, picked?.id === r.id);
         const words = (
           <>
@@ -421,7 +429,7 @@ export function PlanningLayer({
           .flatMap((r) => {
             // Each length stands clear of the name and of the lengths placed before it.
             const name = fitOf(r, true).size;
-            const taken: Box[] = [boxAt(middle(r.at), name)];
+            const taken: Box[] = [boxAt(labelAt(r), name)];
             return r.at.map((a, i) => {
               const b = r.at[(i + 1) % r.at.length] ?? a;
               const length = sides?.lengths[i];
