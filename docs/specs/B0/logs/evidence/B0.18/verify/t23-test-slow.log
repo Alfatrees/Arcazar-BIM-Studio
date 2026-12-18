@@ -1,0 +1,113 @@
+cargo run --locked -p geom2d --release --features testkit --example fixture_bytes -- tests/geometry/fixtures.json target/geometry-same/native.bin
+   Compiling serde_core v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.4
+   Compiling zmij v1.0.23
+   Compiling geographiclib-rs v0.2.7
+   Compiling ahash v0.8.16
+   Compiling cavalier_contours v0.9.0
+   Compiling serde_json v1.0.157
+   Compiling geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+    Finished `release` profile [optimized] target(s) in 47.17s
+     Running `target\release\examples\fixture_bytes.exe tests/geometry/fixtures.json target/geometry-same/native.bin`
+native: 6643216 bytes written to target/geometry-same/native.bin
+cargo build --locked -p geom2d --target wasm32-unknown-unknown --release --features wasm-check
+   Compiling serde_core v1.0.229
+   Compiling serde_json v1.0.157
+   Compiling geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+    Finished `release` profile [optimized] target(s) in 23.51s
+wasm-bindgen --target nodejs --out-dir target/geometry-same/pkg target/wasm32-unknown-unknown/release/geom2d.wasm
+node tests/geometry/run_wasm.mjs target/geometry-same tests/geometry/fixtures.json
+WebAssembly: 6643216 bytes, native: 6643216 bytes
+identical: every result is the same bit for bit
+cargo build --locked -p core-cli --release
+   Compiling syn v3.0.10
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.157
+   Compiling ref-cast v1.0.27
+   Compiling dyn-clone v1.0.20
+   Compiling geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+   Compiling serde_derive_internals v0.30.0
+   Compiling ref-cast-impl v1.0.27
+   Compiling serde_derive v1.0.229
+   Compiling schemars_derive v1.2.3
+   Compiling interop v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\interop)
+   Compiling schemars v1.2.3
+   Compiling units v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\units)
+   Compiling model v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\model)
+   Compiling tessellate v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\tessellate)
+   Compiling core-api v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-api)
+   Compiling core-cli v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-cli)
+    Finished `release` profile [optimized] target(s) in 2m 27s
+cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+    Finished `release` profile [optimized] target(s) in 0.69s
+wasm-bindgen --target nodejs --out-dir target/same-hash/pkg target/wasm32-unknown-unknown/release/core_wasm.wasm
+uv run python tests/model/same_hash.py target/release/core-cli.exe tests/model/script-500.json target/same-hash/pkg
+native: 500 steps, state hash 5cfcfd0dbfb007e1c3260d58acf1391da2f22294b4d40abd6b391fca73c813c2
+WebAssembly in Node: 500 steps, state hash 5cfcfd0dbfb007e1c3260d58acf1391da2f22294b4d40abd6b391fca73c813c2
+Python: 500 steps, state hash 5cfcfd0dbfb007e1c3260d58acf1391da2f22294b4d40abd6b391fca73c813c2
+same hash: yes
+cargo test --locked -p geom2d --features crosscheck,slow --test crosscheck --test fuzz -- --nocapture
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling syn v3.0.10
+   Compiling clipper2c-sys v0.2.1
+   Compiling serde_json v1.0.157
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v2.0.21
+   Compiling clipper2 v0.6.1
+   Compiling geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 59.81s
+     Running tests\crosscheck.rs (target\debug\build\geom2d/d41afcbc1bd85814\out\crosscheck-d41afcbc1bd85814.exe)
+
+running 2 tests
+crosscheck_random_cases: seed 184680456 (replay with GEOM_SEED=184680456)
+test crosscheck_fixtures ... ok
+test crosscheck_random_cases has been running for over 60 seconds
+test crosscheck_random_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 382.28s
+
+     Running tests\fuzz.rs (target\debug\build\geom2d/94409d46d1cb2693\out\fuzz-94409d46d1cb2693.exe)
+
+running 1 test
+fuzz_100000_random_inputs_do_not_panic: seed 184741922 (replay with GEOM_SEED=184741922)
+test fuzz_100000_random_inputs_do_not_panic has been running for over 60 seconds
+test fuzz_100000_random_inputs_do_not_panic ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 247.98s
+
+cargo test --locked -p model --features slow --test fuzz -- --nocapture
+   Compiling model v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\model)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 02s
+     Running tests\fuzz.rs (target\debug\build\model/2ab320415cae1825\out\fuzz-2ab320415cae1825.exe)
+
+running 1 test
+fuzz_100000_malformed_inputs: seed 184807458 (replay with MODEL_SEED=184807458)
+fuzz_100000_malformed_inputs: 100000 malformed inputs, 96278 refused, no panic
+test fuzz_100000_malformed_inputs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
+
+uv run pytest -m slow
+============================= test session starts =============================
+platform win32 -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\arpra\claude-api-apps\apps\wt-tryout2
+configfile: pyproject.toml
+testpaths: tests, services
+plugins: anyio-4.16.0
+collected 474 items / 461 deselected / 13 selected
+
+tests\pipeline-faults\test_v04_licences.py ....                          [ 30%]
+tests\pipeline-faults\test_v13_import_rule.py ........                   [ 92%]
+tests\pipeline-faults\test_v22_production_build.py .                     [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\arpra\claude-api-apps\apps\wt-tryout2\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========== 13 passed, 461 deselected, 1 warning in 63.54s (0:01:03) ===========

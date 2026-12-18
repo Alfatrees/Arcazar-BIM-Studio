@@ -1,0 +1,1526 @@
+uv run python tools/check/check.py 
+
+=== just fmt-check
+cargo fmt --all --check
+uv run ruff format --check .
+239 files already formatted
+pnpm --dir apps/web run fmt-check
+$ prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+=== fmt-check: passed in 16 s
+
+=== just lint
+cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+    Finished `release` profile [optimized] target(s) in 0.28s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+cargo doc --locked --no-deps -p geom2d -p spatial
+   Compiling libm v0.2.16
+   Compiling autocfg v1.5.1
+   Compiling version_check v0.9.5
+   Compiling zerocopy v0.8.66
+    Checking once_cell v1.21.4
+    Checking cfg-if v1.0.5
+    Checking smallvec v1.16.6
+   Compiling heapless v0.9.4
+    Checking i_key_sort v0.12.0
+    Checking i_tree v0.20.0
+    Checking byteorder v1.5.1
+    Checking stable_deref_trait v1.2.1
+    Checking hash32 v0.3.1
+   Compiling ahash v0.8.16
+   Compiling num-traits v0.2.19
+    Checking i_float v5.0.0
+    Checking i_shape v5.0.0
+    Checking static_aabb2d_index v2.1.0
+    Checking earcut v0.4.12
+    Checking ordered-float v5.5.1
+    Checking rstar v0.14.0
+    Checking i_overlay v9.2.1
+    Checking cavalier_contours v0.9.0
+    Checking geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+ Documenting geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+ Documenting spatial v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\spatial)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.49s
+   Generated C:\Users\arpra\claude-api-apps\apps\wt-tryout2\target\doc\geom2d\index.html and 1 other file
+cargo clippy --locked --workspace --all-targets -- -D warnings
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.157
+    Checking memchr v2.8.4
+    Checking itoa v1.0.19
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde v1.0.229
+   Compiling ref-cast v1.0.27
+    Checking typenum v1.20.1
+    Checking dyn-clone v1.0.20
+    Checking const-oid v0.10.3
+    Checking cpufeatures v0.3.1
+    Checking geographiclib-rs v0.2.7
+   Compiling wasm-bindgen-shared v0.2.130
+   Compiling rustversion v1.0.23
+   Compiling bumpalo v3.20.4
+    Checking core-py v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-py)
+    Checking hybrid-array v0.4.15
+    Checking block-buffer v0.12.2
+    Checking crypto-common v0.2.2
+   Compiling wasm-bindgen v0.2.130
+    Checking digest v0.11.3
+    Checking sha2 v0.11.3
+   Compiling syn v3.0.10
+    Checking geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+    Checking interop v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\interop)
+    Checking spatial v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\spatial)
+   Compiling serde_derive_internals v0.30.0
+   Compiling wasm-bindgen-macro-support v0.2.130
+   Compiling ref-cast-impl v1.0.27
+   Compiling serde_derive v1.0.229
+   Compiling schemars_derive v1.2.3
+    Checking schemars v1.2.3
+    Checking units v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\units)
+    Checking model v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\model)
+   Compiling wasm-bindgen-macro v0.2.130
+    Checking tessellate v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\tessellate)
+    Checking core-api v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-api)
+    Checking core-wasm v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-wasm)
+    Checking core-cli v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 04s
+cargo clippy --locked -p core-py --features python -- -D warnings
+   Compiling proc-macro2 v1.0.107
+   Compiling target-lexicon v0.13.6
+   Compiling serde_core v1.0.229
+    Checking once_cell v1.21.4
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.157
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libc v0.2.191
+   Compiling heck v0.5.0
+    Checking ahash v0.8.16
+    Checking cavalier_contours v0.9.0
+   Compiling pyo3-build-config v0.30.1
+    Checking geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+    Checking interop v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\interop)
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3 v0.30.1
+   Compiling serde_derive v1.0.229
+   Compiling pyo3-macros v0.30.1
+    Checking units v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\units)
+    Checking model v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\model)
+    Checking tessellate v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\tessellate)
+    Checking core-api v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-api)
+    Checking core-py v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-py)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 48s
+cargo clippy --locked -p core-wasm --target wasm32-unknown-unknown -- -D warnings
+   Compiling unicode-ident v1.0.27
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling wasm-bindgen-shared v0.2.130
+   Compiling libm v0.2.16
+   Compiling rustversion v1.0.23
+   Compiling autocfg v1.5.1
+   Compiling bumpalo v3.20.4
+    Checking cfg-if v1.0.5
+   Compiling getrandom v0.4.4
+   Compiling zerocopy v0.8.66
+   Compiling version_check v0.9.5
+    Checking typenum v1.20.1
+   Compiling serde_core v1.0.229
+    Checking once_cell v1.21.4
+    Checking i_tree v0.20.0
+   Compiling zmij v1.0.23
+    Checking smallvec v1.16.6
+    Checking i_key_sort v0.12.0
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.157
+    Checking const-oid v0.10.3
+    Checking itoa v1.0.19
+    Checking memchr v2.8.4
+    Checking hybrid-array v0.4.15
+   Compiling ahash v0.8.16
+    Checking crypto-common v0.2.2
+    Checking block-buffer v0.12.2
+   Compiling num-traits v0.2.19
+    Checking i_float v5.0.0
+   Compiling syn v3.0.10
+    Checking digest v0.11.3
+    Checking sha2 v0.11.3
+    Checking i_shape v5.0.0
+    Checking i_overlay v9.2.1
+   Compiling wasm-bindgen v0.2.130
+    Checking static_aabb2d_index v2.1.0
+    Checking earcut v0.4.12
+   Compiling wasm-bindgen-macro-support v0.2.130
+   Compiling serde_derive v1.0.229
+    Checking units v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\units)
+   Compiling wasm-bindgen-macro v0.2.130
+    Checking cavalier_contours v0.9.0
+    Checking geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+    Checking model v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\model)
+    Checking interop v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\interop)
+    Checking tessellate v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\tessellate)
+    Checking core-api v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-api)
+    Checking core-wasm v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 10s
+cargo clippy --locked -p geom2d --all-targets --features crosscheck,slow,wasm-check -- -D warnings
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.17
+   Compiling thiserror v2.0.21
+   Compiling serde_core v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling cc v1.13.0
+    Checking serde_json v1.0.157
+   Compiling clipper2c-sys v0.2.1
+    Checking clipper2 v0.6.1
+    Checking geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+warning: unused dependency `clipper2`
+  --> crates\geom2d\Cargo.toml:30:1
+   |
+30 | clipper2 = { workspace = true, optional = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `clipper2`
+help: to still use for development builds, move to `dev-dependencies`
+warning: `geom2d` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 58.01s
+cargo clippy --locked -p geom2d --features wasm-check --target wasm32-unknown-unknown -- -D warnings
+   Compiling serde_core v1.0.229
+    Checking serde_json v1.0.157
+    Checking geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.75s
+uv run ruff check .
+All checks passed!
+uv run mypy
+Success: no issues found in 69 source files
+pnpm --dir apps/web run lint
+$ eslint . && node lint/check-css.js
+token lint: 0 literal values outside src/design/tokens.css
+pnpm --dir apps/web run typecheck
+$ tsc --noEmit
+=== lint: passed in 562 s
+
+=== just build
+cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+    Finished `release` profile [optimized] target(s) in 0.31s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+cargo build --locked --workspace
+   Compiling proc-macro2 v1.0.107
+   Compiling libm v0.2.16
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling smallvec v1.16.6
+   Compiling once_cell v1.21.4
+   Compiling i_key_sort v0.12.0
+   Compiling i_tree v0.20.0
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling zerocopy v0.8.66
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling const-oid v0.10.3
+   Compiling dyn-clone v1.0.20
+   Compiling cpufeatures v0.3.1
+   Compiling wasm-bindgen-shared v0.2.130
+   Compiling byteorder v1.5.1
+   Compiling stable_deref_trait v1.2.1
+   Compiling core-py v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-py)
+   Compiling hash32 v0.3.1
+   Compiling heapless v0.9.4
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.15
+   Compiling num-traits v0.2.19
+   Compiling i_float v5.0.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.2
+   Compiling i_shape v5.0.0
+   Compiling i_overlay v9.2.1
+   Compiling static_aabb2d_index v2.1.0
+   Compiling earcut v0.4.12
+   Compiling ordered-float v5.5.1
+   Compiling digest v0.11.3
+   Compiling rstar v0.14.0
+   Compiling sha2 v0.11.3
+   Compiling serde_json v1.0.157
+   Compiling ahash v0.8.16
+   Compiling cavalier_contours v0.9.0
+   Compiling serde_derive_internals v0.30.0
+   Compiling wasm-bindgen-macro-support v0.2.130
+   Compiling geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+   Compiling ref-cast-impl v1.0.27
+   Compiling serde_derive v1.0.229
+   Compiling schemars_derive v1.2.3
+   Compiling ref-cast v1.0.27
+   Compiling interop v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\interop)
+   Compiling spatial v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\spatial)
+   Compiling serde v1.0.229
+   Compiling schemars v1.2.3
+   Compiling units v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\units)
+   Compiling model v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\model)
+   Compiling wasm-bindgen-macro v0.2.130
+   Compiling wasm-bindgen v0.2.130
+   Compiling tessellate v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\tessellate)
+   Compiling core-api v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-api)
+   Compiling core-wasm v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-wasm)
+   Compiling core-cli v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4m 17s
+uv sync --locked
+Resolved 71 packages in 2ms
+Checked 70 packages in 11ms
+pnpm --dir apps/web run build
+$ tsc --noEmit && vite build
+[36mvite v8.4.1 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 143 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                             0.42 kB │ gzip:   0.28 kB
+dist/assets/core.worker-BljdebIs.js                        11.38 kB
+dist/assets/geist-sans-latin-400-normal-gapTbOY8.woff2     33.40 kB
+dist/assets/geist-sans-latin-500-normal-uokXdC-Q.woff2     34.71 kB
+dist/assets/geist-sans-latin-600-normal-DFOURf8L.woff2     35.29 kB
+dist/assets/geist-sans-latin-400-normal-BOaIZNA2.woff      38.91 kB
+dist/assets/geist-sans-latin-500-normal-CN2lyvyL.woff      40.52 kB
+dist/assets/geist-sans-latin-600-normal-CA1yjETN.woff      41.20 kB
+dist/assets/maplibre-gl-worker-BIfDCW5g.mjs               524.31 kB
+dist/assets/core_wasm_bg-DzMxMmQg.wasm                  3,908.95 kB │ gzip: 835.49 kB
+dist/assets/workspace-8D280kRd.css                        115.20 kB │ gzip:  19.00 kB
+dist/assets/workspace-CT8FDGmc.js                       2,098.18 kB │ gzip: 581.00 kB
+
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 1.27s[39m
+uv run python tools/notices/notices.py
+notices: 144 shipped libraries written to dist/THIRD-PARTY-NOTICES.txt
+=== build: passed in 285 s
+
+=== just test-all
+cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+    Finished `release` profile [optimized] target(s) in 0.30s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+cargo test --locked --workspace -- --nocapture
+   Compiling geographiclib-rs v0.2.7
+   Compiling core-py v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-py)
+   Compiling geom2d v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\geom2d)
+   Compiling units v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\units)
+   Compiling model v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\model)
+   Compiling interop v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\interop)
+   Compiling spatial v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\spatial)
+   Compiling tessellate v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\tessellate)
+   Compiling core-api v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-api)
+   Compiling core-wasm v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-wasm)
+   Compiling core-cli v0.0.0 (C:\Users\arpra\claude-api-apps\apps\wt-tryout2\crates\core-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 28s
+     Running unittests src\lib.rs (target\debug\build\core-api/ea9e80d6c5551802\out\core_api-ea9e80d6c5551802.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\canvas.rs (target\debug\build\core-api/5e25487eca0931e6\out\canvas-5e25487eca0931e6.exe)
+
+running 5 tests
+test angle_turns_degrees_into_radians_and_back ... ok
+test angle_needs_exactly_one_finite_value ... ok
+test measure_refuses_fewer_than_two_points_and_bad_numbers ... ok
+test measure_gives_each_length_and_the_total ... ok
+test site_totals_give_the_footprint_with_the_coverage ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\coordinate.rs (target\debug\build\core-api/e55d5723e5a79766\out\coordinate-e55d5723e5a79766.exe)
+
+running 7 tests
+test a_request_that_cannot_be_read_is_an_invalid_argument ... ok
+test decimal_degrees_plain_signed_and_with_a_hemisphere_letter ... ok
+test dms_80_56_46_32_e ... ok
+test dms_lucknow_26_50_48_12_n ... ok
+test the_problem_texts_are_the_screens_words ... ok
+test dms_a_southern_or_western_letter_turns_the_sign ... ok
+test refused_with_a_reason_a_person_can_act_on ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\entry_point.rs (target\debug\build\core-api/0cbe07fce7965b7f\out\entry_point-0cbe07fce7965b7f.exe)
+
+running 6 tests
+test b018_a_refusal_carries_its_numbers_across_the_boundary ... ok
+test entry_point_errors_carry_code_and_message ... ok
+empty project state hash from Rust: 77d41b07a1f9f801ddf94a945749578d97010639bd5ed6a90cb827869a36def1
+test entry_point_empty_project_matches_the_shared_fixture ... ok
+test entry_point_queries ... ok
+test entry_point_apply_store_and_reopen ... ok
+native entry point, script-500: "5cfcfd0dbfb007e1c3260d58acf1391da2f22294b4d40abd6b391fca73c813c2"
+test entry_point_runs_the_500_step_script ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests\layers.rs (target\debug\build\core-api/6a20a3c72e57e134\out\layers-6a20a3c72e57e134.exe)
+
+running 5 tests
+test a_layer_sent_as_the_other_kind_is_refused ... ok
+test a_malformed_request_is_a_bad_request ... ok
+test the_standard_alone_has_nothing_refused ... ok
+test a_broken_layer_is_refused_with_its_file_and_line ... ok
+test good_layers_are_accepted_and_the_project_keeps_its_version ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\move_plot.rs (target\debug\build\core-api/f112e924081f8d67\out\move_plot-f112e924081f8d67.exe)
+
+running 4 tests
+test r26_a_move_of_nothing_leaves_every_corner ... ok
+test r26_a_plot_moved_12_m_east_and_minus_5_m_north ... ok
+test r26_a_plot_with_an_arc_keeps_its_arc_and_area ... ok
+test r26_bad_input_is_refused_in_plain_words ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\panel.rs (target\debug\build\core-api/2e70f580d2f89a37\out\panel-2e70f580d2f89a37.exe)
+
+running 6 tests
+test a_typed_answer_is_read_by_its_propertys_type ... ok
+test d100_a_value_outside_its_usual_range_is_kept_and_noted ... ok
+test typed_text_is_read_in_the_projects_units ... ok
+test values_are_shown_in_the_projects_units ... ok
+test an_elements_properties_come_shown_with_the_position_they_were_read_at ... ok
+test a_choices_names_come_with_its_values ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\planning.rs (target\debug\build\core-api/4e73b11e420c19ee\out\planning-4e73b11e420c19ee.exe)
+
+running 7 tests
+test the_template_list_has_the_ten_standard_templates ... ok
+test the_space_type_list_has_every_type_of_the_library_by_label ... ok
+test relations_start_from_the_library_and_show_the_project_s_change ... ok
+test f17_programme_totals_carry_each_rows_storey_count ... ok
+test f11_grid_start_reads_the_turn_of_the_block_s_grid ... ok
+test b018_grid_start_and_own_row_totals_through_the_entry_point ... ok
+test b018_snap_move_through_the_entry_point ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\plot.rs (target\debug\build\core-api/e427baa3d3d58e01\out\plot-e427baa3d3d58e01.exe)
+
+running 11 tests
+test plot_calls_local_coordinates_both_ways ... ok
+test plot_calls_table_8_2_closures ... ok
+test plot_calls_answer_edge_lengths ... ok
+test plot_north_angle_typed_in_degrees_stored_in_radians ... ok
+test plot_site_question_answers_location_and_plot ... ok
+test plot_entry_through_the_entry_point ... ok
+test plot_calls_table_8_1_by_sides_and_by_bearings ... ok
+test v8_read_dxf_scaled_by_a_known_dimension ... ok
+test plot_display_through_the_entry_point ... ok
+test plot_query_names_are_all_answered ... ok
+test plot_calls_read_dxf ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests\quantity.rs (target\debug\build\core-api/f8d32840f5027e64\out\quantity-f8d32840f5027e64.exe)
+
+running 7 tests
+test a_bad_request_is_refused ... ok
+test a_bare_number_is_in_the_display_unit ... ok
+test a_unit_typed_wins_over_the_display_unit ... ok
+test nonsense_is_refused_in_plain_words ... ok
+test thousands_separators_are_read_not_cut ... ok
+test feet_are_converted_by_the_core ... ok
+test reads_what_the_field_shows ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\register.rs (target\debug\build\core-api/6b3ba28f3ae00e8c\out\register-6b3ba28f3ae00e8c.exe)
+
+running 8 tests
+test a_deleted_element_is_listed_as_removed ... ok
+test v30_readiness_lists_the_questions ... ok
+test the_definitions_question_lists_the_projects_own_properties ... ok
+test module_codes_cross_the_boundary ... ok
+test v30_a_malformed_request_gives_bad_request ... ok
+test an_upgraded_history_gives_the_same_rows ... ok
+test v30_a_width_change_returns_the_blocks_and_its_parents_rows ... ok
+test the_elements_question_lists_rows_by_kind_and_need ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\steps.rs (target\debug\build\core-api/7935b0d252ebc8f9\out\steps-7935b0d252ebc8f9.exe)
+
+running 2 tests
+test steps_name_the_entry_undo_and_redo_would_act_on ... ok
+test project_question_gives_units_and_number_format ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src\main.rs (target\debug\build\core-cli/ae5fa7dcfb4b7d47\out\core_cli-ae5fa7dcfb4b7d47.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\core-py/66b251e5a57fa624\out\core_py-66b251e5a57fa624.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\core-wasm/0e450ed6beab4bf0\out\core_wasm-0e450ed6beab4bf0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\units.rs (target\debug\build\core-wasm/5644f5e9eceb4474\out\units-5644f5e9eceb4474.exe)
+
+running 3 tests
+test faults_are_answered_in_words_with_the_module_code ... ok
+test format_quantity_shows_feet_and_inches_and_areas ... ok
+test parse_quantity_reads_what_is_shown ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\geom2d/4a86f349606057c9\out\geom2d-4a86f349606057c9.exe)
+
+running 1 test
+test offset::tests::corner_mitre_of_a_right_angle_is_the_diagonal_point ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\booleans.rs (target\debug\build\geom2d/4993cc179fa242ce\out\booleans-4993cc179fa242ce.exe)
+
+running 2 tests
+test booleans_with_an_empty_shape ... ok
+test booleans_every_row_of_table_8_4 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\crosscheck.rs (target\debug\build\geom2d/9169653ec4ffa260\out\crosscheck-9169653ec4ffa260.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\fuzz.rs (target\debug\build\geom2d/e4ea7d2d1994f016\out\fuzz-e4ea7d2d1994f016.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\identities.rs (target\debug\build\geom2d/b3b82443144aa543\out\identities-b3b82443144aa543.exe)
+
+running 2 tests
+identities_union_is_symmetric: seed 184680471 (replay with GEOM_SEED=184680471)
+identities_union_plus_intersection_and_difference: seed 184680455 (replay with GEOM_SEED=184680455)
+test identities_union_is_symmetric ... ok
+test identities_union_plus_intersection_and_difference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+
+     Running tests\invalid.rs (target\debug\build\geom2d/3f9a0411b68ebb40\out\invalid-3f9a0411b68ebb40.exe)
+
+running 5 tests
+invalid_short_random_run_does_not_panic: seed 184680464 (replay with GEOM_SEED=184680464)
+test invalid_more_cases ... ok
+test invalid_arc_reaching_beyond_the_coordinate_limit ... ok
+test invalid_each_fixture_gives_its_error_code ... ok
+test invalid_valid_fixtures_pass ... ok
+test invalid_short_random_run_does_not_panic ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.86s
+
+     Running tests\local.rs (target\debug\build\geom2d/d5fabe6735f74566\out\local-d5fabe6735f74566.exe)
+
+running 6 tests
+V3 between two places, worst relative difference: 8.8347955383439e-9
+V3 local vs geodesic, worst relative difference: 1.6541496052013827e-8
+test local_across_the_date_line ... ok
+test local_distance_between_two_places_agrees_with_the_geodesic ... ok
+test local_distance_from_the_pin_agrees_with_the_geodesic ... ok
+test local_refuses_bad_input ... ok
+test local_origin_is_the_pin ... ok
+V3 round trip, worst error: 3.152914273822384e-9 m
+test local_round_trip_returns_within_1_mm ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\measures.rs (target\debug\build\geom2d/8a51505341167b8c\out\measures-8a51505341167b8c.exe)
+
+running 10 tests
+test measures_area_and_perimeter_of_every_fixture ... ok
+test measures_bounds_include_arc_bulges ... ok
+test measures_centroid_of_an_empty_shape_is_none ... ok
+test measures_contains_point ... ok
+test measures_distance_to_the_boundary ... ok
+test measures_sides_and_angles_of_the_five_sided_plot ... ok
+test measures_centroid_of_the_fixtures ... ok
+test measures_point_that_is_not_finite_is_outside ... ok
+test measures_contains_shape ... ok
+test normalise_keeps_area_within_the_area_tolerance_on_a_long_edge ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\offset_arcs.rs (target\debug\build\geom2d/d4583b96ffa8036e\out\offset_arcs-d4583b96ffa8036e.exe)
+
+running 1 test
+test offset_arcs_keep_their_centres_and_radii ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\offset_per_edge.rs (target\debug\build\geom2d/3f95dc5dd27a5f08\out\offset_per_edge-3f95dc5dd27a5f08.exe)
+
+running 9 tests
+test offset_per_edge_every_row_of_table_8_3 ... ok
+offset_per_edge_random_straight_setbacks_are_valid_and_shrink_as_they_grow: seed 184680471 (replay with GEOM_SEED=184680471)
+offset_per_edge_random_arc_setbacks_are_valid_and_shrink_as_they_grow: seed 184680472 (replay with GEOM_SEED=184680472)
+test offset_per_edge_concave_plot_and_vanishing_edge ... ok
+test offset_per_edge_concave_arc_stays_within_the_boolean_tolerance ... ok
+test offset_per_edge_holes_stay_where_they_still_lie_inside ... ok
+test offset_per_edge_bad_distances_are_refused ... ok
+test offset_per_edge_arc_edges_are_flattened_within_the_boolean_tolerance ... ok
+test offset_per_edge_on_a_very_long_arc_is_refused_quickly ... ok
+test offset_per_edge_random_straight_setbacks_are_valid_and_shrink_as_they_grow ... ok
+test offset_per_edge_random_arc_setbacks_are_valid_and_shrink_as_they_grow ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.91s
+
+     Running tests\offset_polyline.rs (target\debug\build\geom2d/5898ff382c0fc4bb\out\offset_polyline-5898ff382c0fc4bb.exe)
+
+running 7 tests
+test offset_polyline_bad_input_is_refused ... ok
+test offset_polyline_every_row_of_table_8_8 ... ok
+test offset_polyline_length_and_area_of_a_polyline ... ok
+test offset_polyline_open_polyline_that_crosses_itself_is_refused ... ok
+test offset_polyline_tiny_closed_outline_is_kept ... ok
+test offset_polyline_more_than_three_arcs_is_refused ... ok
+offset_polyline_round_trip_on_random_closed_outlines: seed 184680470 (replay with GEOM_SEED=184680470)
+test offset_polyline_round_trip_on_random_closed_outlines ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests\offset_split.rs (target\debug\build\geom2d/0b3962804c08d8e8\out\offset_split-0b3962804c08d8e8.exe)
+
+running 2 tests
+test offset_split_square_shrunk_by_6_is_empty ... ok
+test offset_split_dumbbell_gives_two_regions_of_49 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\offset_uniform.rs (target\debug\build\geom2d/c4fdf82f8bab273d\out\offset_uniform-c4fdf82f8bab273d.exe)
+
+running 7 tests
+offset_uniform_mitre_results_are_valid_or_refused: seed 12345 (replay with GEOM_SEED=12345)
+test offset_uniform_distance_not_finite_is_refused ... ok
+test offset_uniform_by_zero_is_the_same_shape ... ok
+test offset_uniform_mitre_beyond_the_limit_is_cut_square ... ok
+test offset_uniform_every_row_of_table_8_2 ... ok
+test offset_uniform_round_shrink_to_a_sliver_does_not_panic ... ok
+test offset_uniform_mitre_results_are_valid_or_refused ... ok
+took 2.70 s
+took 0.00 s
+test offset_uniform_mitre_of_a_far_reaching_arc_shape_finishes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.71s
+
+     Running tests\shared.rs (target\debug\build\geom2d/423fc28c8ac7bea7\out\shared-423fc28c8ac7bea7.exe)
+
+running 4 tests
+test a_whole_side_and_a_longer_neighbour ... ok
+test touching_at_a_corner_or_apart_shares_nothing ... ok
+test two_rooms_sharing_part_of_a_wall ... ok
+test two_sides_shared ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\survey.rs (target\debug\build\geom2d/2992fbbe76fce2c2\out\survey-2992fbbe76fce2c2.exe)
+
+running 7 tests
+V4 bearings: misclosure 0.00007453773722716924 m
+V4 bearings None: area 891.0023913736687 m², perimeter 115.21266866965624 m
+V4 bearings Compass: area 891.0012442895784 m², perimeter 115.21259999996474 m
+V4 sides and angles: misclosure 0.000006322193838163195 m
+V4 sides and angles None: area 891.001354647499 m², perimeter 115.21260583776638 m
+V4 sides and angles Compass: area 891.0012649084454 m², perimeter 115.21259999999975 m
+test survey_closed_traverse_needs_no_extra_vertex ... ok
+test survey_f5_by_bearings_and_distances ... ok
+test survey_f5_by_sides_and_angles ... ok
+test survey_from_points_recomputes_the_same ... ok
+test survey_f5_exact_values_close_exactly ... ok
+test survey_refuses_bad_input ... ok
+V5 sides and angles: misclosure (-0.000000000000004886340728597939, 0.10000000000000142) = 0.10000000000000142 m
+V5 sides and angles: straight edge area 1200 m²
+V5 sides and angles: compass [Vertex { x: 0.0, y: 0.0, bulge: 0.0 }, Vertex { x: 30.0, y: -0.02144388849177831, bulge: 0.0 }, Vertex { x: 30.000000000000004, y: 39.949964260185844, bulge: 0.0 }, Vertex { x: 3.492738190563216e-15, y: 39.92852037169406, bulge: 0.0 }]
+V5 bearings: misclosure (0.000000000000004886340728597939, 0.09999999999999432) = 0.09999999999999432 m
+V5 bearings: straight edge area 1200 m²
+V5 bearings: compass [Vertex { x: 0.0, y: 0.0, bulge: 0.0 }, Vertex { x: 30.0, y: -0.021443888491776787, bulge: 0.0 }, Vertex { x: 29.999999999999996, y: 39.94996426018585, bulge: 0.0 }, Vertex { x: -3.492738190563216e-15, y: 39.92852037169406, bulge: 0.0 }]
+test survey_f2_misclosure_and_both_closures ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\triangulate.rs (target\debug\build\geom2d/c4651650bcd65f97\out\triangulate-c4651650bcd65f97.exe)
+
+running 5 tests
+triangulate_random_shapes: seed 184680457 (replay with GEOM_SEED=184680457)
+test triangulate_bad_sagitta_is_refused ... ok
+test triangulate_every_fixture_shape ... ok
+test triangulate_flatten_keeps_every_point_within_the_sagitta ... ok
+test flatten_refuses_a_sagitta_it_cannot_keep ... ok
+test triangulate_random_shapes ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+     Running unittests src\lib.rs (target\debug\build\interop/d5c1e9a4a4ebb3f9\out\interop-d5c1e9a4a4ebb3f9.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\fixtures.rs (target\debug\build\interop/268ad655b160e755\out\fixtures-268ad655b160e755.exe)
+
+running 17 tests
+V6 f5-millimetres: area 891 m²
+V6 f7-arc: area 239.26990816987242 m², expected 239.26990816987242
+test dxf_f5_in_millimetres ... ok
+test dxf_f7_with_an_arc_edge ... ok
+case 1: UnreadableFile: the file could not be read as a DXF drawing: line 1: a group code (a whole number) was expected
+V6 f5-metres: layer PLOT, area 891 m²
+test dxf_open_polyline_ending_on_its_start_counts_as_closed ... ok
+test dxf_f5_in_metres ... ok
+case 2: UnreadableFile: the file could not be read as a DXF drawing: line 1: a group code (a whole number) was expected
+skipped: region 0: outer outline: edges 0 and 2 cross or touch
+V6 no-units: UnitsNeeded: the drawing does not say its unit of length ($INSUNITS is 0); say which it is: mm, cm, dm, m, km, in, ft, us_ft, yd
+V6 public survey: edge 4 = 92.61743788295247 m, expected 92.6174 ± 0.001; area 3275.7293000046666 m²
+test dxf_placed_turns_about_the_pin ... ok
+test dxf_garbage_is_refused_without_a_panic ... ok
+test dxf_units_chosen_by_the_person_replace_the_header ... ok
+test dxf_self_crossing_outline_is_listed_as_skipped ... ok
+V8: edges [30.0, 40.0, 30.0, 40.0] m, area 1200 m², perimeter 140 m
+test v8_a_known_length_too_large_to_hold_is_refused ... ok
+test dxf_no_units_asks_and_does_not_guess ... ok
+test dxf_public_survey_known_dimension ... ok
+test v8_a_known_length_of_zero_is_refused ... ok
+test v8_dxf_scaled_by_a_known_dimension ... ok
+test v8_an_edge_with_no_length_or_not_in_the_outline_is_refused ... ok
+V6 two-outlines: [("PLOT-A", 100.0), ("PLOT-B", 75.0)]
+spline-fit: area 196 m², expected 196
+test dxf_two_outlines_with_layers_and_loose_lines_ignored ... ok
+test dxf_spline_fit_polyline_keeps_its_fit_vertices_only ... ok
+test dxf_hostile_text_is_data_with_no_effect ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\fuzz.rs (target\debug\build\interop/40e9128766917892\out\fuzz-40e9128766917892.exe)
+
+running 1 test
+dxf_mutated_files_never_panic: seed 20261210 (replay with GEOM_SEED=20261210)
+3000 mutated files: 344 read, 2656 refused, no panic
+test dxf_mutated_files_never_panic ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running unittests src\lib.rs (target\debug\build\model/68f3cc1d5f493dd8\out\model-68f3cc1d5f493dd8.exe)
+
+running 1 test
+test registry::schema_tests::every_command_has_an_argument_schema ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\bad_commands.rs (target\debug\build\model/87908bfc26b52719\out\bad_commands-87908bfc26b52719.exe)
+
+running 3 tests
+bad_commands_short_random_run: seed 184745992 (replay with MODEL_SEED=184745992)
+test bad_commands_undo_after_a_refusal_undoes_the_last_good_command ... ok
+test bad_commands_each_fixture_gives_its_error_code ... ok
+bad_commands_short_random_run: 2000 malformed inputs, 1898 refused, no panic
+test bad_commands_short_random_run_does_not_panic ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests\block_carries.rs (target\debug\build\model/cfc2e6f966259f76\out\block_carries-cfc2e6f966259f76.exe)
+
+running 8 tests
+test a_pure_move_shifts_the_rooms_exactly ... ok
+test a_moved_and_turned_block_carries_them_about_its_new_centre ... ok
+test a_moved_block_carries_its_grid_and_its_rooms ... ok
+test a_turned_block_turns_its_grid_and_its_rooms_about_the_same_centre ... ok
+test before_any_move_the_marks_are_where_they_were_set ... ok
+test one_undo_puts_the_block_its_grid_and_its_rooms_back ... ok
+test turns_that_cancel_leave_the_grid_straight_not_a_full_turn ... ok
+test a_move_recorded_before_the_repair_replays_as_it_did ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\catalogue.rs (target\debug\build\model/8a32f20a483f65d3\out\catalogue-8a32f20a483f65d3.exe)
+
+running 48 tests
+test b018_d127_labels_for_some_values_are_accepted ... ok
+test b018_d129_a_retired_inch_fraction_still_reads_but_is_not_offered ... ok
+test b018_d129_a_value_both_offered_and_retired_is_refused_when_read ... ok
+test b018_t22_every_value_of_every_choice_has_a_plain_name ... ok
+test b018_t22_grid_form_design_phase_and_principal_use_have_plain_names ... ok
+test b018_d127_a_label_for_a_value_not_in_values_is_refused_when_read ... ok
+test b018_v9_each_occupancy_group_has_a_plain_name_and_the_letter_is_stored ... ok
+test d100_a_value_outside_its_usual_range_is_kept ... ok
+test d100_the_usual_range_is_never_outside_what_is_possible ... ok
+test r3_a_computed_property_cannot_be_typed ... ok
+test r3_a_value_may_be_cleared_with_null ... ok
+test r3_good_values_pass ... ok
+test b018_v42_the_inch_fractions_offered_are_1_1_2_1_4_1_8 ... ok
+test b018_v9_the_usual_floor_to_floor_is_2_7_to_4_5_m ... ok
+test d100_impossible_values_are_still_refused ... ok
+test r3_an_unknown_property_is_refused ... ok
+test r3_wrong_types_are_refused ... ok
+test r3_a_property_that_does_not_apply_to_the_kind_is_refused ... ok
+test r3_values_out_of_range_or_not_in_the_list_are_refused ... ok
+test v13_a_pile_needs_its_own_properties_and_a_raft_does_not ... ok
+test v13_a_variant_may_bring_a_requirement_earlier ... ok
+test v13_each_services_discipline_has_its_kinds ... ok
+test v13_every_kind_states_how_it_is_placed ... ok
+test v13_family_and_list_values_are_checked ... ok
+test v13_shafts_cut_slabs_and_carry_something ... ok
+test v13_the_self_check_finds_a_variant_on_an_unknown_value ... ok
+test v16_every_kind_belongs_to_one_module_of_its_discipline ... ok
+test v16_every_file_in_the_catalogue_folder_is_loaded ... ok
+test v1_a_block_needs_name_floors_floor_height_and_occupancy_at_lod100 ... ok
+test v1_every_kind_with_a_layer_names_a_discipline_of_the_plan ... ok
+test v1_every_property_is_defined_once ... ok
+test v13_every_layer_is_in_the_plans_layer_tree ... ok
+test v13_the_grid_asks_for_what_its_form_needs ... ok
+test v1_our_own_sets_never_take_the_reserved_ifc_prefixes ... ok
+test v1_the_catalogue_checks_itself_and_finds_nothing ... ok
+test v1_every_kind_of_the_plan_is_defined_and_only_those ... ok
+test v1_the_self_check_finds_a_kind_using_an_undefined_property ... ok
+test v1_every_modelled_kind_maps_computed_properties_to_core_measures ... ok
+test v13_every_family_of_plan_5_2_is_covered_once ... ok
+test v1_milestones_d1_to_d6_set_targets_for_the_project ... ok
+test v14_units_are_asked_at_the_brief ... ok
+test v13_service_runs_are_drawn_as_a_path_at_a_set_height ... ok
+test v1_stages_are_cumulative ... ok
+test v1_the_self_check_finds_a_unit_that_is_not_si ... ok
+test v1_the_stages_are_the_five_of_d070_in_order ... ok
+test v1_the_self_check_finds_a_property_defined_twice ... ok
+test v1_the_self_check_finds_an_unknown_stage_and_a_reserved_prefix ... ok
+test v1_units_are_si_only ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\entries.rs (target\debug\build\model/5dfb1e70c40dacfe\out\entries-5dfb1e70c40dacfe.exe)
+
+running 2 tests
+test entries_an_agent_run_names_the_person_who_started_it ... ok
+test entries_carry_every_field ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests\format_versions.rs (target\debug\build\model/2f80aefb617a2077\out\format_versions-2f80aefb617a2077.exe)
+
+running 1 test
+test format_versions_v1_history_opens_through_its_upgrade ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\fuzz.rs (target\debug\build\model/098b34169322084f\out\fuzz-098b34169322084f.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\identities.rs (target\debug\build\model/26b67b4223d6427b\out\identities-26b67b4223d6427b.exe)
+
+running 4 tests
+test identities_a_used_identity_is_refused ... ok
+test identities_promotion_keeps_the_identity ... ok
+test identities_delete_then_undo_restores_the_same_identity ... ok
+test identities_survive_replay_and_branching ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\ids.rs (target\debug\build\model/e62360cd6d3b90a9\out\ids-e62360cd6d3b90a9.exe)
+
+running 4 tests
+test v11_an_unknown_stage_is_refused_with_its_code ... ok
+test v11_the_file_names_the_catalogue_version_stage_and_attribution ... ok
+test v11_stages_are_cumulative_in_the_files ... ok
+test v11_a_block_at_lod100_requires_its_name_storeys_floor_height_and_occupancy ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\layers.rs (target\debug\build\model/e97c90182173a1a0\out\layers-e97c90182173a1a0.exe)
+
+running 11 tests
+test d100_the_standard_sizes_meet_their_reference_minimums ... ok
+test r17_value_checks_carry_their_module_codes ... ok
+test v17_an_office_size_wins_over_the_standard ... ok
+test v17_a_project_keeps_its_recorded_version ... ok
+test v17_the_standard_alone_is_the_built_in_catalogue ... ok
+test v18_a_broken_office_layer_is_refused_alone_with_its_file_and_line ... ok
+test v18_text_that_is_not_json_is_refused_with_its_line ... ok
+test d100_a_layer_size_under_its_reference_minimum_is_kept_with_a_note ... ok
+test v17_a_project_size_wins_over_the_office_and_the_standard ... ok
+test v18_a_broken_project_layer_is_refused_alone_and_the_office_holds ... ok
+test v18_each_kind_of_layer_fault_is_refused ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\levels.rs (target\debug\build\model/0a4113c74392d8dd\out\levels-0a4113c74392d8dd.exe)
+
+running 8 tests
+test v1_version_1_commands_make_no_levels_as_before ... ok
+test review_2_a_level_made_with_its_block_follows_the_floors_only ... ok
+test v2_the_refusal_counts_rooms_in_plural ... ok
+test v5_an_impossible_floor_height_is_refused_in_plain_words ... ok
+test v1_a_block_comes_with_one_level_per_floor_and_one_undo_takes_them_all ... ok
+test v2_levels_follow_the_floors_and_a_floor_with_a_room_stays ... ok
+test review_2_a_floor_whose_level_holds_anything_stays ... ok
+test review_4_planning_orders_levels_by_their_height_above_the_datum ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\lod.rs (target\debug\build\model/78b52db432baf726\out\lod-78b52db432baf726.exe)
+
+running 14 tests
+test a_kind_with_no_target_at_this_phase_asks_nothing ... ok
+test a_project_property_required_from_a_stage_is_asked_for ... ok
+test a_question_names_the_unit_when_it_is_not_a_length ... ok
+test an_agents_value_counts_and_is_listed_as_proposed ... ok
+test an_element_without_a_name_is_named_by_its_kind_and_number ... ok
+test an_elements_own_target_wins_over_the_phase ... ok
+test b018_f5_area_units_follow_the_system_and_are_never_asked ... ok
+test every_element_is_assessed_in_order ... ok
+test the_project_is_asked_for_its_brief ... ok
+test v19_an_unknown_kind_is_reported_and_the_others_are_unchanged ... ok
+test v7_a_block_at_d1_rises_only_when_a_stage_is_complete ... ok
+test v7_design_commands_are_never_refused_for_a_level ... ok
+test v7_switching_to_d3_asks_for_lod200_and_lod300_and_fills_one_by_one ... ok
+test without_a_phase_d1_is_assumed_and_said ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\measures.rs (target\debug\build\model/1d3eebc521fe828d\out\measures-1d3eebc521fe828d.exe)
+
+running 1 test
+M1 site built_up_area: expected 800, actual 800, tolerance 0.000001
+M1 site far_achieved: expected 0.6666666666666666, actual 0.6666666666666666, tolerance 0.000001
+M1 site greatest_height: expected 12, actual 12, tolerance 0.000001
+M1 site ground_coverage: expected 0.16666666666666666, actual 0.16666666666666666, tolerance 0.000001
+M1 site plot_area: expected 1200, actual 1200, tolerance 0.000001
+M1 site plot_perimeter: expected 140, actual 140, tolerance 0.000001
+M1 0193b000000070008000000000000001 built_up_area: expected 800, actual 800, tolerance 0.000001
+M1 0193b000000070008000000000000001 footprint_area: expected 200, actual 200, tolerance 0.000001
+M1 0193b000000070008000000000000001 height: expected 12, actual 12, tolerance 0.000001
+M2 site built_up_area: expected 1000, actual 1000, tolerance 0.000001
+M2 site far_achieved: expected 0.8333333333333334, actual 0.8333333333333334, tolerance 0.000001
+M2 site greatest_height: expected 12, actual 12, tolerance 0.000001
+M2 site ground_coverage: expected 0.25, actual 0.25, tolerance 0.000001
+M2 site plot_area: expected 1200, actual 1200, tolerance 0.000001
+M2 site plot_perimeter: expected 140, actual 140, tolerance 0.000001
+M2 0193b000000070008000000000000001 built_up_area: expected 800, actual 800, tolerance 0.000001
+M2 0193b000000070008000000000000001 footprint_area: expected 200, actual 200, tolerance 0.000001
+M2 0193b000000070008000000000000001 height: expected 12, actual 12, tolerance 0.000001
+M2 0193b000000070008000000000000002 built_up_area: expected 200, actual 200, tolerance 0.000001
+M2 0193b000000070008000000000000002 footprint_area: expected 100, actual 100, tolerance 0.000001
+M2 0193b000000070008000000000000002 height: expected 7, actual 7, tolerance 0.000001
+M3 site built_up_area: expected 1000, actual 1000, tolerance 0.000001
+M3 site far_achieved: expected 0.8333333333333334, actual 0.8333333333333334, tolerance 0.000001
+M3 site greatest_height: expected 12, actual 12, tolerance 0.000001
+M3 site ground_coverage: expected 0.25, actual 0.25, tolerance 0.000001
+M3 site plot_area: expected 1200, actual 1200, tolerance 0.000001
+M3 site plot_perimeter: expected 140, actual 140, tolerance 0.000001
+M3 0193b000000070008000000000000002 built_up_area: expected 200, actual 200, tolerance 0.000001
+M3 0193b000000070008000000000000002 footprint_area: expected 200, actual 200, tolerance 0.000001
+M3 0193b000000070008000000000000002 height: expected 3, actual 3, tolerance 0.000001
+M4 site built_up_area: expected 200, actual 200, tolerance 0.000001
+M4 site far_achieved: expected 0.16666666666666666, actual 0.16666666666666666, tolerance 0.000001
+M4 site greatest_height: expected 3, actual 3, tolerance 0.000001
+M4 site ground_coverage: expected 0.08333333333333333, actual 0.08333333333333333, tolerance 0.000001
+M4 site plot_area: expected 1200, actual 1200, tolerance 0.000001
+M4 site plot_perimeter: expected 140, actual 140, tolerance 0.000001
+M4 0193b000000070008000000000000001 built_up_area: expected 200, actual 200, tolerance 0.000001
+M4 0193b000000070008000000000000001 footprint_area: expected 200, actual 200, tolerance 0.000001
+M4 0193b000000070008000000000000001 height: expected 3, actual 3, tolerance 0.000001
+M5 site built_up_area: expected 0, actual 0, tolerance 0.000001
+M5 site far_achieved: expected 0, actual 0, tolerance 0.000001
+M5 site greatest_height: expected 0, actual 0, tolerance 0.000001
+M5 site ground_coverage: expected 0, actual 0, tolerance 0.000001
+M5 site plot_area: expected 1200, actual 1200, tolerance 0.000001
+M5 site plot_perimeter: expected 140, actual 140, tolerance 0.000001
+M5 0193b000000070008000000000000001 area: expected 50, actual 50, tolerance 0.000001
+M5 0193b000000070008000000000000001 radius: expected 3.989422804014327, actual 3.989422804014327, tolerance 0.000001
+M6 site built_up_area: expected 200, actual 199.99999999999997, tolerance 0.000001
+M6 site far_achieved: expected 0.16666666666666666, actual 0.16666666666666663, tolerance 0.000001
+M6 site greatest_height: expected 3, actual 3, tolerance 0.000001
+M6 site ground_coverage: expected 0.16666666666666666, actual 0.1666666666693982, tolerance 0.000001
+M6 site plot_area: expected 1200, actual 1200, tolerance 0.000001
+M6 site plot_perimeter: expected 140, actual 140, tolerance 0.000001
+M6 0193b000000070008000000000000001 built_up_area: expected 200, actual 199.99999999999997, tolerance 0.000001
+M6 0193b000000070008000000000000001 footprint_area: expected 200, actual 199.99999999999997, tolerance 0.000001
+M6 0193b000000070008000000000000001 height: expected 3, actual 3, tolerance 0.000001
+M7 site built_up_area: expected 300, actual 300, tolerance 0.000001
+M7 site far_achieved: expected 0.25, actual 0.25, tolerance 0.000001
+M7 site greatest_height: expected 9, actual 9, tolerance 0.000001
+M7 site ground_coverage: expected 0.08333333333333333, actual 0.08333333333333333, tolerance 0.000001
+M7 site plot_area: expected 1200, actual 1200, tolerance 0.000001
+M7 site plot_perimeter: expected 140, actual 140, tolerance 0.000001
+M7 0193b000000070008000000000000001 area: expected 100, actual 100, tolerance 0.000001
+M7 0193b000000070008000000000000002 area: expected 36, actual 36, tolerance 0.000001
+M8 site built_up_area: expected 171, actual 171, tolerance 0.000001
+M8 site far_achieved: expected 0.1425, actual 0.1425, tolerance 0.000001
+M8 site greatest_height: expected 9, actual 9, tolerance 0.000001
+M8 site ground_coverage: expected 0.060833333333333336, actual 0.060833333333333336, tolerance 0.000001
+M8 site plot_area: expected 1200, actual 1200, tolerance 0.000001
+M8 site plot_perimeter: expected 140, actual 140, tolerance 0.000001
+M8 0193b000000070008000000000000001 height: expected 8, actual 8, tolerance 0.000001
+M8 0193b000000070008000000000000009 area_total: expected 171, actual 171, tolerance 0.000001
+test measures_every_case_matches_its_hand_value ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\no_screen.rs (target\debug\build\model/f218501194c063db\out\no_screen-f218501194c063db.exe)
+
+running 1 test
+model: 51 crates in the tree: model, geom2d, cavalier_contours, ahash, cfg-if, once_cell, zerocopy, num-traits, libm, smallvec, static_aabb2d_index, num-traits, earcut, num-traits, i_overlay, i_float, libm, i_key_sort, i_shape, i_float, i_tree, libm, num-traits, serde, serde_core, serde_derive, proc-macro2, unicode-ident, quote, proc-macro2, syn, proc-macro2, quote, unicode-ident, serde_json, itoa, memchr, serde_core, zmij, sha2, cfg-if, cpufeatures, digest, block-buffer, hybrid-array, typenum, const-oid, crypto-common, hybrid-array, units, serde
+core-api: 61 crates in the tree: core-api, geom2d, cavalier_contours, ahash, cfg-if, once_cell, zerocopy, num-traits, libm, smallvec, static_aabb2d_index, num-traits, earcut, num-traits, i_overlay, i_float, libm, i_key_sort, i_shape, i_float, i_tree, libm, num-traits, interop, geom2d, model, geom2d, serde, serde_core, serde_derive, proc-macro2, unicode-ident, quote, proc-macro2, syn, proc-macro2, quote, unicode-ident, serde_json, itoa, memchr, serde_core, zmij, sha2, cfg-if, cpufeatures, digest, block-buffer, hybrid-array, typenum, const-oid, crypto-common, hybrid-array, units, serde, serde, serde_json, tessellate, geom2d, model, units
+test no_screen_in_the_dependency_trees ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests\options.rs (target\debug\build\model/d300be9e2b9c6282\out\options-d300be9e2b9c6282.exe)
+
+running 1 test
+test options_diverge_and_replay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\planning.rs (target\debug\build\model/b85e895c20898c26\out\planning-b85e895c20898c26.exe)
+
+running 54 tests
+test f11_a_grid_started_at_any_corner_of_a_block_grows_over_it ... ok
+test f11_a_grid_started_at_the_middle_grows_towards_the_higher_x_and_y ... ok
+test f11_a_turned_grid_grows_over_a_turned_block_along_its_own_axes ... ok
+test f12_a_corner_room_has_outside_walls_and_a_middle_room_has_none ... ok
+test f12_a_room_snapped_to_the_inside_face_of_an_outside_wall_has_that_wall ... ok
+test f12_on_a_turned_block_a_snapped_room_still_has_its_outside_walls ... ok
+test f14_a_room_beside_one_in_the_next_bay_is_still_the_bay_less_a_wall ... ok
+test f14_an_edge_told_where_its_room_lies_snaps_to_the_wall_face_on_that_side ... ok
+test f14_another_space_s_edge_is_offered_only_where_it_runs_beside_the_edge ... ok
+test f17_programme_levels::f17_a_missing_storey_counts_nothing_and_says_so ... ok
+test f17_programme_levels::f17_a_row_counts_its_storey_in_every_block ... ok
+test f17_programme_levels::f17_a_row_with_no_level_counts_every_storey ... ok
+test f17_programme_levels::f17_an_own_row_counts_drawn_rooms_of_its_type_whatever_their_name ... ok
+test f17_programme_levels::f17_each_level_row_counts_only_its_own_storey ... ok
+test f17_programme_levels::f17_level_words_match_in_any_case_and_an_unknown_word_says_so ... ok
+test f17_programme_levels::f17_levels_at_the_same_elevation_share_one_storey ... ok
+test f17_programme_levels::f17_the_basement_is_the_highest_storey_below_ground ... ok
+test f17_programme_levels::f17_with_no_levels_at_all_rows_count_nothing_and_say_nothing ... ok
+test f22_a_short_touch_and_a_side_across_the_wall_add_up ... ok
+test f22_only_the_length_the_sides_face_counts ... ok
+test f22_rooms_either_side_of_a_shared_wall_count_as_adjacent ... ok
+test t22_a_corner_drag_does_not_bend_a_straight_side ... ok
+test placed_area_per_type_is_the_sum_of_the_drawn_outlines ... ok
+test t22_a_room_moved_0_2_m_off_its_bay_goes_back_by_the_travel_that_seats_both_edges ... ok
+test f22_turned_rooms_either_side_of_a_wall_count_as_adjacent ... ok
+test t22_a_room_dropped_more_than_0_3_m_from_every_place_stays ... ok
+test t22_a_side_drag_snaps_only_the_side_and_only_square_to_it ... ok
+test t22_a_snap_that_would_spoil_the_shape_leaves_the_room_as_dropped ... ok
+test t22_an_edge_within_the_core_length_of_a_place_counts_as_seated ... ok
+test t22_bad_corners_and_handles_are_planning_errors ... ok
+test t22_the_wrap_around_side_a_vertical_side_and_a_slanting_side ... ok
+test t22_the_moved_room_is_left_out_of_the_places_it_snaps_to ... ok
+test t22_ties_go_to_the_shorter_travel_then_the_lower ... ok
+test v15_with_the_entrance_removed_circulation_fails_alone ... ok
+test v1_an_unknown_template_or_no_copies_is_a_planning_error ... ok
+test v14_bad_input_gives_a_planning_error_and_editing_goes_on ... ok
+test v1_the_three_bedroom_house_totals_equal_the_hand_sum ... ok
+test v2_the_matrix_starts_from_the_library_and_can_be_changed ... ok
+test v2_kitchen_and_dining_sharing_1_2_m_is_met_and_0_6_m_is_not ... ok
+test v5_a_parking_area_counts_none_and_a_living_room_is_preferred ... ok
+test v5_a_bedroom_between_lines_has_no_conflict ... ok
+test v5_a_crossing_inside_the_wall_zone_is_not_counted ... ok
+test v5_moved_both_ways_one_column_stands_inside ... ok
+test v5_moved_one_way_the_columns_stay_in_its_own_walls ... ok
+test v6_a_three_bedroom_house_gets_residential_bays_on_300_mm_the_same_every_time ... ok
+test v6_own_rows_require_area_times_count_and_count_the_rooms_made_from_them ... ok
+test v6_the_house_3bed_totals_equal_those_before_the_repair ... ok
+test v7_a_grid_start_near_a_corner_or_an_edge_moves_onto_it ... ok
+test v7_an_edge_80_mm_off_a_line_snaps_115_mm_from_it ... ok
+test v7_an_edge_snaps_onto_a_nearer_space_edge_and_a_far_edge_stays ... ok
+test v7_on_a_turned_block_the_start_moves_onto_its_corner_and_its_edge ... ok
+test v6_the_ranges_are_the_specifications ... ok
+test v7_exactly_0_3_m_from_a_corner_snaps_and_0_302_m_does_not ... ok
+test v8_the_checks_report_and_never_stop_an_edit ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\planning_model.rs (target\debug\build\model/d49338724a652f4e\out\planning_model-d49338724a652f4e.exe)
+
+running 9 tests
+test programme_and_adjacency_are_set_by_commands_and_undone ... ok
+test v10_planted_command_faults_change_nothing ... ok
+test v3_a_sketch_box_promoted_to_a_room_keeps_its_outline ... ok
+test v3_reshaping_a_space_changes_its_area_and_undo_restores_it ... ok
+test v4_grid_labels_skip_i_and_o ... ok
+test v3_a_bedroom_has_its_area_and_sits_on_its_level ... ok
+test v4_bubble_ends_follow_the_grid_property ... ok
+test v4_letters_go_on_past_z_and_never_use_i_or_o ... ok
+test v11_a_project_saved_before_b0_12_opens_unchanged ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\plot_entry.rs (target\debug\build\model/ad1634634de904b9\out\plot_entry-ad1634634de904b9.exe)
+
+running 4 tests
+{"closing":"none","method":"guess","misclosure":0.0} → site.set_plot: unknown variant `guess`, expected one of `trace`, `sides_angles`, `bearings`, `dxf`
+{"closing":"none","method":"trace","misclosure":-0.1} → misclosure -0.1 must be between 0 and 100000
+{"closing":"none","method":"trace","misclosure":"NaN"} → site.set_plot: invalid type: string "NaN", expected f64
+{"closing":"none","method":"trace","misclosure":2000000.0} → misclosure 2000000 must be between 0 and 100000
+{"closing":"spread","method":"bearings","misclosure":0.1} → site.set_plot: unknown variant `spread`, expected one of `none`, `straight_edge`, `compass`
+{"method":"bearings","misclosure":0.1} → site.set_plot: missing field `closing`
+{"closing":"none","method":"bearings","misclosure":0.0,"source_units":"m"} → source_units and rotation belong to a plot entered from a DXF only
+{"closing":"none","method":"trace","misclosure":0.0,"rotation":1.0} → source_units and rotation belong to a plot entered from a DXF only
+{"closing":"none","method":"dxf","misclosure":0.0,"source_units":"furlong"} → site.set_plot: unknown unit "furlong"; use one of mm, cm, dm, m, km, in, ft, us_ft, yd
+{"closing":"none","method":"dxf","misclosure":0.0,"rotation":1000000000.0,"source_units":"m"} → rotation 1000000000 must be between -1000 and 1000
+{"closing":"none","method":"dxf","misclosure":0.0,"note":"x"} → site.set_plot: unknown field `note`, expected one of `method`, `misclosure`, `closing`, `source_units`, `rotation`
+test plot_entry_refuses_bad_records ... ok
+test plot_entry_is_recorded_and_undone ... ok
+test plot_entry_every_method ... ok
+test plot_entry_old_histories_keep_their_hash ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests\programme_own.rs (target\debug\build\model/5666b75d2150bdc4\out\programme_own-5666b75d2150bdc4.exe)
+
+running 4 tests
+test v4_own_rows_are_accepted_and_read_back_equal ... ok
+test v4_a_programme_saved_before_the_repair_reads_back_unchanged ... ok
+test v4_a_faulty_own_row_is_refused_and_the_programme_stays ... ok
+test d130_a_second_own_row_of_the_same_name_and_type_is_refused ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\properties.rs (target\debug\build\model/7b8cfeed9a769574\out\properties-7b8cfeed9a769574.exe)
+
+running 26 tests
+test r9_a_definition_is_checked ... ok
+test r4_an_agents_value_is_proposed_until_a_person_confirms_it ... ok
+test r4_a_persons_value_replaces_a_proposal_and_only_a_person_may_import ... ok
+test r3_each_kind_of_fault_is_refused_with_its_code ... ok
+test promoting_a_sketch_keeps_the_values_a_block_uses ... ok
+test lod_set_target_sets_the_phase_or_an_elements_own_target ... ok
+test every_property_of_a_modelled_element_is_readable ... ok
+test an_edit_made_on_an_old_reading_is_refused_with_the_present_value ... ok
+test a_width_change_lists_the_block_and_the_elements_that_follow ... ok
+test a_value_that_drives_geometry_goes_to_the_cores_own_field ... ok
+test a_stored_value_is_set_and_read_with_who_gave_it ... ok
+test a_stored_command_always_replays_even_if_it_would_now_be_out_of_date ... ok
+test a_saved_state_keeps_values_definitions_and_change_positions ... ok
+test a_null_clears_a_value ... ok
+test a_model_without_values_saves_as_before ... ok
+test a_format_1_saved_state_still_opens ... ok
+test a_design_command_drops_the_note_of_who_gave_a_geometry_value ... ok
+test a_definition_lists_every_element ... ok
+test r9_a_project_defines_uses_and_retires_its_own_property ... ok
+test r9_another_project_never_sees_it ... ok
+test review_1_a_geometry_refusal_carries_a_module_code_and_its_line ... ok
+test review_3_the_first_faulty_line_is_reported_even_when_a_later_one_is_out_of_date ... ok
+test review_6_a_label_is_counted_in_characters ... ok
+test v22_three_lines_the_second_out_of_range_refused_whole ... ok
+test review_5_a_level_refusal_does_not_name_a_line_nobody_wrote ... ok
+test the_project_and_the_site_take_values_too ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\regeneration.rs (target\debug\build\model/19428ca234c6d382\out\regeneration-19428ca234c6d382.exe)
+
+running 1 test
+recomputed: {("0193f000000070008000000000000011", "built_up_area"): 1, ("0193f000000070008000000000000011", "height"): 1, ("site", "built_up_area"): 1, ("site", "far_achieved"): 1, ("site", "greatest_height"): 1}
+test regeneration_floors_of_one_block_among_50 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\replay.rs (target\debug\build\model/a3cebc9ddc8a883d\out\replay-a3cebc9ddc8a883d.exe)
+
+running 4 tests
+test replay_undo_continues_after_opening_from_a_saved_state ... ok
+test replay_a_saved_state_is_due_after_opening_past_200 ... ok
+test replay_a_saved_state_is_due_every_200_commands ... ok
+test replay_script_500_from_empty_and_from_every_saved_state ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests\spaces.rs (target\debug\build\model/2f14a4a24d186e1c\out\spaces-2f14a4a24d186e1c.exe)
+
+running 9 tests
+test v15_a_space_and_a_sketch_carry_their_type ... ok
+test v15_every_preset_meets_its_reference_minimum ... ok
+test v15_presets_grow_from_small_to_large ... ok
+test v15_rooms_that_must_be_free_of_columns_say_so ... ok
+test v15_the_reference_minimums_are_the_sources_values ... ok
+test v15_the_usual_relationships_are_there ... ok
+test v15_the_owners_room_types_are_there ... ok
+test v15_wet_rooms_are_marked_so_they_can_be_stacked ... ok
+test v15_the_self_check_finds_a_preset_under_its_minimum_and_an_unknown_type ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\state_hash.rs (target\debug\build\model/443bbf279b93ceae\out\state_hash-443bbf279b93ceae.exe)
+
+running 1 test
+state_hash_kept: seed 185270420 (replay with MODEL_SEED=185270420)
+test the_kept_canonical_text_is_always_the_text_made_from_scratch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.93s
+
+     Running tests\templates.rs (target\debug\build\model/71514b0e7adf058c\out\templates-71514b0e7adf058c.exe)
+
+running 6 tests
+test v12_an_office_template_beats_the_standard_and_a_project_one_beats_the_office ... ok
+test v12_every_template_loads_with_its_format_version_one_per_scope_type ... ok
+test v13_a_faulty_template_is_refused_alone_and_its_last_good_version_stays ... ok
+test v13_a_faulty_template_with_no_last_good_version_falls_back_to_the_layer_below ... ok
+test v13_other_faults_are_each_refused_with_file_and_line ... ok
+test v1_the_three_bedroom_house_has_the_counts_worked_by_hand ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\undo_redo.rs (target\debug\build\model/292b05015b8b709e\out\undo_redo-292b05015b8b709e.exe)
+
+running 1 test
+undo_redo_random: seed 184745986 (replay with MODEL_SEED=184745986)
+undo_redo_random: 25 of 25 commands drawn
+test undo_redo_random_500_cases_of_100_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.06s
+
+     Running tests\unit_choice.rs (target\debug\build\model/08d1e87463d7fbae\out\unit_choice-08d1e87463d7fbae.exe)
+
+running 5 tests
+test review_9_an_agents_unconfirmed_unit_is_not_used_until_a_person_confirms_it ... ok
+test review_close_an_agent_cannot_change_the_projects_length_unit ... ok
+test the_length_unit_lives_in_the_cores_own_field ... ok
+test the_unit_choice_comes_from_the_project ... ok
+test d127_areas_follow_the_length_system_and_decimal_feet_show_as_feet_and_inches ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src\lib.rs (target\debug\build\spatial/201c7ed37b321208\out\spatial-201c7ed37b321208.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\fuzz.rs (target\debug\build\spatial/6446f814a631feb9\out\fuzz-6446f814a631feb9.exe)
+
+running 1 test
+fuzz_spatial_index_queries_do_not_panic: seed 184680473 (replay with GEOM_SEED=184680473)
+test fuzz_spatial_index_queries_do_not_panic ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.56s
+
+     Running tests\index.rs (target\debug\build\spatial/3a27596a45ba7431\out\index-3a27596a45ba7431.exe)
+
+running 4 tests
+index_random_queries_equal_brute_force: seed 184680465 (replay with GEOM_SEED=184680465)
+test index_nearest_fixtures ... ok
+test index_remove_fixture ... ok
+test index_within_fixtures ... ok
+test index_random_queries_equal_brute_force ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running unittests src\lib.rs (target\debug\build\tessellate/ad895b7b97247428\out\tessellate-ad895b7b97247428.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\display.rs (target\debug\build\tessellate/b9c3f9dfa78f0900\out\display-b9c3f9dfa78f0900.exe)
+
+running 7 tests
+test display_block_stands_on_its_base_level ... ok
+test display_box_has_the_model_footprint_floors_and_height ... ok
+test display_bubble_is_a_flat_circle_of_its_area ... ok
+test display_free_shapes_flat_and_extruded_with_arcs ... ok
+test display_lists_the_plot_first_then_objects_in_identity_order ... ok
+test display_plot_is_flat_with_its_area ... ok
+5,000 boxes of 20 floors: 120000 vertices, 60000 triangles, 440000 segments, 12720000 bytes
+test display_of_5000_boxes_is_compact ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.67s
+
+     Running unittests src\lib.rs (target\debug\build\units/ab8bd1cdd84dd3d3\out\units-ab8bd1cdd84dd3d3.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\units.rs (target\debug\build\units/89b7d875ad35e068\out\units-89b7d875ad35e068.exe)
+
+running 27 tests
+test d1_commas_out_of_place_are_named ... ok
+test areas_are_read_in_any_unit ... ok
+test areas_have_two_decimals_in_each_unit ... ok
+test each_length_unit_has_its_drawing_precision ... ok
+test fields_show_more_digits_than_drawings ... ok
+test a_shown_value_reads_back ... ok
+test lengths_are_read_in_any_unit_and_in_the_projects_when_none_is_typed ... ok
+test review_1_a_comma_after_the_point_is_refused_not_a_crash ... ok
+test review_2_a_length_too_large_for_inches_is_not_shown_wrong ... ok
+test review_4_inches_of_twelve_or_more_after_feet_are_refused ... ok
+test review_6_an_unknown_inch_fraction_falls_back_to_an_eighth ... ok
+test review_5_feet_and_inches_in_an_area_field_are_named_a_length ... ok
+test review_close_a_value_too_large_for_its_unit_is_not_shown_as_infinity ... ok
+test v14_feet_and_inches_from_metres ... ok
+test v14_metres_on_a_drawing_have_two_decimals ... ok
+test feet_and_inches_round_to_the_projects_fraction ... ok
+test review_3_feet_and_two_inches_typed_together_read_as_a_length ... ok
+test v20_a_value_that_cannot_be_shown_is_refused ... ok
+test v14_one_acre ... ok
+test digits_are_grouped_as_the_project_asks ... ok
+test v20_unreadable_text_is_refused_in_words ... ok
+test v42_every_shown_length_reads_back_to_its_eighth ... ok
+test v42_minus_sign_before_the_feet_and_grouped_feet ... ok
+test v42_feet_and_inches_are_read_back_as_shown ... ok
+test v42_feet_and_inches_as_architects_write_them ... ok
+test v42_square_feet_have_two_decimals_in_fields_too ... ok
+test v42_the_refusals_give_the_example_as_shown ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests core_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests core_py
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests core_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests geom2d
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests interop
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests spatial
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tessellate
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests units
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+uv run pytest -m "not slow and not database and not speed" -s
+============================= test session starts =============================
+platform win32 -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\arpra\claude-api-apps\apps\wt-tryout2
+configfile: pyproject.toml
+testpaths: tests, services
+plugins: anyio-4.16.0
+collected 474 items / 180 deselected / 294 selected
+
+tests\catalogue\test_ids.py C:\Users\arpra\AppData\Local\Temp\pytest-of-arpra\pytest-2118\ids0\arcazar-brief.ids
+C:\Users\arpra\AppData\Local\Temp\pytest-of-arpra\pytest-2118\ids0\arcazar-lod100.ids
+C:\Users\arpra\AppData\Local\Temp\pytest-of-arpra\pytest-2118\ids0\arcazar-lod200.ids
+C:\Users\arpra\AppData\Local\Temp\pytest-of-arpra\pytest-2118\ids0\arcazar-lod300.ids
+C:\Users\arpra\AppData\Local\Temp\pytest-of-arpra\pytest-2118\ids0\arcazar-lod350.ids
+.......
+tests\core_py\test_lock_released.py V19 scan: 11 methods, holding the lock: none
+.
+tests\dxf\test_public_survey.py ..
+tests\dxf\test_spline_fit.py ..
+tests\geometry\test_derive_expected.py .............
+tests\model\test_fixtures.py ....
+tests\pipeline-faults\test_backlog13_speed_required.py .......
+tests\pipeline-faults\test_before_commit.py ....................
+tests\pipeline-faults\test_cargo_deny_scope.py .
+tests\pipeline-faults\test_changes.py ...........
+tests\pipeline-faults\test_check.py .
+=== just fmt-check
+=== fmt-check: passed in 0 s
+
+=== just lint
+=== lint: FAILED in 0 s
+
+=== just build
+=== build: passed in 0 s
+..
+=== just fmt-check
+=== fmt-check: passed in 0 s
+
+=== just lint
+=== lint: passed in 0 s
+
+=== just build
+=== build: passed in 0 s
+
+=== just test-all
+=== test-all: passed in 0 s
+
+=== just browsers
+=== browsers: passed in 0 s
+
+=== just types-check
+=== types-check: passed in 0 s
+
+=== just skipped
+=== skipped: passed in 0 s
+
+=== just licences
+=== licences: passed in 0 s
+
+=== just forbidden
+=== forbidden: passed in 0 s
+
+=== just secrets
+=== secrets: passed in 0 s
+
+=== just register
+=== register: passed in 0 s
+
+=== just size
+=== size: FAILED in 0 s
+
+=== just pack-check
+=== pack-check: passed in 0 s
+
+=== just modules
+=== modules: passed in 0 s
+
+Step            Result
+fmt-check       passed
+lint            passed
+build           passed
+test-all        passed
+browsers        passed
+types-check     passed
+skipped         passed
+licences        passed
+forbidden       passed
+secrets         passed
+register        passed
+size            FAILED
+pack-check      passed
+modules         passed
+
+=== just size
+=== size: passed in 0 s
+
+Step            Result
+fmt-check       passed
+lint            passed
+build           passed
+test-all        passed
+browsers        passed
+types-check     passed
+skipped         passed
+licences        passed
+forbidden       passed
+secrets         passed
+register        passed
+size            passed
+pack-check      passed
+modules         passed
+
+Step            Result
+fmt-check       passed
+lint            passed
+build           passed
+test-all        passed
+browsers        passed
+types-check     passed
+skipped         passed
+licences        passed
+forbidden       passed
+secrets         passed
+register        passed
+size            passed
+pack-check      passed
+modules         passed
+.
+tests\pipeline-faults\test_pipeline_parts.py .......
+tests\pipeline-faults\test_review_findings.py ..........................................
+tests\pipeline-faults\test_screen_tests.py ............
+tests\pipeline-faults\test_v03_failing_test.py .....
+tests\pipeline-faults\test_v04_licences.py ...................................
+tests\pipeline-faults\test_v05_forbidden_source.py .......
+tests\pipeline-faults\test_v06_secrets.py ....
+tests\pipeline-faults\test_v07_register.py .....
+tests\pipeline-faults\test_v08_skipped_tests.py ........
+tests\pipeline-faults\test_v09_main_guard.py .....
+tests\pipeline-faults\test_v10_pack_check.py .......
+tests\server\test_faults.py .
+tests\server\test_google_cloud.py ...........
+tests\server\test_key_fetch.py .....
+tests\server\test_no_secrets.py .
+tests\server\test_register_tools.py ....
+tests\server\test_signin.py .........................
+tests\server\test_storage.py .................
+tests\tools\test_modules.py ........
+tests\tools\test_next_package.py ......
+tests\web\server\test_try.py ..
+tests\web\test_derive_misclosure.py ..
+services\hello\tests\test_hello.py .empty project state hash from Python: 77d41b07a1f9f801ddf94a945749578d97010639bd5ed6a90cb827869a36def1
+.
+services\hello\tests\test_planning_contract.py V3: {"ok": {"area": 15.120000000000001, "colour": "#B7D3EE", "elevation": 3.6, "level": "0193c000000070008000000000000003", "name": "Bedroom 2", "outline": [[0.0, 0.0, 0.0], [3.6, 0.0, 0.0], [3.6, 4.2, 0.
+V5: {"ok": [{"distance": 1.1999999999999993, "grid": "C-3", "message": "Column at grid C-3 stands inside Bedroom 2, 1.2 m from its edge", "point": [8.4, 7.2], "severity": "required", "space": "b2"}]}
+V7: {"ok": {"at": 4.315, "to": "half a wall off grid 2"}}
+V10: {"error": {"code": "UnknownIdentity", "message": "there is no level 0193c0000000700080000000000000ff", "module": "core.model.unknown_level"}}
+V10: {"error": {"code": "InvalidArgument", "message": "bay 2 across is 0 m; a bay must be wider than 0 m", "module": "core.model.invalid_spacing"}}
+V10: {"error": {"code": "InvalidGeometry", "message": "This outline crosses itself or does not close: outline: region 0: outer outline: edges 0 and 2 cross or touch", "module": "core.model.invalid_geometry
+V14: {"error": {"code": "InvalidArgument", "message": "The plan has a shape the planning checks cannot read: a grid bay across of 0 m cannot be", "module": "core.planning.invalid_input"}}
+B0.18 T22: {"ok": {"outline": [[4.315, 3.7150000000000003, 0.0], [8.285, 3.7150000000000003, 0.0], [8.285, 7.085000000000001, 0.0], [4.315, 7.085000000000001, 0.0]]}}
+.
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\arpra\claude-api-apps\apps\wt-tryout2\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========= 294 passed, 180 deselected, 1 warning in 240.39s (0:04:00) ==========
+pnpm --dir apps/web run test
+$ vitest run --silent=false
+
+ RUN  v5.1.2 C:/Users/arpra/claude-api-apps/apps/wt-tryout2/apps/web
+
+stdout | src/shell/commands.test.ts > the command registry against plan 9.9 (V16) > the plan is read: it has the 14 ribbon tabs and well over a hundred tools
+plan 9.9: 271 tools; registry: 271
+

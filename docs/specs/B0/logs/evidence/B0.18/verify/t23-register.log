@@ -1,0 +1,3 @@
+uv run python tools/register-check/register_check.py
+register check: 58 direct dependencies read
+register check: 0 findings

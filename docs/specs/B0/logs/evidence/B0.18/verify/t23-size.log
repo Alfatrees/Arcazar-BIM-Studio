@@ -1,0 +1,5 @@
+cargo build --locked -p core-wasm --target wasm32-unknown-unknown --release
+    Finished `release` profile [optimized] target(s) in 0.20s
+wasm-bindgen --target web --out-dir apps/web/src/wasm target/wasm32-unknown-unknown/release/core_wasm.wasm
+uv run python tools/size/size.py apps/web/src/wasm/core_wasm_bg.wasm
+apps/web/src/wasm/core_wasm_bg.wasm: 3908952 bytes, 824001 bytes compressed with gzip

@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-14
+updated: 2026-12-18
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -2710,3 +2710,53 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
 6. **Panels (T18).** Options bars sit in the free part of the plan and wrap to fit, so no dock covers them (R50); the plan is framed on the project's objects when it opens without a plot. When Figures and the left dock are both open, Figures covers the lower part of the left dock's body but never its tabs (R45); the owner may want this changed.
 
 **Consequences.** The B0.18 specification is reconciled at close with items 1, 2 and 5 (the `core.catalogue` card gains `retired_values`; the `web.properties` card gains the Name field).
+
+## D-130: B0.18 decisions taken while building, trying out and closing
+
+| | |
+| --- | --- |
+| Date | 2026-12-14 to 2026-12-18 |
+| Status | accepted |
+| Raised in | B0.18, T1 to T23, the try-out and the fresh reviews (`docs/specs/B0/logs/B0.18.log.md` section 6, section 8 and the dated lines of section 10) |
+| Approved by | Claude, under the owner's instruction of 2026-12-14 and 2026-12-17 to decide on his behalf with reasons recorded; reversible by him. Items marked (owner) he approved himself |
+
+**Decision.** The full list, each with its reason, is the rows marked D-130 in the B0.18 log, section 6, and the dated lines marked "Decided for the owner (D-130)". In short:
+
+1. **Units and plot (T7, T15, T16).** Choosing a unit system also sets `arc.project.unit_system`. Move plot is a core answer `translate_outline`, stored with `site.set_plot`; plan table 9.9 gains "Move plot: now". The sign-in stays in each tab's session storage and is handed to a new tab over a BroadcastChannel; it never goes into local storage.
+2. **Changes to tests and their set-ups (each keeps every assertion or makes it stricter).** These are:
+   - the refusal texts in `typed-values.spec.ts` and the centimetres V21 test read from the screen;
+   - room areas within 1e-4 m²;
+   - V28's typed letters replaced by the occupancy list;
+   - V9's drag set up with Snap off (owner);
+   - the C4 overlap test kept out of the walks while backlog 64 waits (owner);
+   - assertions added at review count as allowed under V23 (owner);
+   - the corner-room step of `sketch.spec.ts` zoomed in, with a new check that the label is visible;
+   - the PR 98 review test of a press over a room, rewritten to the F16/F21 picking rule.
+3. **The screen-test scan (R32).** It has these entries:
+   - `save-retry.spec.ts` and `rooms-by-hand.spec.ts` placed by role;
+   - two exact `elements-table.spec.ts` entries (owner);
+   - the `playwright.config.ts` allowances;
+   - the timer rule;
+   - plan-link waits rewritten, with no widening;
+   - the shared helpers rewritten in one pull request.
+4. **Try-out (T22).** Claude's try-out runs on `just try`. Its faults were decided as follows:
+   - F3 is not a fault;
+   - F4's unit cells are read-only in the Elements tab;
+   - F14: B0.12 R7 stays (the wall centre on the grid line), so a 4 × 5 m bay gives 3.77 × 4.77 m;
+   - script C's C2 expects 17.98 m², not 19.08 m² (owner, 2026-12-18);
+   - the Programme always takes the 3D window;
+   - the block's area label is hidden only where it would overlap a room's label;
+   - inside a room a click picks the room, and a grid line takes the click outside rooms;
+   - F17: a programme row with a level counts only that storey, a row without one counts every storey, and own rows count by type; the heading reads "Drawn, this type and floor";
+   - F19: the wording is fixed and the rest goes to backlog 93;
+   - F23 to F25 are fixed in B0.18;
+   - pull request 160 also touches `web.shell`.
+5. **Speed (owner).** The budget for "one change and its state hash, 5,000 blocks" goes from 5 ms to 7.5 ms. The timing test V19 of B0.4 takes its evidence from GitHub's Speed job. This laptop's timings are erratic and are not a reference; no test changed.
+6. **Housekeeping (owner).** The leftover test database processes were stopped (leak: backlog 74).
+7. **Older wording superseded (backlog 83).** Area units chosen at set-up (B0.11 scope line 48, D-090 item 3, D-099 5(c)) are replaced by D-122 item 3, D-127 item 3 and R46: one unit system drop-down, with areas following it. Where those texts disagree, this applies.
+8. **B0.12's adjacency (F22).** "Adjacent means a shared edge of at least 0.9 m" now includes sides facing each other across one wall, over the length they face. The B0.12 specification is reconciled to say so.
+9. **The close review of B0.18.** These findings are not fixed in B0.18:
+   - `draggedOutline` in `apps/web/src/planning/rooms.ts` turns a pointer's travel into a room's corners on screen, as the sketch gestures do. The core still computes every area and check, and snaps the drop when Snap is on. The side-drag projection is geometry, though, so it moves into the core in B0.14, the model core rebuild (backlog 96).
+   - The test sign-in's e-mail ignores letter case (backlog 97).
+
+**Consequences.** The B0.18 specification and the B0.12 adjacency line are reconciled. Backlog 62, 75 and 83 are closed. Backlog 96 and 97 are added.
