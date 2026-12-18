@@ -1060,3 +1060,71 @@ test("F16: with nothing selected, a click on a grid line inside a room picks the
   await expect.poll(selection).toBe(room);
   await inStep(page);
 });
+
+/**
+ * B0.18 T22, fault F23 of the R38 third sitting: with the block selected, a click inside a room
+ * kept the block, a drag from inside a room moved the whole block, and a click on a grid line
+ * kept the block. The rule (D-130) holds whatever is selected: a click inside a room picks the
+ * room; a drag that starts inside a room moves the room; a grid line takes the click outside
+ * rooms. The F16 set-up: a box of 10 by 10 m clicked at (15, 20) (x 10 to 20, y 15 to 25), its
+ * grid of bays 4, 4 across and 5 along from its south-west corner (line 2 at x = 14), and a room
+ * from (10.5, 16) to (13, 18) on its Ground. The block is selected by a click at (12, 23), inside
+ * it, off every line and room, before each step.
+ */
+test("F23: with the block selected, a click or drag inside a room acts on the room; a grid line picks the grid", async ({
+  page,
+}) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 1);
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4, 4");
+  await options(page).getByLabel("Bays along").fill("5");
+  const made = await commandNames(page);
+  await clickAt(page, [10.1, 15.1]);
+  await expect.poll(() => commandNames(page)).toEqual([...made, "grid.set"]);
+  const grid = (await ask<{ id: string; kind: string }[]>(page, "children", { id: block })).find(
+    (c) => c.kind === "grid",
+  )?.id;
+  if (grid === undefined) throw new Error("no grid");
+  await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+  await options(page).getByLabel("Level").selectOption({ label: "Box, Ground" });
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  await clickAt(page, [10.5, 16]);
+  await clickAt(page, [13, 18]);
+  const room = await selected(page, grid);
+  const selection = () => page.evaluate(() => window.arcazar?.selection() ?? null);
+  const centre = async (): Promise<[number, number] | undefined> =>
+    (
+      await ask<{ parameters: { footprint?: { box?: { centre: [number, number] } } } }>(
+        page,
+        "object",
+        { id: block },
+      )
+    ).parameters.footprint?.box?.centre;
+  const blockAt = await centre();
+  await useTool(page, "Select");
+  const selectBlock = async () => {
+    await clickAt(page, [12, 23]);
+    await expect.poll(selection).toBe(block);
+  };
+
+  // A click inside the room picks the room.
+  await selectBlock();
+  await clickAt(page, [11.5, 17]);
+  await expect.poll(selection).toBe(room);
+
+  // A drag that starts inside the room moves the room, not the block: one space.reshape.
+  await selectBlock();
+  const before = await commandNames(page);
+  await drag(page, await screenOf(page, [11.5, 17]), await screenOf(page, [11.5, 20]));
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.reshape"]);
+  await expect.poll(selection).toBe(room);
+  expect(await centre(), "the block stays").toEqual(blockAt);
+
+  // A click on grid line 2 at (14, 17), inside the block and outside every room, picks the grid.
+  await selectBlock();
+  await clickAt(page, [14, 17]);
+  await expect.poll(selection).toBe(grid);
+  await page.screenshot({ path: `${SCREENS}/b0-18-f23-line-after-block.png` });
+  await inStep(page);
+});

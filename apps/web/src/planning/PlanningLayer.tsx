@@ -147,13 +147,10 @@ export function PlanningLayer({
     return outline === null ? [] : [{ ...s, outline, at: outline.map((v) => sp([v[0], v[1]])) }];
   });
   const picked = editable ? rooms.find((r) => r.id === selection) : undefined;
-  // A press on a room is the room's only when nothing else is selected: with a block (or any
-  // other object) selected, a press inside it goes to the plan, which drags that object.
-  const pickable = editable && (selection === null || spaces.some((s) => s.id === selection));
-  // A grid line takes a press as a room does, and also while a grid is selected (F16). Inside a
-  // room the room takes it (D-130): a line's strip lies beneath the rooms, except the selected
-  // grid's, which lies over them.
-  const linePickable = pickable || (editable && grids.some((g) => g.id === selection));
+  // Whatever is selected, the block included (D-130, F23): a press inside a room is the room's,
+  // and a drag from there moves the room; a grid line takes a press outside rooms (F16). A
+  // line's strip lies beneath the rooms, except the selected grid's, which lies over them. A
+  // block is dragged from inside it outside its rooms and lines, or by its grip.
   const hits = (g: (typeof grids)[number]) =>
     g.lines.map((l) => {
       const [x1, y1] = sp(l.start);
@@ -319,17 +316,17 @@ export function PlanningLayer({
   return (
     <div ref={layer} className="planning-layer">
       <svg aria-hidden="true">
-        {linePickable && grids.filter((g) => g.id !== selection).map(hits)}
+        {editable && grids.filter((g) => g.id !== selection).map(hits)}
         {rooms.map((r) => (
           <polygon
             key={r.id}
-            className={`planning-room${pickable ? " is-editable" : ""}${
+            className={`planning-room${editable ? " is-editable" : ""}${
               picked?.id === r.id ? " is-selected" : ""
             }`}
             data-space={r.id}
             fill={r.colour ?? undefined}
             points={r.at.map((p) => p.join(",")).join(" ")}
-            {...(pickable
+            {...(editable
               ? {
                   onPointerDown: (e: PointerEvent<SVGPolygonElement>) => {
                     press(e, r, "move");
@@ -372,7 +369,7 @@ export function PlanningLayer({
                 </g>
               );
             })}
-            {linePickable && selection === g.id && hits(g)}
+            {editable && selection === g.id && hits(g)}
           </g>
         ))}
       </svg>
