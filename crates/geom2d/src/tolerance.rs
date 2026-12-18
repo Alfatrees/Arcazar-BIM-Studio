@@ -1,14 +1,18 @@
 //! The tolerance policy of the whole core (deliverable D3).
 //!
-//! Every comparison of lengths, areas and positions in the core uses the values here. No
-//! other crate defines a tolerance of its own: it asks this module. Units are metres and
-//! square metres.
+//! Every comparison of lengths, areas, positions and angles in the core uses the values here.
+//! No other crate defines a tolerance of its own: it asks this module. Units are metres,
+//! square metres and radians.
 
 /// Two points closer than this are the same point, in metres.
 pub const LENGTH: f64 = 1e-6;
 
 /// Two areas closer than this are equal, for straight-edged shapes, in square metres.
 pub const AREA: f64 = 1e-6;
+
+/// An angle smaller than this, in radians, is no turn: it moves a point 1 km away by 1e-9 m,
+/// far below [`LENGTH`] (B0.14, R7).
+pub const ANGLE: f64 = 1e-12;
 
 /// Largest distance, in metres, between an arc and the chords that replace it before union,
 /// difference and intersection. Called the boolean tolerance.

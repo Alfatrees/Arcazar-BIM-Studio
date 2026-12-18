@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-18
+updated: 2026-12-19
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -2814,3 +2814,53 @@ Browser tests rebuild their whole model by clicking before checking anything. Re
 - The plan's method section (`docs/core-build-plan/12-phases-and-packages.md` § 12.5) is read with this record; the plan is not edited.
 - **Item 5 as built (2026-12-18).** The prepared models are recorded through the screen with the tests' own helpers and saved as the commands that made them, so a model holds exactly what clicks make; the harness applies them through the server's own routes. `controls.spec.ts` is not split: its tests are marked to run in parallel, which spreads them over workers and shards the same way with one file. Tests whose clicks depend on the opening view of an empty plan (three Grid tool tests) stay on the screen.
 - **Item 8 as built (2026-12-18).** Records are in `docs/records/<phase>/` with the same file names (`<id>.log.md`, `evidence/<id>/`), so only the folder changed. The browser test folders follow R32's own lists: its walks in `walks/`, its other try-out files in `tools/`, its other files in `screens/`; R32 and the allow-list keep naming files without their folder, each name used once. Eight screenshots that tests wrote straight into the committed evidence now go to the run's screenshot folder, kept by the pipeline as an artifact. `just clean-local` removes only what holds no work (it found 31 empty agent folders, 43 merged branches and 55 database worker processes whose server had ended).
+
+## D-132: B0.14's V36 counts component records; the project and site records stay from creation
+
+| | |
+| --- | --- |
+| Date | 2026-12-19 |
+| Status | accepted |
+| Raised in | `/wp-start B0.14`, step 1 (B0.14 log, point 1 and Q1) |
+| Approved by | The owner, 2026-12-19 ("Keep project and site") |
+
+**Context.** V36 said a new project has 0 rows in `app.elements`, and after a block exactly one. Every project has had a project row and a site row from creation since B0.11, and the Elements table shows them. The B0.11 browser test "Long list" expects 4 rows after a block: the project, the site, the zone and the block. V21 requires that test file unchanged, and R26 requires no change on screen. The two checks could not both pass.
+
+**Decision.** The project and its site are the container's own records, made with the project, not components. R41 and V36 count component records: a new project holds only its project and site rows and no property definitions of kinds it does not use; every other row (a zone, a block, a room) and the definitions of its kind appear only when that component is made.
+
+**Alternatives considered.** V36 as written: the Project and Site rows would leave the Elements table, a change on screen that R26 forbids, and the approved test would have to change.
+
+**Consequences.** The B0.14 specification's R41 and V36 are amended in the same change. V21 and R26 stand unchanged.
+
+## D-133: B0.14's contract cards of `core.graph` and `core.authority`, corrected after a fresh review and approved
+
+| | |
+| --- | --- |
+| Date | 2026-12-19 |
+| Status | accepted |
+| Raised in | B0.14 T1: a fresh reviewer read both cards before any code (D-125 item 7) |
+| Approved by | Claude, on the owner's behalf (D-125 item 7, and his standing instruction renewed for B0.14 on 2026-12-19); reversible by him |
+
+**Context.** The reviewer found both cards right in purpose and in D-116's ownership, but not buildable as written. Two error codes belonged to modules that could not raise them. The result fingerprint was asked of a module that cannot see the computed links. `Reaches` needed a rule held in `core.planning`, which the card did not depend on. The three computed links were not defined well enough to test. No check is weakened by what follows: every requirement and check keeps its meaning, and V13's expected code is unchanged.
+
+**Decision.**
+1. **The refusal of a computed link (V13).** `core.api` calls `core.graph`'s `refuse_derived` before any command reaches the model or the authority, so the code stays `core.graph.derived_write`. The model's stored-link type has no computed kinds, which is a second guard.
+   - Rejected: a new code in `core.model`, because it would change V13.
+   - Rejected: letting the model call `core.graph`, because that makes a loop.
+2. **The result fingerprint.** `core.model` gives the fingerprint of its own computed values, `core.graph` that of the computed links, and `core.api` combines the two. Rejected: `core.model` depending on `core.graph`, a loop.
+3. **`Reaches` uses `core.planning`'s D-102 rule.** It shares the shared-wall measure, the entrances and the passable zones, all used and not copied, so it cannot drift from the circulation check that V14 compares it with. `core.graph` depends on `core.planning`, which depends on `core.model` and not on `core.graph`, so there is no loop. This adds one dependency to plan 14.6's card.
+   - Rejected: a copy of the rule in `core.graph`, two sources of truth.
+   - Rejected: moving the rule into `core.graph` and making the circulation check call it, which would rewrite a built and tried module of B0.12 beyond this package's need.
+4. **The three computed links are defined** as the card now states.
+   - `AdjacentTo` measures a wall the way the planning checks do, including sides facing across one 230 mm wall (B0.18 F22).
+   - `ConnectsVia` adds D-102's passage rule.
+   - `Reaches` runs to an entrance of the level.
+   - A level with no entrance gives `core.graph.no_entrance`.
+5. **Stored links** come from the stored fields that already say them (parent, level, a programme row's department), or from the command that writes them, with no new screen. `Fulfils` and `AlignedTo` are optional. `ProposedBy` runs from a change set to its proposal branch until B0.7 brings agent runs.
+6. **The failed insert is the host's.** `core.authority.predecessor_moved` becomes `server.projects.predecessor_moved`, because a library with no input or output cannot see an insert fail.
+   - Rejected: a `confirm_insert` call into the library, which adds a step that only renames the host's own result.
+   - No check names this code.
+7. **R5 and R6 sit under `server.app` and `server.projects`.** V16 and V17 are database tests, so they test the host. The authority card lists the three conditions as host duties.
+8. **`submit` takes the session, the head with its branch, and the command.** Rebasable is a flag of each command's versioned schema. The objects a command touches are those it names and those its re-execution changes. A base in an older epoch is refused.
+
+**Consequences.** The B0.14 specification's two cards, the `core.model` card's fingerprint line, `server.projects`' errors and the placement of R5 and R6 change in the same change. Plan 14.6's `core.graph` row gains the `core.planning` dependency through this record. The plan file is not edited (rule of `docs/core-build-plan/`). Both cards are approved; code may now be written for them in steps 7 and 8.
