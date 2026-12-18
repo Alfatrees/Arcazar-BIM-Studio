@@ -857,3 +857,206 @@ for (const [width, height] of [
     });
   });
 }
+
+/**
+ * B0.18 T22, fault F16: a grid is picked with Select by a click on one of its lines or bubbles.
+ * The box of 10 by 10 m clicked at (15, 20) runs x 10 to 20, y 15 to 25; its grid, bays 4, 4
+ * across and 5 along from its south-west corner, has line 2 at x = 10 + 4 = 14. A click on line 2
+ * at (14, 17), inside the block, picks the grid; so does a click on a bubble; a click inside the
+ * block off every line, at (12, 23), still picks the block. A click at (30, 35), where nothing
+ * stands, picks nothing between them. A click on line 2 also picks the grid while the grid or a
+ * room is selected; with the block selected, a press on line 2 drags the block.
+ */
+test("F16: a click on a grid line or a bubble picks the grid", async ({ page }) => {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], 1);
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4, 4");
+  await options(page).getByLabel("Bays along").fill("5");
+  const before = await commandNames(page);
+  await clickAt(page, [10.1, 15.1]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  const grid = (await ask<{ id: string; kind: string }[]>(page, "children", { id: block })).find(
+    (c) => c.kind === "grid",
+  )?.id;
+  expect(grid).toBeDefined();
+  const selection = () => page.evaluate(() => window.arcazar?.selection() ?? null);
+
+  await useTool(page, "Select");
+  await clickAt(page, [30, 35]);
+  await expect.poll(selection).toBeNull();
+  await clickAt(page, [14, 17]);
+  await expect.poll(selection).toBe(grid);
+  await page.screenshot({ path: `${SCREENS}/b0-18-f16-grid-picked.png` });
+
+  await clickAt(page, [30, 35]);
+  await expect.poll(selection).toBeNull();
+  const bubble = await page.locator("[data-plan] [data-grid-bubble]").first().boundingBox();
+  if (bubble === null) throw new Error("no grid bubble on screen");
+  await page.mouse.click(bubble.x + bubble.width / 2, bubble.y + bubble.height / 2);
+  await expect.poll(selection).toBe(grid);
+  // With the grid selected, a click on line 2 inside the block keeps the grid, not the block:
+  // read after two frames, once the click has been handled.
+  await clickAt(page, [14, 22]);
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => {
+          requestAnimationFrame(done);
+        }),
+      ),
+  );
+  expect(await selection()).toBe(grid);
+  await expect(page.locator(`[data-plan] [data-grid="${String(grid)}"]`)).toHaveClass(
+    /is-selected/,
+  );
+
+  // A room drawn in bay 1 to 2, from (10.5, 16) to (13, 18), then selected: a click on line 2
+  // picks the grid.
+  await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
+  await options(page).getByLabel("Level").selectOption({ label: "Box, Ground" });
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  await clickAt(page, [10.5, 16]);
+  await clickAt(page, [13, 18]);
+  const room = await selected(page, grid);
+  await useTool(page, "Select");
+  await clickAt(page, [11.5, 17]);
+  await expect.poll(selection).toBe(room);
+  await clickAt(page, [14, 22]);
+  await expect.poll(selection).toBe(grid);
+
+  await clickAt(page, [30, 35]);
+  await expect.poll(selection).toBeNull();
+  await clickAt(page, [12, 23]);
+  await expect.poll(selection).toBe(block);
+  // With the block selected, a press on line 2 drags the block: one object.transform.
+  await drag(page, await screenOf(page, [14, 23]), await screenOf(page, [15, 23]));
+  await expect
+    .poll(() => commandNames(page))
+    .toEqual([...before, "grid.set", "space.place", "object.transform"]);
+  await expect.poll(selection).toBe(block);
+  await inStep(page);
+});
+
+/**
+ * Review of pull request 145 (F16): while a grid is selected, a press on a grid line where no
+ * block and no bubble is still picks a grid. Two boxes of 10 by 10 m, clicked at (15, 20) and
+ * (35, 20) (x 10 to 20 and 30 to 40, y 15 to 25), each with a grid of bays 4, 4 across and 5
+ * along from its south-west corner: line 2 of each at x = 14 and x = 34. A line runs out of its
+ * block to its bubbles; the press is on line 2 halfway between the block's south edge (y 15) and
+ * the line's south end, after zooming there with the mouse wheel to at least 80 px a metre, and
+ * at least 12 px from the block and from every bubble. With the first grid selected, a press
+ * there on its own line keeps it (drawn in the selection colour); a press on the second grid's
+ * line 2 picks the second grid.
+ */
+test("F16: with a grid selected, a click on a grid line off every block picks that grid", async ({
+  page,
+}) => {
+  await openPlan(page, false);
+  const grids: string[] = [];
+  for (const x of [15, 35]) {
+    await useTool(page, "Select");
+    await clickAt(page, [25, 35]);
+    const block = await blockOnScreen(page, [x, 20], 1);
+    await architectureTool(page, "architecture.datum.grid", "Datum");
+    await options(page).getByLabel("Bays across").fill("4, 4");
+    await options(page).getByLabel("Bays along").fill("5");
+    const before = await commandNames(page);
+    await clickAt(page, [x - 4.9, 15.1]);
+    await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+    const id = (await ask<{ id: string; kind: string }[]>(page, "children", { id: block })).find(
+      (c) => c.kind === "grid",
+    )?.id;
+    if (id === undefined) throw new Error("no grid");
+    grids.push(id);
+  }
+  const selection = () => page.evaluate(() => window.arcazar?.selection() ?? null);
+  const ppm = () => page.evaluate(() => window.arcazar?.plan?.camera().ppm ?? 0);
+  /** Zooms in on line 2 of a grid south of its block, presses there (see above), zooms back. */
+  const pressLine = async (id: string): Promise<void> => {
+    const g = await ask<{
+      lines: {
+        label: string;
+        start: [number, number];
+        end: [number, number];
+        bubbles: [number, number][];
+      }[];
+    }>(page, "grid", { id });
+    const line = g.lines.find((l) => l.label === "2");
+    if (line === undefined) throw new Error("no line 2");
+    const south = Math.min(line.start[1], line.end[1]);
+    expect(south, "line 2 runs south of the block").toBeLessThan(15);
+    const at: [number, number] = [line.start[0], (south + 15) / 2];
+    const p = await screenOf(page, at);
+    await page.mouse.move(p.x, p.y);
+    const was = await ppm();
+    await page.mouse.wheel(0, -1500);
+    await expect.poll(ppm).toBeGreaterThanOrEqual(80);
+    const q = await screenOf(page, at);
+    const edge = await screenOf(page, [at[0], 15]);
+    expect(Math.abs(q.y - edge.y), "off the block").toBeGreaterThanOrEqual(12);
+    for (const b of line.bubbles) {
+      const c = await screenOf(page, b);
+      expect(Math.hypot(q.x - c.x, q.y - c.y), "off the bubble").toBeGreaterThanOrEqual(12);
+    }
+    await page.mouse.click(q.x, q.y);
+    await page.mouse.wheel(0, 1500);
+    await expect.poll(ppm).toBeLessThanOrEqual(was + 0.5);
+  };
+  const [first = "", second = ""] = grids;
+
+  await useTool(page, "Select");
+  const bubble = await page
+    .locator(`[data-plan] [data-grid="${first}"] [data-grid-bubble]`)
+    .first()
+    .boundingBox();
+  if (bubble === null) throw new Error("no grid bubble on screen");
+  await page.mouse.click(bubble.x + bubble.width / 2, bubble.y + bubble.height / 2);
+  await expect.poll(selection).toBe(first);
+
+  await pressLine(first);
+  await expect.poll(selection).toBe(first);
+  await expect(page.locator(`[data-plan] [data-grid="${first}"]`)).toHaveClass(/is-selected/);
+
+  await pressLine(second);
+  await expect.poll(selection).toBe(second);
+  await expect(page.locator(`[data-plan] [data-grid="${second}"]`)).toHaveClass(/is-selected/);
+  await inStep(page);
+});
+
+/**
+ * Review of pull request 145 (F16, D-130): inside a room a click picks the room, even on a grid
+ * line. The C6 set-up: block Annexe, 28 by 12 m at (15, 33) (x 1 to 29, y 27 to 39), the house
+ * template, a grid of bays 4.2, 4.2, 4.2 across and 3.6, 3.6, 3.6 along from (1.2, 27.2): lines
+ * across at x = 1.2, 5.4, 9.6 and 13.8. A bedroom clicked (3, 30.8) to (9.2, 34) runs across
+ * line x = 5.4. With nothing selected (a click on empty ground south of the block, y 42), a
+ * click on that line at (5.4, 32.4), inside the bedroom, picks the bedroom, not the grid.
+ */
+test("F16: with nothing selected, a click on a grid line inside a room picks the room", async ({
+  page,
+}) => {
+  await openPlan(page);
+  await namedBlock(page, "Annexe", [15, 33], "28", "12");
+  await houseTemplate(page);
+  await architectureTool(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4.2, 4.2, 4.2");
+  await options(page).getByLabel("Bays along").fill("3.6, 3.6, 3.6");
+  const before = await commandNames(page);
+  await clickAt(page, [1.2, 27.2]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  await drawn(page);
+  await drawRoom(page, "bedroom", [3, 30.8], [9.2, 34.0]);
+  const room = await selected(page);
+  const o = (await ask<SpaceInfo>(page, "space", { id: room })).outline ?? [];
+  const xs = o.map((v) => v[0]);
+  expect(Math.min(...xs), "the room runs across line 5.4").toBeLessThan(5.4);
+  expect(Math.max(...xs), "the room runs across line 5.4").toBeGreaterThan(5.4);
+
+  const selection = () => page.evaluate(() => window.arcazar?.selection() ?? null);
+  await useTool(page, "Select");
+  await clickAt(page, [15, 42]);
+  await expect.poll(selection).toBeNull();
+  await clickAt(page, [5.4, 32.4]);
+  await expect.poll(selection).toBe(room);
+  await inStep(page);
+});

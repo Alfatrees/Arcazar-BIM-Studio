@@ -150,6 +150,29 @@ export function PlanningLayer({
   // A press on a room is the room's only when nothing else is selected: with a block (or any
   // other object) selected, a press inside it goes to the plan, which drags that object.
   const pickable = editable && (selection === null || spaces.some((s) => s.id === selection));
+  // A grid line takes a press as a room does, and also while a grid is selected (F16). Inside a
+  // room the room takes it (D-130): a line's strip lies beneath the rooms, except the selected
+  // grid's, which lies over them.
+  const linePickable = pickable || (editable && grids.some((g) => g.id === selection));
+  const hits = (g: (typeof grids)[number]) =>
+    g.lines.map((l) => {
+      const [x1, y1] = sp(l.start);
+      const [x2, y2] = sp(l.end);
+      return (
+        <line
+          key={`${l.axis}-${l.label}`}
+          className="planning-grid-hit"
+          data-grid-hit={g.id}
+          x1={x1}
+          y1={y1}
+          x2={x2}
+          y2={y2}
+          onPointerDown={(e) => {
+            pickGrid(e, g.id);
+          }}
+        />
+      );
+    });
 
   const local = (e: { clientX: number; clientY: number }): Point => {
     const r = layer.current?.getBoundingClientRect();
@@ -162,6 +185,14 @@ export function PlanningLayer({
       setPreview(null);
       shellStore.getState().setStatus(failure(e));
     });
+  };
+  // B0.18 T22, fault F16: with Select, a grid is picked by a click on one of its bubbles, or on
+  // one of its lines where a room could be picked or while a grid is selected.
+  const pickGrid = (e: PointerEvent, id: string) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    shellStore.getState().select(id);
+    shellStore.getState().setStatus("Selected the grid: it shows in Properties.");
   };
   const pick = (r: { id: string; name: string }) => {
     if (selection === r.id) return;
@@ -288,6 +319,7 @@ export function PlanningLayer({
   return (
     <div ref={layer} className="planning-layer">
       <svg aria-hidden="true">
+        {linePickable && grids.filter((g) => g.id !== selection).map(hits)}
         {rooms.map((r) => (
           <polygon
             key={r.id}
@@ -308,7 +340,7 @@ export function PlanningLayer({
           />
         ))}
         {grids.map((g) => (
-          <g key={g.id} data-grid={g.id}>
+          <g key={g.id} data-grid={g.id} className={selection === g.id ? "is-selected" : undefined}>
             {g.lines.map((l) => {
               const [x1, y1] = sp(l.start);
               const [x2, y2] = sp(l.end);
@@ -318,7 +350,18 @@ export function PlanningLayer({
                   {l.bubbles.map((b, i) => {
                     const [cx, cy] = sp(b);
                     return (
-                      <g key={i} data-grid-bubble className="planning-bubble">
+                      <g
+                        key={i}
+                        data-grid-bubble
+                        className={`planning-bubble${editable ? " is-editable" : ""}`}
+                        {...(editable
+                          ? {
+                              onPointerDown: (e: PointerEvent<SVGGElement>) => {
+                                pickGrid(e, g.id);
+                              },
+                            }
+                          : {})}
+                      >
                         <circle cx={cx} cy={cy} />
                         <text x={cx} y={cy}>
                           {l.label}
@@ -329,6 +372,7 @@ export function PlanningLayer({
                 </g>
               );
             })}
+            {linePickable && selection === g.id && hits(g)}
           </g>
         ))}
       </svg>
