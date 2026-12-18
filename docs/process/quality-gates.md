@@ -4,7 +4,7 @@ title: "Quality gates, test tiers and evidence"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-14
+updated: 2026-12-18
 summary: "The six gates a work package passes, the checks behind each, the phase exit gate, and what counts as evidence."
 read_when: "Before verifying or closing a work package, and when setting up the pipeline."
 ---
@@ -57,13 +57,13 @@ These run locally before G3 and again in the pipeline before G4. Work package B0
 
 ## Test tiers
 
-The cheapest tests run first. After a fix, only the tests of what it touched run again. The complete suite runs once per package, and on every pull request (D-058, D-066).
+The cheapest tests run first. After a fix, only the tests of what it touched run again. Each piece of work is tested **once locally** (tiers 1 and 2, with the module's own browser files) and **once on GitHub** (the complete suite, on its pull request). Green on GitHub means done; nothing is run again for the same commit (D-058, D-066, D-131).
 
 | Tier | What | When | Target time |
 | --- | --- | --- | --- |
 | 1 | Tests of the code just changed (`just test-module <id>`, or narrower: `just test-crate`, `just test-py`, `just test-web`, `just e2e <files>`) | After every task and every fix | Seconds |
 | 2 | Quick tests of the modules touched and of the modules that depend on them (the commit check runs them, D-077; `just affected` lists the pipeline jobs a branch needs) | On every commit, and before a module's pull request | A minute or two |
-| 3 | Complete suite, reference sites and reference projects, browser tests (`just check`) | Once at the end of the package, and in the pipeline on every pull request and on main | Minutes |
+| 3 | Complete suite, reference sites and reference projects, browser tests | In the pipeline: once on each pull request (again on each new commit to it) and once on main after the merge. Locally (`just check`) only for what the pipeline cannot run, or when it is unavailable (D-131) | Minutes |
 | 4 | Agent evaluation suite | Only when prompts, skills, tools or the agent runtime changed, and before a phase exit | As budgeted |
 | 5 | Phase exit test | End of the phase | Run with the owner |
 
@@ -93,7 +93,7 @@ The cheapest tests run first. After a fix, only the tests of what it touched run
 
 Evidence for a number always shows the expected value, the actual value and the tolerance.
 
-A green pipeline run on the exact commit being verified is evidence for the suite-wide checks it ran: format, lint, build, licences, the tests and the rest. Record its run number. Acceptance checks the pipeline cannot run, such as those judged on a real computer or by the owner, are run and recorded in the session (D-066).
+A green pipeline run on the exact commit being verified is the evidence for the suite-wide checks it ran: format, lint, build, licences, the tests and the rest, and for each acceptance check implemented by a test in it. Record its run number; do not run them again (D-131). Acceptance checks the pipeline cannot run, such as those judged on a real computer or by the owner, are run and recorded in the session (D-066).
 
 ### Intermittent failures and timing tests
 
@@ -112,7 +112,7 @@ A green pipeline run on the exact commit being verified is evidence for the suit
 ## Definition of done for a work package
 
 - [ ] Every requirement in the specification is met.
-- [ ] Every acceptance check passes, with evidence in the log from this session.
+- [ ] Every acceptance check passes, with evidence in the log: the green pipeline run on the verified commit, or a run in this session for what the pipeline cannot run (D-131).
 - [ ] The pipeline is green on the branch.
 - [ ] The independent review has no open finding.
 - [ ] Owner acceptance is recorded where required.

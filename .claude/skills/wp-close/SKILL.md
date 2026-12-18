@@ -17,7 +17,7 @@ Follow `docs/process/development-workflow.md`, step 7.
 ## 1. Preconditions. Stop if any is not met.
 
 1. The specification's status is `in-review`.
-2. The log's evidence table has a pass, dated in a verification session, for every acceptance check.
+2. The log's evidence table has a pass for every acceptance check: a green pipeline run on the verified commit, or a run in the verification session (D-131).
 3. The pipeline is green on the branch.
 4. The review has no open finding.
 5. Owner acceptance is recorded where the specification requires it.
@@ -42,7 +42,7 @@ Follow `docs/process/development-workflow.md`, step 7.
 
 ## 4. Merge
 
-1. Open a pull request from the package's branch with a summary: what was built, the checks and their results, the decisions.
+1. Open a pull request from the package's branch with a summary: what was built, the checks and their results, the decisions. Run nothing again locally (D-131).
 2. Confirm the pipeline is green on the pull request.
 3. Merge, and delete the branch.
 

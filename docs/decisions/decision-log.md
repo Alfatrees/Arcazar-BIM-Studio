@@ -2760,3 +2760,55 @@ Date: 2026-12-11. Package: B0.11, module E (close; R29; V5, V6, V8, V31). Decide
    - The test sign-in's e-mail ignores letter case (backlog 97).
 
 **Consequences.** The B0.18 specification and the B0.12 adjacency line are reconciled. Backlog 62, 75 and 83 are closed. Backlog 96 and 97 are added.
+
+## D-131: A lean pipeline: one local run, one GitHub run, fewer pull requests, prepared models for browser tests
+
+| | |
+| --- | --- |
+| Date | 2026-12-18 |
+| Status | accepted |
+| Raised in | B0.18 close; the owner's question of why each step takes so long |
+| Approved by | The owner, 2026-12-18 ("Start the plan", after agreeing every point of the proposal). This includes the change to the screen-test rule (item 5) |
+
+**Context.** B0.18 was planned as 15 modules. It became 82 pull requests over four working days. Each behaviour was checked five or six times:
+- locally;
+- by GitHub twice for each pull request (once for the branch push, once for the pull request: 49 checks instead of 27);
+- by GitHub again on main;
+- in a local `just check` of over an hour that the laptop could not finish;
+- again when written up at verification.
+
+Browser tests rebuild their whole model by clicking before checking anything. Reviews ran up to four rounds on small fixes.
+
+**Decision.** The rules apply from B0.14 onward. No acceptance check is removed and no test is weakened. Only repeats go.
+1. **One local run, one GitHub run.**
+   - Locally, a module runs its own tests and the quick tests of its dependents once (`just test-module`, `just affected`), with its own browser test files, before its pull request.
+   - GitHub runs the full suite once on the pull request, and again on every new commit pushed to it.
+   - Green there means done.
+   - A branch push no longer starts a second run (`.github/workflows/checks.yml`).
+   - Main runs once after each merge, as its guard.
+2. **`just check` locally only when needed.** At verification, a green GitHub run on the same commit is the evidence for the whole suite, recorded by its run number (D-066 already allowed this; it is now the rule, not the exception). `just check` runs locally only for what the pipeline cannot run, or when GitHub is unavailable.
+3. **Verification does not re-run tests.** `/wp-verify` records each acceptance check from the test that implements it and the green GitHub run. It runs in the session only what the pipeline cannot run: the try-out, checks judged by eye or by the owner, and timing on a quiet machine when a timing check needs it.
+4. **Fewer pull requests (amends D-066).**
+   - Open a pull request when a module has a complete, tested piece of work, not for each fix.
+   - All faults of one module found in one try-out sitting go into one pull request.
+   - The log and status file changes ride in the pull request of the work they describe. There is no long-lived log branch.
+5. **Prepared models for browser tests (amends R32 of B0.18, the screen-test rule).**
+   - Browser tests may start from a prepared model: a saved project made by the core's own commands and loaded through one named route of the test server.
+   - Building through the screen stays the rule for the try-out walks (scripts A to D and later ones) and for the tests of a tool's own clicks, drags and typing.
+   - The R32 scan is changed to allow the fixture route by name, and nothing else.
+6. **Reviews.**
+   - A fresh review is required for changes to the Rust core, the server, data and migrations, security and sign-in. At most two rounds; what is left after two becomes a backlog item or a question to the owner.
+   - Small screen fixes and documents have no review of their own; the package's close review reads the whole change at once.
+7. **Logs.** Decisions, status, review tables and evidence stay. The log's session notes are one short entry per pull request (what, checks, result, run number), not one line per action.
+8. **Tidy-up.**
+   - Work records (logs and evidence) move out of `docs/specs/` into a new folder, docs/records.
+   - Large evidence (screenshots, full outputs) is linked from the pipeline's artifacts instead of committed.
+   - A `just clean-local` command removes old worktrees and leftover test processes.
+   - Browser tests are grouped into `walks/`, `tools/`, `screens/` and `fixtures/`.
+   - The plan's HTML copy is left as it is; the Markdown files are the working documents.
+
+**Consequences.**
+- Item 1 is applied with this record (the workflow, and a test that a branch push starts no run).
+- Items 2, 3, 4, 6 and 7 are applied with this record to `quality-gates.md`, `development-workflow.md`, `session-protocol.md`, the work-log template, the `/wp-start`, `/wp-verify` and `/wp-close` skills and `CLAUDE.md`.
+- Items 5 and 8 are built as the first work of the next session, before `/wp-start B0.14`, as listed in `docs/status/B0.md`.
+- The plan's method section (`docs/core-build-plan/12-phases-and-packages.md` § 12.5) is read with this record; the plan is not edited.

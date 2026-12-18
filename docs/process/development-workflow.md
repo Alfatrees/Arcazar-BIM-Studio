@@ -4,7 +4,7 @@ title: "Development workflow: the seven steps of a work package"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-14
+updated: 2026-12-18
 summary: "The fixed sequence every work package follows, with the stop conditions. No step is skipped, shortened or reordered."
 read_when: "Starting, verifying or closing any work package."
 ---
@@ -61,7 +61,8 @@ There are no other planning files. Anything that would otherwise become a new do
 - Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the quick tests of the modules touched and of the modules that depend on them (D-077).
 - Build module by module, as the specification divides the package into the modules of `docs/core-build-plan/14-modules.md`, each with its contract card (D-076). A module's code stays inside the paths the module register gives it (`tools/modules/modules.toml`); a new file is added to the register in the same commit. A module reaches another only through that module's interface, never into its data.
 - Fixing a fault: reproduce it with a test in the module where it lies, fix it there, and run `just test-module <id>`. If the fix changes the module's interface, update its contract card and run `just test-module` for each module that depends on it.
-- Each module has its own branch (`wp/<id>-<module>`), its own tests and checks, and merges into main through its own pull request when they and the pipeline are green. Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
+- Each module has its own branch (`wp/<id>-<module>`), its own tests and checks, and merges into main through its own pull request when they and the pipeline are green. Open the pull request when the module has a complete, tested piece of work, not for each fix; all faults of one module found in one try-out sitting go into one pull request. The log and status changes ride in the pull request of the work they describe (D-131).
+- Before the pull request, run once locally: `just test-module <id>` for each module touched and the module's own browser files (`just e2e <files>`). Then push: the pipeline runs the complete suite once. Green there means done (D-131). Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
 - Keep to the scope. An idea outside it goes to the backlog section of the phase status file.
 - Follow `engineering-rules.md` and the path rules in `.claude/rules/`.
 - If a task turns out to need a change to the specification, stop and go to "When the specification is wrong" below.
@@ -71,7 +72,7 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 5. Verify
 
-- Run every acceptance check in the specification, in order, in this session. Run the complete local suite once (`just check`; after a failure, `just check --failed` runs only what failed). A green pipeline run on the same commit counts for the suite-wide checks (D-066).
+- Go through every acceptance check in the specification, in order. A check implemented by a test is recorded from the green pipeline run on the verified commit (its run number) and the test's name; it is not run again. Run in this session only what the pipeline cannot run: the try-out, checks judged by eye or by the owner, and timing on a quiet machine when needed. `just check` runs locally only when the pipeline is unavailable (D-066, D-131).
 - For each check, record in the log: the command or procedure, the output or a screenshot path, and pass or fail.
 - A check that cannot be run is a failed check. Say so.
 - Push the branch and confirm the pipeline passes.
@@ -81,6 +82,7 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 6. Review
 
+- A fresh review is required for each pull request that changes the Rust core, the server, data and migrations, security or sign-in, at most two rounds; what is left after two becomes a backlog item or a question to the owner. Small screen fixes and documents have no review of their own. At the end of the package, one close review reads the whole change (D-131).
 - Start a fresh-context reviewer (a subagent, or a new session) with only: the specification, the diff, and `engineering-rules.md`. It does not see the log.
 - The reviewer answers three questions: does the change meet every requirement and check, does it break any engineering rule, and is anything in the change not asked for by the specification. It reports gaps in correctness, not style.
 - Fix every finding or record why it is not a defect. Re-run the checks and tests of what each fix touched (tiers 1 and 2), not the whole of step 5. The pipeline runs everything on the pull request.

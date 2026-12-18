@@ -87,5 +87,5 @@ branch: wp/<B0.2-geometry-layer>
 - CLAUDE.md updated: <yes, with what / not needed>
 
 ## 10. Session notes
-<One short entry per session: date, what was done, where it stopped.>
+<One short entry per pull request: date, number, what it does, local checks, pipeline run and result. One entry at each session end: where it stopped (D-131).>
 ```

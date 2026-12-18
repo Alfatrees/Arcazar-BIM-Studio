@@ -111,3 +111,11 @@ def test_merge_refuses_when_either_run_failed(tool, root, tmp_path):
         assert _merge(tool, tmp_path, checks).returncode != 0
     only_skipped = _all(common.REQUIRED_CHECKS, "skipping")
     assert _merge(tool, tmp_path, only_skipped).returncode != 0
+
+
+def test_a_pull_request_runs_the_checks_once(root):
+    """D-131: a branch push no longer starts its own run beside the pull request's run; only
+    main's pushes do, and a pull request runs again on each new commit (synchronize)."""
+    triggers = workflow(root)[True]
+    assert triggers["push"] == {"branches": ["main"]}
+    assert "synchronize" in triggers["pull_request"]["types"]

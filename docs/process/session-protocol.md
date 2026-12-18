@@ -4,7 +4,7 @@ title: "Session protocol"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-10
+updated: 2026-12-18
 summary: "What a Claude Code session does when it starts, while it works and before it ends, so that no session depends on the memory of another."
 read_when: "Start and end of every session."
 ---
@@ -17,7 +17,7 @@ A session remembers nothing of the one before. Everything it needs is in files. 
 1. Read `docs/status/<current phase>.md`: the table of packages, the hand-off note and the open questions.
 2. If a package is `in-progress`, open its log and continue from the first unticked task. Do not restart it.
 3. If none is in progress, wait for the owner to run `/wp-start <id>`, or propose the next `ready` package.
-4. Run the quick tests once (`just test`), or confirm a green pipeline run on the current commit, to see that the repository is in a working state. Do not run `just check` here (D-066). If it is not working, fixing that comes first, and is reported.
+4. Confirm a green pipeline run on the current commit of main (preferred, D-131), or run the quick tests once (`just test`), to see that the repository is in a working state. Do not run `just check` here (D-066). If it is not working, fixing that comes first, and is reported.
 5. Tell the owner in three lines: where the project stands, what this session will do, and what is needed from him.
 
 ## While working
@@ -25,7 +25,7 @@ A session remembers nothing of the one before. Everything it needs is in files. 
 - One work package only. One branch only.
 - Read plan files only through the package's `plan_refs`.
 - Use subagents for searching the codebase and for the independent review. Keep the main session for the work itself.
-- Write to the log as you go: answers, decisions, task ticks, evidence. If the session ended this minute, the log must let another session continue.
+- Write to the log as you go: answers, decisions, task ticks, evidence. Session notes are one short entry per pull request (what, checks, result, run number), not one line per action (D-131). If the session ended this minute, the log must let another session continue.
 - Commit after every finished task.
 - When the context is getting full, finish the current task, update the log and the status file, and tell the owner to start a fresh session.
 
