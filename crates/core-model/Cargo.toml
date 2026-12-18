@@ -16,8 +16,9 @@ sha2 = { workspace = true }
 schemars = { workspace = true, optional = true }
 
 [dev-dependencies]
-# The crate itself with its test kit, so the tests can register the test command.
-core-model = { path = ".", features = ["testkit"] }
+# The crate itself with its test kit, so the tests can register the test command, and its
+# schemas, so the recorded command schemas are checked on every test run (V9).
+core-model = { path = ".", features = ["testkit", "schema"] }
 geom2d = { path = "../geom2d", features = ["testkit"] }
 serde_json = { workspace = true }
 
@@ -26,7 +27,7 @@ serde_json = { workspace = true }
 testkit = []
 # The long fuzz run of check V8: 100,000 malformed inputs.
 slow = []
-# JSON Schema of every shape (check V10). Used only by `core-cli schema`.
+# JSON Schema of every shape, and the recorded schema of every command version (B0.14 V9).
 schema = ["dep:schemars", "units/schema"]
 
 [[bench]]

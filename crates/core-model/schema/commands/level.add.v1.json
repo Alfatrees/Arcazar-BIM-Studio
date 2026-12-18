@@ -1,0 +1,40 @@
+{
+  "$defs": {
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "LevelAdd": {
+      "additionalProperties": false,
+      "properties": {
+        "elevation": {
+          "format": "double",
+          "type": "number"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parent": {
+          "$ref": "#/$defs/Parent"
+        }
+      },
+      "required": [
+        "id",
+        "parent",
+        "name",
+        "elevation"
+      ],
+      "type": "object"
+    },
+    "Parent": {
+      "pattern": "^(site|[0-9a-f]{32})$",
+      "type": "string"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/LevelAdd"
+  }
+}

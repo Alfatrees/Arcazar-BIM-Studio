@@ -1,0 +1,48 @@
+{
+  "$defs": {
+    "Role": {
+      "oneOf": [
+        {
+          "const": "front",
+          "type": "string"
+        },
+        {
+          "const": "rear",
+          "type": "string"
+        },
+        {
+          "const": "side",
+          "type": "string"
+        }
+      ]
+    },
+    "SetEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "road_width": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        }
+      },
+      "required": [
+        "index",
+        "role"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetEdge"
+  }
+}

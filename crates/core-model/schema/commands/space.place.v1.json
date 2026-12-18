@@ -1,0 +1,48 @@
+{
+  "$defs": {
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "SpacePlace": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "level": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "outline": {
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "level",
+        "type",
+        "name",
+        "outline"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SpacePlace"
+  }
+}

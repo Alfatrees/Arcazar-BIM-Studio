@@ -1,0 +1,117 @@
+{
+  "$defs": {
+    "Programme": {
+      "additionalProperties": false,
+      "properties": {
+        "circulation": {
+          "format": "double",
+          "type": "number"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/Row"
+          },
+          "type": "array"
+        },
+        "template": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "circulation",
+        "rows"
+      ],
+      "type": "object"
+    },
+    "ProgrammeSet": {
+      "additionalProperties": false,
+      "properties": {
+        "programme": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Programme"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Row": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size": {
+          "$ref": "#/$defs/Size2"
+        },
+        "type": {
+          "type": "string"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "count",
+        "size"
+      ],
+      "type": "object"
+    },
+    "Size2": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        {
+          "properties": {
+            "area": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "area"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/ProgrammeSet"
+  }
+}

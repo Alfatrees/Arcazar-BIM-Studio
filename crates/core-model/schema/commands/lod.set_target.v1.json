@@ -1,0 +1,25 @@
+{
+  "$defs": {
+    "SetTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetTarget"
+  }
+}

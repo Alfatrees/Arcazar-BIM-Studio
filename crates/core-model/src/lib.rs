@@ -27,6 +27,8 @@ pub mod planning;
 pub mod programme;
 mod property;
 mod registry;
+#[cfg(feature = "schema")]
+pub mod schema;
 mod session;
 mod stacks;
 pub mod templates;

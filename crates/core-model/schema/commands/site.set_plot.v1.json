@@ -1,0 +1,194 @@
+{
+  "$defs": {
+    "EdgeData": {
+      "additionalProperties": false,
+      "properties": {
+        "road_width": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "type": "object"
+    },
+    "EntryMethod": {
+      "oneOf": [
+        {
+          "const": "trace",
+          "type": "string"
+        },
+        {
+          "const": "sides_angles",
+          "type": "string"
+        },
+        {
+          "const": "bearings",
+          "type": "string"
+        },
+        {
+          "const": "dxf",
+          "type": "string"
+        }
+      ]
+    },
+    "PlotClosing": {
+      "oneOf": [
+        {
+          "const": "none",
+          "type": "string"
+        },
+        {
+          "const": "straight_edge",
+          "type": "string"
+        },
+        {
+          "const": "compass",
+          "type": "string"
+        }
+      ]
+    },
+    "PlotEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "closing": {
+          "$ref": "#/$defs/PlotClosing"
+        },
+        "method": {
+          "$ref": "#/$defs/EntryMethod"
+        },
+        "misclosure": {
+          "format": "double",
+          "type": "number"
+        },
+        "rotation": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "source_units": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceUnits"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "method",
+        "misclosure",
+        "closing"
+      ],
+      "type": "object"
+    },
+    "Role": {
+      "oneOf": [
+        {
+          "const": "front",
+          "type": "string"
+        },
+        {
+          "const": "rear",
+          "type": "string"
+        },
+        {
+          "const": "side",
+          "type": "string"
+        }
+      ]
+    },
+    "SetPlot": {
+      "additionalProperties": false,
+      "properties": {
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/EdgeData"
+          },
+          "type": "array"
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlotEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outline": {
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline",
+        "edges"
+      ],
+      "type": "object"
+    },
+    "SourceUnits": {
+      "oneOf": [
+        {
+          "const": "mm",
+          "type": "string"
+        },
+        {
+          "const": "cm",
+          "type": "string"
+        },
+        {
+          "const": "dm",
+          "type": "string"
+        },
+        {
+          "const": "m",
+          "type": "string"
+        },
+        {
+          "const": "km",
+          "type": "string"
+        },
+        {
+          "const": "in",
+          "type": "string"
+        },
+        {
+          "const": "ft",
+          "type": "string"
+        },
+        {
+          "const": "us_ft",
+          "type": "string"
+        },
+        {
+          "const": "yd",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetPlot"
+  }
+}

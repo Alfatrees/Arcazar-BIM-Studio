@@ -1,0 +1,23 @@
+{
+  "$defs": {
+    "Delete": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/Delete"
+  }
+}

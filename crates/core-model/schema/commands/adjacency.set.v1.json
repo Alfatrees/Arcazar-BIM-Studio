@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "AdjacencySet": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "relation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Relation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "type": "object"
+    },
+    "Relation": {
+      "oneOf": [
+        {
+          "const": "adjacent",
+          "type": "string"
+        },
+        {
+          "const": "near",
+          "type": "string"
+        },
+        {
+          "const": "apart",
+          "type": "string"
+        },
+        {
+          "const": "not_from",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/AdjacencySet"
+  }
+}

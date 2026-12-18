@@ -1,0 +1,19 @@
+{
+  "$defs": {
+    "Retire": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/Retire"
+  }
+}
