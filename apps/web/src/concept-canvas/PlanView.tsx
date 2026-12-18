@@ -581,7 +581,17 @@ export function PlanView() {
 
   // A change of the model (an Undo, a Redo) drops the Room tool's pending room: its first corner,
   // or the corners of an outline, so the next click starts a new room (B0.18 T22, fault F15).
+  // The landing of the room this tool has just placed is not such a change: the plan's model
+  // follows the core after the command's answer, and a first corner clicked meanwhile is kept.
+  const roomLanding = useRef(false);
+  const lastModel = useRef(snapshot);
   useEffect(() => {
+    const landed = lastModel.current !== snapshot;
+    lastModel.current = snapshot;
+    if (landed && roomLanding.current) {
+      roomLanding.current = false;
+      return;
+    }
     setRoomStart(null);
     if (planning === "room") setDrawing(EMPTY_FREE);
   }, [snapshot, planning]);
@@ -599,8 +609,11 @@ export function PlanView() {
   const placeOutline = (corners: Point[]) => {
     const id = newId();
     setDrawing(EMPTY_FREE);
+    roomLanding.current = true;
     void run(outlineRoomCommand(id, corners), () => {
       choose(id);
+    }).then((ok) => {
+      if (!ok) roomLanding.current = false;
     });
   };
 
@@ -635,12 +648,18 @@ export function PlanView() {
       }
       const id = newId();
       setRoomStart(null);
+      roomLanding.current = true;
       roomCommand(tools, id, roomStart, at).then(
         (c) =>
           run(c, () => {
             choose(id);
+          }).then((ok) => {
+            if (!ok) roomLanding.current = false;
           }),
-        failed,
+        (err: unknown) => {
+          roomLanding.current = false;
+          failed(err);
+        },
       );
       return;
     }

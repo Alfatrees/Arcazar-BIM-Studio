@@ -22,6 +22,7 @@ import {
   blockOnScreen,
   clickAt,
   drag,
+  drawn,
   levelsOf,
   openPlan,
   property,
@@ -371,6 +372,46 @@ test("a selected block is dragged by a press outside its rooms; with nothing sel
   await clickAt(page, [1 + x1 - x0, 0.5 + y1 - y0]);
   await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(room);
   expect(await commandNames(page)).toEqual([...before, "object.transform"]);
+  await inStep(page);
+});
+
+/**
+ * B0.18 T22 (CI fault of PR 158 in F9): the Room tool's first corner, clicked while the room
+ * before it is still on its way, is kept when that room lands. The plan's model follows the core
+ * after the command's answer; F15 dropped a pending corner on any change of the model, so the
+ * room just placed landing dropped the next room's first corner. Undo still drops it (F15 test).
+ * Screen only: the V39 block, Level 1; a rectangle from (0, 0) to (4, 3), and the next room's
+ * first corner (6, 0) clicked at once; once the plan has drawn the first room, its second corner
+ * (9, 3): 3 × 3 = 9 m², two `space.place`.
+ */
+test("the Room tool's first corner clicked while the room before lands is kept", async ({
+  page,
+}) => {
+  const { block } = await roomsOnLevel1(page);
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  const [a, b, c, d] = await Promise.all(
+    (
+      [
+        [0, 0],
+        [4, 3],
+        [6, 0],
+        [9, 3],
+      ] as [number, number][]
+    ).map((p) => screenOf(page, p)),
+  );
+  if (a === undefined || b === undefined || c === undefined || d === undefined)
+    throw new Error("no points");
+  const before = await commandNames(page);
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.click(b.x, b.y);
+  await page.mouse.click(c.x, c.y);
+  const first = await selected(page, block);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  await drawn(page);
+  await page.mouse.click(d.x, d.y);
+  const second = await selected(page, first);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place", "space.place"]);
+  expect(Math.abs((await space(page, second)).area - 9)).toBeLessThan(AREA);
   await inStep(page);
 });
 
