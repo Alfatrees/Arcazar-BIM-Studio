@@ -996,6 +996,9 @@ pub struct TotalsAnswer {
     pub totals: model::planning::Totals,
     /// Area drawn on the plan per space type, m². An own row's rooms are in its `placed`.
     pub placed: BTreeMap<String, f64>,
+    /// Each row's drawn area on its own storey, in the programme's order, with a plain note
+    /// when its storey does not exist (D-130), for Area targets.
+    pub placed_rows: Vec<model::planning::RowPlaced>,
 }
 
 /// One space type of the library, as "Add room" lists it (`space_types`, B0.18).

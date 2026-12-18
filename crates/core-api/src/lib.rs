@@ -500,6 +500,7 @@ impl Project {
                     to(serde_json::to_value(shapes::TotalsAnswer {
                         totals: model::planning::totals_placed(&p, self.session.model())?,
                         placed: model::planning::placed(self.session.model()),
+                        placed_rows: model::planning::placed_rows(&p, self.session.model()),
                     }))
                 }
                 "adjacency.score" => {

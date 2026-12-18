@@ -3596,6 +3596,27 @@
       ],
       "type": "object"
     },
+    "RowPlaced": {
+      "description": "What one programme row has drawn against it (D-130), for Area targets.",
+      "properties": {
+        "note": {
+          "description": "In plain words, why the row counts nothing: its storey does not exist, such as \"No\nfirst floor yet\". Not written otherwise.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "placed": {
+          "description": "The area of the drawn rooms counted against the row, m².",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "placed"
+      ],
+      "type": "object"
+    },
     "RowTotal": {
       "description": "One row's figures.",
       "properties": {
@@ -5138,6 +5159,13 @@
           "description": "Area drawn on the plan per space type, m². An own row's rooms are in its `placed`.",
           "type": "object"
         },
+        "placed_rows": {
+          "description": "Each row's drawn area on its own storey, in the programme's order, with a plain note\nwhen its storey does not exist (D-130), for Area targets.",
+          "items": {
+            "$ref": "#/$defs/RowPlaced"
+          },
+          "type": "array"
+        },
         "totals": {
           "$ref": "#/$defs/Totals",
           "description": "The programme's figures."
@@ -5145,7 +5173,8 @@
       },
       "required": [
         "totals",
-        "placed"
+        "placed",
+        "placed_rows"
       ],
       "type": "object"
     },
