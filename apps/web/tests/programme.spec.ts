@@ -18,7 +18,7 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry } from "../src/state/generated/core-api.js";
-import { ask } from "./canvas.js";
+import { ask, blockOnScreen, clickAt, openPlan, selected } from "./canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "./session.js";
 import { SCREENS } from "./workspace.js";
 
@@ -519,3 +519,65 @@ for (const [width, height] of [
     });
   });
 }
+
+/**
+ * B0.18 T22, fault F17 of Claude's try-out (D-130): Area targets counts a room only against the
+ * rows of its own storey. Set up on screen only: Concept > Box clicked at (15, 20) (10 by 10 m,
+ * x 10 to 20, y 15 to 25) with Floors 2, Promote to > Block (levels Ground and Level 1); then
+ * Architecture > Build > Rooms and areas on "Box, Ground", a Bedroom rectangle clicked from
+ * (11, 16) to (14, 19): 3 × 3 = 9.00 m²; then the 3-bedroom house template. "Bedroom, ground"
+ * shows 9.00 m² drawn; "Bedroom, first" shows 0.00 m², where the type alone gave 9.00 m².
+ */
+async function bedroomOnGround(page: Page, floors: number) {
+  await openPlan(page, false);
+  const block = await blockOnScreen(page, [15, 20], floors);
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const onBar = page.locator(
+    '[data-bar="tools"] [data-control="architecture.build.rooms-and-areas"]',
+  );
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: "All Build tools" }).click();
+    await page
+      .getByRole("dialog")
+      .locator('[data-control="architecture.build.rooms-and-areas"]')
+      .click();
+  } else {
+    await onBar.click();
+  }
+  const options = page.locator("[data-plan] .plan-options");
+  await options.getByLabel("Level").selectOption({ label: "Box, Ground" });
+  await options.getByLabel("Shape").selectOption({ label: "Rectangle" });
+  await options.getByLabel("Room type").selectOption("bedroom");
+  const before = await commandNames(page);
+  await clickAt(page, [11, 16]);
+  await clickAt(page, [14, 19]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  await selected(page, block);
+  await useHouseTemplate(page);
+  await programTool(page, "Area targets");
+}
+
+const targetRow = (page: Page, name: string) =>
+  panel(page).locator("tr", { has: page.getByRole("rowheader", { name, exact: true }) });
+
+test("F17: a ground-floor bedroom counts against Bedroom, ground and not Bedroom, first", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await bedroomOnGround(page, 2);
+  await expect(targetRow(page, "Bedroom, ground").locator("[data-drawn]")).toHaveText("9.00 m²");
+  await expect(targetRow(page, "Bedroom, first").locator("[data-drawn]")).toHaveText("0.00 m²");
+  await page.screenshot({ path: `${SCREENS}/b0-18-t22-f17-targets-by-storey.png` });
+});
+
+test("F17: with no first floor, its rows say so plainly", async ({ page }) => {
+  test.setTimeout(120_000);
+  // One floor: the block has Ground alone, so "Bedroom, first" has no storey to count.
+  await bedroomOnGround(page, 1);
+  await expect(targetRow(page, "Bedroom, ground").locator("[data-drawn]")).toHaveText("9.00 m²");
+  await expect(targetRow(page, "Bedroom, first").locator("[data-drawn]")).toHaveText(
+    "No first floor yet",
+  );
+  await page.screenshot({ path: `${SCREENS}/b0-18-t22-f17-no-first-floor.png` });
+});
