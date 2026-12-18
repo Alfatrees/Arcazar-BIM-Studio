@@ -44,7 +44,8 @@ async function option(page: Page, name: string, value: string) {
  * its middle, (15, 20). A room drawn with Rooms and areas on its Ground from (11, 16) to (19, 24)
  * has its own label at the same middle: the block's label is then not shown. Undo takes the room
  * away and the block's label shows again. A small room in the block's corner, whose label is
- * clear of the block's, leaves the block's label shown.
+ * clear of the block's, leaves the block's label shown; it is drawn zoomed in to at least 40 px a metre,
+ * so that its own label fits and is seen (D-130).
  */
 test("F9: a block's area label is left out where it would overlap a room's label", async ({
   page,
@@ -84,6 +85,16 @@ test("F9: a block's area label is left out where it would overlap a room's label
 
   // A room in the block's south-west corner, (10.5, 15.5) to (12.5, 17.5), its label at
   // (11.5, 16.5), well clear of the block's label at (15, 20): the block's area still shows.
+  // Zoomed first with the mouse wheel on the block's west edge at (10, 16.5), which keeps the
+  // room clear of the docked panels, to at least 40 px a metre, so that the 2 m room (80 px or
+  // more) can hold its label (about 74 by 35 px): at the opening 12 px a metre it is 24 px and
+  // its label is rightly left out (F9, 144), and the step would test nothing (D-130). The room's
+  // own label is checked as shown, so the step cannot pass with it left out.
+  const at = await screenOf(page, [10, 16.5]);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.wheel(0, -900);
+  const ppm = () => page.evaluate(() => window.arcazar?.plan?.camera().ppm ?? 0);
+  await expect.poll(ppm).toBeGreaterThanOrEqual(40);
   await clickAt(page, [10.5, 15.5]);
   await clickAt(page, [12.5, 17.5]);
   const corner = await selected(page, room);
