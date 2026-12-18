@@ -56,6 +56,3 @@ opt-level = 2
 
 [profile.dev.package.model]
 opt-level = 2
-
-[profile.dev.package.core-model]
-opt-level = 2

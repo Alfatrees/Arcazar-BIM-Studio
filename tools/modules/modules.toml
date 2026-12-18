@@ -29,30 +29,30 @@ depends_on = ["core.geometry"]
 cargo = ["-p tessellate"]
 
 [modules."core.model"]
-paths = ["crates/model/", "crates/core-model/"]
+paths = ["crates/model/"]
 # The catalogue is compiled into the model crate: a change to it tests the whole crate.
 depends_on = ["core.geometry", "core.spatial", "core.catalogue", "core.units"]
-cargo = ["-p model", "-p core-model"]
+cargo = ["-p model"]
 pytest = ["tests/model"]
 
 [modules."core.catalogue"]
-paths = ["crates/model/src/catalogue.rs", "crates/model/src/catalogue/", "crates/model/examples/ids.rs", "crates/core-model/src/catalogue.rs", "crates/core-model/src/catalogue/", "crates/core-model/examples/ids.rs", "tests/catalogue/"]
-cargo = ["-p model --lib --test catalogue --test spaces --test layers --test ids", "-p core-model --lib --test catalogue --test spaces --test layers --test ids"]
+paths = ["crates/model/src/catalogue.rs", "crates/model/src/catalogue/", "crates/model/examples/ids.rs", "tests/catalogue/"]
+cargo = ["-p model --lib --test catalogue --test spaces --test layers --test ids"]
 pytest = ["tests/catalogue"]
 
 [modules."data.templates"]
 # Programme templates by project type (B0.12). The files sit in the catalogue folder, whose
 # own test checks every file there is listed, so that test runs here too.
-paths = ["crates/model/catalogue/templates/", "crates/model/src/templates/", "crates/model/tests/templates.rs", "crates/core-model/src/templates/", "crates/core-model/tests/templates.rs"]
+paths = ["crates/model/catalogue/templates/", "crates/model/src/templates/", "crates/model/tests/templates.rs"]
 depends_on = ["core.catalogue"]
-cargo = ["-p model --test templates --test catalogue", "-p core-model --test templates --test catalogue"]
+cargo = ["-p model --test templates --test catalogue"]
 
 [modules."core.planning"]
 # Planning read-outs of B0.12: totals, adjacency score, column conflicts, grid proposals,
 # snapping and the five layout checks. Computes only; changes nothing.
-paths = ["crates/model/src/planning/", "crates/model/tests/planning.rs", "crates/core-model/src/planning/", "crates/core-model/tests/planning.rs"]
+paths = ["crates/model/src/planning/", "crates/model/tests/planning.rs"]
 depends_on = ["core.model", "core.geometry", "core.catalogue", "data.templates"]
-cargo = ["-p model --test planning", "-p core-model --test planning"]
+cargo = ["-p model --test planning"]
 
 [modules."core.units"]
 paths = ["crates/units/"]
@@ -60,10 +60,10 @@ paths = ["crates/units/"]
 cargo = ["-p units"]
 
 [modules."core.lod"]
-paths = ["crates/model/src/lod.rs", "crates/model/tests/lod.rs", "crates/core-model/src/lod.rs", "crates/core-model/tests/lod.rs"]
+paths = ["crates/model/src/lod.rs", "crates/model/tests/lod.rs"]
 # Reads the model and the catalogue; a level never refuses a command (B0.11, D-089).
 depends_on = ["core.model", "core.catalogue"]
-cargo = ["-p model --test lod", "-p core-model --test lod"]
+cargo = ["-p model --test lod"]
 
 [modules."core.interop"]
 paths = ["crates/interop/"]
