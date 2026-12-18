@@ -383,7 +383,10 @@ export function PlanningLayer({
       </svg>
       {rooms.map((r) => {
         const [x, y] = labelAt(r);
-        const { fit } = fitOf(r, picked?.id === r.id);
+        const { fit, size } = fitOf(r, picked?.id === r.id);
+        // Stood above the room (F24), the label covers what lies there: it takes no pointer, so
+        // a click there reaches the plan; it stays the room's grip for the keyboard.
+        const outside = y + size[1] / 2 <= extent(r.at).top;
         const words = (
           <>
             <span className={fit === "area" ? "is-off" : undefined}>{r.name}</span>
@@ -398,7 +401,7 @@ export function PlanningLayer({
           <button
             key={r.id}
             type="button"
-            className="planning-label is-grip"
+            className={`planning-label is-grip${outside ? " is-outside" : ""}`}
             data-space-label={r.id}
             aria-label={`Move ${r.name}: drag, or arrow keys`}
             style={{ left: x, top: y }}
