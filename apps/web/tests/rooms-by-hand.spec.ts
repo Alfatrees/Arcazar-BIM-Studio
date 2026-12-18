@@ -315,12 +315,14 @@ test("F9: a room's labels never overlap and stay inside it, or are left out", as
 
 /**
  * Review of pull request 98: rooms never take a press meant for the plan. With a block selected,
- * a drag inside it, even over a room, moves the block (one `object.transform`) and does not edit
- * the room; with nothing selected, a click on the room picks the room. Since the owner's fault O1
+ * a drag inside it outside its rooms moves the block (one `object.transform`) and does not edit
+ * the room; with nothing selected, a click on the room picks the room. Since fault F23 (B0.18
+ * T22, D-130) a press inside a room is the room's whatever is selected, so the block is dragged
+ * from (6, 0.5), inside it and 2 m east of the room, to (8, 0.5). Since the owner's fault O1
  * (B0.18 T22, D-130: rooms move with their block) the room is carried by the block: every corner,
  * in the same order, is moved by exactly the block's own move, read from the core before and after.
  */
-test("a selected block is dragged by a press over a room; with nothing selected the room is picked", async ({
+test("a selected block is dragged by a press outside its rooms; with nothing selected the room is picked", async ({
   page,
 }) => {
   const { block } = await roomsOnLevel1(page);
@@ -344,11 +346,11 @@ test("a selected block is dragged by a press over a room; with nothing selected 
   await clickAt(page, [10, 10]);
   await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(block);
   const before = await commandNames(page);
-  await drag(page, await screenOf(page, [1, 0.5]), await screenOf(page, [3, 0.5]));
+  await drag(page, await screenOf(page, [6, 0.5]), await screenOf(page, [8, 0.5]));
   await expect.poll(() => commandNames(page)).toEqual([...before, "object.transform"]);
   expect(await page.evaluate(() => window.arcazar?.selection())).toBe(block);
   const [x1, y1] = await centre();
-  // Dragged from x 1 to x 3: the block moved about 2 m east.
+  // Dragged from x 6 to x 8: the block moved about 2 m east.
   expect(Math.abs(x1 - x0 - 2), `the block moved by ${String([x1 - x0, y1 - y0])}`).toBeLessThan(
     0.1,
   );
