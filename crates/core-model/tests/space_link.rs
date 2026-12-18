@@ -115,11 +115,14 @@ fn space_link_refuses_a_row_or_a_line_that_is_not_there_or_an_object_that_is_not
         let e = s
             .apply(raw(&link(args.clone())), &Context::new(author(), 9))
             .unwrap_err();
-        assert_eq!(e.module_code, Some("core.model.bad_link"), "{args}: {e}");
+        assert_eq!(
+            e.module_code,
+            Some("core.model.bad_link"),
+            "the link was refused with another code"
+        );
         assert!(
             e.message.contains(says),
-            "{args}: {says:?} not in {:?}",
-            e.message
+            "the refusal does not name what is wrong: {says:?}"
         );
         assert_eq!(s.state_hash(), hash);
     }
@@ -150,6 +153,13 @@ fn space_link_refuses_the_grid_of_another_block() {
             &Context::new(author(), 8),
         )
         .unwrap_err();
-    assert_eq!(e.module_code, Some("core.model.bad_link"), "{e}");
-    assert!(e.message.contains("another block"), "{}", e.message);
+    assert_eq!(
+        e.module_code,
+        Some("core.model.bad_link"),
+        "the link was refused with another code"
+    );
+    assert!(
+        e.message.contains("another block"),
+        "the refusal does not say the grid is another block's"
+    );
 }
