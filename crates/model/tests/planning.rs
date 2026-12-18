@@ -1638,4 +1638,29 @@ mod f17_programme_levels {
             assert_eq!(r.note, None, "row {i}");
         }
     }
+
+    #[test]
+    fn f17_an_own_row_counts_drawn_rooms_of_its_type_whatever_their_name() {
+        // tryout-c C2: an own row "Study" (study, 12 m², no level) and a study drawn on Ground
+        // with the Room tool, which names it by its type ("Study or home office"), 3.6 × 4.2 =
+        // 15.12 m². Area targets counts it against the row, as it counts template rows: by type
+        // and storey (D-130); a row with no level counts every storey. The row's own `placed`
+        // (R6, V6) still counts only rooms of its name: none here.
+        let mut s = house();
+        let ground = levels(&s)[0].clone();
+        apply(
+            &mut s,
+            &json!({"name": "space.place", "version": 1, "args": {
+                "id": "0193d000000070008000000000000d20", "level": ground,
+                "type": "study", "name": "Study or home office",
+                "outline": rect(10.0, 6.0, 3.6, 4.2)}}),
+            4,
+        );
+        let p: Programme = serde_json::from_value(json!({"circulation": 0.1, "rows": [
+            {"name": "Study", "type": "study", "count": 1, "size": {"area": 12.0}}]}))
+        .unwrap();
+        close(placed_rows(&p, s.model())[0].placed, 15.12, "Study");
+        let t = model::planning::totals_placed(&p, s.model()).unwrap();
+        assert_eq!(t.rows[0].placed, Some(0.0), "R6: rooms named Study only");
+    }
 }
