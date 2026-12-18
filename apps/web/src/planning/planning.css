@@ -140,6 +140,10 @@
   font-family: inherit;
   cursor: grab;
 }
+/* B0.18 T22, fault F24: a selected room's label stood above the room takes no pointer. */
+.planning-label.is-grip.is-outside {
+  pointer-events: none;
+}
 .planning-label.is-grip:focus-visible {
   outline: var(--focus-width) solid var(--sel);
 }

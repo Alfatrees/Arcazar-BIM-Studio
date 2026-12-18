@@ -3,7 +3,8 @@
  * pixels only: the names, areas and lengths they carry come from the core. A room's name and
  * area show when they fit inside the room's extent; a side's length shows just inside the room,
  * off the side, clear of its grips, of the name and of the other sides' lengths, and is left out
- * when it does not fit. Nothing is drawn over anything else.
+ * when it does not fit. Nothing is drawn over anything else. The selected room's label, which
+ * always shows, stands clear of the room's grips (F24).
  */
 import type { Point } from "./rooms.js";
 
@@ -118,4 +119,18 @@ export function labelFit(
     if (within(boxAt(at, size), room)) return { fit, size };
   }
   return grip ? { fit: "area", size: sizes[2]?.[1] ?? [0, 0] } : { fit: "none", size: [0, 0] };
+}
+
+/**
+ * B0.18 T22, fault F24: where the selected room's label stands so that no grip covers it. The
+ * label always shows (it is the room's move grip), and on a small room it is wider than the room,
+ * so the grips at the middles of the sides would sit on it. Tried in turn: at `at`; lifted off the
+ * side grips' line by half its depth and half a grip (`gap`); lowered as much; and last above
+ * the room, a grip's size above its top side, which no grip reaches.
+ */
+export function clearOfGrips(at: Point, size: Size, grips: Box[], room: Box, gap: number): Point {
+  const shift = size[1] / 2 + gap / 2;
+  const above: Point = [at[0], room.top - gap - size[1] / 2];
+  const tries: Point[] = [at, [at[0], at[1] - shift], [at[0], at[1] + shift]];
+  return tries.find((p) => !grips.some((g) => overlaps(boxAt(p, size), g))) ?? above;
 }

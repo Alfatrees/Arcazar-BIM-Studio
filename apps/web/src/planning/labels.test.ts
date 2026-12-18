@@ -2,7 +2,7 @@
  * B0.18 T22, fault F9: where a room's labels stand. Expected positions worked by hand, in pixels.
  */
 import { describe, expect, it } from "vitest";
-import { boxAt, extent, labelFit, overlaps, sideLabelAt, within } from "./labels.js";
+import { boxAt, clearOfGrips, extent, labelFit, overlaps, sideLabelAt, within } from "./labels.js";
 import type { Point } from "./rooms.js";
 
 // A room 200 px wide and 100 px deep on the screen, its corners (0, 0) to (200, 100).
@@ -72,5 +72,53 @@ describe("what a room's label shows", () => {
   });
   it("the selected room's label, a grip, keeps its area", () => {
     expect(labelFit(roomOf(50, 40), [0, 0], parts, true)).toEqual({ fit: "area", size: [62, 19] });
+  });
+});
+
+describe("the selected room's label, clear of its grips (F24)", () => {
+  // A toilet of 1.5 × 2.0 m at 28.4 px a metre (1:133): 42.6 × 56.8 px, centred on (0, 0). Its
+  // grips are 8 px squares at the corners and at the middles of the sides. Its area label is
+  // 53 × 20 px, wider than the room.
+  const room = boxAt([0, 0], [42.6, 56.8]);
+  const gap = 8;
+  const grips = [
+    [-21.3, -28.4],
+    [0, -28.4],
+    [21.3, -28.4],
+    [21.3, 0],
+    [21.3, 28.4],
+    [0, 28.4],
+    [-21.3, 28.4],
+    [-21.3, 0],
+  ].map((p) => boxAt(p as [number, number], [gap, gap]));
+  const size: [number, number] = [53, 20];
+  it("stays in the middle when no grip touches it", () => {
+    expect(clearOfGrips([0, 0], [30, 20], grips, room, gap)).toEqual([0, 0]);
+  });
+  it("moves up off the side grips' line when they would cover it", () => {
+    // At the middle the side grips (x ±21.3) cross the label (x ±26.5). Lifted by half its
+    // depth and half a grip, 10 + 4 = 14 px: from y -24 to -4, between the top grip (to -24.4)
+    // and the side grips (from -4).
+    const at = clearOfGrips([0, 0], size, grips, room, gap);
+    expect(at).toEqual([0, -14]);
+    for (const g of grips) expect(overlaps(boxAt(at, size), g)).toBe(false);
+  });
+  it("stands above the room's top grips when there is no room inside", () => {
+    // A room 42.6 × 30 px: a lift of 14 px would reach the top grip; the label stands above
+    // the room, its bottom a grip's size above the top side: -15 - 8 - 10 = -33.
+    const flat = boxAt([0, 0], [42.6, 30]);
+    const flatGrips = [
+      [-21.3, -15],
+      [0, -15],
+      [21.3, -15],
+      [21.3, 0],
+      [21.3, 15],
+      [0, 15],
+      [-21.3, 15],
+      [-21.3, 0],
+    ].map((p) => boxAt(p as [number, number], [gap, gap]));
+    const at = clearOfGrips([0, 0], size, flatGrips, flat, gap);
+    expect(at).toEqual([0, -33]);
+    for (const g of flatGrips) expect(overlaps(boxAt(at, size), g)).toBe(false);
   });
 });
