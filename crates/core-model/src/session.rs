@@ -23,7 +23,7 @@ use crate::object::{Body, Model, Parent, SketchShape};
 use crate::property::{self, MILESTONE, PropertyReading, RecRef};
 use crate::registry::Registry;
 use crate::stacks::{StackEffect, StackOp, Stacks, Step, actor_of};
-use crate::texts::{Book, Record, TextRef, Texts, hide_strings, refs_by_text};
+use crate::texts::{Book, Record, TextRef, Texts, hide_arguments, refs_by_text};
 use crate::undo::{self, Conflict};
 
 /// A saved state is due after every this many entries (specification section 5).
@@ -370,7 +370,7 @@ impl Session {
         }
         for (original, mut up, refs) in pending {
             let params_hash = sha256_hex(&canonical(&up.args));
-            hide_strings(&mut up.args, &refs);
+            hide_arguments(&up.name, &mut up.args, &refs);
             s.sequence += 1;
             let entry = Entry {
                 project: s.project.clone(),
@@ -646,7 +646,7 @@ impl Session {
             let mut refs = BTreeMap::new();
             let shown = serde_json::to_value(&made.change).unwrap_or(Value::Null);
             refs_by_text(&stored, &shown, &mut refs);
-            hide_strings(&mut c.args, &refs);
+            hide_arguments(&c.name, &mut c.args, &refs);
             c
         });
         let entry = Entry {

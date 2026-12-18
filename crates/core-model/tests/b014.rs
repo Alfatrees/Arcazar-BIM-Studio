@@ -567,3 +567,30 @@ fn a_saved_state_of_a_newer_format_is_refused_with_its_code() {
     assert_eq!(e.code, ErrorCode::UnsupportedFormatVersion, "{e}");
     assert_eq!(e.module_code, Some("core.model.new_format"), "{e}");
 }
+
+#[test]
+fn only_free_text_arguments_are_stored_by_reference() {
+    // Review round 2: a name equal to the parent `site`, or to the object's own id, had the
+    // parent and the id stored as the name's reference; replacing the text, as erasure will,
+    // then stopped the project opening.
+    let mut h = Host::new(Bundle::standard());
+    let mut b = block(1);
+    b["args"]["name"] = json!("site");
+    h.apply(&author(), &b).unwrap();
+    let mut b = block(2);
+    b["args"]["name"] = json!(id(2));
+    h.apply(&author(), &b).unwrap();
+    let args = |i: usize| h.entries[i].command.as_ref().unwrap().args.clone();
+    assert_eq!(args(0)["parent"], json!("site"));
+    assert!(args(0)["name"].get("text_id").is_some(), "{}", args(0));
+    assert_eq!(args(1)["id"], json!(id(2)));
+    assert!(args(1)["name"].get("text_id").is_some(), "{}", args(1));
+    // The texts replaced, as erasure will: the project still opens.
+    for n in [1, 2] {
+        let r = h.s.text_ref(&id(n), "name").unwrap();
+        h.texts.replace(&r, "[erased]");
+    }
+    h.reopen();
+    // Two blocks of two floors, each with its two levels: 2 x (1 + 2) = 6 objects.
+    assert_eq!(h.s.model().objects.len(), 6);
+}

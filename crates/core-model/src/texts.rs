@@ -189,18 +189,59 @@ pub(crate) fn refs_by_text(hidden: &Value, shown: &Value, out: &mut BTreeMap<Str
     }
 }
 
-/// Every string value of `v` that `refs` holds replaced by its reference. A command's
-/// arguments are stored so (R14): a value equal to a text by chance is shown back as the
-/// same string.
-pub(crate) fn hide_strings(v: &mut Value, refs: &BTreeMap<String, Value>) {
-    match v {
-        Value::String(t) => {
-            if let Some(r) = refs.get(t.as_str()) {
-                *v = r.clone();
+/// The argument fields that hold free text, at any depth: a name, a zone's use, a label,
+/// a test label's text.
+const FREE_TEXT_ARGUMENTS: &[&str] = &["name", "use", "label", "text"];
+
+/// The parameters of `object.set_parameter` whose value is free text.
+const FREE_TEXT_PARAMETERS: &[&str] = &["name", "use", "label"];
+
+/// A command's arguments stored with each free text the change wrote replaced by its
+/// reference (R14). Only free-text fields are looked at: an identity, a parent, a type or a
+/// code is never replaced, even when it equals a text, so replacing a text behind its
+/// reference never makes a command unreadable. `object.set_parameter`'s `name` is the
+/// parameter, and its `value` is free text when the parameter is; each line of
+/// `object.set_properties` has its `value` looked at.
+pub(crate) fn hide_arguments(command: &str, args: &mut Value, refs: &BTreeMap<String, Value>) {
+    let swap = |x: &mut Value| {
+        if let Some(r) = x.as_str().and_then(|t| refs.get(t)) {
+            *x = r.clone();
+        }
+    };
+    match command {
+        "object.set_parameter" => {
+            let free = args
+                .get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|n| FREE_TEXT_PARAMETERS.contains(&n));
+            if free && let Some(x) = args.get_mut("value") {
+                swap(x);
             }
         }
-        Value::Array(a) => a.iter_mut().for_each(|x| hide_strings(x, refs)),
-        Value::Object(o) => o.values_mut().for_each(|x| hide_strings(x, refs)),
+        "object.set_properties" => {
+            if let Some(lines) = args.get_mut("lines").and_then(Value::as_array_mut) {
+                for x in lines.iter_mut().filter_map(|l| l.get_mut("value")) {
+                    swap(x);
+                }
+            }
+        }
+        _ => hide_free_text(args, &swap),
+    }
+}
+
+/// Each free-text field of `v`, at any depth, passed to `swap`.
+fn hide_free_text(v: &mut Value, swap: &dyn Fn(&mut Value)) {
+    match v {
+        Value::Object(o) => {
+            for (k, x) in o.iter_mut() {
+                if FREE_TEXT_ARGUMENTS.contains(&k.as_str()) && x.is_string() {
+                    swap(x);
+                } else {
+                    hide_free_text(x, swap);
+                }
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(|x| hide_free_text(x, swap)),
         _ => {}
     }
 }
