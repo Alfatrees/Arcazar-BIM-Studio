@@ -14,6 +14,11 @@ pub mod register;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod shapes;
+// The display source of `tessellate`, built here on the old model: `tessellate` itself moved
+// to the new model in B0.14 T9, and this crate is deleted in step 13 (T14).
+#[doc(hidden)]
+#[path = "../../tessellate/src/lib.rs"]
+pub mod tessellate;
 
 pub use canvas::{angle, measure};
 pub use coordinate::read_coordinate;

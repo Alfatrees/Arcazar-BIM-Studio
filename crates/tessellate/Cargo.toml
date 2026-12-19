@@ -9,7 +9,8 @@ publish.workspace = true
 
 [dependencies]
 geom2d = { path = "../geom2d" }
-model = { path = "../model" }
+# The new model (B0.14 T9), under the name `model` so the source is unchanged.
+model = { package = "core-model", path = "../core-model" }
 
 [dev-dependencies]
 serde_json = { workspace = true }
