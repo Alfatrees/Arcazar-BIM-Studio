@@ -514,9 +514,9 @@ impl Project {
                 }
                 // The command entries undo and redo would act on now (B0.5 review: the
                 // server applies an undo or a redo only if it acts on the entry named).
-                // Undo is kept per actor (B0.14): the actor named, or else the latest author
-                // (the one person at work), until the server and the browser name the actor
-                // (T11–T13).
+                // Undo is kept per actor (B0.14): the actor named (the server names the
+                // person undoing), or else the latest author, until the browser names the
+                // actor too (T13).
                 "steps" => {
                     let a: shapes::StepsArgs = read_args("steps", &args)?;
                     let author = a.author.or_else(|| self.latest.clone());
