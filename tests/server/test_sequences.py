@@ -66,7 +66,7 @@ def test_v18_a_save_that_failed_after_its_file_was_stored_can_be_repeated(
     import api.history.store as store
     from api.storage.local import LocalStorage
 
-    # The core saves a state every 200 entries (`SAVE_EVERY` in crates/model/src/session.rs,
+    # The core saves a state every 200 entries (`SAVE_EVERY` in crates/core-model/src/session.rs,
     # D-031 item 4), so entry 200 is the first save after the one made at creation.
     SAVE_EVERY = 200
     written: list[tuple[str, bytes]] = []

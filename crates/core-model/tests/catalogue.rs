@@ -717,7 +717,7 @@ fn v16_every_file_in_the_catalogue_folder_is_loaded() {
             }
         }
     }
-    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../model/catalogue");
+    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("catalogue");
     let mut on_disk = Vec::new();
     walk(&base, &base, &mut on_disk);
     on_disk.sort();

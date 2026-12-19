@@ -1,6 +1,6 @@
 //! Check V8 (R9), the long run: 100,000 malformed inputs. Each is refused with an error, or
 //! happens to be valid; a refusal never changes the model, and nothing panics. Slow tier:
-//! `cargo test -p model --features slow --test fuzz`. Seed printed; replay with MODEL_SEED.
+//! `cargo test -p core-model --features slow --test fuzz`. Seed printed; replay with MODEL_SEED.
 
 #![cfg(feature = "slow")]
 

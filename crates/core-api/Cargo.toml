@@ -1,6 +1,6 @@
 [package]
 name = "core-api"
-description = "The single entry point of the core (B0.3): open, apply, undo, redo, query, hash, save state, branch."
+description = "The single entry point of the core, on the new model (B0.14): open, apply, submit, undo, redo, query, saved state, branch, the engine handshake."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,9 +8,13 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+core-authority = { path = "../core-authority" }
+core-graph = { path = "../core-graph" }
 geom2d = { path = "../geom2d" }
 interop = { path = "../interop" }
-model = { path = "../model" }
+# The new model, under the name `model` (as in `tessellate`), so the interface reads as before.
+model = { package = "core-model", path = "../core-model" }
+tessellate = { path = "../tessellate" }
 units = { path = "../units" }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -19,7 +23,7 @@ schemars = { workspace = true, optional = true }
 [dev-dependencies]
 # The test command `test.label`, for the upgraded-history test of the register (B0.11).
 # Tests only: a product build never has it.
-model = { path = "../model", features = ["testkit"] }
+model = { package = "core-model", path = "../core-model", features = ["testkit"] }
 
 [features]
 # JSON Schema of every request and answer (check V10). Used only by `core-cli schema`.

@@ -84,11 +84,10 @@ test-all: test test-db test-slow
 # The slow geometry, model and tooling tests (part of tier 3)
 test-slow: geometry-same same-hash
     cargo test --locked -p geom2d --features crosscheck,slow --test crosscheck --test fuzz -- --nocapture
-    cargo test --locked -p model --features slow --test fuzz -- --nocapture
     cargo test --locked -p core-model --features slow --test fuzz --test replay_facts -- --nocapture
     uv run pytest -m slow
 
-# One module's tests (D-066). Examples: `just test-crate model`, `just test-py tests/model`,
+# One module's tests (D-066). Examples: `just test-crate core-model`, `just test-py tests/model`,
 # `just test-web src/state`, `just e2e tests/tools/plan.spec.ts`, `just e2e --shard=1/3`
 test-crate crate:
     cargo test --locked -p {{ crate }}
@@ -108,7 +107,7 @@ clean-local *args:
 
 # Records the planning tests' layouts again for core.graph's V14, after a layout changes (B0.14)
 record-layouts:
-    uv run python -c "import os, shutil, subprocess, sys; shutil.rmtree('tests/planning/layouts', ignore_errors=True); sys.exit(subprocess.call(['cargo', 'test', '--locked', '-p', 'core-model', '--test', 'planning', '--test', 'planning_model'], env={**os.environ, 'RECORD_LAYOUTS': '1'}) or subprocess.call(['cargo', 'test', '--locked', '-p', 'core-api-next', '--test', 'planning'], env={**os.environ, 'RECORD_LAYOUTS': '1'}))"
+    uv run python -c "import os, shutil, subprocess, sys; shutil.rmtree('tests/planning/layouts', ignore_errors=True); sys.exit(subprocess.call(['cargo', 'test', '--locked', '-p', 'core-model', '--test', 'planning', '--test', 'planning_model'], env={**os.environ, 'RECORD_LAYOUTS': '1'}) or subprocess.call(['cargo', 'test', '--locked', '-p', 'core-api', '--test', 'planning'], env={**os.environ, 'RECORD_LAYOUTS': '1'}))"
 
 # Records the browser tests' prepared models again through the screen (D-131 item 5)
 record-fixtures: build-wasm
@@ -141,7 +140,7 @@ large-gpu: build-wasm
 
 # B0.2 check V15 and B0.3 check V12: the speed budgets, measured natively. Fails when one is exceeded.
 bench:
-    cargo bench --locked -p geom2d -p spatial -p model
+    cargo bench --locked -p geom2d -p spatial -p core-model
 
 # B0.2 check V12: the fixture set natively and in WebAssembly, compared byte for byte
 geometry-same:
@@ -269,7 +268,7 @@ db-rebuild-elements:
 # application's own data folder, which git never takes in)
 ids folder="data/ids":
     uv run --no-sync python -c "import pathlib, sys; pathlib.Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)" "{{ folder }}"
-    cargo run -q --locked -p model --example ids -- "{{ folder }}"
+    cargo run -q --locked -p core-model --example ids -- "{{ folder }}"
 
 # Run the server locally. Until B0.4 it prints the state hash of an empty project from the core.
 server:

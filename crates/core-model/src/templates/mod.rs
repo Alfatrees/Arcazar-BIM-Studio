@@ -1,6 +1,6 @@
 //! Programme templates by project type (B0.12, module `data.templates`).
 //!
-//! One file per template in `crates/model/catalogue/templates/`, each stating its format
+//! One file per template in `crates/core-model/catalogue/templates/`, each stating its format
 //! version. Templates resolve in three layers, like the catalogue (D-074): the standard built
 //! into the core, then the office's, then the project's; a template of the same name in a
 //! higher layer wins. A faulty file is refused alone with `data.templates.invalid_file`,
@@ -21,12 +21,12 @@ macro_rules! template {
     ($name:literal) => {
         (
             concat!("templates/", $name),
-            include_str!(concat!("../../../model/catalogue/templates/", $name)),
+            include_str!(concat!("../../catalogue/templates/", $name)),
         )
     };
 }
 
-/// The standard templates built into the core, by their path under `crates/model/catalogue/`.
+/// The standard templates built into the core, by their path under `crates/core-model/catalogue/`.
 pub const STANDARD: &[(&str, &str)] = &[
     template!("house-2bed.json"),
     template!("house-3bed.json"),

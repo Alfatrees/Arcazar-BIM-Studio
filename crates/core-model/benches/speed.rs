@@ -16,7 +16,7 @@
 //! The 1,000 blocks stand in 25 terraced rows of 40, each block overlapping its neighbours,
 //! so a change to one block recomputes the joined footprint of its whole row.
 //!
-//! Run with `just bench` (or `cargo bench -p model`).
+//! Run with `just bench` (or `cargo bench -p core-model`).
 
 // A benchmark reads the clock; the core itself never does (check V9).
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]

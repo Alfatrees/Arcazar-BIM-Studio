@@ -18,7 +18,7 @@ python = ["dep:pyo3", "dep:core-api"]
 
 [dependencies]
 # The interface on the new model (B0.14 T9), under the name `core_api`.
-core-api = { package = "core-api-next", path = "../core-api-next", optional = true }
+core-api = { path = "../core-api", optional = true }
 pyo3 = { workspace = true, optional = true, features = ["extension-module", "abi3-py314"] }
 
 [lints]

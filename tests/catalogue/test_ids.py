@@ -1,6 +1,6 @@
 """B0.11 check V11 (schema part): every IDS file the core writes is valid IDS 1.0.
 
-The files are written by the core (`cargo run -p model --example ids`) and checked against
+The files are written by the core (`cargo run -p core-model --example ids`) and checked against
 buildingSMART's own schema, `ids-1.0.xsd`, kept here unmodified (see README.md). The schema is
 read with no network: its W3C imports come from the checker's own copies.
 """
@@ -18,7 +18,7 @@ import xmlschema
 HERE = Path(__file__).parent
 ROOT = HERE.parents[1]
 # Every stage of D-070. Each requires something with an IFC name: the project's and site's
-# names are required from `brief` (`crates/model/catalogue/kinds/model.json`).
+# names are required from `brief` (`crates/core-model/catalogue/kinds/model.json`).
 STAGES = ["brief", "lod100", "lod200", "lod300", "lod350"]
 
 
@@ -32,7 +32,7 @@ def written(tmp_path_factory: pytest.TempPathFactory) -> Path:
     out = tmp_path_factory.mktemp("ids")
     cargo = shutil.which("cargo") or "cargo"
     subprocess.run(
-        [cargo, "run", "--locked", "-q", "-p", "model", "--example", "ids", "--", str(out)],
+        [cargo, "run", "--locked", "-q", "-p", "core-model", "--example", "ids", "--", str(out)],
         cwd=ROOT,
         check=True,
     )

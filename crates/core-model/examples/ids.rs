@@ -1,5 +1,5 @@
 //! Writes the catalogue's IDS 1.0 files, one per stage, into the folder given (B0.11, R11):
-//! `cargo run -p model --example ids -- <folder>`. A stage with nothing required gets no file.
+//! `cargo run -p core-model --example ids -- <folder>`. A stage with nothing required gets no file.
 
 use std::path::PathBuf;
 

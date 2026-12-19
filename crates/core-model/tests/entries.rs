@@ -1,6 +1,6 @@
 //! Check V9 (R10), the entry part: every history entry carries all the fields of the
 //! specification's section 5, with sequences from 1 and no gaps, and the time supplied.
-//! The purity part of V9 is the Clippy configuration in `crates/model/clippy.toml`.
+//! The purity part of V9 is the Clippy configuration in `crates/core-model/clippy.toml`.
 
 mod common;
 

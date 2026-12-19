@@ -95,7 +95,10 @@ fn v30_a_width_change_returns_the_blocks_and_its_parents_rows() {
     assert_eq!(b["changed_at"], a["entry"]["sequence"]);
     assert_eq!(
         b["catalogue_version"],
-        model::catalogue::catalogue().catalogue_version.as_str()
+        model::Bundle::standard()
+            .catalogue()
+            .catalogue_version
+            .as_str()
     );
     assert!(
         b.get("account").is_none(),
@@ -279,28 +282,48 @@ fn an_upgraded_history_gives_the_same_rows() {
     // finding 3. An `upgrade` entry rewrites how a stored command is written, not what it
     // did, so every row is the same whether the history opens as it is or through its
     // upgrade: the server need not rewrite the register when it stores upgrade entries.
-    use model::{Entry, Id, Registry, Session};
+    use model::{Bundle, Context, Entry, Opening, Registry, Session};
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/model/v1-history.json");
     let f: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let project = Id::parse(f["project"].as_str().unwrap()).unwrap();
-    let option = Id::parse(f["option"].as_str().unwrap()).unwrap();
-    let entries: Vec<Entry> = serde_json::from_value(f["entries"].clone()).unwrap();
+    let project = model::ProjectId::parse(f["project"].as_str().unwrap()).unwrap();
+    let option = model::BranchId::parse(f["option"].as_str().unwrap()).unwrap();
+    // Since B0.14 an entry carries its change set, so the stored history is written again
+    // from the fixture's own commands by an engine with only version 1 of `test.label`, as
+    // in `crates/core-model/tests/format_versions.rs`.
+    let mut writer = Session::new(project.clone(), option.clone(), Bundle::standard())
+        .with_registry(Registry::standard().with_test_label(1));
+    for e in f["entries"].as_array().unwrap() {
+        let who: model::Author = serde_json::from_value(e["author"].clone()).unwrap();
+        let command: model::RawCommand = serde_json::from_value(e["command"].clone()).unwrap();
+        writer
+            .apply(command, &Context::new(who, e["time"].as_i64().unwrap()))
+            .unwrap();
+    }
+    let entries: Vec<Entry> = writer.history().to_vec();
     let open = |version| {
-        Session::open_with(
+        let s = Session::open_with(
             Registry::standard().with_test_label(version),
-            project.clone(),
-            option.clone(),
-            None,
-            entries.clone(),
+            Opening {
+                project: project.clone(),
+                branch: option.clone(),
+                bundle: Bundle::standard(),
+                saved: None,
+                entries: entries.clone(),
+                stacks: model::Stacks::default(),
+                texts: writer.texts().clone(),
+            },
         )
-        .unwrap()
+        .unwrap();
+        let u = s.upgrades().to_vec();
+        (s, u)
     };
     let (as_is, none) = open(1);
     let (upgraded, upgrades) = open(2);
     assert!(none.is_empty());
     assert_eq!(upgrades.len(), 1, "the history is upgraded on open");
-    let c = model::catalogue::catalogue();
+    let bundle = Bundle::standard();
+    let c = bundle.catalogue();
     let before = core_api::register::all(&as_is, c).unwrap();
     let after = core_api::register::all(&upgraded, c).unwrap();
     assert!(!before.is_empty());
