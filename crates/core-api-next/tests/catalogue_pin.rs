@@ -28,31 +28,142 @@ fn ask(p: &Project, name: &str) -> Value {
     a["ok"].clone()
 }
 
-fn upgrade(version: &str, preview: &str) -> Value {
+/// The command the server sends after an approved upgrade of the office layer to `office`.
+fn upgrade(version: &str, office: Option<u32>, preview: &str) -> Value {
     json!({"name": "project.upgrade_catalogue", "version": 1, "args": {
-        "catalogue_version": version, "preview": preview}})
+        "catalogue_version": version, "office": office, "project": null, "preview": preview}})
+}
+
+/// The command recording the upgrade a real preview describes.
+fn upgrade_of(preview: &Value, office: u32) -> Value {
+    upgrade(
+        preview["catalogue_version"].as_str().unwrap(),
+        Some(office),
+        preview["fingerprint"].as_str().unwrap(),
+    )
 }
 
 fn new_project() -> Project {
     Project::open(&json!({"project": P, "option": O}).to_string()).unwrap()
 }
 
+fn by_person(p: &mut Project, command: &Value, time: u64) -> Value {
+    parse(&p.apply(&json!({"command": command, "author": {"person": A}, "time": time}).to_string()))
+}
+
+fn stored(p: &Project) -> String {
+    ask(p, "fingerprints")["stored"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+fn set_stage(stage: &str) -> Value {
+    json!({"name": "project.set_stage", "version": 1, "args": {"stage": stage}})
+}
+
 // project.upgrade_catalogue ---------------------------------------------------------------
 
 #[test]
-fn a_persons_upgrade_records_the_catalogue_version_and_is_not_undone() {
+fn a_persons_upgrade_records_what_it_moves_to_and_is_not_undone() {
     let mut p = new_project();
-    let preview = "a".repeat(64);
-    let a = parse(
-        &p.apply(
-            &json!({"command": upgrade("office-2", &preview), "author": {"person": A}, "time": 1})
-                .to_string(),
-        ),
-    );
+    let v = preview(office(1, "3.9"), office(2, "4.2"));
+    let a = by_person(&mut p, &upgrade_of(&v, 2), 1);
     assert!(a.get("ok").is_some(), "{a}");
-    assert_eq!(ask(&p, "pin")["catalogue_version"], "office-2");
+    let pin = ask(&p, "pin");
+    // An office layer records no catalogue version, so the standard's stays (D-135).
+    assert_eq!(pin["catalogue_version"], v["catalogue_version"], "{pin}");
+    assert_eq!(pin["office"], 2, "{pin}");
+    assert_eq!(pin["project"], Value::Null, "{pin}");
+    assert_eq!(pin["preview"], v["fingerprint"], "{pin}");
     // The pin moves only by another approved upgrade: undo has nothing to take back.
     assert_eq!(ask(&p, "steps"), json!({"undo": null, "redo": null}));
+}
+
+#[test]
+fn two_office_upgrades_in_a_row_each_change_the_stored_fingerprint() {
+    // Review of T11a, finding 1: an office layer records no catalogue version, so a record of
+    // the version alone stayed the same from the second office upgrade on.
+    let mut p = new_project();
+    let before = stored(&p);
+    let first = preview(office(1, "3.9"), office(2, "4.2"));
+    assert!(
+        by_person(&mut p, &upgrade_of(&first, 2), 1)
+            .get("ok")
+            .is_some()
+    );
+    let after_first = stored(&p);
+    let second = preview(office(2, "4.2"), office(3, "4.5"));
+    assert_eq!(second["catalogue_version"], first["catalogue_version"]);
+    assert!(
+        by_person(&mut p, &upgrade_of(&second, 3), 2)
+            .get("ok")
+            .is_some()
+    );
+    let after_second = stored(&p);
+    assert_ne!(before, after_first);
+    assert_ne!(after_first, after_second);
+    assert_ne!(before, after_second);
+}
+
+#[test]
+fn an_upgrade_to_the_record_already_held_is_refused() {
+    let mut p = new_project();
+    let v = preview(office(1, "3.9"), office(2, "4.2"));
+    assert!(by_person(&mut p, &upgrade_of(&v, 2), 1).get("ok").is_some());
+    let again = by_person(&mut p, &upgrade_of(&v, 2), 2);
+    assert_eq!(
+        again["error"]["module"], "core.model.nothing_to_upgrade",
+        "{again}"
+    );
+}
+
+#[test]
+fn an_upgrade_is_replayed_from_its_entry_and_kept_by_a_saved_state() {
+    let mut p = new_project();
+    let mut entries = Vec::new();
+    let a = by_person(&mut p, &set_stage("P1"), 1);
+    entries.push(a["ok"]["entry"].clone());
+    let v = preview(office(1, "3.9"), office(2, "4.2"));
+    let a = by_person(&mut p, &upgrade_of(&v, 2), 2);
+    entries.push(a["ok"]["entry"].clone());
+    let (pin, fp) = (ask(&p, "pin"), stored(&p));
+    let replayed =
+        Project::open(&json!({"project": P, "option": O, "entries": entries}).to_string()).unwrap();
+    assert_eq!(ask(&replayed, "pin"), pin);
+    assert_eq!(stored(&replayed), fp);
+    let saved = parse(&p.save_state())["ok"].clone();
+    let reopened =
+        Project::open(&json!({"project": P, "option": O, "saved_state": saved}).to_string())
+            .unwrap();
+    assert_eq!(ask(&reopened, "pin"), pin);
+    assert_eq!(stored(&reopened), fp);
+}
+
+#[test]
+fn undo_passes_over_an_upgrade_and_the_upgrade_empties_redo() {
+    let mut p = new_project();
+    assert!(by_person(&mut p, &set_stage("P1"), 1).get("ok").is_some());
+    assert!(by_person(&mut p, &set_stage("P2"), 2).get("ok").is_some());
+    let undo = parse(&p.undo(&json!({"author": {"person": A}, "time": 3}).to_string()));
+    assert!(undo.get("ok").is_some(), "{undo}");
+    assert_eq!(ask(&p, "steps")["redo"], 2);
+    let v = preview(office(1, "3.9"), office(2, "4.2"));
+    assert!(by_person(&mut p, &upgrade_of(&v, 2), 4).get("ok").is_some());
+    // A change by anyone empties redo; undo then takes back the stage, before the upgrade.
+    assert_eq!(ask(&p, "steps"), json!({"undo": 1, "redo": null}));
+    // The stage is not written at P0 (`ProjectInfo::stage`).
+    let stage = |p: &Project| {
+        ask(p, "project")["stage"]
+            .as_str()
+            .unwrap_or("P0")
+            .to_string()
+    };
+    assert_eq!(stage(&p), "P1");
+    let undo = parse(&p.undo(&json!({"author": {"person": A}, "time": 5}).to_string()));
+    assert!(undo.get("ok").is_some(), "{undo}");
+    assert_eq!(stage(&p), "P0");
+    assert_eq!(ask(&p, "pin")["office"], 2);
 }
 
 #[test]
@@ -60,7 +171,7 @@ fn an_agent_runs_upgrade_is_refused() {
     let mut p = new_project();
     let a = parse(
         &p.apply(
-            &json!({"command": upgrade("office-2", &"a".repeat(64)),
+            &json!({"command": upgrade("1", Some(2), &"a".repeat(64)),
             "author": {"person": A, "agent_run": RUN}, "time": 1})
             .to_string(),
         ),
@@ -72,16 +183,20 @@ fn an_agent_runs_upgrade_is_refused() {
 }
 
 #[test]
-fn an_upgrade_naming_no_preview_fingerprint_is_refused() {
-    let mut p = new_project();
-    let a = parse(
-        &p.apply(
-            &json!({"command": upgrade("office-2", "not a fingerprint"), "author": {"person": A},
-            "time": 1})
-            .to_string(),
-        ),
-    );
-    assert_eq!(a["error"]["code"], "InvalidArgument", "{a}");
+fn an_upgrade_naming_no_preview_fingerprint_or_no_version_is_refused() {
+    for (version, fp) in [
+        ("1", "not a fingerprint".to_string()),
+        ("1", "A".repeat(64)),
+        ("1", "a".repeat(63)),
+        (" ", "a".repeat(64)),
+    ] {
+        let mut p = new_project();
+        let a = by_person(&mut p, &upgrade(version, Some(2), &fp), 1);
+        assert_eq!(
+            a["error"]["code"], "InvalidArgument",
+            "{version:?} {fp}: {a}"
+        );
+    }
 }
 
 // The bundle ------------------------------------------------------------------------------
@@ -150,6 +265,22 @@ fn a_project_opens_with_the_bundle_it_is_given_and_reopens_only_with_it() {
     );
 }
 
+#[test]
+fn a_project_opened_with_another_bundle_than_its_pin_is_refused_with_or_without_a_saved_state() {
+    // Review of T11a, finding 4: the pin is checked even when only entries are given.
+    let fp = shipped()["fingerprint"].as_str().unwrap().to_string();
+    let ok = Project::open(&json!({"project": P, "option": O, "pin": fp}).to_string());
+    assert!(ok.is_ok());
+    let e = Project::open(&json!({"project": P, "option": O, "pin": "b".repeat(64)}).to_string())
+        .err()
+        .unwrap();
+    assert_eq!(
+        parse(&e)["error"]["module"],
+        "core.model.bundle_mismatch",
+        "{e}"
+    );
+}
+
 // The preview -----------------------------------------------------------------------------
 
 /// The office layer of `tests/server/test_library.py`: the kitchen's M size 3.0 by `depth`.
@@ -196,6 +327,49 @@ fn the_preview_lists_each_resolved_value_that_changes_with_old_and_new() {
     assert_eq!(
         preview(office(1, "3.9"), office(1, "3.9"))["changes"],
         json!([])
+    );
+}
+
+/// A project layer recording catalogue version `recorded`, with no other change.
+fn own(version: u32, recorded: &str) -> Value {
+    let text = format!(
+        "{{\"layer\": \"project\", \"layer_version\": 1, \"catalogue_version\": \"{recorded}\"}}"
+    );
+    json!({"version": version, "file": "project.json", "text": text})
+}
+
+#[test]
+fn the_preview_fingerprint_covers_the_catalogue_version_it_records() {
+    // Review of T11a, finding 3: the same versions and values, another recorded version.
+    let ask_preview = |to: Value| {
+        let a = parse(&core_api_next::preview_layers(
+            &json!({"from": {"office": null, "project": null},
+                    "to": {"office": null, "project": to}})
+            .to_string(),
+        ));
+        assert!(a.get("ok").is_some(), "{a}");
+        a["ok"].clone()
+    };
+    let (one, two) = (ask_preview(own(1, "p-1")), ask_preview(own(1, "p-2")));
+    assert_eq!(one["catalogue_version"], "p-1");
+    assert_eq!(one["changes"], two["changes"]);
+    assert_ne!(one["fingerprint"], two["fingerprint"]);
+}
+
+#[test]
+fn a_preview_whose_new_layer_this_core_refuses_is_refused_not_given_a_fingerprint() {
+    // Review of T11a, finding 2: a refused layer fell back to the one below, so the preview
+    // listed the office's values going back to the standard's, ready to be approved.
+    let broken = json!({"version": 2, "file": "office.json", "text": "{\"layer\": \"office\""});
+    let a = parse(&core_api_next::preview_layers(
+        &json!({"from": {"office": office(1, "3.9"), "project": null},
+                "to": {"office": broken, "project": null}})
+        .to_string(),
+    ));
+    assert!(a.get("ok").is_none(), "{a}");
+    assert_eq!(
+        a["error"]["module"], "core.catalogue.unreadable_file",
+        "{a}"
     );
 }
 

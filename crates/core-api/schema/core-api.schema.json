@@ -2815,6 +2815,14 @@
           "$ref": "#/$defs/Id",
           "description": "The option, set by the server."
         },
+        "pin": {
+          "default": null,
+          "description": "The fingerprint of the project's pin, when the server knows it: the bundle given must\nhave it, saved state or none (`core.model.bundle_mismatch`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "project": {
           "$ref": "#/$defs/Id",
           "description": "The project, set by the server."
@@ -2966,6 +2974,31 @@
         "catalogue_version": {
           "description": "The catalogue version recorded at the last approved upgrade, or else the standard's.",
           "type": "string"
+        },
+        "office": {
+          "description": "The office layer version of the last approved upgrade; none: none, or no office layer.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "preview": {
+          "description": "The fingerprint of the preview approved for the last upgrade; none before any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project": {
+          "description": "The project layer version of the last approved upgrade; none: none, or no project\nlayer.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "standard": {
           "description": "The fingerprint of the standard bundle the model is computed from.",
@@ -3119,22 +3152,14 @@
           "type": "array"
         },
         "fingerprint": {
-          "description": "The SHA-256 of the canonical preview (the bundle, both pairs of versions and the\nchanges), 64 lower-case hex digits: what an approval names.",
+          "description": "The SHA-256 of the canonical preview (the bundle, both pairs of versions, the changes\nand the catalogue version recorded), 64 lower-case hex digits: what an approval names.\nA layer at either pair of versions that this core refuses refuses the preview, with\nthe layer's code and `<file>, line <n>: <fault>`.",
           "type": "string"
-        },
-        "refused": {
-          "description": "Layers at the new versions refused by this core, each with its fault.",
-          "items": {
-            "$ref": "#/$defs/LayerRefusal"
-          },
-          "type": "array"
         }
       },
       "required": [
         "changes",
         "fingerprint",
-        "catalogue_version",
-        "refused"
+        "catalogue_version"
       ],
       "type": "object"
     },
@@ -3284,13 +3309,6 @@
           },
           "type": "array"
         },
-        "catalogue_version": {
-          "description": "The catalogue version the project's layers recorded at its last approved upgrade\n(`project.upgrade_catalogue`, D-135); none before any. Not written when none, so older\nstate hashes stay.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "name": {
           "description": "Name.",
           "type": "string"
@@ -3324,6 +3342,17 @@
         "units": {
           "$ref": "#/$defs/Units",
           "description": "Display units."
+        },
+        "upgrade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UpgradeCatalogue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The project's last approved catalogue upgrade, as `project.upgrade_catalogue` carried\nit: the catalogue version its layers record, the layer versions and the preview\n(D-135); none before any. Not written when none, so older state hashes stay."
         }
       },
       "required": [
@@ -5999,15 +6028,33 @@
     },
     "UpgradeCatalogue": {
       "additionalProperties": false,
-      "description": "`project.upgrade_catalogue`: records an approved catalogue upgrade in the history\n(B0.14, D-135). Only the server sends it, after a person's approval of the preview.",
+      "description": "`project.upgrade_catalogue`: records an approved catalogue upgrade in the history\n(B0.14, D-135). Only the server sends it, after a person's approval of the preview. The\nproject keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]).",
       "properties": {
         "catalogue_version": {
           "description": "The catalogue version the resolved layers record after the upgrade.",
           "type": "string"
         },
+        "office": {
+          "description": "The office layer version the pin moves to; none: no office layer.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "preview": {
           "description": "The fingerprint of the preview the person approved, 64 lower-case hex digits.",
           "type": "string"
+        },
+        "project": {
+          "description": "The project layer version the pin moves to; none: no project layer.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [

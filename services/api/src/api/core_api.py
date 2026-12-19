@@ -716,6 +716,7 @@ class OpenRequest(TypedDict):
     bundle: NotRequired[BundleFiles | None]
     entries: NotRequired[list[EntryOut]]
     option: Id
+    pin: NotRequired[str | None]
     project: Id
     saved_state: NotRequired[object]
     stacks: NotRequired[object]
@@ -763,6 +764,9 @@ class PinAnswer(TypedDict):
     """The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135)."""
 
     catalogue_version: str
+    office: NotRequired[int | None]
+    preview: NotRequired[str | None]
+    project: NotRequired[int | None]
     standard: str
 
 
@@ -801,7 +805,6 @@ class PreviewAnswer(TypedDict):
     catalogue_version: str
     changes: list[PreviewChange]
     fingerprint: str
-    refused: list[LayerRefusal]
 
 
 class PreviewChange(TypedDict):
@@ -855,13 +858,13 @@ class ProjectInfo(TypedDict):
     """The project's own parameters."""
 
     adjacency: NotRequired[list[PairRule]]
-    catalogue_version: NotRequired[str | None]
     name: str
     number_format: NumberFormat
     programme: NotRequired[Programme | None]
     properties: NotRequired[dict[str, PropRecord]]
     stage: NotRequired[str]
     units: Units
+    upgrade: NotRequired[UpgradeCatalogue | None]
 
 
 class Promote(TypedDict):
@@ -1574,10 +1577,12 @@ type Units = Literal["m"] | Literal["mm"] | Literal["ft"] | Literal["cm"] | Lite
 
 
 class UpgradeCatalogue(TypedDict):
-    """`project.upgrade_catalogue`: records an approved catalogue upgrade in the history (B0.14, D-135). Only the server sends it, after a person's approval of the preview."""
+    """`project.upgrade_catalogue`: records an approved catalogue upgrade in the history (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`])."""
 
     catalogue_version: str
+    office: NotRequired[int | None]
     preview: str
+    project: NotRequired[int | None]
 
 
 class ValueAnswer(TypedDict):

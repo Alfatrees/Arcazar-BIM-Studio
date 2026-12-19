@@ -41,6 +41,10 @@ pub struct OpenRequest {
     /// pin's fingerprint (B0.14, R40); none: the shipped bundle.
     #[serde(default)]
     pub bundle: Option<BundleFiles>,
+    /// The fingerprint of the project's pin, when the server knows it: the bundle given must
+    /// have it, saved state or none (`core.model.bundle_mismatch`).
+    #[serde(default)]
+    pub pin: Option<String>,
 }
 
 /// A catalogue bundle's files, by their paths (B0.14, R40).
@@ -74,6 +78,13 @@ pub struct PinAnswer {
     pub standard: String,
     /// The catalogue version recorded at the last approved upgrade, or else the standard's.
     pub catalogue_version: String,
+    /// The office layer version of the last approved upgrade; none: none, or no office layer.
+    pub office: Option<u32>,
+    /// The project layer version of the last approved upgrade; none: none, or no project
+    /// layer.
+    pub project: Option<u32>,
+    /// The fingerprint of the preview approved for the last upgrade; none before any.
+    pub preview: Option<String>,
 }
 
 /// The answer to `open`.
@@ -560,13 +571,13 @@ pub struct PreviewChange {
 pub struct PreviewAnswer {
     /// Every resolved value that would change, in the order of their paths.
     pub changes: Vec<PreviewChange>,
-    /// The SHA-256 of the canonical preview (the bundle, both pairs of versions and the
-    /// changes), 64 lower-case hex digits: what an approval names.
+    /// The SHA-256 of the canonical preview (the bundle, both pairs of versions, the changes
+    /// and the catalogue version recorded), 64 lower-case hex digits: what an approval names.
+    /// A layer at either pair of versions that this core refuses refuses the preview, with
+    /// the layer's code and `<file>, line <n>: <fault>`.
     pub fingerprint: String,
     /// The catalogue version the layers at the new versions record.
     pub catalogue_version: String,
-    /// Layers at the new versions refused by this core, each with its fault.
-    pub refused: Vec<LayerRefusal>,
 }
 
 /// One layer refused, with its module code and `<file>, line <n>: <fault>`.

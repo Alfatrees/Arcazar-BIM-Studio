@@ -6,8 +6,24 @@
         "catalogue_version": {
           "type": "string"
         },
+        "office": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "preview": {
           "type": "string"
+        },
+        "project": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [

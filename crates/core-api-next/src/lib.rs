@@ -334,6 +334,20 @@ impl Project {
             // The bundle of the project's pin, as the server stores it (R40); the shipped one
             // for the tools and tests that keep no store (D-135).
             let bundle = bundle_of(r.bundle)?;
+            // Checked whether or not a saved state is given, which `Session::open` checks too
+            // (review of T11a).
+            if let Some(pin) = r.pin.as_ref().filter(|p| *p != bundle.fingerprint()) {
+                return Err(ModelError::new(
+                    ErrorCode::InvalidArgument,
+                    format!(
+                        "This project is pinned to catalogue {} and was offered {}; it is \
+                         never computed from another catalogue",
+                        pin.get(..12).unwrap_or(pin),
+                        bundle.fingerprint().get(..12).unwrap_or_default()
+                    ),
+                )
+                .with_module_code("core.model.bundle_mismatch"));
+            }
             let session = Session::open(model::Opening {
                 project: r.project,
                 branch: r.option,
@@ -535,21 +549,26 @@ impl Project {
                 // catalogue version of its last approved upgrade (B0.14, R11, D-135).
                 "pin" => {
                     let _: shapes::StepsArgs = read_args("pin", &args)?;
+                    // The saved state's pin keeps the standard bundle and its version; the last
+                    // approved upgrade is the model's own record, in its history and stored
+                    // fingerprint. This answer joins the two.
                     let pin = self.session.pin();
-                    let catalogue_version = self
-                        .session
-                        .model()
-                        .project
-                        .catalogue_version
-                        .clone()
-                        .unwrap_or_else(|| pin.catalogue_version.clone());
+                    let last = self.session.model().project.upgrade.as_ref();
                     to(serde_json::to_value(shapes::PinAnswer {
                         standard: pin.standard.clone(),
-                        catalogue_version,
+                        catalogue_version: last.map_or_else(
+                            || pin.catalogue_version.clone(),
+                            |u| u.catalogue_version.clone(),
+                        ),
+                        office: last.and_then(|u| u.office),
+                        project: last.and_then(|u| u.project),
+                        preview: last.map(|u| u.preview.clone()),
                     }))
                 }
                 // The catalogue's definitions of the properties of the kinds the model has, by
-                // identity, for the register to store (B0.14, R41).
+                // identity, for the register to store (B0.14, R41). The project's own
+                // definitions are not among them: `definitions` gives those, and the register
+                // stores both (D-135 item 4).
                 "kind_definitions" => {
                     let _: shapes::StepsArgs = read_args("kind_definitions", &args)?;
                     let m = self.session.model();
@@ -1040,6 +1059,14 @@ pub fn preview_layers(request: &str) -> String {
             model::catalogue::resolve(bundle.catalogue(), pair(&v.office), pair(&v.project))
         };
         let (from, to) = (resolve(&r.from), resolve(&r.to));
+        // A layer this core refuses would be measured as the layers below it: the preview
+        // would list values going back, ready to approve (review of T11a). Refused instead.
+        if let Some(e) = to.refused.first().or_else(|| from.refused.first()) {
+            return Err(
+                ModelError::new(ErrorCode::InvalidArgument, e.message.clone())
+                    .with_module_code(e.code()),
+            );
+        }
         let changes: Vec<shapes::PreviewChange> =
             model::catalogue::changes(&from.catalogue, &to.catalogue)
                 .into_iter()
@@ -1055,19 +1082,12 @@ pub fn preview_layers(request: &str) -> String {
             "from": {"office": version(&r.from.office), "project": version(&r.from.project)},
             "to": {"office": version(&r.to.office), "project": version(&r.to.project)},
             "changes": changes,
+            "catalogue_version": to.recorded_version,
         });
         Ok(shapes::PreviewAnswer {
             fingerprint: model::sha256_hex(&model::canonical(&whole)),
             changes,
             catalogue_version: to.recorded_version,
-            refused: to
-                .refused
-                .iter()
-                .map(|e| LayerRefusal {
-                    code: e.code().to_string(),
-                    message: e.message.clone(),
-                })
-                .collect(),
         })
     };
     respond(preview())

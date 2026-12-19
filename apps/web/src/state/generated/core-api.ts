@@ -464,6 +464,7 @@ export type OpenRequest = {
   bundle?: BundleFiles | null;
   entries?: EntryOut[];
   option: Id;
+  pin?: string | null;
   project: Id;
   saved_state?: unknown;
   stacks?: unknown;
@@ -486,7 +487,13 @@ export type PairRule = { a: string; b: string; relation: Relation };
 export type Parent = string;
 
 /** The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135). */
-export type PinAnswer = { catalogue_version: string; standard: string };
+export type PinAnswer = {
+  catalogue_version: string;
+  office?: number | null;
+  preview?: string | null;
+  project?: number | null;
+  standard: string;
+};
 
 /** A place on the WGS84 ellipsoid, in degrees (B0.5). */
 export type Place = { latitude: number; longitude: number };
@@ -515,7 +522,6 @@ export type PreviewAnswer = {
   catalogue_version: string;
   changes: PreviewChange[];
   fingerprint: string;
-  refused: LayerRefusal[];
 };
 
 /** One resolved value that would change: its path and its two values. */
@@ -543,13 +549,13 @@ export type ProgrammeSet = { programme?: Programme | null };
 /** The project's own parameters. */
 export type ProjectInfo = {
   adjacency?: PairRule[];
-  catalogue_version?: string | null;
   name: string;
   number_format: NumberFormat;
   programme?: Programme | null;
   properties?: Record<string, PropRecord>;
   stage?: string;
   units: Units;
+  upgrade?: UpgradeCatalogue | null;
 };
 
 /** `sketch.promote`. */
@@ -978,8 +984,13 @@ export type UnitGrouping = "international" | "indian";
 /** Display units of the project. */
 export type Units = "m" | "mm" | "ft" | "cm" | "ft_in";
 
-/** `project.upgrade_catalogue`: records an approved catalogue upgrade in the history (B0.14, D-135). Only the server sends it, after a person's approval of the preview. */
-export type UpgradeCatalogue = { catalogue_version: string; preview: string };
+/** `project.upgrade_catalogue`: records an approved catalogue upgrade in the history (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). */
+export type UpgradeCatalogue = {
+  catalogue_version: string;
+  office?: number | null;
+  preview: string;
+  project?: number | null;
+};
 
 /** The answer to `read_property`: the value an `object.set_properties` line carries. */
 export type ValueAnswer = { value: unknown };

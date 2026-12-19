@@ -41,13 +41,18 @@ pub struct SetStage {
 }
 
 /// `project.upgrade_catalogue`: records an approved catalogue upgrade in the history
-/// (B0.14, D-135). Only the server sends it, after a person's approval of the preview.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The
+/// project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct UpgradeCatalogue {
     /// The catalogue version the resolved layers record after the upgrade.
     pub catalogue_version: String,
+    /// The office layer version the pin moves to; none: no office layer.
+    pub office: Option<u32>,
+    /// The project layer version the pin moves to; none: no project layer.
+    pub project: Option<u32>,
     /// The fingerprint of the preview the person approved, 64 lower-case hex digits.
     pub preview: String,
 }
@@ -1071,8 +1076,16 @@ impl Command {
                 if a.catalogue_version.trim().is_empty() {
                     return Err(invalid("the catalogue version is not empty"));
                 }
+                // Every upgrade names its own preview, so a step that changes nothing is
+                // refused rather than kept (D-135, review of T11a).
+                if m.project.upgrade.as_ref() == Some(a) {
+                    return Err(invalid(
+                        "the project is already at this upgrade: there is nothing to upgrade",
+                    )
+                    .with_module_code("core.model.nothing_to_upgrade"));
+                }
                 let after = ProjectInfo {
-                    catalogue_version: Some(a.catalogue_version.clone()),
+                    upgrade: Some(a.clone()),
                     ..m.project.clone()
                 };
                 Ok(Change::project(m.project.clone(), after))
