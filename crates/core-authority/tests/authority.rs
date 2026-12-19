@@ -422,3 +422,38 @@ fn a_whole_outline_or_project_record_made_on_an_older_state_is_not_rebased() {
         assert!(!s.registry().rebasable(name, 1), "{name}");
     }
 }
+
+#[test]
+fn a_version_error_comes_before_any_base_check() {
+    // Review round 2: a version the engine cannot read is reported as such, whatever the
+    // base says (here none at all).
+    let mut s = house();
+    let mut c = rename(ROOM, "x");
+    c["version"] = json!(9);
+    let h = head(&s);
+    let e = submit(&mut s, &h, raw(c), &Context::new(who(), 7)).unwrap_err();
+    assert_eq!(e.module_code, Some("core.authority.version"), "{e}");
+}
+
+#[test]
+fn a_stale_command_naming_the_project_is_refused_as_stale() {
+    // Review round 2: a confirmation of a project value, made before the project changed,
+    // names `project`, not an identity; it is refused as stale, naming the change set.
+    let mut s = house();
+    let base = (s.epoch(), s.sequence());
+    let first = on(
+        &mut s,
+        base,
+        json!({"name": "project.set_stage", "version": 1, "args": {"stage": "P2"}}),
+    )
+    .unwrap();
+    let e = on(
+        &mut s,
+        base,
+        json!({"name": "property.confirm", "version": 1, "args": {"lines": [
+            {"element": "project", "property": "arc.project.stage"}]}}),
+    )
+    .unwrap_err();
+    assert_eq!(e.module_code, Some("core.authority.stale_base"), "{e}");
+    assert_eq!(e.detail, Some(json!({"conflicts": [first]})));
+}

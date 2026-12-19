@@ -108,6 +108,12 @@ pub fn submit(
     if command.version == 0 || command.version > current {
         return Err(version());
     }
+    // An older version with no upgrade step is a version fault too, whatever the base.
+    if let Err(e) = session.registry().read(&command)
+        && e.code == ErrorCode::UnsupportedFormatVersion
+    {
+        return Err(version());
+    }
     let base = ctx
         .made_on()
         .ok_or_else(|| stale("it does not say which state it was made on"))?;
@@ -170,13 +176,15 @@ pub fn submit(
     Ok(submitted(session, applied))
 }
 
-/// The identities an argument value names, at any depth.
+/// The identities an argument value names, at any depth, with `project` and `site` where
+/// they are named as elements.
 fn named(v: &Value) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let mut stack = vec![v];
     while let Some(v) = stack.pop() {
         match v {
-            Value::String(s) if ObjectId::parse(s).is_ok() => {
+            // An identity, or the project or the site named as an element.
+            Value::String(s) if ObjectId::parse(s).is_ok() || s == "project" || s == "site" => {
                 out.insert(s.clone());
             }
             Value::Array(a) => stack.extend(a),
