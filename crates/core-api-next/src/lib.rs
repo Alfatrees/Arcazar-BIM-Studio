@@ -70,6 +70,8 @@ pub const QUERIES: &[&str] = &[
     "space_types",
     "links",
     "fingerprints",
+    "pin",
+    "kind_definitions",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.

@@ -48,7 +48,9 @@ pub struct OpenRequest {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct BundleFiles {
-    /// Each file as `[path, text]`, in the bundle's order.
+    /// Each file as `[path, text]`, in the bundle's order. Described to the type generator
+    /// as a list of strings, since it does not read pairs.
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<Vec<String>>"))]
     pub files: Vec<(String, String)>,
 }
 
@@ -58,7 +60,9 @@ pub struct BundleFiles {
 pub struct StandardBundle {
     /// The bundle's fingerprint, 64 lower-case hex digits.
     pub fingerprint: String,
-    /// Each file as `[path, text]`, in the bundle's order.
+    /// Each file as `[path, text]`, in the bundle's order. Described to the type generator
+    /// as a list of strings, since it does not read pairs.
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<Vec<String>>"))]
     pub files: Vec<(String, String)>,
 }
 

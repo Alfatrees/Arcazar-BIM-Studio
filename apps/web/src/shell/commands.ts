@@ -57,6 +57,9 @@ const QUERY_SET: Record<QueryName, true> = {
   links: true,
   // B0.14 T9 (D-133): the stored-state and result fingerprints.
   fingerprints: true,
+  // B0.14 T11a (D-135): the catalogue pin and the definitions of the kinds in the model.
+  pin: true,
+  kind_definitions: true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 
