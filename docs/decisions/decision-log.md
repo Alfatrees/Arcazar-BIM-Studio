@@ -3068,4 +3068,6 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 3. **B0.5** keeps `pending: [check V17]`, its only open item. It closes when the go-live server exists.
 4. Two close-review findings of B0.12 go to the backlog. Room checks write their lengths in metres even in imperial projects (backlog 108). Backlog 96, the room drag's geometry on the page, gets a new target, because B0.14 closed without it.
 
-**Consequences.** Only B0.4 (V13) and B0.5 (V17) stay in review, both waiting for the go-live server. B0.6 can start.
+5. The B0.13 test `test_v26_the_real_pack_marks_what_each_package_in_review_waits_for` in `tests/tools/test_next_package.py` recorded the pack as it stood on 2026-12-13. It now checks the state after this decision. It is no weaker: every package in review must still name what it waits for, and B0.4 and B0.5 must name their exact checks.
+
+**Consequences.** Only B0.4 (V13) and B0.5 (V17) stay in review, both waiting for the go-live server. B0.6 depends on both. Under the start rule (D-114 item 1, plan 12.2), it cannot start until the owner decides whether a check that waits only for go-live holds back the packages after it.

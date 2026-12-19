@@ -119,13 +119,19 @@ def test_v26_every_other_state_of_a_dependency_blocks(root, tool, tmp_path):
 
 
 def test_v26_the_real_pack_marks_what_each_package_in_review_waits_for(root):
-    """B0.5, B0.11 and B0.12 wait only for their try-out; B0.4 for check V13 (R30)."""
+    """Every package in review names what it waits for (R30). Since D-144 (2026-12-20): B0.4
+    waits for check V13 and B0.5 for check V17, both for the go-live server; B0.11 and B0.12 are
+    done."""
     import sys
 
     sys.path.insert(0, str(root / "tools"))
     from common import work_packages
 
     packages = work_packages(root)
-    for ident in ("B0.5", "B0.11", "B0.12"):
-        assert packages[ident].get("pending") == ["try-out"], ident
+    for ident, meta in packages.items():
+        if meta.get("status") == "in-review":
+            assert meta.get("pending"), ident
     assert packages["B0.4"].get("pending") == ["check V13"]
+    assert packages["B0.5"].get("pending") == ["check V17"]
+    for ident in ("B0.11", "B0.12"):
+        assert packages[ident].get("status") == "done", ident
