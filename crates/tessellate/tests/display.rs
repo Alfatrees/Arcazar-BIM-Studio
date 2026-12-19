@@ -4,7 +4,7 @@
 //! from the code under test.
 
 use geom2d::tolerance::DISPLAY_POSITION;
-use model::{Author, Id, RawCommand, Session};
+use model::{Author, BranchId, Bundle, Context, PersonId, ProjectId, RawCommand, Session};
 use serde_json::{Value, json};
 use tessellate::{Display, DisplayObject, display};
 
@@ -16,15 +16,17 @@ const BLOCK: &str = "0193d000000070008000000000000a05";
 
 fn session() -> Session {
     Session::new(
-        Id::parse("0193d000000070008000000000000001").unwrap(),
-        Id::parse("0193d000000070008000000000000002").unwrap(),
+        ProjectId::parse("0193d000000070008000000000000001").unwrap(),
+        BranchId::parse("0193d000000070008000000000000002").unwrap(),
+        Bundle::standard(),
     )
 }
 
 fn apply(s: &mut Session, c: Value) {
     let raw: RawCommand = serde_json::from_value(c.clone()).unwrap();
-    let a = Author::person(Id::parse("0193d000000070008000000000000003").unwrap());
-    s.apply(raw, a, 0).unwrap_or_else(|e| panic!("{e}: {c}"));
+    let a = Author::person(PersonId::parse("0193d000000070008000000000000003").unwrap());
+    s.apply(raw, &Context::new(a, 0))
+        .unwrap_or_else(|e| panic!("{e}: {c}"));
 }
 
 fn sketch(id: &str, shape: Value) -> Value {

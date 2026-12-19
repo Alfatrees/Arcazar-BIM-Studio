@@ -25,7 +25,8 @@ cargo = ["-p spatial"]
 
 [modules."core.tessellate"]
 paths = ["crates/tessellate/"]
-depends_on = ["core.geometry"]
+# On the new model since B0.14 T9; the old `core-api` compiles this source until step 13.
+depends_on = ["core.geometry", "core.model"]
 cargo = ["-p tessellate"]
 
 [modules."core.model"]
