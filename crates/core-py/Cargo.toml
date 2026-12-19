@@ -17,7 +17,8 @@ crate-type = ["cdylib", "rlib"]
 python = ["dep:pyo3", "dep:core-api"]
 
 [dependencies]
-core-api = { path = "../core-api", optional = true }
+# The interface on the new model (B0.14 T9), under the name `core_api`.
+core-api = { package = "core-api-next", path = "../core-api-next", optional = true }
 pyo3 = { workspace = true, optional = true, features = ["extension-module", "abi3-py314"] }
 
 [lints]

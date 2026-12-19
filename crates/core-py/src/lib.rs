@@ -36,6 +36,11 @@ mod python {
             py.detach(|| self.inner.apply(request))
         }
 
+        /// Submits one command made on a base, through the authority (B0.14).
+        fn submit(&mut self, py: Python<'_>, request: &str) -> String {
+            py.detach(|| self.inner.submit(request))
+        }
+
         /// Undoes the last command still in effect.
         fn undo(&mut self, py: Python<'_>, request: &str) -> String {
             py.detach(|| self.inner.undo(request))
@@ -79,11 +84,26 @@ mod python {
         py.detach(|| core_api::check_layers(request))
     }
 
+    /// The engine version and every command version it writes (B0.14, R18).
+    #[pyfunction]
+    fn engine(py: Python<'_>) -> String {
+        py.detach(core_api::engine)
+    }
+
+    /// Whether this engine works with a peer's (B0.14, R18). Called by the server with the
+    /// page's engine; see `core_api::accepts`.
+    #[pyfunction]
+    fn accepts(py: Python<'_>, request: &str) -> String {
+        py.detach(|| core_api::accepts(request))
+    }
+
     /// The Python module `core_py`.
     #[pymodule]
     fn core_py(module: &Bound<'_, PyModule>) -> PyResult<()> {
         module.add_class::<Project>()?;
         module.add_function(wrap_pyfunction!(run_script, module)?)?;
+        module.add_function(wrap_pyfunction!(engine, module)?)?;
+        module.add_function(wrap_pyfunction!(accepts, module)?)?;
         module.add_function(wrap_pyfunction!(check_layers, module)?)
     }
 }

@@ -31,6 +31,11 @@ impl Project {
         self.inner.apply(request)
     }
 
+    /// Submits one command made on a base, through the authority (B0.14).
+    pub fn submit(&mut self, request: &str) -> String {
+        self.inner.submit(request)
+    }
+
     /// Undoes the last command still in effect.
     pub fn undo(&mut self, request: &str) -> String {
         self.inner.undo(request)
@@ -221,4 +226,19 @@ pub fn read_dxf_text(text: &str, request: &str) -> String {
 #[must_use]
 pub fn run_script(request: &str) -> String {
     core_api::run_script(request)
+}
+
+/// The engine version and every command version it writes (B0.14, R18).
+#[wasm_bindgen]
+#[must_use]
+pub fn engine() -> String {
+    core_api::engine()
+}
+
+/// Whether this engine works with a peer's (B0.14, R18). Called by the server with the
+/// page's engine; see `core_api::accepts`.
+#[wasm_bindgen]
+#[must_use]
+pub fn accepts(request: &str) -> String {
+    core_api::accepts(request)
 }

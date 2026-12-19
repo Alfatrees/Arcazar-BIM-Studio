@@ -11,7 +11,8 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-core-api = { path = "../core-api" }
+# The interface on the new model (B0.14 T9), under the name `core_api`.
+core-api = { package = "core-api-next", path = "../core-api-next" }
 wasm-bindgen = { workspace = true }
 
 [lints]

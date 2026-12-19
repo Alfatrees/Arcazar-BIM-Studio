@@ -53,6 +53,10 @@ const QUERY_SET: Record<QueryName, true> = {
   relations: true,
   // B0.18 T10 (R13): the space-type list for the Room list's "Add room".
   space_types: true,
+  // B0.14 T9: the design graph's links of one kind from one node.
+  links: true,
+  // B0.14 T9 (D-133): the stored-state and result fingerprints.
+  fingerprints: true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 

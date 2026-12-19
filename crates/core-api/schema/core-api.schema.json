@@ -84,8 +84,8 @@
           "type": "array"
         },
         "entry": {
-          "$ref": "#/$defs/Entry",
-          "description": "The new history entry, for the caller to store."
+          "$ref": "#/$defs/EntryOut",
+          "description": "The new history entry, for the caller to store as it is: until the host keeps texts\nand undo steps (T11–T13), it also carries the texts its command wrote and its effect\non its author's undo steps ([`crate::bridge`])."
         },
         "recomputed": {
           "description": "Derived values recomputed.",
@@ -111,6 +111,12 @@
         "save_state_due": {
           "description": "True when a saved state is due: call `save_state` and store it.",
           "type": "boolean"
+        },
+        "stacks": {
+          "description": "What it did to the author's undo and redo steps, for the host to keep (B0.14)."
+        },
+        "texts": {
+          "description": "The texts it wrote, for the host to keep (B0.14)."
         }
       },
       "required": [
@@ -119,7 +125,9 @@
         "recomputed",
         "save_state_due",
         "rows",
-        "removed"
+        "removed",
+        "stacks",
+        "texts"
       ],
       "type": "object"
     },
@@ -131,9 +139,37 @@
           "$ref": "#/$defs/Author",
           "description": "Who makes the change."
         },
+        "base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The state the command was made on (B0.14, D-133); `submit` requires it."
+        },
+        "client_id": {
+          "default": null,
+          "description": "The client's identity of this command: a resend with it returns the first result.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "command": {
           "$ref": "#/$defs/RawCommand",
           "description": "The command."
+        },
+        "group": {
+          "default": null,
+          "description": "The group it belongs to: one undo step for the group.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "time": {
           "description": "Milliseconds since 1970 in UTC.",
@@ -232,6 +268,29 @@
           "type": "string"
         }
       ]
+    },
+    "Base": {
+      "additionalProperties": false,
+      "description": "The state a command was made on: the epoch and sequence the sender last saw (B0.14).",
+      "properties": {
+        "epoch": {
+          "description": "The epoch, from 1.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sequence": {
+          "description": "The sequence of the last entry seen; 0 for none.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "epoch",
+        "sequence"
+      ],
+      "type": "object"
     },
     "BearingsRequest": {
       "additionalProperties": false,
@@ -1157,11 +1216,36 @@
     },
     "Entry": {
       "additionalProperties": false,
-      "description": "One history entry (specification section 5).",
+      "description": "One history entry (specification section 5; B0.14 R13, R36). It carries its change set,\nso opening replays it as a fact and plans nothing again (R9).",
       "properties": {
         "author": {
           "$ref": "#/$defs/Author",
           "description": "Who made the change."
+        },
+        "base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The state the change was made on, as the sender gave it."
+        },
+        "change": {
+          "description": "What it changed: the facts opening replays, as stored, with each free text\nreplaced by its [`TextRef`](crate::TextRef) (R14). `null` for an `upgrade` entry."
+        },
+        "client_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sender's identity for this change, so a resend is recognised (R13)."
         },
         "command": {
           "anyOf": [
@@ -1174,6 +1258,31 @@
           ],
           "description": "The command with its format version: for kind `command` as given, for kind\n`upgrade` as upgraded. Empty for undo and redo."
         },
+        "design_stage": {
+          "description": "The project's design stage when the change was made, `P0` to `P13` (R36).",
+          "type": "string"
+        },
+        "engine": {
+          "description": "The engine version that made it, such as `0.14.0`.",
+          "type": "string"
+        },
+        "epoch": {
+          "description": "The epoch: 1, raised only by a restore (B0.14 Q9).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The group it is undone with, if any."
+        },
         "kind": {
           "$ref": "#/$defs/EntryKind",
           "description": "Command, undo, redo or upgrade."
@@ -1181,6 +1290,10 @@
         "option": {
           "$ref": "#/$defs/Id",
           "description": "The option."
+        },
+        "params_hash": {
+          "description": "The SHA-256 of the canonical arguments as sent, 64 hex digits; of `null` for an\nundo or redo (R13).",
+          "type": "string"
         },
         "project": {
           "$ref": "#/$defs/Id",
@@ -1211,9 +1324,14 @@
       "required": [
         "project",
         "option",
+        "epoch",
         "sequence",
         "author",
         "kind",
+        "params_hash",
+        "engine",
+        "design_stage",
+        "change",
         "time"
       ],
       "type": "object"
@@ -1267,6 +1385,140 @@
           "type": "string"
         }
       ]
+    },
+    "EntryOut": {
+      "description": "A history entry as handed out, until the host keeps texts and undo steps (T11–T13):\nthe entry, the texts its command wrote and its effect on its author's undo steps. Read\nback, a field the entry does not have is refused, as the entry alone refuses it.",
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/Author",
+          "description": "Who made the change."
+        },
+        "base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Base"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The state the change was made on, as the sender gave it."
+        },
+        "change": {
+          "description": "What it changed: the facts opening replays, as stored, with each free text\nreplaced by its [`TextRef`](crate::TextRef) (R14). `null` for an `upgrade` entry."
+        },
+        "client_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sender's identity for this change, so a resend is recognised (R13)."
+        },
+        "command": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RawCommand"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The command with its format version: for kind `command` as given, for kind\n`upgrade` as upgraded. Empty for undo and redo."
+        },
+        "design_stage": {
+          "description": "The project's design stage when the change was made, `P0` to `P13` (R36).",
+          "type": "string"
+        },
+        "engine": {
+          "description": "The engine version that made it, such as `0.14.0`.",
+          "type": "string"
+        },
+        "epoch": {
+          "description": "The epoch: 1, raised only by a restore (B0.14 Q9).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The group it is undone with, if any."
+        },
+        "kind": {
+          "$ref": "#/$defs/EntryKind",
+          "description": "Command, undo, redo or upgrade."
+        },
+        "option": {
+          "$ref": "#/$defs/Id",
+          "description": "The option."
+        },
+        "params_hash": {
+          "description": "The SHA-256 of the canonical arguments as sent, 64 hex digits; of `null` for an\nundo or redo (R13).",
+          "type": "string"
+        },
+        "project": {
+          "$ref": "#/$defs/Id",
+          "description": "The project. Set by the server, never by the caller's payload."
+        },
+        "sequence": {
+          "description": "Position in the option's history, from 1, with no gaps.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stacks": {
+          "default": {
+            "actor": "",
+            "ops": []
+          },
+          "description": "Its effect on its author's undo steps (none, read from an entry stored without it)."
+        },
+        "texts": {
+          "default": {
+            "texts": {}
+          },
+          "description": "The texts its command wrote (none, read from an entry stored without them)."
+        },
+        "time": {
+          "description": "Milliseconds since 1970 in UTC, supplied by the caller.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "upgrade_of": {
+          "default": null,
+          "description": "For kind `upgrade`: the sequence of the entry that was upgraded.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "project",
+        "option",
+        "epoch",
+        "sequence",
+        "author",
+        "kind",
+        "params_hash",
+        "engine",
+        "design_stage",
+        "change",
+        "time"
+      ],
+      "type": "object"
     },
     "ErrorCode": {
       "description": "The error codes of the entry point (specification section 5).",
@@ -2192,6 +2444,32 @@
       ],
       "type": "object"
     },
+    "LineRef": {
+      "additionalProperties": false,
+      "description": "One grid line: its grid, its set and its place in the set, from 0.",
+      "properties": {
+        "axis": {
+          "$ref": "#/$defs/Axis2",
+          "description": "Across or along."
+        },
+        "grid": {
+          "$ref": "#/$defs/Id",
+          "description": "The grid."
+        },
+        "index": {
+          "description": "Its place in the set, from 0.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "grid",
+        "axis",
+        "index"
+      ],
+      "type": "object"
+    },
     "LineSource": {
       "description": "Where a line's value came from, when not typed.",
       "oneOf": [
@@ -2427,6 +2705,12 @@
     "OpenAnswer": {
       "description": "The answer to `open`.",
       "properties": {
+        "epoch": {
+          "description": "The epoch the next command's base is made in (B0.14).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "sequence": {
           "description": "The sequence of the last entry.",
           "format": "uint64",
@@ -2448,6 +2732,7 @@
       "required": [
         "upgrades",
         "sequence",
+        "epoch",
         "state_hash"
       ],
       "type": "object"
@@ -2458,9 +2743,9 @@
       "properties": {
         "entries": {
           "default": [],
-          "description": "The entries after the saved state, in order.",
+          "description": "The entries after the saved state, in order, as `apply`, `undo` and `redo` handed\nthem out.",
           "items": {
-            "$ref": "#/$defs/Entry"
+            "$ref": "#/$defs/EntryOut"
           },
           "type": "array"
         },
@@ -2475,6 +2760,18 @@
         "saved_state": {
           "default": null,
           "description": "A saved state from `save_state` or `branch`, opaque to the caller."
+        },
+        "stacks": {
+          "default": {
+            "actors": {}
+          },
+          "description": "Every actor's undo and redo steps on this option, as the host keeps them from each\nanswer's `stacks` (B0.14: undo is kept outside saved states). None: no undo before\nthe saved state."
+        },
+        "texts": {
+          "default": {
+            "texts": {}
+          },
+          "description": "The texts behind the model's references, as the host keeps them from each answer's\n`texts`."
         }
       },
       "required": [
@@ -2845,6 +3142,10 @@
           },
           "description": "Property values (B0.11). Not written when empty, so older state hashes stay.",
           "type": "object"
+        },
+        "stage": {
+          "description": "The design stage, `P0` to `P13` (B0.14, R36): `P0` when the project is made, changed\nonly by `project.set_stage`. Not written at `P0`, so older state hashes stay.",
+          "type": "string"
         },
         "units": {
           "$ref": "#/$defs/Units",
@@ -3596,6 +3897,27 @@
       ],
       "type": "object"
     },
+    "RowLink": {
+      "additionalProperties": false,
+      "description": "The programme row a room fulfils: its place in the programme's rows, from 0, and the\nrow's space type, so a row moved or changed is seen and not taken for another.",
+      "properties": {
+        "row": {
+          "description": "The row's place, from 0.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "description": "The row's space type, such as `bedroom`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "row",
+        "type"
+      ],
+      "type": "object"
+    },
     "RowPlaced": {
       "description": "What one programme row has drawn against it (D-130), for Area targets.",
       "properties": {
@@ -4035,6 +4357,20 @@
       },
       "required": [
         "lines"
+      ],
+      "type": "object"
+    },
+    "SetStage": {
+      "additionalProperties": false,
+      "description": "`project.set_stage`: the design stage the project is now in (R36).",
+      "properties": {
+        "stage": {
+          "description": "`P0` to `P13`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage"
       ],
       "type": "object"
     },
@@ -4827,6 +5163,40 @@
       ],
       "type": "object"
     },
+    "SpaceLink": {
+      "additionalProperties": false,
+      "description": "`space.link`: sets a room's links, each replacing what it held; `null` or an empty list\nclears.",
+      "properties": {
+        "aligned_to": {
+          "default": [],
+          "description": "The grid lines it is aligned to.",
+          "items": {
+            "$ref": "#/$defs/LineRef"
+          },
+          "type": "array"
+        },
+        "fulfils": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RowLink"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The programme row it fulfils, if any."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "The room."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
     "SpacePlace": {
       "additionalProperties": false,
       "description": "`space.place`: a new space of a type, with its outline, on a level.",
@@ -5512,6 +5882,9 @@
     "project.set_info": {
       "$ref": "#/$defs/SetInfo"
     },
+    "project.set_stage": {
+      "$ref": "#/$defs/SetStage"
+    },
     "property.confirm": {
       "$ref": "#/$defs/Confirm"
     },
@@ -5538,6 +5911,9 @@
     },
     "space.add": {
       "$ref": "#/$defs/SpaceAdd"
+    },
+    "space.link": {
+      "$ref": "#/$defs/SpaceLink"
     },
     "space.place": {
       "$ref": "#/$defs/SpacePlace"
@@ -5628,7 +6004,9 @@
     "layout.check",
     "templates",
     "relations",
-    "space_types"
+    "space_types",
+    "links",
+    "fingerprints"
   ],
   "shapes": {
     "AngleAnswer": {

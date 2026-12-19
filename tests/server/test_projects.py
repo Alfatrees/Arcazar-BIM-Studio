@@ -3,6 +3,7 @@ removes its rows and files (R3). Run with `pytest tests/server -k projects`.
 """
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 from server_kit import create_project, set_info
@@ -154,6 +155,17 @@ class _Counting:
         return call
 
 
+def _with_texts(value: Any, texts: dict[str, dict[str, str]]) -> Any:
+    """`value` with each text reference ({"text_id", "version"}) replaced by its text."""
+    if isinstance(value, dict):
+        if set(value) == {"text_id", "version"}:
+            return texts[value["text_id"]][str(value["version"])]
+        return {k: _with_texts(v, texts) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_with_texts(v, texts) for v in value]
+    return value
+
+
 def test_v21_concurrent_applies_on_one_option_never_meet_in_the_core(person, monkeypatch):
     """B0.13 V21 (R23): 20 applies sent at once on one option. The core never sees two calls on
     one model at once (the counter of every model's test double stays at most 1), and the final
@@ -203,7 +215,11 @@ def test_v21_concurrent_applies_on_one_option_never_meet_in_the_core(person, mon
     assert [e["sequence"] for e in entries] == list(range(1, 21))
     one_by_one = real.Project.open(json.dumps({"project": project, "option": state["option"]}))
     for entry in entries:
-        request = {"command": entry["command"], "author": entry["author"], "time": entry["time"]}
+        # Since B0.14 a stored command holds each free text by reference (R14); the entry
+        # carries the text (until the server keeps texts, T11), so the command is made again
+        # as it was sent.
+        command = _with_texts(entry["command"], entry["texts"]["texts"])
+        request = {"command": command, "author": entry["author"], "time": entry["time"]}
         assert json.loads(one_by_one.apply(json.dumps(request)))["ok"]["entry"] == entry
     expected = str(one_by_one.state_hash())
     last = next(x for x in answers if x["sequence"] == 20)

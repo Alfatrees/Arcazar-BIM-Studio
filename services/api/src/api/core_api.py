@@ -29,18 +29,23 @@ class ApplyAnswer(TypedDict):
     """The answer to `apply`, `undo` and `redo`."""
 
     changed: list[str]
-    entry: Entry
+    entry: EntryOut
     recomputed: list[Recomputed]
     removed: list[str]
     rows: list[Row]
     save_state_due: bool
+    stacks: object
+    texts: object
 
 
 class ApplyRequest(TypedDict):
     """`apply`: one command."""
 
     author: Author
+    base: NotRequired[Base | None]
+    client_id: NotRequired[str | None]
     command: RawCommand
+    group: NotRequired[str | None]
     time: int
 
 
@@ -61,6 +66,13 @@ type Axis = Literal["latitude"] | Literal["longitude"]
 
 # Which set a line belongs to.
 type Axis2 = Literal["across"] | Literal["along"]
+
+
+class Base(TypedDict):
+    """The state a command was made on: the epoch and sequence the sender last saw (B0.14)."""
+
+    epoch: int
+    sequence: int
 
 
 class BearingsRequest(TypedDict):
@@ -308,12 +320,20 @@ class ElementsArgs(TypedDict):
 
 
 class Entry(TypedDict):
-    """One history entry (specification section 5)."""
+    """One history entry (specification section 5; B0.14 R13, R36). It carries its change set, so opening replays it as a fact and plans nothing again (R9)."""
 
     author: Author
+    base: NotRequired[Base | None]
+    change: object
+    client_id: NotRequired[Id | None]
     command: NotRequired[RawCommand | None]
+    design_stage: str
+    engine: str
+    epoch: int
+    group: NotRequired[Id | None]
     kind: EntryKind
     option: Id
+    params_hash: str
     project: Id
     sequence: int
     time: int
@@ -326,6 +346,29 @@ type EntryKind = Literal["command"] | Literal["undo"] | Literal["redo"] | Litera
 
 # The way a plot was entered (B0.5 specification section 5, "Plot entry").
 type EntryMethod = Literal["trace"] | Literal["sides_angles"] | Literal["bearings"] | Literal["dxf"]
+
+
+class EntryOut(TypedDict):
+    """A history entry as handed out, until the host keeps texts and undo steps (T11–T13): the entry, the texts its command wrote and its effect on its author's undo steps. Read back, a field the entry does not have is refused, as the entry alone refuses it."""
+
+    author: Author
+    base: NotRequired[Base | None]
+    change: object
+    client_id: NotRequired[Id | None]
+    command: NotRequired[RawCommand | None]
+    design_stage: str
+    engine: str
+    epoch: int
+    group: NotRequired[Id | None]
+    kind: EntryKind
+    option: Id
+    params_hash: str
+    project: Id
+    sequence: int
+    stacks: NotRequired[object]
+    texts: NotRequired[object]
+    time: int
+    upgrade_of: NotRequired[int | None]
 
 
 # The error codes of the entry point (specification section 5).
@@ -564,6 +607,14 @@ class LevelAdd(TypedDict):
     parent: Parent
 
 
+class LineRef(TypedDict):
+    """One grid line: its grid, its set and its place in the set, from 0."""
+
+    axis: Axis2
+    grid: Id
+    index: int
+
+
 # Where a line's value came from, when not typed.
 type LineSource = Literal["import"]
 
@@ -640,6 +691,7 @@ class ObjectAnswer(TypedDict):
 class OpenAnswer(TypedDict):
     """The answer to `open`."""
 
+    epoch: int
     sequence: int
     state_hash: str
     upgrades: list[Entry]
@@ -648,10 +700,12 @@ class OpenAnswer(TypedDict):
 class OpenRequest(TypedDict):
     """`open`: a project option from an optional saved state and the entries after it."""
 
-    entries: NotRequired[list[Entry]]
+    entries: NotRequired[list[EntryOut]]
     option: Id
     project: Id
     saved_state: NotRequired[object]
+    stacks: NotRequired[object]
+    texts: NotRequired[object]
 
 
 class OptionRecord(TypedDict):
@@ -756,6 +810,7 @@ class ProjectInfo(TypedDict):
     number_format: NumberFormat
     programme: NotRequired[Programme | None]
     properties: NotRequired[dict[str, PropRecord]]
+    stage: NotRequired[str]
     units: Units
 
 
@@ -948,6 +1003,13 @@ class Row2(TypedDict):
     unit: NotRequired[str | None]
 
 
+class RowLink(TypedDict):
+    """The programme row a room fulfils: its place in the programme's rows, from 0, and the row's space type, so a row moved or changed is seen and not taken for another."""
+
+    row: int
+    type: str
+
+
 class RowPlaced(TypedDict):
     """What one programme row has drawn against it (D-130), for Area targets."""
 
@@ -1076,6 +1138,12 @@ class SetProperties(TypedDict):
     """`object.set_properties`: every line or none."""
 
     lines: list[PropertyLine]
+
+
+class SetStage(TypedDict):
+    """`project.set_stage`: the design stage the project is now in (R36)."""
+
+    stage: str
 
 
 class SetTarget(TypedDict):
@@ -1286,6 +1354,14 @@ class SpaceInfo(TypedDict):
     space_type: NotRequired[str | None]
 
 
+class SpaceLink(TypedDict):
+    """`space.link`: sets a room's links, each replacing what it held; `null` or an empty list clears."""
+
+    aligned_to: NotRequired[list[LineRef]]
+    fulfils: NotRequired[RowLink | None]
+    id: Id
+
+
 class SpacePlace(TypedDict):
     """`space.place`: a new space of a type, with its outline, on a level."""
 
@@ -1490,6 +1566,7 @@ CommandArgs = TypedDict(
         "object.transform": "Transform",
         "programme.set": "ProgrammeSet",
         "project.set_info": "SetInfo",
+        "project.set_stage": "SetStage",
         "property.confirm": "Confirm",
         "property.define": "Define",
         "property.retire": "Retire",
@@ -1499,6 +1576,7 @@ CommandArgs = TypedDict(
         "sketch.add": "SketchAdd",
         "sketch.promote": "Promote",
         "space.add": "SpaceAdd",
+        "space.link": "SpaceLink",
         "space.place": "SpacePlace",
         "space.reshape": "SpaceReshape",
         "zone.add": "ZoneAdd",
@@ -1521,6 +1599,7 @@ type CommandName = Literal[
     "object.transform",
     "programme.set",
     "project.set_info",
+    "project.set_stage",
     "property.confirm",
     "property.define",
     "property.retire",
@@ -1530,6 +1609,7 @@ type CommandName = Literal[
     "sketch.add",
     "sketch.promote",
     "space.add",
+    "space.link",
     "space.place",
     "space.reshape",
     "zone.add",

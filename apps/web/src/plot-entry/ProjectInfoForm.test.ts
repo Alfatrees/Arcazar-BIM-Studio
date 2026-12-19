@@ -15,8 +15,24 @@ const oldFeet = new URL("../state/fixtures/old-ft-project.json", import.meta.url
 
 test("Apply with only the name changed sends the saved ft unchanged", async () => {
   const core = await loadCore(await readFile(wasm));
-  const old = JSON.parse(await readFile(oldFeet, "utf8")) as { open: unknown };
-  const p = core.openProject(JSON.stringify(old.open));
+  const old = JSON.parse(await readFile(oldFeet, "utf8")) as {
+    open: {
+      project: string;
+      option: string;
+      entries: { command: unknown; author: unknown; time: number }[];
+    };
+  };
+  // B0.14 (R16, D-115): a history stored by an older engine is refused, so the fixture's
+  // feet project is made again in this version from its own commands, in order.
+  const p = core.openProject(
+    JSON.stringify({ project: old.open.project, option: old.open.option }),
+  );
+  for (const e of old.open.entries) {
+    const made = JSON.parse(
+      p.apply(JSON.stringify({ command: e.command, author: e.author, time: e.time })),
+    ) as Answer<unknown>;
+    if (!("ok" in made)) throw new Error(made.error.message);
+  }
   const project = (): ProjectInfo => {
     const a = JSON.parse(
       p.query(JSON.stringify({ name: "project", args: {} })),
