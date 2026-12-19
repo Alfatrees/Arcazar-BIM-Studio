@@ -155,3 +155,104 @@ def test_the_log_has_its_new_columns_and_its_key_names_the_epoch(server_env):
     )[0]["columns"]
     # Q8: the key becomes (account, project, option, epoch, sequence).
     assert key == ["account_id", "project_id", "option_id", "epoch", "sequence"]
+
+
+# Review of T10, findings 4.1, 4.2, 1.1 and 2.1.
+
+
+def test_a_text_is_written_once_and_a_pin_changes_only_its_versions(planted, server_env):
+    """4.1: the server may read and insert texts, never change or remove one; of a pin it may
+    change only the fingerprint and the two layer versions."""
+    context = (planted["a"], planted["a1"])
+    for sql in (
+        "UPDATE app.texts SET text = 'changed' RETURNING 1",
+        "DELETE FROM app.texts RETURNING 1",
+        "UPDATE app.project_pin SET created_at = now() RETURNING 1",
+        "DELETE FROM app.project_pin RETURNING 1",
+    ):
+        with pytest.raises(Exception, match="permission denied"):
+            server_env.as_app(sql, context=context)
+    moved = server_env.as_app(
+        "UPDATE app.project_pin SET office_version = 2 RETURNING office_version", context=context
+    )
+    assert moved == [{"office_version": 2}]
+
+
+INSERTS = {
+    "texts": "INSERT INTO app.texts (account_id, project_id, text_id, version, text)"
+    " VALUES ($1::uuid, $2::uuid, 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', 1, 'x') RETURNING 1",
+    "undo_steps": "INSERT INTO app.undo_steps (account_id, project_id, option_id, actor, stack,"
+    " position, step) VALUES ($1::uuid, $2::uuid, $3::uuid, 'person:q', 'undo', 2, '{}'::jsonb)"
+    " RETURNING 1",
+    "project_pin": "INSERT INTO app.project_pin (account_id, project_id, standard_fingerprint)"
+    " VALUES ($1::uuid, $2::uuid, repeat('c', 64)) RETURNING 1",
+}
+
+
+@pytest.mark.parametrize("table", NEW_TABLES)
+def test_no_project_writes_or_removes_a_row_of_another(planted, server_env, table):
+    """4.2: from A2 (same account) and from B1 (another account), a row of A1 can be neither
+    written nor removed, in every new table."""
+    option = _option(server_env, planted["a1"])
+    args = (planted["a"], planted["a1"]) + ((option,) if table == "undo_steps" else ())
+    for context in ((planted["a"], planted["a2"]), (planted["b"], planted["b1"])):
+        with pytest.raises(Exception, match="row-level security"):
+            server_env.as_app(INSERTS[table], *args, context=context)
+        if table == "undo_steps":
+            gone = server_env.as_app(
+                "DELETE FROM app.undo_steps WHERE project_id = $1::uuid RETURNING 1",
+                planted["a1"],
+                context=context,
+            )
+            assert gone == [], context
+    left = server_env.admin(
+        f"SELECT count(*) AS n FROM app.{table} WHERE project_id = $1::uuid", planted["a1"]
+    )
+    assert left == [{"n": 1}], table
+
+
+def test_the_job_worker_can_neither_write_nor_move_a_pin(planted, server_env):
+    """1.1: a pin moves only on a person's approved upgrade (R32), so the job worker, whose role
+    inherits the server's rights, can neither write nor change one."""
+    from server_kit import run_sql
+
+    worker = server_env.cluster.dsn(server_env.database, "arcazar_worker")
+    for sql, args, context in (
+        (
+            "UPDATE app.project_pin SET office_version = 3 RETURNING 1",
+            (),
+            (planted["a"], planted["a1"]),
+        ),
+        (INSERTS["project_pin"], (planted["a"], planted["a2"]), (planted["a"], planted["a2"])),
+    ):
+        with pytest.raises(Exception, match="server.library.person_only"):
+            run_sql(worker, sql, *args, context=context)
+
+
+def test_an_approval_may_name_a_library_upgrade_and_the_preview_it_approves(planted, server_env):
+    """2.1: the approval of `library.upgrade` names the preview's fingerprint it approves
+    (R38, the `server.approvals` card); `register.rebuild` names none; neither changes."""
+    a1, option = planted["a1"], _option(server_env, planted["a1"])
+    insert = (
+        "INSERT INTO app.approvals (approval_id, account_id, project_id, option_id, action,"
+        " object, person, made_by) VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid, $4,"
+        " $5, gen_random_uuid(), 'person') RETURNING approval_id::text AS id"
+    )
+    context = (planted["a"], a1)
+    made = server_env.as_app(
+        insert, planted["a"], a1, option, "library.upgrade", "d" * 64, context=context
+    )
+    assert len(made) == 1
+    for action, named in (("library.upgrade", None), ("register.rebuild", "d" * 64)):
+        with pytest.raises(Exception, match="approvals_object"):
+            server_env.as_app(insert, planted["a"], a1, option, action, named, context=context)
+    change = (
+        "UPDATE app.approvals SET object = repeat('e', 64), used_at = now()"
+        " WHERE approval_id = $1::uuid RETURNING 1"
+    )
+    # The server may change only `used_at` (0006's grant); even the owner, past the grants, is
+    # stopped by the guard, as the record changes only from unused to used.
+    with pytest.raises(Exception, match="permission denied"):
+        server_env.as_app(change, made[0]["id"], context=context)
+    with pytest.raises(Exception, match="server.approvals.once"):
+        server_env.admin(change, made[0]["id"])

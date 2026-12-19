@@ -99,3 +99,63 @@ BEGIN
     END LOOP;
 END
 $$;
+
+-- 5. Review of T10, finding 1.1: a pin moves only on a person's approved upgrade (R32). The job
+-- worker's role inherits the server's rights, so, as for approvals in 0006, the worker may
+-- neither write nor change a pin. Superusers (the test kit's fixtures) are not the worker.
+CREATE FUNCTION app.pin_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = pg_catalog
+    AS $$
+    BEGIN
+        IF (pg_has_role(session_user, 'arcazar_worker', 'MEMBER')
+            OR pg_has_role(current_user, 'arcazar_worker', 'MEMBER'))
+           AND NOT (SELECT rolsuper FROM pg_roles WHERE rolname = session_user) THEN
+            RAISE EXCEPTION 'server.library.person_only: the job worker cannot write or move a project''s pin'
+                USING ERRCODE = '42501';
+        END IF;
+        RETURN NEW;
+    END
+    $$;
+REVOKE ALL ON FUNCTION app.pin_guard() FROM PUBLIC;
+CREATE TRIGGER pin_guard BEFORE INSERT OR UPDATE ON app.project_pin
+    FOR EACH ROW EXECUTE FUNCTION app.pin_guard();
+
+-- 6. Review of T10, finding 2.1: the approval of a catalogue upgrade (`library.upgrade`, the
+-- `server.approvals` card, R38) names the preview it approves by its fingerprint; a register
+-- rebuild names none. The record still changes only from unused to used, once.
+ALTER TABLE app.approvals DROP CONSTRAINT approvals_action_check;
+ALTER TABLE app.approvals
+    ADD CONSTRAINT approvals_action_check CHECK (action IN ('register.rebuild', 'library.upgrade')),
+    ADD COLUMN object text,
+    ADD CONSTRAINT approvals_object CHECK (
+        (action = 'library.upgrade' AND object IS NOT NULL AND object ~ '^[0-9a-f]{64}$')
+        OR (action = 'register.rebuild' AND object IS NULL)
+    );
+
+CREATE OR REPLACE FUNCTION app.approval_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = pg_catalog
+    AS $$
+    BEGIN
+        -- The login role (session_user) as well as the current one: SET ROLE changes only the
+        -- second, so a worker connection that switches to the server's role is still the worker.
+        IF (pg_has_role(session_user, 'arcazar_worker', 'MEMBER')
+            OR pg_has_role(current_user, 'arcazar_worker', 'MEMBER'))
+           AND NOT (SELECT rolsuper FROM pg_roles WHERE rolname = session_user) THEN
+            RAISE EXCEPTION 'server.approvals.person_only: the job worker cannot record or use an approval'
+                USING ERRCODE = '42501';
+        END IF;
+        IF TG_OP = 'UPDATE' AND (
+               OLD.used_at IS NOT NULL OR NEW.used_at IS NULL
+               OR (NEW.approval_id, NEW.account_id, NEW.project_id, NEW.option_id, NEW.action,
+                   NEW.object, NEW.person, NEW.made_by, NEW.created_at)
+                  IS DISTINCT FROM
+                  (OLD.approval_id, OLD.account_id, OLD.project_id, OLD.option_id, OLD.action,
+                   OLD.object, OLD.person, OLD.made_by, OLD.created_at)) THEN
+            RAISE EXCEPTION 'server.approvals.once: an approval changes only from unused to used, once'
+                USING ERRCODE = '42501';
+        END IF;
+        RETURN NEW;
+    END
+    $$;
