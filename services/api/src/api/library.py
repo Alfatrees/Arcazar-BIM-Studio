@@ -195,7 +195,9 @@ async def open_pinned(
             project, option, saved_state, entries, bundle=found["bundle"], pin=found["pin"]
         )
     except CoreError as error:
-        if error.module == "core.model.bundle_mismatch":
+        # A project saved before B0.14 is refused, never opened (R16, D-115): the person is told
+        # so in the core's words, and the page does not wait for a server that is not down.
+        if error.module in ("core.model.bundle_mismatch", "core.model.old_format"):
             raise ApiError(409, error.module, error.message) from None
         raise
 
