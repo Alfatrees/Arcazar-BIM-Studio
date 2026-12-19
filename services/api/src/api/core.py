@@ -127,10 +127,10 @@ class Model:
         """The project's own property definitions."""
         return cast(dict[str, Any], await self._query("definitions"))
 
-    async def steps(self, person: str) -> dict[str, int | None]:
-        """The sequences of the command entries `person`'s undo and redo would act on now, or
-        None. Undo is kept per person (B0.14, R10)."""
-        answer = await self._query("steps", {"author": {"person": person}})
+    async def steps(self) -> dict[str, int | None]:
+        """The sequences of the command entries undo and redo would act on now, or None:
+        the branch's latest, whoever made them (D-134)."""
+        answer = await self._query("steps")
         return {"undo": answer["undo"], "redo": answer["redo"]}
 
     async def state_hash(self) -> str:

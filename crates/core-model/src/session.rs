@@ -741,12 +741,12 @@ impl Session {
         let seq = self.sequence + 1;
         let (elements, fresh) = self.counted(|s| s.run(&change, true, seq))?;
         let stacks = StackEffect {
-            actor: actor_of(author),
             ops: vec![
                 StackOp::PushUndo {
                     // Given its stored change set when recorded.
                     step: Step {
                         sequence: seq,
+                        actor: actor_of(author),
                         group: group.clone(),
                         change: Value::Null,
                     },
@@ -834,44 +834,39 @@ impl Session {
         self.apply(command, ctx)
     }
 
-    /// Undoes the actor's last step still in effect, or the whole run of its latest steps
-    /// that share a group. Only values that still hold the actor's value go back; the
-    /// result is checked like any command's (R28).
+    /// Undoes the branch's latest step still in effect, whoever made it, or the whole run of
+    /// its latest steps that share a group (D-134). Only values that still hold the step's
+    /// value go back; the result is checked like any command's (R28).
     ///
     /// # Errors
     ///
-    /// `NothingToUndo` when the actor has no step; `core.model.undo_conflict` naming the
-    /// change in the way when a group's value was changed by someone since, or the result
-    /// would leave an object without its parent or with bad geometry. Nothing changes then.
+    /// `NothingToUndo` when the branch has no step; `core.model.undo_conflict` naming the
+    /// change in the way when a step's value no longer holds (stacks handed back out of step
+    /// with the history), or the result would leave an object without its parent or with bad
+    /// geometry. Nothing changes then.
     pub fn undo(&mut self, ctx: &Context) -> Result<Applied, ModelError> {
         self.step(ctx, false)
     }
 
-    /// Redoes the actor's last undone step, or the run of them that shares a group.
+    /// Redoes the branch's last undone step, or the run of them that shares a group.
     ///
     /// # Errors
     ///
-    /// `NothingToRedo` when the actor has none; otherwise as [`Session::undo`].
+    /// `NothingToRedo` when the branch has none; otherwise as [`Session::undo`].
     pub fn redo(&mut self, ctx: &Context) -> Result<Applied, ModelError> {
         self.step(ctx, true)
     }
 
-    /// The sequence of the command entry an undo by `ctx`'s actor would act on now.
+    /// The sequence of the command entry an undo would act on now.
     #[must_use]
-    pub fn undo_target(&self, ctx: &Context) -> Option<u64> {
-        self.stacks
-            .actor(&actor_of(&ctx.author))
-            .and_then(|a| a.undo.last())
-            .map(|s| s.sequence)
+    pub fn undo_target(&self) -> Option<u64> {
+        self.stacks.undo.last().map(|s| s.sequence)
     }
 
-    /// The sequence of the command entry a redo by `ctx`'s actor would act on now.
+    /// The sequence of the command entry a redo would act on now.
     #[must_use]
-    pub fn redo_target(&self, ctx: &Context) -> Option<u64> {
-        self.stacks
-            .actor(&actor_of(&ctx.author))
-            .and_then(|a| a.redo.last())
-            .map(|s| s.sequence)
+    pub fn redo_target(&self) -> Option<u64> {
+        self.stacks.redo.last().map(|s| s.sequence)
     }
 
     fn step(&mut self, ctx: &Context, forward: bool) -> Result<Applied, ModelError> {
@@ -880,13 +875,11 @@ impl Session {
         if let Some(a) = again {
             return Ok(a);
         }
-        let actor = actor_of(&ctx.author);
-        let stack = self
-            .stacks
-            .actor(&actor)
-            .map(|a| if forward { &a.redo } else { &a.undo })
-            .cloned()
-            .unwrap_or_default();
+        let stack = if forward {
+            self.stacks.redo.clone()
+        } else {
+            self.stacks.undo.clone()
+        };
         let Some(top) = stack.last() else {
             return Err(if forward {
                 ModelError::new(ErrorCode::NothingToRedo, "there is nothing to redo")
@@ -942,7 +935,7 @@ impl Session {
                 change,
                 elements,
                 fresh,
-                stacks: StackEffect { actor, ops },
+                stacks: StackEffect { ops },
             },
         ))
     }

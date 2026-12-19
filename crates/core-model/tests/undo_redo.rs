@@ -24,9 +24,9 @@ fn undo_redo_random_500_cases_of_100_commands() {
                 .unwrap_or_else(|e| panic!("case {case}: {e}\n{c}"));
         }
         let start = s.state_hash();
-        // Undo is per actor (B0.14, R10): each undo is made by the author of the latest
-        // command still in effect, each redo by the author of the next one to redo, so the
-        // 100 undos and redos walk the whole run back and forth as before.
+        // Each undo is made by the author of the latest command still in effect, each redo by
+        // the author of the next one to redo; with one pair of stacks per branch (D-134) any
+        // author's would do the same.
         let mut authors = Vec::new();
         for k in 0..100 {
             let c = random_command(&mut rng, &s, &mut n);

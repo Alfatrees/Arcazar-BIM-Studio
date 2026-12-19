@@ -401,11 +401,7 @@ pub struct LinksArgs {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
-pub struct StepsArgs {
-    /// Whose undo and redo; none: the author of the latest entry.
-    #[serde(default)]
-    pub author: Option<Author>,
-}
+pub struct StepsArgs {}
 
 /// `branch`: a new option from the present state.
 #[derive(Debug, Clone, Serialize, Deserialize)]

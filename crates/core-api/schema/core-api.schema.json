@@ -1478,7 +1478,6 @@
         },
         "stacks": {
           "default": {
-            "actor": "",
             "ops": []
           },
           "description": "Its effect on its author's undo steps (none, read from an entry stored without it)."
@@ -2763,7 +2762,8 @@
         },
         "stacks": {
           "default": {
-            "actors": {}
+            "redo": [],
+            "undo": []
           },
           "description": "Every actor's undo and redo steps on this option, as the host keeps them from each\nanswer's `stacks` (B0.14: undo is kept outside saved states). None: no undo before\nthe saved state."
         },

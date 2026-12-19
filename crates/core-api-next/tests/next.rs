@@ -221,16 +221,23 @@ fn every_answer_hands_the_host_its_undo_steps_and_texts() {
         "name": "House", "footprint": {"box": {"centre": [10.0, 7.5], "width": 20.0,
         "depth": 15.0, "rotation": 0.0}}, "floors": 2, "floor_height": 3.0, "base_level": 0.6}});
     let a = parse(&p.apply(&json!({"command": c, "author": {"person": A}, "time": 1}).to_string()));
-    assert_eq!(a["ok"]["stacks"]["actor"], format!("person:{A}"), "{a}");
-    assert!(
-        !a["ok"]["stacks"]["ops"].as_array().unwrap().is_empty(),
+    // The step names the actor who made it (D-134).
+    assert_eq!(a["ok"]["stacks"]["ops"][0]["op"], "push_undo", "{a}");
+    assert_eq!(
+        a["ok"]["stacks"]["ops"][0]["step"]["actor"],
+        format!("person:{A}"),
         "{a}"
     );
     // The block's name is a text the host keeps.
     let texts = a["ok"]["texts"].to_string();
     assert!(texts.contains("House"), "{a}");
     let u = parse(&p.undo(&json!({"author": {"person": A}, "time": 2}).to_string()));
-    assert_eq!(u["ok"]["stacks"]["actor"], format!("person:{A}"), "{u}");
+    assert_eq!(u["ok"]["stacks"]["ops"][1]["op"], "push_redo", "{u}");
+    assert_eq!(
+        u["ok"]["stacks"]["ops"][1]["step"]["actor"],
+        format!("person:{A}"),
+        "{u}"
+    );
 }
 
 #[test]

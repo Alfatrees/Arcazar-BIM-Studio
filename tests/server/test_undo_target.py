@@ -96,23 +96,20 @@ def test_a_change_with_a_client_id_is_stored_once(person, server_env):
     assert bad.status_code == 422
 
 
-def test_the_undo_guard_asks_for_the_steps_of_the_person_undoing():
-    """B0.14 T9, review finding 1.1: undo is kept per person (R10), so the step the guard
-    compares with is the one the undoing person's undo would act on. A history written by
-    person A (an imported project keeps its authors) gives person B nothing to undo."""
+def test_the_undo_guard_asks_for_the_latest_step_of_the_branch():
+    """D-134: undo steps back through the branch, whoever made the change, so the step the
+    guard compares with is the branch's latest. A history written by person A (an imported
+    project keeps its authors) gives anyone's undo A's entry 1."""
     import asyncio
 
     from api.core import Model
 
     project, option = "0193d000000070008000000000000001", "0193d000000070008000000000000002"
-    a, b = "0193d000000070008000000000000003", "0193d000000070008000000000000004"
+    a = "0193d000000070008000000000000003"
 
-    async def run() -> tuple[dict[str, int | None], dict[str, int | None]]:
+    async def run() -> dict[str, int | None]:
         model = await Model.open(project, option)
         await model.apply(set_info("by A"), a, 1)
-        return await model.steps(a), await model.steps(b)
+        return await model.steps()
 
-    of_a, of_b = asyncio.run(run())
-    # A made entry 1, so A's undo acts on it; B made nothing, so B has nothing to undo.
-    assert of_a == {"undo": 1, "redo": None}
-    assert of_b == {"undo": None, "redo": None}
+    assert asyncio.run(run()) == {"undo": 1, "redo": None}
