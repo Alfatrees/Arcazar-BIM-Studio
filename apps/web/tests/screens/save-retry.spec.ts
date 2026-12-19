@@ -79,9 +79,23 @@ test("a failed save is retried in the background and nothing is lost", async ({ 
     }),
   });
   expect(answer.status(), await answer.text()).toBe(200);
-  const stored = ((await answer.json()) as { entries: Entry[] }).entries
+  // B0.14 (R14): a stored command holds its texts by reference and the stored entry carries
+  // them (until the server keeps texts, T11); the core's history gives each command as sent,
+  // so each reference is read back from the entry's texts to compare.
+  type Stored = Entry & { texts?: { texts: Record<string, Record<string, string>> } };
+  const asSent = (v: unknown, texts: Record<string, Record<string, string>>): unknown => {
+    if (Array.isArray(v)) return v.map((x) => asSent(x, texts));
+    if (v === null || typeof v !== "object") return v;
+    const o = v as Record<string, unknown>;
+    const keys = Object.keys(o);
+    if (keys.length === 2 && typeof o.text_id === "string" && typeof o.version === "number") {
+      return texts[o.text_id]?.[String(o.version)] ?? o;
+    }
+    return Object.fromEntries(keys.map((k) => [k, asSent(o[k], texts)]));
+  };
+  const stored = ((await answer.json()) as { entries: Stored[] }).entries
     .filter((e) => e.kind === "command")
-    .map((e) => e.command);
+    .map((e) => asSent(e.command, e.texts?.texts ?? {}));
   // F2's plot, then the two boxes: three commands, no box twice, in the screen's order.
   expect(stored).toHaveLength(3);
   expect(localCommands).toHaveLength(3);
