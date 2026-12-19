@@ -130,8 +130,12 @@ def test_agent_command_is_authored_by_a_run_of_the_person(harness: Any) -> None:
 
 
 def test_a_late_undo_never_undoes_the_agents_change(harness: Any) -> None:
-    # B0.5 review, finding 3: the person's undo names their own command; an agent's command
-    # came after it, so the server refuses and the agent's change stays in effect.
+    # B0.5 review, finding 3, as B0.14 states it (R10, R28; replaces the test of the same
+    # name, which expected the late undo refused under one undo list for all): the person's
+    # undo acts on the person's own command, and changes only what still holds the person's
+    # value, so the agent's later change stays in effect.
+    import core_py
+
     ada = sign_in(harness, "ada")
     project = harness.post("/api/v1/projects", headers=ada, json={"name": "A1"}).json()["project"]
     base = f"/api/v1/projects/{project['id']}"
@@ -142,11 +146,26 @@ def test_a_late_undo_never_undoes_the_agents_change(harness: Any) -> None:
         json={"project": project["id"], "command": set_info("by the agent")},
     ).json()
     undo = harness.post(f"{base}/undo", headers=ada, json={"target": mine["sequence"]})
-    assert undo.status_code == 409, undo.text
-    assert undo.json()["error"]["code"] == "undo_conflict"
+    assert undo.status_code == 200, undo.text
+    assert undo.json()["sequence"] == agent["sequence"] + 1
     state = harness.get(f"{base}/state", headers=ada).json()
-    assert state["sequence"] == agent["sequence"]
-    assert state["state_hash"] == agent["state_hash"]
+    model = core_py.Project.open(
+        json.dumps(
+            {
+                "project": project["id"],
+                "option": state["option"],
+                "saved_state": state["saved_state"],
+                "entries": state["entries"],
+            }
+        )
+    )
+    info = json.loads(model.query(json.dumps({"name": "project"})))["ok"]
+    # By hand: the person wrote name "mine" and grouping "indian"; the agent then wrote name
+    # "by the agent" and grouping "indian". The name no longer holds the person's value, so
+    # it keeps the agent's; the grouping still does, so it returns to the project's first,
+    # "international".
+    assert info["name"] == "by the agent"
+    assert info["number_format"]["grouping"] == "international"
 
 
 def test_agent_command_needs_sign_in_and_the_right_account(harness: Any) -> None:

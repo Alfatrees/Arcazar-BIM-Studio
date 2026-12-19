@@ -90,7 +90,8 @@ mod python {
         py.detach(core_api::engine)
     }
 
-    /// Whether this engine works with a peer's (B0.14, R18).
+    /// Whether this engine works with a peer's (B0.14, R18). Called by the server with the
+    /// page's engine; see `core_api::accepts`.
     #[pyfunction]
     fn accepts(py: Python<'_>, request: &str) -> String {
         py.detach(|| core_api::accepts(request))

@@ -226,7 +226,7 @@ export type EntryKind = "command" | "undo" | "redo" | "upgrade";
 /** The way a plot was entered (B0.5 specification section 5, "Plot entry"). */
 export type EntryMethod = "trace" | "sides_angles" | "bearings" | "dxf";
 
-/** A history entry as handed out, until the host keeps texts and undo steps (T11–T13): the entry, the texts its command wrote and its effect on its author's undo steps. */
+/** A history entry as handed out, until the host keeps texts and undo steps (T11–T13): the entry, the texts its command wrote and its effect on its author's undo steps. Read back, a field the entry does not have is refused, as the entry alone refuses it. */
 export type EntryOut = {
   author: Author;
   base?: Base | null;
@@ -1028,4 +1028,5 @@ export type QueryName =
   | "templates"
   | "relations"
   | "space_types"
-  | "links";
+  | "links"
+  | "fingerprints";

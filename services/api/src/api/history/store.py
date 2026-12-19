@@ -191,7 +191,7 @@ async def append(
     model = models.get(key, row["last_sequence"])
     if model is None:
         model, _ = await open_model(c, storage, account, project, option_id, row["last_sequence"])
-    if named and (await model.steps())[op] != target:
+    if named and (await model.steps(person))[op] != target:
         raise _conflict(op)
     models.drop(key)  # put back only once the change is stored
     try:

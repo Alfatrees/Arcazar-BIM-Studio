@@ -235,7 +235,8 @@ pub fn engine() -> String {
     core_api::engine()
 }
 
-/// Whether this engine works with a peer's (B0.14, R18).
+/// Whether this engine works with a peer's (B0.14, R18). Called by the server with the
+/// page's engine; see `core_api::accepts`.
 #[wasm_bindgen]
 #[must_use]
 pub fn accepts(request: &str) -> String {

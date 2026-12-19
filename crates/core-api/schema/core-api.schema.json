@@ -1387,7 +1387,7 @@
       ]
     },
     "EntryOut": {
-      "description": "A history entry as handed out, until the host keeps texts and undo steps (T11–T13):\nthe entry, the texts its command wrote and its effect on its author's undo steps.",
+      "description": "A history entry as handed out, until the host keeps texts and undo steps (T11–T13):\nthe entry, the texts its command wrote and its effect on its author's undo steps. Read\nback, a field the entry does not have is refused, as the entry alone refuses it.",
       "properties": {
         "author": {
           "$ref": "#/$defs/Author",
@@ -6005,7 +6005,8 @@
     "templates",
     "relations",
     "space_types",
-    "links"
+    "links",
+    "fingerprints"
   ],
   "shapes": {
     "AngleAnswer": {

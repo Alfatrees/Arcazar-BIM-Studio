@@ -278,7 +278,9 @@ fn plot_query_names_are_all_answered() {
             // B0.18 T10 (R13): the space-type list for "Add room".
             "space_types",
             // B0.14 T9: the design graph's links of one kind from one node.
-            "links"
+            "links",
+            // B0.14 T9 (D-133): the stored-state and result fingerprints.
+            "fingerprints",
         ]
     );
     for name in QUERIES {

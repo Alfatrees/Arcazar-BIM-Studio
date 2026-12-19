@@ -69,6 +69,7 @@ pub const QUERIES: &[&str] = &[
     "relations",
     "space_types",
     "links",
+    "fingerprints",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
@@ -147,9 +148,10 @@ fn old_entries(request: &str) -> Result<(), ModelError> {
     let Ok(v) = serde_json::from_str::<Value>(request) else {
         return Ok(());
     };
-    let old = v["entries"]
-        .as_array()
-        .is_some_and(|list| list.iter().any(|e| e.get("engine").is_none()));
+    let old = v["entries"].as_array().is_some_and(|list| {
+        list.iter()
+            .any(|e| e.as_object().is_some_and(|o| !o.contains_key("engine")))
+    });
     if old {
         return Err(ModelError::new(
             ErrorCode::UnsupportedFormatVersion,
@@ -776,6 +778,19 @@ impl Project {
                         to_nodes.iter().map(ToString::to_string).collect::<Vec<_>>(),
                     ))
                 }
+                // B0.14 (D-133): the stored-state fingerprint, and the result fingerprint
+                // combined from the model's computed values and the graph's computed links.
+                "fingerprints" => {
+                    let s = &self.session;
+                    let both = serde_json::json!({
+                        "graph": core_graph::graph_fingerprint(s),
+                        "values": s.result_values_fingerprint(),
+                    });
+                    to(serde_json::to_value(shapes::Fingerprints {
+                        stored: s.stored_fingerprint(),
+                        result: model::sha256_hex(&model::canonical(&both)),
+                    }))
+                }
                 other => Err(ModelError::new(
                     ErrorCode::InvalidArgument,
                     format!("no question named {other:?}; ask {}", QUERIES.join(", ")),
@@ -901,6 +916,10 @@ fn major_minor(version: &str) -> Option<(u64, u64)> {
 /// engine's version, as [`shapes::EngineAnswer`] without the commands; or
 /// `core.api.engine_mismatch` "This page runs engine <peer> and the server <this>. Reload
 /// the page".
+///
+/// The server calls it, with the engine the page names (from the page's [`engine`]); the page
+/// shows the server's refusal. Called the other way round, the sentence would name the two
+/// engines the wrong way round, so the page does not call it with the server's engine.
 #[must_use]
 pub fn accepts(request: &str) -> String {
     let check = || -> Result<Value, ModelError> {

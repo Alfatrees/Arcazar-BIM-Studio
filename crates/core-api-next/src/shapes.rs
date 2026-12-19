@@ -301,8 +301,9 @@ pub struct OptionsAnswer {
 }
 
 /// A history entry as handed out, until the host keeps texts and undo steps (T11–T13):
-/// the entry, the texts its command wrote and its effect on its author's undo steps.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// the entry, the texts its command wrote and its effect on its author's undo steps. Read
+/// back, a field the entry does not have is refused, as the entry alone refuses it.
+#[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct EntryOut {
     /// The entry.
@@ -316,6 +317,41 @@ pub struct EntryOut {
     #[serde(default)]
     #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub stacks: StackEffect,
+}
+
+impl<'de> Deserialize<'de> for EntryOut {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        // `flatten` would let the entry's unknown fields through: the two added keys are
+        // taken out and the rest is read as the entry, which refuses what it does not have.
+        let mut fields = serde_json::Map::deserialize(d)?;
+        let texts = match fields.remove("texts") {
+            Some(v) => serde_json::from_value(v).map_err(D::Error::custom)?,
+            None => Texts::default(),
+        };
+        let stacks = match fields.remove("stacks") {
+            Some(v) => serde_json::from_value(v).map_err(D::Error::custom)?,
+            None => StackEffect::default(),
+        };
+        let entry = serde_json::from_value(Value::Object(fields)).map_err(D::Error::custom)?;
+        Ok(Self {
+            entry,
+            texts,
+            stacks,
+        })
+    }
+}
+
+/// `fingerprints`: the stored-state fingerprint (stored values only, R12) and the result
+/// fingerprint, the SHA-256 of the canonical `{"graph", "values"}` of `core.graph`'s computed
+/// links and `core.model`'s computed values (D-133). 64 hex digits each.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct Fingerprints {
+    /// Over the stored values only.
+    pub stored: String,
+    /// Over the computed values and the computed links.
+    pub result: String,
 }
 
 /// `engine`: the engine version and the version of every command it writes (R18).

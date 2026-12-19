@@ -23,7 +23,17 @@ fn parse(text: &str) -> Value {
 /// "House" with two levels.
 fn house() -> Project {
     let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
-    for c in [
+    for c in house_commands() {
+        let a =
+            parse(&p.apply(&json!({"command": c, "author": {"person": A}, "time": 1}).to_string()));
+        assert!(a.get("ok").is_some(), "{a}");
+    }
+    p
+}
+
+/// The commands of [`house`].
+fn house_commands() -> [Value; 3] {
+    [
         json!({"name": "block.add", "version": 1, "args": {"id": BLOCK, "parent": "site",
             "name": "House", "footprint": {"box": {"centre": [10.0, 7.5], "width": 20.0,
             "depth": 15.0, "rotation": 0.0}}, "floors": 2, "floor_height": 3.0,
@@ -32,12 +42,7 @@ fn house() -> Project {
             "name": "Ground", "elevation": 0.0}}),
         json!({"name": "level.add", "version": 1, "args": {"id": FIRST, "parent": BLOCK,
             "name": "First", "elevation": 3.0}}),
-    ] {
-        let a =
-            parse(&p.apply(&json!({"command": c, "author": {"person": A}, "time": 1}).to_string()));
-        assert!(a.get("ok").is_some(), "{a}");
-    }
-    p
+    ]
 }
 
 fn rename(id: &str, name: &str) -> Value {
@@ -269,4 +274,72 @@ fn a_history_stored_before_b014_is_refused_as_an_old_format() {
         e["error"]["message"],
         "This project was saved in an older format (3) and cannot be opened. Make it again in this version"
     );
+}
+
+// Review round 1, findings 1.2 and 1.3: a malformed entry is a bad request ---
+
+#[test]
+fn an_entry_that_is_not_an_object_is_a_bad_request_not_an_old_format() {
+    let request = json!({"project": P, "option": O, "entries": [1]}).to_string();
+    let e = parse(&Project::open(&request).unwrap_err());
+    assert_eq!(e["error"]["module"], "core.api.bad_request", "{e}");
+}
+
+#[test]
+fn an_entry_with_a_field_it_does_not_have_is_refused() {
+    let mut p = house();
+    let a = parse(&p.apply(
+        &json!({"command": rename(BLOCK, "Home"), "author": {"person": A}, "time": 2}).to_string(),
+    ));
+    let mut entry = a["ok"]["entry"].clone();
+    entry["upgradeof"] = json!(null);
+    let saved = parse(&house().save_state())["ok"].clone();
+    let request = json!({"project": P, "option": O, "saved_state": saved, "entries": [entry]});
+    let e = parse(&Project::open(&request.to_string()).unwrap_err());
+    assert_eq!(e["error"]["module"], "core.api.bad_request", "{e}");
+    assert!(
+        e["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("upgradeof"),
+        "{e}"
+    );
+}
+
+// Review round 1, finding 3.1: the result fingerprint, combined here (D-133) ---
+
+#[test]
+fn fingerprints_give_the_stored_state_and_the_result_combined_from_values_and_links() {
+    use model::{Author, BranchId, Bundle, Context, PersonId, ProjectId, Session};
+    let p = house();
+    let f = parse(&p.query(&json!({"name": "fingerprints"}).to_string()))["ok"].clone();
+    // The same three commands applied to the model itself.
+    let mut s = Session::new(
+        ProjectId::parse(P).unwrap(),
+        BranchId::parse(O).unwrap(),
+        Bundle::standard(),
+    );
+    let h =
+        parse(&p.query(&json!({"name": "history", "args": {"from": 1, "limit": 10}}).to_string()));
+    assert_eq!(h["ok"].as_array().unwrap().len(), 3, "{h}");
+    let made = house_commands();
+    for c in made {
+        let by = Author::person(PersonId::parse(A).unwrap());
+        s.apply(serde_json::from_value(c).unwrap(), &Context::new(by, 1))
+            .unwrap();
+    }
+    // The stored-state fingerprint is the model's; the result fingerprint is the SHA-256 of
+    // the canonical JSON {"graph": <core.graph's>, "values": <core.model's computed values'>}.
+    assert_eq!(f["stored"], s.stored_fingerprint());
+    let both = json!({"graph": core_graph::graph_fingerprint(&s),
+        "values": s.result_values_fingerprint()});
+    assert_eq!(f["result"], model::sha256_hex(&model::canonical(&both)));
+    // A project opened again from its saved state gives both again.
+    let again = Project::open(
+        &json!({"project": P, "option": O, "saved_state": parse(&p.save_state())["ok"]})
+            .to_string(),
+    )
+    .unwrap();
+    let g = parse(&again.query(&json!({"name": "fingerprints"}).to_string()))["ok"].clone();
+    assert_eq!(f, g);
 }
