@@ -308,7 +308,12 @@ pytest = ["tests/localdb"]
 group = "server"
 paths = ["infra/", "infra/migrations/", "services/api/src/api/migrate.py"]
 depends_on = ["server.app"]
-pytest = ["tests/server/test_migrations.py", "tests/server/test_register_tables.py"]
+pytest = [
+    "tests/server/test_migrations.py",
+    "tests/server/test_register_tables.py",
+    # B0.14 T10: the model core's tables of migration 0007 (V22, V34).
+    "tests/server/test_model_core_tables.py",
+]
 
 [modules."infra.deploy"]
 paths = ["infra/deploy/"]
