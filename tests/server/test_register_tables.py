@@ -269,3 +269,22 @@ def test_v9_only_the_register_module_calls_the_write_functions():
         and names.search(p.read_text(encoding="utf-8", errors="ignore"))
     ]
     assert found == []
+
+
+DEFINE = "SELECT app.register_write($1::uuid, '[]'::jsonb, '{}'::text[], $2::jsonb)"
+
+
+def test_the_catalogues_definitions_of_the_kinds_used_are_stored_beside_the_projects(db):
+    """B0.14 T11 (R41, V30, V36, migration 0009): the register stores the catalogue's
+    definitions of the kinds a project uses (`arc.`), beside its own (`prj.`); no other
+    family is taken."""
+    both = {"arc.block.floor_height": {"label": "Floor height"}, "prj.fire_rating": {}}
+    db.as_role("arcazar_app", DEFINE, OPTION[A1], json.dumps(both), project=A1)
+    seen = db.as_role(
+        "arcazar_app",
+        "SELECT property_id FROM app.property_definitions ORDER BY property_id",
+        project=A1,
+    )
+    assert [r["property_id"] for r in seen] == ["arc.block.floor_height", "prj.fire_rating"]
+    with pytest.raises(asyncpg.CheckViolationError):
+        db.as_role("arcazar_app", DEFINE, OPTION[A1], json.dumps({"xyz.thing": {}}), project=A1)
