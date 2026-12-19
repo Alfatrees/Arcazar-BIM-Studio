@@ -250,7 +250,7 @@ def test_an_approval_may_name_a_library_upgrade_and_the_preview_it_approves(plan
         "UPDATE app.approvals SET object = repeat('e', 64), used_at = now()"
         " WHERE approval_id = $1::uuid RETURNING 1"
     )
-    # The server may change only `used_at` (0006's grant); even the owner, past the grants, is
+    # The server may change only `used_at` (0006's grant); even a superuser, past the grants, is
     # stopped by the guard, as the record changes only from unused to used.
     with pytest.raises(Exception, match="permission denied"):
         server_env.as_app(change, made[0]["id"], context=context)
