@@ -715,3 +715,38 @@ fn only_free_text_arguments_are_stored_by_reference() {
     // Two blocks of two floors, each with its two levels: 2 x (1 + 2) = 6 objects.
     assert_eq!(h.s.model().objects.len(), 6);
 }
+
+#[test]
+fn a_redo_whose_value_was_changed_since_is_refused_whole() {
+    // Review of T10a round 2, finding 3: stacks handed back out of step still hold A's undone
+    // step, though the agent changed the same height since. The redo is refused whole, names
+    // the change, and the message gives no advice that cannot be followed.
+    let (a, b) = (person(0xa), agent(0xb));
+    let mut h = Host::new(Bundle::standard());
+    h.apply(&a, &block(1)).unwrap();
+    h.apply(
+        &a,
+        &set(&h.s, &id(1), &[("arc.block.floor_height", json!(3.5))]),
+    )
+    .unwrap();
+    h.undo(&a).unwrap();
+    let stale = h.stacks.clone();
+    let made = h
+        .apply(
+            &b,
+            &set(&h.s, &id(1), &[("arc.block.floor_height", json!(4.0))]),
+        )
+        .unwrap();
+    h.stacks = stale;
+    h.reopen();
+    let before = h.s.stored_fingerprint();
+    let e = h.redo(&a).unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.undo_conflict"), "{e}");
+    assert!(
+        e.message
+            .contains(&format!("changed by change {} since", made.entry.sequence)),
+        "{e}"
+    );
+    assert!(!e.message.contains("undo that change first"), "{e}");
+    assert_eq!(h.s.stored_fingerprint(), before);
+}

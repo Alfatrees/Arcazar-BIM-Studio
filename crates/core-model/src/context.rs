@@ -44,7 +44,7 @@ impl Context {
     }
 
     /// The group the change is undone with, 32 lower-case hex digits: undoing one undoes
-    /// the run of the actor's latest changes that share it, whole or not at all (R28).
+    /// the run of the branch's latest steps that share it, whole or not at all (R28).
     #[must_use]
     pub fn group(mut self, id: &str) -> Self {
         self.group = Some(id.to_string());

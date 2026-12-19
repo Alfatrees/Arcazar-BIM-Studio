@@ -113,7 +113,7 @@
           "type": "boolean"
         },
         "stacks": {
-          "description": "What it did to the author's undo and redo steps, for the host to keep (B0.14)."
+          "description": "What it did to the branch's undo and redo steps, for the host to keep (B0.14)."
         },
         "texts": {
           "description": "The texts it wrote, for the host to keep (B0.14)."

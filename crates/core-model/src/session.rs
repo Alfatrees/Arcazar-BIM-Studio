@@ -974,7 +974,7 @@ impl Session {
         if let Some(Conflict { element }) = failed {
             let seq = self.changed_at(&element);
             return Err(conflict_error(&format!(
-                "{element} was changed by change {seq} since; undo that change first"
+                "{element} was changed by change {seq} since, so this step can no longer be taken back or put back"
             )));
         }
         if let Some((child, parent)) = orphan {

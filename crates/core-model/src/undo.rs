@@ -46,7 +46,7 @@ pub(crate) fn merged(m: &Model, step: &Change, forward: bool) -> Result<Change, 
         let (from, to) = ends(forward, b, a);
         if &m.definitions == from {
             out.definitions = Some((m.definitions.clone(), to.clone()));
-        } else {
+        } else if &m.definitions != to {
             return Err(conflict("project"));
         }
     }

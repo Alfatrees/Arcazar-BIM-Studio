@@ -114,7 +114,7 @@ pub struct ApplyAnswer {
     pub rows: Vec<crate::register::Row>,
     /// The elements whose rows go: they no longer exist.
     pub removed: Vec<String>,
-    /// What it did to the author's undo and redo steps, for the host to keep (B0.14).
+    /// What it did to the branch's undo and redo steps, for the host to keep (B0.14).
     #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub stacks: StackEffect,
     /// The texts it wrote, for the host to keep (B0.14).
