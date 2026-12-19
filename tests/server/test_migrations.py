@@ -46,6 +46,10 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         "account_counters",
         # B0.13 migration 0006: the approval records (R16).
         "approvals",
+        # B0.14 migration 0007: texts, undo rows and the project pin (Q7, Q13, R39).
+        "texts",
+        "undo_steps",
+        "project_pin",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 
@@ -472,3 +476,77 @@ def test_0005_refuses_a_layer_row_of_a_project_in_another_account(pg_cluster, tm
         migrate_sync(owner, tmp_path / "all")
     left = run_sql(admin, "SELECT count(*) AS n FROM app.catalogue_layers")
     assert left[0]["n"] == 1, "the row of the wrong account must stay, not be deleted"
+
+
+def test_0007_on_existing_data(pg_cluster, tmp_path):
+    """B0.14 T10: 0007 applied to a database that already holds a log row. The row keeps every
+    value it had, takes epoch 1 (Q9) and leaves the new columns empty; the key now names the
+    epoch, so a second row with the same sequence in epoch 2 can be written beside it."""
+    from api.migrate import migrate_sync
+
+    files = _files()
+    _copy([f for f in files if f.name < "0007"], tmp_path / "before")
+    _copy(files, tmp_path / "all")
+    name = new_database(pg_cluster, migrate=False)
+    owner, admin = pg_cluster.dsn(name, "arcazar_owner"), pg_cluster.dsn(name)
+    migrate_sync(owner, tmp_path / "before")
+    account, project, option, person = (
+        run_sql(admin, "SELECT gen_random_uuid()::text AS u")[0]["u"] for _ in range(4)
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.projects (project_id, account_id, name, current_option)"
+        " VALUES ($1::uuid, $2::uuid, 'P', $3::uuid) RETURNING 1",
+        project,
+        account,
+        option,
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.options (account_id, project_id, option_id, name)"
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'Main') RETURNING 1",
+        account,
+        project,
+        option,
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.commands (account_id, project_id, option_id, sequence, author_person,"
+        " kind, entry, time_ms) VALUES ($1::uuid, $2::uuid, $3::uuid, 1, $4::uuid, 'command',"
+        " '{\"old\": true}', 7) RETURNING 1",
+        account,
+        project,
+        option,
+        person,
+    )
+    assert migrate_sync(owner, tmp_path / "all") == ["0007_model_core.sql"]
+    rows = run_sql(
+        admin,
+        "SELECT sequence, author_person::text AS person, entry, time_ms, epoch, base_epoch,"
+        " base_sequence, params_hash, engine, design_stage, change FROM app.commands",
+    )
+    assert rows == [
+        {
+            "sequence": 1,
+            "person": person,
+            "entry": '{"old": true}',
+            "time_ms": 7,
+            "epoch": 1,
+            "base_epoch": None,
+            "base_sequence": None,
+            "params_hash": None,
+            "engine": None,
+            "design_stage": None,
+            "change": None,
+        }
+    ]
+    run_sql(
+        admin,
+        "INSERT INTO app.commands (account_id, project_id, option_id, epoch, sequence,"
+        " author_person, kind, entry, time_ms) VALUES ($1::uuid, $2::uuid, $3::uuid, 2, 1,"
+        " $4::uuid, 'command', '{}', 8) RETURNING 1",
+        account,
+        project,
+        option,
+        person,
+    )
