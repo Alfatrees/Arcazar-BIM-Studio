@@ -329,11 +329,13 @@ impl Project {
             old_entries(request)?;
             let r: OpenRequest = read("open", request)?;
             let o = bridge::opened(r.saved_state, r.entries, r.texts, r.stacks)?;
-            // The shipped bundle until the server passes the project's pin (T11).
+            // The bundle of the project's pin, as the server stores it (R40); the shipped one
+            // for the tools and tests that keep no store (D-135).
+            let bundle = bundle_of(r.bundle)?;
             let session = Session::open(model::Opening {
                 project: r.project,
                 branch: r.option,
-                bundle: model::Bundle::standard(),
+                bundle,
                 saved: o.saved,
                 entries: o.entries,
                 stacks: o.stacks,
@@ -527,6 +529,34 @@ impl Project {
                 // The command entries undo and redo would act on now (B0.5 review: the
                 // server applies an undo or a redo only if it acts on the entry named). One
                 // pair of stacks per branch, whoever made the change (D-134).
+                // What the project's catalogue is pinned to: its standard bundle, and the
+                // catalogue version of its last approved upgrade (B0.14, R11, D-135).
+                "pin" => {
+                    let _: shapes::StepsArgs = read_args("pin", &args)?;
+                    let pin = self.session.pin();
+                    let catalogue_version = self
+                        .session
+                        .model()
+                        .project
+                        .catalogue_version
+                        .clone()
+                        .unwrap_or_else(|| pin.catalogue_version.clone());
+                    to(serde_json::to_value(shapes::PinAnswer {
+                        standard: pin.standard.clone(),
+                        catalogue_version,
+                    }))
+                }
+                // The catalogue's definitions of the properties of the kinds the model has, by
+                // identity, for the register to store (B0.14, R41).
+                "kind_definitions" => {
+                    let _: shapes::StepsArgs = read_args("kind_definitions", &args)?;
+                    let m = self.session.model();
+                    let mut kinds: std::collections::BTreeSet<&str> =
+                        ["project", "site"].into_iter().collect();
+                    kinds.extend(m.objects.values().map(|o| o.body.kind()));
+                    let defs = self.session.bundle().catalogue().definitions_of(&kinds);
+                    to(serde_json::to_value(defs))
+                }
                 "steps" => {
                     let _: shapes::StepsArgs = read_args("steps", &args)?;
                     let (undo, redo) = (self.session.undo_target(), self.session.redo_target());
@@ -972,6 +1002,73 @@ pub fn check_layers(request: &str) -> String {
         })
     };
     respond(check())
+}
+
+/// The bundle a request names, or the shipped one when it names none.
+fn bundle_of(b: Option<shapes::BundleFiles>) -> Result<model::Bundle, ModelError> {
+    b.map_or_else(
+        || Ok(model::Bundle::standard()),
+        |b| model::Bundle::from_files(b.files),
+    )
+}
+
+/// The bundle built into this core, with its fingerprint, for the server to store in its file
+/// store under that fingerprint when a project is made (B0.14, R40, D-135).
+#[must_use]
+pub fn standard_bundle() -> String {
+    let b = model::Bundle::standard();
+    respond(Ok(shapes::StandardBundle {
+        fingerprint: b.fingerprint().to_string(),
+        files: b.files().to_vec(),
+    }))
+}
+
+/// The preview of a layer upgrade ([`shapes::PreviewRequest`]): every resolved value that
+/// would change between the layers at the pinned versions and at the new ones, over the
+/// project's bundle, and the fingerprint an approval names (B0.14, R33, D-135).
+#[must_use]
+pub fn preview_layers(request: &str) -> String {
+    let preview = || -> Result<shapes::PreviewAnswer, ModelError> {
+        let r: shapes::PreviewRequest = read("preview_layers", request)?;
+        let bundle = bundle_of(r.bundle)?;
+        fn pair(l: &Option<shapes::VersionedLayer>) -> Option<(&str, &str)> {
+            l.as_ref().map(|l| (l.file.as_str(), l.text.as_str()))
+        }
+        let resolve = |v: &shapes::LayerVersions| {
+            model::catalogue::resolve(bundle.catalogue(), pair(&v.office), pair(&v.project))
+        };
+        let (from, to) = (resolve(&r.from), resolve(&r.to));
+        let changes: Vec<shapes::PreviewChange> =
+            model::catalogue::changes(&from.catalogue, &to.catalogue)
+                .into_iter()
+                .map(|c| shapes::PreviewChange {
+                    path: c.path,
+                    old: c.old,
+                    new: c.new,
+                })
+                .collect();
+        let version = |l: &Option<shapes::VersionedLayer>| l.as_ref().map(|l| l.version);
+        let whole = json!({
+            "bundle": bundle.fingerprint(),
+            "from": {"office": version(&r.from.office), "project": version(&r.from.project)},
+            "to": {"office": version(&r.to.office), "project": version(&r.to.project)},
+            "changes": changes,
+        });
+        Ok(shapes::PreviewAnswer {
+            fingerprint: model::sha256_hex(&model::canonical(&whole)),
+            changes,
+            catalogue_version: to.recorded_version,
+            refused: to
+                .refused
+                .iter()
+                .map(|e| LayerRefusal {
+                    code: e.code().to_string(),
+                    message: e.message.clone(),
+                })
+                .collect(),
+        })
+    };
+    respond(preview())
 }
 
 /// Runs a command script ([`ScriptRequest`], the form of `tests/model/script-500.json`) on an

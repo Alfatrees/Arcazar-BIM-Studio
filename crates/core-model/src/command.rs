@@ -40,6 +40,18 @@ pub struct SetStage {
     pub stage: String,
 }
 
+/// `project.upgrade_catalogue`: records an approved catalogue upgrade in the history
+/// (B0.14, D-135). Only the server sends it, after a person's approval of the preview.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct UpgradeCatalogue {
+    /// The catalogue version the resolved layers record after the upgrade.
+    pub catalogue_version: String,
+    /// The fingerprint of the preview the person approved, 64 lower-case hex digits.
+    pub preview: String,
+}
+
 /// `site.set_location`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -391,6 +403,8 @@ pub enum Command {
     SetInfo(SetInfo),
     /// `project.set_stage`.
     SetStage(SetStage),
+    /// `project.upgrade_catalogue`.
+    UpgradeCatalogue(UpgradeCatalogue),
     /// `space.link`.
     SpaceLink(crate::links::SpaceLink),
     /// `site.set_location`.
@@ -1035,6 +1049,34 @@ impl Command {
                 Ok(Change::project(m.project.clone(), after))
             }
             Self::SpaceLink(a) => crate::links::plan_link(m, a),
+            Self::UpgradeCatalogue(a) => {
+                // An upgrade follows a person's approval of its preview (D-135): an agent's
+                // would move the catalogue every result is computed from.
+                if author.agent_run.is_some() {
+                    return Err(ModelError::new(
+                        ErrorCode::InvalidArgument,
+                        "only a person's approved upgrade changes the project's catalogue",
+                    )
+                    .with_module_code("core.model.upgrade_needs_a_person"));
+                }
+                let hex = a.preview.len() == 64
+                    && a.preview
+                        .bytes()
+                        .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+                if !hex {
+                    return Err(invalid(
+                        "the preview is named by its fingerprint, 64 lower-case hex digits",
+                    ));
+                }
+                if a.catalogue_version.trim().is_empty() {
+                    return Err(invalid("the catalogue version is not empty"));
+                }
+                let after = ProjectInfo {
+                    catalogue_version: Some(a.catalogue_version.clone()),
+                    ..m.project.clone()
+                };
+                Ok(Change::project(m.project.clone(), after))
+            }
             Self::SetStage(a) => {
                 let known = a
                     .stage

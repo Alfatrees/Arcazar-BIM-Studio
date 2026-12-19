@@ -37,6 +37,39 @@ pub struct OpenRequest {
     #[serde(default)]
     #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub texts: Texts,
+    /// The bundle of the project's pin, as the server reads it from its file store by the
+    /// pin's fingerprint (B0.14, R40); none: the shipped bundle.
+    #[serde(default)]
+    pub bundle: Option<BundleFiles>,
+}
+
+/// A catalogue bundle's files, by their paths (B0.14, R40).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct BundleFiles {
+    /// Each file as `[path, text]`, in the bundle's order.
+    pub files: Vec<(String, String)>,
+}
+
+/// The shipped bundle, for the server to store under its fingerprint (`standard_bundle`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct StandardBundle {
+    /// The bundle's fingerprint, 64 lower-case hex digits.
+    pub fingerprint: String,
+    /// Each file as `[path, text]`, in the bundle's order.
+    pub files: Vec<(String, String)>,
+}
+
+/// The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PinAnswer {
+    /// The fingerprint of the standard bundle the model is computed from.
+    pub standard: String,
+    /// The catalogue version recorded at the last approved upgrade, or else the standard's.
+    pub catalogue_version: String,
 }
 
 /// The answer to `open`.
@@ -462,6 +495,74 @@ pub struct LayersRequest {
     /// The project's layer, if any.
     #[serde(default)]
     pub project: Option<LayerText>,
+}
+
+/// A layer at a version, for a preview (B0.14, D-135).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct VersionedLayer {
+    /// Its version.
+    pub version: u32,
+    /// The file's name, as a person knows it.
+    pub file: String,
+    /// The layer file's JSON text.
+    pub text: String,
+}
+
+/// The office and project layers at their versions; none where there is no layer.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LayerVersions {
+    /// The office's layer.
+    #[serde(default)]
+    pub office: Option<VersionedLayer>,
+    /// The project's layer.
+    #[serde(default)]
+    pub project: Option<VersionedLayer>,
+}
+
+/// `preview_layers`: what an upgrade from one pair of layer versions to another would change,
+/// over a bundle (B0.14, R33, D-135).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct PreviewRequest {
+    /// The layers at the project's pinned versions.
+    pub from: LayerVersions,
+    /// The layers at the versions it would move to.
+    pub to: LayerVersions,
+    /// The project's bundle; none: the shipped bundle.
+    #[serde(default)]
+    pub bundle: Option<BundleFiles>,
+}
+
+/// One resolved value that would change: its path and its two values.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PreviewChange {
+    /// Such as `space_types/kitchen/presets/M`.
+    pub path: String,
+    /// The value now; `null` where absent.
+    pub old: Value,
+    /// The value after the upgrade; `null` where absent.
+    pub new: Value,
+}
+
+/// The answer to `preview_layers`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PreviewAnswer {
+    /// Every resolved value that would change, in the order of their paths.
+    pub changes: Vec<PreviewChange>,
+    /// The SHA-256 of the canonical preview (the bundle, both pairs of versions and the
+    /// changes), 64 lower-case hex digits: what an approval names.
+    pub fingerprint: String,
+    /// The catalogue version the layers at the new versions record.
+    pub catalogue_version: String,
+    /// Layers at the new versions refused by this core, each with its fault.
+    pub refused: Vec<LayerRefusal>,
 }
 
 /// One layer refused, with its module code and `<file>, line <n>: <fault>`.

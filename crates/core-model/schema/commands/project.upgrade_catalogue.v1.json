@@ -1,0 +1,23 @@
+{
+  "$defs": {
+    "UpgradeCatalogue": {
+      "additionalProperties": false,
+      "properties": {
+        "catalogue_version": {
+          "type": "string"
+        },
+        "preview": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "catalogue_version",
+        "preview"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/UpgradeCatalogue"
+  }
+}

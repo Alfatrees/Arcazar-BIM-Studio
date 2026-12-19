@@ -160,6 +160,11 @@ pub struct ProjectInfo {
     /// only by `project.set_stage`. Not written at `P0`, so older state hashes stay.
     #[serde(default = "first_stage", skip_serializing_if = "is_first_stage")]
     pub stage: String,
+    /// The catalogue version the project's layers recorded at its last approved upgrade
+    /// (`project.upgrade_catalogue`, D-135); none before any. Not written when none, so older
+    /// state hashes stay.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalogue_version: Option<String>,
 }
 
 /// The stage a project starts at.
@@ -186,6 +191,7 @@ impl Default for ProjectInfo {
             programme: None,
             adjacency: Vec::new(),
             stage: first_stage(),
+            catalogue_version: None,
         }
     }
 }

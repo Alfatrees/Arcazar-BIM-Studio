@@ -267,3 +267,82 @@ fn apply(
     }
     Ok((c, f.catalogue_version))
 }
+
+/// One resolved value that differs between two catalogues: its path, such as
+/// `space_types/kitchen/presets/M`, and its two values (`null` where it is absent).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct LayerChange {
+    /// Where it is: `space_types/<id>/<field>…`, `adjacency/<a>/<b>` or
+    /// `kinds/<kind>/<property>/<field>`.
+    pub path: String,
+    /// The value before.
+    pub old: serde_json::Value,
+    /// The value after.
+    pub new: serde_json::Value,
+}
+
+/// Every resolved value a layer can change that differs between `from` and `to`, in the
+/// order of their paths (B0.14, R33): the space types, their relationships and the stage a
+/// kind requires each property from. A list of numbers, such as a size pair, counts as one
+/// value.
+#[must_use]
+pub fn changes(from: &Catalogue, to: &Catalogue) -> Vec<LayerChange> {
+    let mut out = Vec::new();
+    walk(&mut out, String::new(), &layered(from), &layered(to));
+    out
+}
+
+/// What a layer can change, as one value keyed by stable identities.
+fn layered(c: &Catalogue) -> serde_json::Value {
+    use serde_json::{Map, Value, json};
+    let mut types = Map::new();
+    for t in &c.spaces.types {
+        types.insert(t.id.clone(), json!(t));
+    }
+    let mut pairs = Map::new();
+    for a in &c.spaces.adjacency {
+        pairs.insert(
+            format!("{}/{}", a.a, a.b),
+            Value::String(a.relation.clone()),
+        );
+    }
+    let mut kinds = Map::new();
+    for k in &c.kinds {
+        let mut uses = Map::new();
+        for u in &k.properties {
+            uses.insert(u.id.clone(), json!(u));
+        }
+        kinds.insert(k.kind.clone(), Value::Object(uses));
+    }
+    json!({"space_types": types, "adjacency": pairs, "kinds": kinds})
+}
+
+fn walk(out: &mut Vec<LayerChange>, at: String, old: &serde_json::Value, new: &serde_json::Value) {
+    use serde_json::Value;
+    if old == new {
+        return;
+    }
+    let (Value::Object(a), Value::Object(b)) = (old, new) else {
+        out.push(LayerChange {
+            path: at,
+            old: old.clone(),
+            new: new.clone(),
+        });
+        return;
+    };
+    let keys: std::collections::BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+    for k in keys {
+        let path = if at.is_empty() {
+            k.clone()
+        } else {
+            format!("{at}/{k}")
+        };
+        let none = Value::Null;
+        walk(
+            out,
+            path,
+            a.get(k).unwrap_or(&none),
+            b.get(k).unwrap_or(&none),
+        );
+    }
+}

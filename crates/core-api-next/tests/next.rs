@@ -73,7 +73,8 @@ fn the_engine_names_its_version_and_every_command_version_it_writes() {
     assert_eq!(e["ok"]["engine"], "0.14.0", "{e}");
     // The commands and versions it writes are those whose argument schemas are recorded in
     // `crates/core-model/schema/commands/` (`<name>.v<version>.json`), each at its highest
-    // recorded version: 27 commands, `block.add` and `sketch.promote` at version 2.
+    // recorded version: 28 commands (B0.14 T11a adds `project.upgrade_catalogue` to the 27
+    // before, D-135), `block.add` and `sketch.promote` at version 2.
     let dir =
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../core-model/schema/commands");
     let mut recorded = std::collections::BTreeMap::new();
@@ -96,7 +97,7 @@ fn the_engine_names_its_version_and_every_command_version_it_writes() {
             )
         })
         .collect();
-    assert_eq!(given.len(), 27, "{e}");
+    assert_eq!(given.len(), 28, "{e}");
     assert_eq!(given["block.add"], 2);
     assert_eq!(given["sketch.promote"], 2);
     assert_eq!(given, recorded);
