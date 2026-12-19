@@ -99,6 +99,37 @@ def test_v26_a_dependency_in_review_waiting_only_for_its_try_out_does_not_block(
     assert "B0.5" in _listed(tool, copy)
 
 
+def test_d145_a_dependency_waiting_only_for_go_live_does_not_block(root, tool, tmp_path):
+    """D-145 (2026-12-20): a check that waits only for the go-live server, written
+    `go-live check Vnn` in `pending`, does not hold back the packages after it. It stays
+    pending until the owner orders go-live."""
+    for n, pending in enumerate(
+        [
+            "[go-live check V13]",
+            "[try-out, go-live check V13]",
+            "[go-live check V13, go-live check V17]",
+        ]
+    ):
+        copy = _b05_with_dependencies(
+            root,
+            tmp_path / str(n),
+            {"B0.2": ("done", None), "B0.3": ("done", None), "B0.4": ("in-review", pending)},
+        )
+        assert "B0.5" in _listed(tool, copy), pending
+
+
+def test_d145_a_go_live_check_beside_any_other_pending_item_still_blocks(root, tool, tmp_path):
+    for n, pending in enumerate(
+        ["[go-live check V13, check V14]", "[go-live]", "[go-live V13 later]"]
+    ):
+        copy = _b05_with_dependencies(
+            root,
+            tmp_path / str(n),
+            {"B0.2": ("done", None), "B0.3": ("done", None), "B0.4": ("in-review", pending)},
+        )
+        assert "B0.5" not in _listed(tool, copy), pending
+
+
 def test_v26_every_other_state_of_a_dependency_blocks(root, tool, tmp_path):
     for n, (status, pending) in enumerate(
         [
@@ -121,7 +152,7 @@ def test_v26_every_other_state_of_a_dependency_blocks(root, tool, tmp_path):
 def test_v26_the_real_pack_marks_what_each_package_in_review_waits_for(root):
     """Every package in review names what it waits for (R30). Since D-144 (2026-12-20): B0.4
     waits for check V13 and B0.5 for check V17, both for the go-live server; B0.11 and B0.12 are
-    done."""
+    done. Since D-145 (same day) those two checks are marked as go-live checks."""
     import sys
 
     sys.path.insert(0, str(root / "tools"))
@@ -131,7 +162,7 @@ def test_v26_the_real_pack_marks_what_each_package_in_review_waits_for(root):
     for ident, meta in packages.items():
         if meta.get("status") == "in-review":
             assert meta.get("pending"), ident
-    assert packages["B0.4"].get("pending") == ["check V13"]
-    assert packages["B0.5"].get("pending") == ["check V17"]
+    assert packages["B0.4"].get("pending") == ["go-live check V13"]
+    assert packages["B0.5"].get("pending") == ["go-live check V17"]
     for ident in ("B0.11", "B0.12"):
         assert packages[ident].get("status") == "done", ident

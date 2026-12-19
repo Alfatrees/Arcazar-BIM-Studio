@@ -4,11 +4,13 @@
     next_package.py [folder]
 
 A package can start when its status is `ready` and every package it depends on is `done`, or
-`in-review` with `pending: [try-out]` and nothing else: only the owner's or Claude's try-out
-waits (D-114 item 1, D-121, D-122 item 1). An `in-review` package whose `pending` lists anything
-else, or that has no `pending`, holds back the packages that depend on it.
+`in-review` whose `pending` lists only the try-out (D-114 item 1, D-121, D-122 item 1) and checks
+that wait for the go-live server, each written `go-live check V<n>` (D-145). An `in-review` package
+whose `pending` lists anything else, or that has no `pending`, holds back the packages that depend
+on it.
 """
 
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -16,11 +18,19 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common import work_packages  # noqa: E402
 
+GO_LIVE_CHECK = re.compile(r"go-live check V\d+")
+
 
 def settled(meta: dict[str, Any]) -> bool:
     """Whether a package no longer holds back the packages that depend on it."""
     status = meta.get("status")
-    return status == "done" or (status == "in-review" and meta.get("pending") == ["try-out"])
+    pending = meta.get("pending")
+    return status == "done" or (
+        status == "in-review"
+        and isinstance(pending, list)
+        and bool(pending)
+        and all(item == "try-out" or GO_LIVE_CHECK.fullmatch(str(item)) for item in pending)
+    )
 
 
 def startable(root: Path) -> list[str]:
