@@ -2949,3 +2949,18 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Rejected.** Refusing such projects (`unknown_bundle`): every project already on the owner's computer would stop opening. One statement at start that pins every project: it would cross every project boundary at once, against the isolation rule. A SQL migration: the fingerprint is computed by the core, which SQL cannot call.
 
 **Consequences.** `library.pin_of` writes the missing pin; the job worker cannot write pins (D-117 item 4, `server.library.person_only`), so a job on a never-opened old project waits until a person opens it once.
+
+## D-138: D-137 corrected: a project made before pins keeps its own newest layer too
+
+| | |
+| --- | --- |
+| Date | 2026-12-19 |
+| Status | accepted; supersedes the Decision paragraph of D-137 |
+| Raised in | B0.14 T11, fresh review round 2, findings 1 to 3 |
+| Approved by | Claude, on the owner's behalf (his standing instruction renewed for B0.14 on 2026-12-19); reversible by him |
+
+**Context.** D-137 said a project made before pins resolved "no project layer". That was wrong: before T11 a project resolved its own newest layer. Pinned with none, a project with its own settings would have lost them without anyone approving it.
+
+**Decision.** A project with no pin is pinned, in its own transaction, to the standard built in, the newest office layer version and **its own newest project layer version**: exactly what it resolved before. A test saves two project layers, removes the pin, opens the project and finds the same library answer and the pin at project version 2. Two first openings at once write one pin (`ON CONFLICT DO NOTHING`, then read). The write happens on any request of the server in that project's transaction, not only a person's: it records what the project already uses and moves nothing, so this is harmless; the job worker cannot write it at all.
+
+**Consequences.** D-137's rejected options and consequences stand.

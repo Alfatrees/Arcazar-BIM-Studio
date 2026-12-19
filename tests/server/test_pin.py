@@ -547,3 +547,20 @@ def test_a_stored_bundle_whose_content_is_not_its_name_is_refused(person, server
     )
     library._bundles.pop(wrong, None)
     error(a("GET", f"/projects/{x}/library/upgrade"), 409, "core.model.bundle_mismatch")
+
+
+def test_a_project_made_before_pins_keeps_its_own_layer_when_pinned(person, server_env):
+    """Review of T11, round 2, finding 1: before pins a project resolved its own newest layer;
+    pinned on its next opening, it keeps it, and the library answer is unchanged."""
+    a = person("pin-before-own")
+    put_office(a, office("3.3"))
+    x = create_project(a, "Old")
+    put_project(a, x, own("2.0.0"))
+    put_project(a, x, own("2.1.0"))
+    shown = a.ok("GET", f"/projects/{x}/library")
+    assert shown["project"]["version"] == 2
+    server_env.admin("DELETE FROM app.project_pin WHERE project_id = $1::uuid", x)
+    state = a("GET", f"/projects/{x}/state")
+    assert state.status_code == 200, state.text
+    assert pin(server_env, x) == {"standard": shipped()["fingerprint"], "office": 1, "project": 2}
+    assert a.ok("GET", f"/projects/{x}/library") == shown

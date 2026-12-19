@@ -137,9 +137,9 @@ async def pin_new(c: Conn, account: str, project: str, standard: str) -> None:
 
 async def pin_of(c: Conn, project: str, lock: bool = False) -> dict[str, Any] | None:
     """The project's pin. A project made before pins (B0.14 T11) has none: it is pinned here,
-    in its own transaction, to what it already resolves, the standard built in and the newest
-    office layer, so nothing it shows changes and any later move needs an approved upgrade
-    (review of T11, finding 2; D-137)."""
+    in its own transaction, to what it already resolves, the standard built in, the newest
+    office layer and its own newest layer, so nothing it shows changes and any later move
+    needs an approved upgrade (review of T11, finding 2 and round 2; D-137, D-138)."""
     query = (
         "SELECT standard_fingerprint, office_version, project_version FROM app.project_pin"
         " WHERE project_id = $1::uuid" + (" FOR UPDATE" if lock else "")
@@ -150,7 +150,19 @@ async def pin_of(c: Conn, project: str, lock: bool = False) -> dict[str, Any] | 
             "SELECT account_id::text FROM app.projects WHERE project_id = $1::uuid", project
         )
         if account is not None:
-            await pin_new(c, account, project, _standard)
+            # What it resolved before pins: the newest office layer and its own newest layer.
+            # Two first openings at once write one pin; the other reads it (review round 2).
+            office, mine = await latest(c, None), await latest(c, project)
+            await c.execute(
+                "INSERT INTO app.project_pin (account_id, project_id, standard_fingerprint,"
+                " office_version, project_version) VALUES ($1::uuid, $2::uuid, $3, $4, $5)"
+                " ON CONFLICT (account_id, project_id) DO NOTHING",
+                account,
+                project,
+                _standard,
+                None if office is None else office["version"],
+                None if mine is None else mine["version"],
+            )
             row = await c.fetchrow(query, project)
     return None if row is None else dict(row)
 
