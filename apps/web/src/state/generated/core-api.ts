@@ -12,15 +12,24 @@ export type AngleRequest = { degrees?: number | null; radians?: number | null };
 /** The answer to `apply`, `undo` and `redo`. */
 export type ApplyAnswer = {
   changed: string[];
-  entry: Entry;
+  entry: EntryOut;
   recomputed: Recomputed[];
   removed: string[];
   rows: Row[];
   save_state_due: boolean;
+  stacks: unknown;
+  texts: unknown;
 };
 
 /** `apply`: one command. */
-export type ApplyRequest = { author: Author; command: RawCommand; time: number };
+export type ApplyRequest = {
+  author: Author;
+  base?: Base | null;
+  client_id?: string | null;
+  command: RawCommand;
+  group?: string | null;
+  time: number;
+};
 
 /** The unit areas are shown and typed in. */
 export type AreaUnit = "m2" | "ft2" | "yd2" | "acre" | "ha";
@@ -33,6 +42,9 @@ export type Axis = "latitude" | "longitude";
 
 /** Which set a line belongs to. */
 export type Axis2 = "across" | "along";
+
+/** The state a command was made on: the epoch and sequence the sender last saw (B0.14). */
+export type Base = { epoch: number; sequence: number };
 
 /** `traverse_bearings`: a plot typed as bearings and distances. */
 export type BearingsRequest = {
@@ -188,12 +200,20 @@ export type ElementPropertiesAnswer = { position: number; properties: ShownPrope
 /** The arguments of `elements` (B0.11, D-091). */
 export type ElementsArgs = { kind?: string | null; needs_input?: boolean };
 
-/** One history entry (specification section 5). */
+/** One history entry (specification section 5; B0.14 R13, R36). It carries its change set, so opening replays it as a fact and plans nothing again (R9). */
 export type Entry = {
   author: Author;
+  base?: Base | null;
+  change: unknown;
+  client_id?: Id | null;
   command?: RawCommand | null;
+  design_stage: string;
+  engine: string;
+  epoch: number;
+  group?: Id | null;
   kind: EntryKind;
   option: Id;
+  params_hash: string;
   project: Id;
   sequence: number;
   time: number;
@@ -205,6 +225,28 @@ export type EntryKind = "command" | "undo" | "redo" | "upgrade";
 
 /** The way a plot was entered (B0.5 specification section 5, "Plot entry"). */
 export type EntryMethod = "trace" | "sides_angles" | "bearings" | "dxf";
+
+/** A history entry as handed out, until the host keeps texts and undo steps (T11–T13): the entry, the texts its command wrote and its effect on its author's undo steps. */
+export type EntryOut = {
+  author: Author;
+  base?: Base | null;
+  change: unknown;
+  client_id?: Id | null;
+  command?: RawCommand | null;
+  design_stage: string;
+  engine: string;
+  epoch: number;
+  group?: Id | null;
+  kind: EntryKind;
+  option: Id;
+  params_hash: string;
+  project: Id;
+  sequence: number;
+  stacks?: unknown;
+  texts?: unknown;
+  time: number;
+  upgrade_of?: number | null;
+};
 
 /** The error codes of the entry point (specification section 5). */
 export type ErrorCode =
@@ -358,6 +400,9 @@ export type LengthUnit = "m" | "mm" | "cm" | "ft_in" | "ft";
 /** `level.add`. */
 export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent };
 
+/** One grid line: its grid, its set and its place in the set, from 0. */
+export type LineRef = { axis: Axis2; grid: Id; index: number };
+
 /** Where a line's value came from, when not typed. */
 export type LineSource = "import";
 
@@ -406,10 +451,17 @@ export type ObjectAnswer = {
 };
 
 /** The answer to `open`. */
-export type OpenAnswer = { sequence: number; state_hash: string; upgrades: Entry[] };
+export type OpenAnswer = { epoch: number; sequence: number; state_hash: string; upgrades: Entry[] };
 
 /** `open`: a project option from an optional saved state and the entries after it. */
-export type OpenRequest = { entries?: Entry[]; option: Id; project: Id; saved_state?: unknown };
+export type OpenRequest = {
+  entries?: EntryOut[];
+  option: Id;
+  project: Id;
+  saved_state?: unknown;
+  stacks?: unknown;
+  texts?: unknown;
+};
 
 /** An option: a branch of the project's history (R5). */
 export type OptionRecord = { branched_at: number; id: Id; name: string; parent?: Id | null };
@@ -467,6 +519,7 @@ export type ProjectInfo = {
   number_format: NumberFormat;
   programme?: Programme | null;
   properties?: Record<string, PropRecord>;
+  stage?: string;
   units: Units;
 };
 
@@ -593,6 +646,9 @@ export type Row2 = {
   unit?: string | null;
 };
 
+/** The programme row a room fulfils: its place in the programme's rows, from 0, and the row's space type, so a row moved or changed is seen and not taken for another. */
+export type RowLink = { row: number; type: string };
+
 /** What one programme row has drawn against it (D-130), for Area targets. */
 export type RowPlaced = { note?: string | null; placed: number };
 
@@ -655,6 +711,9 @@ export type SetPlot = {
 
 /** `object.set_properties`: every line or none. */
 export type SetProperties = { lines: PropertyLine[] };
+
+/** `project.set_stage`: the design stage the project is now in (R36). */
+export type SetStage = { stage: string };
 
 /** `lod.set_target`: the design phase, or one element's own target level. */
 export type SetTarget = { level?: string | null; scope: string };
@@ -781,6 +840,9 @@ export type SpaceInfo = {
   outline?: [number, number, number][] | null;
   space_type?: string | null;
 };
+
+/** `space.link`: sets a room's links, each replacing what it held; `null` or an empty list clears. */
+export type SpaceLink = { aligned_to?: LineRef[]; fulfils?: RowLink | null; id: Id };
 
 /** `space.place`: a new space of a type, with its outline, on a level. */
 export type SpacePlace = {
@@ -916,6 +978,7 @@ export interface CommandArgs {
   "object.transform": Transform;
   "programme.set": ProgrammeSet;
   "project.set_info": SetInfo;
+  "project.set_stage": SetStage;
   "property.confirm": Confirm;
   "property.define": Define;
   "property.retire": Retire;
@@ -925,6 +988,7 @@ export interface CommandArgs {
   "sketch.add": SketchAdd;
   "sketch.promote": Promote;
   "space.add": SpaceAdd;
+  "space.link": SpaceLink;
   "space.place": SpacePlace;
   "space.reshape": SpaceReshape;
   "zone.add": ZoneAdd;
@@ -963,4 +1027,5 @@ export type QueryName =
   | "layout.check"
   | "templates"
   | "relations"
-  | "space_types";
+  | "space_types"
+  | "links";

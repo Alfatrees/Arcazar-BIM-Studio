@@ -25,15 +25,17 @@ pub struct OpenRequest {
     /// The entries after the saved state, in order, as `apply`, `undo` and `redo` handed
     /// them out.
     #[serde(default)]
-    pub entries: Vec<Value>,
+    pub entries: Vec<EntryOut>,
     /// Every actor's undo and redo steps on this option, as the host keeps them from each
     /// answer's `stacks` (B0.14: undo is kept outside saved states). None: no undo before
     /// the saved state.
     #[serde(default)]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub stacks: Stacks,
     /// The texts behind the model's references, as the host keeps them from each answer's
     /// `texts`.
     #[serde(default)]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub texts: Texts,
 }
 
@@ -113,8 +115,10 @@ pub struct ApplyAnswer {
     /// The elements whose rows go: they no longer exist.
     pub removed: Vec<String>,
     /// What it did to the author's undo and redo steps, for the host to keep (B0.14).
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub stacks: StackEffect,
     /// The texts it wrote, for the host to keep (B0.14).
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub texts: Texts,
 }
 
@@ -304,9 +308,13 @@ pub struct EntryOut {
     /// The entry.
     #[serde(flatten)]
     pub entry: Entry,
-    /// The texts its command wrote.
+    /// The texts its command wrote (none, read from an entry stored without them).
+    #[serde(default)]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub texts: Texts,
-    /// Its effect on its author's undo steps.
+    /// Its effect on its author's undo steps (none, read from an entry stored without it).
+    #[serde(default)]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub stacks: StackEffect,
 }
 

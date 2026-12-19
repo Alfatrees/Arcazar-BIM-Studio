@@ -10,9 +10,7 @@
 //! opening takes them out again before the model sees the entry or the saved state. The
 //! model, its saved states and its fingerprints are untouched.
 
-use model::{
-    Author, Entry, ErrorCode, ModelError, SavedState, Session, StackEffect, Stacks, Texts,
-};
+use model::{Author, Entry, ErrorCode, ModelError, SavedState, Session, Stacks, Texts};
 use serde_json::Value;
 
 /// The key of the texts an entry or a saved state carries.
@@ -76,7 +74,7 @@ pub struct Opened {
 /// `InvalidArgument` (`core.api.bad_request`) if the saved state or an entry cannot be read.
 pub fn opened(
     saved: Option<Value>,
-    entries: Vec<Value>,
+    entries: Vec<crate::shapes::EntryOut>,
     mut texts: Texts,
     stacks: Stacks,
 ) -> Result<Opened, ModelError> {
@@ -101,19 +99,13 @@ pub fn opened(
         }
     };
     let mut read = Vec::with_capacity(entries.len());
-    for mut v in entries {
-        if let Some(t) = take(&mut v, TEXTS) {
-            texts.absorb(&serde_json::from_value(t).map_err(|e| bad("texts", &e))?);
+    for e in entries {
+        texts.absorb(&e.texts);
+        if !given {
+            stacks.absorb(&e.stacks);
         }
-        if let Some(s) = take(&mut v, STACKS)
-            && !given
-        {
-            let effect: StackEffect = serde_json::from_value(s).map_err(|e| bad("stacks", &e))?;
-            stacks.absorb(&effect);
-        }
-        let entry: Entry = serde_json::from_value(v).map_err(|e| bad("entry", &e))?;
-        latest = Some(entry.author.clone());
-        read.push(entry);
+        latest = Some(e.entry.author.clone());
+        read.push(e.entry);
     }
     Ok(Opened {
         saved,
