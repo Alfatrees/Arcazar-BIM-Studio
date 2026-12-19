@@ -2907,3 +2907,60 @@ Browser tests rebuild their whole model by clicking before checking anything. Re
 **Rejected.** Moving the standard bundle in B0.14: two bundles in one session, for no check of this package. A command with no effect on the model: the history would hold a step that changes nothing.
 
 **Consequences.** T11a adds the command, the bundle on opening, the shipped bundle handed out, the preview and the per-kind definitions to `core.model` and `core.api`, tests first. Upgrading a project to a newer standard bundle goes to the backlog for a later package; until then a project keeps the standard bundle it was made with.
+
+## D-136: B0.14's pin at creation: the set-ups of four older server tests follow it; one pull request for T11's server modules
+
+| | |
+| --- | --- |
+| Date | 2026-12-19 |
+| Status | accepted |
+| Raised in | B0.14 T11, running the module checks of `server.library`, `server.approvals`, `server.register` and `server.projects` |
+| Approved by | Claude, on the owner's behalf (his standing instruction renewed for B0.14 on 2026-12-19); reversible by him |
+
+**Context.** From T11 every project is created with its pin (R30), its layers resolve at the pinned versions (R31), and the standard bundles are kept in the file store at `ref/catalogue/<fingerprint>.json`, shared by every account (R40). Four older tests were written before this:
+- `test_v25_each_account_and_project_reads_only_its_own_layers` and `test_d100_a_size_under_its_reference_minimum_is_saved_with_a_note` (B0.11, `tests/server/test_library.py`) create their projects before the office layer is saved, then expect the projects to see it. Under R31 a project made before an office layer sees it only after an approved upgrade.
+- The fixture of `tests/server/test_model_core_tables.py` (B0.14 T10) inserts a pin by hand; the project already has one, so the insert is refused as a duplicate.
+- `test_hostile_names_and_contents_are_stored_and_returned_byte_for_byte` (`tests/server/test_uploads_are_data.py`) expects every stored file under `accounts/`.
+
+Also, T11 changes three modules that depend on one another: the pin is written by `server.projects`, read by `server.library`, used by the register's opening, and the upgrade needs the approval action.
+
+**Decision.**
+1. **The two B0.11 tests create their projects after the office layer is saved.** Every assertion stays word for word; what they test (each account and project reads only its own layers; a note travels with the layers) is unchanged. Rejected: changing their expected values to R31's, which would change what the tests check; adding an upgrade step, which mixes T11's feature into a B0.11 test.
+2. **The fixture checks the pin made at creation instead of inserting one.** Every test of the file is unchanged, and the fixture now also proves R30.
+3. **The uploads test still requires every file under `accounts/`, except a standard bundle at exactly `ref/catalogue/<64 hex>.json`**, the one shared path R40 and the architecture (section 6.6) name. Any other path still fails.
+4. **One pull request carries T11's server modules** (`server.approvals`, `server.library`, `server.register`, `server.projects`, `server.app`): none of them works or can be tested alone. D-066's one pull request per module gives way here, as D-131 allows fewer pull requests.
+5. **The approved upgrade route is served beside the history** (`routes/history.py`), because it records a command there; `server.library` holds its checks and needs nothing of the history store.
+
+**Consequences.** The four test files change only as above, in the same pull request as T11. The B0.11 office-layer behaviour for projects made before a layer now goes through the upgrade preview and approval (V31).
+
+## D-137: B0.14's projects made before pins are pinned to what they already use, when a person next opens them
+
+| | |
+| --- | --- |
+| Date | 2026-12-19 |
+| Status | accepted |
+| Raised in | B0.14 T11, fresh review round 1, finding 2 |
+| Approved by | Claude, on the owner's behalf (his standing instruction renewed for B0.14 on 2026-12-19); reversible by him |
+
+**Context.** From T11 a project opens only with the bundle its pin names (R40). Projects made before T11 have no pin (migration 0007 made the table empty), so they would no longer open. The owner's rule is that a change of a project's catalogue version waits for a person's approval and never runs by itself.
+
+**Decision.** When a project with no pin is read by a person's request, the server writes its pin in that project's own transaction: the standard built into the server and the newest office layer version, no project layer. These are exactly the versions the project resolved before T11 (the live standard and the newest office layer), so no value it shows changes; the test compares the library answer before and after. Any later move of its versions goes through the preview and an approved upgrade (V31).
+
+**Rejected.** Refusing such projects (`unknown_bundle`): every project already on the owner's computer would stop opening. One statement at start that pins every project: it would cross every project boundary at once, against the isolation rule. A SQL migration: the fingerprint is computed by the core, which SQL cannot call.
+
+**Consequences.** `library.pin_of` writes the missing pin; the job worker cannot write pins (D-117 item 4, `server.library.person_only`), so a job on a never-opened old project waits until a person opens it once.
+
+## D-138: D-137 corrected: a project made before pins keeps its own newest layer too
+
+| | |
+| --- | --- |
+| Date | 2026-12-19 |
+| Status | accepted; supersedes the Decision paragraph of D-137 |
+| Raised in | B0.14 T11, fresh review round 2, findings 1 to 3 |
+| Approved by | Claude, on the owner's behalf (his standing instruction renewed for B0.14 on 2026-12-19); reversible by him |
+
+**Context.** D-137 said a project made before pins resolved "no project layer". That was wrong: before T11 a project resolved its own newest layer. Pinned with none, a project with its own settings would have lost them without anyone approving it.
+
+**Decision.** A project with no pin is pinned, in its own transaction, to the standard built in, the newest office layer version and **its own newest project layer version**: exactly what it resolved before. A test saves two project layers, removes the pin, opens the project and finds the same library answer and the pin at project version 2. Two first openings at once write one pin (`ON CONFLICT DO NOTHING`, then read). The write happens on any request of the server in that project's transaction, not only a person's: it records what the project already uses and moves nothing, so this is harmless; the job worker cannot write it at all.
+
+**Consequences.** D-137's rejected options and consequences stand.

@@ -35,3 +35,9 @@ def run_script(request: str) -> str:
 
 def check_layers(request: str) -> str:
     """Check a catalogue's office and project layers over the standard (B0.11, D-095)."""
+
+def standard_bundle() -> str:
+    """The shipped catalogue bundle and its fingerprint, for the server to store (B0.14, R40)."""
+
+def preview_layers(request: str) -> str:
+    """The preview of a catalogue layer upgrade, with its fingerprint (B0.14, R33)."""

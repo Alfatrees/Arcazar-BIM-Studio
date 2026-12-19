@@ -132,8 +132,8 @@ group = "server"
 # The catalogue's office and project layers: versioned, checked by the core before they are
 # stored, seen only by their account and project (B0.11 C4, D-074, D-095).
 paths = ["services/api/src/api/library.py", "services/api/src/api/routes/library.py"]
-depends_on = ["server.app", "server.accounts", "core.api", "infra.migrations"]
-pytest = ["tests/server/test_library.py"]
+depends_on = ["server.app", "server.accounts", "server.approvals", "core.api", "infra.migrations"]
+pytest = ["tests/server/test_library.py", "tests/server/test_pin.py"]
 
 [modules."server.projects"]
 group = "server"
@@ -143,7 +143,7 @@ paths = [
     "services/api/src/api/routes/projects.py",
     "services/api/src/api/routes/history.py",
 ]
-depends_on = ["server.app", "server.accounts", "server.register"]
+depends_on = ["server.app", "server.accounts", "server.register", "server.library"]
 pytest = [
     "tests/server/test_projects.py",
     "tests/server/test_reopen.py",
@@ -161,7 +161,7 @@ paths = [
     "services/api/src/api/routes/elements.py",
     "services/api/src/api/routes/register_tools.py",
 ]
-depends_on = ["server.app", "server.accounts", "server.approvals", "core.api", "infra.migrations"]
+depends_on = ["server.app", "server.accounts", "server.approvals", "server.library", "core.api", "infra.migrations"]
 pytest = [
     "tests/server/test_register.py",
     "tests/server/test_register_tables.py",

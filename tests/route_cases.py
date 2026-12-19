@@ -52,6 +52,21 @@ def _approval(c: Any, i: Ids) -> str:
     return str(answer.json()["approval"]["id"]) if answer.status_code < 300 else NO_SUCH
 
 
+def _upgrade_approval(c: Any, i: Ids) -> str:
+    """An approval the caller records for an upgrade of the library, naming the preview it
+    reads; when the caller cannot read the preview or record it, an id that does not exist
+    (B0.14 T11)."""
+    seen = c("GET", f"/projects/{i['project']}/library/upgrade")
+    if seen.status_code >= 300:
+        return NO_SUCH
+    answer = c(
+        "POST",
+        f"/projects/{i['project']}/approvals",
+        json={"action": "library.upgrade", "object": seen.json()["fingerprint"], **_body(i)},
+    )
+    return str(answer.json()["approval"]["id"]) if answer.status_code < 300 else NO_SUCH
+
+
 # Routes that take an option, from the query or the body.
 OPTION_ROUTES = {
     "GET /api/v1/projects/{project}/state",
@@ -68,6 +83,8 @@ OPTION_ROUTES = {
     "POST /api/v1/projects/{project}/elements/rebuild",
     # B0.13 module B: the approval records.
     "POST /api/v1/projects/{project}/approvals",
+    # B0.14 T11: the approved upgrade of the library versions, recorded in an option.
+    "POST /api/v1/projects/{project}/library/upgrade",
 }
 
 # Routes that do not take a project: answered for the caller's own account only.
@@ -95,6 +112,16 @@ CASES: dict[str, Case] = {
         "PUT",
         f"/projects/{i['project']}/library",
         json={"file": "project.json", "text": _LAYER % "project"},
+    ),
+    # B0.14 T11: the preview of an upgrade of the project's library versions, and the
+    # approved upgrade.
+    "GET /api/v1/projects/{project}/library/upgrade": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/library/upgrade"
+    ),
+    "POST /api/v1/projects/{project}/library/upgrade": lambda c, i: c(
+        "POST",
+        f"/projects/{i['project']}/library/upgrade",
+        json={"approval": _upgrade_approval(c, i), **_body(i)},
     ),
     "GET /api/v1/projects": lambda c, i: c("GET", "/projects"),
     "POST /api/v1/projects": lambda c, i: c("POST", "/projects", json={"name": "Probe"}),

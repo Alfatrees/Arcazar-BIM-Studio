@@ -7,8 +7,8 @@ from typing import Any
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from api import register
-from api.core import CoreError, Model
+from api import approvals, library, register
+from api.core import CoreError
 from api.errors import Invalid, NotFound, identity
 from api.history.store import append, open_model, option_row, saved_and_after, store_state
 from api.routes import Signed
@@ -90,6 +90,53 @@ async def command(
     )
 
 
+class UpgradeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # The id of a person's `library.upgrade` approval naming the current preview (B0.14 R32);
+    # a field of the body never approves it.
+    approval: str | None = None
+    option: str | None = None
+
+
+@router.post("/projects/{project}/library/upgrade")
+async def library_upgrade(
+    request: Request, account: Signed, project: str, body: UpgradeBody
+) -> dict[str, Any]:
+    """The approved upgrade of the project's library versions (B0.14, `server.library`; R32,
+    R33, R38): the approval is checked against the current preview, the core command
+    `project.upgrade_catalogue` is recorded in the option's history, the pin moves to the
+    previewed versions and the approval is used, all in one transaction. Served here, beside
+    the history it writes, so `server.library` needs nothing of the history store."""
+    project = identity(project)
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
+        row = await option_row(c, project, _option(body.option), lock=True)
+        option = row["option_id"]
+        command, seen = await library.approved_upgrade(
+            c, svc.storage, svc.settings, project, option, body.approval
+        )
+        answer, model = await append(
+            c,
+            svc.storage,
+            svc.models,
+            account.account,
+            project,
+            option,
+            account.user,
+            "apply",
+            command,
+            approved_upgrade=True,
+        )
+        await library.move_pin(c, project, seen["to"])
+        assert body.approval is not None  # `approved_upgrade` refuses none
+        await approvals.use(c, project, option, approvals.UPGRADE, body.approval)
+        await register.write(c, svc.settings, account.account, option, answer, model)
+    svc.models.put((account.account, project, option), model, answer["sequence"])
+    answer.pop("rows")
+    answer.pop("removed")
+    return {**answer, "pin": seen["to"]}
+
+
 @router.post("/projects/{project}/undo")
 async def undo(request: Request, account: Signed, project: str, body: StepBody) -> dict[str, Any]:
     return await change(
@@ -131,7 +178,9 @@ async def state(
         saved, saved_state, entries = await saved_and_after(
             c, svc.storage, row["option_id"], row["last_sequence"]
         )
-    model = await Model.open(project, row["option_id"], saved_state, entries)
+        model = await library.open_pinned(
+            c, svc.storage, project, row["option_id"], saved_state, entries
+        )
     return {
         "option": row["option_id"],
         "sequence": row["last_sequence"],
@@ -230,7 +279,7 @@ async def branch(
             row["option_id"],
             record["branched_at"],
         )
-        opened = await Model.open(project, new, made["saved_state"])
+        opened = await library.open_pinned(c, svc.storage, project, new, made["saved_state"])
         await store_state(
             c, svc.storage, account.account, project, new, 0, opened, made["saved_state"]
         )

@@ -4,6 +4,7 @@ path traversal and script text; each comes back byte for byte, with no effect.
 """
 
 import hashlib
+import re
 from pathlib import Path
 from urllib.parse import quote
 
@@ -47,7 +48,12 @@ def test_hostile_names_and_contents_are_stored_and_returned_byte_for_byte(person
     for path in root.rglob("*"):
         assert path.resolve().is_relative_to(root)
         if path.is_file():
-            assert path.relative_to(root).as_posix().startswith("accounts/")
+            # Every file is a project's, except the standard catalogue bundles, which every
+            # account shares, kept by their fingerprint alone (B0.14 R40, D-136).
+            stored = path.relative_to(root).as_posix()
+            assert stored.startswith("accounts/") or re.fullmatch(
+                r"ref/catalogue/[0-9a-f]{64}\.json", stored
+            ), stored
             assert not any(h in path.as_posix() for h in ("passwd", "win.ini", "<script>"))
 
 

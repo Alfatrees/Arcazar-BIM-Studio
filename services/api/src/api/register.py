@@ -12,6 +12,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+from api import library
 from api.config import Settings
 from api.core import Model
 from api.db import Conn
@@ -105,11 +106,10 @@ async def write(
         return
     try:
         # Inside the boundary too: a fault of the core's answer never stops the edit (R21).
-        definitions = (
-            json.dumps(await model.definitions())
-            if "project" in answer.get("changed", ())
-            else None
-        )
+        # With every change: a component of a new kind brings its kind's definitions from the
+        # pinned catalogue, and a project's own definition comes with a project change
+        # (B0.14 R41).
+        definitions = json.dumps(await model.definitions())
         async with c.savepoint():
             await c.execute(
                 "SELECT app.register_write($1::uuid, $2::jsonb, $3::text[], $4::jsonb)",
@@ -134,7 +134,7 @@ async def fresh(c: Conn, storage: Any, project: str, option: str, last: int) -> 
     """The option opened afresh from its saved state and the entries after it, never from the
     cache, so a rebuild and the drift check also prove the saved state (V3)."""
     _, state, entries = await saved_and_after(c, storage, option, last)
-    return await Model.open(project, option, state, entries)
+    return await library.open_pinned(c, storage, project, option, state, entries)
 
 
 async def rebuild(
@@ -171,8 +171,9 @@ async def stored_rows(c: Conn, project: str, option: str) -> list[dict[str, Any]
 
 
 async def definitions_differ(c: Conn, option: str, model: Model) -> bool:
-    """Whether the option's stored project definitions differ from the model's (review of the
-    close: R7 covers them as much as the rows)."""
+    """Whether the option's stored definitions (the catalogue's of the kinds used and the
+    project's own) differ from the model's (review of the close: R7 covers them as much as the
+    rows)."""
     found = await c.fetch(
         "SELECT property_id, definition FROM app.property_definitions WHERE option_id = $1::uuid",
         option,
@@ -185,7 +186,7 @@ async def drift(
     c: Conn, storage: Any, project: str, option: str, last: int
 ) -> list[dict[str, str]]:
     """Every element whose stored row is missing, extra or not what the core computes, and
-    `definitions` when the project's stored definitions are not the model's."""
+    `definitions` when the stored definitions are not the model's."""
     model = await fresh(c, storage, project, option, last)
     want = {r["element"]: r for r in await model.elements()}
     have = {r["element"]: r for r in await stored_rows(c, project, option)}

@@ -15,6 +15,7 @@ import uuid
 import zipfile
 from typing import Any
 
+from api import library
 from api.config import Settings
 from api.core import CoreError, Model
 from api.db import Database
@@ -61,9 +62,19 @@ def _entries(files: dict[str, bytes], option: str, project: str) -> list[Any]:
 
 
 async def _rebuild(
-    manifest: dict[str, Any], files: dict[str, bytes], project: str
+    manifest: dict[str, Any],
+    files: dict[str, bytes],
+    project: str,
+    bundle: dict[str, Any],
+    pin: str,
 ) -> dict[str, tuple[Any, list[Any], Model]]:
-    """For each option: its first saved state, its entries and its final model."""
+    """For each option: its first saved state, its entries and its final model, computed from
+    `bundle`, the standard the new project pins (B0.14 R40): a history made from another is
+    refused by the core, never computed from this one."""
+
+    async def opened(option: str, start: Any, entries: list[Any] | None = None) -> Model:
+        return await Model.open(project, option, start, entries, bundle=bundle, pin=pin)
+
     options = {o["id"]: o for o in manifest["options"]}
     built: dict[str, tuple[Any, list[Any], Model]] = {}
 
@@ -78,10 +89,10 @@ async def _rebuild(
             await build(option["parent"])
             parent_start, parent_entries, _ = built[option["parent"]]
             before = [e for e in parent_entries if e["sequence"] <= option["branched_at"]]
-            at = await Model.open(project, option["parent"], parent_start, before)
+            at = await opened(option["parent"], parent_start, before)
             start = (await at.branch(option_id, option["name"]))["saved_state"]
         entries = _entries(files, option_id, project)
-        built[option_id] = (start, entries, await Model.open(project, option_id, start, entries))
+        built[option_id] = (start, entries, await opened(option_id, start, entries))
 
     try:
         for option_id in options:
@@ -95,8 +106,11 @@ async def import_archive(settings: Settings, account: str, data: bytes) -> str:
     """Creates the new project and returns its identity."""
     manifest, files = _read(data)
     project = uuid.uuid4().hex
-    built = await _rebuild(manifest, files, project)
     storage = make_storage(settings.storage, settings.s3_region)
+    # The new project pins the standard built into this server, as a project made here does.
+    standard = await library.store_standard(storage, settings)
+    bundle = await library.bundle_of(storage, standard)
+    built = await _rebuild(manifest, files, project, bundle, standard)
     db = Database(settings.database_url)
     await db.open()
     try:
@@ -112,6 +126,7 @@ async def import_archive(settings: Settings, account: str, data: bytes) -> str:
                 source["current_option"],
             )
             await c.set_context(account, project)
+            await library.pin_new(c, account, project, standard)
             for option in manifest["options"]:
                 start, entries, model = built[option["id"]]
                 last = entries[-1]["sequence"] if entries else 0
@@ -129,7 +144,7 @@ async def import_archive(settings: Settings, account: str, data: bytes) -> str:
                 )
                 for entry in entries:
                     await store_entry(c, account, project, entry)
-                first = await Model.open(project, option["id"], start)
+                first = await Model.open(project, option["id"], start, bundle=bundle, pin=standard)
                 await store_state(
                     c, storage, account, project, option["id"], 0, first, await first.save_state()
                 )
