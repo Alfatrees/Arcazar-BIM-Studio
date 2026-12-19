@@ -53,6 +53,17 @@ def project_path(account: str, project: str, kind: str, *parts: str) -> str:
     return project_prefix(account, project) + "/".join((kind, *parts))
 
 
+_FINGERPRINT = re.compile(r"^[0-9a-f]{64}$")
+
+
+def catalogue_path(fingerprint: str) -> str:
+    """A standard catalogue bundle, kept by its fingerprint for every account (B0.14 R40,
+    architecture section 6.6): `ref/catalogue/<fingerprint>.json`."""
+    if not _FINGERPRINT.match(fingerprint):
+        raise StorageError("a catalogue bundle was asked for with a malformed fingerprint")
+    return f"ref/catalogue/{fingerprint}.json"
+
+
 class Storage(Protocol):
     """What the server needs from a file store."""
 

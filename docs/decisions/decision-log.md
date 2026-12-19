@@ -2907,3 +2907,28 @@ Browser tests rebuild their whole model by clicking before checking anything. Re
 **Rejected.** Moving the standard bundle in B0.14: two bundles in one session, for no check of this package. A command with no effect on the model: the history would hold a step that changes nothing.
 
 **Consequences.** T11a adds the command, the bundle on opening, the shipped bundle handed out, the preview and the per-kind definitions to `core.model` and `core.api`, tests first. Upgrading a project to a newer standard bundle goes to the backlog for a later package; until then a project keeps the standard bundle it was made with.
+
+## D-136: B0.14's pin at creation: the set-ups of four older server tests follow it; one pull request for T11's server modules
+
+| | |
+| --- | --- |
+| Date | 2026-12-19 |
+| Status | accepted |
+| Raised in | B0.14 T11, running the module checks of `server.library`, `server.approvals`, `server.register` and `server.projects` |
+| Approved by | Claude, on the owner's behalf (his standing instruction renewed for B0.14 on 2026-12-19); reversible by him |
+
+**Context.** From T11 every project is created with its pin (R30), its layers resolve at the pinned versions (R31), and the standard bundles are kept in the file store at `ref/catalogue/<fingerprint>.json`, shared by every account (R40). Four older tests were written before this:
+- `test_v25_each_account_and_project_reads_only_its_own_layers` and `test_d100_a_size_under_its_reference_minimum_is_saved_with_a_note` (B0.11, `tests/server/test_library.py`) create their projects before the office layer is saved, then expect the projects to see it. Under R31 a project made before an office layer sees it only after an approved upgrade.
+- The fixture of `tests/server/test_model_core_tables.py` (B0.14 T10) inserts a pin by hand; the project already has one, so the insert is refused as a duplicate.
+- `test_hostile_names_and_contents_are_stored_and_returned_byte_for_byte` (`tests/server/test_uploads_are_data.py`) expects every stored file under `accounts/`.
+
+Also, T11 changes three modules that depend on one another: the pin is written by `server.projects`, read by `server.library`, used by the register's opening, and the upgrade needs the approval action.
+
+**Decision.**
+1. **The two B0.11 tests create their projects after the office layer is saved.** Every assertion stays word for word; what they test (each account and project reads only its own layers; a note travels with the layers) is unchanged. Rejected: changing their expected values to R31's, which would change what the tests check; adding an upgrade step, which mixes T11's feature into a B0.11 test.
+2. **The fixture checks the pin made at creation instead of inserting one.** Every test of the file is unchanged, and the fixture now also proves R30.
+3. **The uploads test still requires every file under `accounts/`, except a standard bundle at exactly `ref/catalogue/<64 hex>.json`**, the one shared path R40 and the architecture (section 6.6) name. Any other path still fails.
+4. **One pull request carries T11's server modules** (`server.approvals`, `server.library`, `server.register`, `server.projects`, `server.app`): none of them works or can be tested alone. D-066's one pull request per module gives way here, as D-131 allows fewer pull requests.
+5. **The approved upgrade route is served beside the history** (`routes/history.py`), because it records a command there; `server.library` holds its checks and needs nothing of the history store.
+
+**Consequences.** The four test files change only as above, in the same pull request as T11. The B0.11 office-layer behaviour for projects made before a layer now goes through the upgrade preview and approval (V31).

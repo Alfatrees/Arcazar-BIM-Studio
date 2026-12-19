@@ -49,10 +49,11 @@ def put_project(caller, project, text, file="project.json"):
 
 def test_v25_each_account_and_project_reads_only_its_own_layers(person):
     a, b = person("library-a"), person("library-b")
-    p1, p2 = create_project(a, "One"), create_project(a, "Two")
     assert a.ok("GET", "/library/office")["layer"] is None
     assert put_office(a, OFFICE).json() == {"version": 1}
     assert put_office(a, OFFICE_2).json() == {"version": 2}
+    # Made after the office layer, so both pin its version 2 (B0.14 R31, D-136).
+    p1, p2 = create_project(a, "One"), create_project(a, "Two")
     office = a.ok("GET", "/library/office")["layer"]
     assert office == {"version": 2, "file": "office.json", "text": OFFICE_2}
     # B never sees A's office layer.
@@ -166,12 +167,13 @@ def test_d100_a_size_under_its_reference_minimum_is_saved_with_a_note(person):
     # The kitchen's reference minimum is 5.0 m² and 1.8 m wide (minimums.json); a 1.5 m by
     # 3.0 m office kitchen is narrower: saved, and the note travels with the layers (D-100).
     a = person("library-a")
-    p = create_project(a, "One")
     small = (
         '{"layer": "office", "layer_version": 1,'
         ' "space_types": {"kitchen": {"presets": {"M": [1.5, 3.0]}}}}'
     )
     assert put_office(a, small).json() == {"version": 1}
+    # Made after the office layer, so it pins it (B0.14 R31, D-136).
+    p = create_project(a, "One")
     found = a.ok("GET", f"/projects/{p}/library")
     assert found["notes"] == [
         "office.json: space type kitchen M: 1.5 m by 3 m is under its reference minimum"

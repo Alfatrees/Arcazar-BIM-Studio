@@ -11,6 +11,7 @@ import json
 import time
 from typing import Any
 
+from api import library
 from api.core import CoreError, Model, entry_text
 from api.core_api import Entry
 from api.db import Conn
@@ -111,7 +112,7 @@ async def open_model(
 ) -> tuple[Model, int]:
     """Opens an option from the database. `upgrade` entries the core returns are appended."""
     _, state, entries = await saved_and_after(c, storage, option, last)
-    model = await Model.open(project, option, state, entries)
+    model = await library.open_pinned(c, storage, project, option, state, entries)
     upgrades = model.opened["upgrades"]
     for entry in upgrades:
         await store_entry(c, account, project, entry)
@@ -158,6 +159,7 @@ async def append(
     client: str | None = None,
     target: int | None = None,
     target_client: str | None = None,
+    approved_upgrade: bool = False,
 ) -> tuple[dict[str, Any], Model]:
     """Validates one change in the core and appends its entry: `op` is `apply`, `undo` or
     `redo`. The core's refusal is answered with its own code and message, and nothing is
@@ -168,7 +170,13 @@ async def append(
     it means, by sequence (`target`) or by that command's client id (`target_client`); it is
     applied only if that entry is the one it would act on now, otherwise refused as
     `undo_conflict` or `redo_conflict` (findings 3 and 10). The option's row is locked first,
-    so both checks hold until the entry is stored."""
+    so both checks hold until the entry is stored.
+
+    The command `project.upgrade_catalogue` is refused here, `server.library.
+    upgrade_not_approved`, unless `approved_upgrade` says the caller is the approved upgrade,
+    which checked the approval and its preview in this transaction (B0.14 R32)."""
+    if op == "apply" and library.is_upgrade(command) and not approved_upgrade:
+        raise library.not_approved()
     row = await option_row(c, project, option, lock=True)
     option_id = row["option_id"]
     if client is not None and await c.fetchval(

@@ -43,12 +43,14 @@ def _plant(server_env, account, project, option):
         project,
         option,
     )
-    server_env.admin(
-        "INSERT INTO app.project_pin (account_id, project_id, standard_fingerprint)"
-        " VALUES ($1::uuid, $2::uuid, repeat('a', 64))",
+    # The pin is written with the project (B0.14 R30, T11, D-136): there is one already.
+    pins = server_env.admin(
+        "SELECT count(*) AS n FROM app.project_pin WHERE account_id = $1::uuid"
+        " AND project_id = $2::uuid",
         account,
         project,
     )
+    assert pins == [{"n": 1}]
 
 
 @pytest.fixture

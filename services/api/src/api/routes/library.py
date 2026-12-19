@@ -65,3 +65,15 @@ async def save_project(
             c, account.account, account.user, project, body.file, body.text
         )
     return {"version": version}
+
+
+@router.get("/projects/{project}/library/upgrade")
+async def upgrade_preview(request: Request, account: Signed, project: str) -> dict[str, Any]:
+    """The preview of moving the project's layers to the newest versions: every resolved value
+    that would change (old and new), the fingerprint an approval names, and the versions from
+    and to (B0.14, R33). The upgrade itself is `POST` on the same address."""
+    project = identity(project)
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
+        await projects.one(c, project)
+        return await library.preview(c, svc.storage, svc.settings, project)

@@ -7,12 +7,16 @@ fails, the record stays unused.
 
 import re
 import uuid
+from typing import Any
 
 from api.db import Conn
 from api.errors import ApiError
 
-# The action that needs a person's approval. In B0.13 only the rebuild of the elements table.
+# The actions that need a person's approval: the rebuild of the elements table (B0.13), and the
+# upgrade of a project's library versions, whose record names the preview it approves (B0.14,
+# D-117 item 4).
 REBUILD = "register.rebuild"
+UPGRADE = "library.upgrade"
 
 NOT_FOUND = "server.approvals.not_found"
 NOT_FOUND_MESSAGE = "There is no approval for this action in this project"
@@ -20,20 +24,53 @@ USED = "server.approvals.used"
 USED_MESSAGE = "This approval was already used"
 
 
-async def record(c: Conn, account: str, project: str, option: str, person: str, action: str) -> str:
-    """Records the signed-in person's approval of `action` on the option; returns its id."""
+async def record(
+    c: Conn,
+    account: str,
+    project: str,
+    option: str,
+    person: str,
+    action: str,
+    object_: str | None = None,
+) -> str:
+    """Records the signed-in person's approval of `action` on the option, naming `object_` (the
+    preview's fingerprint of an upgrade); returns its id."""
     approval = uuid.uuid4().hex
     await c.execute(
         "INSERT INTO app.approvals (approval_id, account_id, project_id, option_id, action,"
-        " person, made_by) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6::uuid, 'person')",
+        " object, person, made_by) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6,"
+        " $7::uuid, 'person')",
         approval,
         account,
         project,
         option,
         action,
+        object_,
         person,
     )
     return approval
+
+
+async def find(c: Conn, project: str, option: str, action: str, approval: str) -> dict[str, Any]:
+    """The unused approval record of `action` on the option, with the object it names; refused
+    `not_found` for one missing or of another project, option or action, `used` for one already
+    used. Marking it used is `use`, in the action's transaction."""
+    if not re.fullmatch(r"[0-9a-f]{32}", approval):
+        raise ApiError(404, NOT_FOUND, NOT_FOUND_MESSAGE)
+    row = await c.fetchrow(
+        "SELECT object, used_at FROM app.approvals WHERE approval_id = $1::uuid"
+        " AND project_id = $2::uuid AND option_id = $3::uuid AND action = $4"
+        " AND made_by = 'person'",
+        approval,
+        project,
+        option,
+        action,
+    )
+    if row is None:
+        raise ApiError(404, NOT_FOUND, NOT_FOUND_MESSAGE)
+    if row["used_at"] is not None:
+        raise ApiError(409, USED, USED_MESSAGE)
+    return {"object": row["object"]}
 
 
 async def use(c: Conn, project: str, option: str, action: str, approval: str) -> None:

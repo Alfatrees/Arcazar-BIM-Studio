@@ -26,6 +26,7 @@ from api.db import Database
 from api.errors import ApiError
 from api.history.cache import ModelCache
 from api.jobs.waker import Waker, make_waker
+from api.library import store_standard
 from api.storage import Storage, make_storage
 
 log = logging.getLogger("api.request")
@@ -45,6 +46,9 @@ class Services:
     verifier: Verifier
     models: ModelCache
     waker: Waker
+    # The fingerprint of the standard catalogue bundle built in, which a new project pins; kept
+    # in the file store at start (B0.14 R40).
+    standard: str = ""
 
 
 def services(request: Request) -> Services:
@@ -84,6 +88,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await svc.db.open()
+        svc.standard = await store_standard(svc.storage, settings)
         try:
             yield
         finally:

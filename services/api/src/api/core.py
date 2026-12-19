@@ -59,6 +59,19 @@ async def check_layers(
     return cast(dict[str, Any], _answer(text))
 
 
+async def standard_bundle() -> dict[str, Any]:
+    """The catalogue bundle built into the core, `{fingerprint, files}` (B0.14 R40)."""
+    return cast(dict[str, Any], _answer(await asyncio.to_thread(core_py.standard_bundle)))
+
+
+async def preview_layers(request: dict[str, Any]) -> dict[str, Any]:
+    """What moving a project's layers from one pair of versions to another would change, over
+    its bundle: `{changes, fingerprint, catalogue_version}` (B0.14 R33, D-135). A layer this
+    core refuses refuses the preview, with the layer's code."""
+    text = await asyncio.to_thread(core_py.preview_layers, json.dumps(request))
+    return cast(dict[str, Any], _answer(text))
+
+
 class Model:
     """One open project option in the core."""
 
@@ -78,14 +91,25 @@ class Model:
 
     @staticmethod
     async def open(
-        project: str, option: str, saved_state: Any = None, entries: list[Entry] | None = None
+        project: str,
+        option: str,
+        saved_state: Any = None,
+        entries: list[Entry] | None = None,
+        bundle: Any = None,
+        pin: str | None = None,
     ) -> Model:
-        """Opens an option from an optional saved state and the entries after it."""
+        """Opens an option from an optional saved state and the entries after it, computed
+        from `bundle` (the files of the project's pinned catalogue, B0.14 R40); the core
+        refuses a bundle whose fingerprint is not `pin` (`core.model.bundle_mismatch`)."""
         request: dict[str, Any] = {"project": project, "option": option}
         if saved_state is not None:
             request["saved_state"] = saved_state
         if entries:
             request["entries"] = entries
+        if bundle is not None:
+            request["bundle"] = bundle
+        if pin is not None:
+            request["pin"] = pin
 
         def opening() -> tuple[Any, str]:
             inner = core_py.Project.open(json.dumps(request))
@@ -124,8 +148,15 @@ class Model:
         return cast(list[Any], found)
 
     async def definitions(self) -> dict[str, Any]:
-        """The project's own property definitions."""
-        return cast(dict[str, Any], await self._query("definitions"))
+        """The property definitions the register stores (B0.14 R41, D-135 item 4): the pinned
+        catalogue's of the kinds the model has, and the project's own, by identity."""
+        kinds = cast(dict[str, Any], await self._query("kind_definitions"))
+        own = cast(dict[str, Any], await self._query("definitions"))
+        return {**kinds, **own}
+
+    async def pin(self) -> dict[str, Any]:
+        """The standard bundle the model computes from and its last approved upgrade."""
+        return cast(dict[str, Any], await self._query("pin"))
 
     async def steps(self) -> dict[str, int | None]:
         """The sequences of the command entries undo and redo would act on now, or None:

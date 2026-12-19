@@ -9,9 +9,8 @@ import json
 import uuid
 from typing import Any
 
-from api import register
+from api import library, register
 from api.config import Settings
-from api.core import Model
 from api.db import Conn, Database
 from api.errors import Invalid, NotFound
 from api.history.cache import ModelCache
@@ -55,7 +54,10 @@ async def create(
     account: str,
     name: str,
     location_summary: str,
+    standard: str,
 ) -> dict[str, Any]:
+    """Creates the project with its first option and its pin of `standard`, the bundle built
+    into the server, and the newest office layer (B0.14 R30), in one transaction."""
     project, option = uuid.uuid4().hex, uuid.uuid4().hex
     async with db.tx(account, None) as c:
         await c.execute(
@@ -75,7 +77,8 @@ async def create(
             project,
             option,
         )
-        model = await Model.open(project, option)
+        await library.pin_new(c, account, project, standard)
+        model = await library.open_pinned(c, storage, project, option)
         await store_state(c, storage, account, project, option, 0, model)
         await register.write_all(c, settings, account, option, model)
         await audit(c, account, project, "project_created")

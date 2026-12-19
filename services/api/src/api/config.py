@@ -52,6 +52,10 @@ class Settings:
     # The catalogue's office and project layers switched off: projects use the standard and
     # say so (B0.11 module C4, D-095).
     library_off: bool = False
+    # A test's standard catalogue bundle, built in in place of the shipped one: the path of a
+    # JSON file `{"files": [[path, text], …]}` (B0.14 Q11, V30, V35). No production start sets
+    # it.
+    test_bundle: str = ""
 
     def __repr__(self) -> str:
         return f"Settings(issuer={self.issuer!r}, storage={self.storage!r})"
@@ -89,6 +93,7 @@ class Settings:
                 if a.strip()
             ),
             library_off=_library_off(env),
+            test_bundle=env.get("ARCAZAR_TEST_BUNDLE", ""),
         )
 
 
