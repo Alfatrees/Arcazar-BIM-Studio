@@ -239,9 +239,12 @@ def test_a_prepared_model_is_a_project_of_the_person_made_by_its_commands(harnes
     project = answer.json()["project"]
     saved = json.loads((FIXTURES / "block.json").read_text(encoding="utf-8"))
     history = harness.get(f"/api/v1/projects/{project}/history", headers=ada).json()
-    # Since B0.14 a stored command holds each free text by reference (R14); the entry
-    # carries the text (until the server keeps texts, T11), so it is put back to compare.
-    stored = [_with_texts(e["command"], e["texts"]["texts"]) for e in history["entries"]]
+    # Since B0.14 a stored command holds each free text by reference (R14), and the server
+    # keeps the texts apart, handing them to the page beside the saved state (T12, D-139), so
+    # they are put back to compare.
+    state = harness.get(f"/api/v1/projects/{project}/state", headers=ada).json()
+    texts = state["saved_state"]["texts"]["texts"]
+    stored = [_with_texts(e["command"], texts) for e in history["entries"]]
     assert stored == saved["commands"]
     authors = [e["author"] for e in history["entries"]]
     assert len({a["person"] for a in authors}) == 1, "one person made it"

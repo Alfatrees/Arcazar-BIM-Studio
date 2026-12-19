@@ -8,6 +8,7 @@ Sizes are the specification's: 100 runs (V16), 510 commands and 500 undos (V4).
 
 import asyncio
 import json
+import os
 import uuid
 from pathlib import Path
 from typing import Any
@@ -59,8 +60,10 @@ def _snapshot_files(server_env, project: str) -> list[Path]:
         "SELECT storage_path FROM app.snapshots WHERE project_id = $1::uuid ORDER BY sequence",
         project,
     )
-    # The long form, as the local store writes them: these paths pass Windows' 260 characters.
-    return [Path(long_form(str(Path(server_env.storage) / r["storage_path"]))) for r in rows]
+    # On Windows the long form, as the local store writes them: these paths pass its 260
+    # characters. Elsewhere the path as it is.
+    paths = [str(Path(server_env.storage) / r["storage_path"]) for r in rows]
+    return [Path(long_form(p) if os.name == "nt" else p) for p in paths]
 
 
 # V16: two writers on one predecessor.

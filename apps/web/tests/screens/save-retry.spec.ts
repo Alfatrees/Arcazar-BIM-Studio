@@ -79,10 +79,22 @@ test("a failed save is retried in the background and nothing is lost", async ({ 
     }),
   });
   expect(answer.status(), await answer.text()).toBe(200);
-  // B0.14 (R14): a stored command holds its texts by reference and the stored entry carries
-  // them (until the server keeps texts, T11); the core's history gives each command as sent,
-  // so each reference is read back from the entry's texts to compare.
-  type Stored = Entry & { texts?: { texts: Record<string, Record<string, string>> } };
+  // B0.14 (R14): a stored command holds its texts by reference and the server keeps the texts
+  // apart, handing them beside the saved state (T12, D-139); the core's history gives each
+  // command as sent, so each reference is read back from those texts to compare.
+  const saved = await page.request.get(`/api/v1/projects/${project}/state`, {
+    headers: await page.evaluate(() => {
+      const raw = sessionStorage.getItem("arcazar.session") ?? "{}";
+      return { Authorization: `Bearer ${(JSON.parse(raw) as { token: string }).token}` };
+    }),
+  });
+  expect(saved.status(), await saved.text()).toBe(200);
+  const texts =
+    (
+      (await saved.json()) as {
+        saved_state: { texts?: { texts: Record<string, Record<string, string>> } };
+      }
+    ).saved_state.texts?.texts ?? {};
   const asSent = (v: unknown, texts: Record<string, Record<string, string>>): unknown => {
     if (Array.isArray(v)) return v.map((x) => asSent(x, texts));
     if (v === null || typeof v !== "object") return v;
@@ -93,9 +105,9 @@ test("a failed save is retried in the background and nothing is lost", async ({ 
     }
     return Object.fromEntries(keys.map((k) => [k, asSent(o[k], texts)]));
   };
-  const stored = ((await answer.json()) as { entries: Stored[] }).entries
+  const stored = ((await answer.json()) as { entries: Entry[] }).entries
     .filter((e) => e.kind === "command")
-    .map((e) => asSent(e.command, e.texts?.texts ?? {}));
+    .map((e) => asSent(e.command, texts));
   // F2's plot, then the two boxes: three commands, no box twice, in the screen's order.
   expect(stored).toHaveLength(3);
   expect(localCommands).toHaveLength(3);
