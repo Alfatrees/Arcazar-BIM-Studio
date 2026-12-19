@@ -160,6 +160,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-rules"
+version = "0.0.0"
+dependencies = [
+ "geom2d",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "core-wasm"
 version = "0.0.0"
 dependencies = [

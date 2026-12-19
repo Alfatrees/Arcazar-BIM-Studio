@@ -1,0 +1,28 @@
+//! `core.rules` (B0.6): rule sheets and the rule engine.
+//!
+//! A rule sheet holds the values that decide what can be built on a plot, each with its
+//! clause, source and status. This crate loads a sheet, resolves the value in force for a
+//! site, draws the buildable envelope, works out the permissible figures and room minimums,
+//! and checks a design against them. Checks are advice: nothing is refused because a rule is
+//! broken. The AI never computes here; it only proposes values (D-147).
+
+mod engine;
+pub mod error;
+pub mod format;
+mod load;
+pub mod results;
+pub mod site;
+
+pub use error::RuleError;
+pub use format::{
+    Adoption, Amount, AreaClass, Assurance, FORMAT, Guidance, Header, Method, Note, Range, Row,
+    Sheet, Source, Status, Value,
+};
+pub use results::{
+    BlockCheck, Envelope, FarCheck, Figure, LimitCheck, Obligation, ObligationKind, Outcome,
+    Permissible, Resolved, RoomMinimum, SiteCheck, Trace, Used,
+};
+pub use site::{Block, EdgeFacts, Role, Site};
+
+pub use engine::{check, envelope, permissible, resolve, room_minimum};
+pub use load::{faults, load};

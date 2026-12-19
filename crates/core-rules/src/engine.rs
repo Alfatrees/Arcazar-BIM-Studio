@@ -1,0 +1,639 @@
+//! The engine: values in force, envelope, permissible figures, checks and room minimums.
+//! Ordinary tested code; every output carries its trace (B0.6 section 5).
+
+use crate::error::RuleError;
+use crate::format::{Amount, Method, Range, Row, Sheet, Status, Value};
+use crate::results::{
+    BlockCheck, Envelope, FarCheck, Figure, LimitCheck, Obligation, ObligationKind, Outcome,
+    Permissible, Resolved, RoomMinimum, SiteCheck, Trace, Used,
+};
+use crate::site::{Block, Role, Site};
+use geom2d::tolerance::{same_area, same_length};
+use geom2d::{Outline, Region, Shape, Vertex};
+
+/// What a value's conditions are read against.
+struct Facts {
+    area: f64,
+    road: Option<f64>,
+    height: Option<f64>,
+    class: Option<crate::format::AreaClass>,
+}
+
+fn region(outline: &[[f64; 3]]) -> Region {
+    Region::new(
+        Outline::new(
+            outline
+                .iter()
+                .map(|v| Vertex::new(v[0], v[1], v[2]))
+                .collect(),
+        ),
+        vec![],
+    )
+}
+
+fn shape(outline: &[[f64; 3]]) -> Result<Shape, RuleError> {
+    let r = region(outline);
+    geom2d::validate(&r).map_err(|e| RuleError::plot_invalid(&e.message))?;
+    Shape::from_region(r).map_err(|e| RuleError::plot_invalid(&e.message))
+}
+
+/// The plot's shape and area, after checking the site.
+fn plot(site: &Site) -> Result<(Shape, f64), RuleError> {
+    if site.edges.len() != site.outline.len() {
+        return Err(RuleError::plot_invalid(&format!(
+            "{} edges are described for {} sides",
+            site.edges.len(),
+            site.outline.len()
+        )));
+    }
+    let s = shape(&site.outline)?;
+    let a = geom2d::area(&s);
+    Ok((s, a))
+}
+
+/// The road width that governs: the widest front's (B0.6 section 5). `None` when a front has
+/// no road width or there is no front.
+fn road(site: &Site) -> Option<f64> {
+    let fronts: Vec<Option<f64>> = site
+        .edges
+        .iter()
+        .filter(|e| e.role == Role::Front)
+        .map(|e| e.road_width.filter(|w| w.is_finite() && *w >= 0.0))
+        .collect();
+    if fronts.is_empty() || fronts.iter().any(Option::is_none) {
+        return None;
+    }
+    fronts.into_iter().flatten().reduce(f64::max)
+}
+
+fn facts(site: &Site, area: f64, height: Option<f64>) -> Facts {
+    Facts {
+        area,
+        road: road(site),
+        height: height.filter(|h| h.is_finite()),
+        class: site.area_class,
+    }
+}
+
+fn find<'a>(sheet: &'a Sheet, key: &str) -> Option<&'a Value> {
+    sheet.values.iter().find(|v| v.key == key)
+}
+
+fn used(v: &Value, row: Option<usize>, value: &Amount) -> Used {
+    Used {
+        key: v.key.clone(),
+        row,
+        value: value.clone(),
+        clause: v.clause.clone(),
+        source: v.source.clone(),
+        status: v.status,
+        assurance: v.assurance,
+    }
+}
+
+fn trace_of(items: Vec<Used>) -> Trace {
+    let unverified = items.iter().any(|u| u.status == Status::Unverified);
+    Trace {
+        used: items,
+        unverified,
+        notes: vec![],
+    }
+}
+
+fn merge(a: &mut Trace, b: Trace) {
+    a.unverified |= b.unverified;
+    a.used.extend(b.used);
+    a.notes.extend(b.notes);
+}
+
+/// Whether `x` lies in `[from, to)`, a bound being met within the shared tolerance.
+fn within(x: f64, r: Range, same: fn(f64, f64) -> bool) -> bool {
+    let above = r.0.is_none_or(|a| x >= a || same(x, a));
+    let below = r.1.is_none_or(|b| x < b && !same(x, b));
+    above && below
+}
+
+/// Whether a row's conditions hold; `Err` names a missing fact.
+fn holds(row: &Row, f: &Facts, key: &str, skip_area: bool) -> Result<bool, RuleError> {
+    if let (Some(r), false) = (row.plot_area, skip_area)
+        && !within(f.area, r, same_area)
+    {
+        return Ok(false);
+    }
+    if let Some(r) = row.road_width {
+        let Some(w) = f.road else {
+            return Err(RuleError::road_width_needed(key));
+        };
+        if !within(w, r, same_length) {
+            return Ok(false);
+        }
+    }
+    if let Some(r) = row.height {
+        let Some(h) = f.height else {
+            return Err(RuleError::fact_needed("building height", key));
+        };
+        if !within(h, r, same_length) {
+            return Ok(false);
+        }
+    }
+    if let Some(c) = row.area_class {
+        let Some(have) = f.class else {
+            return Err(RuleError::fact_needed(
+                "area class (built-up or non-built-up)",
+                key,
+            ));
+        };
+        if c != have {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// The row in force: the first whose conditions all hold.
+fn pick(v: &Value, f: &Facts) -> Result<(Option<usize>, Amount), RuleError> {
+    match (&v.value, &v.rows) {
+        (Some(a), _) => Ok((None, a.clone())),
+        (None, Some(rows)) => {
+            for (i, row) in rows.iter().enumerate() {
+                if holds(row, f, &v.key, false)? {
+                    return Ok((Some(i), row.value.clone()));
+                }
+            }
+            Err(RuleError::no_rule(&v.key))
+        }
+        (None, None) => Err(RuleError::no_rule(&v.key)),
+    }
+}
+
+/// The value in force for `key`, falling back from `setback.side_1`/`_2` to `setback.side`.
+fn value_in_force(sheet: &Sheet, key: &str, f: &Facts) -> Resolved {
+    let fallback = match key {
+        "setback.side_1" | "setback.side_2" => Some("setback.side"),
+        _ => None,
+    };
+    let Some(v) = find(sheet, key).or_else(|| fallback.and_then(|k| find(sheet, k))) else {
+        return no_value(key, RuleError::no_rule(key));
+    };
+    match pick(v, f) {
+        Ok((row, a)) => Resolved {
+            key: key.to_string(),
+            value: Some(a.clone()),
+            reason: None,
+            trace: trace_of(vec![used(v, row, &a)]),
+        },
+        Err(e) => no_value(key, e),
+    }
+}
+
+fn no_value(key: &str, e: RuleError) -> Resolved {
+    Resolved {
+        key: key.to_string(),
+        value: None,
+        reason: Some(e),
+        trace: Trace::default(),
+    }
+}
+
+/// The value in force for one key on this site.
+#[must_use]
+pub fn resolve(sheet: &Sheet, site: &Site, key: &str) -> Resolved {
+    match plot(site) {
+        Ok((_, area)) => value_in_force(sheet, key, &facts(site, area, site.building_height)),
+        Err(e) => no_value(key, e),
+    }
+}
+
+fn number(r: &Resolved) -> Result<f64, RuleError> {
+    match (&r.value, &r.reason) {
+        (Some(Amount::Number(n)), _) if n.is_finite() => Ok(*n),
+        (_, Some(e)) => Err(e.clone()),
+        _ => Err(RuleError::sheet_invalid(&r.key, "a number is needed here")),
+    }
+}
+
+fn setback_key(e: &crate::site::EdgeFacts) -> &'static str {
+    match (e.role, e.side_two) {
+        (Role::Front, _) => "setback.front",
+        (Role::Rear, _) => "setback.rear",
+        (Role::Side, false) => "setback.side_1",
+        (Role::Side, true) => "setback.side_2",
+    }
+}
+
+fn envelope_with(sheet: &Sheet, site: &Site, f: &Facts) -> Result<(Envelope, Shape), RuleError> {
+    let mut trace = Trace::default();
+    let mut setbacks = Vec::with_capacity(site.edges.len());
+    for e in &site.edges {
+        let r = value_in_force(sheet, setback_key(e), f);
+        setbacks.push(number(&r)?);
+        if !trace.used.iter().any(|u| u.key == r.trace.used[0].key) {
+            merge(&mut trace, r.trace);
+        }
+    }
+    let out = geom2d::offset_per_edge(&region(&site.outline), &setbacks)
+        .map_err(|e| RuleError::plot_invalid(&e.message))?;
+    trace.notes = sheet
+        .header
+        .not_expressed
+        .iter()
+        .map(|n| format!("not checked: notes to clause {} ({})", n.clause, n.text))
+        .collect();
+    let outlines = out
+        .regions()
+        .iter()
+        .flat_map(|r| r.outlines())
+        .map(|o| o.vertices().iter().map(|v| [v.x, v.y, v.bulge]).collect())
+        .collect();
+    let env = Envelope {
+        outlines,
+        area: geom2d::area(&out),
+        setbacks,
+        trace,
+    };
+    Ok((env, out))
+}
+
+/// The buildable envelope: each plot edge moved in by the setback of its role.
+///
+/// # Errors
+///
+/// `core.rules.no_rule`, `road_width_needed` or `fact_needed` for a setback that cannot be
+/// resolved; `plot_invalid` for a faulty plot.
+pub fn envelope(sheet: &Sheet, site: &Site) -> Result<Envelope, RuleError> {
+    let (_, area) = plot(site)?;
+    envelope_with(sheet, site, &facts(site, area, site.building_height)).map(|(e, _)| e)
+}
+
+fn figure(value: Result<Amount, RuleError>, trace: Trace) -> Figure {
+    match value {
+        Ok(v) => Figure {
+            value: Some(v),
+            reason: None,
+            trace,
+        },
+        Err(e) => Figure {
+            value: None,
+            reason: Some(e),
+            trace,
+        },
+    }
+}
+
+/// Floor area at the base ratio: the plot times the row in force, or summed by slices for a
+/// telescopic table. Also the nominal ratio of the slab the plot falls in.
+fn base_area(sheet: &Sheet, f: &Facts) -> Result<(f64, f64, Trace), RuleError> {
+    let Some(v) = find(sheet, "far.base") else {
+        return Err(RuleError::no_rule("far.base"));
+    };
+    if v.method != Some(Method::Telescopic) {
+        let (row, a) = pick(v, f)?;
+        let Amount::Number(ratio) = a else {
+            return Err(RuleError::sheet_invalid("far.base", "a number is needed"));
+        };
+        return Ok((f.area * ratio, ratio, trace_of(vec![used(v, row, &a)])));
+    }
+    let Some(rows) = &v.rows else {
+        return Err(RuleError::no_rule("far.base"));
+    };
+    // The rows that hold on every condition but plot area, in order.
+    let mut slabs = Vec::new();
+    for (i, row) in rows.iter().enumerate() {
+        if holds(row, f, "far.base", true)? {
+            let Amount::Number(ratio) = row.value else {
+                return Err(RuleError::sheet_invalid("far.base", "a number is needed"));
+            };
+            slabs.push((i, row.plot_area.unwrap_or(Range(None, None)), ratio));
+        }
+    }
+    let Some(first) = slabs.first() else {
+        return Err(RuleError::no_rule("far.base"));
+    };
+    if first
+        .1
+        .0
+        .is_some_and(|lo| f.area < lo && !same_area(f.area, lo))
+    {
+        return Err(RuleError::no_rule("far.base"));
+    }
+    let (mut sum, mut from, mut nominal, mut items) = (0.0, 0.0_f64, None, Vec::new());
+    for (i, range, ratio) in &slabs {
+        let to = range.1.unwrap_or(f64::INFINITY);
+        let slice = f.area.min(to) - from;
+        if slice > 0.0 {
+            sum += slice * ratio;
+            items.push(used(v, Some(*i), &Amount::Number(*ratio)));
+        }
+        if within(f.area, *range, same_area) {
+            nominal = Some(*ratio);
+        }
+        from = to;
+        if f.area <= to {
+            break;
+        }
+    }
+    match nominal {
+        Some(n) if from >= f.area || same_area(from, f.area) => Ok((sum, n, trace_of(items))),
+        _ => Err(RuleError::no_rule("far.base")),
+    }
+}
+
+fn amount_figure(sheet: &Sheet, key: &str, f: &Facts, times: Option<f64>) -> Figure {
+    let r = value_in_force(sheet, key, f);
+    let value = match (&r.value, &r.reason) {
+        (Some(Amount::Number(n)), _) => Ok(Amount::Number(times.map_or(*n, |t| t * n))),
+        (Some(w @ Amount::Word(_)), _) => Ok(w.clone()),
+        (None, Some(e)) => Err(e.clone()),
+        (None, None) => Err(RuleError::no_rule(key)),
+    };
+    figure(value, r.trace)
+}
+
+fn permissible_with(sheet: &Sheet, f: &Facts) -> Permissible {
+    let base = match base_area(sheet, f) {
+        Ok((a, _, t)) => figure(Ok(Amount::Number(a)), t),
+        Err(e) => figure(Err(e), Trace::default()),
+    };
+    Permissible {
+        base_floor_area: base,
+        max_floor_area: amount_figure(sheet, "far.max", f, Some(f.area)),
+        coverage_area: amount_figure(sheet, "coverage.max", f, Some(f.area)),
+        height: amount_figure(sheet, "height.max", f, None),
+    }
+}
+
+/// The permissible figures: floor area at the base and maximum ratios, coverage and height.
+#[must_use]
+pub fn permissible(sheet: &Sheet, site: &Site) -> Permissible {
+    match plot(site) {
+        Ok((_, area)) => permissible_with(sheet, &facts(site, area, site.building_height)),
+        Err(e) => {
+            let none = || figure(Err(e.clone()), Trace::default());
+            Permissible {
+                base_floor_area: none(),
+                max_floor_area: none(),
+                coverage_area: none(),
+                height: none(),
+            }
+        }
+    }
+}
+
+fn limit(used: f64, limit: Option<f64>, reason: Option<RuleError>, trace: Trace) -> LimitCheck {
+    let outcome = match (limit, &reason) {
+        (_, Some(_)) => Outcome::NotComputable,
+        (Some(l), None) if used > l && !same_length(used, l) => Outcome::Fail,
+        _ => Outcome::Pass,
+    };
+    LimitCheck {
+        used,
+        limit,
+        outcome,
+        reason,
+        trace,
+    }
+}
+
+fn not_computable(e: RuleError) -> LimitCheck {
+    limit(0.0, None, Some(e), Trace::default())
+}
+
+fn far_not_computable(used: f64, e: RuleError) -> FarCheck {
+    FarCheck {
+        used,
+        base: None,
+        max: None,
+        purchasable: 0.0,
+        charge: None,
+        outcome: Outcome::NotComputable,
+        obligations: vec![],
+        reason: Some(e),
+        trace: Trace::default(),
+    }
+}
+
+/// Floor area ratio with purchasable FAR (UP bye-laws 2025 § 9.2; D-147 item 5).
+fn far_check(sheet: &Sheet, f: &Facts, site: &Site, used: f64) -> FarCheck {
+    let (base, nominal, mut trace) = match base_area(sheet, f) {
+        Ok(b) => b,
+        Err(e) => return far_not_computable(used, e),
+    };
+    let max = value_in_force(sheet, "far.max", f);
+    let max_area = match &max.value {
+        Some(Amount::Number(n)) => Some(f.area * n),
+        _ => None,
+    };
+    let mut check = FarCheck {
+        used,
+        base: Some(base),
+        max: max_area,
+        purchasable: 0.0,
+        charge: None,
+        outcome: Outcome::Pass,
+        obligations: vec![],
+        reason: None,
+        trace: Trace::default(),
+    };
+    if used <= base || same_area(used, base) {
+        check.trace = trace;
+        return check;
+    }
+    // Above the base: purchasable only where the sheet gives a maximum.
+    if max.value.is_none() {
+        merge(&mut trace, max.trace);
+        check.outcome = Outcome::Fail;
+        check.trace = trace;
+        return check;
+    }
+    merge(&mut trace, max.trace);
+    if max_area.is_some_and(|m| used > m && !same_area(used, m)) {
+        check.outcome = Outcome::Fail;
+        check.trace = trace;
+        return check;
+    }
+    let extra = used - base;
+    check.purchasable = extra;
+    let factor = value_in_force(sheet, "far.purchasable.factor", f);
+    let min_road = value_in_force(sheet, "far.purchasable.min_road", f);
+    let (p, need) = match (number(&factor), number(&min_road)) {
+        (Ok(p), Ok(n)) => (p, n),
+        (Err(e), _) | (_, Err(e)) => {
+            check.outcome = Outcome::NotComputable;
+            check.reason = Some(e);
+            check.trace = trace;
+            return check;
+        }
+    };
+    let (factor_clause, road_clause) = (
+        factor.trace.used[0].clause.clone(),
+        min_road.trace.used[0].clause.clone(),
+    );
+    merge(&mut trace, factor.trace);
+    merge(&mut trace, min_road.trace);
+    check.trace = trace;
+    let Some(width) = f.road else {
+        check.outcome = Outcome::NotComputable;
+        check.reason = Some(RuleError::road_width_needed("far.purchasable.min_road"));
+        return check;
+    };
+    let met = width >= need || same_length(width, need);
+    check.obligations.push(Obligation {
+        kind: ObligationKind::SiteCondition,
+        text: format!("Purchasable FAR needs a road at least {need} m wide; the road is {width} m"),
+        clause: road_clause,
+        amount: None,
+        met: Some(met),
+    });
+    if !met {
+        check.outcome = Outcome::Fail;
+        return check;
+    }
+    let Some(rate) = site.circle_rate.filter(|r| r.is_finite() && *r >= 0.0) else {
+        check.outcome = Outcome::NotComputable;
+        check.reason = Some(RuleError::fact_needed(
+            "circle rate",
+            "far.purchasable.factor",
+        ));
+        return check;
+    };
+    if nominal <= 0.0 {
+        check.outcome = Outcome::NotComputable;
+        check.reason = Some(RuleError::sheet_invalid(
+            "far.base",
+            "a ratio above zero is needed",
+        ));
+        return check;
+    }
+    // C = Le × Rc × P, where Le is the purchasable area divided by the slab's base ratio.
+    let charge = extra / nominal * rate * p;
+    check.charge = Some(charge);
+    check.obligations.push(Obligation {
+        kind: ObligationKind::Fee,
+        text: format!(
+            "Charge for purchasable FAR: C = Le × Rc × P = ({extra:.2} ÷ {nominal}) × {rate} × {p}"
+        ),
+        clause: factor_clause.clone(),
+        amount: Some(charge),
+        met: None,
+    });
+    check.obligations.push(Obligation {
+        kind: ObligationKind::Approval,
+        text: "Purchasable FAR is not granted as of right; the authority's approval is needed"
+            .to_string(),
+        clause: factor_clause,
+        amount: None,
+        met: None,
+    });
+    check.outcome = Outcome::PassWithConditions;
+    check
+}
+
+/// Every check of the site and its blocks. Advice only: nothing is refused.
+#[must_use]
+pub fn check(sheet: &Sheet, site: &Site, blocks: &[Block]) -> SiteCheck {
+    let floor_area: f64 = blocks.iter().map(|b| b.floor_area).sum();
+    let tallest = blocks.iter().map(|b| b.height).reduce(f64::max);
+    let (_, area) = match plot(site) {
+        Ok(p) => p,
+        Err(e) => {
+            return SiteCheck {
+                blocks: vec![],
+                envelope_reason: Some(e.clone()),
+                coverage: not_computable(e.clone()),
+                far: far_not_computable(floor_area, e.clone()),
+                height: not_computable(e),
+            };
+        }
+    };
+    let f = facts(site, area, site.building_height.or(tallest));
+    let env = envelope_with(sheet, site, &f);
+    let footprints: Vec<Option<Shape>> = blocks.iter().map(|b| shape(&b.footprint).ok()).collect();
+    let block_checks = footprints
+        .iter()
+        .enumerate()
+        .map(|(index, fp)| {
+            let outside = match (&env, fp) {
+                (Ok((_, e)), Some(s)) => geom2d::difference(s, e).ok().map(|d| geom2d::area(&d)),
+                _ => None,
+            };
+            match outside {
+                Some(a) if same_area(a, 0.0) || a < 0.0 => BlockCheck {
+                    index,
+                    area_outside: 0.0,
+                    outcome: Outcome::Pass,
+                },
+                Some(a) => BlockCheck {
+                    index,
+                    area_outside: a,
+                    outcome: Outcome::Fail,
+                },
+                None => BlockCheck {
+                    index,
+                    area_outside: 0.0,
+                    outcome: Outcome::NotComputable,
+                },
+            }
+        })
+        .collect::<Vec<_>>();
+    let covered = footprints
+        .iter()
+        .flatten()
+        .try_fold(Shape::empty(), |acc, s| geom2d::union(&acc, s))
+        .map_or(0.0, |u| geom2d::area(&u));
+    // Coverage: a fraction of the plot, or the envelope itself ("after setbacks").
+    let cov = value_in_force(sheet, "coverage.max", &f);
+    let coverage = match (&cov.value, &cov.reason) {
+        (Some(Amount::Number(n)), _) => limit(covered, Some(area * n), None, cov.trace),
+        (Some(Amount::Word(_)), _) => match &env {
+            Ok((e, _)) => {
+                let mut t = cov.trace;
+                merge(&mut t, e.trace.clone());
+                let mut l = limit(covered, Some(e.area), None, t);
+                if block_checks.iter().any(|b| b.outcome == Outcome::Fail) {
+                    l.outcome = Outcome::Fail;
+                }
+                l
+            }
+            Err(e) => limit(covered, None, Some(e.clone()), cov.trace),
+        },
+        (None, e) => limit(covered, None, e.clone(), cov.trace),
+    };
+    let h = value_in_force(sheet, "height.max", &f);
+    let used_height = tallest.unwrap_or(0.0);
+    let height = match (&h.value, &h.reason) {
+        (Some(Amount::Number(n)), _) => limit(used_height, Some(*n), None, h.trace),
+        (Some(Amount::Word(_)), _) => limit(used_height, None, None, h.trace),
+        (None, e) => limit(used_height, None, e.clone(), h.trace),
+    };
+    SiteCheck {
+        blocks: block_checks,
+        envelope_reason: env.as_ref().err().cloned(),
+        coverage,
+        far: far_check(sheet, &f, site, floor_area),
+        height,
+    }
+}
+
+/// The room minimum for a room type, by the catalogue's minimum identifier.
+#[must_use]
+pub fn room_minimum(sheet: &Sheet, id: &str) -> RoomMinimum {
+    let get = |m: &str| {
+        let key = format!("room.min.{id}.{m}");
+        find(sheet, &key).and_then(|v| match &v.value {
+            Some(a @ Amount::Number(n)) if n.is_finite() => Some((*n, used(v, None, a))),
+            _ => None,
+        })
+    };
+    let (area, width) = (get("area"), get("width"));
+    let mut items = Vec::new();
+    items.extend(area.iter().map(|(_, u)| u.clone()));
+    items.extend(width.iter().map(|(_, u)| u.clone()));
+    let reason =
+        (area.is_none() && width.is_none()).then(|| RuleError::no_rule(&format!("room.min.{id}")));
+    RoomMinimum {
+        area: area.map(|(n, _)| n),
+        width: width.map(|(n, _)| n),
+        reason,
+        trace: trace_of(items),
+    }
+}

@@ -1,0 +1,145 @@
+{
+ "format": 1,
+ "header": {
+  "id": "TEST-B",
+  "version": "1",
+  "test_only": true,
+  "country": "XX",
+  "state": "Test",
+  "regulatory_family": "TEST",
+  "authority": "Synthetic test authority",
+  "use_type": "test",
+  "building_category": "test",
+  "instrument": "Synthetic test sheet",
+  "edition": "test",
+  "edition_date": "2026-01-01",
+  "researched": "2026-12-20",
+  "sources": [
+   {
+    "id": "T",
+    "title": "Synthetic test source, stands for no authority",
+    "url": "https://example.invalid/test"
+   }
+  ],
+  "instrument_notes": [],
+  "not_expressed": []
+ },
+ "values": [
+  {
+   "key": "setback.front",
+   "unit": "m",
+   "rows": [
+    {
+     "road_width": [
+      null,
+      9
+     ],
+     "value": 3
+    },
+    {
+     "road_width": [
+      9,
+      18
+     ],
+     "value": 6
+    },
+    {
+     "road_width": [
+      18,
+      null
+     ],
+     "value": 9
+    }
+   ],
+   "clause": "T-setback.front",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "setback.rear",
+   "unit": "m",
+   "value": 3,
+   "clause": "T-setback.rear",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "setback.side",
+   "unit": "m",
+   "value": 3,
+   "clause": "T-setback.side",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "far.base",
+   "unit": "ratio",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      500
+     ],
+     "value": 1.2
+    },
+    {
+     "plot_area": [
+      500,
+      2000
+     ],
+     "value": 1.5
+    },
+    {
+     "plot_area": [
+      2000,
+      null
+     ],
+     "value": 2.0
+    }
+   ],
+   "clause": "T-far.base",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "coverage.max",
+   "unit": "fraction",
+   "value": 0.4,
+   "clause": "T-coverage.max",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "height.max",
+   "unit": "m",
+   "value": 15,
+   "clause": "T-height.max",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  }
+ ]
+}

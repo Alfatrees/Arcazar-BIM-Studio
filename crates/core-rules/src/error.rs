@@ -1,0 +1,90 @@
+//! Errors, each with a `core.rules.` code and a message a person can act on.
+
+use serde::{Deserialize, Serialize};
+
+/// An error of the rule engine.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct RuleError {
+    /// The code, always starting `core.rules.`.
+    pub code: String,
+    /// What happened and what to do, in plain words.
+    pub message: String,
+}
+
+impl RuleError {
+    fn new(code: &str, message: String) -> Self {
+        Self {
+            code: format!("core.rules.{code}"),
+            message,
+        }
+    }
+
+    /// The sheet has a fault at a value.
+    #[must_use]
+    pub fn sheet_invalid(at: &str, fault: &str) -> Self {
+        Self::new(
+            "sheet_invalid",
+            format!("The rule sheet has a fault at {at}: {fault}"),
+        )
+    }
+
+    /// No value of the sheet applies to a key for this site.
+    #[must_use]
+    pub fn no_rule(key: &str) -> Self {
+        Self::new(
+            "no_rule",
+            format!("No rule on this sheet applies to {key} for this site"),
+        )
+    }
+
+    /// A front edge's road width is needed to apply a key.
+    #[must_use]
+    pub fn road_width_needed(key: &str) -> Self {
+        Self::new(
+            "road_width_needed",
+            format!("Enter the road width of the front edge to apply {key}"),
+        )
+    }
+
+    /// Another site fact is needed to apply a key.
+    #[must_use]
+    pub fn fact_needed(fact: &str, key: &str) -> Self {
+        Self::new("fact_needed", format!("Enter the {fact} to apply {key}"))
+    }
+
+    /// No sheet is attached.
+    #[must_use]
+    pub fn no_sheet() -> Self {
+        Self::new(
+            "no_sheet",
+            "No rule sheet is attached to this project".to_string(),
+        )
+    }
+
+    /// A sheet version is not available.
+    #[must_use]
+    pub fn version_missing(version: &str) -> Self {
+        Self::new(
+            "version_missing",
+            format!("Version {version} of this sheet is not available"),
+        )
+    }
+
+    /// The plot cannot be used: its outline or edges are faulty.
+    #[must_use]
+    pub fn plot_invalid(fault: &str) -> Self {
+        Self::new(
+            "plot_invalid",
+            format!("The plot cannot be used for the rules: {fault}"),
+        )
+    }
+}
+
+impl std::fmt::Display for RuleError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.code, self.message)
+    }
+}
+
+impl std::error::Error for RuleError {}
