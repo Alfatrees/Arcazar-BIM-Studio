@@ -3043,3 +3043,13 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 6. **The plan file.** T14 had changed three paths in `docs/core-build-plan/14-modules.md`; the plan is edited only with the owner's approval, so the change was undone. The three paths there still name `crates/model/`, now `crates/core-model/`: for the owner to correct when he next revises the plan.
 
 **Consequences.** `server.library` is one pull request with the records of T15 and T16, reviewed fresh as a server change (D-131).
+
+## D-143: V21 of B0.14 met in substance, by the owner's decision
+
+**Date.** 2026-12-20. **Package.** B0.14 (T15). **Taken by** the owner, Prakash, on the recommendation of D-142 item 4.
+
+**Context.** V21 asks that the B0.5, B0.11 and B0.12 browser test files be unchanged since 182437d3. One B0.5 file, `apps/web/tests/screens/offline.spec.ts`, gained set-up lines in T12 (D-139 item 10): the label it compares is read back from where the server keeps texts since R14. The comparison is the same; every browser test passes.
+
+**Decision.** Option (a) of D-142 item 4: the set-up change is accepted and V21 counts as met. The owner's words: "if it is all about like few lines added to be 0.5 test it's completely fine … your recommended approach should be accepted". He also widened his standing instruction: where a check's letter and its purpose differ, Claude takes the recommended approach, records it with the options compared, and continues; the rules that never bend still hold.
+
+**Consequences.** T15 is ticked. B0.14 goes to `/wp-verify`.
