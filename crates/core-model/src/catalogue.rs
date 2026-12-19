@@ -1,7 +1,7 @@
 //! The property catalogue (B0.11, D-070): every kind of element, every property, and the level of
 //! development from which each property is required.
 //!
-//! The catalogue is data, kept in `crates/model/catalogue/` and built into the core. Each property
+//! The catalogue is data, kept in `crates/core-model/catalogue/` and built into the core. Each property
 //! is defined once. Kinds list the properties they use and the stage each is required from.
 //! Lengths are metres and areas square metres: every unit is SI, converted for display only.
 
@@ -322,14 +322,11 @@ impl Catalogue {
 
 macro_rules! source {
     ($name:literal) => {
-        (
-            $name,
-            include_str!(concat!("../../model/catalogue/", $name)),
-        )
+        ($name, include_str!(concat!("../catalogue/", $name)))
     };
 }
 
-/// Every file of the catalogue, by its path under `crates/model/catalogue/` (D-074). Kind modules
+/// Every file of the catalogue, by its path under `crates/core-model/catalogue/` (D-074). Kind modules
 /// are listed in the order shown to people. A test proves no file in the folder is left out.
 pub const SOURCES: &[(&str, &str)] = &[
     source!("catalogue.json"),

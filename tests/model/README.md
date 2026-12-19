@@ -14,4 +14,4 @@ The test data of B0.3, section 8 of `docs/specs/B0/B0.3-project-model-commands-h
 | `programme-before-b018.json` | Written on 2026-12-14 by the unchanged code of main (d31cbe5), before B0.18: an empty project with one `programme.set` (version 1; template rows with preset and given sizes, a level and a unit), its saved state and its state hash. B0.18 check V4 reads it with the new code. Do not edit or regenerate. |
 | `test_fixtures.py` | Checks that the two derived files are exactly what their scripts derive today, and that the specification's printed values come out of the formulas. |
 
-The Rust tests in `crates/model/tests/` read these files. Random tests print their seed; set `MODEL_SEED` to replay one.
+The Rust tests in `crates/core-model/tests/` read these files. Random tests print their seed; set `MODEL_SEED` to replay one.

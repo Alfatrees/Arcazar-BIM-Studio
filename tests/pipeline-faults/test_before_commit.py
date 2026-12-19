@@ -83,9 +83,9 @@ def test_a_server_module_runs_its_whole_group(hook):
 
 
 def test_a_core_module_runs_every_dependent(hook):
-    steps = names(hook.steps(["crates/model/src/command.rs"]))
+    steps = names(hook.steps(["crates/core-model/src/command.rs"]))
     for step in [
-        "core.model: cargo -p model",
+        "core.model: cargo -p core-model",
         "core.model: pytest",
         "core.api: cargo -p core-api",
         "web.state: vitest",
@@ -94,8 +94,8 @@ def test_a_core_module_runs_every_dependent(hook):
 
 
 def test_the_catalogue_runs_the_model_crate_it_lives_in(hook):
-    steps = names(hook.steps(["crates/model/src/catalogue.rs"]))
-    assert "core.model: cargo -p model" in steps and "core.api: cargo -p core-api" in steps
+    steps = names(hook.steps(["crates/core-model/src/catalogue.rs"]))
+    assert "core.model: cargo -p core-model" in steps and "core.api: cargo -p core-api" in steps
 
 
 def test_two_modules_run_each_test_once(hook):

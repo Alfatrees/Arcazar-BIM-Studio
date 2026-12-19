@@ -3012,3 +3012,18 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 8. **The Reload button is drawn by the project screen** (`apps/web/src/app/ProjectScreen.tsx`, module `web.shell`), which already draws Try again from the link's status; the link (`web.state`) sets `reload`. One pull request: neither part works alone.
 
 **Consequences.** `web.state`, with the screen's button, is one pull request. The browser suite runs on it unchanged.
+
+## D-141: B0.14's old crates deleted: what moved, what was renamed, how the fixtures were checked
+
+**Date.** 2026-12-20. **Package.** B0.14 (T14). **Taken by** Claude on the owner's behalf (standing instruction of 2026-12-19).
+
+**Context.** T14 deletes `crates/model` and `crates/core-api` and renames `core-api-next` to `core-api` (R17, R25; V11, V24). Before deleting, every file of the old folders was compared with the new crates.
+
+**Decision.**
+1. **What survived, moved, not copied.** The catalogue (30 JSON files) existed only in `crates/model/catalogue/`; it moved to `crates/core-model/catalogue/` and the three paths that read it were changed. The schema file moved with `core-api`; `just types` writes the same bytes. The entry point's purity lint (`crates/core-api/clippy.toml`, B0.3 V9) moved to the renamed crate: `core-api-next` had none, so the lint had not run on the new entry point since T9. Every source and test file of the old crates has its counterpart in the new ones; nothing else was kept.
+2. **The lint, back on, found one read of an environment variable** in a test (`RECORD_LAYOUTS`, the switch of `just record-layouts`). It is allowed on that one line, with its reason; the lint is about product code. Options: (a) the narrow allowance; (b) file-wide, as `core-model`'s tests do; (c) a test-only `clippy.toml`. (a) keeps the rest of the test under the lint.
+3. **The module register and the hook's tests name the new paths and packages.** Each test (`tests/tools/test_modules.py`, `tests/pipeline-faults/test_before_commit.py`, `tests/catalogue/test_ids.py`) checks the same thing as before on the same file under its new path; none was weakened. `no_screen.rs` checks the dependency trees of `core-model` and `core-api`.
+4. **Fixtures.** `tests/model/make_script.py` and `derive_measures.py` were run: both files came out byte-identical. `just record-fixtures` was run: after formatting, the prepared models differ from the committed ones only in fresh identities, so the committed files are kept (no churn of ids). The recorder now writes each command as it was sent, its texts put back from the saved state (the server stores texts by reference since T12); without that it would have written references the browser tests cannot replay.
+5. **A recording does not check its own result.** In one of four recordings of `grid-rooms` the room's clicks did not reach the model and the file was written without its room; the other three had it, and F15 (rooms by hand) passed 12 of 12 times. The one-off F15 failure on GitHub (pull request 176, first run) may be the same thing. Backlog 104: the recorder checks each model it writes against its recipe.
+
+**Consequences.** `cargo metadata` lists no `model` package and one `core-api`, at `crates/core-api`. The test count after is in the log against the count before (300).

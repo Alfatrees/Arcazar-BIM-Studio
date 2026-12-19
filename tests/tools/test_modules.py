@@ -32,9 +32,9 @@ def test_the_register_passes_its_own_check():
 def test_every_file_has_the_module_that_owns_it():
     files = [
         "crates/geom2d/src/offset.rs",
-        "crates/model/src/catalogue.rs",
-        "crates/model/src/command.rs",
-        "crates/model/catalogue/kinds/structure.json",
+        "crates/core-model/src/catalogue.rs",
+        "crates/core-model/src/command.rs",
+        "crates/core-model/catalogue/kinds/structure.json",
         "services/api/src/api/jobs/queue.py",
         "apps/web/src/map/MapView.tsx",
         "tools/localdb/localdb.py",
@@ -44,9 +44,9 @@ def test_every_file_has_the_module_that_owns_it():
     # Longest path wins: the catalogue file sits inside the model crate but is its own module.
     assert json.loads(done.stdout) == {
         "crates/geom2d/src/offset.rs": "core.geometry",
-        "crates/model/src/catalogue.rs": "core.catalogue",
-        "crates/model/src/command.rs": "core.model",
-        "crates/model/catalogue/kinds/structure.json": "data.catalogue",
+        "crates/core-model/src/catalogue.rs": "core.catalogue",
+        "crates/core-model/src/command.rs": "core.model",
+        "crates/core-model/catalogue/kinds/structure.json": "data.catalogue",
         "services/api/src/api/jobs/queue.py": "server.jobs",
         "apps/web/src/map/MapView.tsx": "web.map",
         "tools/localdb/localdb.py": "infra.localdb",
@@ -64,7 +64,7 @@ def test_a_module_runs_its_own_tests_and_the_quick_tests_of_its_dependents():
     assert done.returncode == 0, done.stderr
     lines = done.stdout.splitlines()
     assert (
-        "cargo test --locked -p model --lib --test catalogue --test spaces --test layers --test ids"
+        "cargo test --locked -p core-model --lib --test catalogue --test spaces --test layers --test ids"
         in lines
     )
     # data.catalogue depends on core.catalogue: its quick tests run too, never its browser tests.

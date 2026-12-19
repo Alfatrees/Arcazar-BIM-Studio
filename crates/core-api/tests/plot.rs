@@ -276,7 +276,15 @@ fn plot_query_names_are_all_answered() {
             "templates",
             "relations",
             // B0.18 T10 (R13): the space-type list for "Add room".
-            "space_types"
+            "space_types",
+            // B0.14 T9: the design graph's links of one kind from one node.
+            "links",
+            // B0.14 T9 (D-133): the stored-state and result fingerprints.
+            "fingerprints",
+            // B0.14 T11a (D-135): the project's catalogue pin, and the
+            // catalogue's definitions for the kinds the model has.
+            "pin",
+            "kind_definitions",
         ]
     );
     for name in QUERIES {

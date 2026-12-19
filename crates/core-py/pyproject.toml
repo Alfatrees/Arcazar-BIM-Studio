@@ -20,6 +20,6 @@ cache-keys = [
     { file = "core_py.pyi" },
     { file = "src/**/*.rs" },
     { file = "../core-api/src/**/*.rs" },
-    { file = "../model/src/**/*.rs" },
+    { file = "../core-model/src/**/*.rs" },
     { file = "../geom2d/src/**/*.rs" },
 ]

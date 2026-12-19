@@ -1,5 +1,5 @@
-//! Check V13 (R14), and the dependency part of V9 (R10): the dependency trees of `model`
-//! and `core-api` hold no browser, windowing, network, clock or random-number crate.
+//! Check V13 (R14), and the dependency part of V9 (R10): the dependency trees of the model
+//! (`core-model`, the old `model` until B0.14 T14) and `core-api` hold no browser, windowing, network, clock or random-number crate.
 
 use std::process::Command;
 
@@ -36,7 +36,7 @@ const FORBIDDEN: &[&str] = &[
 
 #[test]
 fn no_screen_in_the_dependency_trees() {
-    for krate in ["model", "core-api"] {
+    for krate in ["core-model", "core-api"] {
         let out = Command::new(env!("CARGO"))
             .args([
                 "tree", "--locked", "-p", krate, "-e", "normal", "--prefix", "none", "--format",

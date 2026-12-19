@@ -9,7 +9,7 @@ publish.workspace = true
 
 [dependencies]
 # The interface on the new model (B0.14 T9), under the name `core_api`.
-core-api = { package = "core-api-next", path = "../core-api-next", features = ["schema"] }
+core-api = { path = "../core-api", features = ["schema"] }
 serde_json = { workspace = true }
 
 [lints]

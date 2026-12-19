@@ -5,7 +5,7 @@
 //!
 //! Expected values are worked out by hand beside each check, never from the code under test.
 
-use core_api_next::{Project, accepts, engine};
+use core_api::{Project, accepts, engine};
 use serde_json::{Value, json};
 
 const P: &str = "0193d000000070008000000000000001";

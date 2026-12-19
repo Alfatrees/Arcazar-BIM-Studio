@@ -43,7 +43,7 @@ impl Bundle {
         .clone()
     }
 
-    /// A bundle from its files, by their paths under `crates/model/catalogue/`: the
+    /// A bundle from its files, by their paths under `crates/core-model/catalogue/`: the
     /// catalogue's files as [`SOURCES`] names them, and each template as
     /// `templates/<name>.json`, in the order the catalogue lists them: the order of the kind
     /// modules is the order shown to people.

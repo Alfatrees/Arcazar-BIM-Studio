@@ -478,7 +478,7 @@ fn v14_reaches_agrees_with_the_circulation_check_on_every_planning_test_layout()
     let layouts = recorded();
     // The planning tests hold 146 layouts (`just record-layouts` writes them; a planning
     // test whose layout is not recorded fails): 143 of the model's planning tests and, since
-    // T9, the 3 single-room layouts of the interface's (`core-api-next/tests/planning.rs`).
+    // T9, the 3 single-room layouts of the interface's (`core-api/tests/planning.rs`).
     assert_eq!(
         layouts.len(),
         146,

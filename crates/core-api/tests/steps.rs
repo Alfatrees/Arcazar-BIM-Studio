@@ -4,6 +4,8 @@
 //! (`steps`), and applies it only if that is the entry the person saw. The question reads
 //! the undo stacks; it changes nothing and is not part of the state hash.
 //!
+//! B0.14 keeps that (D-134, R10): one pair of stacks per branch, whoever made the change.
+//!
 //! Also the `project` question: the project's name, units and number format, so the screen
 //! can show numbers the way the project asks (Indian grouping).
 
@@ -35,12 +37,12 @@ fn steps_name_the_entry_undo_and_redo_would_act_on() {
     let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
     assert_eq!(steps(&p), json!({"undo": null, "redo": null}));
     let by = |who: &str| json!({"author": {"person": who}, "time": 1}).to_string();
-    // Entry 1 by A, entry 2 by B.
+    // Entries 1 and 2 by A.
     p.apply(
         &json!({"command": info("a", "indian"), "author": {"person": A}, "time": 1}).to_string(),
     );
     p.apply(
-        &json!({"command": info("b", "indian"), "author": {"person": B}, "time": 1}).to_string(),
+        &json!({"command": info("b", "indian"), "author": {"person": A}, "time": 1}).to_string(),
     );
     assert_eq!(steps(&p), json!({"undo": 2, "redo": null}));
     let before = p.state_hash();
@@ -59,6 +61,34 @@ fn steps_name_the_entry_undo_and_redo_would_act_on() {
         Project::open(&json!({"project": P, "option": O, "saved_state": saved}).to_string())
             .unwrap();
     assert_eq!(steps(&reopened), json!({"undo": 1, "redo": 2}));
+}
+
+#[test]
+fn steps_are_kept_per_branch_whoever_made_the_change() {
+    // Entry 1 by A, entry 2 by B: undo acts on entry 2, then on entry 1, whoever undoes
+    // (D-134).
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    let by = |who: &str| json!({"author": {"person": who}, "time": 1}).to_string();
+    p.apply(
+        &json!({"command": info("a", "indian"), "author": {"person": A}, "time": 1}).to_string(),
+    );
+    p.apply(
+        &json!({"command": info("b", "indian"), "author": {"person": B}, "time": 1}).to_string(),
+    );
+    assert_eq!(steps(&p), json!({"undo": 2, "redo": null}));
+    // A's undo (entry 3) takes back B's entry 2.
+    p.undo(&by(A));
+    assert_eq!(steps(&p), json!({"undo": 1, "redo": 2}));
+    // Kept over a saved state.
+    let saved = parse(&p.save_state())["ok"].clone();
+    let reopened =
+        Project::open(&json!({"project": P, "option": O, "saved_state": saved}).to_string())
+            .unwrap();
+    assert_eq!(steps(&reopened), json!({"undo": 1, "redo": 2}));
+    // The question takes no actor.
+    let a =
+        parse(&p.query(&json!({"name": "steps", "args": {"author": {"person": A}}}).to_string()));
+    assert_eq!(a["error"]["module"], "core.api.bad_request", "{a}");
 }
 
 #[test]

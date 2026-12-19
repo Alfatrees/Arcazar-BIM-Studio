@@ -70,10 +70,10 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `core.geometry` | Polygons with holes and arcs: offsets, unions, areas, triangulation (`crates/geom2d/`). Holds the one tolerance module; the length tolerance stays 1e-6 m | B0.2 |
 | `core.spatial` | Spatial index and nearest-point lookup (`crates/spatial/`) | B0.2 |
 | `core.tessellate` | Shapes made ready for display (`crates/tessellate/`) | B0.5 |
-| `core.model` | The project model, commands, history, undo and options (`crates/model/`). Rebuilt once in B0.14, beside the old crate: typed ids, change-set replay, validated undo, the catalogue pinned per project, state and result fingerprints, versioned references for all free text | B0.3, rebuilt in B0.14 |
+| `core.model` | The project model, commands, history, undo and options (`crates/core-model/`). Rebuilt once in B0.14, beside the old crate, which was then deleted: typed ids, change-set replay, validated undo, the catalogue pinned per project, state and result fingerprints, versioned references for all free text | B0.3, rebuilt in B0.14 |
 | `core.graph` | The design graph: stored decisions (for example "this room fulfils that programme row") and computed facts (for example "these two rooms share an edge"), with queries, and the memo tables that mark results stale. No command may write a computed fact. Contract card required before any code | B0.14 (first slice), grows every phase |
 | `core.authority` | Ordering of commands, version check, validation, and applying a proposal by re-execution, for one project, as a pure Rust library with no input or output, hosted in the Python server by `server.app`. Verifies approval signatures and cannot sign. Contract card required before any code | B0.14 |
-| `core.catalogue` | Properties, kinds, families, space types, and the three layers (`crates/model/src/catalogue.rs`) | B0.11 |
+| `core.catalogue` | Properties, kinds, families, space types, and the three layers (`crates/core-model/src/catalogue.rs`) | B0.11 |
 | `core.lod` | Levels of development: target, reached, and the questions. Reports information completeness against Arcazar's own checklist for each deliverable; the LOD label is assigned by a named person at a gate | B0.11, grows in B2 |
 | `core.units` | Every value shown or typed, in the project's units | B0.11 |
 | `core.planning` | Programme, adjacency score, column conflicts, grid proposals, layout checks. Then programme import checks (B0.15), the judge of solver layouts and the area statement without "super built-up" as a legal area (B1) | B0.12, grows in B0.15 and B1 |
@@ -96,7 +96,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 
 | Id | Job | Arrives |
 | --- | --- | --- |
-| `data.catalogue` | The catalogue modules (`crates/model/catalogue/`) | B0.11 |
+| `data.catalogue` | The catalogue modules (`crates/core-model/catalogue/`) | B0.11 |
 | `data.templates` | Programme templates by project type | B0.12 |
 | `data.rule_sheets` | One rule sheet per authority and building category; one UP authority in B0, the ten UP cities and Delhi in B1 (D-008, D-108) | B0.6, grows in B1 |
 | `data.library` | Families, types and compositions on the three shelves | B3 |

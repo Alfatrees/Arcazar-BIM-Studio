@@ -2,7 +2,7 @@
 //! the saved state its model opened from, so it needs the parameter hash of the arguments as
 //! sent, worked out exactly as the core writes it in the entry: `params_hash`.
 
-use core_api_next::{Project, params_hash};
+use core_api::{Project, params_hash};
 use serde_json::{Value, json};
 
 const P: &str = "0193d000000070008000000000000001";

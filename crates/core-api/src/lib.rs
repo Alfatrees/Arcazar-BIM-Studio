@@ -6,6 +6,7 @@
 //! Nothing here reads a clock, a file or the network: callers supply the time and the
 //! saved state, and store what is returned.
 
+pub mod bridge;
 pub mod canvas;
 pub mod coordinate;
 pub mod plot;
@@ -14,11 +15,6 @@ pub mod register;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod shapes;
-// The display source of `tessellate`, built here on the old model: `tessellate` itself moved
-// to the new model in B0.14 T9, and this crate is deleted in step 13 (T14).
-#[doc(hidden)]
-#[path = "../../tessellate/src/lib.rs"]
-pub mod tessellate;
 
 pub use canvas::{angle, measure};
 pub use coordinate::read_coordinate;
@@ -28,9 +24,9 @@ pub use plot::{
 };
 pub use quantity::{format_quantity, parse_quantity, read_quantity};
 
-use model::{ErrorCode, ModelError, OptionRecord, SavedState, Session};
-use serde::Serialize;
+use model::{ErrorCode, ModelError, OptionRecord, Session};
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::shapes::{
@@ -72,6 +68,10 @@ pub const QUERIES: &[&str] = &[
     "templates",
     "relations",
     "space_types",
+    "links",
+    "fingerprints",
+    "pin",
+    "kind_definitions",
 ];
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
@@ -140,6 +140,102 @@ fn read_args<T: DeserializeOwned>(name: &str, v: &Value) -> Result<T, ModelError
     })
 }
 
+/// The saved format of the engine before B0.14, whose entries carry no `engine`.
+const LAST_OLD_FORMAT: u32 = 3;
+
+/// Refuses an open request whose entries were stored by the engine before B0.14 (R16): every
+/// entry written since names its engine. An entry without one is of format 3 or older and
+/// cannot be replayed as facts: it has no change set.
+fn old_entries(request: &str) -> Result<(), ModelError> {
+    let Ok(v) = serde_json::from_str::<Value>(request) else {
+        return Ok(());
+    };
+    let old = v["entries"].as_array().is_some_and(|list| {
+        list.iter()
+            .any(|e| e.as_object().is_some_and(|o| !o.contains_key("engine")))
+    });
+    if old {
+        return Err(ModelError::new(
+            ErrorCode::UnsupportedFormatVersion,
+            format!(
+                "This project was saved in an older format ({LAST_OLD_FORMAT}) and cannot be \
+                 opened. Make it again in this version"
+            ),
+        )
+        .with_module_code("core.model.old_format"));
+    }
+    Ok(())
+}
+
+/// Puts the text behind each text reference (`{"text_id", "version"}`) of a command in its
+/// place, as the command was sent. A reference whose text is not held is left as it is.
+fn as_sent(value: &mut Value, texts: &model::Texts) {
+    match value {
+        Value::Object(o) => {
+            let reference = (o.len() == 2)
+                .then(|| serde_json::from_value::<model::TextRef>(Value::Object(o.clone())).ok())
+                .flatten();
+            if let Some(text) = reference.as_ref().and_then(|r| texts.text(r)) {
+                *value = Value::String(text.to_string());
+            } else {
+                o.values_mut().for_each(|v| as_sent(v, texts));
+            }
+        }
+        Value::Array(list) => list.iter_mut().for_each(|v| as_sent(v, texts)),
+        _ => {}
+    }
+}
+
+/// A refusal of a request that cannot be read.
+fn bad_request(message: String) -> ModelError {
+    ModelError::new(ErrorCode::InvalidArgument, message).with_module_code(BAD_REQUEST)
+}
+
+/// A node of the design graph from its text form (as `core_graph::Node` writes it).
+fn node(text: &str) -> Result<core_graph::Node, ModelError> {
+    use core_graph::Node;
+    let bad = || {
+        bad_request(format!(
+            "no node {text:?}: write site, object:<id>, row:<n>, department:<unit>, grid_line:<grid>/<across|along>/<n>, entry:<n> or branch:<id>"
+        ))
+    };
+    if text == "site" {
+        return Ok(Node::Site);
+    }
+    let (kind, rest) = text.split_once(':').ok_or_else(bad)?;
+    let number = |t: &str| t.parse::<u64>().map_err(|_| bad());
+    match kind {
+        "object" => Ok(Node::Object(
+            model::ObjectId::parse(rest).map_err(|_| bad())?,
+        )),
+        "row" => Ok(Node::Row(u32::try_from(number(rest)?).map_err(|_| bad())?)),
+        "department" if !rest.is_empty() => Ok(Node::Department(rest.to_string())),
+        "entry" => Ok(Node::Entry(number(rest)?)),
+        "branch" => Ok(Node::Branch(
+            model::BranchId::parse(rest).map_err(|_| bad())?,
+        )),
+        "grid_line" => {
+            let mut parts = rest.split('/');
+            let (Some(grid), Some(axis), Some(index), None) =
+                (parts.next(), parts.next(), parts.next(), parts.next())
+            else {
+                return Err(bad());
+            };
+            let axis = match axis {
+                "across" => model::grid::Axis::Across,
+                "along" => model::grid::Axis::Along,
+                _ => return Err(bad()),
+            };
+            Ok(Node::GridLine {
+                grid: model::ObjectId::parse(grid).map_err(|_| bad())?,
+                axis,
+                index: u32::try_from(number(index)?).map_err(|_| bad())?,
+            })
+        }
+        _ => Err(bad()),
+    }
+}
+
 /// The layout a planning question names: a level of the model, or one given in full.
 fn layout_of(
     m: &model::Model,
@@ -159,10 +255,30 @@ fn grid_of(m: &model::Model, r: shapes::GridRef) -> Result<model::planning::Grid
     }
 }
 
+/// The context of an apply request: author, time, and the client identity, base and group
+/// when given.
+fn context(r: ApplyRequest) -> model::Context {
+    let mut c = model::Context::new(r.author, r.time);
+    if let Some(id) = &r.client_id {
+        c = c.client(id);
+    }
+    if let Some(b) = r.base {
+        c = c.base(b.epoch, b.sequence);
+    }
+    if let Some(g) = &r.group {
+        c = c.group(g);
+    }
+    c
+}
+
 fn applied(s: &Session, a: model::Applied) -> Result<ApplyAnswer, ModelError> {
-    let (rows, removed) = register::rows(s, model::catalogue::catalogue(), &a.elements)?;
+    let (rows, removed) = register::rows(s, s.bundle().catalogue(), &a.elements)?;
     Ok(ApplyAnswer {
-        entry: a.entry,
+        entry: shapes::EntryOut {
+            entry: a.entry,
+            texts: a.texts.clone(),
+            stacks: a.stacks.clone(),
+        },
         changed: a.changed,
         recomputed: a
             .recomputed
@@ -172,6 +288,8 @@ fn applied(s: &Session, a: model::Applied) -> Result<ApplyAnswer, ModelError> {
         save_state_due: a.save_state_due,
         rows,
         removed,
+        stacks: a.stacks,
+        texts: a.texts,
     })
 }
 
@@ -210,17 +328,39 @@ impl Project {
     /// The error JSON text when the request cannot be read or the history cannot be replayed.
     pub fn open(request: &str) -> Result<Self, String> {
         let open = || -> Result<(Session, OpenAnswer), ModelError> {
+            old_entries(request)?;
             let r: OpenRequest = read("open", request)?;
-            let saved: Option<SavedState> = match r.saved_state {
-                None => None,
-                Some(v) => Some(serde_json::from_value(v).map_err(|e| {
-                    ModelError::new(ErrorCode::InvalidArgument, format!("saved state: {e}"))
-                })?),
-            };
-            let (session, upgrades) = Session::open(r.project, r.option, saved, r.entries)?;
+            let o = bridge::opened(r.saved_state, r.entries, r.texts, r.stacks)?;
+            // The bundle of the project's pin, as the server stores it (R40); the shipped one
+            // for the tools and tests that keep no store (D-135).
+            let bundle = bundle_of(r.bundle)?;
+            // Checked whether or not a saved state is given, which `Session::open` checks too
+            // (review of T11a).
+            if let Some(pin) = r.pin.as_ref().filter(|p| *p != bundle.fingerprint()) {
+                return Err(ModelError::new(
+                    ErrorCode::InvalidArgument,
+                    format!(
+                        "This project is pinned to catalogue {} and was offered {}; it is \
+                         never computed from another catalogue",
+                        pin.get(..12).unwrap_or(pin),
+                        bundle.fingerprint().get(..12).unwrap_or_default()
+                    ),
+                )
+                .with_module_code("core.model.bundle_mismatch"));
+            }
+            let session = Session::open(model::Opening {
+                project: r.project,
+                branch: r.option,
+                bundle,
+                saved: o.saved,
+                entries: o.entries,
+                stacks: o.stacks,
+                texts: o.texts,
+            })?;
             let answer = OpenAnswer {
-                upgrades,
+                upgrades: session.upgrades().to_vec(),
                 sequence: session.sequence(),
+                epoch: session.epoch(),
                 state_hash: session.state_hash(),
             };
             Ok((session, answer))
@@ -243,22 +383,45 @@ impl Project {
 
     /// Applies one command, from an [`ApplyRequest`]. Answer: [`ApplyAnswer`].
     pub fn apply(&mut self, request: &str) -> String {
-        let r = read::<ApplyRequest>("apply", request)
-            .and_then(|r| self.session.apply(r.command, r.author, r.time));
+        let r = read::<ApplyRequest>("apply", request).and_then(|r| {
+            let command = r.command.clone();
+            core_graph::refuse_derived(&command)?;
+            self.session.apply(command, &context(r))
+        });
+        respond(r.and_then(|a| applied(&self.session, a)))
+    }
+
+    /// Submits one command made on a base, from an [`ApplyRequest`] with its `base`, through
+    /// `core.authority` (R4, R29): a command made on an older state that touches what has
+    /// changed since is checked again if rebasable and otherwise refused with
+    /// `core.authority.stale_base`, naming the change sets in its `detail`. Answer:
+    /// [`ApplyAnswer`].
+    pub fn submit(&mut self, request: &str) -> String {
+        let r = read::<ApplyRequest>("submit", request).and_then(|r| {
+            let command = r.command.clone();
+            core_graph::refuse_derived(&command)?;
+            let head = core_authority::Head {
+                branch: self.session.option().clone(),
+                epoch: self.session.epoch(),
+                sequence: self.session.sequence(),
+            };
+            let done = core_authority::submit(&mut self.session, &head, command, &context(r))?;
+            Ok(done.applied)
+        });
         respond(r.and_then(|a| applied(&self.session, a)))
     }
 
     /// Undoes the last command still in effect, from a [`StepRequest`]. Answer: [`ApplyAnswer`].
     pub fn undo(&mut self, request: &str) -> String {
-        let r =
-            read::<StepRequest>("undo", request).and_then(|r| self.session.undo(r.author, r.time));
+        let r = read::<StepRequest>("undo", request)
+            .and_then(|r| self.session.undo(&model::Context::new(r.author, r.time)));
         respond(r.and_then(|a| applied(&self.session, a)))
     }
 
     /// Redoes the last undone command, from a [`StepRequest`]. Answer: [`ApplyAnswer`].
     pub fn redo(&mut self, request: &str) -> String {
-        let r =
-            read::<StepRequest>("redo", request).and_then(|r| self.session.redo(r.author, r.time));
+        let r = read::<StepRequest>("redo", request)
+            .and_then(|r| self.session.redo(&model::Context::new(r.author, r.time)));
         respond(r.and_then(|a| applied(&self.session, a)))
     }
 
@@ -367,19 +530,65 @@ impl Project {
                         .filter(|e| e.sequence >= from)
                         .take(usize::try_from(limit).unwrap_or(usize::MAX))
                         .collect();
-                    to(serde_json::to_value(list))
+                    // B0.14: each command as it was sent, its text references read back,
+                    // for the screens; the stored entries keep the references (R14).
+                    let mut v = to(serde_json::to_value(list))?;
+                    if let Some(entries) = v.as_array_mut() {
+                        for e in entries {
+                            if let Some(c) = e.get_mut("command") {
+                                as_sent(c, self.session.texts());
+                            }
+                        }
+                    }
+                    Ok(v)
+                }
+                // What the project's catalogue is pinned to: its standard bundle, and its last
+                // approved upgrade (catalogue version, layer versions, preview), if any
+                // (B0.14, R11, D-135).
+                "pin" => {
+                    let _: shapes::StepsArgs = read_args("pin", &args)?;
+                    // The saved state's pin keeps the standard bundle and its version; the last
+                    // approved upgrade is the model's own record, in its history and stored
+                    // fingerprint. This answer joins the two.
+                    let pin = self.session.pin();
+                    let last = self.session.model().project.upgrade.as_ref();
+                    to(serde_json::to_value(shapes::PinAnswer {
+                        standard: pin.standard.clone(),
+                        catalogue_version: last.map_or_else(
+                            || pin.catalogue_version.clone(),
+                            |u| u.catalogue_version.clone(),
+                        ),
+                        office: last.and_then(|u| u.office),
+                        project: last.and_then(|u| u.project),
+                        preview: last.map(|u| u.preview.clone()),
+                    }))
+                }
+                // The catalogue's definitions of the properties of the kinds the model has, by
+                // identity, for the register to store (B0.14, R41). The project's own
+                // definitions are not among them: `definitions` gives those, and the register
+                // stores both (D-135 item 4).
+                "kind_definitions" => {
+                    let _: shapes::StepsArgs = read_args("kind_definitions", &args)?;
+                    let m = self.session.model();
+                    let mut kinds: std::collections::BTreeSet<&str> =
+                        ["project", "site"].into_iter().collect();
+                    kinds.extend(m.objects.values().map(|o| o.body.kind()));
+                    let defs = self.session.bundle().catalogue().definitions_of(&kinds);
+                    to(serde_json::to_value(defs))
                 }
                 // The command entries undo and redo would act on now (B0.5 review: the
-                // server applies an undo or a redo only if it acts on the entry named).
-                "steps" => to(serde_json::to_value(StepsAnswer {
-                    undo: self.session.undo_target(),
-                    redo: self.session.redo_target(),
-                })),
+                // server applies an undo or a redo only if it acts on the entry named). One
+                // pair of stacks per branch, whoever made the change (D-134).
+                "steps" => {
+                    let _: shapes::StepsArgs = read_args("steps", &args)?;
+                    let (undo, redo) = (self.session.undo_target(), self.session.redo_target());
+                    to(serde_json::to_value(StepsAnswer { undo, redo }))
+                }
                 // Register rows of every element, or of one kind, or of those with a question
                 // open (B0.11, D-091).
                 "elements" => {
                     let a: shapes::ElementsArgs = read_args("elements", &args)?;
-                    let rows = register::all(&self.session, model::catalogue::catalogue())?
+                    let rows = register::all(&self.session, self.session.bundle().catalogue())?
                         .into_iter()
                         .filter(|r| a.kind.as_ref().is_none_or(|k| &r.kind == k))
                         .filter(|r| !a.needs_input || !r.missing.is_empty())
@@ -391,7 +600,7 @@ impl Project {
                     let a: shapes::ReadinessArgs = read_args("readiness", &args)?;
                     let list = model::lod::readiness(
                         &self.session,
-                        model::catalogue::catalogue(),
+                        self.session.bundle().catalogue(),
                         a.element.as_deref(),
                     )?;
                     to(serde_json::to_value(list))
@@ -459,7 +668,7 @@ impl Project {
                 // B0.12 module `core.planning`: read-outs, computed and never stored.
                 // The standard templates, for the template picker.
                 "templates" => {
-                    let set = model::templates::standard();
+                    let set = self.session.bundle().templates();
                     let list: Vec<shapes::TemplateInfo> = set
                         .ids()
                         .filter_map(|id| set.get(id))
@@ -475,7 +684,10 @@ impl Project {
                 }
                 // B0.18 T10 (R13): every space type of the library, by label, for "Add room".
                 "space_types" => {
-                    let mut list: Vec<shapes::SpaceTypeInfo> = model::catalogue::catalogue()
+                    let mut list: Vec<shapes::SpaceTypeInfo> = self
+                        .session
+                        .bundle()
+                        .catalogue()
                         .spaces
                         .types
                         .iter()
@@ -495,6 +707,7 @@ impl Project {
                 "programme.from_template" => {
                     let a: shapes::FromTemplateArgs = read_args(&r.name, &args)?;
                     to(serde_json::to_value(model::planning::from_template(
+                        self.session.bundle(),
                         &a.template,
                         a.copies,
                     )?))
@@ -514,7 +727,9 @@ impl Project {
                     let layout = layout_of(m, a.layout)?;
                     let rel = model::programme::relations(m);
                     to(serde_json::to_value(model::planning::adjacency_score(
-                        &layout, &rel,
+                        self.session.bundle().catalogue(),
+                        &layout,
+                        &rel,
                     )?))
                 }
                 "layout.check" => {
@@ -523,13 +738,16 @@ impl Project {
                     let layout = layout_of(m, a.layout)?;
                     let rel = model::programme::relations(m);
                     to(serde_json::to_value(model::planning::layout_check(
-                        &layout, &rel,
+                        self.session.bundle().catalogue(),
+                        &layout,
+                        &rel,
                     )?))
                 }
                 "planning.conflicts" => {
                     let a: shapes::ConflictsArgs = read_args(&r.name, &args)?;
                     let m = self.session.model();
                     to(serde_json::to_value(model::planning::conflicts(
+                        self.session.bundle().catalogue(),
                         &layout_of(m, a.layout)?,
                         &grid_of(m, a.grid)?,
                         a.wall,
@@ -540,6 +758,7 @@ impl Project {
                     let a: shapes::ProposeArgs = read_args(&r.name, &args)?;
                     let p = self.programme(a.programme)?;
                     to(serde_json::to_value(model::planning::propose(
+                        self.session.bundle().catalogue(),
                         &p,
                         a.range,
                         a.footprint,
@@ -550,6 +769,7 @@ impl Project {
                     let a: shapes::SnapArgs = read_args(&r.name, &args)?;
                     let m = self.session.model();
                     to(serde_json::to_value(model::planning::snap(
+                        self.session.bundle().catalogue(),
                         &layout_of(m, a.layout)?,
                         &grid_of(m, a.grid)?,
                         a.axis,
@@ -566,6 +786,7 @@ impl Project {
                     let layout = model::planning::LayoutIn::from_model(m, &level)?;
                     let grid = model::planning::level_grid(m, &level)?;
                     let outline = model::planning::snap_move(
+                        self.session.bundle().catalogue(),
                         &layout,
                         grid.as_ref(),
                         &a.outline,
@@ -585,6 +806,42 @@ impl Project {
                     to(serde_json::to_value(model::planning::grid_start(
                         &footprint, a.at, size, turn,
                     )?))
+                }
+                // B0.14: the design graph's links of one kind from one node, in their text
+                // form. A graph is made for each question: its memo cannot cross threads,
+                // and the Python binding moves the project between them.
+                "links" => {
+                    let a: shapes::LinksArgs = read_args(&r.name, &args)?;
+                    let kind = core_graph::Link::ALL
+                        .into_iter()
+                        .find(|k| k.name() == a.kind)
+                        .ok_or_else(|| {
+                            let names: Vec<&str> =
+                                core_graph::Link::ALL.iter().map(|k| k.name()).collect();
+                            bad_request(format!(
+                                "no link named {:?}; ask {}",
+                                a.kind,
+                                names.join(", ")
+                            ))
+                        })?;
+                    let from = node(&a.from)?;
+                    let to_nodes = core_graph::Graph::new().query(&self.session, kind, &from)?;
+                    to(serde_json::to_value(
+                        to_nodes.iter().map(ToString::to_string).collect::<Vec<_>>(),
+                    ))
+                }
+                // B0.14 (D-133): the stored-state fingerprint, and the result fingerprint
+                // combined from the model's computed values and the graph's computed links.
+                "fingerprints" => {
+                    let s = &self.session;
+                    let both = serde_json::json!({
+                        "graph": core_graph::graph_fingerprint(s),
+                        "values": s.result_values_fingerprint(),
+                    });
+                    to(serde_json::to_value(shapes::Fingerprints {
+                        stored: s.stored_fingerprint(),
+                        result: model::sha256_hex(&model::canonical(&both)),
+                    }))
                 }
                 other => Err(ModelError::new(
                     ErrorCode::InvalidArgument,
@@ -640,7 +897,7 @@ impl Project {
     /// A saved state of the present model. Answer: the saved state, opaque to the caller.
     #[must_use]
     pub fn save_state(&self) -> String {
-        ok_json(&self.session.save_state())
+        respond(bridge::save_state(&self.session))
     }
 
     /// A new option starting from the present state, from a [`BranchRequest`]. Answer:
@@ -651,20 +908,109 @@ impl Project {
         match r {
             Ok((record, state)) => {
                 self.branches.push(record.clone());
-                match serde_json::to_value(&state) {
+                // A new option starts with no undo steps.
+                match bridge::saved_out(&state, self.session.texts(), &model::Stacks::default()) {
                     Ok(saved_state) => ok_json(&BranchAnswer {
                         option: record,
                         saved_state,
                     }),
-                    Err(e) => error_json(&ModelError::new(
-                        ErrorCode::InvalidArgument,
-                        format!("saved state: {e}"),
-                    )),
+                    Err(e) => error_json(&e),
                 }
             }
             Err(e) => error_json(&e),
         }
     }
+}
+
+/// The engine version and the version of every command it writes (R18). Answer:
+/// [`shapes::EngineAnswer`].
+#[must_use]
+pub fn engine() -> String {
+    let registry = model::Registry::standard();
+    let commands = model::COMMANDS
+        .iter()
+        .filter_map(|name| {
+            registry
+                .current_version(name)
+                .map(|version| shapes::CommandVersion {
+                    name: (*name).to_string(),
+                    version,
+                })
+        })
+        .collect();
+    ok_json(&shapes::EngineAnswer {
+        engine: model::ENGINE.to_string(),
+        commands,
+    })
+}
+
+/// The module code of a peer whose engine this one does not work with (R18).
+pub const ENGINE_MISMATCH: &str = "core.api.engine_mismatch";
+
+/// The major and minor numbers of an engine version `MAJOR.MINOR.PATCH`.
+fn major_minor(version: &str) -> Option<(u64, u64)> {
+    let mut parts = version.split('.');
+    let n = |p: Option<&str>| p.and_then(|t| t.parse::<u64>().ok());
+    let (major, minor, patch) = (n(parts.next()), n(parts.next()), n(parts.next()));
+    match (major, minor, patch, parts.next()) {
+        (Some(a), Some(b), Some(_), None) => Some((a, b)),
+        _ => None,
+    }
+}
+
+/// Whether this engine works with a peer's, from an [`shapes::AcceptsRequest`] (R18): the
+/// same major and minor numbers (a patch changes nothing the two exchange). Answer: this
+/// engine's version, as [`shapes::EngineAnswer`] without the commands; or
+/// `core.api.engine_mismatch` "This page runs engine <peer> and the server <this>. Reload
+/// the page".
+///
+/// The server calls it, with the engine the page names (from the page's [`engine`]); the page
+/// shows the server's refusal. Called the other way round, the sentence would name the two
+/// engines the wrong way round, so the page does not call it with the server's engine.
+#[must_use]
+pub fn accepts(request: &str) -> String {
+    let check = || -> Result<Value, ModelError> {
+        let r: shapes::AcceptsRequest = read("accepts", request)?;
+        let peer = major_minor(&r.engine).ok_or_else(|| {
+            bad_request(format!(
+                "engine {:?} is not a version MAJOR.MINOR.PATCH",
+                r.engine
+            ))
+        })?;
+        if Some(peer) != major_minor(model::ENGINE) {
+            return Err(ModelError::new(
+                ErrorCode::InvalidArgument,
+                format!(
+                    "This page runs engine {} and the server {}. Reload the page",
+                    r.engine,
+                    model::ENGINE
+                ),
+            )
+            .with_module_code(ENGINE_MISMATCH));
+        }
+        Ok(json!({ "engine": model::ENGINE }))
+    };
+    respond(check())
+}
+
+/// `params_hash`: the arguments of a command as sent, `{"args": ...}`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ParamsHashRequest {
+    args: Value,
+}
+
+/// The parameter hash of a command's arguments as sent (R13): the SHA-256, 64 lower-case hex
+/// digits, of their canonical text, exactly as an entry records it. The server asks it to
+/// check a resend whose client id it stored before the saved state its model opened from
+/// (B0.14 T12). Answer: `{"params_hash": "<hex>"}`; an unreadable request is
+/// `core.api.bad_request`.
+#[must_use]
+pub fn params_hash(request: &str) -> String {
+    respond(
+        read::<ParamsHashRequest>("params_hash", request)
+            .map(|r| json!({ "params_hash": model::sha256_hex(&model::canonical(&r.args)) })),
+    )
 }
 
 /// Checks a catalogue's office and project layers over the standard built into the core
@@ -677,8 +1023,9 @@ pub fn check_layers(request: &str) -> String {
         let r: LayersRequest = read("check_layers", request)?;
         let pair = |l: &Option<LayerText>| l.as_ref().map(|l| (l.file.clone(), l.text.clone()));
         let (office, project) = (pair(&r.office), pair(&r.project));
+        let standard = model::Bundle::standard();
         let resolved = model::catalogue::resolve(
-            model::catalogue::catalogue(),
+            standard.catalogue(),
             office.as_ref().map(|(f, t)| (f.as_str(), t.as_str())),
             project.as_ref().map(|(f, t)| (f.as_str(), t.as_str())),
         );
@@ -699,6 +1046,74 @@ pub fn check_layers(request: &str) -> String {
     respond(check())
 }
 
+/// The bundle a request names, or the shipped one when it names none.
+fn bundle_of(b: Option<shapes::BundleFiles>) -> Result<model::Bundle, ModelError> {
+    b.map_or_else(
+        || Ok(model::Bundle::standard()),
+        |b| model::Bundle::from_files(b.files),
+    )
+}
+
+/// The bundle built into this core, with its fingerprint, for the server to store in its file
+/// store under that fingerprint when a project is made (B0.14, R40, D-135).
+#[must_use]
+pub fn standard_bundle() -> String {
+    let b = model::Bundle::standard();
+    respond(Ok(shapes::StandardBundle {
+        fingerprint: b.fingerprint().to_string(),
+        files: b.files().to_vec(),
+    }))
+}
+
+/// The preview of a layer upgrade ([`shapes::PreviewRequest`]): every resolved value that
+/// would change between the layers at the pinned versions and at the new ones, over the
+/// project's bundle, and the fingerprint an approval names (B0.14, R33, D-135).
+#[must_use]
+pub fn preview_layers(request: &str) -> String {
+    let preview = || -> Result<shapes::PreviewAnswer, ModelError> {
+        let r: shapes::PreviewRequest = read("preview_layers", request)?;
+        let bundle = bundle_of(r.bundle)?;
+        fn pair(l: &Option<shapes::VersionedLayer>) -> Option<(&str, &str)> {
+            l.as_ref().map(|l| (l.file.as_str(), l.text.as_str()))
+        }
+        let resolve = |v: &shapes::LayerVersions| {
+            model::catalogue::resolve(bundle.catalogue(), pair(&v.office), pair(&v.project))
+        };
+        let (from, to) = (resolve(&r.from), resolve(&r.to));
+        // A layer this core refuses would be measured as the layers below it: the preview
+        // would list values going back, ready to approve (review of T11a). Refused instead.
+        if let Some(e) = to.refused.first().or_else(|| from.refused.first()) {
+            return Err(
+                ModelError::new(ErrorCode::InvalidArgument, e.message.clone())
+                    .with_module_code(e.code()),
+            );
+        }
+        let changes: Vec<shapes::PreviewChange> =
+            model::catalogue::changes(&from.catalogue, &to.catalogue)
+                .into_iter()
+                .map(|c| shapes::PreviewChange {
+                    path: c.path,
+                    old: c.old,
+                    new: c.new,
+                })
+                .collect();
+        let version = |l: &Option<shapes::VersionedLayer>| l.as_ref().map(|l| l.version);
+        let whole = json!({
+            "bundle": bundle.fingerprint(),
+            "from": {"office": version(&r.from.office), "project": version(&r.from.project)},
+            "to": {"office": version(&r.to.office), "project": version(&r.to.project)},
+            "changes": changes,
+            "catalogue_version": to.recorded_version,
+        });
+        Ok(shapes::PreviewAnswer {
+            fingerprint: model::sha256_hex(&model::canonical(&whole)),
+            changes,
+            catalogue_version: to.recorded_version,
+        })
+    };
+    respond(preview())
+}
+
 /// Runs a command script ([`ScriptRequest`], the form of `tests/model/script-500.json`) on an
 /// empty model and answers with the step count and the state hash ([`ScriptAnswer`]). Used
 /// by check V7 to compare the native, browser and Python builds.
@@ -706,23 +1121,23 @@ pub fn check_layers(request: &str) -> String {
 pub fn run_script(request: &str) -> String {
     let run = || -> Result<ScriptAnswer, ModelError> {
         let r: ScriptRequest = read("script", request)?;
-        let id = |s: &str| model::Id::parse(s);
         let mut session = Session::new(
-            id("0193d000000070008000000000000001")?,
-            id("0193d000000070008000000000000002")?,
+            model::ProjectId::parse("0193d000000070008000000000000001")?,
+            model::BranchId::parse("0193d000000070008000000000000002")?,
+            model::Bundle::standard(),
         );
         for (i, step) in r.steps.iter().enumerate() {
             let k = i64::try_from(i).unwrap_or(i64::MAX);
             let time = r.time_start.saturating_add(r.time_step.saturating_mul(k));
-            let author = r.author.clone();
+            let ctx = model::Context::new(r.author.clone(), time);
             let at =
                 |e: ModelError| ModelError::new(e.code, format!("step {}: {}", i + 1, e.message));
             match step {
                 ScriptStep::Apply { command } => {
-                    session.apply(command.clone(), author, time).map_err(at)?
+                    session.apply(command.clone(), &ctx).map_err(at)?
                 }
-                ScriptStep::Undo => session.undo(author, time).map_err(at)?,
-                ScriptStep::Redo => session.redo(author, time).map_err(at)?,
+                ScriptStep::Undo => session.undo(&ctx).map_err(at)?,
+                ScriptStep::Redo => session.redo(&ctx).map_err(at)?,
             };
         }
         Ok(ScriptAnswer {

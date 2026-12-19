@@ -3,7 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use model::{Author, Entry, Id, OptionRecord, RawCommand};
+use model::{
+    Author, Base, BranchId, Entry, ObjectId, OptionRecord, ProjectId, RawCommand, StackEffect,
+    Stacks, Texts,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -13,15 +16,75 @@ use serde_json::Value;
 #[serde(deny_unknown_fields)]
 pub struct OpenRequest {
     /// The project, set by the server.
-    pub project: Id,
+    pub project: ProjectId,
     /// The option, set by the server.
-    pub option: Id,
+    pub option: BranchId,
     /// A saved state from `save_state` or `branch`, opaque to the caller.
     #[serde(default)]
     pub saved_state: Option<Value>,
-    /// The entries after the saved state, in order.
+    /// The entries after the saved state, in order, as `apply`, `undo` and `redo` handed
+    /// them out.
     #[serde(default)]
-    pub entries: Vec<Entry>,
+    pub entries: Vec<EntryOut>,
+    /// The option's undo and redo steps, as the host keeps them from each
+    /// answer's `stacks` (B0.14: undo is kept outside saved states). None: no undo before
+    /// the saved state.
+    #[serde(default)]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
+    pub stacks: Stacks,
+    /// The texts behind the model's references, as the host keeps them from each answer's
+    /// `texts`.
+    #[serde(default)]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
+    pub texts: Texts,
+    /// The bundle of the project's pin, as the server reads it from its file store by the
+    /// pin's fingerprint (B0.14, R40); none: the shipped bundle.
+    #[serde(default)]
+    pub bundle: Option<BundleFiles>,
+    /// The fingerprint of the project's pin, when the server knows it: the bundle given must
+    /// have it, saved state or none (`core.model.bundle_mismatch`).
+    #[serde(default)]
+    pub pin: Option<String>,
+}
+
+/// A catalogue bundle's files, by their paths (B0.14, R40).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct BundleFiles {
+    /// Each file as `[path, text]`, in the bundle's order. Described to the type generator
+    /// as a list of strings, since it does not read pairs.
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<Vec<String>>"))]
+    pub files: Vec<(String, String)>,
+}
+
+/// The shipped bundle, for the server to store under its fingerprint (`standard_bundle`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct StandardBundle {
+    /// The bundle's fingerprint, 64 lower-case hex digits.
+    pub fingerprint: String,
+    /// Each file as `[path, text]`, in the bundle's order. Described to the type generator
+    /// as a list of strings, since it does not read pairs.
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<Vec<String>>"))]
+    pub files: Vec<(String, String)>,
+}
+
+/// The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PinAnswer {
+    /// The fingerprint of the standard bundle the model is computed from.
+    pub standard: String,
+    /// The catalogue version recorded at the last approved upgrade, or else the standard's.
+    pub catalogue_version: String,
+    /// The office layer version of the last approved upgrade; none: none, or no office layer.
+    pub office: Option<u32>,
+    /// The project layer version of the last approved upgrade; none: none, or no project
+    /// layer.
+    pub project: Option<u32>,
+    /// The fingerprint of the preview approved for the last upgrade; none before any.
+    pub preview: Option<String>,
 }
 
 /// The answer to `open`.
@@ -32,6 +95,8 @@ pub struct OpenAnswer {
     pub upgrades: Vec<Entry>,
     /// The sequence of the last entry.
     pub sequence: u64,
+    /// The epoch the next command's base is made in (B0.14).
+    pub epoch: u64,
     /// The state hash.
     pub state_hash: String,
 }
@@ -47,6 +112,15 @@ pub struct ApplyRequest {
     pub author: Author,
     /// Milliseconds since 1970 in UTC.
     pub time: i64,
+    /// The client's identity of this command: a resend with it returns the first result.
+    #[serde(default)]
+    pub client_id: Option<String>,
+    /// The state the command was made on (B0.14, D-133); `submit` requires it.
+    #[serde(default)]
+    pub base: Option<Base>,
+    /// The group it belongs to: one undo step for the group.
+    #[serde(default)]
+    pub group: Option<String>,
 }
 
 /// `undo` and `redo`.
@@ -74,8 +148,10 @@ pub struct Recomputed {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ApplyAnswer {
-    /// The new history entry, for the caller to store.
-    pub entry: Entry,
+    /// The new history entry, for the caller to store as it is: until the host keeps texts
+    /// and undo steps (T11–T13), it also carries the texts its command wrote and its effect
+    /// on the branch's undo steps ([`crate::bridge`]).
+    pub entry: EntryOut,
     /// What changed: `project`, `site`, then object identities.
     pub changed: Vec<String>,
     /// Derived values recomputed.
@@ -86,6 +162,12 @@ pub struct ApplyAnswer {
     pub rows: Vec<crate::register::Row>,
     /// The elements whose rows go: they no longer exist.
     pub removed: Vec<String>,
+    /// What it did to the branch's undo and redo steps, for the host to keep (B0.14).
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
+    pub stacks: StackEffect,
+    /// The texts it wrote, for the host to keep (B0.14).
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
+    pub texts: Texts,
 }
 
 /// The arguments of `elements` (B0.11, D-091).
@@ -261,10 +343,113 @@ pub struct ChildInfo {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct OptionsAnswer {
     /// This option.
-    pub option: Id,
+    pub option: BranchId,
     /// Options branched from it through this handle.
     pub branches: Vec<OptionRecord>,
 }
+
+/// A history entry as handed out, until the host keeps texts and undo steps (T11–T13):
+/// the entry, the texts its command wrote and its effect on the branch's undo steps. Read
+/// back, a field the entry does not have is refused, as the entry alone refuses it.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct EntryOut {
+    /// The entry.
+    #[serde(flatten)]
+    pub entry: Entry,
+    /// The texts its command wrote (none, read from an entry stored without them).
+    #[serde(default)]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
+    pub texts: Texts,
+    /// Its effect on the branch's undo steps (none, read from an entry stored without it).
+    #[serde(default)]
+    #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
+    pub stacks: StackEffect,
+}
+
+impl<'de> Deserialize<'de> for EntryOut {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        // `flatten` would let the entry's unknown fields through: the two added keys are
+        // taken out and the rest is read as the entry, which refuses what it does not have.
+        let mut fields = serde_json::Map::deserialize(d)?;
+        let texts = match fields.remove("texts") {
+            Some(v) => serde_json::from_value(v).map_err(D::Error::custom)?,
+            None => Texts::default(),
+        };
+        let stacks = match fields.remove("stacks") {
+            Some(v) => serde_json::from_value(v).map_err(D::Error::custom)?,
+            None => StackEffect::default(),
+        };
+        let entry = serde_json::from_value(Value::Object(fields)).map_err(D::Error::custom)?;
+        Ok(Self {
+            entry,
+            texts,
+            stacks,
+        })
+    }
+}
+
+/// `fingerprints`: the stored-state fingerprint (stored values only, R12) and the result
+/// fingerprint, the SHA-256 of the canonical `{"graph", "values"}` of `core.graph`'s computed
+/// links and `core.model`'s computed values (D-133). 64 hex digits each.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct Fingerprints {
+    /// Over the stored values only.
+    pub stored: String,
+    /// Over the computed values and the computed links.
+    pub result: String,
+}
+
+/// `engine`: the engine version and the version of every command it writes (R18).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct EngineAnswer {
+    /// The engine version, such as `0.14.0`.
+    pub engine: String,
+    /// Every command, by name, at the version it writes.
+    pub commands: Vec<CommandVersion>,
+}
+
+/// One command at the version the engine writes.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct CommandVersion {
+    /// Its name.
+    pub name: String,
+    /// Its version.
+    pub version: u32,
+}
+
+/// `accepts`: a peer's engine version.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct AcceptsRequest {
+    /// The peer's engine version, such as `0.14.0`.
+    pub engine: String,
+}
+
+/// The arguments of `links`: a kind of link by name (such as `Contains` or `Reaches`) and
+/// the node it starts from, in its text form (`site`, `object:<id>`, `row:<n>`,
+/// `department:<unit>`, `grid_line:<grid>/<across|along>/<n>`, `entry:<n>`,
+/// `branch:<id>`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LinksArgs {
+    /// The kind of link.
+    pub kind: String,
+    /// The node it starts from.
+    pub from: String,
+}
+
+/// The arguments of `steps`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct StepsArgs {}
 
 /// `branch`: a new option from the present state.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -272,7 +457,7 @@ pub struct OptionsAnswer {
 #[serde(deny_unknown_fields)]
 pub struct BranchRequest {
     /// The new option's identity.
-    pub option: Id,
+    pub option: BranchId,
     /// Its name.
     pub name: String,
 }
@@ -325,6 +510,74 @@ pub struct LayersRequest {
     /// The project's layer, if any.
     #[serde(default)]
     pub project: Option<LayerText>,
+}
+
+/// A layer at a version, for a preview (B0.14, D-135).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct VersionedLayer {
+    /// Its version.
+    pub version: u32,
+    /// The file's name, as a person knows it.
+    pub file: String,
+    /// The layer file's JSON text.
+    pub text: String,
+}
+
+/// The office and project layers at their versions; none where there is no layer.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LayerVersions {
+    /// The office's layer.
+    #[serde(default)]
+    pub office: Option<VersionedLayer>,
+    /// The project's layer.
+    #[serde(default)]
+    pub project: Option<VersionedLayer>,
+}
+
+/// `preview_layers`: what an upgrade from one pair of layer versions to another would change,
+/// over a bundle (B0.14, R33, D-135).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct PreviewRequest {
+    /// The layers at the project's pinned versions.
+    pub from: LayerVersions,
+    /// The layers at the versions it would move to.
+    pub to: LayerVersions,
+    /// The project's bundle; none: the shipped bundle.
+    #[serde(default)]
+    pub bundle: Option<BundleFiles>,
+}
+
+/// One resolved value that would change: its path and its two values.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PreviewChange {
+    /// Such as `space_types/kitchen/presets/M`.
+    pub path: String,
+    /// The value now; `null` where absent.
+    pub old: Value,
+    /// The value after the upgrade; `null` where absent.
+    pub new: Value,
+}
+
+/// The answer to `preview_layers`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PreviewAnswer {
+    /// Every resolved value that would change, in the order of their paths.
+    pub changes: Vec<PreviewChange>,
+    /// The SHA-256 of the canonical preview (the bundle, both pairs of versions, the changes
+    /// and the catalogue version recorded), 64 lower-case hex digits: what an approval names.
+    /// A layer at either pair of versions that this core refuses refuses the preview, with
+    /// the layer's code and `<file>, line <n>: <fault>`.
+    pub fingerprint: String,
+    /// The catalogue version the layers at the new versions record.
+    pub catalogue_version: String,
 }
 
 /// One layer refused, with its module code and `<file>, line <n>: <fault>`.
@@ -805,7 +1058,7 @@ pub struct StepsAnswer {
 #[serde(untagged)]
 pub enum LayoutRef {
     /// The level's identity.
-    Level(Id),
+    Level(ObjectId),
     /// A layout given in full.
     Given(model::planning::LayoutIn),
 }
@@ -816,7 +1069,7 @@ pub enum LayoutRef {
 #[serde(untagged)]
 pub enum GridRef {
     /// The grid's identity.
-    Grid(Id),
+    Grid(ObjectId),
     /// A grid given in full.
     Given(model::planning::GridIn),
 }

@@ -9,7 +9,7 @@
 //! - The catalogue's definitions of the kinds a model has, and of no other (R41, V36).
 #![allow(clippy::disallowed_methods)]
 
-use core_api_next::Project;
+use core_api::Project;
 use serde_json::{Value, json};
 
 const P: &str = "0193d000000070008000000000000001";
@@ -202,7 +202,7 @@ fn an_upgrade_naming_no_preview_fingerprint_or_no_version_is_refused() {
 // The bundle ------------------------------------------------------------------------------
 
 fn shipped() -> Value {
-    let b = parse(&core_api_next::standard_bundle());
+    let b = parse(&core_api::standard_bundle());
     assert!(b.get("ok").is_some(), "{b}");
     b["ok"].clone()
 }
@@ -293,7 +293,7 @@ fn office(version: u32, depth: &str) -> Value {
 }
 
 fn preview(from: Value, to: Value) -> Value {
-    let a = parse(&core_api_next::preview_layers(
+    let a = parse(&core_api::preview_layers(
         &json!({"from": {"office": from, "project": null}, "to": {"office": to, "project": null}})
             .to_string(),
     ));
@@ -342,7 +342,7 @@ fn own(version: u32, recorded: &str) -> Value {
 fn the_preview_fingerprint_covers_the_catalogue_version_it_records() {
     // Review of T11a, finding 3: the same versions and values, another recorded version.
     let ask_preview = |to: Value| {
-        let a = parse(&core_api_next::preview_layers(
+        let a = parse(&core_api::preview_layers(
             &json!({"from": {"office": null, "project": null},
                     "to": {"office": null, "project": to}})
             .to_string(),
@@ -361,7 +361,7 @@ fn a_preview_whose_new_layer_this_core_refuses_is_refused_not_given_a_fingerprin
     // Review of T11a, finding 2: a refused layer fell back to the one below, so the preview
     // listed the office's values going back to the standard's, ready to be approved.
     let broken = json!({"version": 2, "file": "office.json", "text": "{\"layer\": \"office\""});
-    let a = parse(&core_api_next::preview_layers(
+    let a = parse(&core_api::preview_layers(
         &json!({"from": {"office": office(1, "3.9"), "project": null},
                 "to": {"office": broken, "project": null}})
         .to_string(),

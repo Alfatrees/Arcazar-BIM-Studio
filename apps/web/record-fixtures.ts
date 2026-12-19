@@ -128,7 +128,33 @@ for (const [file, recipe] of Object.entries(RECIPES)) {
     expect(answer.status()).toBe(200);
     const { entries } = (await answer.json()) as { entries: Entry[] };
     expect(entries.map((e) => e.kind).filter((k) => k !== "command")).toEqual([]);
-    const commands: RawCommand[] = entries.map((e) => e.command as RawCommand);
+    // Since B0.14 a stored command holds each free text by reference (R14) and the server
+    // keeps the texts beside the saved state (T12, D-139): each command is saved as it was sent,
+    // its texts put back, so the fixture replays as the person's commands.
+    const state = await page.request.get(`/api/v1/projects/${project}/state`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(state.status()).toBe(200);
+    const texts =
+      (
+        (await state.json()) as {
+          saved_state: { texts?: { texts: Record<string, Record<string, string>> } };
+        }
+      ).saved_state.texts?.texts ?? {};
+    const asSent = (v: unknown): unknown => {
+      if (Array.isArray(v)) return v.map(asSent);
+      if (v === null || typeof v !== "object") return v;
+      const o = v as Record<string, unknown>;
+      const keys = Object.keys(o);
+      if (keys.length === 2 && typeof o.text_id === "string" && typeof o.version === "number") {
+        const text = texts[o.text_id]?.[String(o.version)];
+        if (text === undefined)
+          throw new Error(`text ${o.text_id} v${String(o.version)} not found`);
+        return text;
+      }
+      return Object.fromEntries(keys.map((k) => [k, asSent(o[k])]));
+    };
+    const commands = entries.map((e) => asSent(e.command) as RawCommand);
     const saved = { name: recipe.name, about: recipe.about, commands };
     writeFileSync(`tests/fixtures/${file}.json`, `${JSON.stringify(saved, null, 2)}\n`);
   });
