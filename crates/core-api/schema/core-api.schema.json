@@ -6028,7 +6028,7 @@
     },
     "UpgradeCatalogue": {
       "additionalProperties": false,
-      "description": "`project.upgrade_catalogue`: records an approved catalogue upgrade in the history\n(B0.14, D-135). Only the server sends it, after a person's approval of the preview. The\nproject keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]).",
+      "description": "`project.upgrade_catalogue`: records an approved catalogue upgrade in the history\n(B0.14, D-135). Only the server sends it, after a person's approval of the preview. The\nproject keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core\ncannot recompute a preview from its fingerprint: the server builds this command from the\npreview it approved and refuses a preview with no changes.",
       "properties": {
         "catalogue_version": {
           "description": "The catalogue version the resolved layers record after the upgrade.",

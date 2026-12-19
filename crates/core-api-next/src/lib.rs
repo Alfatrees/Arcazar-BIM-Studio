@@ -542,11 +542,9 @@ impl Project {
                     }
                     Ok(v)
                 }
-                // The command entries undo and redo would act on now (B0.5 review: the
-                // server applies an undo or a redo only if it acts on the entry named). One
-                // pair of stacks per branch, whoever made the change (D-134).
-                // What the project's catalogue is pinned to: its standard bundle, and the
-                // catalogue version of its last approved upgrade (B0.14, R11, D-135).
+                // What the project's catalogue is pinned to: its standard bundle, and its last
+                // approved upgrade (catalogue version, layer versions, preview), if any
+                // (B0.14, R11, D-135).
                 "pin" => {
                     let _: shapes::StepsArgs = read_args("pin", &args)?;
                     // The saved state's pin keeps the standard bundle and its version; the last
@@ -578,6 +576,9 @@ impl Project {
                     let defs = self.session.bundle().catalogue().definitions_of(&kinds);
                     to(serde_json::to_value(defs))
                 }
+                // The command entries undo and redo would act on now (B0.5 review: the
+                // server applies an undo or a redo only if it acts on the entry named). One
+                // pair of stacks per branch, whoever made the change (D-134).
                 "steps" => {
                     let _: shapes::StepsArgs = read_args("steps", &args)?;
                     let (undo, redo) = (self.session.undo_target(), self.session.redo_target());

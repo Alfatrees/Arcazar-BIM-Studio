@@ -984,7 +984,7 @@ export type UnitGrouping = "international" | "indian";
 /** Display units of the project. */
 export type Units = "m" | "mm" | "ft" | "cm" | "ft_in";
 
-/** `project.upgrade_catalogue`: records an approved catalogue upgrade in the history (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). */
+/** `project.upgrade_catalogue`: records an approved catalogue upgrade in the history (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core cannot recompute a preview from its fingerprint: the server builds this command from the preview it approved and refuses a preview with no changes. */
 export type UpgradeCatalogue = {
   catalogue_version: string;
   office?: number | null;

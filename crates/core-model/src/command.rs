@@ -42,7 +42,9 @@ pub struct SetStage {
 
 /// `project.upgrade_catalogue`: records an approved catalogue upgrade in the history
 /// (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The
-/// project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]).
+/// project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core
+/// cannot recompute a preview from its fingerprint: the server builds this command from the
+/// preview it approved and refuses a preview with no changes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
