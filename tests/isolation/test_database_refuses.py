@@ -22,6 +22,11 @@ TABLES = (
     "uploads",
     "exports",
     "audit_log",
+    # Written by the server since B0.14 T11 and T12 (backlog 102 a): the pin, the texts a
+    # change writes and its undo steps.
+    "project_pin",
+    "texts",
+    "undo_steps",
 )
 
 

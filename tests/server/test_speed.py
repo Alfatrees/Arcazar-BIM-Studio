@@ -77,6 +77,13 @@ def test_v20_a_slow_core_call_for_one_project_does_not_delay_another(person, mon
                 time.sleep(SLOW_S)
             return self._inner.apply(text)
 
+        # The server applies a command through the authority since B0.14 T12 (D-139).
+        def submit(self, text):
+            if self._project == slow.get("project"):
+                started.set()
+                time.sleep(SLOW_S)
+            return self._inner.submit(text)
+
     def open_project(text):
         return Slow(real.Project.open(text), json.loads(text)["project"])
 

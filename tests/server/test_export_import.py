@@ -213,3 +213,45 @@ def test_v14_an_imported_project_gets_the_next_number_of_the_importing_account(
     assert after["project_number"] == 3
     listed = {p["id"]: p["project_number"] for p in b.ok("GET", "/projects")["projects"]}
     assert listed == {first_of_b: 1, imported: 2, after["id"]: 3}
+
+
+def test_an_imported_option_with_no_entries_keeps_every_text(
+    person, server_env, tool, tmp_path, monkeypatch
+):
+    """Review of B0.14 T12, round 2, finding 3: an option branched after a name was set, with
+    no entries of its own, is imported with every text of the archive, and opens with the same
+    state hash as its source."""
+    from api.jobs.worker import run_pending
+
+    a = person("subject-a")
+    source = create_project(a, "Texts")
+    a.ok("POST", f"/projects/{source}/commands", json={"command": set_info("Named once")})
+    a.ok("POST", f"/projects/{source}/options", json={"name": "Option B"})
+    job = a.ok("POST", f"/projects/{source}/export", json={})["job"]["id"]
+    assert asyncio.run(run_pending(server_env.worker_settings())) == 1
+    archive = tmp_path / "export.zip"
+    archive.write_bytes(a.ok("GET", f"/projects/{source}/jobs/{job}/result"))
+    account = server_env.admin(
+        "SELECT account_id::text AS a FROM app.users WHERE subject = 'subject-a'"
+    )[0]["a"]
+    settings = server_env.settings()
+    monkeypatch.setenv("ARCAZAR_DATABASE_URL", settings.database_url)
+    monkeypatch.setenv("ARCAZAR_STORAGE", settings.storage)
+    monkeypatch.setenv("ARCAZAR_ISSUER", settings.issuer)
+    monkeypatch.setenv("ARCAZAR_AUDIENCE", settings.audience)
+    monkeypatch.setenv("ARCAZAR_JWKS_URL", "https://keys.invalid/unused-by-the-import-tool")
+    done = tool("project-import", "--account", account, "--archive", archive)
+    assert done.returncode == 0, done.stdout + done.stderr
+    copy = json.loads(done.stdout.strip().splitlines()[-1])["project"]
+
+    def texts(project):
+        return sorted(
+            (r["text_id"], r["version"], r["text"])
+            for r in server_env.admin(
+                "SELECT text_id, version, text FROM app.texts WHERE project_id = $1::uuid",
+                project,
+            )
+        )
+
+    assert ("Named once" in [t[2] for t in texts(source)]) and texts(copy) == texts(source)
+    assert _hashes(a, copy) == _hashes(a, source)

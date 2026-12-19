@@ -166,7 +166,9 @@ def _with_texts(value: Any, texts: dict[str, dict[str, str]]) -> Any:
     return value
 
 
-def test_v21_concurrent_applies_on_one_option_never_meet_in_the_core(person, monkeypatch):
+def test_v21_concurrent_applies_on_one_option_never_meet_in_the_core(
+    person, server_env, monkeypatch
+):
     """B0.13 V21 (R23): 20 applies sent at once on one option. The core never sees two calls on
     one model at once (the counter of every model's test double stays at most 1), and the final
     state hash equals the hash of the same 20 commands applied one by one, in the order the
@@ -214,13 +216,23 @@ def test_v21_concurrent_applies_on_one_option_never_meet_in_the_core(person, mon
     entries = a.ok("GET", f"/projects/{project}/history")["entries"]
     assert [e["sequence"] for e in entries] == list(range(1, 21))
     one_by_one = real.Project.open(json.dumps({"project": project, "option": state["option"]}))
+    # Since B0.14 a stored command holds each free text by reference (R14), and the server
+    # keeps the texts in their own table (T12, D-139), so the command is made again as it was
+    # sent, on the base the server made it on.
+    texts: dict[str, dict[str, str]] = {}
+    for row in server_env.admin(
+        "SELECT text_id, version, text FROM app.texts WHERE project_id = $1::uuid", project
+    ):
+        texts.setdefault(row["text_id"], {})[str(row["version"])] = row["text"]
     for entry in entries:
-        # Since B0.14 a stored command holds each free text by reference (R14); the entry
-        # carries the text (until the server keeps texts, T11), so the command is made again
-        # as it was sent.
-        command = _with_texts(entry["command"], entry["texts"]["texts"])
+        command = _with_texts(entry["command"], texts)
         request = {"command": command, "author": entry["author"], "time": entry["time"]}
-        assert json.loads(one_by_one.apply(json.dumps(request)))["ok"]["entry"] == entry
+        if "base" in entry:
+            request["base"] = entry["base"]
+        made = json.loads(one_by_one.apply(json.dumps(request)))["ok"]["entry"]
+        # The texts and undo steps the core hands out with an entry are stored apart (T12).
+        made = {k: v for k, v in made.items() if k not in ("texts", "stacks")}
+        assert made == entry
     expected = str(one_by_one.state_hash())
     last = next(x for x in answers if x["sequence"] == 20)
     assert state["state_hash"] == expected

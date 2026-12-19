@@ -117,6 +117,7 @@ paths = [
     "services/api/src/api/core.py",
     "services/api/src/api/core_api.py",
     "services/api/src/api/routes/__init__.py",
+    "services/api/src/api/routes/engine.py",
 ]
 depends_on = ["core.api"]
 pytest = ["tests/server/test_faults.py", "tests/server/test_no_secrets.py", "tests/server/test_speed.py"]
@@ -150,6 +151,7 @@ pytest = [
     "tests/server/test_sequences.py",
     "tests/server/test_undo_target.py",
     "tests/server/test_register.py",
+    "tests/server/test_authority_host.py",
 ]
 
 [modules."server.register"]

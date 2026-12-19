@@ -143,6 +143,10 @@ CASES: dict[str, Case] = {
     "POST /api/v1/projects/{project}/undo": lambda c, i: c(
         "POST", f"/projects/{i['project']}/undo", json=_body(i)
     ),
+    # B0.14 T12: the engine-version handshake, the first message of a project's link.
+    "POST /api/v1/projects/{project}/handshake": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/handshake", json={"engine": "0.14.0"}
+    ),
     "POST /api/v1/projects/{project}/redo": lambda c, i: c(
         "POST", f"/projects/{i['project']}/redo", json=_body(i)
     ),

@@ -10,7 +10,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from api import approvals, library, register
 from api.core import CoreError
 from api.errors import Invalid, NotFound, identity
-from api.history.store import append, open_model, option_row, saved_and_after, store_state
+from api.history.store import (
+    append,
+    open_model,
+    option_row,
+    saved_and_after,
+    store_state,
+)
 from api.routes import Signed
 from api.web import services
 
@@ -20,12 +26,22 @@ router = APIRouter()
 CLIENT = r"^[0-9a-f]{32}$"
 
 
+class Base(BaseModel):
+    """The state a command was made on: the epoch and sequence its sender last saw (B0.14)."""
+
+    model_config = ConfigDict(extra="forbid")
+    epoch: int = Field(ge=1)
+    sequence: int = Field(ge=0)
+
+
 class CommandBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     command: dict[str, Any]
     option: str | None = None
     # The browser's id of this change, so it is stored once only (B0.5 review, finding 2).
     client: str | None = Field(None, pattern=CLIENT)
+    # The state the command was made on; the head the server reads when none (B0.14 R29).
+    base: Base | None = None
 
 
 class StepBody(BaseModel):
@@ -59,22 +75,25 @@ async def change(
 ) -> dict[str, Any]:
     project = identity(project)
     svc = services(request)
-    async with svc.db.tx(account.account, project) as c:
-        answer, model = await append(
-            c,
-            svc.storage,
-            svc.models,
-            account.account,
-            project,
-            _option(option),
-            account.user,
-            op,
-            command,
-            **named,
-        )
-        # The rows of the change, in the same transaction (D-093 item 2, module C3).
-        await register.write(c, svc.settings, account.account, answer["option"], answer, model)
-    svc.models.put((account.account, project, answer["option"]), model, answer["sequence"])
+    # One session and one lock per open project (B0.14 R20): held from reading the head to
+    # putting the session back after commit.
+    async with svc.models.lock(account.account, project):
+        async with svc.db.tx(account.account, project) as c:
+            answer, model = await append(
+                c,
+                svc.storage,
+                svc.models,
+                account.account,
+                project,
+                _option(option),
+                account.user,
+                op,
+                command,
+                **named,
+            )
+            # The rows of the change, in the same transaction (D-093 item 2, module C3).
+            await register.write(c, svc.settings, account.account, answer["option"], answer, model)
+        svc.models.put((account.account, project, answer["option"]), model, answer["sequence"])
     answer.pop("rows")
     answer.pop("removed")
     return answer
@@ -86,7 +105,14 @@ async def command(
 ) -> dict[str, Any]:
     """Validates one command through the core, appends it, and returns its sequence."""
     return await change(
-        request, account, project, body.option, "apply", body.command, client=body.client
+        request,
+        account,
+        project,
+        body.option,
+        "apply",
+        body.command,
+        client=body.client,
+        base=None if body.base is None else body.base.model_dump(),
     )
 
 
@@ -109,29 +135,30 @@ async def library_upgrade(
     the history it writes, so `server.library` needs nothing of the history store."""
     project = identity(project)
     svc = services(request)
-    async with svc.db.tx(account.account, project) as c:
-        row = await option_row(c, project, _option(body.option), lock=True)
-        option = row["option_id"]
-        command, seen = await library.approved_upgrade(
-            c, svc.storage, svc.settings, project, option, body.approval
-        )
-        answer, model = await append(
-            c,
-            svc.storage,
-            svc.models,
-            account.account,
-            project,
-            option,
-            account.user,
-            "apply",
-            command,
-            approved_upgrade=True,
-        )
-        await library.move_pin(c, project, seen["to"])
-        assert body.approval is not None  # `approved_upgrade` refuses none
-        await approvals.use(c, project, option, approvals.UPGRADE, body.approval)
-        await register.write(c, svc.settings, account.account, option, answer, model)
-    svc.models.put((account.account, project, option), model, answer["sequence"])
+    async with svc.models.lock(account.account, project):
+        async with svc.db.tx(account.account, project) as c:
+            row = await option_row(c, project, _option(body.option), lock=True)
+            option = row["option_id"]
+            command, seen = await library.approved_upgrade(
+                c, svc.storage, svc.settings, project, option, body.approval
+            )
+            answer, model = await append(
+                c,
+                svc.storage,
+                svc.models,
+                account.account,
+                project,
+                option,
+                account.user,
+                "apply",
+                command,
+                approved_upgrade=True,
+            )
+            await library.move_pin(c, project, seen["to"])
+            assert body.approval is not None  # `approved_upgrade` refuses none
+            await approvals.use(c, project, option, approvals.UPGRADE, body.approval)
+            await register.write(c, svc.settings, account.account, option, answer, model)
+        svc.models.put((account.account, project, option), model, answer["sequence"])
     answer.pop("rows")
     answer.pop("removed")
     return {**answer, "pin": seen["to"]}
@@ -256,7 +283,7 @@ async def branch(
     project = identity(project)
     svc = services(request)
     new = uuid.uuid4().hex
-    async with svc.db.tx(account.account, project) as c:
+    async with svc.models.lock(account.account, project), svc.db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(body.from_option), lock=True)
         key = (account.account, project, row["option_id"])
         model = svc.models.get(key, row["last_sequence"])

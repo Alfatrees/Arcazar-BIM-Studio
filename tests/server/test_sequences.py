@@ -106,7 +106,12 @@ def test_v18_a_save_that_failed_after_its_file_was_stored_can_be_repeated(
         SAVE_EVERY,
     ) == [{"n": 0}]
 
-    again = a.ok("POST", f"/projects/{project}/commands", json={"command": set_info("second")})
+    # The repeat changes a stored value other than a text: since B0.14 the name is held by
+    # reference and its text kept apart (R14), so a new name alone would save the same bytes
+    # (D-139 item 10).
+    second = set_info("second")
+    second["args"]["number_format"]["decimals"] = 3
+    again = a.ok("POST", f"/projects/{project}/commands", json={"command": second})
     assert again["sequence"] == SAVE_EVERY
     [(retry_path, retry_bytes)] = written[before + 1 :]
     assert retry_bytes != first_bytes

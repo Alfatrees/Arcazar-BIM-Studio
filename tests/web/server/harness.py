@@ -130,6 +130,29 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
                 raise ApiError(422, answer["error"]["code"], answer["error"]["message"])
             return answer["ok"]
 
+        async def submit(
+            self,
+            command: Any,
+            person: str,
+            time_ms: int,
+            *,
+            base: dict[str, int],
+            client: str | None = None,
+        ) -> Any:
+            """As `apply`, through the authority the server hosts (B0.14 T12)."""
+            request: dict[str, Any] = {
+                "command": command,
+                "author": {"person": person, "agent_run": self.run},
+                "time": time_ms,
+                "base": base,
+            }
+            if client is not None:
+                request["client_id"] = client
+            answer = json.loads(await self._call(self._inner.submit, json.dumps(request)))
+            if "error" in answer:
+                raise ApiError(422, answer["error"]["code"], answer["error"]["message"])
+            return answer["ok"]
+
     def person_refusal(person: str) -> str | None:
         """Why `person` is not a test person's name, in plain words, or None when it is one."""
         wrong = next((c for c in person if not PERSON_CHARACTER.fullmatch(c)), None)
@@ -175,44 +198,54 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         run = uuid.uuid4().hex
         try:
             project = identity(body.project)
-            async with svc.db.tx(account.account, project) as c:
-                row = await option_row(c, project, None, lock=True)
-                key = (account.account, project, row["option_id"])
-                model = svc.models.get(key, row["last_sequence"])
-                if model is None:
-                    model, _ = await open_model(
-                        c,
-                        svc.storage,
-                        account.account,
-                        project,
-                        row["option_id"],
-                        row["last_sequence"],
-                    )
-                svc.models.put(key, AgentRunModel(model, run), row["last_sequence"])
-                answer, used = await append(
-                    c,
-                    svc.storage,
-                    svc.models,
-                    account.account,
-                    project,
-                    None,
-                    account.user,
-                    "apply",
-                    body.command,
+            lock = svc.models.lock(account.account, project)
+            await lock.acquire()
+            try:
+                answer, used = await _agent_change(svc, account, project, body.command, run)
+                plain = Model(used._inner, used.opened)
+                plain._lock = used._lock  # one core object, one lock (R23; review of T10)
+                svc.models.put(
+                    (account.account, project, answer["option"]), plain, answer["sequence"]
                 )
-                # The rows of the change, in the same transaction, as the command route does
-                # (D-093 item 2; the gap V6 found, D-099 item 3).
-                await register.write(
-                    c, svc.settings, account.account, answer["option"], answer, used
-                )
-            plain = Model(used._inner, used.opened)
-            plain._lock = used._lock  # one core object, one lock (R23; review of T10)
-            svc.models.put(key, plain, answer["sequence"])
+            finally:
+                lock.release()
             answer.pop("rows")
             answer.pop("removed")
         except ApiError as error:
             return refusal(error.status, error.code, error.message)
         return JSONResponse({**answer, "agent_run": run})
+
+    async def _agent_change(svc: Any, account: Any, project: str, command: Any, run: str) -> Any:
+        """The agent's change in one transaction, as the command route makes a person's."""
+        async with svc.db.tx(account.account, project) as c:
+            row = await option_row(c, project, None, lock=True)
+            key = (account.account, project, row["option_id"])
+            model = svc.models.get(key, row["last_sequence"])
+            if model is None:
+                model, _ = await open_model(
+                    c,
+                    svc.storage,
+                    account.account,
+                    project,
+                    row["option_id"],
+                    row["last_sequence"],
+                )
+            svc.models.put(key, AgentRunModel(model, run), row["last_sequence"])
+            answer, used = await append(
+                c,
+                svc.storage,
+                svc.models,
+                account.account,
+                project,
+                None,
+                account.user,
+                "apply",
+                command,
+            )
+            # The rows of the change, in the same transaction, as the command route does
+            # (D-093 item 2; the gap V6 found, D-099 item 3).
+            await register.write(c, svc.settings, account.account, answer["option"], answer, used)
+        return answer, used
 
     @dev.post("/dev/register-off")
     async def register_off(request: Request) -> Response:

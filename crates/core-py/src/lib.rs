@@ -109,6 +109,13 @@ mod python {
         py.detach(|| core_api::accepts(request))
     }
 
+    /// The parameter hash of a command's arguments as sent, as an entry records it (B0.14,
+    /// R13): the server checks a resend with it.
+    #[pyfunction]
+    fn params_hash(py: Python<'_>, request: &str) -> String {
+        py.detach(|| core_api::params_hash(request))
+    }
+
     /// The Python module `core_py`.
     #[pymodule]
     fn core_py(module: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -116,6 +123,7 @@ mod python {
         module.add_function(wrap_pyfunction!(run_script, module)?)?;
         module.add_function(wrap_pyfunction!(engine, module)?)?;
         module.add_function(wrap_pyfunction!(accepts, module)?)?;
+        module.add_function(wrap_pyfunction!(params_hash, module)?)?;
         module.add_function(wrap_pyfunction!(standard_bundle, module)?)?;
         module.add_function(wrap_pyfunction!(preview_layers, module)?)?;
         module.add_function(wrap_pyfunction!(check_layers, module)?)
