@@ -3071,3 +3071,20 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. The B0.13 test `test_v26_the_real_pack_marks_what_each_package_in_review_waits_for` in `tests/tools/test_next_package.py` recorded the pack as it stood on 2026-12-13. It now checks the state after this decision. It is no weaker: every package in review must still name what it waits for, and B0.4 and B0.5 must name their exact checks.
 
 **Consequences.** Only B0.4 (V13) and B0.5 (V17) stay in review, both waiting for the go-live server. B0.6 depends on both. Under the start rule (D-114 item 1, plan 12.2), it cannot start until the owner decides whether a check that waits only for go-live holds back the packages after it.
+
+## D-145: A check that waits only for go-live never holds back later work
+
+**Date.** 2026-12-20. **Packages.** The start rule (`/wp-start`, `just next-package`, plan § 12.2); B0.4 and B0.5. **Taken by** the owner, on Claude's recommendation (D-144 Consequences).
+
+**Context.** D-144 left B0.4 (V13) and B0.5 (V17) in review, each waiting only for the go-live server, which comes only when the application is complete and worth charging for (D-061). Under the start rule of D-114 item 1, B0.6 and everything after it would wait for go-live too. The owner said on 2026-12-20: "go-live checks shouldn't hold back later packages … keep working on the further components of the application and don't hold it back just because go live component has not gone live and hold it until as planned all elements are complete and until I tell you to go make those elements live".
+
+**Options.** (a) Mark V13 and V17 done now. (b) Mark them as go-live checks: they stay pending, but do not hold back any package or the phase exit test. (c) Keep the rule; B0.6 waits for go-live.
+
+**Decision.** Option (b). (a) would mark checks done that were never run. (c) stops all development until go-live, against the owner's instruction.
+1. A check that waits only for the go-live server is written `go-live check V<n>` in a specification's `pending` list. A package in review whose `pending` lists only `try-out` and such checks does not hold back the packages that depend on it. `just next-package` and `/wp-start` apply this; anything else in `pending` still holds back (tests in `tests/tools/test_next_package.py`, written failing first).
+2. B0.4 now has `pending: [go-live check V13]` and B0.5 `pending: [go-live check V17]`. Both stay in review. Their checks are run, and the packages closed, at go-live (B1.20).
+3. Go-live checks do not hold back the phase exit test (B0.17) either; they are carried to go-live.
+4. Go-live happens only when every element planned for it is complete and the owner orders it. Claude does not start go-live work on its own.
+5. The B0.13 test of the real pack (`test_v26_the_real_pack_marks_what_each_package_in_review_waits_for`) now expects the two checks under their new names. It is no weaker: every package in review must still name what it waits for, and B0.4 and B0.5 must name their exact checks.
+
+**Consequences.** B0.6 may start once its specification is revised to the plan (D-103). Every later package benefits in the same way.
