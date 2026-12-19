@@ -507,6 +507,14 @@ pub enum Body {
         /// when absent, so older state hashes stay.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         outline: Option<Vec<VertexArr>>,
+        /// The programme row it fulfils, when linked by `space.link` (B0.14). Not written
+        /// when absent.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fulfils: Option<crate::links::RowLink>,
+        /// The grid lines it is aligned to, when linked by `space.link` (B0.14). Not written
+        /// when empty.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        aligned_to: Vec<crate::links::LineRef>,
     },
     /// The planning grid of a block (B0.12). Its bays, labels and bubbles are its
     /// `arc.grid.*` properties (D-072); the record holds where it starts.

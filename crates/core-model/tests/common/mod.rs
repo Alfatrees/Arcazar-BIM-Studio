@@ -90,6 +90,52 @@ pub fn apply(s: &mut Session, v: &Value, time: i64) {
     }
 }
 
+/// Each level of `s` that holds a room, as the planning checks read it, through
+/// [`record_layout`].
+pub fn record_levels(s: &Session) {
+    let m = s.model();
+    let rules = core_model::programme::relations(m);
+    for (id, o) in &m.objects {
+        if matches!(o.body, core_model::Body::Level { .. })
+            && let Ok(l) = core_model::planning::LayoutIn::from_model(m, id)
+            && !l.spaces.is_empty()
+        {
+            record_layout(&l, &rules);
+        }
+    }
+}
+
+/// A layout of the B0.12 planning tests, for `core.graph`'s check V14 (B0.14), kept in
+/// `tests/planning/layouts/<test>-<hash>.json`, named by the test and its content. With
+/// `RECORD_LAYOUTS=1` (`just record-layouts`) it is written; otherwise its file must be
+/// there, so a planning test that changes a layout fails until the layouts are recorded
+/// again.
+pub fn record_layout(
+    layout: &core_model::planning::LayoutIn,
+    rules: &[core_model::programme::PairRule],
+) {
+    let test = std::thread::current()
+        .name()
+        .unwrap_or("test")
+        .replace("::", "-");
+    let body = json!({"layout": layout, "rules": rules});
+    let hash = core_model::sha256_hex(&core_model::canonical(&body));
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/planning/layouts");
+    let file = dir.join(format!("{test}-{}.json", &hash[..12]));
+    if std::env::var("RECORD_LAYOUTS").is_err() {
+        assert!(
+            file.exists(),
+            "a planning layout is not recorded for core.graph's V14: run `just record-layouts`"
+        );
+        return;
+    }
+    std::fs::create_dir_all(&dir).unwrap();
+    let text =
+        serde_json::to_string_pretty(&json!({"test": test, "layout": layout, "rules": rules}))
+            .unwrap();
+    std::fs::write(file, text + "\n").unwrap();
+}
+
 /// The seed of a random test: `MODEL_SEED` if set, otherwise `default`. Printed.
 pub fn seed(test: &str, default: u64) -> u64 {
     let seed = std::env::var("MODEL_SEED")
@@ -149,7 +195,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 28) {
+        let c = match rng.int(0, 29) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -503,6 +549,49 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
                 }
                 None => continue,
             },
+            29 => {
+                // B0.14: a room linked to a row of its own type and to a grid's first line.
+                let rooms = of("space");
+                let Some(r) = pick(rng, &rooms) else { continue };
+                let rid = core_model::ObjectId::parse(r).unwrap();
+                let kind = s.model().objects[&rid]
+                    .properties
+                    .get("arc.space.type")
+                    .and_then(|p| p.value.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let rows = s
+                    .model()
+                    .project
+                    .programme
+                    .as_ref()
+                    .map(|p| p.rows.clone())
+                    .unwrap_or_default();
+                let fulfils = rows
+                    .iter()
+                    .position(|w| w.space_type == kind)
+                    .filter(|_| rng.chance(0.7))
+                    .map(|i| json!({"row": i, "type": kind}));
+                // A grid of the room's own block (its level's parent).
+                let m = s.model();
+                let block = match &m.objects[&rid].parent {
+                    core_model::Parent::Object(l) => m.objects.get(l).map(|l| l.parent.clone()),
+                    core_model::Parent::Site => None,
+                };
+                let grids: Vec<String> = of("grid")
+                    .into_iter()
+                    .filter(|g| {
+                        let gid = core_model::ObjectId::parse(g).unwrap();
+                        Some(m.objects[&gid].parent.clone()) == block
+                    })
+                    .collect();
+                let aligned: Vec<Value> = pick(rng, &grids)
+                    .filter(|_| rng.chance(0.7))
+                    .map(|g| json!({"grid": g, "axis": "across", "index": 0}))
+                    .into_iter()
+                    .collect();
+                json!({"name": "space.link", "version": 1, "args": {"id": r, "fulfils": fulfils, "aligned_to": aligned}})
+            }
             28 => {
                 json!({"name": "project.set_stage", "version": 1, "args": {"stage": format!("P{}", rng.int(0, 13))}})
             }

@@ -37,6 +37,7 @@ pub const COMMANDS: &[&str] = &[
     "space.place",
     "space.reshape",
     "grid.set",
+    "space.link",
 ];
 
 /// The commands whose version 2 makes a block's levels (B0.18, D-127 item 6). Version 2
@@ -128,6 +129,7 @@ impl Registry {
         let cmd = match n {
             "project.set_info" => Command::SetInfo(args(n, &a)?),
             "project.set_stage" => Command::SetStage(args(n, &a)?),
+            "space.link" => Command::SpaceLink(args(n, &a)?),
             "site.set_location" => Command::SetLocation(args(n, &a)?),
             "site.set_plot" => Command::SetPlot(args(n, &a)?),
             "site.set_edge" => Command::SetEdge(args(n, &a)?),
@@ -202,6 +204,7 @@ pub fn argument_schemas(
     [
         ("project.set_info", g.subschema_for::<c::SetInfo>()),
         ("project.set_stage", g.subschema_for::<c::SetStage>()),
+        ("space.link", g.subschema_for::<crate::links::SpaceLink>()),
         ("site.set_location", g.subschema_for::<c::SetLocation>()),
         ("site.set_plot", g.subschema_for::<c::SetPlot>()),
         ("site.set_edge", g.subschema_for::<c::SetEdge>()),

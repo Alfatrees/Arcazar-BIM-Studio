@@ -391,6 +391,8 @@ pub enum Command {
     SetInfo(SetInfo),
     /// `project.set_stage`.
     SetStage(SetStage),
+    /// `space.link`.
+    SpaceLink(crate::links::SpaceLink),
     /// `site.set_location`.
     SetLocation(SetLocation),
     /// `site.set_plot`.
@@ -1032,6 +1034,7 @@ impl Command {
                 };
                 Ok(Change::project(m.project.clone(), after))
             }
+            Self::SpaceLink(a) => crate::links::plan_link(m, a),
             Self::SetStage(a) => {
                 let known = a
                     .stage
@@ -1156,6 +1159,8 @@ impl Command {
                     name: a.name.clone(),
                     target_area: a.target_area,
                     outline: None,
+                    fulfils: None,
+                    aligned_to: Vec::new(),
                 },
             ),
             Self::SketchAdd(a) => {

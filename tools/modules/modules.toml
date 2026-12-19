@@ -54,6 +54,13 @@ paths = ["crates/model/src/planning/", "crates/model/tests/planning.rs", "crates
 depends_on = ["core.model", "core.geometry", "core.catalogue", "data.templates"]
 cargo = ["-p model --test planning", "-p core-model --test planning"]
 
+[modules."core.graph"]
+# The design graph of B0.14 (D-133): seven stored links read from the model, three computed
+# by the D-102 rule of core.planning, and the layouts of the planning tests it is checked on.
+paths = ["crates/core-graph/", "tests/planning/layouts/"]
+depends_on = ["core.model", "core.geometry", "core.planning"]
+cargo = ["-p core-graph"]
+
 [modules."core.units"]
 paths = ["crates/units/"]
 # Showing and reading every value in the project's units; depends on nothing (B0.11, D-090).

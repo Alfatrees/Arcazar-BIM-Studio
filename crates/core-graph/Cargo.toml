@@ -1,0 +1,19 @@
+[package]
+name = "core-graph"
+description = "The design graph (B0.14): stored links read from the model, computed links worked out from the planning rule, queries over both."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+core-model = { path = "../core-model" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+core-model = { path = "../core-model", features = ["testkit", "schema"] }
+geom2d = { path = "../geom2d", features = ["testkit"] }
+
+[lints]
+workspace = true

@@ -227,6 +227,85 @@ fn adjacency(
 const ENTRANCES: &[&str] = &["foyer", "entrance_lobby", "reception"];
 const STAIRS: &[&str] = &["staircase_hall", "staircase"];
 
+/// An entrance of its level: a foyer, an entrance lobby or a reception; above the lowest
+/// level, a staircase too (D-102).
+fn is_entrance(p: &Placed<'_>, upper: bool) -> bool {
+    let t = p.input.space_type.as_str();
+    ENTRANCES.contains(&t) || (upper && STAIRS.contains(&t))
+}
+
+/// Two spaces share a wall at least a door wide, less the length tolerance (D-102).
+fn door_wide(a: &Placed<'_>, b: &Placed<'_>) -> bool {
+    shared(a, b) >= DOOR_WIDTH - LENGTH
+}
+
+/// One may pass through `from` to `to`: `from` is an entrance or a circulation, public,
+/// semi-private or service room, or a private room to the en-suite the relationships pair
+/// with it (D-102 item 2).
+fn may_pass(from: &Placed<'_>, to: &Placed<'_>, upper: bool, rel: &[PairRule]) -> bool {
+    let ensuite = |a: &str, b: &str| {
+        rel.iter().any(|r| {
+            r.relation == Relation::Adjacent && ((r.a == a && r.b == b) || (r.a == b && r.b == a))
+        })
+    };
+    is_entrance(from, upper)
+        || ["circulation", "public", "semi_private", "service"].contains(&from.kind.zone.as_str())
+        || (from.kind.zone == "private" && ensuite(&from.input.space_type, &to.input.space_type))
+}
+
+/// The passage facts of one level under D-102, as the circulation check reads them:
+/// `core.graph` builds its computed links from them (B0.14, D-133).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Passages {
+    /// The spaces' identities, in the layout's order.
+    pub spaces: Vec<String>,
+    /// The entrances among them.
+    pub entrances: Vec<String>,
+    /// Each pair sharing a door-wide wall, once, in the layout's order.
+    pub adjacent: Vec<(String, String)>,
+    /// Each adjacent pair one may pass along, `from` first: both ways where both hold.
+    pub connects: Vec<(String, String)>,
+}
+
+/// The passage facts of `layout`.
+///
+/// # Errors
+///
+/// `core.planning.invalid_input` for an outline that is not one simple loop, or a type not
+/// in the catalogue.
+pub fn passages(
+    c: &Catalogue,
+    layout: &LayoutIn,
+    rel: &[PairRule],
+) -> Result<Passages, ModelError> {
+    let placed = place(c, &layout.spaces)?;
+    let id = |p: &Placed<'_>| p.input.id.clone();
+    let mut out = Passages {
+        spaces: placed.iter().map(id).collect(),
+        entrances: placed
+            .iter()
+            .filter(|p| is_entrance(p, layout.upper))
+            .map(id)
+            .collect(),
+        ..Passages::default()
+    };
+    for (i, a) in placed.iter().enumerate() {
+        for b in &placed[i + 1..] {
+            if !door_wide(a, b) {
+                continue;
+            }
+            out.adjacent.push((id(a), id(b)));
+            if may_pass(a, b, layout.upper, rel) {
+                out.connects.push((id(a), id(b)));
+            }
+            if may_pass(b, a, layout.upper, rel) {
+                out.connects.push((id(b), id(a)));
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Each space reaches an entrance through shared edges of a door's width, passing through
 /// circulation, public, semi-private and service spaces; a private room only to its own
 /// en-suite as the relationships pair them (D-102 item 2).
@@ -235,12 +314,8 @@ fn circulation(
     placed: &[Placed<'_>],
     rel: &[PairRule],
 ) -> Result<Vec<Finding>, String> {
-    let is_entrance = |p: &Placed<'_>| {
-        let t = p.input.space_type.as_str();
-        ENTRANCES.contains(&t) || (layout.upper && STAIRS.contains(&t))
-    };
     let start: Vec<usize> = (0..placed.len())
-        .filter(|i| is_entrance(&placed[*i]))
+        .filter(|i| is_entrance(&placed[*i], layout.upper))
         .collect();
     if start.is_empty() {
         return Err(
@@ -248,14 +323,6 @@ fn circulation(
                 .to_string(),
         );
     }
-    let ensuite = |a: &str, b: &str| {
-        rel.iter().any(|r| {
-            r.relation == Relation::Adjacent && ((r.a == a && r.b == b) || (r.a == b && r.b == a))
-        })
-    };
-    let passable = |p: &Placed<'_>| {
-        ["circulation", "public", "semi_private", "service"].contains(&p.kind.zone.as_str())
-    };
     let mut reached = vec![false; placed.len()];
     let mut queue: VecDeque<usize> = start.iter().copied().collect();
     for i in &start {
@@ -264,14 +331,10 @@ fn circulation(
     while let Some(i) = queue.pop_front() {
         let from = &placed[i];
         for (j, to) in placed.iter().enumerate() {
-            if reached[j] || shared(from, to) < DOOR_WIDTH - LENGTH {
+            if reached[j] || !door_wide(from, to) {
                 continue;
             }
-            let through = is_entrance(from)
-                || passable(from)
-                || (from.kind.zone == "private"
-                    && ensuite(&from.input.space_type, &to.input.space_type));
-            if through {
+            if may_pass(from, to, layout.upper, rel) {
                 reached[j] = true;
                 queue.push_back(j);
             }

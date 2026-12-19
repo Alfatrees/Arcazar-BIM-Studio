@@ -5,7 +5,7 @@
 
 mod common;
 
-use common::{apply, empty};
+use common::empty;
 use core_model::grid::Axis;
 use core_model::planning::{
     self, DragHandle, Finding, GridIn, Inside, LayoutIn, RoomEdge, Severity, SpaceIn,
@@ -45,13 +45,21 @@ fn space(id: &str, name: &str, kind: &str, outline: Vec<[f64; 3]>) -> SpaceIn {
 }
 
 fn level(spaces: Vec<SpaceIn>) -> LayoutIn {
-    LayoutIn {
+    let l = LayoutIn {
         spaces,
         below: vec![],
         above: vec![],
         footprint: None,
         upper: false,
-    }
+    };
+    common::record_layout(&l, &relations(&core_model::Model::default()));
+    l
+}
+
+/// A command applied, and each level that holds a room recorded for V14 (B0.14).
+fn apply(s: &mut Session, v: &serde_json::Value, time: i64) {
+    common::apply(s, v, time);
+    common::record_levels(s);
 }
 
 // V1 -----------------------------------------------------------------------------------
@@ -160,7 +168,7 @@ fn f22_rooms_either_side_of_a_shared_wall_count_as_adjacent() {
         ),
         Some(true)
     );
-    let f = planning::layout_check(catalogue(), &wall, &rel).unwrap();
+    let f = checked(&wall, &rel).unwrap();
     assert!(!says_share_a_wall(&f), "{f:#?}");
     // 1 m apart (dining from 3.885 + 1 = 4.885): no shared wall, the finding stands.
     let apart = kitchen_and_dining_across_a_wall(4.885);
@@ -172,7 +180,7 @@ fn f22_rooms_either_side_of_a_shared_wall_count_as_adjacent() {
         ),
         Some(false)
     );
-    let f = planning::layout_check(catalogue(), &apart, &rel).unwrap();
+    let f = checked(&apart, &rel).unwrap();
     assert!(says_share_a_wall(&f), "{f:#?}");
 }
 
@@ -730,9 +738,19 @@ fn v8_house(with_foyer: bool) -> Session {
     s
 }
 
+/// The layout check, through which every planning test checks a layout; with
+/// `RECORD_LAYOUTS=1` the layout is also recorded for `core.graph`'s check V14 (B0.14).
+fn checked(
+    layout: &LayoutIn,
+    rel: &[core_model::programme::PairRule],
+) -> Result<Vec<Finding>, core_model::ModelError> {
+    common::record_layout(layout, rel);
+    planning::layout_check(catalogue(), layout, rel)
+}
+
 fn ground_check(s: &Session) -> Vec<Finding> {
     let input = LayoutIn::from_model(s.model(), &ObjectId::parse(GROUND).unwrap()).unwrap();
-    planning::layout_check(catalogue(), &input, &relations(s.model())).unwrap()
+    checked(&input, &relations(s.model())).unwrap()
 }
 
 fn has(f: &[Finding], check: &str, space: &str) -> bool {
@@ -831,7 +849,7 @@ fn v14_bad_input_gives_a_planning_error_and_editing_goes_on() {
             None,
         )
         .map(|_| ()),
-        planning::layout_check(catalogue(), &crossed, &rel).map(|_| ()),
+        checked(&crossed, &rel).map(|_| ()),
         propose(
             catalogue(),
             &from_template(&core_model::Bundle::standard(), "house-3bed", 1)
@@ -1498,7 +1516,8 @@ fn t22_bad_corners_and_handles_are_planning_errors() {
 /// storey does not exist counts nothing and says so plainly. Areas worked by hand beside each
 /// check.
 mod f17_programme_levels {
-    use super::common::{apply, empty};
+    use super::apply;
+    use super::common::empty;
     use core_model::planning::placed_rows;
     use core_model::programme::Programme;
     use core_model::{Body, ObjectId, Parent, Session};

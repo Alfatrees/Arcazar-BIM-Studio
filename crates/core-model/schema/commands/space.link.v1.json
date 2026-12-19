@@ -1,0 +1,93 @@
+{
+  "$defs": {
+    "Axis": {
+      "oneOf": [
+        {
+          "const": "across",
+          "type": "string"
+        },
+        {
+          "const": "along",
+          "type": "string"
+        }
+      ]
+    },
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "LineRef": {
+      "additionalProperties": false,
+      "properties": {
+        "axis": {
+          "$ref": "#/$defs/Axis"
+        },
+        "grid": {
+          "$ref": "#/$defs/Id"
+        },
+        "index": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "grid",
+        "axis",
+        "index"
+      ],
+      "type": "object"
+    },
+    "RowLink": {
+      "additionalProperties": false,
+      "properties": {
+        "row": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "row",
+        "type"
+      ],
+      "type": "object"
+    },
+    "SpaceLink": {
+      "additionalProperties": false,
+      "properties": {
+        "aligned_to": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LineRef"
+          },
+          "type": "array"
+        },
+        "fulfils": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RowLink"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SpaceLink"
+  }
+}
