@@ -88,8 +88,8 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await svc.db.open()
-        svc.standard = await store_standard(svc.storage, settings)
         try:
+            svc.standard = await store_standard(svc.storage, settings)
             yield
         finally:
             await svc.db.close()

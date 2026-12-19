@@ -45,6 +45,8 @@ Layer = tuple[str, str]  # (file, text)
 # The standard bundles read so far, by fingerprint. A bundle is the same for every account and
 # never changes under its fingerprint, so one copy serves every project.
 _bundles: dict[str, list[Any]] = {}
+# The fingerprint of the standard built into this server, once stored at start.
+_standard: str | None = None
 
 
 def unavailable() -> ApiError:
@@ -92,9 +94,11 @@ async def store_standard(storage: Storage, settings: Settings) -> str:
     else:
         shipped = await standard_bundle()
         fingerprint, files = shipped["fingerprint"], shipped["files"]
+    global _standard
     await storage.put(catalogue_path(fingerprint), _bundle_bytes(files))
     _bundles[fingerprint] = files
-    return str(fingerprint)
+    _standard = str(fingerprint)
+    return _standard
 
 
 async def bundle_of(storage: Storage, fingerprint: str) -> dict[str, Any]:
@@ -105,6 +109,14 @@ async def bundle_of(storage: Storage, fingerprint: str) -> dict[str, Any]:
             files = json.loads(await storage.get(catalogue_path(fingerprint)))["files"]
         except StorageError:
             raise unknown(fingerprint) from None
+        # Read from the store, it is checked once against its name: a preview computes from it
+        # without opening a model (review of T11, finding 5).
+        if await _fingerprint_of({"files": files}) != fingerprint:
+            raise ApiError(
+                409,
+                "core.model.bundle_mismatch",
+                "This project's stored catalogue does not match its fingerprint; it was not used",
+            )
         _bundles[fingerprint] = files
     return {"files": files}
 
@@ -124,11 +136,22 @@ async def pin_new(c: Conn, account: str, project: str, standard: str) -> None:
 
 
 async def pin_of(c: Conn, project: str, lock: bool = False) -> dict[str, Any] | None:
-    row = await c.fetchrow(
+    """The project's pin. A project made before pins (B0.14 T11) has none: it is pinned here,
+    in its own transaction, to what it already resolves, the standard built in and the newest
+    office layer, so nothing it shows changes and any later move needs an approved upgrade
+    (review of T11, finding 2; D-137)."""
+    query = (
         "SELECT standard_fingerprint, office_version, project_version FROM app.project_pin"
-        " WHERE project_id = $1::uuid" + (" FOR UPDATE" if lock else ""),
-        project,
+        " WHERE project_id = $1::uuid" + (" FOR UPDATE" if lock else "")
     )
+    row = await c.fetchrow(query, project)
+    if row is None and _standard is not None:
+        account = await c.fetchval(
+            "SELECT account_id::text FROM app.projects WHERE project_id = $1::uuid", project
+        )
+        if account is not None:
+            await pin_new(c, account, project, _standard)
+            row = await c.fetchrow(query, project)
     return None if row is None else dict(row)
 
 
@@ -348,32 +371,44 @@ async def preview(
     )
 
 
-async def _was_a_preview(
-    c: Conn, storage: Storage, project: str, pin: dict[str, Any], fingerprint: str
+async def _newest_then(c: Conn, project: str | None, when: Any) -> dict[str, Any] | None:
+    """The newest version of the office layer (`project` None) or of the project's layer made
+    at or before `when`."""
+    row = await c.fetchrow(
+        "SELECT version, content->>'file' AS file, content->>'text' AS text"
+        " FROM app.catalogue_layers WHERE layer = $1"
+        " AND project_id IS NOT DISTINCT FROM $2::uuid AND created_at <= $3"
+        " ORDER BY version DESC LIMIT 1",
+        "office" if project is None else "project",
+        project,
+        when,
+    )
+    return (
+        None
+        if row is None
+        else {"version": row["version"], "file": row["file"], "text": row["text"]}
+    )
+
+
+async def _was_the_preview_then(
+    c: Conn, storage: Storage, project: str, pin: dict[str, Any], fingerprint: str, when: Any
 ) -> bool:
-    """Whether `fingerprint` names a preview of this project from its pin to versions now
-    behind the newest: such an approval was of a preview the library has moved past."""
-    bundle = await bundle_of(storage, pin["standard_fingerprint"])
-
-    async def versions(project_id: str | None, pinned: int | None) -> list[int | None]:
-        newest = await latest(c, project_id)
-        top = 0 if newest is None else int(newest["version"])
-        low = 1 if pinned is None else pinned
-        return [None, *range(low, top + 1)] if pinned is None else list(range(low, top + 1))
-
-    for office_version in await versions(None, pin["office_version"]):
-        for project_version in await versions(project, pin["project_version"]):
-            seen = await _preview_to(
-                c,
-                bundle,
-                project,
-                pin,
-                await at(c, None, office_version),
-                await at(c, project, project_version),
-            )
-            if seen["fingerprint"] == fingerprint:
-                return True
-    return False
+    """Whether `fingerprint` is the preview this project showed when the approval was made:
+    from its pin to the layer versions newest at that moment. One preview, so a wrong or
+    stale approval costs no more than a right one while the pin is locked (security review of
+    T11)."""
+    try:
+        found = await _preview_to(
+            c,
+            await bundle_of(storage, pin["standard_fingerprint"]),
+            project,
+            pin,
+            await _newest_then(c, None, when),
+            await _newest_then(c, project, when),
+        )
+    except Invalid:
+        return False  # a layer of that moment this core refuses: no preview was shown of it
+    return bool(found["fingerprint"] == fingerprint)
 
 
 async def approved_upgrade(
@@ -393,7 +428,9 @@ async def approved_upgrade(
     if record["object"] != seen["fingerprint"]:
         pin = await pin_of(c, project)
         assert pin is not None
-        if await _was_a_preview(c, storage, project, pin, record["object"]):
+        if await _was_the_preview_then(
+            c, storage, project, pin, record["object"], record["created_at"]
+        ):
             raise ApiError(409, CHANGED, CHANGED_MESSAGE)
         raise not_approved()
     if seen["from"] == seen["to"]:

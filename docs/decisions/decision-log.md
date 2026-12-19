@@ -2932,3 +2932,20 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. **The approved upgrade route is served beside the history** (`routes/history.py`), because it records a command there; `server.library` holds its checks and needs nothing of the history store.
 
 **Consequences.** The four test files change only as above, in the same pull request as T11. The B0.11 office-layer behaviour for projects made before a layer now goes through the upgrade preview and approval (V31).
+
+## D-137: B0.14's projects made before pins are pinned to what they already use, when a person next opens them
+
+| | |
+| --- | --- |
+| Date | 2026-12-19 |
+| Status | accepted |
+| Raised in | B0.14 T11, fresh review round 1, finding 2 |
+| Approved by | Claude, on the owner's behalf (his standing instruction renewed for B0.14 on 2026-12-19); reversible by him |
+
+**Context.** From T11 a project opens only with the bundle its pin names (R40). Projects made before T11 have no pin (migration 0007 made the table empty), so they would no longer open. The owner's rule is that a change of a project's catalogue version waits for a person's approval and never runs by itself.
+
+**Decision.** When a project with no pin is read by a person's request, the server writes its pin in that project's own transaction: the standard built into the server and the newest office layer version, no project layer. These are exactly the versions the project resolved before T11 (the live standard and the newest office layer), so no value it shows changes; the test compares the library answer before and after. Any later move of its versions goes through the preview and an approved upgrade (V31).
+
+**Rejected.** Refusing such projects (`unknown_bundle`): every project already on the owner's computer would stop opening. One statement at start that pins every project: it would cross every project boundary at once, against the isolation rule. A SQL migration: the fingerprint is computed by the core, which SQL cannot call.
+
+**Consequences.** `library.pin_of` writes the missing pin; the job worker cannot write pins (D-117 item 4, `server.library.person_only`), so a job on a never-opened old project waits until a person opens it once.

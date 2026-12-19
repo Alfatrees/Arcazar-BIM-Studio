@@ -202,6 +202,9 @@ def test_v31_an_upgrade_only_on_an_approval_of_the_current_preview(person, serve
         {"path": "space_types/kitchen/presets/M", "old": [3.0, 3.9], "new": [3.0, 4.5]}
     ]
     used = approve_upgrade(a, x, fresh["fingerprint"])
+    # Before, the project resolves office 1, whose kitchen M is the preview's old value
+    # (review of T11, finding 8).
+    assert a.ok("GET", f"/projects/{x}/library")["office"]["text"] == office("3.9")
     before = len(history(a, x))
     a_ok = upgrade(a, x, used)
     assert a_ok.status_code == 200, a_ok.text
@@ -476,3 +479,71 @@ def test_the_drift_check_sees_no_fault_with_the_catalogues_definitions_stored(pe
         "reason": "",
         "drift": [],
     }
+
+
+def test_a_wrong_approval_costs_no_more_previews_than_a_right_one(person, monkeypatch):
+    """Security review of T11: a refused approval was compared with a preview of every pair of
+    older layer versions while the pin was locked, one core preview each. Now it costs the
+    current preview and the one shown when the approval was made: two, however many versions
+    the office layer has."""
+    from api import library
+
+    a = person("pin-bound")
+    put_office(a, office("3.1"))
+    x = create_project(a, "X")
+    # Office versions 2 to 9: before the fix, 9 office versions times the project's none, plus
+    # the current preview, made 10 previews.
+    for n in range(2, 10):
+        put_office(a, office(f"3.{n}"))
+    calls = []
+    real = library.preview_layers
+
+    async def counted(request):
+        calls.append(1)
+        return await real(request)
+
+    monkeypatch.setattr(library, "preview_layers", counted)
+    error(
+        upgrade(a, x, approve_upgrade(a, x, "f" * 64)), 409, "server.library.upgrade_not_approved"
+    )
+    assert len(calls) == 2, len(calls)
+
+
+def test_a_project_made_before_pins_is_pinned_to_what_it_uses_when_next_opened(person, server_env):
+    """Review of T11, finding 2: a project made before T11 has no pin. Opened by a person, it
+    records the versions it already resolves (the standard built in and the newest office
+    layer) in its own transaction; nothing it shows changes, and nothing moves later without
+    an approved upgrade."""
+    a = person("pin-before")
+    put_office(a, office("3.3"))
+    x = create_project(a, "Old")
+    shown = a.ok("GET", f"/projects/{x}/library")
+    server_env.admin("DELETE FROM app.project_pin WHERE project_id = $1::uuid", x)
+    state = a("GET", f"/projects/{x}/state")
+    assert state.status_code == 200, state.text
+    assert pin(server_env, x) == {
+        "standard": shipped()["fingerprint"],
+        "office": 1,
+        "project": None,
+    }
+    assert a.ok("GET", f"/projects/{x}/library") == shown
+
+
+def test_a_stored_bundle_whose_content_is_not_its_name_is_refused(person, server_env):
+    """Review of T11, finding 5: the preview reads the stored bundle too; one whose content is
+    not the fingerprint it is kept under is refused, never computed from."""
+    from api import library
+
+    a = person("pin-damaged")
+    x = create_project(a, "X")
+    wrong = "ab" * 32
+    folder = server_env.storage / "ref" / "catalogue"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{wrong}.json").write_text(json.dumps({"files": shipped()["files"]}), "utf-8")
+    server_env.admin(
+        "UPDATE app.project_pin SET standard_fingerprint = $2 WHERE project_id = $1::uuid",
+        x,
+        wrong,
+    )
+    library._bundles.pop(wrong, None)
+    error(a("GET", f"/projects/{x}/library/upgrade"), 409, "core.model.bundle_mismatch")

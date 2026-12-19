@@ -52,13 +52,14 @@ async def record(
 
 
 async def find(c: Conn, project: str, option: str, action: str, approval: str) -> dict[str, Any]:
-    """The unused approval record of `action` on the option, with the object it names; refused
+    """The unused approval record of `action` on the option, with the object it names and when
+    it was made; refused
     `not_found` for one missing or of another project, option or action, `used` for one already
     used. Marking it used is `use`, in the action's transaction."""
     if not re.fullmatch(r"[0-9a-f]{32}", approval):
         raise ApiError(404, NOT_FOUND, NOT_FOUND_MESSAGE)
     row = await c.fetchrow(
-        "SELECT object, used_at FROM app.approvals WHERE approval_id = $1::uuid"
+        "SELECT object, used_at, created_at FROM app.approvals WHERE approval_id = $1::uuid"
         " AND project_id = $2::uuid AND option_id = $3::uuid AND action = $4"
         " AND made_by = 'person'",
         approval,
@@ -70,7 +71,7 @@ async def find(c: Conn, project: str, option: str, action: str, approval: str) -
         raise ApiError(404, NOT_FOUND, NOT_FOUND_MESSAGE)
     if row["used_at"] is not None:
         raise ApiError(409, USED, USED_MESSAGE)
-    return {"object": row["object"]}
+    return {"object": row["object"], "created_at": row["created_at"]}
 
 
 async def use(c: Conn, project: str, option: str, action: str, approval: str) -> None:
