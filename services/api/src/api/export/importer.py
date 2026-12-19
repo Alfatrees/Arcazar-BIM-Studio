@@ -20,7 +20,7 @@ from api.config import Settings
 from api.core import CoreError, Model
 from api.db import Database
 from api.export import FORMAT
-from api.history.store import store_entry, store_state
+from api.history.store import keep_texts, store_entry, store_state
 from api.projects import audit
 from api.storage import make_storage, project_path
 
@@ -72,8 +72,14 @@ async def _rebuild(
     `bundle`, the standard the new project pins (B0.14 R40): a history made from another is
     refused by the core, never computed from this one."""
 
+    # The texts the history refers to (B0.14 R14): in `texts.json`, or, in an archive made
+    # before B0.14 T12, in the entries themselves.
+    texts = json.loads(files.get("texts.json", b"{}"))
+
     async def opened(option: str, start: Any, entries: list[Any] | None = None) -> Model:
-        return await Model.open(project, option, start, entries, bundle=bundle, pin=pin)
+        return await Model.open(
+            project, option, start, entries, bundle=bundle, pin=pin, texts=texts
+        )
 
     options = {o["id"]: o for o in manifest["options"]}
     built: dict[str, tuple[Any, list[Any], Model]] = {}
@@ -127,6 +133,11 @@ async def import_archive(settings: Settings, account: str, data: bytes) -> str:
             )
             await c.set_context(account, project)
             await library.pin_new(c, account, project, standard)
+            # Every text of the archive, kept once, whether or not a saved state carries it
+            # (review of T12, round 2): an option with no entries still has its names.
+            await keep_texts(
+                c, account, project, json.loads(files.get("texts.json", b"{}")), once=True
+            )
             for option in manifest["options"]:
                 start, entries, model = built[option["id"]]
                 last = entries[-1]["sequence"] if entries else 0

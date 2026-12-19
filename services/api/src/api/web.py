@@ -23,7 +23,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from api.auth.tokens import JwksKeys, KeySource, TokenError, Verifier
 from api.config import Settings
 from api.db import Database
-from api.errors import ApiError
+from api.errors import ApiError, Invalid
 from api.history.cache import ModelCache
 from api.jobs.waker import Waker, make_waker
 from api.library import store_standard
@@ -62,10 +62,14 @@ def error_answer(
     message: str,
     request_id: str,
     details: dict[str, Any] | None = None,
+    module: str | None = None,
 ) -> JSONResponse:
     error: dict[str, Any] = {"code": code, "message": message, "request_id": request_id}
     if details is not None:
         error["details"] = details
+    # The core module's own code of a refusal, such as `core.authority.stale_base` (B0.14).
+    if module is not None:
+        error["module"] = module
     return JSONResponse(
         {"error": error},
         status_code=status,
@@ -145,7 +149,10 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, error: ApiError) -> Response:
-        return error_answer(error.status, error.code, error.message, _rid(request), error.details)
+        module = error.module if isinstance(error, Invalid) else None
+        return error_answer(
+            error.status, error.code, error.message, _rid(request), error.details, module
+        )
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, error: RequestValidationError) -> Response:
@@ -170,9 +177,20 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
             )
         return error_answer(error.status_code, "http_error", "The request failed.", _rid(request))
 
-    from api.routes import account, approvals, elements, files, history, jobs, library, projects
+    from api.routes import (
+        account,
+        approvals,
+        elements,
+        engine,
+        files,
+        history,
+        jobs,
+        library,
+        projects,
+    )
 
-    for module in (account, projects, history, elements, files, jobs, library, approvals):
+    routes = (account, projects, history, elements, files, jobs, library, approvals, engine)
+    for module in routes:
         app.include_router(module.router, prefix=PREFIX)
     return app
 

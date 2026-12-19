@@ -12,6 +12,9 @@ class Project:
     def apply(self, request: str) -> str:
         """Apply one command."""
 
+    def submit(self, request: str) -> str:
+        """Submit one command made on a base, through the authority (B0.14)."""
+
     def undo(self, request: str) -> str:
         """Undo the last command still in effect."""
 
@@ -41,3 +44,12 @@ def standard_bundle() -> str:
 
 def preview_layers(request: str) -> str:
     """The preview of a catalogue layer upgrade, with its fingerprint (B0.14, R33)."""
+
+def engine() -> str:
+    """The engine version and every command version it writes (B0.14, R18)."""
+
+def accepts(request: str) -> str:
+    """Whether this engine works with a peer's (B0.14, R18)."""
+
+def params_hash(request: str) -> str:
+    """The parameter hash of a command's arguments as sent, as an entry records it (B0.14)."""

@@ -31,8 +31,14 @@ class Invalid(ApiError):
     """A request the server will not carry out as given. `module` is the core module's own
     code of the refusal, when there is one."""
 
-    def __init__(self, code: str, message: str, module: str | None = None) -> None:
-        super().__init__(422, code, message)
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        module: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(422, code, message, details)
         self.module = module
 
 

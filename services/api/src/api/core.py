@@ -24,18 +24,23 @@ class CoreError(Exception):
     """The core refused: `code` is the core's error code, `message` its explanation, `module`
     the module's own code when it gives one (D-091 item 4)."""
 
-    def __init__(self, code: str, message: str, module: str | None = None) -> None:
+    def __init__(
+        self, code: str, message: str, module: str | None = None, detail: Any = None
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.module = module
+        # The core's numbers or names behind the message, such as the change sets a stale
+        # base conflicts with (B0.14 R29).
+        self.detail = detail
 
 
 def _answer(text: str) -> Any:
     answer = json.loads(text)
     if "error" in answer:
         error = answer["error"]
-        raise CoreError(error["code"], error["message"], error.get("module"))
+        raise CoreError(error["code"], error["message"], error.get("module"), error.get("detail"))
     return answer["ok"]
 
 
@@ -72,13 +77,33 @@ async def preview_layers(request: dict[str, Any]) -> dict[str, Any]:
     return cast(dict[str, Any], _answer(text))
 
 
+async def accepts(engine: str) -> dict[str, Any]:
+    """This engine, `{engine}`, when it works with the page's `engine`; otherwise the core's
+    refusal `core.api.engine_mismatch`, naming both (B0.14 R18)."""
+    text = await asyncio.to_thread(core_py.accepts, json.dumps({"engine": engine}))
+    return cast(dict[str, Any], _answer(text))
+
+
+async def params_hash(args: Any) -> str:
+    """The parameter hash of a command's arguments as sent, as its entry records it (B0.14
+    R13), so a resend is checked against an entry stored before the model's saved state."""
+    text = await asyncio.to_thread(core_py.params_hash, json.dumps({"args": args}))
+    return str(_answer(text)["params_hash"])
+
+
 class Model:
-    """One open project option in the core."""
+    """One open project option in the core: the session the server hosts the authority in
+    (B0.14, `server.app`)."""
 
     def __init__(self, inner: Any, opened: OpenAnswer) -> None:
         self._inner = inner
         self.opened = opened
         self._lock = threading.Lock()
+
+    @property
+    def epoch(self) -> int:
+        """The epoch a command's base is made in: raised only by a restore (Q9)."""
+        return int(self.opened["epoch"])
 
     async def _call(self, method: Callable[..., Any], *args: Any) -> Any:
         """Runs one call of this model's core on a worker thread, holding the model's lock."""
@@ -97,11 +122,16 @@ class Model:
         entries: list[Entry] | None = None,
         bundle: Any = None,
         pin: str | None = None,
+        texts: Any = None,
     ) -> Model:
         """Opens an option from an optional saved state and the entries after it, computed
         from `bundle` (the files of the project's pinned catalogue, B0.14 R40); the core
-        refuses a bundle whose fingerprint is not `pin` (`core.model.bundle_mismatch`)."""
+        refuses a bundle whose fingerprint is not `pin` (`core.model.bundle_mismatch`).
+        `texts` are the texts behind the model's references, if not carried by the saved
+        state (B0.14 R14)."""
         request: dict[str, Any] = {"project": project, "option": option}
+        if texts:
+            request["texts"] = texts
         if saved_state is not None:
             request["saved_state"] = saved_state
         if entries:
@@ -125,6 +155,28 @@ class Model:
     async def apply(self, command: Any, person: str, time_ms: int) -> ApplyAnswer:
         request = {"command": command, "author": {"person": person}, "time": time_ms}
         return cast(ApplyAnswer, _answer(await self._call(self._inner.apply, json.dumps(request))))
+
+    async def submit(
+        self,
+        command: Any,
+        person: str,
+        time_ms: int,
+        *,
+        base: dict[str, int],
+        client: str | None = None,
+    ) -> ApplyAnswer:
+        """One command through `core.authority` (B0.14 R29), made on `base` `{epoch,
+        sequence}`: one made on an older state that touches what changed since is checked
+        again when rebasable, else refused with `core.authority.stale_base`."""
+        request: dict[str, Any] = {
+            "command": command,
+            "author": {"person": person},
+            "time": time_ms,
+            "base": base,
+        }
+        if client is not None:
+            request["client_id"] = client
+        return cast(ApplyAnswer, _answer(await self._call(self._inner.submit, json.dumps(request))))
 
     async def step(self, kind: str, person: str, time_ms: int) -> ApplyAnswer:
         """`undo` or `redo`."""

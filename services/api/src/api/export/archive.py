@@ -4,6 +4,8 @@ manifest.json                       format, project, options, uploads, the expor
                                     and the SHA-256 of every other file
 options/<option>/entries.jsonl      every history entry, one per line, exactly as stored
 options/<option>/snapshots/<n>.json every saved state
+texts.json                          the texts the entries and saved states refer to, which
+                                    are kept beside them (B0.14 R14)
 uploads/<upload>                    every uploaded file, byte for byte
 summary.txt                         a readable summary
 """
@@ -16,6 +18,7 @@ import zipfile
 from typing import Any
 
 from api.export import FORMAT
+from api.history.store import texts_of
 from api.jobs.worker import JobContext
 from api.storage import project_path
 
@@ -69,6 +72,9 @@ async def export_job(ctx: JobContext) -> str:
             files[
                 f"options/{option['option_id']}/snapshots/{snap['sequence']}.json"
             ] = await ctx.storage.get(snap["storage_path"])
+    files["texts.json"] = json.dumps(
+        await texts_of(c, ctx.project), separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
     for upload in uploads:
         files[f"uploads/{upload['upload_id']}"] = await ctx.storage.get(upload["storage_path"])
     files["summary.txt"] = _summary(project, options, uploads).encode("utf-8")

@@ -25,8 +25,8 @@ pub use plot::{
 pub use quantity::{format_quantity, parse_quantity, read_quantity};
 
 use model::{ErrorCode, ModelError, OptionRecord, Session};
-use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::shapes::{
@@ -991,6 +991,26 @@ pub fn accepts(request: &str) -> String {
         Ok(json!({ "engine": model::ENGINE }))
     };
     respond(check())
+}
+
+/// `params_hash`: the arguments of a command as sent, `{"args": ...}`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ParamsHashRequest {
+    args: Value,
+}
+
+/// The parameter hash of a command's arguments as sent (R13): the SHA-256, 64 lower-case hex
+/// digits, of their canonical text, exactly as an entry records it. The server asks it to
+/// check a resend whose client id it stored before the saved state its model opened from
+/// (B0.14 T12). Answer: `{"params_hash": "<hex>"}`; an unreadable request is
+/// `core.api.bad_request`.
+#[must_use]
+pub fn params_hash(request: &str) -> String {
+    respond(
+        read::<ParamsHashRequest>("params_hash", request)
+            .map(|r| json!({ "params_hash": model::sha256_hex(&model::canonical(&r.args)) })),
+    )
 }
 
 /// Checks a catalogue's office and project layers over the standard built into the core
