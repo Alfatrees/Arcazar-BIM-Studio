@@ -13,6 +13,7 @@ use crate::id::ObjectId;
 pub const COMMANDS: &[&str] = &[
     "project.set_info",
     "project.set_stage",
+    "project.upgrade_catalogue",
     "site.set_location",
     "site.set_plot",
     "site.set_edge",
@@ -166,6 +167,7 @@ impl Registry {
         let cmd = match n {
             "project.set_info" => Command::SetInfo(args(n, &a)?),
             "project.set_stage" => Command::SetStage(args(n, &a)?),
+            "project.upgrade_catalogue" => Command::UpgradeCatalogue(args(n, &a)?),
             "space.link" => Command::SpaceLink(args(n, &a)?),
             "site.set_location" => Command::SetLocation(args(n, &a)?),
             "site.set_plot" => Command::SetPlot(args(n, &a)?),
@@ -241,6 +243,10 @@ pub fn argument_schemas(
     [
         ("project.set_info", g.subschema_for::<c::SetInfo>()),
         ("project.set_stage", g.subschema_for::<c::SetStage>()),
+        (
+            "project.upgrade_catalogue",
+            g.subschema_for::<c::UpgradeCatalogue>(),
+        ),
         ("space.link", g.subschema_for::<crate::links::SpaceLink>()),
         ("site.set_location", g.subschema_for::<c::SetLocation>()),
         ("site.set_plot", g.subschema_for::<c::SetPlot>()),

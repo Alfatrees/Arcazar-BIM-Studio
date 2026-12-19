@@ -478,6 +478,26 @@
       ],
       "type": "object"
     },
+    "BundleFiles": {
+      "additionalProperties": false,
+      "description": "A catalogue bundle's files, by their paths (B0.14, R40).",
+      "properties": {
+        "files": {
+          "description": "Each file as `[path, text]`, in the bundle's order. Described to the type generator\nas a list of strings, since it does not read pairs.",
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "type": "object"
+    },
     "ChildInfo": {
       "description": "One child in the answer to `children`.",
       "properties": {
@@ -2236,6 +2256,37 @@
       ],
       "type": "object"
     },
+    "LayerVersions": {
+      "additionalProperties": false,
+      "description": "The office and project layers at their versions; none where there is no layer.",
+      "properties": {
+        "office": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VersionedLayer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The office's layer."
+        },
+        "project": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VersionedLayer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The project's layer."
+        }
+      },
+      "type": "object"
+    },
     "LayersAnswer": {
       "description": "The answer to `check_layers`.",
       "properties": {
@@ -2740,6 +2791,18 @@
       "additionalProperties": false,
       "description": "`open`: a project option from an optional saved state and the entries after it.",
       "properties": {
+        "bundle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BundleFiles"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The bundle of the project's pin, as the server reads it from its file store by the\npin's fingerprint (B0.14, R40); none: the shipped bundle."
+        },
         "entries": {
           "default": [],
           "description": "The entries after the saved state, in order, as `apply`, `undo` and `redo` handed\nthem out.",
@@ -2751,6 +2814,14 @@
         "option": {
           "$ref": "#/$defs/Id",
           "description": "The option, set by the server."
+        },
+        "pin": {
+          "default": null,
+          "description": "The fingerprint of the project's pin, when the server knows it: the bundle given must\nhave it, saved state or none (`core.model.bundle_mismatch`).",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "project": {
           "$ref": "#/$defs/Id",
@@ -2897,6 +2968,49 @@
       "pattern": "^(site|[0-9a-f]{32})$",
       "type": "string"
     },
+    "PinAnswer": {
+      "description": "The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135).",
+      "properties": {
+        "catalogue_version": {
+          "description": "The catalogue version recorded at the last approved upgrade, or else the standard's.",
+          "type": "string"
+        },
+        "office": {
+          "description": "The office layer version of the last approved upgrade; none: none, or no office layer.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "preview": {
+          "description": "The fingerprint of the preview approved for the last upgrade; none before any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project": {
+          "description": "The project layer version of the last approved upgrade; none: none, or no project\nlayer.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "standard": {
+          "description": "The fingerprint of the standard bundle the model is computed from.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "standard",
+        "catalogue_version"
+      ],
+      "type": "object"
+    },
     "Place": {
       "additionalProperties": false,
       "description": "A place on the WGS84 ellipsoid, in degrees (B0.5).",
@@ -3020,6 +3134,84 @@
         "method",
         "misclosure",
         "closing"
+      ],
+      "type": "object"
+    },
+    "PreviewAnswer": {
+      "description": "The answer to `preview_layers`.",
+      "properties": {
+        "catalogue_version": {
+          "description": "The catalogue version the layers at the new versions record.",
+          "type": "string"
+        },
+        "changes": {
+          "description": "Every resolved value that would change, in the order of their paths.",
+          "items": {
+            "$ref": "#/$defs/PreviewChange"
+          },
+          "type": "array"
+        },
+        "fingerprint": {
+          "description": "The SHA-256 of the canonical preview (the bundle, both pairs of versions, the changes\nand the catalogue version recorded), 64 lower-case hex digits: what an approval names.\nA layer at either pair of versions that this core refuses refuses the preview, with\nthe layer's code and `<file>, line <n>: <fault>`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "changes",
+        "fingerprint",
+        "catalogue_version"
+      ],
+      "type": "object"
+    },
+    "PreviewChange": {
+      "description": "One resolved value that would change: its path and its two values.",
+      "properties": {
+        "new": {
+          "description": "The value after the upgrade; `null` where absent."
+        },
+        "old": {
+          "description": "The value now; `null` where absent."
+        },
+        "path": {
+          "description": "Such as `space_types/kitchen/presets/M`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "old",
+        "new"
+      ],
+      "type": "object"
+    },
+    "PreviewRequest": {
+      "additionalProperties": false,
+      "description": "`preview_layers`: what an upgrade from one pair of layer versions to another would change,\nover a bundle (B0.14, R33, D-135).",
+      "properties": {
+        "bundle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BundleFiles"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The project's bundle; none: the shipped bundle."
+        },
+        "from": {
+          "$ref": "#/$defs/LayerVersions",
+          "description": "The layers at the project's pinned versions."
+        },
+        "to": {
+          "$ref": "#/$defs/LayerVersions",
+          "description": "The layers at the versions it would move to."
+        }
+      },
+      "required": [
+        "from",
+        "to"
       ],
       "type": "object"
     },
@@ -3150,6 +3342,17 @@
         "units": {
           "$ref": "#/$defs/Units",
           "description": "Display units."
+        },
+        "upgrade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UpgradeCatalogue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The project's last approved catalogue upgrade, as `project.upgrade_catalogue` carried\nit: the catalogue version its layers record, the layer versions and the preview\n(D-135); none before any. Not written when none, so older state hashes stay."
         }
       },
       "required": [
@@ -5286,6 +5489,30 @@
       ],
       "type": "object"
     },
+    "StandardBundle": {
+      "description": "The shipped bundle, for the server to store under its fingerprint (`standard_bundle`).",
+      "properties": {
+        "files": {
+          "description": "Each file as `[path, text]`, in the bundle's order. Described to the type generator\nas a list of strings, since it does not read pairs.",
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "fingerprint": {
+          "description": "The bundle's fingerprint, 64 lower-case hex digits.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fingerprint",
+        "files"
+      ],
+      "type": "object"
+    },
     "StepRequest": {
       "additionalProperties": false,
       "description": "`undo` and `redo`.",
@@ -5799,6 +6026,43 @@
         }
       ]
     },
+    "UpgradeCatalogue": {
+      "additionalProperties": false,
+      "description": "`project.upgrade_catalogue`: records an approved catalogue upgrade in the history\n(B0.14, D-135). Only the server sends it, after a person's approval of the preview. The\nproject keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core\ncannot recompute a preview from its fingerprint: the server builds this command from the\npreview it approved and refuses a preview with no changes.",
+      "properties": {
+        "catalogue_version": {
+          "description": "The catalogue version the resolved layers record after the upgrade.",
+          "type": "string"
+        },
+        "office": {
+          "description": "The office layer version the pin moves to; none: no office layer.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "preview": {
+          "description": "The fingerprint of the preview the person approved, 64 lower-case hex digits.",
+          "type": "string"
+        },
+        "project": {
+          "description": "The project layer version the pin moves to; none: no project layer.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "catalogue_version",
+        "preview"
+      ],
+      "type": "object"
+    },
     "ValueAnswer": {
       "description": "The answer to `read_property`: the value an `object.set_properties` line carries.",
       "properties": {
@@ -5808,6 +6072,32 @@
       },
       "required": [
         "value"
+      ],
+      "type": "object"
+    },
+    "VersionedLayer": {
+      "additionalProperties": false,
+      "description": "A layer at a version, for a preview (B0.14, D-135).",
+      "properties": {
+        "file": {
+          "description": "The file's name, as a person knows it.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The layer file's JSON text.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Its version.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "file",
+        "text"
       ],
       "type": "object"
     },
@@ -5884,6 +6174,9 @@
     },
     "project.set_stage": {
       "$ref": "#/$defs/SetStage"
+    },
+    "project.upgrade_catalogue": {
+      "$ref": "#/$defs/UpgradeCatalogue"
     },
     "property.confirm": {
       "$ref": "#/$defs/Confirm"
@@ -6006,7 +6299,9 @@
     "relations",
     "space_types",
     "links",
-    "fingerprints"
+    "fingerprints",
+    "pin",
+    "kind_definitions"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -6132,6 +6427,15 @@
     "PairRule": {
       "$ref": "#/$defs/PairRule"
     },
+    "PinAnswer": {
+      "$ref": "#/$defs/PinAnswer"
+    },
+    "PreviewAnswer": {
+      "$ref": "#/$defs/PreviewAnswer"
+    },
+    "PreviewRequest": {
+      "$ref": "#/$defs/PreviewRequest"
+    },
     "ProgrammeOut": {
       "$ref": "#/$defs/ProgrammeOut"
     },
@@ -6206,6 +6510,9 @@
     },
     "SpaceTypeInfo": {
       "$ref": "#/$defs/SpaceTypeInfo"
+    },
+    "StandardBundle": {
+      "$ref": "#/$defs/StandardBundle"
     },
     "StepRequest": {
       "$ref": "#/$defs/StepRequest"

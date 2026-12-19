@@ -741,19 +741,20 @@ impl Session {
         let stage = self.model.project.stage.clone();
         let seq = self.sequence + 1;
         let (elements, fresh) = self.counted(|s| s.run(&change, true, seq))?;
+        // An approved catalogue upgrade is no undo step: the pin moves only by another
+        // approved upgrade (R33, D-135). Like every change, it empties the redo stack.
+        let undoable = command.name != "project.upgrade_catalogue";
+        let push = undoable.then(|| StackOp::PushUndo {
+            // Given its stored change set when recorded.
+            step: Step {
+                sequence: seq,
+                actor: actor_of(author),
+                group: group.clone(),
+                change: Value::Null,
+            },
+        });
         let stacks = StackEffect {
-            ops: vec![
-                StackOp::PushUndo {
-                    // Given its stored change set when recorded.
-                    step: Step {
-                        sequence: seq,
-                        actor: actor_of(author),
-                        group: group.clone(),
-                        change: Value::Null,
-                    },
-                },
-                StackOp::ClearRedo,
-            ],
+            ops: push.into_iter().chain([StackOp::ClearRedo]).collect(),
         };
         Ok(self.record(
             ctx,

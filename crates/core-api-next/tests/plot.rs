@@ -281,6 +281,10 @@ fn plot_query_names_are_all_answered() {
             "links",
             // B0.14 T9 (D-133): the stored-state and result fingerprints.
             "fingerprints",
+            // B0.14 T11a (D-135): the project's catalogue pin, and the
+            // catalogue's definitions for the kinds the model has.
+            "pin",
+            "kind_definitions",
         ]
     );
     for name in QUERIES {

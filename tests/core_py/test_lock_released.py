@@ -61,6 +61,8 @@ def test_v19_every_core_py_method_releases_the_lock() -> None:
     expected |= {"branch", "run_script", "check_layers"}
     # B0.14 T9: the authority and the engine handshake.
     expected |= {"submit", "engine", "accepts"}
+    # B0.14 T11a (D-135): the shipped bundle and the layer preview.
+    expected |= {"standard_bundle", "preview_layers"}
     assert set(names) == expected, f"methods found: {sorted(names)}"
     holding = [n for n in names if ".detach(" not in bodies[n]]
     print(f"V19 scan: {len(names)} methods, holding the lock: {holding or 'none'}")

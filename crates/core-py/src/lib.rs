@@ -84,6 +84,18 @@ mod python {
         py.detach(|| core_api::check_layers(request))
     }
 
+    /// The shipped catalogue bundle and its fingerprint, for the server to store (B0.14, R40).
+    #[pyfunction]
+    fn standard_bundle(py: Python<'_>) -> String {
+        py.detach(core_api::standard_bundle)
+    }
+
+    /// The preview of a catalogue layer upgrade, with its fingerprint (B0.14, R33).
+    #[pyfunction]
+    fn preview_layers(py: Python<'_>, request: &str) -> String {
+        py.detach(|| core_api::preview_layers(request))
+    }
+
     /// The engine version and every command version it writes (B0.14, R18).
     #[pyfunction]
     fn engine(py: Python<'_>) -> String {
@@ -104,6 +116,8 @@ mod python {
         module.add_function(wrap_pyfunction!(run_script, module)?)?;
         module.add_function(wrap_pyfunction!(engine, module)?)?;
         module.add_function(wrap_pyfunction!(accepts, module)?)?;
+        module.add_function(wrap_pyfunction!(standard_bundle, module)?)?;
+        module.add_function(wrap_pyfunction!(preview_layers, module)?)?;
         module.add_function(wrap_pyfunction!(check_layers, module)?)
     }
 }

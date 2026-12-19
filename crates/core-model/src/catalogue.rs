@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{ErrorCode, ModelError};
@@ -15,12 +15,12 @@ use crate::error::{ErrorCode, ModelError};
 mod ids;
 mod layer;
 
-pub use layer::{CatalogueError, LAYER_VERSION, Resolved, resolve};
+pub use layer::{CatalogueError, LAYER_VERSION, LayerChange, Resolved, changes, resolve};
 
 /// One property's IFC name: a set and a property. `common` means the kind's own standard
 /// `Pset_…Common`; `attribute`, `quantity` and `type` mean the entity's attribute, its quantity
 /// set, and its type object.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct IfcName {
     /// The property set, or `common`, `attribute`, `quantity` or `type`.
     pub set: String,
@@ -29,7 +29,7 @@ pub struct IfcName {
 }
 
 /// One property, defined once.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PropertyDef {
     /// Lasting identifier, never reused, such as `arc.fire_rating`.
@@ -80,7 +80,7 @@ pub struct PropertyDef {
 }
 
 /// A property as one kind uses it.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PropertyUse {
     /// The property's identifier.
@@ -191,7 +191,7 @@ pub struct SpaceMinimum {
 }
 
 /// One type of space for planning, such as a master bedroom.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpaceType {
     /// Identifier, such as `master_bedroom`.
@@ -227,7 +227,7 @@ pub struct SpaceType {
 }
 
 /// A usual relationship between two space types.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Adjacency {
     /// One space type.
@@ -293,6 +293,31 @@ pub struct Catalogue {
     pub kinds: Vec<KindDef>,
     /// The space-type library for planning.
     pub spaces: Spaces,
+}
+
+impl Catalogue {
+    /// The definitions of every property the kinds `kinds` use, by identity, in the
+    /// catalogue's own words (B0.14, R41): those of no other kind.
+    #[must_use]
+    pub fn definitions_of(&self, kinds: &BTreeSet<&str>) -> BTreeMap<String, PropertyDef> {
+        let used: BTreeSet<&str> = self
+            .kinds
+            .iter()
+            .filter(|k| kinds.contains(k.kind.as_str()))
+            .flat_map(|k| {
+                k.properties.iter().map(|u| u.id.as_str()).chain(
+                    k.variants
+                        .iter()
+                        .flat_map(|v| v.properties.iter().map(|u| u.id.as_str())),
+                )
+            })
+            .collect();
+        self.properties
+            .iter()
+            .filter(|p| used.contains(p.id.as_str()))
+            .map(|p| (p.id.clone(), p.clone()))
+            .collect()
+    }
 }
 
 macro_rules! source {

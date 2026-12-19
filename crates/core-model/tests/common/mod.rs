@@ -195,7 +195,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 29) {
+        let c = match rng.int(0, 30) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -594,6 +594,13 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
             }
             28 => {
                 json!({"name": "project.set_stage", "version": 1, "args": {"stage": format!("P{}", rng.int(0, 13))}})
+            }
+            // A person's approved upgrade (D-135): never an agent's, which is refused. Each
+            // names its own preview, as each real one does (the counter keeps them apart).
+            30 => {
+                *n += 1;
+                let preview = format!("{:032x}{:032x}", *n, rng.int(0, 1_000_000));
+                json!({"name": "project.upgrade_catalogue", "version": 1, "args": {"catalogue_version": "2.4.1", "office": rng.int(1, 9), "project": null, "preview": preview}})
             }
             _ => {
                 json!({"name": "site.set_edge", "version": 1, "args": {"index": rng.int(0, 3), "role": "side", "road_width": r3(rng.range(6.0, 20.0))}})

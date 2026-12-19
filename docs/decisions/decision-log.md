@@ -2886,3 +2886,24 @@ Browser tests rebuild their whole model by clicking before checking anything. Re
 **Rejected.** Per-actor undo (R10 and R28 as first written): an agent's kept value could outlast the owner's undo. A choice per press ("undo mine" or "undo the last"): two meanings for one button.
 
 **Consequences.** R10, R28, V4 and V27 and the `core.model` card change in the same change; V27's case of a group whose property another actor changed since cannot arise with one shared stack and is replaced by stacks out of step. `core.model` and `core.api` (the `steps` question) are reworked with tests first, before T11; the undo rows of migration 0007 lose the actor from their key in a small migration 0008, keeping it as a column. When projects are shared between people (not in B0), whether one person's undo may take back a colleague's change is to be settled then.
+
+## D-135: B0.14's catalogue upgrade moves the layer versions; the standard bundle stays the project's
+
+| | |
+| --- | --- |
+| Date | 2026-12-19 |
+| Status | accepted |
+| Raised in | B0.14, before T11: `project.upgrade_catalogue` and the upgrade route, read against the code |
+| Approved by | Claude, on the owner's behalf (his standing instruction renewed for B0.14 on 2026-12-19); reversible by him |
+
+**Context.** The `core.model` card says a project's pin changes only by the command `project.upgrade_catalogue`, and the `server.library` card moves the pin to the previewed versions on an approved upgrade. The core has no such command yet. A model is computed from exactly one bundle, the one its pin names (R11, R40): moving a project to another standard bundle mid-history needs the core to open with two bundles and switch at the command, which no check of B0.14 asks for. V31 upgrades an office layer; V35 keeps a project on its older standard bundle.
+
+**Decision.**
+1. **An upgrade moves the office and project layer versions of the pin**, never its standard fingerprint, in B0.14. The preview lists every resolved value that would change between the layers at the pinned versions and at the newest, over the project's own standard bundle.
+2. **`project.upgrade_catalogue`, version 1**, carries the catalogue version the resolved layers record and the preview's fingerprint; it sets the model pin's `catalogue_version`, so the move is in the history and in the stored fingerprint. Only the server records it, after an approved upgrade; an agent run's is refused, as its unit change is (D-116).
+3. **The core opens with the bundle the server gives**, read from the file store by the pin's fingerprint; with none, the shipped bundle, for the tools and tests that have no store.
+4. **The register stores the catalogue's definitions only of the kinds the model has**, from a core question, with the project's own definitions (R41).
+
+**Rejected.** Moving the standard bundle in B0.14: two bundles in one session, for no check of this package. A command with no effect on the model: the history would hold a step that changes nothing.
+
+**Consequences.** T11a adds the command, the bundle on opening, the shipped bundle handed out, the preview and the per-kind definitions to `core.model` and `core.api`, tests first. Upgrading a project to a newer standard bundle goes to the backlog for a later package; until then a project keeps the standard bundle it was made with.

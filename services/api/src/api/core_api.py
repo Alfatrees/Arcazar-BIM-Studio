@@ -125,6 +125,12 @@ class BubbleArg(TypedDict):
     centre: list[float]
 
 
+class BundleFiles(TypedDict):
+    """A catalogue bundle's files, by their paths (B0.14, R40)."""
+
+    files: list[list[str]]
+
+
 class ChildInfo(TypedDict):
     """One child in the answer to `children`."""
 
@@ -558,6 +564,13 @@ class LayerText(TypedDict):
     text: str
 
 
+class LayerVersions(TypedDict):
+    """The office and project layers at their versions; none where there is no layer."""
+
+    office: NotRequired[VersionedLayer | None]
+    project: NotRequired[VersionedLayer | None]
+
+
 class LayersAnswer(TypedDict):
     """The answer to `check_layers`."""
 
@@ -700,8 +713,10 @@ class OpenAnswer(TypedDict):
 class OpenRequest(TypedDict):
     """`open`: a project option from an optional saved state and the entries after it."""
 
+    bundle: NotRequired[BundleFiles | None]
     entries: NotRequired[list[EntryOut]]
     option: Id
+    pin: NotRequired[str | None]
     project: Id
     saved_state: NotRequired[object]
     stacks: NotRequired[object]
@@ -745,6 +760,16 @@ class PairRule(TypedDict):
 type Parent = str
 
 
+class PinAnswer(TypedDict):
+    """The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135)."""
+
+    catalogue_version: str
+    office: NotRequired[int | None]
+    preview: NotRequired[str | None]
+    project: NotRequired[int | None]
+    standard: str
+
+
 class Place(TypedDict):
     """A place on the WGS84 ellipsoid, in degrees (B0.5)."""
 
@@ -772,6 +797,33 @@ class PlotEntry(TypedDict):
     misclosure: float
     rotation: NotRequired[float | None]
     source_units: NotRequired[SourceUnits | None]
+
+
+class PreviewAnswer(TypedDict):
+    """The answer to `preview_layers`."""
+
+    catalogue_version: str
+    changes: list[PreviewChange]
+    fingerprint: str
+
+
+class PreviewChange(TypedDict):
+    """One resolved value that would change: its path and its two values."""
+
+    new: object
+    old: object
+    path: str
+
+
+# `preview_layers`: what an upgrade from one pair of layer versions to another would change, over a bundle (B0.14, R33, D-135).
+PreviewRequest = TypedDict(
+    "PreviewRequest",
+    {
+        "bundle": "NotRequired[BundleFiles | None]",
+        "from": "LayerVersions",
+        "to": "LayerVersions",
+    },
+)
 
 
 class Problem(TypedDict):
@@ -812,6 +864,7 @@ class ProjectInfo(TypedDict):
     properties: NotRequired[dict[str, PropRecord]]
     stage: NotRequired[str]
     units: Units
+    upgrade: NotRequired[UpgradeCatalogue | None]
 
 
 class Promote(TypedDict):
@@ -1386,6 +1439,13 @@ class SpaceTypeInfo(TypedDict):
     type: str
 
 
+class StandardBundle(TypedDict):
+    """The shipped bundle, for the server to store under its fingerprint (`standard_bundle`)."""
+
+    files: list[list[str]]
+    fingerprint: str
+
+
 class StepRequest(TypedDict):
     """`undo` and `redo`."""
 
@@ -1516,10 +1576,27 @@ type UnitGrouping = Literal["international"] | Literal["indian"]
 type Units = Literal["m"] | Literal["mm"] | Literal["ft"] | Literal["cm"] | Literal["ft_in"]
 
 
+class UpgradeCatalogue(TypedDict):
+    """`project.upgrade_catalogue`: records an approved catalogue upgrade in the history (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core cannot recompute a preview from its fingerprint: the server builds this command from the preview it approved and refuses a preview with no changes."""
+
+    catalogue_version: str
+    office: NotRequired[int | None]
+    preview: str
+    project: NotRequired[int | None]
+
+
 class ValueAnswer(TypedDict):
     """The answer to `read_property`: the value an `object.set_properties` line carries."""
 
     value: object
+
+
+class VersionedLayer(TypedDict):
+    """A layer at a version, for a preview (B0.14, D-135)."""
+
+    file: str
+    text: str
+    version: int
 
 
 class ZoneAdd(TypedDict):
@@ -1567,6 +1644,7 @@ CommandArgs = TypedDict(
         "programme.set": "ProgrammeSet",
         "project.set_info": "SetInfo",
         "project.set_stage": "SetStage",
+        "project.upgrade_catalogue": "UpgradeCatalogue",
         "property.confirm": "Confirm",
         "property.define": "Define",
         "property.retire": "Retire",
@@ -1600,6 +1678,7 @@ type CommandName = Literal[
     "programme.set",
     "project.set_info",
     "project.set_stage",
+    "project.upgrade_catalogue",
     "property.confirm",
     "property.define",
     "property.retire",

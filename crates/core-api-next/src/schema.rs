@@ -47,6 +47,10 @@ pub fn schema() -> Result<String, String> {
     add::<BranchAnswer>(&mut g, &mut shapes);
     add::<LayersRequest>(&mut g, &mut shapes);
     add::<LayersAnswer>(&mut g, &mut shapes);
+    add::<crate::shapes::StandardBundle>(&mut g, &mut shapes);
+    add::<crate::shapes::PinAnswer>(&mut g, &mut shapes);
+    add::<crate::shapes::PreviewRequest>(&mut g, &mut shapes);
+    add::<crate::shapes::PreviewAnswer>(&mut g, &mut shapes);
     add::<ScriptRequest>(&mut g, &mut shapes);
     add::<ScriptAnswer>(&mut g, &mut shapes);
     add::<ToLocalRequest>(&mut g, &mut shapes);

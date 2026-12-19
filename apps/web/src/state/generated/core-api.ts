@@ -76,6 +76,9 @@ export type BranchRequest = { name: string; option: Id };
 /** A bubble as given. */
 export type BubbleArg = { area: number; centre: [number, number] };
 
+/** A catalogue bundle's files, by their paths (B0.14, R40). */
+export type BundleFiles = { files: string[][] };
+
 /** One child in the answer to `children`. */
 export type ChildInfo = { id: string; kind: string; shape?: string | null };
 
@@ -368,6 +371,9 @@ export type LayerRefusal = { code: string; message: string };
 /** One catalogue layer file: its name, for messages, and its text (D-074). */
 export type LayerText = { file: string; text: string };
 
+/** The office and project layers at their versions; none where there is no layer. */
+export type LayerVersions = { office?: VersionedLayer | null; project?: VersionedLayer | null };
+
 /** The answer to `check_layers`. */
 export type LayersAnswer = {
   catalogue_version: string;
@@ -455,8 +461,10 @@ export type OpenAnswer = { epoch: number; sequence: number; state_hash: string; 
 
 /** `open`: a project option from an optional saved state and the entries after it. */
 export type OpenRequest = {
+  bundle?: BundleFiles | null;
   entries?: EntryOut[];
   option: Id;
+  pin?: string | null;
   project: Id;
   saved_state?: unknown;
   stacks?: unknown;
@@ -477,6 +485,15 @@ export type PairRule = { a: string; b: string; relation: Relation };
 
 /** `site`, or the identity of the parent object. */
 export type Parent = string;
+
+/** The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135). */
+export type PinAnswer = {
+  catalogue_version: string;
+  office?: number | null;
+  preview?: string | null;
+  project?: number | null;
+  standard: string;
+};
 
 /** A place on the WGS84 ellipsoid, in degrees (B0.5). */
 export type Place = { latitude: number; longitude: number };
@@ -500,6 +517,23 @@ export type PlotEntry = {
   source_units?: SourceUnits | null;
 };
 
+/** The answer to `preview_layers`. */
+export type PreviewAnswer = {
+  catalogue_version: string;
+  changes: PreviewChange[];
+  fingerprint: string;
+};
+
+/** One resolved value that would change: its path and its two values. */
+export type PreviewChange = { new: unknown; old: unknown; path: string };
+
+/** `preview_layers`: what an upgrade from one pair of layer versions to another would change, over a bundle (B0.14, R33, D-135). */
+export type PreviewRequest = {
+  bundle?: BundleFiles | null;
+  from: LayerVersions;
+  to: LayerVersions;
+};
+
 /** Why an element could not be assessed. */
 export type Problem = { code: string; message: string };
 
@@ -521,6 +555,7 @@ export type ProjectInfo = {
   properties?: Record<string, PropRecord>;
   stage?: string;
   units: Units;
+  upgrade?: UpgradeCatalogue | null;
 };
 
 /** `sketch.promote`. */
@@ -859,6 +894,9 @@ export type SpaceReshape = { id: Id; outline: [number, number, number][] };
 /** One space type of the library, as "Add room" lists it (`space_types`, B0.18). */
 export type SpaceTypeInfo = { label: string; type: string };
 
+/** The shipped bundle, for the server to store under its fingerprint (`standard_bundle`). */
+export type StandardBundle = { files: string[][]; fingerprint: string };
+
 /** `undo` and `redo`. */
 export type StepRequest = { author: Author; time: number };
 
@@ -946,8 +984,19 @@ export type UnitGrouping = "international" | "indian";
 /** Display units of the project. */
 export type Units = "m" | "mm" | "ft" | "cm" | "ft_in";
 
+/** `project.upgrade_catalogue`: records an approved catalogue upgrade in the history (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core cannot recompute a preview from its fingerprint: the server builds this command from the preview it approved and refuses a preview with no changes. */
+export type UpgradeCatalogue = {
+  catalogue_version: string;
+  office?: number | null;
+  preview: string;
+  project?: number | null;
+};
+
 /** The answer to `read_property`: the value an `object.set_properties` line carries. */
 export type ValueAnswer = { value: unknown };
+
+/** A layer at a version, for a preview (B0.14, D-135). */
+export type VersionedLayer = { file: string; text: string; version: number };
 
 /** `zone.add`. */
 export type ZoneAdd = { id: Id; name: string; parent: Parent; use: string };
@@ -979,6 +1028,7 @@ export interface CommandArgs {
   "programme.set": ProgrammeSet;
   "project.set_info": SetInfo;
   "project.set_stage": SetStage;
+  "project.upgrade_catalogue": UpgradeCatalogue;
   "property.confirm": Confirm;
   "property.define": Define;
   "property.retire": Retire;
@@ -1029,4 +1079,6 @@ export type QueryName =
   | "relations"
   | "space_types"
   | "links"
-  | "fingerprints";
+  | "fingerprints"
+  | "pin"
+  | "kind_definitions";
