@@ -51,6 +51,12 @@ impl Context {
         self
     }
 
+    /// The state the change was made on, if given.
+    #[must_use]
+    pub fn made_on(&self) -> Option<Base> {
+        self.base
+    }
+
     /// Who sends it.
     #[must_use]
     pub fn author(&self) -> &Author {

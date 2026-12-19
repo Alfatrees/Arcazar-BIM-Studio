@@ -40,6 +40,34 @@ pub const COMMANDS: &[&str] = &[
     "space.link",
 ];
 
+/// The commands declared rebasable, at every version (B0.14, `core.authority`; plan 15
+/// § 6.3 rule 3, "most property edits and placements"): made on an older state whose
+/// elements have changed since, such a command is validated again against the current state
+/// instead of being refused. Each sets values of its own, or places something new, so
+/// validating it again is enough. Left out, so refused when what they touch has changed:
+/// `object.delete`, `object.reparent` and `sketch.promote` (they remove or move whole
+/// objects, which another's change may have given new meaning); `project.set_info`,
+/// `site.set_location`, `site.set_plot`, `programme.set`, `grid.set`, `space.reshape` and
+/// `object.set_outline` (each replaces a whole record or outline another may have just
+/// changed); `property.define`, `property.retire` and `property.confirm` (a definition, or
+/// a confirmation of a value as seen).
+pub const REBASABLE: &[&str] = &[
+    "project.set_stage",
+    "site.set_edge",
+    "zone.add",
+    "block.add",
+    "level.add",
+    "space.add",
+    "sketch.add",
+    "object.set_parameter",
+    "object.transform",
+    "object.set_properties",
+    "lod.set_target",
+    "adjacency.set",
+    "space.place",
+    "space.link",
+];
+
 /// The commands whose version 2 makes a block's levels (B0.18, D-127 item 6). Version 2
 /// changes what the command does, not its arguments, so version 1 is read as it is, with
 /// no upgrade step and no `upgrade` entry: a history recorded before B0.18 replays to the
@@ -88,6 +116,15 @@ impl Registry {
         } else {
             None
         }
+    }
+
+    /// Whether version `version` of command `name` is declared rebasable ([`REBASABLE`]).
+    #[must_use]
+    pub fn rebasable(&self, name: &str, version: u32) -> bool {
+        REBASABLE.contains(&name)
+            && self
+                .current_version(name)
+                .is_some_and(|v| (1..=v).contains(&version))
     }
 
     /// Reads a stored or given command at its current version. Returns the command, and

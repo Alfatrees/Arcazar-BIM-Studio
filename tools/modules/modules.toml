@@ -61,6 +61,13 @@ paths = ["crates/core-graph/", "tests/planning/layouts/"]
 depends_on = ["core.model", "core.geometry", "core.planning"]
 cargo = ["-p core-graph"]
 
+[modules."core.authority"]
+# The authority of B0.14 (D-133): orders one project's commands, checks version, head and
+# base, refuses a stale command not declared rebasable. A pure library with no input or output.
+paths = ["crates/core-authority/"]
+depends_on = ["core.model"]
+cargo = ["-p core-authority"]
+
 [modules."core.units"]
 paths = ["crates/units/"]
 # Showing and reading every value in the project's units; depends on nothing (B0.11, D-090).

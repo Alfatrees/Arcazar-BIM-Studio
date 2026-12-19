@@ -62,7 +62,7 @@ pub use property::{
 };
 #[cfg(feature = "schema")]
 pub use registry::argument_schemas;
-pub use registry::{COMMANDS, Registry};
+pub use registry::{COMMANDS, REBASABLE, Registry};
 pub use session::{
     Applied, ENGINE, FIRST_EPOCH, ObjectInfo, Opening, OptionRecord, Pin, SAVE_EVERY, SavedState,
     Session,
