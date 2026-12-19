@@ -1,0 +1,18 @@
+[package]
+name = "core-authority"
+description = "The authority (B0.14): orders one project's commands, checks their version and base, validates them; a pure library with no input or output."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+core-model = { path = "../core-model" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+core-model = { path = "../core-model", features = ["testkit"] }
+
+[lints]
+workspace = true

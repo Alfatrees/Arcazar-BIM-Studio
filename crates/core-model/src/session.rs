@@ -735,20 +735,7 @@ impl Session {
             return Ok(a);
         }
         let author = &ctx.author;
-        let (cmd, _) = self.registry.read(&command)?;
-        let mut change = match &cmd {
-            // Out-of-date lines are judged only here, at first apply, in line order with
-            // every other fault (D-088 items 5 and 6).
-            Command::SetProperties(a) => {
-                let fresh = |e: &str, p: &str, seen_at: u64| {
-                    (self.property_changed_at(e, p) > seen_at)
-                        .then(|| self.property(e, p).map_or(Value::Null, |r| r.value))
-                };
-                let set = property::plan_set(&self.model, a, author, Some(&fresh))?;
-                crate::command::follow_blocks(&self.model, set)?
-            }
-            _ => cmd.plan(&self.model, author)?,
-        };
+        let mut change = self.plan(&command, author)?;
         self.stamp(&mut change);
         let stage = self.model.project.stage.clone();
         let seq = self.sequence + 1;
@@ -782,6 +769,55 @@ impl Session {
                 stacks,
             },
         ))
+    }
+
+    /// The change set `command` would make on the current state, changing nothing: what the
+    /// authority reads to know which elements a command touches (B0.14, `core.authority`).
+    /// The state's own checks run when it is applied.
+    ///
+    /// # Errors
+    ///
+    /// As [`Session::apply`], for a command refused before its change set is made.
+    pub fn plan(
+        &self,
+        command: &RawCommand,
+        author: &crate::id::Author,
+    ) -> Result<Change, ModelError> {
+        let (cmd, _) = self.registry.read(command)?;
+        match &cmd {
+            // Out-of-date lines are judged only here, at first apply, in line order with
+            // every other fault (D-088 items 5 and 6).
+            Command::SetProperties(a) => {
+                let fresh = |e: &str, p: &str, seen_at: u64| {
+                    (self.property_changed_at(e, p) > seen_at)
+                        .then(|| self.property(e, p).map_or(Value::Null, |r| r.value))
+                };
+                let set = property::plan_set(&self.model, a, author, Some(&fresh))?;
+                crate::command::follow_blocks(&self.model, set)
+            }
+            _ => cmd.plan(&self.model, author),
+        }
+    }
+
+    /// The registry the session reads commands with.
+    #[must_use]
+    pub fn registry(&self) -> &Registry {
+        &self.registry
+    }
+
+    /// The first result of `command` when its client identity was sent before with the same
+    /// arguments, `None` when it was not: a resend is answered before any other check.
+    ///
+    /// # Errors
+    ///
+    /// As [`Session::apply`] for the client identity and group.
+    pub fn resent(
+        &self,
+        command: &RawCommand,
+        ctx: &Context,
+    ) -> Result<Option<Applied>, ModelError> {
+        let params_hash = sha256_hex(&canonical(&command.args));
+        Ok(self.sent(ctx, &params_hash)?.2)
     }
 
     /// Applies one command given as JSON text `{name, version, args}`.

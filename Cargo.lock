@@ -112,6 +112,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-authority"
+version = "0.0.0"
+dependencies = [
+ "core-model",
+ "serde_json",
+]
+
+[[package]]
 name = "core-cli"
 version = "0.0.0"
 dependencies = [
