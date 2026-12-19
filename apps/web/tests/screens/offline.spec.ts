@@ -73,12 +73,25 @@ test("V14: commands made offline survive a reload and reach the server in order"
 
   const state = await request.get(`/api/v1/projects/${project}/state`, { headers: who.headers });
   const server = (await state.json()) as {
-    entries: { kind: string; command: Command }[];
+    entries: {
+      kind: string;
+      command: Command;
+      texts?: { texts: Record<string, Record<string, string>> };
+    }[];
     state_hash: string;
   };
   expect(server.entries.map((e) => e.kind)).toEqual(Array<string>(10).fill("command"));
   const named = (c: Command) => [c.name, c.args.id ?? null, c.args.label ?? null];
-  expect(server.entries.map((e) => named(e.command))).toEqual(commands.map(named));
+  // B0.14 (R14): a stored command holds its label by reference; the stored entry carries the
+  // text (until the server keeps texts, T11), so the label is read back to compare.
+  const label = (e: (typeof server.entries)[number]): unknown => {
+    const l = e.command.args.label as { text_id?: string; version?: number } | undefined;
+    if (l?.text_id === undefined || l.version === undefined) return l ?? null;
+    return e.texts?.texts[l.text_id]?.[String(l.version)] ?? l;
+  };
+  expect(server.entries.map((e) => [e.command.name, e.command.args.id ?? null, label(e)])).toEqual(
+    commands.map(named),
+  );
   expect(server.state_hash).toBe(browserHash);
   expect(await page.evaluate(() => window.arcazar?.stateHash())).toBe(server.state_hash);
   expect(await page.evaluate(storedRecords)).toEqual([]);

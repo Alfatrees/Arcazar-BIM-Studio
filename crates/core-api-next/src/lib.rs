@@ -165,6 +165,25 @@ fn old_entries(request: &str) -> Result<(), ModelError> {
     Ok(())
 }
 
+/// Puts the text behind each text reference (`{"text_id", "version"}`) of a command in its
+/// place, as the command was sent. A reference whose text is not held is left as it is.
+fn as_sent(value: &mut Value, texts: &model::Texts) {
+    match value {
+        Value::Object(o) => {
+            let reference = (o.len() == 2)
+                .then(|| serde_json::from_value::<model::TextRef>(Value::Object(o.clone())).ok())
+                .flatten();
+            if let Some(text) = reference.as_ref().and_then(|r| texts.text(r)) {
+                *value = Value::String(text.to_string());
+            } else {
+                o.values_mut().for_each(|v| as_sent(v, texts));
+            }
+        }
+        Value::Array(list) => list.iter_mut().for_each(|v| as_sent(v, texts)),
+        _ => {}
+    }
+}
+
 /// A refusal of a request that cannot be read.
 fn bad_request(message: String) -> ModelError {
     ModelError::new(ErrorCode::InvalidArgument, message).with_module_code(BAD_REQUEST)
@@ -510,7 +529,17 @@ impl Project {
                         .filter(|e| e.sequence >= from)
                         .take(usize::try_from(limit).unwrap_or(usize::MAX))
                         .collect();
-                    to(serde_json::to_value(list))
+                    // B0.14: each command as it was sent, its text references read back,
+                    // for the screens; the stored entries keep the references (R14).
+                    let mut v = to(serde_json::to_value(list))?;
+                    if let Some(entries) = v.as_array_mut() {
+                        for e in entries {
+                            if let Some(c) = e.get_mut("command") {
+                                as_sent(c, self.session.texts());
+                            }
+                        }
+                    }
+                    Ok(v)
                 }
                 // The command entries undo and redo would act on now (B0.5 review: the
                 // server applies an undo or a redo only if it acts on the entry named).

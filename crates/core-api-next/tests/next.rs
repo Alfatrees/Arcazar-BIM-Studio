@@ -343,3 +343,40 @@ fn fingerprints_give_the_stored_state_and_the_result_combined_from_values_and_li
     let g = parse(&again.query(&json!({"name": "fingerprints"}).to_string()))["ok"].clone();
     assert_eq!(f, g);
 }
+
+// The history as the screens read it: each command as it was sent ---
+
+#[test]
+fn the_history_hands_out_each_command_with_its_texts_as_sent() {
+    // The pipeline's browser walks (pull request 169): the command line showed
+    // `Add box "{"text_id":…}"`. A stored command holds its texts by reference (R14); the
+    // history question, which the screens read, gives each command as it was sent.
+    let p = house();
+    let h =
+        parse(&p.query(&json!({"name": "history", "args": {"from": 1, "limit": 10}}).to_string()));
+    let names: Vec<&Value> = h["ok"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| &e["command"]["args"]["name"])
+        .collect();
+    // The names `house_commands` sent: "House", "Ground", "First".
+    assert_eq!(names, [&json!("House"), &json!("Ground"), &json!("First")]);
+    // Opened again from a saved state and an entry as handed out, the entry's command reads
+    // as sent: the value "Plinth" of the rename.
+    let mut q = house();
+    let saved = parse(&q.save_state())["ok"].clone();
+    let a = parse(
+        &q.apply(
+            &json!({"command": rename(GROUND, "Plinth"), "author": {"person": A}, "time": 2})
+                .to_string(),
+        ),
+    );
+    let again = Project::open(
+        &json!({"project": P, "option": O, "saved_state": saved, "entries": [a["ok"]["entry"]]})
+            .to_string(),
+    )
+    .unwrap();
+    let h = parse(&again.query(&json!({"name": "history", "args": {"from": 4}}).to_string()));
+    assert_eq!(h["ok"][0]["command"]["args"]["value"], "Plinth", "{h}");
+}
