@@ -3053,3 +3053,19 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Decision.** Option (a) of D-142 item 4: the set-up change is accepted and V21 counts as met. The owner's words: "if it is all about like few lines added to be 0.5 test it's completely fine … your recommended approach should be accepted". He also widened his standing instruction: where a check's letter and its purpose differ, Claude takes the recommended approach, records it with the options compared, and continues; the rules that never bend still hold.
 
 **Consequences.** T15 is ticked. B0.14 goes to `/wp-verify`.
+
+## D-144: The packages waiting in review from earlier sessions are settled, except what waits for go-live
+
+**Date.** 2026-12-20. **Packages.** B0.5, B0.11, B0.12 (B0.4 unchanged). **Taken by** Claude, on the owner's instruction of the same day.
+
+**Context.** B0.5, B0.11 and B0.12 were built and checked under the earlier rule that only the owner's own hands-on try-out could close a package (D-107). That rule was replaced by Claude's browser try-out (D-121 item 1), and Claude's try-out passed scripts A (B0.5), B (B0.11) and C (B0.12) on 2026-12-17 (B0.18 log). The owner then said, on 2026-12-20: "update all the in review items from previous sessions as well because I think we had a different rule back then … we can just update the pending interview issues except they database going live".
+
+**Options.** (a) Close all three, and drop B0.5's preview-link check. (b) Close B0.11 and B0.12, which wait for nothing else. Keep B0.5 in review with only its preview-link check V17, which needs the go-live server (D-061), exactly as B0.4 keeps V13. (c) Leave all three as they are until the owner tries each by hand.
+
+**Decision.** Option (b). (a) would mark a check done that was never run. (c) goes against the owner's instruction.
+1. **B0.11** is closed. Its owner steps were met (catalogue review, D-100) or moved (hands-on part to the phase exit test, D-101). Its try-out is Claude's script B.
+2. **B0.12** is verified and closed. Its evidence comes from pipeline run 50544860808, and its close review was done by a fresh reviewer. The owner's try-out is Claude's script C, with the owner's approval of 17.98 m² (D-130). The owner's review of the ten templates was waived by his instruction above. It stays open to him as feedback at any time, and any change he asks for goes to the backlog.
+3. **B0.5** keeps `pending: [check V17]`, its only open item. It closes when the go-live server exists.
+4. Two close-review findings of B0.12 go to the backlog. Room checks write their lengths in metres even in imperial projects (backlog 108). Backlog 96, the room drag's geometry on the page, gets a new target, because B0.14 closed without it.
+
+**Consequences.** Only B0.4 (V13) and B0.5 (V17) stay in review, both waiting for the go-live server. B0.6 can start.
