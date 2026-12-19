@@ -287,6 +287,4 @@ def test_the_catalogues_definitions_of_the_kinds_used_are_stored_beside_the_proj
     )
     assert [r["property_id"] for r in seen] == ["arc.block.floor_height", "prj.fire_rating"]
     with pytest.raises(asyncpg.CheckViolationError):
-        db.as_role(
-            "arcazar_app", DEFINE, OPTION[A1], json.dumps({"xyz.thing": {}}), project=A1
-        )
+        db.as_role("arcazar_app", DEFINE, OPTION[A1], json.dumps({"xyz.thing": {}}), project=A1)

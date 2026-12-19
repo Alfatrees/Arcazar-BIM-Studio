@@ -2,6 +2,7 @@
 one before it (R11). Forward-only files in `infra/migrations/`, run as `arcazar_owner`.
 """
 
+import asyncpg  # noqa: TID251 - the database's own refusals are the subject of these tests
 import pytest
 from server_kit import MIGRATIONS, new_database, run_sql
 
@@ -551,3 +552,53 @@ def test_0007_on_existing_data(pg_cluster, tmp_path):
         option,
         person,
     )
+
+
+def test_0009_on_existing_data(pg_cluster, tmp_path):
+    """B0.14 T11: 0009 applied to a database that already holds one of the project's own
+    definitions (`prj.`). The row stays as it was; a catalogue definition (`arc.`) is taken
+    after it, and any other family is still refused."""
+    from api.migrate import migrate_sync
+
+    files = _files()
+    _copy([f for f in files if f.name < "0009"], tmp_path / "before")
+    _copy([f for f in files if f.name < "0010"], tmp_path / "all")
+    name = new_database(pg_cluster, migrate=False)
+    owner, admin = pg_cluster.dsn(name, "arcazar_owner"), pg_cluster.dsn(name)
+    migrate_sync(owner, tmp_path / "before")
+    account, project, option = (
+        run_sql(admin, "SELECT gen_random_uuid()::text AS u")[0]["u"] for _ in range(3)
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.projects (project_id, account_id, name, current_option)"
+        " VALUES ($1::uuid, $2::uuid, 'P', $3::uuid) RETURNING 1",
+        project,
+        account,
+        option,
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.options (account_id, project_id, option_id, name)"
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'Main') RETURNING 1",
+        account,
+        project,
+        option,
+    )
+    define = (
+        "INSERT INTO app.property_definitions (account_id, project_id, option_id, property_id,"
+        ' definition) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, \'{"label": "L"}\') RETURNING 1'
+    )
+    run_sql(admin, define, account, project, option, "prj.fire_rating")
+    assert migrate_sync(owner, tmp_path / "all") == ["0009_kind_definitions.sql"]
+    run_sql(admin, define, account, project, option, "arc.block.floor_height")
+    rows = run_sql(
+        admin,
+        "SELECT property_id, definition FROM app.property_definitions ORDER BY property_id",
+    )
+    assert rows == [
+        {"property_id": "arc.block.floor_height", "definition": '{"label": "L"}'},
+        {"property_id": "prj.fire_rating", "definition": '{"label": "L"}'},
+    ]
+    with pytest.raises(asyncpg.CheckViolationError):
+        run_sql(admin, define, account, project, option, "xyz.thing")
