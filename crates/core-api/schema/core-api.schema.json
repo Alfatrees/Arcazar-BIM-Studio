@@ -85,7 +85,7 @@
         },
         "entry": {
           "$ref": "#/$defs/EntryOut",
-          "description": "The new history entry, for the caller to store as it is: until the host keeps texts\nand undo steps (T11–T13), it also carries the texts its command wrote and its effect\non its author's undo steps ([`crate::bridge`])."
+          "description": "The new history entry, for the caller to store as it is: until the host keeps texts\nand undo steps (T11–T13), it also carries the texts its command wrote and its effect\non the branch's undo steps ([`crate::bridge`])."
         },
         "recomputed": {
           "description": "Derived values recomputed.",
@@ -1387,7 +1387,7 @@
       ]
     },
     "EntryOut": {
-      "description": "A history entry as handed out, until the host keeps texts and undo steps (T11–T13):\nthe entry, the texts its command wrote and its effect on its author's undo steps. Read\nback, a field the entry does not have is refused, as the entry alone refuses it.",
+      "description": "A history entry as handed out, until the host keeps texts and undo steps (T11–T13):\nthe entry, the texts its command wrote and its effect on the branch's undo steps. Read\nback, a field the entry does not have is refused, as the entry alone refuses it.",
       "properties": {
         "author": {
           "$ref": "#/$defs/Author",
@@ -1480,7 +1480,7 @@
           "default": {
             "ops": []
           },
-          "description": "Its effect on its author's undo steps (none, read from an entry stored without it)."
+          "description": "Its effect on the branch's undo steps (none, read from an entry stored without it)."
         },
         "texts": {
           "default": {
@@ -2765,7 +2765,7 @@
             "redo": [],
             "undo": []
           },
-          "description": "Every actor's undo and redo steps on this option, as the host keeps them from each\nanswer's `stacks` (B0.14: undo is kept outside saved states). None: no undo before\nthe saved state."
+          "description": "The option's undo and redo steps, as the host keeps them from each\nanswer's `stacks` (B0.14: undo is kept outside saved states). None: no undo before\nthe saved state."
         },
         "texts": {
           "default": {

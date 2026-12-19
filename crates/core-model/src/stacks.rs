@@ -91,26 +91,25 @@ pub fn actor_of(author: &Author) -> String {
 impl Stacks {
     /// Takes in what one change did.
     pub fn absorb(&mut self, effect: &StackEffect) {
-        let s = self;
         for op in &effect.ops {
             match op {
                 StackOp::PushUndo { step } => {
-                    s.undo.push(step.clone());
-                    if s.undo.len() > UNDO_LIMIT {
-                        let extra = s.undo.len() - UNDO_LIMIT;
-                        s.undo.drain(..extra);
+                    self.undo.push(step.clone());
+                    if self.undo.len() > UNDO_LIMIT {
+                        let extra = self.undo.len() - UNDO_LIMIT;
+                        self.undo.drain(..extra);
                     }
                 }
                 StackOp::PopUndo { count } => {
-                    let keep = s.undo.len().saturating_sub(*count);
-                    s.undo.truncate(keep);
+                    let keep = self.undo.len().saturating_sub(*count);
+                    self.undo.truncate(keep);
                 }
-                StackOp::PushRedo { step } => s.redo.push(step.clone()),
+                StackOp::PushRedo { step } => self.redo.push(step.clone()),
                 StackOp::PopRedo { count } => {
-                    let keep = s.redo.len().saturating_sub(*count);
-                    s.redo.truncate(keep);
+                    let keep = self.redo.len().saturating_sub(*count);
+                    self.redo.truncate(keep);
                 }
-                StackOp::ClearRedo => s.redo.clear(),
+                StackOp::ClearRedo => self.redo.clear(),
             }
         }
     }

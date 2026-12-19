@@ -6,7 +6,7 @@
 //! server and browser keep neither, but they store every history entry and every saved
 //! state as they are given and hand them back. So, until they keep texts and undo steps
 //! themselves, each entry handed out carries the texts its command wrote and what it did to
-//! its author's undo steps, and each saved state carries the option's texts and undo steps;
+//! the branch's undo steps, and each saved state carries the option's texts and undo steps;
 //! opening takes them out again before the model sees the entry or the saved state. The
 //! model, its saved states and its fingerprints are untouched.
 

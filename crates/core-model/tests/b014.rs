@@ -185,8 +185,106 @@ fn v27_an_undo_whose_step_no_longer_matches_the_model_is_refused_and_changes_not
     let before = h.s.stored_fingerprint();
     let e = h.undo(&a).unwrap_err();
     assert_eq!(e.module_code, Some("core.model.undo_conflict"), "{e}");
-    assert!(e.message.contains(&made.entry.sequence.to_string()), "{e}");
+    // The orphan names its own change: "(change 2)".
+    assert!(
+        e.message
+            .contains(&format!("(change {})", made.entry.sequence)),
+        "{e}"
+    );
     assert_eq!(h.s.stored_fingerprint(), before);
+}
+
+#[test]
+fn v27_an_undo_whose_value_was_changed_since_is_refused_whole_and_names_the_change() {
+    // Review of T10a, finding 2: stacks handed back out of step end at A's step, though an
+    // agent changed the same height since. Taking A's step back in part would leave the
+    // agent's value standing, which D-134 rejects: the undo is refused instead.
+    let (a, b) = (person(0xa), agent(0xb));
+    let mut h = Host::new(Bundle::standard());
+    h.apply(&a, &block(1)).unwrap();
+    h.apply(
+        &a,
+        &set(
+            &h.s,
+            &id(1),
+            &[
+                ("arc.block.floor_height", json!(3.5)),
+                ("arc.name", json!("North")),
+            ],
+        ),
+    )
+    .unwrap();
+    let stale = h.stacks.clone();
+    let made = h
+        .apply(
+            &b,
+            &set(&h.s, &id(1), &[("arc.block.floor_height", json!(4.0))]),
+        )
+        .unwrap();
+    h.stacks = stale;
+    h.reopen();
+    let before = h.s.stored_fingerprint();
+    let e = h.undo(&a).unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.undo_conflict"), "{e}");
+    // Entry 3 is the agent's: "was changed by change 3 since".
+    assert!(
+        e.message
+            .contains(&format!("changed by change {} since", made.entry.sequence)),
+        "{e}"
+    );
+    assert_eq!(h.s.stored_fingerprint(), before);
+}
+
+#[test]
+fn v27_a_group_whose_value_was_changed_since_is_refused_whole() {
+    // Review of T10a, finding 4: the same with a three-command group under the stale top.
+    let (a, b) = (person(0xa), agent(0xb));
+    let mut h = Host::new(Bundle::standard());
+    h.apply(&a, &block(1)).unwrap();
+    let group = "0193d00000007000800000000000beef";
+    for (i, height) in [3.2, 3.4, 3.6].into_iter().enumerate() {
+        let ctx = h.ctx(&a).group(group);
+        let mut c = set(&h.s, &id(1), &[("arc.block.floor_height", json!(height))]);
+        if i == 1 {
+            c = set(&h.s, &id(1), &[("arc.name", json!("Grouped"))]);
+        }
+        let applied = h.s.apply(serde_json::from_value(c).unwrap(), &ctx).unwrap();
+        h.keep(&applied);
+    }
+    let stale = h.stacks.clone();
+    let made = h
+        .apply(&b, &set(&h.s, &id(1), &[("arc.name", json!("B's name"))]))
+        .unwrap();
+    h.stacks = stale;
+    h.reopen();
+    let before = h.s.stored_fingerprint();
+    let e = h.undo(&a).unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.undo_conflict"), "{e}");
+    assert!(
+        e.message
+            .contains(&format!("changed by change {} since", made.entry.sequence)),
+        "{e}"
+    );
+    assert_eq!(h.s.stored_fingerprint(), before);
+}
+
+#[test]
+fn a_change_by_anyone_empties_the_redo_stack() {
+    // D-134 item 1, review of T10a finding 5: A's undone step cannot be redone once the
+    // agent has made a change.
+    let (a, b) = (person(0xa), agent(0xb));
+    let mut h = Host::new(Bundle::standard());
+    h.apply(&a, &block(1)).unwrap();
+    h.apply(
+        &a,
+        &set(&h.s, &id(1), &[("arc.block.floor_height", json!(3.5))]),
+    )
+    .unwrap();
+    h.undo(&a).unwrap();
+    h.apply(&b, &set(&h.s, &id(1), &[("arc.name", json!("Agent's"))]))
+        .unwrap();
+    let e = h.redo(&a).unwrap_err();
+    assert_eq!(e.code, ErrorCode::NothingToRedo, "{e}");
 }
 
 #[test]

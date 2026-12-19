@@ -1,9 +1,10 @@
 //! One open branch of a project: the model, its derived values and its history (D4; B0.14).
 //!
 //! The history only grows, and each entry carries its change set: opening replays those as
-//! facts and plans no command again (R9). Undo and redo are entries of their own, per actor;
-//! the actor's stacks live with the host, outside saved states (R10), and an undo changes
-//! only what still holds the actor's value (R28).
+//! facts and plans no command again (R9). Undo and redo are entries of their own, stepping
+//! back through the branch whoever made the change (D-134); the branch's stacks live with
+//! the host, outside saved states (R10), and an undo changes only what still holds the
+//! step's value, or nothing (R28).
 
 use std::collections::BTreeMap;
 
@@ -109,7 +110,7 @@ pub struct Opening {
     pub saved: Option<SavedState>,
     /// The entries after it, in order.
     pub entries: Vec<Entry>,
-    /// Every actor's undo and redo steps on this branch.
+    /// The branch's undo and redo steps.
     pub stacks: Stacks,
     /// The texts behind the model's references.
     pub texts: Texts,
@@ -144,7 +145,7 @@ pub struct Applied {
     pub recomputed: Vec<(String, String)>,
     /// True when a saved state is due.
     pub save_state_due: bool,
-    /// What it did to the actor's undo and redo stacks, for the host to keep.
+    /// What it did to the branch's undo and redo stacks, for the host to keep.
     pub stacks: StackEffect,
     /// The texts it wrote, for the host to keep.
     pub texts: Texts,
@@ -897,8 +898,7 @@ impl Session {
                 .collect(),
             None => vec![top.clone()],
         };
-        let whole = top.group.is_some();
-        let change = self.merged_run(&run, forward, whole)?;
+        let change = self.merged_run(&run, forward)?;
         let mut change = change;
         self.stamp(&mut change);
         let stage = self.model.project.stage.clone();
@@ -942,12 +942,7 @@ impl Session {
 
     /// The one change that takes back (or puts back) every step of `run` on the model as it
     /// is now, worked out step by step and checked; the model is left as it was.
-    fn merged_run(
-        &mut self,
-        run: &[Step],
-        forward: bool,
-        whole: bool,
-    ) -> Result<Change, ModelError> {
+    fn merged_run(&mut self, run: &[Step], forward: bool) -> Result<Change, ModelError> {
         let mut done: Vec<Change> = Vec::new();
         let mut failed = None;
         for step in run {
@@ -960,7 +955,7 @@ impl Session {
                     return Err(e);
                 }
             };
-            match undo::merged(&self.model, &change, forward, whole) {
+            match undo::merged(&self.model, &change, forward) {
                 Ok(c) => {
                     c.apply(&mut self.model, true);
                     done.push(c);
@@ -1195,7 +1190,7 @@ impl Session {
         &self.model.project.stage
     }
 
-    /// Every actor's undo and redo steps.
+    /// The branch's undo and redo steps.
     #[must_use]
     pub fn stacks(&self) -> &Stacks {
         &self.stacks
