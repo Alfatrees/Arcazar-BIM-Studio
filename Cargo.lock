@@ -111,6 +111,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-api-next"
+version = "0.0.0"
+dependencies = [
+ "core-authority",
+ "core-graph",
+ "core-model",
+ "geom2d",
+ "interop",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tessellate",
+ "units",
+]
+
+[[package]]
 name = "core-authority"
 version = "0.0.0"
 dependencies = [
