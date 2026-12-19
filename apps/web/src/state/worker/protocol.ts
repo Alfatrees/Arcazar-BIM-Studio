@@ -17,6 +17,8 @@ export const FREE_FUNCTIONS = [
   "traverseBearings",
   "closeTraverse",
   "translateOutline",
+  // The engine version, for the handshake with the server (B0.14 R18); takes no request.
+  "engine",
 ] as const;
 export type FreeFunction = (typeof FREE_FUNCTIONS)[number];
 

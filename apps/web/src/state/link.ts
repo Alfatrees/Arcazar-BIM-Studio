@@ -42,6 +42,9 @@ export interface LinkStatus {
   /** A change the server did not take waits to be sent again in the background (D-122 item 7).
    * New changes are taken meanwhile; cleared when a change is confirmed or nothing is left. */
   retrying: boolean;
+  /** The server runs another engine than this page (`core.api.engine_mismatch`, B0.14 R18):
+   * nothing is sent, and only reloading the page mends it. */
+  reload: boolean;
 }
 
 /** Runs `job` holding the lock `name`; one holder at a time across the browser's tabs. */
@@ -90,6 +93,7 @@ export class ProjectLink {
     message: null,
     failed: false,
     retrying: false,
+    reload: false,
   };
   private readonly listeners = new Set<() => void>();
   /** Local model changes and reopening run one at a time, in order. */
@@ -103,6 +107,9 @@ export class ProjectLink {
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private stopOnline: (() => void) | null = null;
   private serverSequence = 0;
+  /** The epoch of the model opened from the server: with `serverSequence`, the base each
+   * command is sent on (B0.14 R29). */
+  private serverEpoch = 1;
   private serverHash: string | null = null;
   private opening: Promise<void> | null = null;
   private openedOnce: (() => void) | null = null;
@@ -120,6 +127,10 @@ export class ProjectLink {
   /** The client ids of this link's commands the server has stored, by their server sequence:
    * after the model is opened again from the server, an undo still names them by client id. */
   private readonly serverClients = new Map<number, string>();
+  /** The objects the changes made here since the screens last asked have named (B0.14 R21):
+   * changed, recomputed or removed; `null` after the model was opened, when every object may
+   * differ. */
+  private touched: Set<string> | null = null;
 
   constructor(options: LinkOptions) {
     this.o = {
@@ -196,6 +207,18 @@ export class ProjectLink {
 
   stateHash(): Promise<string> {
     return this.inOrder(() => this.o.worker.stateHash());
+  }
+
+  /** The model's state hash, with the objects the changes since the last call named, in one
+   * step, so no change falls between the two (B0.14 R21). `changed` is `null` when the model
+   * was opened since, and every object may differ. */
+  stateAndChanged(): Promise<{ hash: string; changed: string[] | null }> {
+    return this.inOrder(async () => {
+      const hash = await this.o.worker.stateHash();
+      const changed = this.touched === null ? null : [...this.touched];
+      this.touched = new Set();
+      return { hash, changed };
+    });
   }
 
   /** The history the core holds, from the latest saved state on. */
@@ -320,6 +343,13 @@ export class ProjectLink {
       const client = newClient();
       const target = change.op === "apply" ? {} : await this.targetOf(change.op);
       const made = await this.applyLocally({ ...change, time });
+      for (const id of [
+        ...made.changed,
+        ...made.removed,
+        ...made.recomputed.map((r) => r.target),
+      ]) {
+        this.touched?.add(id);
+      }
       if (change.op === "apply") this.localClients.set(made.entry.sequence, client);
       await this.o.queue.add({
         ...change,
@@ -389,17 +419,24 @@ export class ProjectLink {
    * change the core now refuses is dropped, and the person is told. */
   private reopen(): Promise<void> {
     return this.inOrder(async () => {
+      // The engines are compared first, every time the model is opened from the server, so a
+      // page left open across a server upgrade sends nothing either (B0.14 R18).
+      const { engine } = await this.o.worker.call<{ engine: string }>("engine", null);
+      await this.o.server.handshake(this.o.project, engine);
       await this.dropIfStored();
       const state = await this.o.server.state(this.o.project);
       if (this.closed) return;
-      await this.o.worker.open({
+      const opened = await this.o.worker.open({
         project: this.o.project,
         option: state.option,
         saved_state: state.saved_state,
         entries: state.entries,
       });
+      this.serverEpoch = opened.epoch;
       this.serverSequence = state.sequence;
       this.serverHash = state.state_hash;
+      // Opened again: every object may differ from what the screens hold.
+      this.touched = null;
       const waiting = await this.o.queue.list(this.o.account, this.o.project);
       await this.learnClients(waiting);
       if (this.isClosed()) return;
@@ -464,7 +501,10 @@ export class ProjectLink {
         : this.o.server.redo(project, step);
     }
     if (change.command === undefined) throw new Error("A queued command has no command.");
-    return this.o.server.command(project, change.command, change.client);
+    // Made on the last state the server confirmed: the one before it in the queue, or the
+    // state opened from the server (B0.14 R29).
+    const base = { epoch: this.serverEpoch, sequence: this.serverSequence };
+    return this.o.server.command(project, change.command, change.client, base);
   }
 
   /** Sends the queue in order until it is empty, the server cannot be reached, or the link is
@@ -574,6 +614,12 @@ export class ProjectLink {
           ? `Something went wrong in the browser: ${what} Try again.`
           : `The project could not be opened: ${what} Try again.`,
       );
+      return;
+    }
+    if (error.engineMismatch) {
+      // Nothing is sent and nothing is retried: only another page can talk to this server.
+      this.update({ reload: true });
+      this.failedOpen(error.message);
       return;
     }
     if (error.clientError && !this.current.opened) {

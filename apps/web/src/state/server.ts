@@ -3,7 +3,7 @@
  * token. A refusal arrives as a `ServerError` with the server's own code and plain message; a
  * request that never reached the server is a `ServerError` with status 0.
  */
-import type { Entry, ErrorCode, RawCommand, Row } from "./generated/core-api.js";
+import type { Base, Entry, ErrorCode, RawCommand, Row } from "./generated/core-api.js";
 
 /** The core's error codes: the server answers a change the core refuses with one of them. A
  * record, so the type check fails if the core gains a code and this list does not. */
@@ -46,6 +46,11 @@ export class ServerError extends Error {
   /** An undo or a redo that would no longer act on the entry it names. */
   get conflict(): boolean {
     return this.status === 409 && (this.code === "undo_conflict" || this.code === "redo_conflict");
+  }
+
+  /** The server runs another engine than this page (B0.14 R18): only a reload mends it. */
+  get engineMismatch(): boolean {
+    return this.status === 409 && this.code === "core.api.engine_mismatch";
   }
 
   /** The server understood the request and will not answer it as asked (a 4xx other than an
@@ -132,8 +137,12 @@ export interface ElementLine {
 }
 
 export interface ProjectServer {
+  /** The first message of a project's link: the page's engine version, refused with
+   * `core.api.engine_mismatch` when the server's core does not work with it (B0.14 R18). */
+  handshake(project: string, engine: string): Promise<unknown>;
   state(project: string): Promise<ServerState>;
-  command(project: string, command: RawCommand, client: string): Promise<ServerChange>;
+  /** One command, made on `base`, the state the browser last saw (B0.14 R29). */
+  command(project: string, command: RawCommand, client: string, base?: Base): Promise<ServerChange>;
   undo(project: string, step: StepTarget): Promise<ServerChange>;
   redo(project: string, step: StepTarget): Promise<ServerChange>;
   /** Entries after `after`, in order. */
@@ -168,12 +177,25 @@ export class ServerClient implements ProjectServer {
     return (await this.call<{ project: ProjectRecord }>("GET", `/projects/${id}`)).project;
   }
 
+  handshake(project: string, engine: string): Promise<unknown> {
+    return this.call("POST", `/projects/${project}/handshake`, { engine });
+  }
+
   state(project: string): Promise<ServerState> {
     return this.call("GET", `/projects/${project}/state`);
   }
 
-  command(project: string, command: RawCommand, client: string): Promise<ServerChange> {
-    return this.call("POST", `/projects/${project}/commands`, { command, client });
+  command(
+    project: string,
+    command: RawCommand,
+    client: string,
+    base?: Base,
+  ): Promise<ServerChange> {
+    return this.call("POST", `/projects/${project}/commands`, {
+      command,
+      client,
+      ...(base === undefined ? {} : { base }),
+    });
   }
 
   undo(project: string, step: StepTarget): Promise<ServerChange> {

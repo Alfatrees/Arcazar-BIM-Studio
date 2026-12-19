@@ -214,7 +214,7 @@ paths = [
 ]
 depends_on = ["core.api", "server.projects"]
 vitest = ["src/state", "src/core.test.ts"]
-e2e = ["tests/screens/offline.spec.ts", "tests/screens/worker.spec.ts", "tests/tools/switch.spec.ts", "tests/screens/hello.spec.ts", "tests/screens/save-retry.spec.ts"]
+e2e = ["tests/screens/offline.spec.ts", "tests/screens/worker.spec.ts", "tests/tools/switch.spec.ts", "tests/screens/hello.spec.ts", "tests/screens/save-retry.spec.ts", "tests/screens/engine-handshake.spec.ts"]
 
 [modules."web.shell"]
 paths = ["apps/web/src/main.tsx", "apps/web/src/app/", "apps/web/src/auth/", "apps/web/src/shell/", "apps/web/src/panels/"]

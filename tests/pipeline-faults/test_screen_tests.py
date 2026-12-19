@@ -151,6 +151,8 @@ NOT_TRYOUT = tuple(
         "themes",
         "project-number",
         "save-retry",
+        # B0.14 V18 (D-140 item 7): a planted fault, another engine on the server.
+        "engine-handshake",
     )
 )
 
@@ -221,6 +223,15 @@ ALLOW: tuple[Exempt, ...] = (
         "open-failure.spec.ts",
         "a project that cannot be opened says so and opens on Try again",
         "A planted fault (file not a try-out path): the server's answer is damaged on its way.",
+    ),
+    Exempt(
+        "engine-handshake.spec.ts",
+        "V18: on another engine the page sends nothing and offers Reload",
+        "A planted fault (file not a try-out path, D-140 item 7): the page's handshake names an "
+        "older engine on its way to the real server, which refuses it; no screen makes two "
+        "engines meet. Only that one route and its one request.",
+        only=("route.own-path", "request"),
+        count=2,
     ),
     Exempt(
         "smooth.spec.ts",
