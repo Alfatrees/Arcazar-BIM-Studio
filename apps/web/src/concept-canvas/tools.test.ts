@@ -16,6 +16,12 @@ const entry = (sequence: number, kind: Entry["kind"] = "command"): Entry => ({
   project: "p",
   sequence,
   time: 0,
+  // B0.14: the fields every entry now carries; these tests read none of them.
+  epoch: 1,
+  engine: "0.14.0",
+  design_stage: "P0",
+  params_hash: "",
+  change: {},
 });
 
 describe("the Room tool's pending corner when the model changes", () => {

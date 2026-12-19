@@ -181,6 +181,17 @@ def test_the_production_server_has_no_development_route() -> None:
 # --- Prepared models (D-131 item 5) ---------------------------------------------------------------
 
 
+def _with_texts(value: Any, texts: dict[str, dict[str, str]]) -> Any:
+    """`value` with each text reference ({"text_id", "version"}) replaced by its text."""
+    if isinstance(value, dict):
+        if set(value) == {"text_id", "version"}:
+            return texts[value["text_id"]][str(value["version"])]
+        return {k: _with_texts(v, texts) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_with_texts(v, texts) for v in value]
+    return value
+
+
 def test_a_prepared_model_is_a_project_of_the_person_made_by_its_commands(harness: Any) -> None:
     ada, bo = sign_in(harness, "ada"), sign_in(harness, "bo")
     answer = harness.post("/dev/fixture", headers=ada, json={"fixture": "block"})
@@ -188,7 +199,10 @@ def test_a_prepared_model_is_a_project_of_the_person_made_by_its_commands(harnes
     project = answer.json()["project"]
     saved = json.loads((FIXTURES / "block.json").read_text(encoding="utf-8"))
     history = harness.get(f"/api/v1/projects/{project}/history", headers=ada).json()
-    assert [e["command"] for e in history["entries"]] == saved["commands"]
+    # Since B0.14 a stored command holds each free text by reference (R14); the entry
+    # carries the text (until the server keeps texts, T11), so it is put back to compare.
+    stored = [_with_texts(e["command"], e["texts"]["texts"]) for e in history["entries"]]
+    assert stored == saved["commands"]
     authors = [e["author"] for e in history["entries"]]
     assert len({a["person"] for a in authors}) == 1, "one person made it"
     assert all(a.get("agent_run") is None for a in authors), "no agent made it"

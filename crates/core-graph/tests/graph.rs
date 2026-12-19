@@ -476,12 +476,12 @@ fn recorded() -> Vec<(String, LayoutIn, Vec<PairRule>)> {
 fn v14_reaches_agrees_with_the_circulation_check_on_every_planning_test_layout() {
     let c = Bundle::standard();
     let layouts = recorded();
-    // The planning tests hold 143 layouts (`just record-layouts` writes them; a planning
-    // test whose layout is not recorded fails). The layouts of `core-api`'s
-    // planning tests join when those tests move onto the new model at T9.
+    // The planning tests hold 146 layouts (`just record-layouts` writes them; a planning
+    // test whose layout is not recorded fails): 143 of the model's planning tests and, since
+    // T9, the 3 single-room layouts of the interface's (`core-api-next/tests/planning.rs`).
     assert_eq!(
         layouts.len(),
-        143,
+        146,
         "the recorded layouts changed: run `just record-layouts`"
     );
     let (mut spaces, mut refused) = (0, 0);

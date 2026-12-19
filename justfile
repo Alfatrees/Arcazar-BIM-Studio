@@ -108,7 +108,7 @@ clean-local *args:
 
 # Records the planning tests' layouts again for core.graph's V14, after a layout changes (B0.14)
 record-layouts:
-    uv run python -c "import os, shutil, subprocess, sys; shutil.rmtree('tests/planning/layouts', ignore_errors=True); sys.exit(subprocess.call(['cargo', 'test', '--locked', '-p', 'core-model', '--test', 'planning', '--test', 'planning_model'], env={**os.environ, 'RECORD_LAYOUTS': '1'}))"
+    uv run python -c "import os, shutil, subprocess, sys; shutil.rmtree('tests/planning/layouts', ignore_errors=True); sys.exit(subprocess.call(['cargo', 'test', '--locked', '-p', 'core-model', '--test', 'planning', '--test', 'planning_model'], env={**os.environ, 'RECORD_LAYOUTS': '1'}) or subprocess.call(['cargo', 'test', '--locked', '-p', 'core-api-next', '--test', 'planning'], env={**os.environ, 'RECORD_LAYOUTS': '1'}))"
 
 # Records the browser tests' prepared models again through the screen (D-131 item 5)
 record-fixtures: build-wasm

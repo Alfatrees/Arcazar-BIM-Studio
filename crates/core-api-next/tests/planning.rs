@@ -4,7 +4,11 @@
 //! `crates/model/catalogue/spaces/adjacency.json`.
 
 use core_api_next::Project;
+use model::planning::LayoutIn;
+use model::{Author, Body, BranchId, Bundle, Context, PersonId, ProjectId, Session};
 use serde_json::{Value, json};
+use std::cell::RefCell;
+use std::path::PathBuf;
 
 const P: &str = "0193d000000070008000000000000001";
 const O: &str = "0193d000000070008000000000000002";
@@ -72,8 +76,73 @@ fn relations_start_from_the_library_and_show_the_project_s_change() {
     assert_eq!(relation(&list, "kitchen", "dining"), "apart");
 }
 
+/// A command applied through the entry point, and each level that then holds a room recorded
+/// for `core.graph`'s check V14 (B0.14 T9), as the model's planning tests record theirs.
 fn apply(p: &mut Project, command: Value, time: u64) {
     ok(&p.apply(&json!({"command": command, "author": {"person": A}, "time": time}).to_string()));
+    MIRROR.with(|m| {
+        let mut m = m.borrow_mut();
+        let s = m.get_or_insert_with(|| {
+            Session::new(
+                ProjectId::parse(P).unwrap(),
+                BranchId::parse(O).unwrap(),
+                Bundle::standard(),
+            )
+        });
+        let person = Author::person(PersonId::parse(A).unwrap());
+        let time = i64::try_from(time).unwrap();
+        s.apply(
+            serde_json::from_value(command).unwrap(),
+            &Context::new(person, time),
+        )
+        .unwrap();
+        record_levels(s);
+    });
+}
+
+thread_local! {
+    /// The same commands applied to the model itself, whose levels the entry point does not
+    /// hand out. Each test runs on its own thread and opens one project.
+    static MIRROR: RefCell<Option<Session>> = const { RefCell::new(None) };
+}
+
+/// Each level that holds a room, as the planning checks read it, kept in
+/// `tests/planning/layouts/<test>-<hash>.json`. With `RECORD_LAYOUTS=1`
+/// (`just record-layouts`) it is written; otherwise its file must be there, so a test that
+/// changes a layout fails until the layouts are recorded again (the rule of the model's
+/// `tests/common/mod.rs`).
+fn record_levels(s: &Session) {
+    let m = s.model();
+    let rules = model::programme::relations(m);
+    for (id, o) in &m.objects {
+        let Body::Level { .. } = o.body else { continue };
+        let Ok(layout) = LayoutIn::from_model(m, id) else {
+            continue;
+        };
+        if layout.spaces.is_empty() {
+            continue;
+        }
+        let test = std::thread::current()
+            .name()
+            .unwrap_or("test")
+            .replace("::", "-");
+        let body = json!({"layout": layout, "rules": rules});
+        let hash = model::sha256_hex(&model::canonical(&body));
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/planning/layouts");
+        let file = dir.join(format!("{test}-{}.json", &hash[..12]));
+        if std::env::var("RECORD_LAYOUTS").is_err() {
+            assert!(
+                file.exists(),
+                "a planning layout is not recorded for core.graph's V14: run `just record-layouts`"
+            );
+            continue;
+        }
+        std::fs::create_dir_all(&dir).unwrap();
+        let text =
+            serde_json::to_string_pretty(&json!({"test": test, "layout": layout, "rules": rules}))
+                .unwrap();
+        std::fs::write(file, text + "\n").unwrap();
+    }
 }
 
 #[test]

@@ -253,3 +253,20 @@ fn a_history_handed_back_as_given_reopens_with_its_texts() {
     assert_eq!(name(BLOCK), "House");
     assert_eq!(name(GROUND), "Plinth");
 }
+
+// R16, V10: a history the engine before B0.14 stored is refused as an old format ---
+
+#[test]
+fn a_history_stored_before_b014_is_refused_as_an_old_format() {
+    // `apps/web/src/state/fixtures/old-ft-project.json`: three entries stored by the engine
+    // of B0.18, whose saved format was 3; its entries carry no `engine`.
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../apps/web/src/state/fixtures/old-ft-project.json");
+    let f: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let e = parse(&Project::open(&f["open"].to_string()).unwrap_err());
+    assert_eq!(e["error"]["module"], "core.model.old_format", "{e}");
+    assert_eq!(
+        e["error"]["message"],
+        "This project was saved in an older format (3) and cannot be opened. Make it again in this version"
+    );
+}

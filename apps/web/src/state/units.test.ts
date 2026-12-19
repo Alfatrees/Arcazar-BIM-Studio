@@ -78,13 +78,44 @@ function blockOf(p: ReturnType<Core["openProject"]>): BlockAnswer {
 const PERSON = "0193d0000000700080000000000003a3";
 const given = { by: "person", person: PERSON, proposed: false } as const;
 
-describe("V38: an old feet project opens as Imperial, feet and inches", () => {
+interface OldOpen {
+  project: string;
+  option: string;
+  entries: { command: unknown; author: unknown; time: number }[];
+}
+
+/**
+ * The fixture's project made again in this version: its own commands applied in order to an
+ * empty model of the same project and option. Since B0.14 a history stored by an older engine
+ * is refused (R16, D-115), and V38's checks hold on the same project made again.
+ */
+function madeAgain(old: OldProject): ReturnType<Core["openProject"]> {
+  const o = old.open as OldOpen;
+  const p = core.openProject(JSON.stringify({ project: o.project, option: o.option }));
+  for (const e of o.entries) {
+    const a = JSON.parse(
+      p.apply(JSON.stringify({ command: e.command, author: e.author, time: e.time })),
+    ) as Answer<unknown>;
+    if (!("ok" in a)) throw new Error(`command refused: ${a.error.message}`);
+  }
+  return p;
+}
+
+describe("V38: a feet project shows as Imperial, feet and inches", () => {
   for (const name of ["old-ft-project.json", "old-ft-in-project.json"]) {
-    test(name, async () => {
+    // B0.14 (R16, V10, D-115): replaces "<name>", which opened the stored old history and kept
+    // its old hash.
+    test(`${name}: the history stored before B0.14 is refused as an old format`, async () => {
       const old = await fixture(name);
-      const p = core.openProject(JSON.stringify(old.open));
-      // Nothing saved was rewritten: the history replays to the hash it recorded.
-      expect(p.stateHash()).toBe(old.state_hash);
+      expect(() => core.openProject(JSON.stringify(old.open))).toThrow(
+        "This project was saved in an older format (3) and cannot be opened. Make it again in this version",
+      );
+    });
+
+    test(`${name}: made again in this version`, async () => {
+      const old = await fixture(name);
+      const p = madeAgain(old);
+      const before = p.stateHash();
       const u = projectUnits(info(p));
       expect(u.system).toBe("imperial");
       expect(u.length).toBe("ft_in");
@@ -104,14 +135,15 @@ describe("V38: an old feet project opens as Imperial, feet and inches", () => {
       // its areas as m² separately; areas follow the system (R46, D-127 item 3).
       expect(formatQuantity(area, "area", u)).toBe("600.00 ft²");
       expect(formatQuantity(area, "plot_area", u)).toBe("600.00 ft²");
-      // Reading the screen's units changed nothing either.
-      expect(p.stateHash()).toBe(old.state_hash);
+      // Reading the screen's units changed nothing.
+      expect(p.stateHash()).toBe(before);
     });
   }
 
   test("the screens' snapshot carries feet and inches for a project saved in ft", async () => {
     const old = await fixture("old-ft-project.json");
-    const p = core.openProject(JSON.stringify(old.open));
+    const p = madeAgain(old);
+    const before = p.stateHash();
     const source: ModelSource = {
       stateHash: () => Promise.resolve(p.stateHash()),
       display: () =>
@@ -129,7 +161,7 @@ describe("V38: an old feet project opens as Imperial, feet and inches", () => {
     expect(view.current()?.project?.units).toBe("ft_in");
     // The unit as saved stays beside it, for the one command that stores the project's info.
     expect(view.current()?.savedUnits).toBe("ft");
-    expect(p.stateHash()).toBe(old.state_hash);
+    expect(p.stateHash()).toBe(before);
   });
 });
 

@@ -45,6 +45,12 @@ function entry(
     option: "o",
     project: "p",
     time: Date.UTC(2026, 11, 10, 9, 30, sequence),
+    // B0.14: the fields every entry now carries; these tests read none of them.
+    epoch: 1,
+    engine: "0.14.0",
+    design_stage: "P0",
+    params_hash: "",
+    change: {},
   };
 }
 

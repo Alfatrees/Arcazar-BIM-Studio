@@ -137,6 +137,32 @@ fn read_args<T: DeserializeOwned>(name: &str, v: &Value) -> Result<T, ModelError
     })
 }
 
+/// The saved format of the engine before B0.14, whose entries carry no `engine`.
+const LAST_OLD_FORMAT: u32 = 3;
+
+/// Refuses an open request whose entries were stored by the engine before B0.14 (R16): every
+/// entry written since names its engine. An entry without one is of format 3 or older and
+/// cannot be replayed as facts: it has no change set.
+fn old_entries(request: &str) -> Result<(), ModelError> {
+    let Ok(v) = serde_json::from_str::<Value>(request) else {
+        return Ok(());
+    };
+    let old = v["entries"]
+        .as_array()
+        .is_some_and(|list| list.iter().any(|e| e.get("engine").is_none()));
+    if old {
+        return Err(ModelError::new(
+            ErrorCode::UnsupportedFormatVersion,
+            format!(
+                "This project was saved in an older format ({LAST_OLD_FORMAT}) and cannot be \
+                 opened. Make it again in this version"
+            ),
+        )
+        .with_module_code("core.model.old_format"));
+    }
+    Ok(())
+}
+
 /// A refusal of a request that cannot be read.
 fn bad_request(message: String) -> ModelError {
     ModelError::new(ErrorCode::InvalidArgument, message).with_module_code(BAD_REQUEST)
@@ -282,6 +308,7 @@ impl Project {
     /// The error JSON text when the request cannot be read or the history cannot be replayed.
     pub fn open(request: &str) -> Result<Self, String> {
         let open = || -> Result<(Session, OpenAnswer, Option<model::Author>), ModelError> {
+            old_entries(request)?;
             let r: OpenRequest = read("open", request)?;
             let o = bridge::opened(r.saved_state, r.entries, r.texts, r.stacks)?;
             // The shipped bundle until the server passes the project's pin (T11).
