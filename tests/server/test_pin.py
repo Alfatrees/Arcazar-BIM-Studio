@@ -10,9 +10,11 @@ test from `core_py.standard_bundle()`, so their origin is the shipped catalogue 
 """
 
 import json
+import os
 import uuid
 from contextlib import contextmanager
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import core_py
@@ -564,3 +566,35 @@ def test_a_project_made_before_pins_keeps_its_own_layer_when_pinned(person, serv
     assert state.status_code == 200, state.text
     assert pin(server_env, x) == {"standard": shipped()["fingerprint"], "office": 1, "project": 2}
     assert a.ok("GET", f"/projects/{x}/library") == shown
+
+
+def test_a_project_saved_before_b014_is_refused_with_the_old_format_message(person, server_env):
+    """Fault found in the B0.14 try-out (T16, step 1): a project made before B0.14 and opened
+    after the upgrade made the server fail (500), so the page said "No connection to the server.
+    Trying again." for ever instead of the old-format message (R16, R26, D-115).
+
+    Such a project's stored saved state is format 3: read from a project made on the code before
+    B0.14 (main at 182437d3) in the owner's local database, then opened on this code. Here a
+    project's stored saved state is set to format 3 the same way. The message is the
+    specification's own (B0.14, section 5, "Errors")."""
+    a = person("old-format")
+    project = create_project(a, "Made before B0.14")
+    rows = server_env.admin(
+        "SELECT storage_path FROM app.snapshots WHERE project_id = $1::uuid", project
+    )
+    assert len(rows) == 1, rows
+    from api.storage.local import long_form
+
+    path = server_env.storage / rows[0]["storage_path"]
+    if os.name == "nt":  # the path is longer than Windows' plain limit
+        path = Path(long_form(str(path)))
+    stored = json.loads(path.read_text("utf-8"))
+    stored["format"] = 3
+    path.write_text(json.dumps(stored), encoding="utf-8")
+
+    refused = a("GET", f"/projects/{project}/state")
+    error(refused, 409, "core.model.old_format")
+    assert refused.json()["error"]["message"] == (
+        "This project was saved in an older format (3) and cannot be opened. "
+        "Make it again in this version"
+    )

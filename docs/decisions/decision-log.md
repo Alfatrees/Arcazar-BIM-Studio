@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-19
+updated: 2026-12-20
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -3027,3 +3027,19 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. **A recording does not check its own result.** In one of four recordings of `grid-rooms` the room's clicks did not reach the model and the file was written without its room; the other three had it, and F15 (rooms by hand) passed 12 of 12 times. The one-off F15 failure on GitHub (pull request 176, first run) may be the same thing. Backlog 104: the recorder checks each model it writes against its recipe.
 
 **Consequences.** `cargo metadata` lists no `model` package and one `core-api`, at `crates/core-api`. The test count after is in the log against the count before (300).
+
+## D-142: B0.14's try-out: an old project is refused with its message; what was found and decided
+
+**Date.** 2026-12-20. **Package.** B0.14 (T15, T16). **Taken by** Claude on the owner's behalf (standing instruction of 2026-12-19), except item 4, which is his.
+
+**Context.** T16 is Claude's browser try-out with the script of section 8. Step 1 asks that each project made in B0.13 and B0.18 says it is in an old format and cannot be opened.
+
+**Decision.**
+1. **The fault.** A project made before B0.14 and opened after the upgrade made the server fail (500), so the page said "No connection to the server. Trying again." for ever. The core refused the project correctly; the server passed on only its catalogue-mismatch refusal and treated this one as an unexpected fault. Found on the owner's real path: a project made on the code before B0.14 (main at 182437d3, run from a separate worktree) in the local database, then opened on this code; and on the owner's own "Gomti Nagar House". Fixed in `server.library` (`open_pinned`), where every opening of a stored project passes: `core.model.old_format` is answered 409 with the core's message, as `core.model.bundle_mismatch` is. Options for the answer: (a) 409, as the other refusal of a stored project; (b) 422, which the page reads as "this change is invalid", wrong for an opening; (c) 410 Gone, which says the project no longer exists, untrue. (a). The page shows any 4xx at opening as a final message without retrying, so no page change is needed. A test reproduces it (`tests/server/test_pin.py`), seen failing with 500 first.
+2. **The local database.** `just db-backup` was taken before anything ran (D-125 item 6): `data/backups/20261219-205204`. It holds the owner's projects; `just db-restore` returns to it.
+3. **Screenshots.** The three walks were run again on main after T14 and compared with the 17 taken before B0.14: 7 identical, 10 differing only in anti-aliasing of edges or in the moment a save sign was caught ("Saving…" or "Saved"); no control, value or layout differs.
+4. **For the owner: V21 on its letter.** V21 asks that the diff of the B0.5, B0.11 and B0.12 browser test files since 182437d3 is empty. One B0.5 file, `apps/web/tests/screens/offline.spec.ts` (B0.5 V14), gained set-up lines in T12 (D-139 item 10): the label it compares is read back from where the server now keeps texts (R14), and the comparison is the same. Every browser test passes. The diff is therefore not empty, and a change in how a check is judged is the owner's decision. Options: (a) accept the set-up change as V21 met in substance; (b) ask for the file restored, which needs the server to hand back each change's texts inside its entry. Recommendation: (a).
+5. **Two findings for the backlog, not B0.14 changes.** Room labels drawn on top of each other where rooms overlap (105), and a refused opening offers "Try again" but no way back to the projects list (106). Both were the same before B0.14.
+6. **The plan file.** T14 had changed three paths in `docs/core-build-plan/14-modules.md`; the plan is edited only with the owner's approval, so the change was undone. The three paths there still name `crates/model/`, now `crates/core-model/`: for the owner to correct when he next revises the plan.
+
+**Consequences.** `server.library` is one pull request with the records of T15 and T16, reviewed fresh as a server change (D-131).
