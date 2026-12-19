@@ -6,6 +6,7 @@
 import init, {
   angle,
   closeTraverse,
+  engine,
   formatQuantity,
   measure,
   northAngle,
@@ -42,6 +43,8 @@ export interface Core {
   openProject(request: string): CoreProject;
   /** Runs a command script on an empty model; answers with the step count and state hash. */
   runScript(request: string): string;
+  /** The engine version and every command version it writes (B0.14 R18): `{"ok": EngineAnswer}`. */
+  engine(): string;
   /** A typed latitude or longitude, read as degrees. */
   readCoordinate(request: string): string;
   /** A north angle typed in degrees, as the radians `site.set_location` stores. */
@@ -83,6 +86,7 @@ export async function loadCore(bytes?: BufferSource): Promise<Core> {
   return {
     openProject: (request) => Project.open(request),
     runScript,
+    engine,
     readCoordinate,
     northAngle,
     measure,

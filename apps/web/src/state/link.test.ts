@@ -6,7 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import { loadCore, type Core, type CoreProject } from "../core.js";
-import type { Answer, ApplyAnswer, Entry, RawCommand } from "./generated/core-api.js";
+import type { Answer, ApplyAnswer, Base, Entry, RawCommand } from "./generated/core-api.js";
 import { ProjectLink, type LinkOptions } from "./link.js";
 import { memoryQueue, type ChangeQueue } from "./queue.js";
 import {
@@ -60,6 +60,12 @@ class StandInServer implements ProjectServer {
   loseAnswers = false;
   calls = 0;
   requests: string[] = [];
+  /** The base each command was sent with (B0.14 R29). */
+  readonly bases: (Base | undefined)[] = [];
+  /** The engines pages named in their handshakes (B0.14 R18). */
+  readonly engines: string[] = [];
+  /** The engine this server reports; the page's is refused when they differ. */
+  engine: string | null = null;
 
   constructor() {
     this.model = core.openProject(JSON.stringify({ project: PROJECT, option: OPTION }));
@@ -116,6 +122,23 @@ class StandInServer implements ProjectServer {
     }
   }
 
+  /** As the real server: a page on another engine is refused (B0.14 R18). */
+  handshake(project: string, engine: string): Promise<{ engine: string }> {
+    this.gate(`handshake ${project}`);
+    this.engines.push(engine);
+    const mine = this.engine ?? engine;
+    if (mine !== engine) {
+      return Promise.reject(
+        new ServerError(
+          409,
+          "core.api.engine_mismatch",
+          `This page runs engine ${engine} and the server ${mine}. Reload the page.`,
+        ),
+      );
+    }
+    return Promise.resolve({ engine: mine });
+  }
+
   state(project: string): Promise<ServerState> {
     this.gate(`state ${project}`);
     const bad = this.badStateOnce;
@@ -130,7 +153,12 @@ class StandInServer implements ProjectServer {
     });
   }
 
-  command(project: string, command: RawCommand, client?: string): Promise<ServerChange> {
+  command(
+    project: string,
+    command: RawCommand,
+    client?: string,
+    base?: Base,
+  ): Promise<ServerChange> {
     this.gate(`command ${project}`);
     this.once(client);
     if (this.refuseNext !== null) {
@@ -138,7 +166,9 @@ class StandInServer implements ProjectServer {
       this.refuseNext = null;
       return Promise.reject(new ServerError(422, "InvalidArgument", message));
     }
-    const request = { command, author: { person: ME }, time: 1 };
+    this.bases.push(base);
+    // As the real server: the command is made on the base it names (B0.14 R29).
+    const request = { command, author: { person: ME }, time: 1, ...(base ? { base } : {}) };
     return this.answer(this.change(this.model.apply(JSON.stringify(request)), client));
   }
 
@@ -311,6 +341,51 @@ describe("the state link", () => {
       "redo",
     ]);
     expect(await l.stateHash()).toBe(server.model.stateHash());
+  });
+
+  test("B0.14 R29: every command is sent with the base the link last saw", async () => {
+    const server = new StandInServer();
+    const l = link(server, memoryQueue());
+    await l.start();
+    server.down = true;
+    // Three made before any is confirmed: each is sent after the one before is stored, on it.
+    for (const command of table.slice(0, 3)) await l.apply(command);
+    server.down = false;
+    await l.settled();
+    expect(server.bases).toEqual([0, 1, 2].map((sequence) => ({ epoch: 1, sequence })));
+    expect(await l.stateHash()).toBe(server.model.stateHash());
+  });
+
+  test("B0.14 R18: the link names its engine first, before it opens or sends", async () => {
+    const server = new StandInServer();
+    const l = link(server, memoryQueue());
+    await l.start();
+    const engine = (JSON.parse(core.engine()) as { ok: { engine: string } }).ok.engine;
+    expect(server.engines).toEqual([engine]);
+    expect(server.requests[0]).toBe(`handshake ${PROJECT}`);
+    expect(l.status().reload).toBe(false);
+  });
+
+  test("V18 (B0.14 R18): on another engine the link sends nothing and asks for a reload", async () => {
+    const server = new StandInServer();
+    server.engine = "0.13.0";
+    const queue = memoryQueue();
+    // A change kept from before, waiting to be sent.
+    await queue.add({
+      op: "apply",
+      command: table[0],
+      client: "a".repeat(32),
+      account: ACCOUNT,
+      project: PROJECT,
+      time: 1,
+    });
+    const l = link(server, queue);
+    await expect(l.start()).rejects.toThrow("Reload the page");
+    const status = l.status();
+    expect(status).toMatchObject({ failed: true, reload: true, opened: false });
+    expect(status.message).toMatch(/^This page runs engine .* and the server 0\.13\.0\. Reload/);
+    expect(server.requests.filter((r) => !r.startsWith("handshake"))).toEqual([]);
+    expect(await queue.list(ACCOUNT, PROJECT)).toHaveLength(1);
   });
 
   test("a command the core refuses is not queued, and the person is told why", async () => {

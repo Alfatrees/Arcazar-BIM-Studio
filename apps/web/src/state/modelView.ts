@@ -1,8 +1,9 @@
 /**
  * B0.5 T18 to T20: the model as the plan, the 3D view and the panels see it. When the link says
- * something changed and the core's state hash differs, the display data, every drawn object's
- * `object` answer and the site's totals are asked of the core once, and handed on as one
- * snapshot. Nothing is computed here; the screens draw what the core returned.
+ * something changed and the core's state hash differs, the display data, the `object` answer of
+ * each drawn object the changes named (every object after the model was opened; B0.14 R21) and
+ * the site's totals are asked of the core once, and handed on as one snapshot. Nothing is
+ * computed here; the screens draw what the core returned.
  */
 import type {
   DisplayIndex,
@@ -43,6 +44,9 @@ export interface ModelSnapshot {
 /** What the view asks of the open project. */
 export interface ModelSource {
   stateHash(): Promise<string>;
+  /** The state hash and the objects the changes since the last call named, `null` meaning
+   * every object (B0.14 R21). Without it, every object is asked about each time. */
+  stateAndChanged?(): Promise<{ hash: string; changed: string[] | null }>;
   display(): Promise<DisplayPayload>;
   query<T>(name: QueryName, args?: unknown): Promise<T>;
   subscribe(listener: () => void): () => void;
@@ -51,6 +55,7 @@ export interface ModelSource {
 export function linkedModelSource(link: ProjectLink): ModelSource {
   return {
     stateHash: () => link.stateHash(),
+    stateAndChanged: () => link.stateAndChanged(),
     display: () => link.display(),
     query: (name, args) => link.query(name, args),
     subscribe: (listener) => link.subscribe(listener),
@@ -65,6 +70,9 @@ export class ModelView {
   private running = false;
   private again = false;
   private stopped = false;
+  /** Objects named by changes and not yet asked about in a snapshot that was handed on;
+   * `null`: every object. Kept until a snapshot is handed on, so a read that fails loses none. */
+  private owed: Set<string> | null = null;
 
   constructor(private readonly source: ModelSource) {}
 
@@ -100,6 +108,7 @@ export class ModelView {
         this.again = false;
         const next = await this.read();
         if (next !== null && !this.stopped) {
+          this.owed = new Set();
           // Numbers are shown as the project asks from this snapshot on (B0.5 review).
           if (next.project !== undefined) setGrouping(next.project.number_format.grouping);
           this.snapshot = next;
@@ -119,8 +128,14 @@ export class ModelView {
   }
 
   private async read(): Promise<ModelSnapshot | null> {
-    const hash = await this.source.stateHash();
-    if (this.snapshot?.hash === hash) return null;
+    const { hash, changed } = this.source.stateAndChanged
+      ? await this.source.stateAndChanged()
+      : { hash: await this.source.stateHash(), changed: null };
+    if (changed === null) this.owed = null;
+    else for (const id of changed) this.owed?.add(id);
+    const owed = this.snapshot === null ? null : this.owed;
+    if (this.snapshot?.hash === hash && owed !== null && owed.size === 0) return null;
+    const known = new Map((this.snapshot?.objects ?? []).map((o) => [o.id, o.answer]));
     const d = await this.source.display();
     const index = JSON.parse(d.index) as { ok?: DisplayIndex; error?: { message: string } };
     if (index.ok === undefined) throw new Error(`display: ${index.error?.message ?? d.index}`);
@@ -130,7 +145,10 @@ export class ModelView {
         objects.push(o);
         continue;
       }
-      objects.push({ ...o, answer: await this.source.query<ObjectAnswer>("object", { id: o.id }) });
+      // An object no change named keeps the core's answer from before (B0.14 R21).
+      const kept = owed !== null && !owed.has(o.id) ? known.get(o.id) : undefined;
+      const answer = kept ?? (await this.source.query<ObjectAnswer>("object", { id: o.id }));
+      objects.push({ ...o, answer });
     }
     const hasPlot = objects.some((o) => o.kind === "plot");
     const totals = hasPlot ? await this.source.query<Record<string, number>>("site_totals") : {};

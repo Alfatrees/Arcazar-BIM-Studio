@@ -44,6 +44,11 @@ export class MemoryServer implements ProjectServer {
     });
   }
 
+  /** The same core as the page's: every engine is the server's (B0.14 R18). */
+  handshake(_project: string, engine: string) {
+    return Promise.resolve({ engine });
+  }
+
   state() {
     return Promise.resolve({
       option: OPTION,

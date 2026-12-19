@@ -95,7 +95,11 @@ export function ProjectScreen(props: ProjectScreenProps) {
     }),
     [server, project, check],
   );
-  const [failed, setFailed] = useState<{ message: string; retry: () => void } | null>(null);
+  const [failed, setFailed] = useState<{
+    message: string;
+    reload: boolean;
+    retry: () => void;
+  } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -158,6 +162,8 @@ export function ProjectScreen(props: ProjectScreenProps) {
             status.failed
               ? {
                   message: status.message ?? "The project could not be opened.",
+                  // Another engine on the server (B0.14 R18): only a new page can mend it.
+                  reload: status.reload,
                   retry: () => {
                     opened.retry();
                   },
@@ -318,9 +324,21 @@ export function ProjectScreen(props: ProjectScreenProps) {
           <p className="entry-alert" role="alert">
             {failed.message}
           </p>
-          <button type="button" className="button tone-chip" onClick={failed.retry}>
-            Try again
-          </button>
+          {failed.reload ? (
+            <button
+              type="button"
+              className="button tone-chip"
+              onClick={() => {
+                window.location.reload();
+              }}
+            >
+              Reload
+            </button>
+          ) : (
+            <button type="button" className="button tone-chip" onClick={failed.retry}>
+              Try again
+            </button>
+          )}
         </section>
       </main>
     );
