@@ -22,6 +22,14 @@ fn person(n: u8) -> Author {
     )
 }
 
+/// An agent run's author, its run numbered `n`, on behalf of person `n`.
+fn agent(n: u8) -> Author {
+    Author::agent_run(
+        core_model::AgentRunId::parse(&format!("0193d00000007000800000000001{n:04x}")).unwrap(),
+        core_model::PersonId::parse(&format!("0193d00000007000800000000000{n:04x}")).unwrap(),
+    )
+}
+
 fn id(n: u32) -> String {
     format!("0193d0000000700080000000{n:08x}")
 }
@@ -57,15 +65,17 @@ fn name(s: &Session, block: &str) -> Value {
 // V4 -------------------------------------------------------------------------------------
 
 #[test]
-fn v4_undo_is_capped_at_500_per_actor_kept_outside_saved_states_and_survives_reopening() {
+fn v4_undo_is_capped_at_500_per_branch_kept_outside_saved_states_and_survives_reopening() {
+    let (a, b) = (person(0xa), agent(0xb));
     let mut h = Host::new(Bundle::standard());
-    let a = author();
     h.apply(&a, &block(1)).unwrap();
-    // 1 block and 509 height changes: 510 commands by one actor.
+    // 1 block and 509 height changes: 510 commands by two actors in turn (D-134). One shared
+    // stack per branch keeps the latest 500, whoever made them.
     for i in 0..509 {
         let height = 3.0 + f64::from(i % 7) * 0.1;
+        let who = if i % 2 == 0 { &b } else { &a };
         h.apply(
-            &a,
+            who,
             &set(&h.s, &id(1), &[("arc.block.floor_height", json!(height))]),
         )
         .unwrap();
@@ -88,8 +98,9 @@ fn v4_undo_is_capped_at_500_per_actor_kept_outside_saved_states_and_survives_reo
     let mut h = Host::new(Bundle::standard());
     h.apply(&a, &block(1)).unwrap();
     for i in 0..20 {
+        let who = if i % 2 == 0 { &b } else { &a };
         h.apply(
-            &a,
+            who,
             &set(
                 &h.s,
                 &id(1),
@@ -114,10 +125,11 @@ fn v4_undo_is_capped_at_500_per_actor_kept_outside_saved_states_and_survives_reo
 // V27 ------------------------------------------------------------------------------------
 
 #[test]
-fn v27_undo_changes_only_what_still_holds_the_actors_value() {
-    let (a, b) = (person(0xa), person(0xb));
+fn v27_undo_steps_back_through_the_latest_change_whoever_made_it() {
+    let (a, b) = (person(0xa), agent(0xb));
     let mut h = Host::new(Bundle::standard());
     h.apply(&a, &block(1)).unwrap();
+    // block(1) is made 3.0 m floor to floor and named "Block 1".
     h.apply(
         &a,
         &set(
@@ -135,36 +147,98 @@ fn v27_undo_changes_only_what_still_holds_the_actors_value() {
         &set(&h.s, &id(1), &[("arc.block.floor_height", json!(4.0))]),
     )
     .unwrap();
+    // A's undo takes back B's change, the latest: the height returns to A's 3.5 m.
     h.undo(&a).unwrap();
-    // The height keeps B's value; the name returns to its earlier value.
-    assert_eq!(floor_height(&h.s, &id(1)), json!(4.0));
+    assert_eq!(floor_height(&h.s, &id(1)), json!(3.5));
+    assert_eq!(name(&h.s, &id(1)), json!("North"));
+    // A's second undo takes back A's own change: both as the block was made.
+    h.undo(&a).unwrap();
+    assert_eq!(floor_height(&h.s, &id(1)), json!(3.0));
     assert_eq!(name(&h.s, &id(1)), json!("Block 1"));
+    // Redo puts them back in order: A's change, then B's.
+    h.redo(&a).unwrap();
+    assert_eq!(floor_height(&h.s, &id(1)), json!(3.5));
+    h.redo(&a).unwrap();
+    assert_eq!(floor_height(&h.s, &id(1)), json!(4.0));
 }
 
 #[test]
-fn v27_an_undo_whose_result_fails_validation_is_refused_and_changes_nothing() {
-    let (a, b) = (person(0xa), person(0xb));
+fn v27_an_undo_whose_step_no_longer_matches_the_model_is_refused_and_changes_nothing() {
+    let (a, b) = (person(0xa), agent(0xb));
     let mut h = Host::new(Bundle::standard());
-    // A makes a zone; B puts a block in it. Undoing A's zone would leave B's block with a
-    // parent that does not exist, which no command could make.
+    // A makes a zone; B puts a block in it. The host then hands back stacks out of step with
+    // the history: they end at A's zone, as if B's block had never been kept. Undoing the
+    // zone would leave B's block with a parent that does not exist, which no command could
+    // make.
     h.apply(
         &a,
         &json!({"name": "zone.add", "version": 1, "args": {
         "id": id(7), "parent": "site", "name": "Zone", "use": "residential"}}),
     )
     .unwrap();
+    let stale = h.stacks.clone();
     let mut c = block(1);
     c["args"]["parent"] = json!(id(7));
-    h.apply(&b, &c).unwrap();
+    let made = h.apply(&b, &c).unwrap();
+    h.stacks = stale;
+    h.reopen();
     let before = h.s.stored_fingerprint();
     let e = h.undo(&a).unwrap_err();
     assert_eq!(e.module_code, Some("core.model.undo_conflict"), "{e}");
+    // The orphan names its own change: "(change 2)".
+    assert!(
+        e.message
+            .contains(&format!("(change {})", made.entry.sequence)),
+        "{e}"
+    );
     assert_eq!(h.s.stored_fingerprint(), before);
 }
 
 #[test]
-fn v27_a_group_undo_is_whole_or_nothing_and_names_the_change_in_the_way() {
-    let (a, b) = (person(0xa), person(0xb));
+fn v27_an_undo_whose_value_was_changed_since_is_refused_whole_and_names_the_change() {
+    // Review of T10a, finding 2: stacks handed back out of step end at A's step, though an
+    // agent changed the same height since. Taking A's step back in part would leave the
+    // agent's value standing, which D-134 rejects: the undo is refused instead.
+    let (a, b) = (person(0xa), agent(0xb));
+    let mut h = Host::new(Bundle::standard());
+    h.apply(&a, &block(1)).unwrap();
+    h.apply(
+        &a,
+        &set(
+            &h.s,
+            &id(1),
+            &[
+                ("arc.block.floor_height", json!(3.5)),
+                ("arc.name", json!("North")),
+            ],
+        ),
+    )
+    .unwrap();
+    let stale = h.stacks.clone();
+    let made = h
+        .apply(
+            &b,
+            &set(&h.s, &id(1), &[("arc.block.floor_height", json!(4.0))]),
+        )
+        .unwrap();
+    h.stacks = stale;
+    h.reopen();
+    let before = h.s.stored_fingerprint();
+    let e = h.undo(&a).unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.undo_conflict"), "{e}");
+    // Entry 3 is the agent's: "was changed by change 3 since".
+    assert!(
+        e.message
+            .contains(&format!("changed by change {} since", made.entry.sequence)),
+        "{e}"
+    );
+    assert_eq!(h.s.stored_fingerprint(), before);
+}
+
+#[test]
+fn v27_a_group_whose_value_was_changed_since_is_refused_whole() {
+    // Review of T10a, finding 4: the same with a three-command group under the stale top.
+    let (a, b) = (person(0xa), agent(0xb));
     let mut h = Host::new(Bundle::standard());
     h.apply(&a, &block(1)).unwrap();
     let group = "0193d00000007000800000000000beef";
@@ -177,17 +251,64 @@ fn v27_a_group_undo_is_whole_or_nothing_and_names_the_change_in_the_way() {
         let applied = h.s.apply(serde_json::from_value(c).unwrap(), &ctx).unwrap();
         h.keep(&applied);
     }
-    let changed = h
+    let stale = h.stacks.clone();
+    let made = h
         .apply(&b, &set(&h.s, &id(1), &[("arc.name", json!("B's name"))]))
         .unwrap();
+    h.stacks = stale;
+    h.reopen();
     let before = h.s.stored_fingerprint();
     let e = h.undo(&a).unwrap_err();
     assert_eq!(e.module_code, Some("core.model.undo_conflict"), "{e}");
     assert!(
-        e.message.contains(&changed.entry.sequence.to_string()),
+        e.message
+            .contains(&format!("changed by change {} since", made.entry.sequence)),
         "{e}"
     );
     assert_eq!(h.s.stored_fingerprint(), before);
+}
+
+#[test]
+fn a_change_by_anyone_empties_the_redo_stack() {
+    // D-134 item 1, review of T10a finding 5: A's undone step cannot be redone once the
+    // agent has made a change.
+    let (a, b) = (person(0xa), agent(0xb));
+    let mut h = Host::new(Bundle::standard());
+    h.apply(&a, &block(1)).unwrap();
+    h.apply(
+        &a,
+        &set(&h.s, &id(1), &[("arc.block.floor_height", json!(3.5))]),
+    )
+    .unwrap();
+    h.undo(&a).unwrap();
+    h.apply(&b, &set(&h.s, &id(1), &[("arc.name", json!("Agent's"))]))
+        .unwrap();
+    let e = h.redo(&a).unwrap_err();
+    assert_eq!(e.code, ErrorCode::NothingToRedo, "{e}");
+}
+
+#[test]
+fn v27_a_group_is_taken_back_whole_by_one_undo_and_put_back_whole_by_one_redo() {
+    let a = person(0xa);
+    let mut h = Host::new(Bundle::standard());
+    h.apply(&a, &block(1)).unwrap();
+    let group = "0193d00000007000800000000000beef";
+    // Three commands in one group: height 3.2, name "Grouped", height 3.6.
+    for (i, height) in [3.2, 3.4, 3.6].into_iter().enumerate() {
+        let ctx = h.ctx(&a).group(group);
+        let mut c = set(&h.s, &id(1), &[("arc.block.floor_height", json!(height))]);
+        if i == 1 {
+            c = set(&h.s, &id(1), &[("arc.name", json!("Grouped"))]);
+        }
+        let applied = h.s.apply(serde_json::from_value(c).unwrap(), &ctx).unwrap();
+        h.keep(&applied);
+    }
+    h.undo(&a).unwrap();
+    assert_eq!(floor_height(&h.s, &id(1)), json!(3.0));
+    assert_eq!(name(&h.s, &id(1)), json!("Block 1"));
+    h.redo(&a).unwrap();
+    assert_eq!(floor_height(&h.s, &id(1)), json!(3.6));
+    assert_eq!(name(&h.s, &id(1)), json!("Grouped"));
 }
 
 // V5 -------------------------------------------------------------------------------------
@@ -593,4 +714,39 @@ fn only_free_text_arguments_are_stored_by_reference() {
     h.reopen();
     // Two blocks of two floors, each with its two levels: 2 x (1 + 2) = 6 objects.
     assert_eq!(h.s.model().objects.len(), 6);
+}
+
+#[test]
+fn a_redo_whose_value_was_changed_since_is_refused_whole() {
+    // Review of T10a round 2, finding 3: stacks handed back out of step still hold A's undone
+    // step, though the agent changed the same height since. The redo is refused whole, names
+    // the change, and the message gives no advice that cannot be followed.
+    let (a, b) = (person(0xa), agent(0xb));
+    let mut h = Host::new(Bundle::standard());
+    h.apply(&a, &block(1)).unwrap();
+    h.apply(
+        &a,
+        &set(&h.s, &id(1), &[("arc.block.floor_height", json!(3.5))]),
+    )
+    .unwrap();
+    h.undo(&a).unwrap();
+    let stale = h.stacks.clone();
+    let made = h
+        .apply(
+            &b,
+            &set(&h.s, &id(1), &[("arc.block.floor_height", json!(4.0))]),
+        )
+        .unwrap();
+    h.stacks = stale;
+    h.reopen();
+    let before = h.s.stored_fingerprint();
+    let e = h.redo(&a).unwrap_err();
+    assert_eq!(e.module_code, Some("core.model.undo_conflict"), "{e}");
+    assert!(
+        e.message
+            .contains(&format!("changed by change {} since", made.entry.sequence)),
+        "{e}"
+    );
+    assert!(!e.message.contains("undo that change first"), "{e}");
+    assert_eq!(h.s.stored_fingerprint(), before);
 }

@@ -1,9 +1,11 @@
 //! Undo and redo as validated changes (B0.14, R28; architecture 6.3 rule 4).
 //!
-//! An undo takes the actor's step back only where the model still holds the actor's value:
-//! each value that someone changed since stays as they left it. A redo puts the step back
-//! where the model still holds the value from before it. Values are compared one by one,
-//! down to each field of a record and each entry of a map; a list counts as one value.
+//! An undo takes the branch's latest step back only where the model still holds the value
+//! the step gave it, and a redo puts it back only where the model still holds the value from
+//! before it. A value changed since is a conflict, and the whole undo or redo is refused
+//! (D-134): with one pair of stacks per branch this happens only when the stacks handed back
+//! are out of step with the history. Values are compared one by one, down to each field of a
+//! record and each entry of a map; a list counts as one value.
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -13,39 +15,30 @@ use crate::change::{Change, ObjectChange};
 use crate::id::ObjectId;
 use crate::object::{Model, Parent};
 
-/// A value the step would set that someone else has changed since: the element it belongs
-/// to (`project`, `site` or an identity).
+/// A value the step would set that was changed since: the element it belongs to (`project`,
+/// `site` or an identity).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Conflict {
     pub(crate) element: String,
 }
 
 /// The change that takes `step` back (`forward` false) or puts it back (`forward` true) on
-/// the model as it is now. With `whole`, any value someone else changed since is a
-/// conflict; without it, such a value is left as it is. A record the step made, removed or
-/// replaced that someone else changed since is always a conflict: taking it back would lose
-/// their change.
-pub(crate) fn merged(
-    m: &Model,
-    step: &Change,
-    forward: bool,
-    whole: bool,
-) -> Result<Change, Conflict> {
+/// the model as it is now. Any value changed since is a conflict, as is a record the step
+/// made, removed or replaced that was changed since: taking it back would lose that change.
+pub(crate) fn merged(m: &Model, step: &Change, forward: bool) -> Result<Change, Conflict> {
     let mut out = Change::default();
     let conflict = |element: &str| Conflict {
         element: element.to_string(),
     };
     if let Some((b, a)) = &step.project {
         let (from, to) = ends(forward, b, a);
-        if let Some(n) =
-            merge_record(&m.project, from, to, whole).map_err(|()| conflict("project"))?
-        {
+        if let Some(n) = merge_record(&m.project, from, to).map_err(|()| conflict("project"))? {
             out.project = Some((m.project.clone(), n));
         }
     }
     if let Some((b, a)) = &step.site {
         let (from, to) = ends(forward, b, a);
-        if let Some(n) = merge_record(&m.site, from, to, whole).map_err(|()| conflict("site"))? {
+        if let Some(n) = merge_record(&m.site, from, to).map_err(|()| conflict("site"))? {
             out.site = Some((m.site.clone(), n));
         }
     }
@@ -53,7 +46,7 @@ pub(crate) fn merged(
         let (from, to) = ends(forward, b, a);
         if &m.definitions == from {
             out.definitions = Some((m.definitions.clone(), to.clone()));
-        } else if whole {
+        } else if &m.definitions != to {
             return Err(conflict("project"));
         }
     }
@@ -74,7 +67,7 @@ pub(crate) fn merged(
             (None, Some(_), None) => to.clone(),
             // Both sides are records and it changed since: merge value by value.
             (Some(f), Some(t), Some(n)) => {
-                match merge_record(n, f, t, whole).map_err(|()| conflict(c.id.as_str()))? {
+                match merge_record(n, f, t).map_err(|()| conflict(c.id.as_str()))? {
                     Some(x) => Some(x),
                     None => continue,
                 }
@@ -101,17 +94,16 @@ fn ends<T>(forward: bool, before: T, after: T) -> (T, T) {
 
 /// `now` with every value that differs between `from` and `to` set to its `to` value,
 /// where `now` still holds the `from` value. `Ok(None)` when nothing changes; `Err` when a
-/// value someone changed since is met and `whole` is set, or the result is not a record.
+/// value changed since is met, or the result is not a record.
 fn merge_record<T: Serialize + DeserializeOwned + PartialEq>(
     now: &T,
     from: &T,
     to: &T,
-    whole: bool,
 ) -> Result<Option<T>, ()> {
     let (n, f, t) = (json(now)?, json(from)?, json(to)?);
     let mut met = false;
     let merged = merge(Some(&n), Some(&f), Some(&t), &mut met).unwrap_or(Value::Null);
-    if met && whole {
+    if met {
         return Err(());
     }
     if merged == n {

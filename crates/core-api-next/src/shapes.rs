@@ -26,7 +26,7 @@ pub struct OpenRequest {
     /// them out.
     #[serde(default)]
     pub entries: Vec<EntryOut>,
-    /// Every actor's undo and redo steps on this option, as the host keeps them from each
+    /// The option's undo and redo steps, as the host keeps them from each
     /// answer's `stacks` (B0.14: undo is kept outside saved states). None: no undo before
     /// the saved state.
     #[serde(default)]
@@ -102,7 +102,7 @@ pub struct Recomputed {
 pub struct ApplyAnswer {
     /// The new history entry, for the caller to store as it is: until the host keeps texts
     /// and undo steps (T11–T13), it also carries the texts its command wrote and its effect
-    /// on its author's undo steps ([`crate::bridge`]).
+    /// on the branch's undo steps ([`crate::bridge`]).
     pub entry: EntryOut,
     /// What changed: `project`, `site`, then object identities.
     pub changed: Vec<String>,
@@ -114,7 +114,7 @@ pub struct ApplyAnswer {
     pub rows: Vec<crate::register::Row>,
     /// The elements whose rows go: they no longer exist.
     pub removed: Vec<String>,
-    /// What it did to the author's undo and redo steps, for the host to keep (B0.14).
+    /// What it did to the branch's undo and redo steps, for the host to keep (B0.14).
     #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub stacks: StackEffect,
     /// The texts it wrote, for the host to keep (B0.14).
@@ -301,7 +301,7 @@ pub struct OptionsAnswer {
 }
 
 /// A history entry as handed out, until the host keeps texts and undo steps (T11–T13):
-/// the entry, the texts its command wrote and its effect on its author's undo steps. Read
+/// the entry, the texts its command wrote and its effect on the branch's undo steps. Read
 /// back, a field the entry does not have is refused, as the entry alone refuses it.
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -313,7 +313,7 @@ pub struct EntryOut {
     #[serde(default)]
     #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub texts: Texts,
-    /// Its effect on its author's undo steps (none, read from an entry stored without it).
+    /// Its effect on the branch's undo steps (none, read from an entry stored without it).
     #[serde(default)]
     #[cfg_attr(feature = "schema", schemars(with = "serde_json::Value"))]
     pub stacks: StackEffect,
@@ -401,11 +401,7 @@ pub struct LinksArgs {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
-pub struct StepsArgs {
-    /// Whose undo and redo; none: the author of the latest entry.
-    #[serde(default)]
-    pub author: Option<Author>,
-}
+pub struct StepsArgs {}
 
 /// `branch`: a new option from the present state.
 #[derive(Debug, Clone, Serialize, Deserialize)]

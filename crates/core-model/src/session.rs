@@ -1,9 +1,10 @@
 //! One open branch of a project: the model, its derived values and its history (D4; B0.14).
 //!
 //! The history only grows, and each entry carries its change set: opening replays those as
-//! facts and plans no command again (R9). Undo and redo are entries of their own, per actor;
-//! the actor's stacks live with the host, outside saved states (R10), and an undo changes
-//! only what still holds the actor's value (R28).
+//! facts and plans no command again (R9). Undo and redo are entries of their own, stepping
+//! back through the branch whoever made the change (D-134); the branch's stacks live with
+//! the host, outside saved states (R10), and an undo changes only what still holds the
+//! step's value, or nothing (R28).
 
 use std::collections::BTreeMap;
 
@@ -109,7 +110,7 @@ pub struct Opening {
     pub saved: Option<SavedState>,
     /// The entries after it, in order.
     pub entries: Vec<Entry>,
-    /// Every actor's undo and redo steps on this branch.
+    /// The branch's undo and redo steps.
     pub stacks: Stacks,
     /// The texts behind the model's references.
     pub texts: Texts,
@@ -144,7 +145,7 @@ pub struct Applied {
     pub recomputed: Vec<(String, String)>,
     /// True when a saved state is due.
     pub save_state_due: bool,
-    /// What it did to the actor's undo and redo stacks, for the host to keep.
+    /// What it did to the branch's undo and redo stacks, for the host to keep.
     pub stacks: StackEffect,
     /// The texts it wrote, for the host to keep.
     pub texts: Texts,
@@ -741,12 +742,12 @@ impl Session {
         let seq = self.sequence + 1;
         let (elements, fresh) = self.counted(|s| s.run(&change, true, seq))?;
         let stacks = StackEffect {
-            actor: actor_of(author),
             ops: vec![
                 StackOp::PushUndo {
                     // Given its stored change set when recorded.
                     step: Step {
                         sequence: seq,
+                        actor: actor_of(author),
                         group: group.clone(),
                         change: Value::Null,
                     },
@@ -834,44 +835,39 @@ impl Session {
         self.apply(command, ctx)
     }
 
-    /// Undoes the actor's last step still in effect, or the whole run of its latest steps
-    /// that share a group. Only values that still hold the actor's value go back; the
-    /// result is checked like any command's (R28).
+    /// Undoes the branch's latest step still in effect, whoever made it, or the whole run of
+    /// its latest steps that share a group (D-134). Only values that still hold the step's
+    /// value go back; the result is checked like any command's (R28).
     ///
     /// # Errors
     ///
-    /// `NothingToUndo` when the actor has no step; `core.model.undo_conflict` naming the
-    /// change in the way when a group's value was changed by someone since, or the result
-    /// would leave an object without its parent or with bad geometry. Nothing changes then.
+    /// `NothingToUndo` when the branch has no step; `core.model.undo_conflict` naming the
+    /// change in the way when a step's value no longer holds (stacks handed back out of step
+    /// with the history), or the result would leave an object without its parent or with bad
+    /// geometry. Nothing changes then.
     pub fn undo(&mut self, ctx: &Context) -> Result<Applied, ModelError> {
         self.step(ctx, false)
     }
 
-    /// Redoes the actor's last undone step, or the run of them that shares a group.
+    /// Redoes the branch's last undone step, or the run of them that shares a group.
     ///
     /// # Errors
     ///
-    /// `NothingToRedo` when the actor has none; otherwise as [`Session::undo`].
+    /// `NothingToRedo` when the branch has none; otherwise as [`Session::undo`].
     pub fn redo(&mut self, ctx: &Context) -> Result<Applied, ModelError> {
         self.step(ctx, true)
     }
 
-    /// The sequence of the command entry an undo by `ctx`'s actor would act on now.
+    /// The sequence of the command entry an undo would act on now.
     #[must_use]
-    pub fn undo_target(&self, ctx: &Context) -> Option<u64> {
-        self.stacks
-            .actor(&actor_of(&ctx.author))
-            .and_then(|a| a.undo.last())
-            .map(|s| s.sequence)
+    pub fn undo_target(&self) -> Option<u64> {
+        self.stacks.undo.last().map(|s| s.sequence)
     }
 
-    /// The sequence of the command entry a redo by `ctx`'s actor would act on now.
+    /// The sequence of the command entry a redo would act on now.
     #[must_use]
-    pub fn redo_target(&self, ctx: &Context) -> Option<u64> {
-        self.stacks
-            .actor(&actor_of(&ctx.author))
-            .and_then(|a| a.redo.last())
-            .map(|s| s.sequence)
+    pub fn redo_target(&self) -> Option<u64> {
+        self.stacks.redo.last().map(|s| s.sequence)
     }
 
     fn step(&mut self, ctx: &Context, forward: bool) -> Result<Applied, ModelError> {
@@ -880,13 +876,11 @@ impl Session {
         if let Some(a) = again {
             return Ok(a);
         }
-        let actor = actor_of(&ctx.author);
-        let stack = self
-            .stacks
-            .actor(&actor)
-            .map(|a| if forward { &a.redo } else { &a.undo })
-            .cloned()
-            .unwrap_or_default();
+        let stack = if forward {
+            self.stacks.redo.clone()
+        } else {
+            self.stacks.undo.clone()
+        };
         let Some(top) = stack.last() else {
             return Err(if forward {
                 ModelError::new(ErrorCode::NothingToRedo, "there is nothing to redo")
@@ -904,8 +898,7 @@ impl Session {
                 .collect(),
             None => vec![top.clone()],
         };
-        let whole = top.group.is_some();
-        let change = self.merged_run(&run, forward, whole)?;
+        let change = self.merged_run(&run, forward)?;
         let mut change = change;
         self.stamp(&mut change);
         let stage = self.model.project.stage.clone();
@@ -942,19 +935,14 @@ impl Session {
                 change,
                 elements,
                 fresh,
-                stacks: StackEffect { actor, ops },
+                stacks: StackEffect { ops },
             },
         ))
     }
 
     /// The one change that takes back (or puts back) every step of `run` on the model as it
     /// is now, worked out step by step and checked; the model is left as it was.
-    fn merged_run(
-        &mut self,
-        run: &[Step],
-        forward: bool,
-        whole: bool,
-    ) -> Result<Change, ModelError> {
+    fn merged_run(&mut self, run: &[Step], forward: bool) -> Result<Change, ModelError> {
         let mut done: Vec<Change> = Vec::new();
         let mut failed = None;
         for step in run {
@@ -967,7 +955,7 @@ impl Session {
                     return Err(e);
                 }
             };
-            match undo::merged(&self.model, &change, forward, whole) {
+            match undo::merged(&self.model, &change, forward) {
                 Ok(c) => {
                     c.apply(&mut self.model, true);
                     done.push(c);
@@ -986,7 +974,7 @@ impl Session {
         if let Some(Conflict { element }) = failed {
             let seq = self.changed_at(&element);
             return Err(conflict_error(&format!(
-                "{element} was changed by change {seq} since; undo that change first"
+                "{element} was changed by change {seq} since, so this step can no longer be taken back or put back"
             )));
         }
         if let Some((child, parent)) = orphan {
@@ -1202,7 +1190,7 @@ impl Session {
         &self.model.project.stage
     }
 
-    /// Every actor's undo and redo steps.
+    /// The branch's undo and redo steps.
     #[must_use]
     pub fn stacks(&self) -> &Stacks {
         &self.stacks

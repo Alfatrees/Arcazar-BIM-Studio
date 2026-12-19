@@ -4,9 +4,7 @@
 //! (`steps`), and applies it only if that is the entry the person saw. The question reads
 //! the undo stacks; it changes nothing and is not part of the state hash.
 //!
-//! Since B0.14 undo is per actor (R10): an actor's undo acts on that actor's last command
-//! still in effect. The first test keeps its assertions with one actor making every entry;
-//! the second shows two actors' steps kept apart.
+//! B0.14 keeps that (D-134, R10): one pair of stacks per branch, whoever made the change.
 //!
 //! Also the `project` question: the project's name, units and number format, so the screen
 //! can show numbers the way the project asks (Indian grouping).
@@ -65,16 +63,10 @@ fn steps_name_the_entry_undo_and_redo_would_act_on() {
     assert_eq!(steps(&reopened), json!({"undo": 1, "redo": 2}));
 }
 
-fn steps_of(p: &Project, who: &str) -> Value {
-    let a =
-        parse(&p.query(&json!({"name": "steps", "args": {"author": {"person": who}}}).to_string()));
-    assert!(a.get("ok").is_some(), "{a}");
-    a["ok"].clone()
-}
-
 #[test]
-fn steps_are_kept_per_actor() {
-    // Entry 1 by A, entry 2 by B: each one's undo acts on that one's own entry (R10).
+fn steps_are_kept_per_branch_whoever_made_the_change() {
+    // Entry 1 by A, entry 2 by B: undo acts on entry 2, then on entry 1, whoever undoes
+    // (D-134).
     let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
     let by = |who: &str| json!({"author": {"person": who}, "time": 1}).to_string();
     p.apply(
@@ -83,21 +75,20 @@ fn steps_are_kept_per_actor() {
     p.apply(
         &json!({"command": info("b", "indian"), "author": {"person": B}, "time": 1}).to_string(),
     );
-    assert_eq!(steps_of(&p, A), json!({"undo": 1, "redo": null}));
-    assert_eq!(steps_of(&p, B), json!({"undo": 2, "redo": null}));
-    // Asked with no actor: the author of the latest entry (B).
     assert_eq!(steps(&p), json!({"undo": 2, "redo": null}));
-    // A's undo (entry 3) acts on entry 1; B's steps are as they were.
+    // A's undo (entry 3) takes back B's entry 2.
     p.undo(&by(A));
-    assert_eq!(steps_of(&p, A), json!({"undo": null, "redo": 1}));
-    assert_eq!(steps_of(&p, B), json!({"undo": 2, "redo": null}));
+    assert_eq!(steps(&p), json!({"undo": 1, "redo": 2}));
     // Kept over a saved state.
     let saved = parse(&p.save_state())["ok"].clone();
     let reopened =
         Project::open(&json!({"project": P, "option": O, "saved_state": saved}).to_string())
             .unwrap();
-    assert_eq!(steps_of(&reopened, A), json!({"undo": null, "redo": 1}));
-    assert_eq!(steps_of(&reopened, B), json!({"undo": 2, "redo": null}));
+    assert_eq!(steps(&reopened), json!({"undo": 1, "redo": 2}));
+    // The question takes no actor.
+    let a =
+        parse(&p.query(&json!({"name": "steps", "args": {"author": {"person": A}}}).to_string()));
+    assert_eq!(a["error"]["module"], "core.api.bad_request", "{a}");
 }
 
 #[test]

@@ -349,7 +349,7 @@ type EntryMethod = Literal["trace"] | Literal["sides_angles"] | Literal["bearing
 
 
 class EntryOut(TypedDict):
-    """A history entry as handed out, until the host keeps texts and undo steps (T11–T13): the entry, the texts its command wrote and its effect on its author's undo steps. Read back, a field the entry does not have is refused, as the entry alone refuses it."""
+    """A history entry as handed out, until the host keeps texts and undo steps (T11–T13): the entry, the texts its command wrote and its effect on the branch's undo steps. Read back, a field the entry does not have is refused, as the entry alone refuses it."""
 
     author: Author
     base: NotRequired[Base | None]

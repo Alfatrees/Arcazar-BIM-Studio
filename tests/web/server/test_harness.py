@@ -130,10 +130,29 @@ def test_agent_command_is_authored_by_a_run_of_the_person(harness: Any) -> None:
 
 
 def test_a_late_undo_never_undoes_the_agents_change(harness: Any) -> None:
-    # B0.5 review, finding 3, as B0.14 states it (R10, R28; replaces the test of the same
-    # name, which expected the late undo refused under one undo list for all): the person's
-    # undo acts on the person's own command, and changes only what still holds the person's
-    # value, so the agent's later change stays in effect.
+    # B0.5 review, finding 3: the person's undo names their own command; an agent's command
+    # came after it, so the server refuses and the agent's change stays in effect.
+    ada = sign_in(harness, "ada")
+    project = harness.post("/api/v1/projects", headers=ada, json={"name": "A1"}).json()["project"]
+    base = f"/api/v1/projects/{project['id']}"
+    mine = harness.post(f"{base}/commands", headers=ada, json={"command": set_info("mine")}).json()
+    agent = harness.post(
+        "/dev/agent-command",
+        headers=ada,
+        json={"project": project["id"], "command": set_info("by the agent")},
+    ).json()
+    undo = harness.post(f"{base}/undo", headers=ada, json={"target": mine["sequence"]})
+    assert undo.status_code == 409, undo.text
+    assert undo.json()["error"]["code"] == "undo_conflict"
+    state = harness.get(f"{base}/state", headers=ada).json()
+    assert state["sequence"] == agent["sequence"]
+    assert state["state_hash"] == agent["state_hash"]
+
+
+def test_an_undo_that_names_the_agents_change_takes_it_back(harness: Any) -> None:
+    # D-134: undo steps back through the branch, whoever made the change. Once the person has
+    # seen the agent's change, an undo naming it takes it back, and the next takes back the
+    # person's own.
     import core_py
 
     ada = sign_in(harness, "ada")
@@ -145,27 +164,29 @@ def test_a_late_undo_never_undoes_the_agents_change(harness: Any) -> None:
         headers=ada,
         json={"project": project["id"], "command": set_info("by the agent")},
     ).json()
+
+    def name_now() -> str:
+        state = harness.get(f"{base}/state", headers=ada).json()
+        model = core_py.Project.open(
+            json.dumps(
+                {
+                    "project": project["id"],
+                    "option": state["option"],
+                    "saved_state": state["saved_state"],
+                    "entries": state["entries"],
+                }
+            )
+        )
+        return str(json.loads(model.query(json.dumps({"name": "project"})))["ok"]["name"])
+
+    undo = harness.post(f"{base}/undo", headers=ada, json={"target": agent["sequence"]})
+    assert undo.status_code == 200, undo.text
+    assert name_now() == "mine"
     undo = harness.post(f"{base}/undo", headers=ada, json={"target": mine["sequence"]})
     assert undo.status_code == 200, undo.text
-    assert undo.json()["sequence"] == agent["sequence"] + 1
-    state = harness.get(f"{base}/state", headers=ada).json()
-    model = core_py.Project.open(
-        json.dumps(
-            {
-                "project": project["id"],
-                "option": state["option"],
-                "saved_state": state["saved_state"],
-                "entries": state["entries"],
-            }
-        )
-    )
-    info = json.loads(model.query(json.dumps({"name": "project"})))["ok"]
-    # By hand: the person wrote name "mine" and grouping "indian"; the agent then wrote name
-    # "by the agent" and grouping "indian". The name no longer holds the person's value, so
-    # it keeps the agent's; the grouping still does, so it returns to the project's first,
-    # "international".
-    assert info["name"] == "by the agent"
-    assert info["number_format"]["grouping"] == "international"
+    # Before any `project.set_info` the model's project has no name (`Project::default`,
+    # `crates/core-model/src/object.rs`); the server keeps "A1" on its own row.
+    assert name_now() == ""
 
 
 def test_agent_command_needs_sign_in_and_the_right_account(harness: Any) -> None:

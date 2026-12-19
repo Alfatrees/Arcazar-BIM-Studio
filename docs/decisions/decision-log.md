@@ -2864,3 +2864,25 @@ Browser tests rebuild their whole model by clicking before checking anything. Re
 8. **`submit` takes the session, the head with its branch, and the command.** Rebasable is a flag of each command's versioned schema. The objects a command touches are those it names and those its re-execution changes. A base in an older epoch is refused.
 
 **Consequences.** The B0.14 specification's two cards, the `core.model` card's fingerprint line, `server.projects`' errors and the placement of R5 and R6 change in the same change. Plan 14.6's `core.graph` row gains the `core.planning` dependency through this record. The plan file is not edited (rule of `docs/core-build-plan/`). Both cards are approved; code may now be written for them in steps 7 and 8.
+
+## D-134: B0.14's undo steps back through the branch, whoever made the change
+
+| | |
+| --- | --- |
+| Date | 2026-12-19 |
+| Status | accepted |
+| Raised in | B0.14, after T10: the owner asked what undo should do after he has kept an agent's proposal |
+| Approved by | Prakash, 2026-12-19, choosing "Step back" among two options |
+
+**Context.** B0.14's R10 and R28, as first written, gave each actor (a person, or an agent run) its own undo: a person's undo took back that person's last change and left an agent's kept change in place, even where the agent had since changed the same property. The owner does not want an agent's value ever to outlast his undo, and expects undo simply to return the project to its previous state. Before B0.14, undo already acted on the last change in effect whoever made it, with a server guard against undoing a change the person had not seen (B0.5 review, findings 3 and 10).
+
+**Decision.**
+1. **One pair of stacks per branch.** An undo takes back the latest change still in effect on the branch, whoever made it; a redo puts back the latest undone. Each step keeps the actor who made it, for the history and the host's rows. A new change by anyone empties the redo stack.
+2. **The cap is 500 steps per branch**, kept outside saved states, surviving closing and reopening, as before.
+3. **Undo stays a validated command** (R28): it changes only properties that still hold the value the step gave them, its result is checked like any command's, and a group is taken back whole or not at all. With one shared stack the step on top always still holds its values, so this check now guards against stacks handed back out of step with the history.
+4. **The guard stays.** The browser names the entry it means to undo; the server refuses (409) when that is no longer the latest, so a change arriving from an agent or another device is seen before it can be undone.
+5. **Agents do not change the design without a person.** As the plan has it (section 08), an agent works on its own branch and proposes; nothing reaches the project until a person keeps it. This decision changes only what undo does after that.
+
+**Rejected.** Per-actor undo (R10 and R28 as first written): an agent's kept value could outlast the owner's undo. A choice per press ("undo mine" or "undo the last"): two meanings for one button.
+
+**Consequences.** R10, R28, V4 and V27 and the `core.model` card change in the same change; V27's case of a group whose property another actor changed since cannot arise with one shared stack and is replaced by stacks out of step. `core.model` and `core.api` (the `steps` question) are reworked with tests first, before T11; the undo rows of migration 0007 lose the actor from their key in a small migration 0008, keeping it as a column. When projects are shared between people (not in B0), whether one person's undo may take back a colleague's change is to be settled then.

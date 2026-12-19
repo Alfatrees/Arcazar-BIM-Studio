@@ -297,9 +297,6 @@ pub struct Project {
     session: Session,
     branches: Vec<OptionRecord>,
     opened: String,
-    /// The latest author, whose steps `steps` answers when no actor is named
-    /// ([`bridge`], until the server and browser name the actor, T11–T13).
-    latest: Option<model::Author>,
 }
 
 impl Project {
@@ -328,7 +325,7 @@ impl Project {
     ///
     /// The error JSON text when the request cannot be read or the history cannot be replayed.
     pub fn open(request: &str) -> Result<Self, String> {
-        let open = || -> Result<(Session, OpenAnswer, Option<model::Author>), ModelError> {
+        let open = || -> Result<(Session, OpenAnswer), ModelError> {
             old_entries(request)?;
             let r: OpenRequest = read("open", request)?;
             let o = bridge::opened(r.saved_state, r.entries, r.texts, r.stacks)?;
@@ -348,14 +345,13 @@ impl Project {
                 epoch: session.epoch(),
                 state_hash: session.state_hash(),
             };
-            Ok((session, answer, o.latest))
+            Ok((session, answer))
         };
         match open() {
-            Ok((session, answer, latest)) => Ok(Self {
+            Ok((session, answer)) => Ok(Self {
                 session,
                 branches: Vec::new(),
                 opened: ok_json(&answer),
-                latest,
             }),
             Err(e) => Err(error_json(&e)),
         }
@@ -370,11 +366,9 @@ impl Project {
     /// Applies one command, from an [`ApplyRequest`]. Answer: [`ApplyAnswer`].
     pub fn apply(&mut self, request: &str) -> String {
         let r = read::<ApplyRequest>("apply", request).and_then(|r| {
-            let (command, author) = (r.command.clone(), r.author.clone());
+            let command = r.command.clone();
             core_graph::refuse_derived(&command)?;
-            let a = self.session.apply(command, &context(r))?;
-            self.latest = Some(author);
-            Ok(a)
+            self.session.apply(command, &context(r))
         });
         respond(r.and_then(|a| applied(&self.session, a)))
     }
@@ -386,7 +380,7 @@ impl Project {
     /// [`ApplyAnswer`].
     pub fn submit(&mut self, request: &str) -> String {
         let r = read::<ApplyRequest>("submit", request).and_then(|r| {
-            let (command, author) = (r.command.clone(), r.author.clone());
+            let command = r.command.clone();
             core_graph::refuse_derived(&command)?;
             let head = core_authority::Head {
                 branch: self.session.option().clone(),
@@ -394,7 +388,6 @@ impl Project {
                 sequence: self.session.sequence(),
             };
             let done = core_authority::submit(&mut self.session, &head, command, &context(r))?;
-            self.latest = Some(author);
             Ok(done.applied)
         });
         respond(r.and_then(|a| applied(&self.session, a)))
@@ -402,25 +395,15 @@ impl Project {
 
     /// Undoes the last command still in effect, from a [`StepRequest`]. Answer: [`ApplyAnswer`].
     pub fn undo(&mut self, request: &str) -> String {
-        let r = read::<StepRequest>("undo", request).and_then(|r| {
-            let a = self
-                .session
-                .undo(&model::Context::new(r.author.clone(), r.time))?;
-            self.latest = Some(r.author);
-            Ok(a)
-        });
+        let r = read::<StepRequest>("undo", request)
+            .and_then(|r| self.session.undo(&model::Context::new(r.author, r.time)));
         respond(r.and_then(|a| applied(&self.session, a)))
     }
 
     /// Redoes the last undone command, from a [`StepRequest`]. Answer: [`ApplyAnswer`].
     pub fn redo(&mut self, request: &str) -> String {
-        let r = read::<StepRequest>("redo", request).and_then(|r| {
-            let a = self
-                .session
-                .redo(&model::Context::new(r.author.clone(), r.time))?;
-            self.latest = Some(r.author);
-            Ok(a)
-        });
+        let r = read::<StepRequest>("redo", request)
+            .and_then(|r| self.session.redo(&model::Context::new(r.author, r.time)));
         respond(r.and_then(|a| applied(&self.session, a)))
     }
 
@@ -542,23 +525,11 @@ impl Project {
                     Ok(v)
                 }
                 // The command entries undo and redo would act on now (B0.5 review: the
-                // server applies an undo or a redo only if it acts on the entry named).
-                // Undo is kept per actor (B0.14): the actor named (the server names the
-                // person undoing), or else the latest author, until the browser names the
-                // actor too (T13).
+                // server applies an undo or a redo only if it acts on the entry named). One
+                // pair of stacks per branch, whoever made the change (D-134).
                 "steps" => {
-                    let a: shapes::StepsArgs = read_args("steps", &args)?;
-                    let author = a.author.or_else(|| self.latest.clone());
-                    let (undo, redo) = match author {
-                        Some(author) => {
-                            let ctx = model::Context::new(author, 0);
-                            (
-                                self.session.undo_target(&ctx),
-                                self.session.redo_target(&ctx),
-                            )
-                        }
-                        None => (None, None),
-                    };
+                    let _: shapes::StepsArgs = read_args("steps", &args)?;
+                    let (undo, redo) = (self.session.undo_target(), self.session.redo_target());
                     to(serde_json::to_value(StepsAnswer { undo, redo }))
                 }
                 // Register rows of every element, or of one kind, or of those with a question
@@ -874,7 +845,7 @@ impl Project {
     /// A saved state of the present model. Answer: the saved state, opaque to the caller.
     #[must_use]
     pub fn save_state(&self) -> String {
-        respond(bridge::save_state(&self.session, self.latest.as_ref()))
+        respond(bridge::save_state(&self.session))
     }
 
     /// A new option starting from the present state, from a [`BranchRequest`]. Answer:
@@ -886,12 +857,7 @@ impl Project {
             Ok((record, state)) => {
                 self.branches.push(record.clone());
                 // A new option starts with no undo steps.
-                match bridge::saved_out(
-                    &state,
-                    self.session.texts(),
-                    &model::Stacks::default(),
-                    None,
-                ) {
+                match bridge::saved_out(&state, self.session.texts(), &model::Stacks::default()) {
                     Ok(saved_state) => ok_json(&BranchAnswer {
                         option: record,
                         saved_state,

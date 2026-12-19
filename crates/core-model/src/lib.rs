@@ -67,5 +67,5 @@ pub use session::{
     Applied, ENGINE, FIRST_EPOCH, ObjectInfo, Opening, OptionRecord, Pin, SAVE_EVERY, SavedState,
     Session,
 };
-pub use stacks::{ActorStacks, StackEffect, StackOp, Stacks, Step, UNDO_LIMIT, actor_of};
+pub use stacks::{StackEffect, StackOp, Stacks, Step, UNDO_LIMIT, actor_of};
 pub use texts::{TextRef, Texts};
