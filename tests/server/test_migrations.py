@@ -486,7 +486,8 @@ def test_0007_on_existing_data(pg_cluster, tmp_path):
 
     files = _files()
     _copy([f for f in files if f.name < "0007"], tmp_path / "before")
-    _copy(files, tmp_path / "all")
+    # Up to 0007 alone: the files after it are tested on their own.
+    _copy([f for f in files if f.name < "0008"], tmp_path / "all")
     name = new_database(pg_cluster, migrate=False)
     owner, admin = pg_cluster.dsn(name, "arcazar_owner"), pg_cluster.dsn(name)
     migrate_sync(owner, tmp_path / "before")

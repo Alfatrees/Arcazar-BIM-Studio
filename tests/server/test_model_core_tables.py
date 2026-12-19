@@ -256,3 +256,33 @@ def test_an_approval_may_name_a_library_upgrade_and_the_preview_it_approves(plan
         server_env.as_app(change, made[0]["id"], context=context)
     with pytest.raises(Exception, match="server.approvals.once"):
         server_env.admin(change, made[0]["id"])
+
+
+def test_the_undo_rows_are_one_stack_per_option_each_naming_its_actor(planted, server_env):
+    """D-134 (B0.14 T10b): undo steps back through the branch whoever made the change, so
+    the undo rows are keyed by option, stack and position, without the actor; each row still
+    names the actor who made its step."""
+    key = server_env.admin(
+        "SELECT array_agg(a.attname ORDER BY k.n)::text[] AS columns"
+        " FROM pg_index i"
+        " CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, n)"
+        " JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum"
+        " WHERE i.indrelid = 'app.undo_steps'::regclass AND i.indisprimary"
+    )[0]["columns"]
+    assert key == ["account_id", "project_id", "option_id", "stack", "position"], key
+    actor = server_env.admin(
+        "SELECT is_nullable FROM information_schema.columns"
+        " WHERE table_schema = 'app' AND table_name = 'undo_steps' AND column_name = 'actor'"
+    )
+    assert actor == [{"is_nullable": "NO"}]
+    # A1's undo row at position 1 was made by person:p; an agent's step cannot take the same
+    # place on the same stack.
+    with pytest.raises(Exception, match="duplicate key"):
+        server_env.admin(
+            "INSERT INTO app.undo_steps (account_id, project_id, option_id, actor, stack,"
+            " position, step) VALUES ($1::uuid, $2::uuid, $3::uuid, 'agent:r', 'undo', 1,"
+            " '{}'::jsonb)",
+            planted["a"],
+            planted["a1"],
+            _option(server_env, planted["a1"]),
+        )
