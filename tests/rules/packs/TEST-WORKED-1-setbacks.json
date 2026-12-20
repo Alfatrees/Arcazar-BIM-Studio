@@ -1,0 +1,321 @@
+{
+ "pack": {
+  "id": "TEST-WORKED-1-setbacks",
+  "version": "0.1.0",
+  "test_only": true,
+  "regulatory_family": "IN-UP:DA-2025",
+  "instrument": "Worked rule of plan § 9.1, as a test pack (figures read in UP bye-laws 2025 § 3.2.2.1, § 3.2.4.1, § 9.2 and Appendix 16)",
+  "edition": "2025 (PRF3)",
+  "sources": [
+   {
+    "id": "S1",
+    "title": "UP Development Authority Building Construction and Development Byelaws 2025",
+    "url": "https://invest.up.gov.in/wp-content/uploads/2026/08/Model_Building_Byla_250826.pdf"
+   }
+  ],
+  "site_facts_required": [],
+  "instrument_notes": []
+ },
+ "tables": {
+  "plotted": {
+   "key_unit": "m2",
+   "rows": [
+    {
+     "from": 0,
+     "from_inclusive": true,
+     "to": 150,
+     "to_inclusive": false,
+     "front": "1.0 m",
+     "rear": "0.0 m",
+     "side1": "0.0 m",
+     "side2": "0.0 m"
+    },
+    {
+     "from": 150,
+     "from_inclusive": true,
+     "to": 300,
+     "to_inclusive": false,
+     "front": "3.0 m",
+     "rear": "1.5 m",
+     "side1": "0.0 m",
+     "side2": "0.0 m"
+    },
+    {
+     "from": 300,
+     "from_inclusive": true,
+     "to": 500,
+     "to_inclusive": false,
+     "front": "3.0 m",
+     "rear": "3.0 m",
+     "side1": "0.0 m",
+     "side2": "0.0 m"
+    },
+    {
+     "from": 500,
+     "from_inclusive": true,
+     "to": 1200,
+     "to_inclusive": false,
+     "front": "4.5 m",
+     "rear": "4.5 m",
+     "side1": "1.5 m",
+     "side2": "0.0 m"
+    },
+    {
+     "from": 1200,
+     "from_inclusive": true,
+     "to": null,
+     "front": "6.0 m",
+     "rear": "6.0 m",
+     "side1": "1.5 m",
+     "side2": "1.5 m"
+    }
+   ]
+  }
+ },
+ "rules": [
+  {
+   "id": "setback.residential.plotted",
+   "clause": {
+    "source": "S1",
+    "ref": "3.2.4.1"
+   },
+   "bind": {
+    "var": "e",
+    "in": "plot.edges"
+   },
+   "let": [
+    [
+     "row",
+     "lookup(table.plotted, plot.area_m2)"
+    ],
+    [
+     "base",
+     "row[e.role]"
+    ],
+    [
+     "required",
+     "if plot.is_corner && e.abuts_road && e.role in [\"side1\", \"side2\"] then (if layout.is_new then row[\"front\"] else if layout.prescribes_setback then layout.setback[e.role] else if plot.area_m2 <= 500 m2 then 1.5 m else base) else base"
+    ],
+    [
+     "height_limit",
+     "if building.units == \"multi\" then 17.5 m else 15 m"
+    ]
+   ],
+   "check": "e.provided >= required",
+   "report": {
+    "required": "required",
+    "height_bands_apply": "building.height > height_limit"
+   },
+   "notes": [
+    {
+     "ref": "3.2.4.1 Note-2",
+     "handled_by": "required"
+    },
+    {
+     "ref": "3.2.4.1 Note-1",
+     "handled_by": "not expressed in this test pack: rear 40 percent rule"
+    }
+   ],
+   "tests": [
+    {
+     "name": "corner_420_approved_layout_no_prescribed_setback",
+     "given": {
+      "plot": {
+       "area_m2": "420 m2",
+       "is_corner": true,
+       "edges": [
+        {
+         "role": "front",
+         "abuts_road": true,
+         "road": "12 m"
+        },
+        {
+         "role": "side1",
+         "abuts_road": true,
+         "road": "9 m"
+        },
+        {
+         "role": "side2",
+         "abuts_road": false
+        },
+        {
+         "role": "rear",
+         "abuts_road": false
+        }
+       ]
+      },
+      "layout": {
+       "is_new": false,
+       "prescribes_setback": false
+      },
+      "building": {
+       "height": "16.8 m",
+       "units": "multi"
+      }
+     },
+     "key": "e.role",
+     "expect_each": {
+      "front": {
+       "required": "3.0 m",
+       "height_bands_apply": false
+      },
+      "rear": {
+       "required": "3.0 m"
+      },
+      "side1": {
+       "required": "1.5 m"
+      },
+      "side2": {
+       "required": "0.0 m"
+      }
+     }
+    },
+    {
+     "name": "boundary_300_exact",
+     "given": {
+      "plot": {
+       "area_m2": "300 m2",
+       "is_corner": false,
+       "edges": [
+        {
+         "role": "front",
+         "abuts_road": true
+        },
+        {
+         "role": "rear",
+         "abuts_road": false
+        }
+       ]
+      },
+      "layout": {
+       "is_new": true,
+       "prescribes_setback": false
+      },
+      "building": {
+       "height": "12 m",
+       "units": "single"
+      }
+     },
+     "key": "e.role",
+     "expect_each": {
+      "front": {
+       "required": "3.0 m"
+      },
+      "rear": {
+       "required": "3.0 m"
+      }
+     }
+    },
+    {
+     "name": "boundary_299_99",
+     "given": {
+      "plot": {
+       "area_m2": "299.99 m2",
+       "is_corner": false,
+       "edges": [
+        {
+         "role": "front",
+         "abuts_road": true
+        },
+        {
+         "role": "rear",
+         "abuts_road": false
+        }
+       ]
+      },
+      "layout": {
+       "is_new": true,
+       "prescribes_setback": false
+      },
+      "building": {
+       "height": "12 m",
+       "units": "single"
+      }
+     },
+     "key": "e.role",
+     "expect_each": {
+      "front": {
+       "required": "3.0 m"
+      },
+      "rear": {
+       "required": "1.5 m"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "setback_exemptions.balcony",
+   "clause": {
+    "source": "S1",
+    "ref": "3.2.4.10(i)"
+   },
+   "bind": {
+    "var": "b",
+    "in": "balconies"
+   },
+   "let": [
+    [
+     "limit",
+     "required_setback(\"setback.residential.plotted\", b.edge)"
+    ]
+   ],
+   "check": "b.width <= 2.0 m && b.width <= 0.5 * limit",
+   "report": {
+    "limit": "limit"
+   },
+   "tests": [
+    {
+     "name": "balcony_1_2_on_front_of_420",
+     "given": {
+      "plot": {
+       "area_m2": "420 m2",
+       "is_corner": true,
+       "edges": [
+        {
+         "role": "front",
+         "abuts_road": true,
+         "road": "12 m"
+        },
+        {
+         "role": "side1",
+         "abuts_road": true,
+         "road": "9 m"
+        },
+        {
+         "role": "side2",
+         "abuts_road": false
+        },
+        {
+         "role": "rear",
+         "abuts_road": false
+        }
+       ]
+      },
+      "layout": {
+       "is_new": false,
+       "prescribes_setback": false
+      },
+      "building": {
+       "height": "16.8 m",
+       "units": "multi"
+      },
+      "balconies": [
+       {
+        "edge": "front",
+        "width": "1.2 m"
+       }
+      ]
+     },
+     "key": "b.edge",
+     "expect_each": {
+      "front": {
+       "outcome": "pass",
+       "limit": "3.0 m"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -80,6 +80,15 @@ impl RuleError {
         )
     }
 
+    /// A format-2 rule pack with a fault at `at` (a table or a rule).
+    #[must_use]
+    pub fn pack_invalid(at: &str, fault: &str) -> Self {
+        Self::new(
+            "pack_invalid",
+            format!("The rule pack has a fault at {at}: {fault}"),
+        )
+    }
+
     /// A block whose numbers or footprint cannot be checked; `index` counts from 0.
     #[must_use]
     pub fn block_invalid(index: usize, fault: &str) -> Self {
