@@ -187,9 +187,21 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         jobs,
         library,
         projects,
+        rule_sheets,
     )
 
-    routes = (account, projects, history, elements, files, jobs, library, approvals, engine)
+    routes = (
+        account,
+        projects,
+        history,
+        elements,
+        files,
+        jobs,
+        library,
+        rule_sheets,
+        approvals,
+        engine,
+    )
     for module in routes:
         app.include_router(module.router, prefix=PREFIX)
     return app

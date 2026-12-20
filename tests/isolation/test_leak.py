@@ -11,13 +11,14 @@ file outside A1 carries a marker.
 
 import asyncio
 import io
+import json
 import logging
 import secrets
 import zipfile
 from pathlib import Path
 
 import pytest
-from route_cases import ACCOUNT_ROUTES, CASES, OPTION_ROUTES
+from route_cases import ACCOUNT_ROUTES, CASES, LIBRARY_ROUTES, OPTION_ROUTES
 from server_kit import create_project, set_info
 
 pytestmark = pytest.mark.database
@@ -64,8 +65,14 @@ def planted(server, server_env, person):
             for p in Path(server_env.storage).rglob("*")
             if p.is_file()
         ), place
+    # A sheet in A's library (B0.6 module F): the account's, read from any of its projects.
+    sheet = json.loads(
+        (Path(__file__).parents[1] / "rules" / "sheets" / "TEST-A.json").read_text("utf-8")
+    )
+    library_sheet = a.ok("POST", "/rule-sheets", json={"sheet": sheet})["id"]
     ids_a1 = {
         "project": a1,
+        "sheet": library_sheet,
         "job": job,
         "upload": upload,
         "option": option,
@@ -89,10 +96,18 @@ def test_another_account_finds_nothing(planted, caplog, server_env):
         if key in ACCOUNT_ROUTES:
             assert answer.status_code < 300, (key, answer.text)
             continue
+        if key in LIBRARY_ROUTES:
+            assert answer.status_code == 404, (key, answer.status_code, answer.text)
+            code = answer.json()["error"]["code"]
+            assert code == "server.library.sheet_not_found", key
+            continue
         assert answer.status_code == 404, (key, answer.status_code, answer.text)
         assert answer.json()["error"]["code"] == "not_found", key
     listed = b.ok("GET", "/projects")["projects"]
     assert planted["a1"] not in {p["id"] for p in listed}
+    # A's library sheet is not in B's library (review of module F, finding 3).
+    sheets = b.ok("GET", "/rule-sheets")["sheets"]
+    assert ids["sheet"] not in {s["id"] for s in sheets}
     for record in caplog.records:
         for mark in marks.values():
             assert mark not in record.getMessage(), record.getMessage()

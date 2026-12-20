@@ -7,9 +7,9 @@ from typing import Any
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from api import approvals, library, register
+from api import approvals, library, projects, register, rule_sheets
 from api.core import CoreError
-from api.errors import Invalid, NotFound, identity
+from api.errors import ApiError, Invalid, NotFound, identity
 from api.history.store import (
     append,
     open_model,
@@ -162,6 +162,58 @@ async def library_upgrade(
     answer.pop("rows")
     answer.pop("removed")
     return {**answer, "pin": seen["to"]}
+
+
+class AttachBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # A version of a sheet in the account's library (B0.6 module F).
+    sheet: str
+    version: int = Field(ge=1, le=1_000_000)
+    # Move the attached sheet to this version (`rules.update`) rather than attach it.
+    update: bool = False
+    # The authority, for a sheet that serves every development authority of a state.
+    authority: str | None = Field(None, min_length=1, max_length=200)
+    option: str | None = None
+    client: str | None = Field(None, pattern=CLIENT)
+    base: Base | None = None
+
+
+@router.post("/projects/{project}/rule-sheet")
+async def attach_rule_sheet(
+    request: Request, account: Signed, project: str, body: AttachBody
+) -> dict[str, Any]:
+    """Attaches a copy of a library sheet's version to the option (`rules.attach`), or moves
+    the attached sheet to it (`rules.update`), as a command in its history (B0.6 module F, R9).
+    The project is checked first, so another account's project answers "not found" whatever
+    the sheet; then the version is read from the library, and the core applies the command."""
+    project = identity(project)
+    if body.update and body.authority is not None:
+        # An update keeps the authority named at attach (review of module F, finding 5).
+        raise ApiError(
+            422,
+            "invalid_request",
+            "An authority is named when a sheet is attached, not when it is updated",
+        )
+    try:
+        sheet = identity(body.sheet, "rule sheet")
+    except ApiError:
+        raise rule_sheets.not_found() from None
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
+        await projects.one(c, project)
+        command = await rule_sheets.attach_command(
+            c, svc.settings, sheet, body.version, body.update, body.authority
+        )
+    return await change(
+        request,
+        account,
+        project,
+        body.option,
+        "apply",
+        command,
+        client=body.client,
+        base=None if body.base is None else body.base.model_dump(),
+    )
 
 
 @router.post("/projects/{project}/undo")

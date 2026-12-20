@@ -51,6 +51,10 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         "texts",
         "undo_steps",
         "project_pin",
+        # B0.6 migration 0010: the rule sheet library and the stored rule results (R16, R36).
+        "rule_sheet",
+        "rule_sheet_version",
+        "project_rule_result",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 

@@ -155,6 +155,10 @@ REQUIRED_TABLES = {
     "property_definitions",
     "register_state",
     "catalogue_layers",
+    # B0.6 migration 0010 (R36, V38): the rule sheet library and the stored rule results.
+    "rule_sheet",
+    "rule_sheet_version",
+    "project_rule_result",
 }
 APP_TABLES = (
     "SELECT c.relname AS name, c.relrowsecurity AS on, c.relforcerowsecurity AS forced"
@@ -371,3 +375,105 @@ def test_r3_job_functions_run_as_the_worker_under_its_own_policy(server_env):
         0
     ]["m"]
     assert member is False
+
+
+# B0.6 module E (`infra.migrations`), checks V17 (tables) and V38 (R16, R36; D-105).
+
+_SHEET = (
+    "INSERT INTO app.rule_sheet (account_id, sheet_key, created_by)"
+    " VALUES ($1::uuid, $2, gen_random_uuid()) RETURNING sheet_id::text AS s"
+)
+_VERSION = (
+    "INSERT INTO app.rule_sheet_version (account_id, sheet_id, version, sheet_version, content,"
+    " created_by) VALUES ($1::uuid, $2::uuid, $3, $4, '{}', gen_random_uuid()) RETURNING 1"
+)
+
+
+def test_v38_the_library_is_read_in_any_project_of_its_account_and_written_only_outside(
+    three, server_env
+):
+    a, b, a1 = three["a"], three["b"], three["a1"]
+    # (a) Inside project A1 a sheet cannot be added; nothing is stored.
+    with pytest.raises(Exception, match="row-level security"):
+        server_env.as_app(_SHEET, a, "IN-A1", context=(a, a1))
+    assert server_env.admin("SELECT count(*) AS n FROM app.rule_sheet")[0]["n"] == 0
+    # (b) With no project set, A's own sheet and its first version are stored.
+    sheet = server_env.as_app(_SHEET, a, "TEST-A", context=(a, ""))[0]["s"]
+    server_env.as_app(_VERSION, a, sheet, 1, "1", context=(a, ""))
+    # A version cannot be added from inside a project either.
+    with pytest.raises(Exception, match="row-level security"):
+        server_env.as_app(_VERSION, a, sheet, 2, "2", context=(a, a1))
+    # (c) Read by A inside any of its projects, and with no project.
+    for project in (a1, three["a2"], ""):
+        for table in ("rule_sheet", "rule_sheet_version"):
+            seen = server_env.as_app(f"SELECT count(*) AS n FROM app.{table}", context=(a, project))
+            assert seen[0]["n"] == 1, (table, project)
+    # (d) Never by B, nor with no settings, nor written by B into A's account.
+    for context in ((b, ""), (b, a1), None):
+        for table in ("rule_sheet", "rule_sheet_version"):
+            seen = server_env.as_app(f"SELECT count(*) AS n FROM app.{table}", context=context)
+            assert seen[0]["n"] == 0, (table, context)
+    with pytest.raises(Exception, match="row-level security"):
+        server_env.as_app(_SHEET, a, "PLANTED", context=(b, ""))
+    with pytest.raises(Exception, match="row-level security|foreign key"):
+        server_env.as_app(_VERSION, a, sheet, 2, "2", context=(b, ""))
+
+
+def test_v38_a_stored_sheet_version_is_never_changed_or_removed(three, server_env):
+    a = three["a"]
+    sheet = server_env.as_app(_SHEET, a, "TEST-A", context=(a, ""))[0]["s"]
+    server_env.as_app(_VERSION, a, sheet, 1, "1", context=(a, ""))
+    for sql in (
+        "UPDATE app.rule_sheet_version SET content = '{\"x\": 1}' RETURNING 1",
+        "DELETE FROM app.rule_sheet_version RETURNING 1",
+        "UPDATE app.rule_sheet SET sheet_key = 'other' RETURNING 1",
+        "DELETE FROM app.rule_sheet RETURNING 1",
+    ):
+        with pytest.raises(Exception, match="permission denied"):
+            server_env.as_app(sql, context=(a, ""))
+    # One sheet version is stored once: the same `header.version` again is refused.
+    with pytest.raises(Exception, match="rule_sheet_version_once"):
+        server_env.as_app(_VERSION, a, sheet, 2, "1", context=(a, ""))
+
+
+def test_v38_stored_rule_results_stay_in_their_project(three, server_env):
+    a, b, a1, a2 = three["a"], three["b"], three["a1"], three["a2"]
+    option = server_env.admin(
+        "SELECT option_id::text AS o FROM app.options WHERE project_id = $1::uuid", a1
+    )[0]["o"]
+    insert = (
+        "INSERT INTO app.project_rule_result (account_id, project_id, option_id, sequence,"
+        " core_version, state, error_code) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, '0.6.0',"
+        " 'not_computed', 'core.rules.planted') RETURNING 1"
+    )
+    server_env.as_app(insert, a, a1, option, 1, context=(a, a1))
+    # Written in A1's name from A2 or from B: refused.
+    for context in ((a, a2), (b, a1)):
+        with pytest.raises(Exception, match="row-level security"):
+            server_env.as_app(insert, a, a1, option, 2, context=context)
+    # Read only inside A1.
+    count = "SELECT count(*) AS n FROM app.project_rule_result"
+    assert server_env.as_app(count, context=(a, a1))[0]["n"] == 1
+    for context in ((a, a2), (a, ""), (b, a1), None):
+        assert server_env.as_app(count, context=context)[0]["n"] == 0, context
+    # A result names its option in its own project: another project's option is refused.
+    other = server_env.admin(
+        "SELECT option_id::text AS o FROM app.options WHERE project_id = $1::uuid", a2
+    )[0]["o"]
+    with pytest.raises(Exception, match="foreign key"):
+        server_env.as_app(insert, a, a1, other, 3, context=(a, a1))
+    # A result is either computed with its result, or not computed with its error code.
+    half = (
+        "INSERT INTO app.project_rule_result (account_id, project_id, option_id, sequence,"
+        " core_version, state) VALUES ($1::uuid, $2::uuid, $3::uuid, 4, '0.6.0', 'computed')"
+        " RETURNING 1"
+    )
+    with pytest.raises(Exception, match="check constraint"):
+        server_env.as_app(half, a, a1, option, context=(a, a1))
+    # Never changed or removed by the server.
+    for sql in (
+        "UPDATE app.project_rule_result SET sequence = 9 RETURNING 1",
+        "DELETE FROM app.project_rule_result RETURNING 1",
+    ):
+        with pytest.raises(Exception, match="permission denied"):
+            server_env.as_app(sql, context=(a, a1))
