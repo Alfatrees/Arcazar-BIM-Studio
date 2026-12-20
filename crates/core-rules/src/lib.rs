@@ -26,4 +26,4 @@ pub use results::{
 pub use site::{Block, EdgeFacts, Role, Site};
 
 pub use engine::{check, envelope, permissible, resolve, room_minimum};
-pub use load::{faults, load};
+pub use load::{FileFault, SheetSet, faults, load, load_set};

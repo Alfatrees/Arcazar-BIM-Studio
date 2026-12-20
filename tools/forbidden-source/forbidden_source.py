@@ -8,7 +8,9 @@ Fails when the folder holds:
 1. a file whose licence header or licence text is GPL, AGPL or SSPL, outside `docs/`;
 2. a path, a package name, a remote address or an import that names the Forma repository
    or its owner;
-3. a vendored copy of a third-party library outside the package managers' own folders.
+3. a vendored copy of a third-party library outside the package managers' own folders;
+4. code text (B0.6 R33, V35): a rule sheet or test pack field that holds a quotation, or the
+   copyright line of an Indian Standard or the National Building Code, outside `docs/`.
 
 The scan works from names and licence text only. It was not built by reading that
 repository. The forbidden names are put together below, so this file does not hold them.
@@ -56,6 +58,10 @@ IMPORTS = {".rs": RUST_IMPORT, ".py": PYTHON_IMPORT} | dict.fromkeys(
     (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"), WEB_IMPORT
 )
 PROSE = {".md", ".html", ".htm"}
+# Rule 4. The copyright mark is written as an escape, so this file does not hold the line.
+CODE_COPYRIGHT = re.compile("\u00a9" + r"\s*BIS\b")
+QUOTE_FIELD = re.compile(r'"(?:quote|quotation|quote_text|verbatim)"\s*:')
+SHEET_DIRS = ("packs/rule-sheets/", "tests/rules/")
 VENDOR_DIRS = {"vendor", "vendored", "third_party", "third-party", "node_modules", "site-packages"}
 
 
@@ -73,6 +79,10 @@ def scan_file(rel: str, text: str | None) -> list[str]:
         return findings
     if parts[0] != "docs" and any(pattern.search(text) for pattern in LICENCE_TEXT):
         findings.append(f"{rel}: licence header or text is GPL, AGPL or SSPL")
+    if parts[0] != "docs" and CODE_COPYRIGHT.search(text):
+        findings.append(f"{rel}: holds the copyright line of a code or standard")
+    if rel.replace("\\", "/").startswith(SHEET_DIRS) and QUOTE_FIELD.search(text):
+        findings.append(f"{rel}: a rule sheet field holds quoted text; keep its SHA-256 only")
     if parts[0] == "docs" or suffix in PROSE:
         return findings
     if OWNER in text.lower():

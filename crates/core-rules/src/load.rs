@@ -2,7 +2,8 @@
 
 use crate::error::RuleError;
 use crate::format::{Amount, FORMAT, Method, Range, Sheet, Status, Value};
-use std::collections::HashSet;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashSet};
 
 /// Keys the engine applies, with their unit.
 const APPLIED: &[(&str, &str)] = &[
@@ -91,8 +92,14 @@ pub fn load(text: &str) -> Result<Sheet, Vec<RuleError>> {
 /// Every fault of a sheet read from JSON.
 #[must_use]
 pub fn faults(sheet: &Sheet) -> Vec<RuleError> {
+    faults_at(sheet).into_iter().map(|(_, e)| e).collect()
+}
+
+/// Every fault, each with the value it is at (`format`, `header`, a key or `value <n>`).
+fn faults_at(sheet: &Sheet) -> Vec<(String, RuleError)> {
     let mut out = Vec::new();
-    let mut fault = |at: &str, what: &str| out.push(RuleError::sheet_invalid(at, what));
+    let mut fault =
+        |at: &str, what: &str| out.push((at.to_string(), RuleError::sheet_invalid(at, what)));
     if sheet.format != FORMAT {
         fault(
             "format",
@@ -218,4 +225,119 @@ fn range_fault(r: Range) -> Option<&'static str> {
         (Some(a), Some(b)) if a >= b => Some("must start below where it ends"),
         _ => None,
     }
+}
+
+/// A sheet file that was refused, with where its faults are.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct FileFault {
+    /// The file's name, as given.
+    pub file: String,
+    /// The line of the first fault, counted from 1.
+    pub line: usize,
+    /// Every fault found, each `core.rules.sheet_invalid`.
+    pub faults: Vec<RuleError>,
+    /// True when the file's last good version is kept in use in its place.
+    pub last_good_kept: bool,
+}
+
+/// The sheets of a set of files, and the files refused.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SheetSet {
+    /// The sheets in use, by file name: each file's own sheet, or its last good version.
+    pub sheets: BTreeMap<String, Sheet>,
+    /// The files refused, in the order given.
+    pub faults: Vec<FileFault>,
+}
+
+/// Reads a set of sheet files (`(name, text)`) (R20). A faulty file is refused alone, naming
+/// the file and the line; its last good version in `last_good` (by file name) stays in use;
+/// every other file loads.
+#[must_use]
+pub fn load_set(files: &[(&str, &str)], last_good: &BTreeMap<String, Sheet>) -> SheetSet {
+    let mut set = SheetSet::default();
+    let mut names = HashSet::new();
+    for (name, text) in files {
+        if !names.insert(*name) {
+            set.faults.push(FileFault {
+                file: (*name).to_string(),
+                line: 1,
+                faults: vec![RuleError::sheet_invalid(
+                    name,
+                    "a file of this name is given more than once; the first is kept",
+                )],
+                last_good_kept: false,
+            });
+            continue;
+        }
+        let refused = match serde_json::from_str::<Sheet>(text) {
+            Err(e) => Some((
+                e.line().max(1),
+                vec![RuleError::sheet_invalid(
+                    &format!("{name} line {}", e.line().max(1)),
+                    &format!("it is not a rule sheet in format {FORMAT} ({e})"),
+                )],
+            )),
+            Ok(sheet) => {
+                let found = faults_at(&sheet);
+                if found.is_empty() {
+                    set.sheets.insert((*name).to_string(), sheet);
+                    None
+                } else {
+                    let line = line_of(text, &found[0].0);
+                    let errs = found
+                        .into_iter()
+                        .map(|(at, e)| RuleError {
+                            message: format!("{name} line {}: {}", line_of(text, &at), e.message),
+                            ..e
+                        })
+                        .collect();
+                    Some((line, errs))
+                }
+            }
+        };
+        if let Some((line, faults)) = refused {
+            let kept = last_good.get(*name).cloned();
+            let last_good_kept = kept.is_some();
+            if let Some(sheet) = kept {
+                set.sheets.insert((*name).to_string(), sheet);
+            }
+            set.faults.push(FileFault {
+                file: (*name).to_string(),
+                line,
+                faults,
+                last_good_kept,
+            });
+        }
+    }
+    set
+}
+
+/// The line, from 1, where the part a fault is at begins: the `format` or `header` field, the
+/// n-th value's key for `value <n>`, or the line naming the key; else 1.
+fn line_of(text: &str, at: &str) -> usize {
+    let line = |pred: &dyn Fn(&str) -> bool| text.lines().position(pred).map(|i| i + 1);
+    let found = match at {
+        "format" | "header" => {
+            let field = format!("\"{at}\"");
+            line(&|l: &str| l.contains(&field))
+        }
+        _ => match at
+            .strip_prefix("value ")
+            .and_then(|n| n.parse::<usize>().ok())
+        {
+            Some(n) => text
+                .lines()
+                .enumerate()
+                .filter(|(_, l)| l.contains("\"key\""))
+                .nth(n.saturating_sub(1))
+                .map(|(i, _)| i + 1),
+            None => {
+                let needle = format!("\"{at}\"");
+                line(&|l: &str| l.contains("\"key\"") && l.contains(&needle))
+            }
+        },
+    };
+    found.unwrap_or(1)
 }

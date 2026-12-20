@@ -1,0 +1,689 @@
+#!/usr/bin/env python3
+"""Builds the Uttar Pradesh 2025 rule sheets from the checked extract (B0.6 module B, D-147).
+
+    build_up_sheets.py [--extract FILE] [--pages FILE] [--pdf FILE]
+
+Reads the structured extract of the UP Development Authority Building Construction and
+Development Byelaws 2025 (kept outside the repository with the archived PDF and its page text,
+D-111) and writes:
+
+- `packs/rule-sheets/up/da-<use type>.json`: one sheet per use type, in rule sheet format 1.
+  Quotations are held by their SHA-256 only.
+- `data/packs/rule-sheets/up/da-<use type>.quotes.json`: the quotation texts, local only.
+
+Every quotation is found on its stated page of the archived text before it is written, or the
+script stops. The mapping follows the decisions in the B0.6 log's session note of 2026-12-20
+(items 2 to 10). The independent check is `rule_sources.py` (`just rule-sources`).
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "data" / "packs"
+OUT = ROOT / "packs" / "rule-sheets" / "up"
+QUOTES_OUT = DATA / "rule-sheets" / "up"
+
+READ = "2026-12-20"
+RECHECK = "2027-06-20"
+PAGE_OFFSET = 3  # printed page = PDF page - 3
+
+PLOTTED = {"residential-plotted-single-unit", "residential-plotted-multi-unit"}
+RESIDENTIAL = PLOTTED | {"residential-group-housing", "residential-affordable-group-housing"}
+HEIGHT_TABLE = "all-occupancies-height-above-15m"
+APPLIED = {
+    "setback.front",
+    "setback.rear",
+    "setback.side_1",
+    "setback.side_2",
+    "far.base",
+    "far.max",
+    "coverage.max",
+    "height.max",
+}
+RECORDED = {"plot.min_area", "road.min_width"}
+WORDS = {
+    "coverage.max": {"after_setbacks"},
+    "far.max": {"no_restriction"},
+    "height.max": {"no_restriction"},
+}
+UNIT = {"coverage.max": "fraction", "far.base": "ratio", "far.max": "ratio", "height.max": "m"}
+
+# Room minimums of § 3.3.1, on residential sheets only (decision 9): extract key -> sheet id.
+ROOMS = {
+    "two_rooms.first_room": "habitable_main",
+    "two_rooms.second_room": "habitable_other",
+    "kitchen_with_dining": "kitchen_dining",
+    "kitchen_without_dining": "kitchen",
+    "bathroom": "bathroom",
+    "water_closet": "wc",
+    "combined_bath_wc": "bath_wc",
+    "only_one_room.single_room": "single_room",
+    "only_one_room.ews_lig_multipurpose_room": "ews_lig_multipurpose_room",
+    "two_rooms.ews_lig.first_room": "ews_lig_first_room",
+    "two_rooms.ews_lig.second_room": "ews_lig_second_room",
+    "hostel.single_bedded_room": "hostel_single_bedded_room",
+    "hostel.double_bedded_room": "hostel_double_bedded_room",
+    "kitchen_without_separate_store": "kitchen_without_separate_store",
+    "kitchen_ews_lig": "kitchen_ews_lig",
+    "pantry": "pantry",
+}
+# § 3.3.1.3 gives one height for a bathroom or water closet.
+BATH_HEIGHT_TO = ["bathroom", "wc", "bath_wc"]
+
+# Purchasable FAR (decision 7): § 9.2.5 land use and § 9.2.1(ii) road rule per use type.
+P_LAND_USE = {
+    "residential-plotted-single-unit": "Residential (Plotted)",
+    "residential-plotted-multi-unit": "Residential (Plotted)",
+    "residential-group-housing": "Residential (Group Housing)",
+    "residential-affordable-group-housing": "Residential (Group Housing)",
+    "commercial-hotel-up-to-20-rooms": "Hotels",
+    "commercial-hotel-over-20-rooms": "Hotels",
+    "commercial-office": "Office Buildings / Institutional",
+    "mixed-use": "Mixed Use",
+}
+ROAD_9 = "Purchasable FAR shall be allowed on minimum 9-m for residential plotted development"
+ROAD_12 = (
+    "Purchasable and premium purchasable FAR shall be allowed only on roads with ROW 12m and above"
+)
+HIGH_RISE = "a building exceeding 15 meters or more in height (without stilt) and 17.5 meters (including stilt)"
+
+# Which unclear points of the extract concern which sheets (by index in `unclear`).
+UNCLEAR_TO = {
+    0: PLOTTED,
+    2: {"commercial-retail-shop", "commercial-convenience-shopping", "commercial-complex"},
+    3: {"commercial-bazaar-street"},
+    4: {"community-health-non-bedded"},
+    5: {"commercial-petrol-pump-without-service", "commercial-petrol-pump-with-service"},
+    6: {"commercial-lpg-gas-godown"},
+    7: {"agriculture-dairy-farm"},
+    8: PLOTTED,
+    9: PLOTTED,
+    10: PLOTTED,
+    11: PLOTTED,
+    12: {"residential-group-housing", "residential-affordable-group-housing"},
+    13: {"residential-affordable-group-housing"},
+    17: {"commercial-hotel-up-to-20-rooms", "commercial-hotel-over-20-rooms"},
+    18: {"commercial-office"},
+    19: {"community-marriage-hall"},
+    20: {"community-auditorium"},
+    21: {"commercial-retail-shop"},
+    22: {"transport-multi-level-parking"},
+    23: {"recreational-stadium", "recreational-amusement-park"},
+    24: {"mixed-use"},
+    25: {"industrial-general"},
+    26: {"community-utilities", "community-other"},
+    27: {"agriculture-farmhouse"},
+    28: RESIDENTIAL,
+    29: PLOTTED,
+    30: {"residential-group-housing", "residential-affordable-group-housing"},
+    14: {"commercial-complex"},  # mapped to § 3.2.4.3 by inference; the rest is the generated note
+    15: {
+        "commercial-service-apartment",
+        "commercial-cold-storage",
+        "commercial-warehousing",
+        "commercial-wholesale-market",
+        "commercial-office",
+        "commercial-other",
+        "community-religious",
+        "community-guest-house-hostel",
+        "community-utilities",
+        "community-weigh-bridge",
+        "community-other",
+    },
+    31: {
+        "community-health-nursing-institute",
+        "community-health-medical-college",
+        "community-education-secondary",
+        "community-education-degree-college",
+    },
+}
+# 1: the § 9.2.3 table's printed MFAR column, on every sheet with purchasable FAR.
+# 16: which table governs exactly 15 m, on every sheet that takes the § 3.2.4.9 rows.
+
+
+# Values two clauses give differently for the same site: withheld, both named (item 4; review
+# of 2026-12-20). (use types, key, conditions of the row withheld or None for the whole key, note)
+CLAUSE_CONFLICTS = [
+    (
+        {"commercial-retail-shop", "commercial-convenience-shopping", "commercial-complex"},
+        "far.max",
+        {"road_width": [24, 45], "area_class": "built_up"},
+        "far.max for a built-up road from 24 to below 45 m: § 3.2.2.3 prints 5.00 and § 5.2.5 prints 5.25 for commercial units (its footnote counts other commercial complexes among them). § 9.2.3 Note-1 settles differences with the § 9.2.3 table, not between two chapters, so neither figure is applied.",
+        ["5.2.5"],
+    ),
+    (
+        {"transport-multi-level-parking"},
+        "far.base",
+        None,
+        "far.base: § 3.2.2.7 gives 1.50 by road width while § 3.3.4.12 allows a FAR of 3.0; withheld with the maximum, since the two clauses disagree.",
+        ["3.3.4.12"],
+    ),
+]
+
+
+def collapse(s: str) -> str:
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def sha(s: str) -> str:
+    return hashlib.sha256(collapse(s).encode("utf-8")).hexdigest()
+
+
+class Pages:
+    """The archived text, one whitespace-collapsed string per PDF page."""
+
+    def __init__(self, path: Path):
+        raw = path.read_text(encoding="utf-8")
+        self.pages = {
+            int(m.group(1)): collapse(m.group(2))
+            for m in re.finditer(r"=====PAGE (\d+)=====(.*?)(?======PAGE \d+=====|\Z)", raw, re.S)
+        }
+
+    def find(self, quote: str) -> int:
+        """The PDF page holding the quotation; stops if it is on none or on several."""
+        q = collapse(quote)
+        hits = [p for p, t in self.pages.items() if q in t]
+        if not hits:
+            sys.exit(f"quotation not found in the archived text: {q!r}")
+        return hits[0]
+
+    def on(self, quote: str, pdf_page: int) -> None:
+        if collapse(quote) not in self.pages.get(pdf_page, ""):
+            sys.exit(f"quotation not on PDF page {pdf_page}: {quote!r}")
+
+
+class Builder:
+    def __init__(self, pages: Pages):
+        self.pages = pages
+        self.quotes: dict[str, dict] = {}
+
+    def cite(self, quote: str, clause: str, pdf_page: int | None = None) -> dict:
+        """Row or value provenance for a quotation found on its page."""
+        if pdf_page is None:
+            pdf_page = self.pages.find(quote)
+        self.pages.on(quote, pdf_page)
+        h = sha(quote)
+        self.quotes[h] = {
+            "text": collapse(quote),
+            "clause": clause,
+            "pdf_page": pdf_page,
+            "printed_page": pdf_page - PAGE_OFFSET,
+        }
+        return {"clause": clause, "page": str(pdf_page - PAGE_OFFSET), "quote_sha256": h}
+
+
+def value_of(v):
+    if v == "unrestricted":
+        return "no_restriction"
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    return v
+
+
+def rng(r):
+    if r is None or (r[0] is None and r[1] is None):
+        return None
+    return [r[0], r[1]]
+
+
+def conditions(when: dict) -> dict:
+    out = {}
+    for src, dst in (
+        ("plot_area_m2", "plot_area"),
+        ("road_width_m", "road_width"),
+        ("height_m", "height"),
+    ):
+        r = rng(when.get(src))
+        if r:
+            out[dst] = r
+    if when.get("area_class"):
+        out["area_class"] = when["area_class"]
+    return out
+
+
+def overlap(a: dict, b: dict) -> bool:
+    for k in ("plot_area", "road_width", "height"):
+        ra, rb = a.get(k), b.get(k)
+        if ra and rb:
+            lo = max(x for x in (ra[0], rb[0], float("-inf")) if x is not None)
+            hi = min(x for x in (ra[1], rb[1], float("inf")) if x is not None)
+            if lo >= hi:
+                return False
+    ca, cb = a.get("area_class"), b.get("area_class")
+    return not (ca and cb and ca != cb)
+
+
+def describe(c: dict) -> str:
+    parts = []
+    for k, label in (("plot_area", "plot"), ("road_width", "road"), ("height", "height")):
+        if k in c:
+            lo, hi = c[k]
+            parts.append(
+                f"{label} {'from ' + str(lo) if lo is not None else ''}{' to below ' + str(hi) if hi is not None else ''}".replace(
+                    "  ", " "
+                )
+            )
+    if "area_class" in c:
+        parts.append(c["area_class"].replace("_", "-") + " area")
+    return ", ".join(parts) or "every site"
+
+
+def base_value(key: str, unit: str, cite: dict, clause: str) -> dict:
+    v = {"key": key, "unit": unit, "clause": clause}
+    v.update({k: cite[k] for k in ("page", "quote_sha256") if k in cite})
+    v.update(
+        {
+            "source": "S1",
+            "adoption": "statutory",
+            "assurance": "A1",
+            "status": "unverified",
+            "read": READ,
+            "recheck_due": RECHECK,
+        }
+    )
+    return v
+
+
+def build_key(b: Builder, key: str, entries: list[dict], sheet: dict, report: list[str]) -> None:
+    """Turns the extract's entries for one key into one value of the sheet, or notes."""
+    unit = UNIT.get(key, entries[0]["unit"] or "m")
+    rows, dashes, words = [], [], []
+    for e in entries:
+        val = value_of(e["value"])
+        cite = b.cite(e["quote"], e["clause"], e["pdf_page"])
+        cond = conditions(e["when"])
+        if val == "-":
+            dashes.append((cond, e["clause"]))
+            continue
+        if isinstance(val, str) and val not in WORDS.get(key, {"no_restriction"}):
+            words.append((cond, val, e["clause"]))
+            continue
+        rows.append({"cond": cond, "value": val, "cite": cite, "label": e.get("condition")})
+    for uses, ckey, ccond, text, extra_clauses in CLAUSE_CONFLICTS:
+        if ckey == key and sheet["header"]["use_type"] in uses:
+            withheld = [r for r in rows if ccond is None or r["cond"] == ccond]
+            if not withheld:
+                sys.exit(
+                    f"{sheet['header']['use_type']} {key}: the conflict row is not in the extract"
+                )
+            rows = [r for r in rows if r not in withheld]
+            clauses = sorted({r["cite"]["clause"] for r in withheld} | set(extra_clauses))
+            sheet["header"]["not_expressed"].append({"clause": ", ".join(clauses), "text": text})
+    for cond, cl in dashes:
+        sheet["header"]["instrument_notes"].append(
+            {
+                "clause": cl,
+                "text": f"{key}: the table prints '-' for {describe(cond)}; no value is given, and the sheet finds no rule there rather than guessing one.",
+            }
+        )
+    for cond, val, cl in words:
+        sheet["header"]["not_expressed"].append(
+            {
+                "clause": cl,
+                "text": f"{key} for {describe(cond)} is '{val.replace('_', ' ')}', which the sheet cannot express.",
+            }
+        )
+    # Entries whose conditions can hold together cannot be told apart by the engine (item 4).
+    kept: list[dict] = []
+    for r in rows:
+        clash = [k for k in kept if overlap(k["cond"], r["cond"])]
+        if not clash:
+            kept.append(r)
+            continue
+        same = all(k["value"] == r["value"] and k["cond"] == r["cond"] for k in clash)
+        if same:
+            continue  # the same value for the same site, given twice; the first is kept
+        report.append(f"{sheet['header']['use_type']}: {key} not expressed (entries overlap)")
+        listed = "; ".join(
+            f"{x['value']} ({x['label'] or describe(x['cond'])}, clause {x['cite']['clause']})"
+            for x in rows
+        )
+        sheet["header"]["not_expressed"].append(
+            {
+                "clause": ", ".join(sorted({x["cite"]["clause"] for x in rows})),
+                "text": f"{key} has values the sheet cannot tell apart for the same site (sub-types in words, or clauses that disagree), so none is applied: {listed}.",
+            }
+        )
+        return
+    if not kept:
+        return
+    if len(kept) == 1 and not kept[0]["cond"]:
+        r = kept[0]
+        v = base_value(key, unit, r["cite"], r["cite"]["clause"])
+        v["value"] = r["value"]
+        if r["label"]:
+            v["note"] = f"For {r['label']}."
+    else:
+        clauses = []
+        for r in kept:
+            if r["cite"]["clause"] not in clauses:
+                clauses.append(r["cite"]["clause"])
+        v = base_value(key, unit, {}, "; ".join(clauses))
+        v["rows"] = [{**r["cond"], **r["cite"], "value": r["value"]} for r in kept]
+        labels = [r["label"] for r in kept if r["label"]]
+        if labels:
+            v["note"] = (
+                "The table's rows are headed "
+                + ", ".join(dict.fromkeys(labels))
+                + "; each row is taken by its plot-area band."
+            )
+    sheet["values"].append(v)
+
+
+def telescopic(v: dict) -> bool:
+    rows = v.get("rows")
+    if v["key"] != "far.base" or not rows:
+        return False
+    if any(
+        set(r) - {"plot_area", "clause", "page", "quote_sha256", "value"} or "plot_area" not in r
+        for r in rows
+    ):
+        return False
+    if any(not isinstance(r["value"], (int, float)) for r in rows):
+        return False
+    rows.sort(key=lambda r: r["plot_area"][0] or 0)
+    return all(
+        a["plot_area"][1] is not None and a["plot_area"][1] == b["plot_area"][0]
+        for a, b in zip(rows, rows[1:], strict=False)
+    )
+
+
+def build_sheet(b: Builder, cat: dict, extract: dict, report: list[str]) -> dict:
+    cid = cat["id"]
+    src = extract["source"]
+    label = re.sub(r"^[IVX]+\s+", "", cat["category"]).strip()
+    sheet = {
+        "format": 1,
+        "header": {
+            "id": f"IN-UP-DA-2025-{cid}",
+            "version": "1",
+            "country": "IN",
+            "state": "Uttar Pradesh",
+            "regulatory_family": "IN-UP:DA-2025",
+            "authority": "every development authority",
+            "use_type": cid,
+            "building_category": label,
+            "instrument": src["title"],
+            "notification": "GO 1323/2025",
+            "edition": "2025 (PRF3)",
+            "edition_date": "2025-07-03",
+            "researched": READ,
+            "sources": [
+                {
+                    "id": "S1",
+                    "title": src["title"] + ", PRF3",
+                    "url": src["url"],
+                    "archived_sha256": b.pdf_sha,
+                    "retrieved": READ,
+                }
+            ],
+            "instrument_notes": [],
+            "not_expressed": [],
+        },
+        "values": [],
+    }
+    h = sheet["header"]
+    by_key: dict[str, list] = {}
+    for e in cat["values"]:
+        by_key.setdefault(e["key"], []).append(e)
+
+    # Setbacks (decision 5): the use type's own table up to 15 m, then the § 3.2.4.9 rows.
+    has_own = bool(by_key.get("setback.front"))
+    height_rows = {}
+    if cid not in PLOTTED:
+        for e in next(c for c in extract["categories"] if c["id"] == HEIGHT_TABLE)["values"]:
+            height_rows.setdefault(e["key"], []).append(e)
+    for key in ("setback.front", "setback.rear", "setback.side_1", "setback.side_2"):
+        own = by_key.get(key, [])
+        if cid not in PLOTTED:
+            for e in own:
+                if not (e["when"].get("height_m") or [None, None])[1]:
+                    e["when"] = {**e["when"], "height_m": [None, 15]}
+            by_key[key] = own + height_rows.get(key, [])
+    if cid not in PLOTTED and not has_own:
+        h["not_expressed"].append(
+            {
+                "clause": "3.2.4",
+                "text": "No setback table up to 15 m names this use type; only the § 3.2.4.9 rows for buildings of 15 m and more are on the sheet, so a lower building finds no setback rule.",
+            }
+        )
+
+    for key, entries in by_key.items():
+        if key in APPLIED or key in RECORDED:
+            build_key(b, key, entries, sheet, report)
+        else:
+            listed = "; ".join(
+                f"{value_of(e['value'])} ({describe(conditions(e['when']))}, clause {e['clause']})"
+                for e in entries
+            )
+            h["not_expressed"].append(
+                {
+                    "clause": ", ".join(sorted({e["clause"] for e in entries})),
+                    "text": f"{key}: {listed}.",
+                }
+            )
+
+    far_base = next((v for v in sheet["values"] if v["key"] == "far.base"), None)
+    if far_base is not None:
+        if telescopic(far_base):
+            far_base["method"] = "telescopic"
+        else:
+            h["instrument_notes"].append(
+                {
+                    "clause": "3.2.2",
+                    "text": "Floor area is calculated telescopically (§ 3.2.2), but this use type's base FAR table changes with road width or area class rather than plot area alone, so the ratio in force is applied to the whole plot.",
+                }
+            )
+
+    add_purchasable(b, cid, sheet, extract)
+    add_high_rise(b, sheet)
+    if cid in RESIDENTIAL:
+        add_rooms(b, sheet, extract)
+    add_notes(cat, extract, sheet)
+    if cid in PLOTTED:
+        h["instrument_notes"].append(
+            {
+                "clause": "3.2.4.9, 1.2(m), 10.1.3",
+                "text": "Plotted single and multi units are excluded from the § 3.2.4.9 height table by its own words, so their setbacks come from § 3.2.4.1 alone.",
+            }
+        )
+    else:
+        h["instrument_notes"].append(
+            {
+                "clause": "3.2.4.9, 1.2(m), 10.1.3",
+                "text": "The § 3.2.4.9 bands read 'from 15 to below 17.5' and so on, as the sheet reads ranges; the definition and § 10.1.3 say 'more than 15 m'. The use type's own table is applied below 15 m and § 3.2.4.9 from 15 m. The larger plot-area values are not carried above 15 m, since the text gives § 3.2.4.9 alone there (its Note-5 is shown, not applied).",
+            }
+        )
+    return sheet
+
+
+def add_purchasable(b: Builder, cid: str, sheet: dict, extract: dict) -> None:
+    h = sheet["header"]
+    pf = extract["purchasable_far"]
+    land = P_LAND_USE.get(cid)
+    if land is None and (cid.startswith("commercial-")):
+        land = "Commercial"
+    if land is None and cid.startswith("industrial-"):
+        land = "Industrial"
+    if land is None:
+        h["not_expressed"].append(
+            {
+                "clause": "9.2.5",
+                "text": "Purchasable FAR: the § 9.2.5 table does not say which land use this type falls under (for community uses, 'Institutional' at 0.45 or 'Community Facilities and Infrastructure' at 0.20), so its factor is not on the sheet and purchasable FAR is not computed.",
+            }
+        )
+        return
+    row = next(r for r in pf["p_factor_table"] if r["land_use"] == land)
+    v = base_value(
+        "far.purchasable.factor", "ratio", b.cite(row["quote"], "9.2.5", row["pdf_page"]), "9.2.5"
+    )
+    v["value"] = row["P"]
+    v["note"] = f"Factor P for {land}; the charge is C = Le × Rc × P (§ 9.2.5)."
+    sheet["values"].append(v)
+    if land == "Residential (Plotted)":
+        r = base_value("far.purchasable.min_road", "m", b.cite(ROAD_9, "9.2.1(ii)"), "9.2.1(ii)")
+        r["value"] = 9
+    elif land == "Residential (Group Housing)":
+        r = base_value("far.purchasable.min_road", "m", {}, "9.2.1(ii)")
+        r["rows"] = [
+            {"area_class": "built_up", **b.cite(ROAD_9, "9.2.1(ii)"), "value": 9},
+            {"area_class": "non_built_up", **b.cite(ROAD_12, "9.2.1(ii)"), "value": 12},
+        ]
+    else:
+        r = base_value("far.purchasable.min_road", "m", b.cite(ROAD_12, "9.2.1(ii)"), "9.2.1(ii)")
+        r["value"] = 12
+    sheet["values"].append(r)
+    if not any(v["key"] == "far.max" for v in sheet["values"]):
+        h["instrument_notes"].append(
+            {
+                "clause": "9.2",
+                "text": "No maximum FAR is given for this use type, so no purchasable FAR can be computed though its factor is known.",
+            }
+        )
+    h["instrument_notes"].append(
+        {
+            "clause": "9.2.3",
+            "text": "The § 9.2.3 table prints its maximum FAR column as a share of B1 in every row; read with its own columns it would be a share of B2 and B3. The sheet does not use that table: the chapter figures prevail (§ 9.2.3 Note-1).",
+        }
+    )
+
+
+def add_high_rise(b: Builder, sheet: dict) -> None:
+    v = base_value("high_rise.threshold", "m", b.cite(HIGH_RISE, "1.2(m)"), "1.2(m); 10.1.3(a)")
+    v["value"] = 15
+    v["guidance"] = {
+        "source": "NBCS 2026 (SP 7:2026)",
+        "value": 24,
+        "clause": "Part F, from the plan; not yet read at source",
+    }
+    v["note"] = (
+        "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1."
+    )
+    sheet["values"].append(v)
+
+
+def add_rooms(b: Builder, sheet: dict, extract: dict) -> None:
+    h = sheet["header"]
+    rooms = extract["room_minimums"]
+    for e in rooms:
+        rest = e["key"].removeprefix("room.min.")
+        base, _, measure = rest.rpartition(".")
+        if base in ROOMS and measure in ("area", "width", "height"):
+            key = f"room.min.{ROOMS[base]}.{measure}"
+            cite = b.cite(e["quote"], e["clause"], e["pdf_page"])
+            v = base_value(key, "m2" if measure == "area" else "m", cite, e["clause"])
+            v["value"] = value_of(e["value"])
+            sheet["values"].append(v)
+        elif rest == "bathroom_or_wc.height":
+            for rid in BATH_HEIGHT_TO:
+                cite = b.cite(e["quote"], e["clause"], e["pdf_page"])
+                v = base_value(f"room.min.{rid}.height", "m", cite, e["clause"])
+                v["value"] = value_of(e["value"])
+                sheet["values"].append(v)
+        else:
+            h["not_expressed"].append(
+                {
+                    "clause": e["clause"],
+                    "text": f"{rest.replace('_', ' ')}: {value_of(e['value'])} {e['unit']}, not a room minimum the sheet holds.",
+                }
+            )
+
+
+# Words of the extract's own working notes, put in plain words for the sheet.
+PLAIN = [
+    (" (entry all-occupancies-height-above-15m)", ""),
+    (" - see unclear", ""),
+    (
+        "JSON stores plot band + 'condition' typology.",
+        "The sheet takes each row by its plot-area band.",
+    ),
+    (
+        "9.2.3 Note-1 says chapter figures prevail. JSON values carry 3.2.2.3 figures.",
+        "§ 9.2.3 Note-1 settles differences with the § 9.2.3 table, not between two chapters, so neither figure is applied.",
+    ),
+    (" (flag 'applied_by_inference')", ""),
+    ("Both values recorded.", "Both are shown; neither is applied."),
+    ("stored as [null,2000] and [2000,null]", "the sheet reads them as below 2000 and from 2000"),
+    (
+        "(750 BU; '1000 - 3000 (Non-built up area) 12'; '>3000 24')",
+        "(750 m² built-up; 1000 to 3000 m² non-built-up with a 12 m road; above 3000 m² with 24 m)",
+    ),
+    (
+        "'7.5 (plots on one side) / 9 (both sides)'",
+        "7.5 m for plots on one side and 9 m for both sides",
+    ),
+]
+
+
+def plain(text: str) -> str:
+    for a, b in PLAIN:
+        text = text.replace(a, b)
+    return text
+
+
+def add_notes(cat: dict, extract: dict, sheet: dict) -> None:
+    h = sheet["header"]
+    cid = cat["id"]
+    telescopic_applied = any(v.get("method") == "telescopic" for v in sheet["values"])
+    for n in cat["notes"]:
+        if n["clause"] == "3.2.2" and telescopic_applied:
+            continue  # applied: the base FAR table is telescopic
+        if n["clause"] == "5.2.5(ii) table" and cid in CLAUSE_CONFLICTS[0][0]:
+            continue  # the withheld row's note names both figures
+        if n["clause"] == "9.2.3 Note-3":
+            continue  # an instrument note carries it
+        if n["clause"] == "3.2.4.9" and cid not in PLOTTED:
+            continue  # applied; the sheet's own note on § 3.2.4.9 names Note-5
+        h["not_expressed"].append(
+            {"clause": n["clause"], "text": "Not checked: " + plain(n["summary"])}
+        )
+    for i, u in enumerate(extract["unclear"]):
+        targets = UNCLEAR_TO.get(i, set())
+        if i == 1:
+            continue  # carried by add_purchasable
+        if i == 16 and cid not in PLOTTED:
+            continue  # carried by the § 3.2.4.9 note
+        if cid in targets:
+            h["instrument_notes"].append({"clause": u["clause"], "text": plain(u["issue"])})
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--extract", default=str(DATA / "extract" / "up2025-extract.json"))
+    ap.add_argument("--pages", default=str(DATA / "sources" / "up-da-bye-laws-2025.pages.txt"))
+    ap.add_argument("--pdf", default=str(DATA / "sources" / "up-da-bye-laws-2025.pdf"))
+    a = ap.parse_args()
+    extract = json.loads(Path(a.extract).read_text(encoding="utf-8"))
+    b = Builder(Pages(Path(a.pages)))
+    b.pdf_sha = hashlib.sha256(Path(a.pdf).read_bytes()).hexdigest()
+    OUT.mkdir(parents=True, exist_ok=True)
+    QUOTES_OUT.mkdir(parents=True, exist_ok=True)
+    report: list[str] = []
+    n = 0
+    for cat in extract["categories"]:
+        if cat["id"] == HEIGHT_TABLE:
+            continue
+        b.quotes = {}
+        sheet = build_sheet(b, cat, extract, report)
+        name = f"da-{cat['id']}"
+        (OUT / f"{name}.json").write_text(
+            json.dumps(sheet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        )
+        (QUOTES_OUT / f"{name}.quotes.json").write_text(
+            json.dumps(b.quotes, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        )
+        n += 1
+    print(f"{n} sheets written to {OUT.relative_to(ROOT)}")
+    for r in report:
+        print("  " + r)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

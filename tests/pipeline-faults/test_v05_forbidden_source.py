@@ -82,3 +82,24 @@ def test_vendored_copy_is_blocked(tool, tmp_path):
     result = tool("forbidden-source", tree)
     assert result.returncode == 1
     assert "crates/x/vendor/somelib/lib.c" in result.stdout
+
+
+def test_quoted_text_in_a_rule_sheet_is_blocked(tool, tmp_path):
+    # B0.6 V35: quotations are held by hash; a sheet field holding quoted text is refused.
+    tree = _clean_tree(tmp_path)
+    (tree / "packs" / "rule-sheets" / "up").mkdir(parents=True)
+    (tree / "packs" / "rule-sheets" / "up" / "x.json").write_text(
+        '{"values": [{"key": "far.base", "quote": "the text of the clause"}]}\n'
+    )
+    result = tool("forbidden-source", tree)
+    assert result.returncode == 1
+    assert "packs/rule-sheets/up/x.json" in result.stdout
+
+
+def test_code_copyright_text_is_blocked(tool, tmp_path):
+    # B0.6 V35: no verbatim text of an Indian Standard or the National Building Code.
+    tree = _clean_tree(tmp_path)
+    (tree / "data.txt").write_text("Copyright \u00a9 BIS 2016\n", encoding="utf-8")
+    result = tool("forbidden-source", tree)
+    assert result.returncode == 1
+    assert "data.txt" in result.stdout

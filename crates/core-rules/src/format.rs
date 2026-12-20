@@ -207,6 +207,15 @@ pub struct Row {
     /// The area class the row applies to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub area_class: Option<AreaClass>,
+    /// The row's own clause, where its cell is quoted on its own; else the value's clause.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clause: Option<String>,
+    /// The printed page of the row's quotation, where known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<String>,
+    /// SHA-256 of the row's quotation; the text is kept outside the repository (D-111).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quote_sha256: Option<String>,
     /// The row's value.
     pub value: Amount,
 }
