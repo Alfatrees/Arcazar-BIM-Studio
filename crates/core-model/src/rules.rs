@@ -748,6 +748,17 @@ fn site_of(m: &Model, facts: &Facts, height: Option<f64>) -> Result<core_rules::
 
 /// The counted objects as the checks read them, with their identities.
 fn blocks_of(m: &Model) -> (Vec<ObjectId>, Vec<core_rules::Block>) {
+    blocks_moved_of(m, None)
+}
+
+/// A drag's preview transform of the plan, `x' = a·x + c·y + e`, `y' = b·x + d·y + f`, as
+/// the screen draws the dragged object with it (B0.6 module J, R13).
+pub type Transform = [f64; 6];
+
+fn blocks_moved_of(
+    m: &Model,
+    moved: Option<(&str, Transform)>,
+) -> (Vec<ObjectId>, Vec<core_rules::Block>) {
     let mut ids = Vec::new();
     let mut out = Vec::new();
     for (id, o) in &m.objects {
@@ -788,6 +799,13 @@ fn blocks_of(m: &Model) -> (Vec<ObjectId>, Vec<core_rules::Block>) {
         // area and coverage, as in the site's figures, at a height of 0 m, as it is left out
         // of the site's greatest height (`derived.rs`).
         let h = height.unwrap_or(0.0);
+        let outline = match moved {
+            Some((object, [a, b, c, d, e, f])) if object == id.as_str() => outline
+                .iter()
+                .map(|p| [a * p[0] + c * p[1] + e, b * p[0] + d * p[1] + f, p[2]])
+                .collect(),
+            _ => outline,
+        };
         // A footprint that cannot be read gives no area: NaN, which the engine reports.
         let area = crate::geom::outline_shape(&outline).map_or(f64::NAN, |s| geom2d::area(&s));
         ids.push(id.clone());
@@ -824,6 +842,37 @@ pub fn inputs(m: &Model) -> Result<(core_rules::Site, Vec<core_rules::Block>), R
 #[must_use]
 pub fn blocks(m: &Model) -> Vec<core_rules::Block> {
     blocks_of(m).1
+}
+
+/// The counted objects as [`blocks`] gives them, with `object` where a drag's preview
+/// transform puts it, so the rules check a block while it is dragged without the model
+/// changing (B0.6 module J, R13). The footprint is moved and its area read again.
+///
+/// # Errors
+///
+/// `core.model.rules_not_counted` when `object` is not a counted object, and
+/// `core.model.rules_transform_invalid` when a number of the transform is not finite.
+pub fn blocks_moved(
+    m: &Model,
+    object: &str,
+    t: Transform,
+) -> Result<Vec<core_rules::Block>, ModelError> {
+    if t.iter().any(|v| !v.is_finite()) {
+        return Err(coded(
+            ErrorCode::InvalidArgument,
+            "core.model.rules_transform_invalid",
+            "moving: every number of the transform must be finite",
+        ));
+    }
+    let (ids, blocks) = blocks_moved_of(m, Some((object, t)));
+    if !ids.iter().any(|id| id.as_str() == object) {
+        return Err(coded(
+            ErrorCode::InvalidArgument,
+            "core.model.rules_not_counted",
+            format!("moving: {object} is not a block or a sketch with floors"),
+        ));
+    }
+    Ok(blocks)
 }
 
 /// The rule results of the model, computed by `core.rules` from the attached sheet, the

@@ -585,6 +585,9 @@ export class ProjectLink {
         this.kept = false;
         this.update({ message: null });
       }
+      // B0.6 module G: the change was saved, but its rule results were not computed or not
+      // stored; the server's words say which.
+      if (confirmed.problem !== undefined) this.update({ message: confirmed.problem.message });
     }
     if (this.current.connection !== "online") this.update({ connection: "online", message: null });
     if (this.current.retrying) this.update({ retrying: false });

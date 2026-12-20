@@ -6,6 +6,9 @@ export type AdjacencySet = { a: string; b: string; relation?: Relation | null };
 /** The legal force of a value's source here (plan § 4.8). */
 export type Adoption = "statutory" | "professional";
 
+/** A transform of the plan's points. */
+export type Affine = { a: number; b: number; c: number; d: number; e: number; f: number };
+
 /** A value: a number in the value's unit, or one of the words the format allows. */
 export type Amount = number | string;
 
@@ -574,6 +577,9 @@ export type Missing = {
   suggestion?: unknown;
 };
 
+/** A counted object being dragged and the drag's preview transform. */
+export type Moving = { affine: Affine; object: string };
+
 /** The answer to `north_angle`. */
 export type NorthAngleAnswer = { north_angle: number };
 
@@ -1010,6 +1016,7 @@ export type SheetArgs = {
   blocks?: Block[] | null;
   key?: string | null;
   minimum?: string | null;
+  moving?: Moving | null;
   sheet?: unknown;
   site?: Site | null;
 };

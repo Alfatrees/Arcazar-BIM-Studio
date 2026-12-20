@@ -15,6 +15,7 @@
  * queued and sent like any other, and what they show is asked of the worker.
  */
 import { setServerOff } from "../shell/switches.js";
+import { RulesProvider, type RulesServer } from "../rules/rulesContext.js";
 import { useEffect, useMemo, useState } from "react";
 import type { Session } from "../auth/signIn.js";
 import { setGrouping } from "../format.js";
@@ -83,8 +84,33 @@ export function ProjectScreen(props: ProjectScreenProps) {
   const { project, server, session, go, onSignedOut, onSettings } = props;
   const [screen, setScreen] = useState<Screen>({ state: "opening" });
   const check = screen.state === "open" ? screen.check : null;
+  /** The signed-in person's name, written on a rule value's confirmation (B0.6 module J). */
+  const [who, setWho] = useState("");
   /** The project's register on the server, for the Elements table (B0.11 D2, D-098). An edit
    * is taken into the open model as soon as the route answers, not at the next check. */
+  /** The rule routes for the Rules panel (B0.6 module J). A sheet attached or updated by the
+   * server is taken into the open model at once, as an Elements edit is. */
+  const rulesServer = useMemo<RulesServer>(
+    () => ({
+      person: who,
+      sheets: () => server.ruleSheets(),
+      store: (sheet) => server.storeRuleSheet(sheet),
+      version: async (sheet, version) => (await server.ruleSheetVersion(sheet, version)).sheet,
+      attach: async (sheet, version, update, authority) => {
+        await server.attachRuleSheet(project, {
+          sheet,
+          version,
+          update,
+          ...(authority === undefined ? {} : { authority }),
+        });
+        await check?.();
+      },
+      research: (ask) => server.research(project, ask),
+      job: (job) => server.job(project, job),
+      report: (job) => server.researchReport(project, job),
+    }),
+    [server, project, check, who],
+  );
   const register = useMemo<Register>(
     () => ({
       rows: (needsInput) => server.elements(project, needsInput),
@@ -125,6 +151,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
 
     const open = async () => {
       const me = await untilAnswered(() => whoAmI(server, session));
+      if (live) setWho(me.name || me.email);
       const queue = await openIdbQueue();
       unsent = (await queue.list(me.account, project)).length;
       const record = await untilAnswered(() => server.project(project));
@@ -350,14 +377,16 @@ export function ProjectScreen(props: ProjectScreenProps) {
   return (
     <ModelProvider tools={screen.model}>
       <RegisterProvider value={register}>
-        <SiteProvider core={screen.plot} search={SEARCH}>
-          <Workspace
-            slots={{ plan: <PlanView />, "3d": <View3D /> }}
-            panels={<SitePanel />}
-            actionLog={screen.log}
-            onSettings={onSettings}
-          />
-        </SiteProvider>
+        <RulesProvider value={rulesServer}>
+          <SiteProvider core={screen.plot} search={SEARCH}>
+            <Workspace
+              slots={{ plan: <PlanView />, "3d": <View3D /> }}
+              panels={<SitePanel />}
+              actionLog={screen.log}
+              onSettings={onSettings}
+            />
+          </SiteProvider>
+        </RulesProvider>
       </RegisterProvider>
     </ModelProvider>
   );

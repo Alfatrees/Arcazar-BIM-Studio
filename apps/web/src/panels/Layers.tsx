@@ -14,6 +14,7 @@ const TREE: (Omit<TreeRow, "open" | "visible"> & { parent?: string; branch?: boo
   { id: "site", label: "Site and landscape", depth: 0, branch: true },
   { id: "map", label: "Map", depth: 1, parent: "site" },
   { id: "boundary", label: "Boundary and survey", depth: 1, parent: "site" },
+  { id: "envelope", label: "Envelope", depth: 1, parent: "site" },
   { id: "context", label: "Context", depth: 0, branch: true, later: "B1" },
   { id: "sketches", label: "Annotation and sketches", depth: 0, branch: true },
   { id: "sketch", label: "Sketch objects", depth: 1, parent: "sketches", branch: true },

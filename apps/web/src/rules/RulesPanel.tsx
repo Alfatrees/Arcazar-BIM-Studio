@@ -1,0 +1,171 @@
+/**
+ * B0.6 module J: the Rules panel. Which sheet the project uses; the site facts the rules need;
+ * the core's results (the envelope, the limits, the blocks outside, and any conditions); and the
+ * sheet's values with their marks. Every number is the core's. Each action is a published command
+ * or a server route, so an agent can do the same (R23). Advice only: nothing is refused (R5).
+ */
+import { useState } from "react";
+import "./rules.css";
+import { SegmentedControl } from "../design/controls.js";
+import { planted } from "../panels/PanelBoundary.js";
+import type { AreaClass, Facts } from "../state/generated/core-api.js";
+import { useModelTools } from "../state/modelContext.js";
+import { useUnits } from "../state/units.js";
+import { shellStore } from "../shell/useShell.js";
+import { formatNumber } from "../format.js";
+import { EdgeRoles } from "./EdgeRoles.js";
+import { SheetChooser } from "./SheetChooser.js";
+import { showFigure } from "./shown.js";
+import { useRules, useShownResults } from "./store.js";
+import { ValueList } from "./ValueList.js";
+import { limitRows, OUTCOME, outsideBlocks } from "./view.js";
+
+const say = (e: unknown) => {
+  shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
+};
+
+function SiteFacts() {
+  const tools = useModelTools();
+  const facts = useRules((s) => s.rules.facts ?? {});
+  const [rate, setRate] = useState<string | null>(null);
+  const set = (next: Facts) => {
+    tools?.apply({ name: "rules.set_facts", version: 1, args: { facts: next } }).catch(say);
+  };
+  const shownRate = rate ?? (facts.circle_rate == null ? "" : String(facts.circle_rate));
+  const sendRate = () => {
+    if (rate === null) return;
+    const text = rate.trim();
+    const value = Number(text);
+    setRate(null);
+    if (text === "") set({ ...facts, circle_rate: null });
+    else if (Number.isFinite(value) && value >= 0) set({ ...facts, circle_rate: value });
+    else shellStore.getState().setStatus("Type the circle rate as a number of rupees per m².");
+  };
+  return (
+    <section className="rules-section" aria-label="Site facts">
+      <h3>Site facts</h3>
+      <SegmentedControl<AreaClass | "unknown">
+        label="Area class"
+        value={facts.area_class ?? "unknown"}
+        segments={[
+          { value: "built_up", label: "Built-up area" },
+          { value: "non_built_up", label: "Non-built-up area" },
+          { value: "unknown", label: "Not known" },
+        ]}
+        onChange={(v) => {
+          set({ ...facts, area_class: v === "unknown" ? null : v });
+        }}
+      />
+      <label className="rules-field">
+        Circle rate, rupees per m²
+        <input
+          inputMode="decimal"
+          value={shownRate}
+          onChange={(e) => {
+            setRate(e.target.value);
+          }}
+          onBlur={sendRate}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") sendRate();
+            if (e.key === "Escape") setRate(null);
+          }}
+        />
+      </label>
+    </section>
+  );
+}
+
+function Results() {
+  const results = useShownResults();
+  const none = useRules((s) => s.none);
+  const attached = useRules((s) => s.rules.attached != null);
+  const units = useUnits();
+  if (!attached) return null;
+  if (results === null) {
+    if (none === null) return null;
+    return (
+      <p role="status" className="panel-note" data-rules-none={none.code}>
+        {none.code === "core.rules.plot_invalid"
+          ? `Draw the plot to see the rules applied. ${none.message}`
+          : none.quiet
+            ? none.message
+            : `The rules could not be applied. ${none.message}`}
+      </p>
+    );
+  }
+  const envelope = results.envelope;
+  const outside = outsideBlocks(results);
+  const far = results.check.far;
+  return (
+    <section className="rules-section" aria-label="Results">
+      <h3>Results</h3>
+      {envelope != null ? (
+        <p data-envelope-area={envelope.area}>
+          Buildable area inside the setbacks: {showFigure(envelope.area, "area", units)}
+          {envelope.trace.unverified && <span className="rules-mark"> unverified</span>}
+        </p>
+      ) : (
+        <p className="panel-note" data-rules-none="envelope">
+          The envelope is not drawn. {results.check.envelope_reason?.message ?? ""}
+        </p>
+      )}
+      <ul className="rules-limits">
+        {limitRows(results).map((l) => (
+          <li key={l.name} data-limit={l.name} data-outcome={l.outcome}>
+            <span>{l.label}</span>
+            <span>
+              {showFigure(l.used, l.quantity, units)}
+              {l.limit !== null && ` of ${showFigure(l.limit, l.quantity, units)}`}
+            </span>
+            <span className={`rules-outcome is-${l.outcome}`}>{OUTCOME[l.outcome]}</span>
+            {l.marked && <span className="rules-mark">unverified</span>}
+          </li>
+        ))}
+      </ul>
+      {outside.map((o, i) => (
+        <p key={i} className="rules-warning" data-outside={o.area}>
+          A block reaches outside the envelope by {showFigure(o.area, "area", units)}. It is kept as
+          drawn.
+        </p>
+      ))}
+      {far.outcome === "pass_with_conditions" && (
+        <div className="rules-conditions" aria-label="Conditions">
+          <p>
+            Within the limit by buying floor area: {showFigure(far.purchasable, "area", units)} to
+            buy
+            {far.charge != null && `, charge ₹${formatNumber(far.charge, 2)}`}.
+          </p>
+          <ul>
+            {far.obligations.map((o, i) => (
+              <li key={i}>
+                {o.text} ({o.clause})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function RulesPanel() {
+  if (planted("web.rules.panel")) throw new Error("A fault planted by a test.");
+  return (
+    <div className="rules-panel">
+      <SheetChooser />
+      <Results />
+      <SiteFactsIfAttached />
+      <ValueList />
+    </div>
+  );
+}
+
+function SiteFactsIfAttached() {
+  const attached = useRules((s) => s.rules.attached != null);
+  return attached ? (
+    <>
+      <EdgeRoles />
+      <SiteFacts />
+    </>
+  ) : null;
+}

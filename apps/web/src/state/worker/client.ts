@@ -31,6 +31,8 @@ export class CoreRefusal extends Error {
     readonly code: ErrorCode | "WorkerClosed",
     message: string,
     readonly detail?: ErrorAnswer["detail"],
+    /** The module's own code, such as `core.rules.no_sheet` (B0.6 module J). */
+    readonly module?: string,
   ) {
     super(message);
     this.name = "CoreRefusal";
@@ -168,6 +170,11 @@ export class CoreWorker {
 function read(text: string): unknown {
   const answer = JSON.parse(text) as Answer<unknown>;
   if ("error" in answer)
-    throw new CoreRefusal(answer.error.code, answer.error.message, answer.error.detail);
+    throw new CoreRefusal(
+      answer.error.code,
+      answer.error.message,
+      answer.error.detail,
+      answer.error.module,
+    );
   return answer.ok;
 }

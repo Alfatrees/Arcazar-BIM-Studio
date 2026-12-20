@@ -16,6 +16,8 @@ export interface LayerChoice {
 export const LAYER_PARENT: Record<string, string> = {
   map: "site",
   boundary: "site",
+  // B0.6 module J: the buildable envelope of the attached rule sheet.
+  envelope: "site",
   sketch: "sketches",
   boxes: "sketch",
   free: "sketch",

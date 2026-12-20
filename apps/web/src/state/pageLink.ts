@@ -35,6 +35,8 @@ export interface SceneObjectReport {
 /** The 3D window, while it is open. */
 export interface View3DHook {
   objects(): SceneObjectReport[];
+  /** The names of the lines drawn over the model for other modules, such as "envelope". */
+  overlays(): string[];
   /** Where the camera looks from: compass bearing and height angle in degrees, distance in m;
    * the point it looks at, in metres; and its vertical field of view in degrees. */
   camera(): {

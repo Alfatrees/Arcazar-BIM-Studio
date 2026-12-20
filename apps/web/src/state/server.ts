@@ -102,6 +102,48 @@ export interface ServerChange {
   state_hash: string;
   /** The client id sent with the change, echoed. */
   client?: string;
+  /** The change was saved, but its rule results could not be computed or stored (B0.6
+   * module G): the code and words to show. */
+  problem?: { code: string; message: string };
+}
+
+/** One sheet of the account's rule sheet library, with its versions (B0.6 module F). */
+export interface LibrarySheet {
+  id: string;
+  sheet: string;
+  authority: string;
+  use_type: string;
+  test_only: boolean;
+  versions: { version: number; sheet_version: string }[];
+}
+
+/** What a person asks research for (B0.6 module I). */
+export interface ResearchAsk {
+  state: string;
+  city: string;
+  category: string;
+  authority?: string;
+  upload?: string;
+}
+
+/** A job as the server shows it. */
+export interface JobRecord {
+  id: string;
+  kind: string;
+  state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  attempts: number;
+  max_attempts: number;
+  error: string | null;
+  has_result: boolean;
+}
+
+/** The report of a research job: the sheet found, and what was not found with the reason. */
+export interface ResearchReport {
+  sheet: unknown;
+  not_found: { key: string; reason: string; code?: string }[];
+  links_checked: { url: string; opened: boolean }[];
+  usage: { calls: number; tokens: number; cost_usd: string };
+  stopped: string | null;
 }
 
 /** What an undo or a redo sends: its own client id, and the command entry it means, by sequence
@@ -230,6 +272,47 @@ export class ServerClient implements ProjectServer {
 
   stored(project: string, after: number): Promise<HistoryPage> {
     return this.call("GET", `/projects/${project}/history?after=${String(after)}`);
+  }
+
+  /** The account's rule sheet library (B0.6 module F). */
+  async ruleSheets(): Promise<LibrarySheet[]> {
+    return (await this.call<{ sheets: LibrarySheet[] }>("GET", "/rule-sheets")).sheets;
+  }
+
+  /** Stores a sheet in the library, checked by the core; the same content again is the same
+   * version. */
+  storeRuleSheet(sheet: unknown): Promise<{ id: string; version: number; sheet_version: string }> {
+    return this.call("POST", "/rule-sheets", { sheet });
+  }
+
+  /** One version of a library sheet, whole. */
+  ruleSheetVersion(sheet: string, version: number): Promise<{ sheet: unknown }> {
+    return this.call("GET", `/rule-sheets/${sheet}/versions/${String(version)}`);
+  }
+
+  /** Attaches a library sheet's version to the project, or updates to it; a change. */
+  attachRuleSheet(
+    project: string,
+    body: { sheet: string; version: number; update?: boolean; authority?: string },
+  ): Promise<ServerChange> {
+    return this.call("POST", `/projects/${project}/rule-sheet`, body);
+  }
+
+  /** Starts a research job (B0.6 module I). */
+  async research(project: string, ask: ResearchAsk): Promise<string> {
+    return (
+      await this.call<{ job: { id: string } }>("POST", `/projects/${project}/rules/research`, ask)
+    ).job.id;
+  }
+
+  /** One job of the project. */
+  async job(project: string, job: string): Promise<JobRecord> {
+    return (await this.call<{ job: JobRecord }>("GET", `/projects/${project}/jobs/${job}`)).job;
+  }
+
+  /** A research job's report. */
+  researchReport(project: string, job: string): Promise<ResearchReport> {
+    return this.call("GET", `/projects/${project}/jobs/${job}/result`);
   }
 
   private async call<T>(method: string, path: string, body?: unknown): Promise<T> {

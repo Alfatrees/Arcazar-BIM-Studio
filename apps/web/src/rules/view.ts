@@ -1,0 +1,162 @@
+/**
+ * B0.6 module J (R15, R8): the attached sheet and the core's rule results, arranged as the Rules
+ * panel and the figures card show them. Nothing here works out a figure: every number is the
+ * core's, passed on as it came, and formatted on screen by the shared units function.
+ */
+import type {
+  Amount,
+  Assurance,
+  Correction,
+  Outcome,
+  RuleResults,
+  Rules,
+  Status,
+} from "../state/generated/core-api.js";
+
+/** How sure a value is, in the words of plan § 4.3 (the core's `Assurance`). */
+export const ASSURANCE: Record<Assurance, string> = {
+  A0: "AI research, no source checked",
+  A1: "Source and clause recorded, not yet checked by a person",
+  A2: "Checked by a person",
+  A3: "Checked against the text and tested on worked examples",
+};
+
+export const STATUS: Record<Status, string> = {
+  unverified: "Unverified",
+  community: "Community",
+  confirmed: "Confirmed",
+  verified: "Verified",
+};
+
+export const OUTCOME: Record<Outcome, string> = {
+  pass: "Within the limit",
+  pass_with_conditions: "Within the limit, with conditions",
+  fail: "Over the limit",
+  not_computable: "Not computed",
+  conflict: "Rules disagree",
+  not_convergent: "Not settled",
+};
+
+/** The names of the keys the sheet format knows; any other key is shown as it is written. */
+const KEY_LABELS: Record<string, string> = {
+  "setback.front": "Front setback",
+  "setback.rear": "Rear setback",
+  "setback.side": "Side setback",
+  "far.base": "Floor area ratio",
+  "far.max": "Maximum floor area ratio",
+  "coverage.max": "Ground coverage",
+  "height.max": "Height",
+};
+
+export function keyLabel(key: string): string {
+  const room = /^room\.min\.([a-z_]+)\.(area|width)$/.exec(key);
+  if (room !== null) {
+    const name = (room[1] ?? "").replace(/_/g, " ");
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)}, least ${room[2] ?? ""}`;
+  }
+  return KEY_LABELS[key] ?? key;
+}
+
+export interface ValueRow {
+  key: string;
+  label: string;
+  /** The value as the sheet holds it, or null when it is a table of rows. */
+  amount: Amount | null;
+  /** The number of rows when the value is a table. */
+  rows: number;
+  unit: string;
+  status: string;
+  /** Shown with the unverified mark (plan § 4.3: a visible mark wherever it is used). */
+  marked: boolean;
+  assurance: string;
+  clause: string;
+  page: string | null;
+  source: { title: string; url: string } | null;
+  read: string;
+  recheck: string;
+  confirmed: string | null;
+  correction: Omit<Correction, "key" | "row" | "note"> | null;
+}
+
+/** The attached sheet's values, in the sheet's order. */
+export function valueRows(rules: Rules): ValueRow[] {
+  const attached = rules.attached;
+  if (attached == null) return [];
+  const sources = attached.sheet.header.sources;
+  return attached.sheet.values.map((v) => {
+    const source = sources.find((s) => s.id === v.source);
+    const last = [...(attached.corrections ?? [])].reverse().find((c) => c.key === v.key);
+    return {
+      key: v.key,
+      label: keyLabel(v.key),
+      amount: v.value ?? null,
+      rows: v.rows?.length ?? 0,
+      unit: v.unit,
+      status: STATUS[v.status],
+      marked: v.status === "unverified",
+      assurance: ASSURANCE[v.assurance],
+      clause: v.clause,
+      page: v.page ?? null,
+      source: source === undefined ? null : { title: source.title, url: source.url },
+      read: v.read,
+      recheck: v.recheck_due,
+      confirmed:
+        v.confirmed_by == null ? null : `${v.confirmed_by}, ${v.confirmed_on ?? "date not given"}`,
+      correction:
+        last === undefined
+          ? null
+          : { before: last.before, after: last.after, by: last.by, on: last.on },
+    };
+  });
+}
+
+export interface LimitRow {
+  name: "coverage" | "far" | "height";
+  label: string;
+  quantity: "area" | "length";
+  used: number;
+  limit: number | null;
+  outcome: Outcome;
+  marked: boolean;
+}
+
+/** The site's figures beside their limits, as the core's site check gave them. */
+export function limitRows(results: RuleResults): LimitRow[] {
+  const { coverage, far, height } = results.check;
+  return [
+    {
+      name: "coverage",
+      label: "Ground coverage",
+      quantity: "area",
+      used: coverage.used,
+      limit: coverage.limit ?? null,
+      outcome: coverage.outcome,
+      marked: coverage.trace.unverified,
+    },
+    {
+      name: "far",
+      label: "Built-up area",
+      quantity: "area",
+      used: far.used,
+      limit: far.base ?? null,
+      outcome: far.outcome,
+      marked: far.trace.unverified,
+    },
+    {
+      name: "height",
+      label: "Height",
+      quantity: "length",
+      used: height.used,
+      limit: height.limit ?? null,
+      outcome: height.outcome,
+      marked: height.trace.unverified,
+    },
+  ];
+}
+
+/** The blocks that reach outside the envelope, with the area outside as the core gave it. */
+export function outsideBlocks(results: RuleResults): { block: string; area: number }[] {
+  return results.check.blocks
+    .filter((b) => b.area_outside > 0)
+    .map((b) => ({ block: results.blocks[b.index] ?? "", area: b.area_outside }));
+}

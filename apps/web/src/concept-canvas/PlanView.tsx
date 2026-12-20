@@ -42,6 +42,7 @@ import { CoreRefusal } from "../state/worker/client.js";
 import { control } from "../shell/commands.js";
 import { panelInsets, type Insets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
+import { RulesLayer } from "../rules/RulesLayer.js";
 import { READY } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { cameraBus } from "../viewport3d/cameraBus.js";
@@ -203,6 +204,7 @@ export function PlanView() {
   const tool = toolOf(activeTool);
   // B0.12 module F: the Room, Promote to Room and Grid tools, unless switched off.
   const planningOff = isOff("web.planning");
+  const rulesOff = isOff("web.rules");
   const planning = planningOff ? null : planningToolOf(activeTool);
   const [roomStart, setRoomStart] = useState<Point | null>(null);
   const focus = usePlanning((p) => p.focus);
@@ -1154,6 +1156,18 @@ export function PlanView() {
             />
           </PanelBoundary>
         </div>
+      )}
+      {!rulesOff && (
+        <PanelBoundary code="web.rules.failed" message="The envelope stopped working." showError>
+          <RulesLayer
+            sp={sp}
+            moving={
+              preview !== null && preview.outline === undefined
+                ? { object: preview.object, affine: preview.affine }
+                : null
+            }
+          />
+        </PanelBoundary>
       )}
       <svg className="plan-overlay" aria-hidden="true">
         {selected !== undefined && selectedShape !== null && shown(selected.kind) && (

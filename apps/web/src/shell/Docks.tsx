@@ -16,6 +16,10 @@ import { SelectionProperties } from "../panels/SelectionProperties.js";
 import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { ChecksPanel } from "../planning/ChecksPanel.js";
 import { usePlanning } from "../planning/store.js";
+import { RuleLimits } from "../rules/RuleLimits.js";
+import { RulesData } from "../rules/RulesData.js";
+import { RulesOverlay3D } from "../rules/RulesOverlay3D.js";
+import { RulesPanel } from "../rules/RulesPanel.js";
 import { isOff } from "./switches.js";
 import type { LeftTab, PanelId } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
@@ -25,6 +29,7 @@ const TITLES: Record<Exclude<PanelId, "left">, string> = {
   ai: "Arcazar AI",
   commandLine: "Command line",
   planning: "Planning checks",
+  rules: "Rules",
 };
 
 const LEFT_TITLES: Record<LeftTab, string> = {
@@ -35,6 +40,7 @@ const LEFT_TITLES: Record<LeftTab, string> = {
 
 export function Docks({ actionLog, children }: { actionLog: ActionLog; children?: ReactNode }) {
   const panels = useShell((s) => s.panels);
+  const figureLimits = useShell((s) => s.figureLimits);
   const leftTab = useShell((s) => s.leftTab);
   const propertiesTab = useShell((s) => s.propertiesTab);
   const rooms = usePlanning((p) => p.spaces.length);
@@ -115,8 +121,23 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
       {/* The panels that open over the left dock, below its heading, in one column so none
           covers another (B0.18 F2, F8): other modules' panels at the top; the planning checks
           and Figures at the foot. */}
+      {/* B0.6 module J: the rule results, read after every change for the panel, the envelope
+          and the limits; off with its switch. */}
+      {!isOff("web.rules") && (
+        <PanelBoundary code="web.rules.failed" message="This panel stopped working." showError>
+          <RulesData />
+          <RulesOverlay3D />
+        </PanelBoundary>
+      )}
       <div className="dock-column">
         {children}
+        {panels.rules.open && !isOff("web.rules") && (
+          <Panel {...frame("rules", TITLES.rules, "top-right")}>
+            <PanelBoundary code="web.rules.failed" message="This panel stopped working." showError>
+              <RulesPanel />
+            </PanelBoundary>
+          </Panel>
+        )}
         <div className="dock-column-foot">
           {/* B0.12 module F: the planning checks, while rooms are drawn; off with its switch. */}
           {panels.planning.open && rooms > 0 && !isOff("web.planning") && (
@@ -133,6 +154,15 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
           {panels.figures.open && (
             <Panel {...frame("figures", TITLES.figures, "top-right")} actions={<FigureLimits />}>
               <Figures />
+              {figureLimits && !isOff("web.rules") && (
+                <PanelBoundary
+                  code="web.rules.limits_failed"
+                  message="The limits stopped working."
+                  showError
+                >
+                  <RuleLimits />
+                </PanelBoundary>
+              )}
             </Panel>
           )}
         </div>

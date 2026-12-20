@@ -1,0 +1,93 @@
+/**
+ * B0.6 module J (spec section 5, edge roles): each plot edge's role and road width, which the
+ * setbacks follow. The core proposes the roles; the designer can change any. Each change is
+ * the published command `site.set_edge`, so it can be undone and an agent can do the same.
+ */
+import { useState } from "react";
+import { SegmentedControl } from "../design/controls.js";
+import type { EdgeData, Role } from "../state/generated/core-api.js";
+import { useModelTools } from "../state/modelContext.js";
+import { parseQuantity, useUnits } from "../state/units.js";
+import { shellStore } from "../shell/useShell.js";
+import { showAmount } from "./shown.js";
+import { useRules } from "./store.js";
+
+const say = (e: unknown) => {
+  shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
+};
+
+function Edge({ edge, index }: { edge: EdgeData; index: number }) {
+  const tools = useModelTools();
+  const units = useUnits();
+  const [typed, setTyped] = useState<string | null>(null);
+  const width = edge.road_width ?? null;
+  const shown = typed ?? (width === null ? "" : showAmount(width, "m", units));
+  const set = (role: Role, road_width: number | null) => {
+    tools
+      ?.apply({ name: "site.set_edge", version: 1, args: { index, role, road_width } })
+      .catch(say);
+  };
+  const send = () => {
+    if (typed === null) return;
+    const text = typed.trim();
+    setTyped(null);
+    if (text === "") {
+      set(edge.role, null);
+      return;
+    }
+    try {
+      set(edge.role, units === null ? Number(text) : parseQuantity(text, "length", units));
+    } catch (e) {
+      say(e);
+    }
+  };
+  const name = `Edge ${String(index + 1)}`;
+  return (
+    <li className="rules-edge" data-edge={index}>
+      <span>{name}</span>
+      <SegmentedControl<Role>
+        label={`${name}: role`}
+        value={edge.role}
+        segments={[
+          { value: "front", label: "Front" },
+          { value: "side", label: "Side" },
+          { value: "rear", label: "Rear" },
+        ]}
+        onChange={(role) => {
+          set(role, width);
+        }}
+      />
+      <label>
+        Road width
+        <input
+          aria-label={`${name}: road width`}
+          value={shown}
+          onChange={(e) => {
+            setTyped(e.target.value);
+          }}
+          onBlur={send}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") send();
+            if (e.key === "Escape") setTyped(null);
+          }}
+        />
+      </label>
+    </li>
+  );
+}
+
+export function EdgeRoles() {
+  const plot = useRules((s) => s.plot);
+  if (plot === null) return null;
+  return (
+    <section className="rules-section" aria-label="Plot edges">
+      <h3>Plot edges</h3>
+      <p className="panel-note">Edge 1 runs from the plot&apos;s first corner to its second.</p>
+      <ul className="rules-edges">
+        {plot.edges.map((e, i) => (
+          <Edge key={i} edge={e} index={i} />
+        ))}
+      </ul>
+    </section>
+  );
+}
