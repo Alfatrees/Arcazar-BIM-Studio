@@ -151,3 +151,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-151 | 2026-12-21 | One actor, one tool at a time; agents in parallel under a supervisor; nothing crashes the whole |  |
 | D-152 | 2026-12-21 | Unfinished work is never dropped without the person's yes; a requested tool waits in a queue |  |
 | D-153 | 2026-12-21 | Checks only the owner can make wait like key and go-live checks |  |
+| D-154 | 2026-12-21 | B0.8 revised at its start: the report built from sections, on what exists now |  |
