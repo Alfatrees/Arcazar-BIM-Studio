@@ -9,6 +9,7 @@
 mod engine;
 pub mod error;
 pub mod format;
+pub mod language;
 mod load;
 pub mod results;
 pub mod site;

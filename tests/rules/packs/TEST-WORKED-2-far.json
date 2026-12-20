@@ -1,0 +1,294 @@
+{
+ "pack": {
+  "id": "TEST-WORKED-2-far",
+  "version": "0.1.0",
+  "test_only": true,
+  "regulatory_family": "IN-UP:DA-2025",
+  "instrument": "Worked rule of plan § 9.1, as a test pack (figures read in UP bye-laws 2025 § 3.2.2.1, § 3.2.4.1, § 9.2 and Appendix 16)",
+  "edition": "2025 (PRF3)",
+  "sources": [
+   {
+    "id": "S1",
+    "title": "UP Development Authority Building Construction and Development Byelaws 2025",
+    "url": "https://invest.up.gov.in/wp-content/uploads/2026/08/Model_Building_Byla_250826.pdf"
+   }
+  ],
+  "site_facts_required": [],
+  "instrument_notes": [
+   {
+    "clause": "9.2.3 Note-3; 3.2.2.1",
+    "text": "Note-3 gives a maximum of 2.0 for plotted residential; the table above it and § 3.2.2.1 give 2.25 and 2.50, and Appendix 16 uses 2.5. The pack follows the table (§ 9.2.3 Note-1: the chapter figures prevail).",
+    "decided_by": "Claude, on the owner's instruction of 2026-12-20 (D-147)"
+   }
+  ]
+ },
+ "tables": {
+  "base": {
+   "key_unit": "m2",
+   "rows": [
+    {
+     "from": 35,
+     "from_inclusive": true,
+     "to": 150,
+     "to_inclusive": false,
+     "far": "2.0"
+    },
+    {
+     "from": 150,
+     "from_inclusive": true,
+     "to": 300,
+     "to_inclusive": false,
+     "far": "1.8"
+    },
+    {
+     "from": 300,
+     "from_inclusive": true,
+     "to": 500,
+     "to_inclusive": false,
+     "far": "1.75"
+    },
+    {
+     "from": 500,
+     "from_inclusive": true,
+     "to": 1200,
+     "to_inclusive": false,
+     "far": "1.5"
+    },
+    {
+     "from": 1200,
+     "from_inclusive": true,
+     "to": null,
+     "far": "1.25"
+    }
+   ]
+  },
+  "mfar": {
+   "key_unit": "m2",
+   "rows": [
+    {
+     "from": 35,
+     "from_inclusive": true,
+     "to": 150,
+     "to_inclusive": false,
+     "far": "2.25"
+    },
+    {
+     "from": 150,
+     "from_inclusive": true,
+     "to": null,
+     "far": "2.50"
+    }
+   ]
+  }
+ },
+ "rules": [
+  {
+   "id": "far.residential.plotted",
+   "clause": {
+    "source": "S1",
+    "ref": "3.2.2.1; 9.2.3; 9.2.4; 9.2.5"
+   },
+   "let": [
+    [
+     "base_bua",
+     "telescopic(plot.area_m2, table.base)"
+    ],
+    [
+     "slab",
+     "lookup(table.base, plot.area_m2)"
+    ],
+    [
+     "max_bua",
+     "plot.area_m2 * lookup(table.mfar, plot.area_m2).far"
+    ],
+    [
+     "actual",
+     "building.far_area"
+    ],
+    [
+     "extra",
+     "max([0 m2, actual - base_bua])"
+    ],
+    [
+     "le",
+     "extra / slab.far"
+    ],
+    [
+     "charge",
+     "le * site.circle_rate * 0.40"
+    ]
+   ],
+   "check": "actual <= max_bua",
+   "conditions": {
+    "when": "extra > 0 m2",
+    "obligations": [
+     {
+      "kind": "fee",
+      "amount": "charge",
+      "text": "C = Le x Rc x P",
+      "clause": "9.2.5"
+     },
+     {
+      "kind": "approval",
+      "text": "not granted as of right",
+      "clause": "9.2.4"
+     },
+     {
+      "kind": "site_condition",
+      "check": "max(plot.edges.map(e, e.road)) >= 9 m",
+      "text": "a road of at least 9 m",
+      "clause": "9.2"
+     }
+    ]
+   },
+   "report": {
+    "base": "base_bua",
+    "max": "max_bua",
+    "actual": "actual",
+    "purchasable": "extra",
+    "charge": "charge"
+   },
+   "rounding": {
+    "applies_to": "charge",
+    "mode": "half_up",
+    "step": "1",
+    "basis": "assumed"
+   },
+   "tests": [
+    {
+     "name": "appendix16_plot_a_base",
+     "given": {
+      "plot": {
+       "area_m2": "200 m2",
+       "edges": []
+      },
+      "building": {
+       "far_area": "0 m2"
+      }
+     },
+     "expect": {
+      "report": {
+       "base": "390 m2",
+       "max": "500 m2"
+      }
+     }
+    },
+    {
+     "name": "appendix16_plot_a_450",
+     "given": {
+      "plot": {
+       "area_m2": "200 m2",
+       "edges": [
+        {
+         "road": "9 m"
+        }
+       ]
+      },
+      "building": {
+       "far_area": "450 m2"
+      },
+      "site": {
+       "circle_rate": "38500 INR/m2"
+      }
+     },
+     "expect": {
+      "outcome": "pass_with_conditions",
+      "report": {
+       "purchasable": "60 m2",
+       "charge_unrounded": "513333.33 INR"
+      }
+     },
+     "tolerance": "0.01",
+     "as_published": {
+      "charge": "513334 INR",
+      "tolerance": "1 INR"
+     }
+    },
+    {
+     "name": "appendix16_plot_a_400",
+     "given": {
+      "plot": {
+       "area_m2": "200 m2",
+       "edges": [
+        {
+         "road": "9 m"
+        }
+       ]
+      },
+      "building": {
+       "far_area": "400 m2"
+      },
+      "site": {
+       "circle_rate": "38500 INR/m2"
+      }
+     },
+     "expect": {
+      "outcome": "pass_with_conditions",
+      "report": {
+       "charge_unrounded": "85555.56 INR"
+      }
+     },
+     "tolerance": "0.01",
+     "as_published": {
+      "charge": "85555 INR",
+      "tolerance": "1 INR",
+      "note": "the instrument rounds this case down and the 450 case up; no single mode gives both"
+     }
+    },
+    {
+     "name": "telescopic_280",
+     "given": {
+      "plot": {
+       "area_m2": "280 m2",
+       "edges": []
+      },
+      "building": {
+       "far_area": "0 m2"
+      }
+     },
+     "expect": {
+      "report": {
+       "base": "534 m2"
+      }
+     }
+    },
+    {
+     "name": "over_maximum",
+     "given": {
+      "plot": {
+       "area_m2": "200 m2",
+       "edges": []
+      },
+      "building": {
+       "far_area": "510 m2"
+      }
+     },
+     "expect": {
+      "outcome": "fail",
+      "margin": "-10 m2"
+     }
+    },
+    {
+     "name": "circle_rate_unknown",
+     "given": {
+      "plot": {
+       "area_m2": "200 m2",
+       "edges": [
+        {
+         "road": "9 m"
+        }
+       ]
+      },
+      "building": {
+       "far_area": "450 m2"
+      }
+     },
+     "expect": {
+      "outcome": "not_computable",
+      "missing": "site.circle_rate"
+     }
+    }
+   ]
+  }
+ ]
+}

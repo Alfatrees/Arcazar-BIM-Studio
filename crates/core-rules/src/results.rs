@@ -18,6 +18,12 @@ pub enum Outcome {
     Fail,
     /// An input is missing or no rule applies: the reason names it.
     NotComputable,
+    /// Two rules give different answers for the same thing (plan § 9.2). Not produced in
+    /// B0.6: rules that can conflict arrive with the 21 parts of the law in B1.3.
+    Conflict,
+    /// An answer that depends on itself did not settle (plan § 9.2). Not produced in B0.6,
+    /// for the same reason.
+    NotConvergent,
 }
 
 /// One value a result used.
