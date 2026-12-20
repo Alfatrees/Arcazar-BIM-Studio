@@ -3186,3 +3186,24 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 6. **The quality charter does not change.** All calculation in the core; every change a validated command; expected values from hand calculations; one tolerance module; identical browser and server results; no test or check weakened; every record carries its account and project; every rule value carries its source and only a person confirms it; the full suite green before any merge. A step may be slower if that keeps it exact.
 
 **Consequences.** `docs/process/development-workflow.md`, the work-log template, the `/wp-start`, `/wp-verify` and `/wp-close` skills, `CLAUDE.md` and `docs/status/B0.md` are updated with this record. The specifications of the stage-2 packages are written when their turn comes, as a new phase brief read with § 12.3 of the plan. B0.6 continues from T7.
+
+## D-151: One actor, one tool at a time; agents in parallel under a supervisor; nothing crashes the whole
+
+**Date.** 2026-12-21. **Package.** B0.7 (the agent runtime, whose specification is to be rewritten), and the screen as built. **Approved by** Prakash, 2026-12-21, in his own words: one tool operates at a time; when the next tool is asked for or clicked, the previous one stops once its job is done; two tools never run at once for one agent; several agents on separate tasks may each use a tool at the same time, under a proper hierarchy (a supervisor with sub-agents, as Anthropic and OpenAI build them); the application and its components must not crash. He gave Claude authority to choose the design after weighing the options.
+
+**Context.**
+- On screen this already holds: the shell keeps one `activeTool` (a single value in `apps/web/src/shell/store.ts`), so arming a tool replaces the one before; leaving a tool drops what it was drawing (`PlanView.tsx`, the effect on `tool`/`activeTool`); a gesture becomes one command on release; each panel sits in its own error boundary (R28 of B0.6), so a fault shows in that panel and the rest works. The browser check "exactly one armed tool" (`controls.spec.ts`, B0.6 T13) fails if two tools are ever armed together: it guards this rule.
+- The agent runtime (B0.7) has no rule yet on how many tools one agent may run at once, or on parallel agents.
+
+**Options weighed.**
+1. One global tool lock for everyone. Safe but stops a person and an agent from working side by side; rejected.
+2. One tool per actor, actors in parallel, each change still one validated command through the same authority (base, epoch and hash, as every command). Chosen.
+3. Free parallel tool calls inside one agent. Faster, but two half-done gestures on one model by one actor can conflict; rejected for writing tools. Read-only questions to the core may still be asked side by side, since they change nothing.
+
+**Decision.**
+1. **One actor, one tool.** An actor is the person at the screen or one agent run. It holds at most one writing tool at a time. Choosing another tool ends the current one: a finished step is kept as its command; an unfinished one is dropped, never half-applied.
+2. **Parallel agents under a supervisor.** In B0.7 and later, work that splits is given by one supervisor run to sub-agents, each with its own task, budget and one tool at a time. The supervisor alone merges their results and decides what is proposed to the person. Each sub-agent's change is a proposal or a command through the same authority; two changes based on the same state are ordered by it, and the later one is refused with "the model changed; read it again" instead of overwriting.
+3. **Fail-safe.** A tool or agent that fails stops alone: its own error is shown and recorded, its unfinished work is dropped, the model stays at the last whole command, and the screen and other agents keep working (the error boundaries of B0.6 R28 for panels; the run's own stop for agents). No failure may stop the application.
+4. **Checks to add when B0.7 is specified:** an agent that asks for a second writing tool while one runs is refused with a plain reason; two sub-agents changing the same object from the same state, the second refused and nothing lost; a planted tool fault in one sub-agent leaves the others and the screen working; the screen's "one armed tool" browser check stays.
+
+**Consequences.** The B0.7 specification, when rewritten, takes items 1 to 4 as requirements and checks. Nothing changes in B0.6 or B0.8. The B0.6 log's T13 note on the reworded toolbar check points here.
