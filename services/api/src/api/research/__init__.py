@@ -43,7 +43,7 @@ MIN_QUOTE = 20
 # One job opens at most this many links (review finding 6).
 MAX_LINKS = 20
 LENGTH_UNITS = ("m", "m2")
-_IMPERIAL = re.compile(r"\b(?:feet|foot|ft|inch|inches|sq\.? ?ft)\b|[′″]")
+_IMPERIAL = re.compile(r"\b(?:feet|foot|ft|inch|inches|sq\.? ?ft)\b|[′″]|\d\s*['\"]")
 _CLAUSE_WORD = re.compile(r"(?:rule|clause|section|table|regulation|para|paragraph|no\.?)$")
 # A value read by research is read again within this many days (plan § 4.3).
 RECHECK_DAYS = 182

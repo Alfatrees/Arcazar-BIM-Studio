@@ -48,6 +48,10 @@ def test_thousands_are_read_whole():
 def test_a_value_in_feet_is_not_taken_as_metres():
     reason, _ = check("setback.rear", "m", 20, "The rear setback shall be 20 feet on every plot")
     assert reason == "its quotation gives the value in feet or inches, not in metres"
+    # The same with a typed foot mark.
+    marked = "The rear setback shall be 20' on every plot"
+    reason, _ = check("setback.rear", "m", 20, marked, document=marked + " and more.")
+    assert reason == "its quotation gives the value in feet or inches, not in metres"
 
 
 def test_a_part_of_a_number_is_not_the_value():
