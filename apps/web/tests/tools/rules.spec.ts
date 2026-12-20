@@ -193,6 +193,30 @@ test("a state-wide sheet asks for the project's development authority, and attac
   await authority.fill("Lucknow Development Authority");
   await panel(page).getByRole("button", { name: "Attach for this authority" }).click();
   await expect(panel(page).locator(".rules-sheet")).toContainText("Lucknow Development Authority");
+  // The refusal that asked for the authority does not stay in the status bar once attached.
+  const status = page.locator('[data-bar="status"]');
+  await expect(status).not.toContainText("name the project's authority");
+  await expect(status).toContainText("Attached");
+});
+
+test("with Sides and angles open in a small window, the Rules panel stays usable", async ({
+  page,
+}) => {
+  // Found in Claude's try-out of B0.6 (T14), in a 987 × 686 window: the Rules panel shrank to its
+  // title below Sides and angles, and its controls could not be reached.
+  await openPrepared(page, "plot");
+  await page.setViewportSize({ width: 987, height: 686 });
+  await attachTestC(page);
+  await page.locator('[data-bar="tools"] [data-control="site.plot.sides-and-angles"]').click();
+  await expect(page.getByRole("region", { name: "Sides and angles" })).toBeVisible();
+  // Usable: at least five rows of the panel's 32 px row height, 5 × 32 = 160 px, for the Rules
+  // panel; the other open panel gives up its room first and scrolls.
+  const box = await panel(page).boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(160);
+  const facts = panel(page).getByRole("region", { name: "Site facts" });
+  await facts.getByRole("radio", { name: "Built-up area", exact: true }).click();
+  await expect(facts.getByRole("radio", { name: "Built-up area", exact: true })).toBeChecked();
+  await page.screenshot({ path: "test-results/rules-small-window.png" });
 });
 
 test("R5 and R13: a block dragged outside the envelope is marked and kept as drawn", async ({

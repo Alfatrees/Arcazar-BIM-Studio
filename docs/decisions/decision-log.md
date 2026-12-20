@@ -3233,4 +3233,6 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 
 **Checks, each written first and seen to fail:** a tool asked for with three corners placed keeps them and queues the tool, which is armed once Enter places the outline; Escape once keeps the corners and asks, twice drops them; an outline the core refuses keeps its corners; an undo during a room keeps its first corner and says the model changed; the queue is shown in the status bar and can be cleared; one armed tool at a time still holds.
 
+**Owner, 2026-12-21, on item 3:** "escape button clicked twice should stop the operation where it is under normal circumstances and continue". Escape once asks; twice stops the operation where it is, and work continues with the next tool in the queue.
+
 **Consequences.** Built as one module of `web.canvas` and `web.shell` right after B0.8, before B0.15 (the order of D-146 otherwise kept). Nothing changes in B0.6 or B0.8. Item 1 of D-151 now reads with this record.

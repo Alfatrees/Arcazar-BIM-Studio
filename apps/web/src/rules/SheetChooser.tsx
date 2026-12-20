@@ -70,6 +70,14 @@ function Library({ sheets, refresh }: { sheets: LibrarySheet[]; refresh: () => v
     server?.attach(s.id, version, false, named).then(
       () => {
         setAsking(null);
+        // Said, so a refusal shown before (the authority asked for) does not stay.
+        shellStore
+          .getState()
+          .setStatus(
+            named === undefined
+              ? `Attached ${s.sheet}.`
+              : `Attached ${s.sheet} for ${named.trim()}.`,
+          );
       },
       (e: unknown) => {
         if (e instanceof ServerError && e.module === AUTHORITY_NEEDED) setAsking(s.id);

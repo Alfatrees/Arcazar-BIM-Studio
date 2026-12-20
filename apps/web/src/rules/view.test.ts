@@ -2,10 +2,10 @@
 // results. The rows only name and arrange what the core gave; no figure is worked out here.
 // TEST-C is the synthetic sheet of the specification (8.1): TEST-A with the coverage value
 // unverified; it stands for no authority.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { RuleResults, Rules, Sheet, Trace } from "../state/generated/core-api.js";
-import { ASSURANCE, limitRows, outsideBlocks, valueRows } from "./view.js";
+import { ASSURANCE, keyLabel, limitRows, outsideBlocks, valueRows } from "./view.js";
 
 const sheet = JSON.parse(
   readFileSync(new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url), "utf8"),
@@ -132,4 +132,26 @@ test("the limits are the core's figures beside the limits, each marked when it u
     },
   ]);
   expect(outsideBlocks(results)).toEqual([{ block: "a2", area: 40 }]);
+});
+
+test("every key of the Uttar Pradesh sheets has a name in words, never its key", () => {
+  // Found in Claude's try-out of B0.6 (T14): side setbacks, purchasable FAR, the high-rise height
+  // and room heights were shown as keys, such as "setback.side_1".
+  const dir = new URL("../../../../packs/rule-sheets/up/", import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+  expect(files.length).toBeGreaterThan(50);
+  for (const file of files) {
+    const sheet = JSON.parse(readFileSync(new URL(file, dir), "utf8")) as Sheet;
+    for (const v of sheet.values) {
+      const label = keyLabel(v.key);
+      expect(label, `${file} ${v.key}`).not.toBe(v.key);
+      expect(label, `${file} ${v.key}`).not.toMatch(/[._]/);
+    }
+  }
+  expect(keyLabel("setback.side_1")).toBe("Side setback, first side");
+  expect(keyLabel("far.purchasable.factor")).toBe(
+    "Purchasable floor area ratio, share of the base",
+  );
+  expect(keyLabel("room.min.kitchen.height")).toBe("Kitchen, least height");
+  expect(keyLabel("room.min.ews_lig_first_room.area")).toBe("EWS and LIG first room, least area");
 });
