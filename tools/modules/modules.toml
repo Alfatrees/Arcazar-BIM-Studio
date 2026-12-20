@@ -295,14 +295,14 @@ vitest = ["src/shell/commands.test.ts", "src/planning"]
 e2e = ["tests/tools/planning.spec.ts", "tests/tools/rooms-by-hand.spec.ts"]
 
 [modules."web.rules"]
-paths = ["apps/web/src/rules/", "apps/web/tests/tools/rules.spec.ts", "apps/web/tests/screens/rules-timing.spec.ts"]
+paths = ["apps/web/src/rules/", "apps/web/tests/tools/rules.spec.ts", "apps/web/tests/screens/rules-timing.spec.ts", "apps/web/tests/screens/rules-switch.spec.ts"]
 # The Rules panel (sheet, values and marks, confirm and correct, edges and site facts, results,
 # library, update, research), the envelope on the plan and in 3D, the limits on the figures card
 # and the live check of a dragged block (B0.6 module J). Its own error boundaries; off with its
 # session switch or the operator's switch (`GET /switches`).
 depends_on = ["web.design", "web.state", "web.view3d", "core.api", "server.library", "server.research", "server.accounts"]
 vitest = ["src/rules", "src/shell/commands.test.ts", "src/shell/switches.test.ts"]
-e2e = ["tests/tools/rules.spec.ts"]
+e2e = ["tests/tools/rules.spec.ts", "tests/screens/rules-switch.spec.ts"]
 
 [modules."web.elements"]
 paths = ["apps/web/src/elements/"]

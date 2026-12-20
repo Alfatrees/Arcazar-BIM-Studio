@@ -31,13 +31,17 @@ export function Research({ refresh }: { refresh: () => void }) {
   useEffect(() => {
     if (server === null || job === null) return;
     let live = true;
+    const stillLive = () => live;
     const look = () => {
       server
         .job(job)
         .then(async (j) => {
           if (!live) return;
-          if (j.state === "succeeded") setRun({ state: "done", report: await server.report(job) });
-          else if (j.state === "failed" || j.state === "cancelled")
+          if (j.state === "succeeded") {
+            const report = await server.report(job);
+            // Read again after the wait: the panel may have closed meanwhile.
+            if (stillLive()) setRun({ state: "done", report });
+          } else if (j.state === "failed" || j.state === "cancelled")
             setRun({ state: "failed", message: j.error ?? "The research job did not finish." });
           else timer = setTimeout(look, WAIT_MS);
         })

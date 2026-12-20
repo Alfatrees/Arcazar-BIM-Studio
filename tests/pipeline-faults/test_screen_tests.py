@@ -155,6 +155,7 @@ NOT_TRYOUT = tuple(
         # B0.14 V18 (D-140 item 7): a planted fault, another engine on the server.
         "engine-handshake",
         "rules-timing",
+        "rules-switch",
     )
 )
 
@@ -239,6 +240,12 @@ ALLOW: tuple[Exempt, ...] = (
         "smooth.spec.ts",
         "V10: dragging a box among 200 others stays smooth, unslowed and slowed four times",
         f"{_MEASURE}: its speed test applies 200 boxes through an alias of the link (R32).",
+    ),
+    Exempt(
+        "rules-switch.spec.ts",
+        "V30: Rules switched off for the account by the operator, and on again",
+        "The operator's switch for one account (R29): a server setting no screen offers.",
+        only=("request POST /dev/modules-off", "request POST /dev/modules-on"),
     ),
     Exempt(
         "rules-timing.spec.ts",

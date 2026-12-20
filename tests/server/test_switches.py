@@ -66,12 +66,16 @@ def test_the_switches_are_read_from_the_settings():
         {
             **BASE,
             "ARCAZAR_MODULES_OFF": "web.rules",
-            "ARCAZAR_MODULES_OFF_ACCOUNTS": "0B2F-AA:web.rules, 1c:web.rules",
+            "ARCAZAR_MODULES_OFF_ACCOUNTS": "0193D000-0000-7000-8000-00000000000A:web.rules",
         }
     )
     assert s.modules_off == ("web.rules",)
-    assert s.modules_off_accounts == ("0b2faa:web.rules", "1c:web.rules")
+    assert s.modules_off_accounts == ("0193d00000007000800000000000000a:web.rules",)
     with pytest.raises(ConfigError, match="ARCAZAR_MODULES_OFF"):
         Settings.from_env({**BASE, "ARCAZAR_MODULES_OFF": "rules; drop"})
     with pytest.raises(ConfigError, match="ARCAZAR_MODULES_OFF_ACCOUNTS"):
         Settings.from_env({**BASE, "ARCAZAR_MODULES_OFF_ACCOUNTS": "web.rules"})
+    # Review finding 6: a part of an account's id would never match and would hide a typing
+    # slip, so the whole id is asked for: 32 hexadecimal digits.
+    with pytest.raises(ConfigError, match="ARCAZAR_MODULES_OFF_ACCOUNTS"):
+        Settings.from_env({**BASE, "ARCAZAR_MODULES_OFF_ACCOUNTS": "0b2faa:web.rules"})

@@ -263,6 +263,15 @@ export function PlanView() {
   const cam = useRef<PlanCamera>({ cx: 15, cy: 20, ppm: 12, width: 1, height: 1 });
   const [, setTick] = useState(0);
   const [preview, setPreview] = useState<Preview | null>(null);
+  // B0.6 module J: the dragged block for the live rule check, the same object while the preview
+  // is the same, so the check is asked again only when the drag moves.
+  const moving = useMemo(
+    () =>
+      preview !== null && preview.outline === undefined
+        ? { object: preview.object, affine: preview.affine }
+        : null,
+    [preview],
+  );
   const pending = useRef<string | null>(null);
   // B0.18 T22, the owner's fault O1 (review M1 of PR 133): while a block's body is dragged or
   // turned, its grid and rooms are drawn through the same preview. Kept after release until the
@@ -1159,14 +1168,7 @@ export function PlanView() {
       )}
       {!rulesOff && (
         <PanelBoundary code="web.rules.failed" message="The envelope stopped working." showError>
-          <RulesLayer
-            sp={sp}
-            moving={
-              preview !== null && preview.outline === undefined
-                ? { object: preview.object, affine: preview.affine }
-                : null
-            }
-          />
+          <RulesLayer sp={sp} moving={moving} />
         </PanelBoundary>
       )}
       <svg className="plan-overlay" aria-hidden="true">

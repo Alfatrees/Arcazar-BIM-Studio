@@ -16,6 +16,7 @@
  */
 import { setServerOff } from "../shell/switches.js";
 import { RulesProvider, type RulesServer } from "../rules/rulesContext.js";
+import { useRules } from "../rules/store.js";
 import { useEffect, useMemo, useState } from "react";
 import type { Session } from "../auth/signIn.js";
 import { setGrouping } from "../format.js";
@@ -157,7 +158,13 @@ export function ProjectScreen(props: ProjectScreenProps) {
       const record = await untilAnswered(() => server.project(project));
       // The operator's module switches (B0.6 module J, R29). If they cannot be read, every
       // module stays on: a switch hides a module, it never stops the project opening.
-      setServerOff(await server.switches().catch(() => []));
+      setServerOff(
+        await server.switches().catch(() => {
+          // Review finding 6: said, so an operator's switch that did not take is seen.
+          s().setStatus("The module switches could not be read; every module stays on.");
+          return [];
+        }),
+      );
       void server.projects().then((all) => {
         if (live) s().setProjects(all.map((p) => ({ id: p.id, name: p.name })));
       });
@@ -309,6 +316,10 @@ export function ProjectScreen(props: ProjectScreenProps) {
       s().setProjects([]);
       s().setLink({ connection: "connecting", unsent: 0 });
       setGrouping("international");
+      // B0.6 module J (review finding 4): nothing of this project's rules, and no switch read
+      // for it, stays for the next one.
+      setServerOff([]);
+      useRules.getState().clear();
     };
   }, [project, server, session]);
 

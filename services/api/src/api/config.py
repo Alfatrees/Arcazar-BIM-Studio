@@ -142,9 +142,10 @@ def _modules_off_accounts(env: Mapping[str, str]) -> tuple[str, ...]:
             continue
         account, _, module = item.strip().partition(":")
         account = account.strip().replace("-", "").lower()
-        if not re.fullmatch(r"[0-9a-f]{1,32}", account) or not _MODULE.match(module.strip()):
+        if not re.fullmatch(r"[0-9a-f]{32}", account) or not _MODULE.match(module.strip()):
             raise ConfigError(
-                "the setting ARCAZAR_MODULES_OFF_ACCOUNTS lists account:module pairs,"
+                "the setting ARCAZAR_MODULES_OFF_ACCOUNTS lists account:module pairs, each"
+                " account by its whole id of 32 hexadecimal digits,"
                 " as 0b2f...:web.rules"
             )
         pairs.append(f"{account}:{module.strip()}")

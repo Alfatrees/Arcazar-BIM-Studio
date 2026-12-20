@@ -21,10 +21,13 @@ function useLiveCheck(moving: Moving | null) {
   const tools = useModelTools();
   const asking = useRef(false);
   const dragging = useRef(false);
+  /** Counts the drags, so an answer asked in one drag is never shown in the next. */
+  const drag = useRef(0);
   const next = useRef<Moving | null>(null);
   useEffect(() => {
     const show = useRules.getState().showLive;
     if (tools === null) return;
+    if (moving !== null && !dragging.current) drag.current += 1;
     dragging.current = moving !== null;
     if (moving === null) {
       next.current = null;
@@ -41,10 +44,12 @@ function useLiveCheck(moving: Moving | null) {
       }
       next.current = null;
       asking.current = true;
+      const asked = drag.current;
       tools.query<SiteCheck>("rules.check", { moving: m }).then(
         (check) => {
-          // A drag that ended while the core answered keeps the change's own results.
-          if (dragging.current) show(check);
+          // A drag that ended while the core answered keeps the change's own results, and a
+          // later drag never shows this one's answer.
+          if (dragging.current && asked === drag.current) show(check);
           ask();
         },
         () => {

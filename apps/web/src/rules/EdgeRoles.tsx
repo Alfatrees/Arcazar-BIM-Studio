@@ -3,7 +3,7 @@
  * setbacks follow. The core proposes the roles; the designer can change any. Each change is
  * the published command `site.set_edge`, so it can be undone and an agent can do the same.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SegmentedControl } from "../design/controls.js";
 import type { EdgeData, Role } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
@@ -22,7 +22,14 @@ function Edge({ edge, index }: { edge: EdgeData; index: number }) {
   const [typed, setTyped] = useState<string | null>(null);
   const width = edge.road_width ?? null;
   const shown = typed ?? (width === null ? "" : showAmount(width, "m", units));
+  // What this row last sent, until the core's answer is drawn: a role chosen right after a width
+  // was typed (or the other way round) carries the other value as sent, not as last drawn.
+  const sent = useRef<{ role: Role; road_width: number | null } | null>(null);
+  useEffect(() => {
+    sent.current = null;
+  }, [edge.role, edge.road_width]);
   const set = (role: Role, road_width: number | null) => {
+    sent.current = { role, road_width };
     tools
       ?.apply({ name: "site.set_edge", version: 1, args: { index, role, road_width } })
       .catch(say);
@@ -31,9 +38,7 @@ function Edge({ edge, index }: { edge: EdgeData; index: number }) {
     if (typed === null) return;
     const text = typed.trim();
     setTyped(null);
-    // The role as the store holds it now, not as this row was last drawn: a role chosen a
-    // moment before is not undone by the road width typed after it.
-    const role = useRules.getState().plot?.edges[index]?.role ?? edge.role;
+    const role = sent.current?.role ?? edge.role;
     if (text === "") {
       set(role, null);
       return;
@@ -57,7 +62,7 @@ function Edge({ edge, index }: { edge: EdgeData; index: number }) {
           { value: "rear", label: "Rear" },
         ]}
         onChange={(role) => {
-          set(role, width);
+          set(role, sent.current === null ? width : sent.current.road_width);
         }}
       />
       <label>

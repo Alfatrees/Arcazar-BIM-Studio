@@ -1,8 +1,7 @@
 /**
  * B0.6 module J, `web.rules`: the Rules panel, the envelope on the plan and in 3D, the limits on
- * the figures card (checks V16, V29 and V30). V30's switch for one account and for everyone is
- * the server's (`tests/server/test_switches.py`) and is read by `shell/switches.ts`
- * (`switches.test.ts`); here the module's session switch shows the screen without it.
+ * the figures card (checks V16, V29 and V30). V30's operator switch for one account is
+ * `tests/screens/rules-switch.spec.ts`; here the module's session switch.
  *
  * Every set-up is made through the screen (B0.18 R32): the plot F2 (30 by 40 m, corners (0, 0),
  * (30, 0), (30, 40), (0, 40), edge 1 along y = 0) is the prepared model `plot`, typed on screen
@@ -25,7 +24,7 @@
  */
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { ask, blockOnScreen, drag, openPrepared, screenOf, useTool } from "../canvas.js";
+import { ask, blockOnScreen, drag, openPrepared, property, screenOf, useTool } from "../canvas.js";
 
 const TEST_C = fileURLToPath(
   new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url),
@@ -153,6 +152,85 @@ test("R5 and R13: a block dragged outside the envelope is marked and kept as dra
   expect(o.id).toBe(block);
 });
 
+test("R13: while the block is held, the plan and the panel follow it; let go, the change's own results stay", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await blockOnScreen(page, [15, 20], 4);
+  await attachTestC(page);
+  await useTool(page, "Select");
+  // Held at (15, 8): 30 m² outside (10 × 3 below y 6), before the mouse is let go.
+  const from = await screenOf(page, [15, 20]);
+  const to = await screenOf(page, [15, 8]);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  const outside = panel(page).locator("[data-outside]");
+  await expect
+    .poll(async () => Number(await outside.getAttribute("data-outside")))
+    .toBeCloseTo(30, 2);
+  await expect(page.locator("[data-plan] [data-envelope-label]")).toContainText(
+    "A block reaches outside",
+  );
+  // Nothing is saved while the block is held: the history has not grown.
+  const held = await ask<unknown[]>(page, "history", { from: 1, limit: 1000 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await ask<unknown[]>(page, "history", { from: 1, limit: 1000 })).length)
+    .toBe(held.length + 1);
+  await expect
+    .poll(async () => Number(await outside.getAttribute("data-outside")))
+    .toBeCloseTo(30, 2);
+});
+
+test("a road width typed and then a role chosen keeps both", async ({ page }) => {
+  await openPrepared(page, "plot");
+  await openRules(page);
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(TEST_C);
+  await panel(page).getByRole("button", { name: "Attach TEST-C" }).click();
+  const edge = panel(page).locator('[data-edge="0"]');
+  // Typed without Enter, then Front clicked: the click leaves the box, which sends the width.
+  await panel(page).getByLabel("Edge 1: road width").fill("12");
+  await edge.getByRole("radio", { name: "Front" }).click();
+  await expect(edge.getByRole("radio", { name: "Front" })).toBeChecked();
+  await expect
+    .poll(async () => {
+      const site = await ask<{ plot?: { edges: { role: string; road_width?: number | null }[] } }>(
+        page,
+        "site",
+        {},
+      );
+      return site.plot?.edges[0];
+    })
+    .toEqual({ role: "front", road_width: 12 });
+});
+
+test("switching project leaves nothing of the first project's rules on screen", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await blockOnScreen(page, [15, 20], 4);
+  await attachTestC(page);
+  await expect(page.locator("[data-plan] [data-envelope]")).toHaveCount(1);
+  // Switch project > All projects, then a new project, as a person does.
+  await page.getByRole("button", { name: "Switch project" }).click();
+  await page.getByRole("menuitem", { name: /All projects/ }).click();
+  await page.getByLabel("New project name").fill("Second");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.locator("[data-shell-ready]").waitFor();
+  // At once, before the new project has been read: no sheet, no envelope of the first one.
+  expect(await page.locator('[data-panel="rules"] .rules-sheet[data-sheet="TEST-C"]').count()).toBe(
+    0,
+  );
+  expect(await page.locator("[data-plan] [data-envelope]").count()).toBe(0);
+  await page.locator("[data-plan][data-ready]").waitFor();
+  await expect(page.locator('[data-panel="rules"] .rules-sheet[data-sheet="TEST-C"]')).toHaveCount(
+    0,
+  );
+  await expect(page.locator("[data-plan] [data-envelope]")).toHaveCount(0);
+});
+
 test("V29: the panel made to throw shows the fault, and the rest of the screen works", async ({
   page,
 }) => {
@@ -195,8 +273,11 @@ test("V30: Rules switched off for the session, and on again", async ({ page }) =
     "data-overlays",
     "",
   );
-  // Drawing still works.
+  // Drawing and editing still work: a second box, its width typed in Properties.
   await blockOnScreen(page, [15, 32], 1, { width: "4 m", depth: "4 m" });
+  await property(page, "Width").fill("5");
+  await property(page, "Width").press("Enter");
+  await expect(property(page, "Width")).toHaveValue(/5/);
 
   await page.evaluate(() => {
     sessionStorage.setItem("arcazar.off", "");

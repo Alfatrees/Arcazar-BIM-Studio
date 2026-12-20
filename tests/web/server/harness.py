@@ -262,6 +262,46 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         svc.settings = dataclasses.replace(svc.settings, register_off_accounts=off)
         return JSONResponse({"register": "off"})
 
+    async def _switch_pair(request: Request) -> str | Response:
+        """This signed-in account's `account:web.rules` pair, or the refusal to send."""
+        svc = api.state.services
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        try:
+            if scheme.lower() != "bearer":
+                raise TokenError("no token")
+            claims = svc.verifier.verify(token.strip())
+        except TokenError:
+            return refusal(401, "not_signed_in", "Sign in to use this.")
+        account = await sign_in(svc.db, claims)
+        return f"{account.account.replace('-', '').lower()}:web.rules"
+
+    @dev.post("/dev/modules-off")
+    async def modules_off(request: Request) -> Response:
+        """B0.6 module J (V30): switches the Rules module off for the signed-in account, as
+        the operator's ARCAZAR_MODULES_OFF_ACCOUNTS does. Only this account: tests running
+        beside it are not touched."""
+        pair = await _switch_pair(request)
+        if isinstance(pair, Response):
+            return pair
+        svc = api.state.services
+        svc.settings = dataclasses.replace(
+            svc.settings, modules_off_accounts=svc.settings.modules_off_accounts + (pair,)
+        )
+        return JSONResponse({"off": "web.rules"})
+
+    @dev.post("/dev/modules-on")
+    async def modules_on(request: Request) -> Response:
+        """Turns the Rules module back on for the signed-in account."""
+        pair = await _switch_pair(request)
+        if isinstance(pair, Response):
+            return pair
+        svc = api.state.services
+        svc.settings = dataclasses.replace(
+            svc.settings,
+            modules_off_accounts=tuple(p for p in svc.settings.modules_off_accounts if p != pair),
+        )
+        return JSONResponse({"off": None})
+
     @dev.post("/dev/fixture")
     async def fixture(request: Request, body: FixtureBody) -> Response:
         path = FIXTURES / f"{body.fixture}.json"

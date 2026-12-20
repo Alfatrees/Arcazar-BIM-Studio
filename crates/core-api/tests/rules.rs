@@ -390,16 +390,27 @@ fn a_block_being_dragged_is_checked_where_the_drag_puts_it() {
     assert!((outside(up(2.0)) - 20.0).abs() <= TOLERANCE);
     assert!(outside(up(4.0)).abs() <= TOLERANCE);
     assert!((outside(Value::Null) - 40.0).abs() <= TOLERANCE);
-    // A transform for an object that is not a counted block, or that is not finite, is refused
-    // with the boundary's code, not ignored.
-    let refused = |moving: Value| {
-        let a = parse(
-            &p.query(&json!({"name": "rules.check", "args": {"moving": moving}}).to_string()),
-        );
-        assert!(a.get("error").is_some(), "{a}");
+    // Review finding 7: each refusal names its own code. An object that is not a counted block;
+    // `moving` beside `blocks`; and `moving` on another question.
+    let code = |args: Value, name: &str| {
+        let a = parse(&p.query(&json!({"name": name, "args": args}).to_string()));
+        a["error"]["module"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{a}"))
+            .to_string()
     };
-    refused(json!({"object": "0193c0000000700080000000000000ff",
-        "affine": {"a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0, "e": 0.0, "f": 2.0}}));
+    let lift = json!({"a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0, "e": 0.0, "f": 2.0});
+    assert_eq!(
+        code(
+            json!({"moving": {"object": "0193c0000000700080000000000000ff", "affine": lift}}),
+            "rules.check"
+        ),
+        "core.model.rules_not_counted"
+    );
+    let both = json!({"blocks": [], "moving": {"object": block, "affine": lift}});
+    assert_eq!(code(both, "rules.check"), "core.api.bad_request");
+    let other = json!({"key": "setback.front", "moving": {"object": block, "affine": lift}});
+    assert_eq!(code(other, "rules.resolve"), "core.api.bad_request");
     // A number past the largest f64 reads as no number at all.
     let text = format!(
         r#"{{"name": "rules.check", "args": {{"moving": {{"object": "{block}", "affine":

@@ -30,6 +30,8 @@ export interface RulesState {
     none: NoResults | null;
   }) => void;
   showLive: (check: SiteCheck | null) => void;
+  /** Forgets everything: the project is left. */
+  clear: () => void;
 }
 
 export const useRules = create<RulesState>((set) => ({
@@ -43,6 +45,9 @@ export const useRules = create<RulesState>((set) => ({
   },
   showLive: (live) => {
     set({ live });
+  },
+  clear: () => {
+    set({ rules: {}, plot: null, results: null, none: null, live: null });
   },
 }));
 
