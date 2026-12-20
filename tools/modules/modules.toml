@@ -176,6 +176,8 @@ pytest = [
     "tests/server/test_authority_host.py",
     # The attach route is served in routes/history.py (B0.6 module F; review finding 4).
     "tests/server/test_rule_library.py",
+    # The rule results stored after each change (B0.6 module G).
+    "tests/server/test_rule_results.py",
 ]
 
 [modules."server.register"]
