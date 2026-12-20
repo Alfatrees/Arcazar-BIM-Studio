@@ -352,18 +352,23 @@
 .dock-column .panel {
   position: relative;
   inset: auto;
-  flex: 0 1 auto;
+  /* Panels give up their room long before the foot, which shrinks at 1 (B0.6 T14). A sum of
+   * factors under 1 would take only that share of the shortfall, so the foot is not lowered. */
+  flex: 0 1000 auto;
   min-height: var(--panel-head);
   pointer-events: auto;
 }
+/* Figures gives up its room last: only once every panel above, and the planning checks beside
+ * it, are at their least height, in a small window, does it shrink with the foot and scroll
+ * inside, so it never runs under the status bar (B0.6 T14). */
 .dock-column .dock-figures {
-  flex-shrink: 0;
+  flex-shrink: 1;
 }
 /* B0.6 module J: the Rules panel gives up its room before the foot, and scrolls, so Figures
    and its limits stay whole above the status bar; never below five rows (B0.6 T14 try-out), so
    the other open panels give up theirs too. */
 .dock-column .dock-rules {
-  flex-shrink: 1000;
+  flex-shrink: 1000000;
   min-height: calc(var(--panel-head) * 5);
 }
 /* The left dock's three tabs fit its heading on one line each (D-121 item 4). */

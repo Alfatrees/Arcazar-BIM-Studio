@@ -3233,6 +3233,18 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 
 **Checks, each written first and seen to fail:** a tool asked for with three corners placed keeps them and queues the tool, which is armed once Enter places the outline; Escape once keeps the corners and asks, twice drops them; an outline the core refuses keeps its corners; an undo during a room keeps its first corner and says the model changed; the queue is shown in the status bar and can be cleared; one armed tool at a time still holds.
 
-**Owner, 2026-12-21, on item 3:** "escape button clicked twice should stop the operation where it is under normal circumstances and continue". Escape once asks; twice stops the operation where it is, and work continues with the next tool in the queue.
+**Owner, 2026-12-21, on item 3:** "escape button clicked twice should stop the operation where it is under normal circumstances and continue". Escape once asks; twice stops the operation where it is, and work continues with the next tool in the queue. **Reading taken on his behalf (closing review of B0.6, 2026-12-21), for him to confirm before the module is built:** "where it is" means what the tool has already placed, each piece its own command (walls of a chain, rooms already closed), stays; only the open piece that cannot stand alone (corners of an outline not yet closed) ends, since the second press is his yes. The other reading, keeping that open piece as a draft to take up again, is listed in the status file as his question.
 
 **Consequences.** Built as one module of `web.canvas` and `web.shell` right after B0.8, before B0.15 (the order of D-146 otherwise kept). Nothing changes in B0.6 or B0.8. Item 1 of D-151 now reads with this record.
+
+## D-153: Checks only the owner can make wait like key and go-live checks
+
+**Date.** 2026-12-21. **Package.** B0.6 (applies to every package). **Approved by** Claude on the owner's standing instruction (feedback, 2026-12-20: "you have the authority to be able to make the decision on my behalf … and continue as planned"), to be confirmed by him.
+**Context.** B0.6 is built and every check that a session can run has passed, but some checks can be made only by the owner: his reading of the statutory values against the bye-law (the `verified` status), his confirmation of the five reference sites' hand calculations (V4, V36), his acceptance sitting (V18, V37) and the review of each rule with him. Until now an `in-review` package with such an item held back every package after it (D-145 allowed only the try-out and go-live checks; D-148 added key checks but the tool `just next-package` had not been taught them). The owner asked that work go on overnight through B0.8.
+**Decision.**
+1. A check that only the owner can make is written `owner check V<n>` in the package's `pending`. Like a go-live check (D-145) and a key check (D-148), it holds back no package. It does hold back the phase gate: the phase ends only when every owner check of its packages is done (D-118 item 3 unchanged).
+2. `tools/next-package/next_package.py` accepts `try-out`, `go-live check V<n>`, `key check V<n>` and `owner check V<n>`, and nothing else (tests `test_d148_d153_key_and_owner_checks_do_not_block` and `test_d153_a_misspelt_key_or_owner_check_still_blocks`).
+3. The package stays `in-review`, never `done`, while any is pending; `/wp-close` records "done" only once they are all made.
+**Alternatives considered.** Stop until the owner makes his checks: leaves the night's work undone. Mark B0.6 done with notes: would claim checks that have not been made.
+**Consequences.** B0.8 can start with B0.6 `in-review`. The owner's list for B0.6 is in `docs/status/B0.md`.
+

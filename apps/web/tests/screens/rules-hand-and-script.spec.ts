@@ -89,11 +89,8 @@ test("V31: the rule actions by hand in the panel and through the command-line sc
     });
   await expect(panel(page).getByRole("button", { name: "Attach TEST-C" })).toBeVisible();
   await page.getByRole("button", { name: "Switch project" }).click();
-  await page
-    .getByRole("menuitem")
-    .filter({ hasNotText: /All projects|Library/ })
-    .first()
-    .click();
+  // Back to the first project by its name, "Plot F2" (openPrepared's plot project).
+  await page.getByRole("menuitem", { name: /Plot F2/ }).click();
   await page.locator("[data-plan][data-ready]").waitFor();
   await openRules(page);
   await panel(page).getByRole("button", { name: "See the update to version 2" }).click();

@@ -80,7 +80,11 @@ function Library({ sheets, refresh }: { sheets: LibrarySheet[]; refresh: () => v
           );
       },
       (e: unknown) => {
-        if (e instanceof ServerError && e.module === AUTHORITY_NEEDED) setAsking(s.id);
+        if (e instanceof ServerError && e.module === AUTHORITY_NEEDED) {
+          // A name typed for another sheet is not carried over (closing review of B0.6).
+          if (asking !== s.id) setAuthority("");
+          setAsking(s.id);
+        }
         say(e);
       },
     );
@@ -269,8 +273,9 @@ function Notes({ label, intro, notes }: { label: string; intro: string; notes: N
       <h4>{label}</h4>
       <p className="panel-note">{intro}</p>
       <ul>
-        {notes.map((n) => (
-          <li key={`${n.clause} ${n.text}`}>
+        {notes.map((n, i) => (
+          // The sheet's own order; two notes may read the same.
+          <li key={i}>
             <strong>{n.clause}</strong> {n.text}
           </li>
         ))}

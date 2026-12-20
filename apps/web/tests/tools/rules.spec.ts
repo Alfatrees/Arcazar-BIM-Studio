@@ -240,6 +240,16 @@ test("with Sides and angles open in a small window, the Rules panel stays usable
   const facts = panel(page).getByRole("region", { name: "Site facts" });
   await facts.getByRole("radio", { name: "Built-up area", exact: true }).click();
   await expect(facts.getByRole("radio", { name: "Built-up area", exact: true })).toBeChecked();
+  // T13's promise holds too: with the Figures card also open, it stays whole above the status
+  // bar (closing review of B0.6, 2026-12-21).
+  await page.getByRole("tab", { name: "Analyze", exact: true }).click();
+  await page.locator('[data-bar="tools"] [data-control="analyze.analyze.figures"]').click();
+  const card = page.locator('[data-panel="figures"]');
+  await expect(card).toBeVisible();
+  const cardBox = await card.boundingBox();
+  const barBox = await page.locator('[data-bar="status"]').boundingBox();
+  expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBeLessThanOrEqual(barBox?.y ?? 0);
+  expect((await panel(page).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(160);
   await page.screenshot({ path: "test-results/rules-small-window.png" });
 });
 
