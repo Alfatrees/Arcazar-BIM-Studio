@@ -31,12 +31,15 @@ function Edge({ edge, index }: { edge: EdgeData; index: number }) {
     if (typed === null) return;
     const text = typed.trim();
     setTyped(null);
+    // The role as the store holds it now, not as this row was last drawn: a role chosen a
+    // moment before is not undone by the road width typed after it.
+    const role = useRules.getState().plot?.edges[index]?.role ?? edge.role;
     if (text === "") {
-      set(edge.role, null);
+      set(role, null);
       return;
     }
     try {
-      set(edge.role, units === null ? Number(text) : parseQuantity(text, "length", units));
+      set(role, units === null ? Number(text) : parseQuantity(text, "length", units));
     } catch (e) {
       say(e);
     }

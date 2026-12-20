@@ -21,8 +21,8 @@ export function RuleLimits() {
           <dt>{l.label} limit</dt>
           <dd>
             {l.limit === null ? "None" : showFigure(l.limit, l.quantity, units)}
-            <span className={`rules-outcome is-${l.outcome}`}> {OUTCOME[l.outcome]}</span>
-            {l.marked && <span className="rules-mark"> unverified</span>}
+            <span className={`rules-outcome is-${l.outcome}`}>{OUTCOME[l.outcome]}</span>
+            {l.marked && <span className="rules-mark">unverified</span>}
           </dd>
         </div>
       ))}

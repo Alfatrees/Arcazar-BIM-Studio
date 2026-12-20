@@ -359,6 +359,11 @@
 .dock-column .dock-figures {
   flex-shrink: 0;
 }
+/* B0.6 module J: the Rules panel gives up its room before the foot, and scrolls, so Figures
+   and its limits stay whole above the status bar. */
+.dock-column .dock-rules {
+  flex-shrink: 1000;
+}
 /* The left dock's three tabs fit its heading on one line each (D-121 item 4). */
 .dock-left .tabs-head .tab {
   padding: 0 var(--space-4);

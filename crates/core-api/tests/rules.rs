@@ -386,9 +386,7 @@ fn a_block_being_dragged_is_checked_where_the_drag_puts_it() {
             .as_f64()
             .unwrap_or_else(|| panic!("{a}"))
     };
-    let up = |dy: f64| {
-        json!({"object": block, "affine": {"a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0, "e": 0.0, "f": dy}})
-    };
+    let up = |dy: f64| json!({"object": block, "affine": {"a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0, "e": 0.0, "f": dy}});
     assert!((outside(up(2.0)) - 20.0).abs() <= TOLERANCE);
     assert!(outside(up(4.0)).abs() <= TOLERANCE);
     assert!((outside(Value::Null) - 40.0).abs() <= TOLERANCE);

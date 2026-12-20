@@ -128,6 +128,7 @@ TRYOUT = tuple(
         "switch",
         "two-projects",
         "rooms-by-hand",
+        "rules",
     )
 )
 NOT_TRYOUT = tuple(
@@ -153,6 +154,7 @@ NOT_TRYOUT = tuple(
         "save-retry",
         # B0.14 V18 (D-140 item 7): a planted fault, another engine on the server.
         "engine-handshake",
+        "rules-timing",
     )
 )
 
@@ -238,6 +240,13 @@ ALLOW: tuple[Exempt, ...] = (
         "V10: dragging a box among 200 others stays smooth, unslowed and slowed four times",
         f"{_MEASURE}: its speed test applies 200 boxes through an alias of the link (R32).",
     ),
+    Exempt(
+        "rules-timing.spec.ts",
+        "V14: the envelope check follows a box dragged among 50 blocks within one frame",
+        f"{_MEASURE}: its speed test applies 51 boxes, two edges and the sheet through an alias "
+        "of the link (B0.6 module J).",
+        only=("link.not-literal",),
+    ),
     # Try-out files: planted-fault and switch-off tests, only for their `arcazar.plant` and
     # `arcazar.off` settings and the register's switch.
     Exempt(
@@ -278,6 +287,19 @@ ALLOW: tuple[Exempt, ...] = (
         "Open a view does not offer the Programme while web.programme is switched off",
         "Switch-off: `arcazar.off` switches web.programme off for the session; no screen does "
         "(B0.18 F7, D-130).",
+        only=("storage.write arcazar.off",),
+    ),
+    # B0.6 module J: a planted panel fault, and the module's session switch.
+    Exempt(
+        "rules.spec.ts",
+        "V29: the panel made to throw shows the fault, and the rest of the screen works",
+        "Planted fault: `arcazar.plant` makes the Rules panel throw.",
+        only=("storage.write arcazar.plant",),
+    ),
+    Exempt(
+        "rules.spec.ts",
+        "V30: Rules switched off for the session, and on again",
+        "Switch-off: `arcazar.off` turns the Rules module off for the session.",
         only=("storage.write arcazar.off",),
     ),
     # Try-out files: an agent's proposal, until B0.7 gives proposals a screen.

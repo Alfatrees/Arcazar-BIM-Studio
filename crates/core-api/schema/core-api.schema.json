@@ -50,26 +50,32 @@
       "description": "A transform of the plan's points.",
       "properties": {
         "a": {
+          "description": "x' takes `a` of x.",
           "format": "double",
           "type": "number"
         },
         "b": {
+          "description": "y' takes `b` of x.",
           "format": "double",
           "type": "number"
         },
         "c": {
+          "description": "x' takes `c` of y.",
           "format": "double",
           "type": "number"
         },
         "d": {
+          "description": "y' takes `d` of y.",
           "format": "double",
           "type": "number"
         },
         "e": {
+          "description": "Added to x', in metres.",
           "format": "double",
           "type": "number"
         },
         "f": {
+          "description": "Added to y', in metres.",
           "format": "double",
           "type": "number"
         }

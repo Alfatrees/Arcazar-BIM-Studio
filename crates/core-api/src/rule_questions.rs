@@ -160,7 +160,9 @@ pub(crate) fn answer(name: &str, a: &Value, project: Option<&Model>) -> Result<V
             model::rules::blocks_moved(m, &mv.object, [t.a, t.b, t.c, t.d, t.e, t.f])?
         }
         (None, Some(m), None) if name == "rules.check" => model::rules::blocks(m),
-        (None, _, Some(_)) => return Err(missing(name, "moving only for rules.check on a project")),
+        (None, _, Some(_)) => {
+            return Err(missing(name, "moving only for rules.check on a project"));
+        }
         (None, _, None) => Vec::new(),
     };
     match name {

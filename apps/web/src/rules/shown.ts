@@ -21,7 +21,7 @@ export function showFigure(
   units: ProjectUnits | null,
 ): string {
   if (units === null) return formatNumber(value, 2);
-  return formatQuantity(value, quantity, units, "field");
+  return formatQuantity(value, quantity, units, "drawing");
 }
 
 /** Today's date as the sheet format writes it, for a confirmation or a correction. */

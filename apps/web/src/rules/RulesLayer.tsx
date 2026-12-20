@@ -11,7 +11,7 @@ import { useShell } from "../shell/useShell.js";
 import type { Moving, SiteCheck } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
 import { useRules, useShownResults } from "./store.js";
-import { outsideBlocks } from "./view.js";
+import { limitRows, outsideBlocks } from "./view.js";
 import "./rules.css";
 
 type Point = [number, number];
@@ -65,6 +65,13 @@ export function RulesLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Mo
   if (results === null || envelope == null || !shown) return null;
   const marked = envelope.trace.unverified;
   const outside = outsideBlocks(results).length > 0;
+  // Every result on the site that used an unverified value is named at the envelope (R15).
+  const unverified = [
+    ...(marked ? ["Envelope"] : []),
+    ...limitRows(results)
+      .filter((l) => l.marked)
+      .map((l) => l.label),
+  ];
   const first = envelope.outlines[0]?.[0];
   const label = first === undefined ? null : sp([first[0], first[1]]);
   return (
@@ -79,9 +86,12 @@ export function RulesLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Mo
             points={outline.map(([x, y]) => sp([x, y]).join(",")).join(" ")}
           />
         ))}
-        {label !== null && (marked || outside) && (
+        {label !== null && (unverified.length > 0 || outside) && (
           <text x={label[0]} y={label[1]} dy="-6" data-envelope-label>
-            {[marked ? "Envelope unverified" : null, outside ? "A block reaches outside" : null]
+            {[
+              unverified.length > 0 ? `Unverified: ${unverified.join(", ")}` : null,
+              outside ? "A block reaches outside" : null,
+            ]
               .filter((t) => t !== null)
               .join(". ")}
           </text>

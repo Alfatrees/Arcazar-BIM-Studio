@@ -24,9 +24,13 @@ const say = (e: unknown) => {
   shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
 };
 
+const NO_FACTS: Facts = {};
+
 function SiteFacts() {
   const tools = useModelTools();
-  const facts = useRules((s) => s.rules.facts ?? {});
+  // The store's own object, or one empty object for all renders: a new one on each read would
+  // re-render without end.
+  const facts = useRules((s) => s.rules.facts) ?? NO_FACTS;
   const [rate, setRate] = useState<string | null>(null);
   const set = (next: Facts) => {
     tools?.apply({ name: "rules.set_facts", version: 1, args: { facts: next } }).catch(say);

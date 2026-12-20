@@ -1331,11 +1331,17 @@ pub struct Moving {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Affine {
+    /// x' takes `a` of x.
     pub a: f64,
+    /// y' takes `b` of x.
     pub b: f64,
+    /// x' takes `c` of y.
     pub c: f64,
+    /// y' takes `d` of y.
     pub d: f64,
+    /// Added to x', in metres.
     pub e: f64,
+    /// Added to y', in metres.
     pub f: f64,
 }
 

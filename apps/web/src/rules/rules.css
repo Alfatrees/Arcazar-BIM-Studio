@@ -155,3 +155,7 @@
   font-size: var(--font-xs);
   font-weight: var(--weight-medium);
 }
+/* On the figures card, the outcome and the mark take their own line under the limit. */
+.rules-figure-limits dd > span {
+  display: block;
+}

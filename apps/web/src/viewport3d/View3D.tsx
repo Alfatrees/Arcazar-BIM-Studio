@@ -318,7 +318,6 @@ export function View3D() {
             d.batch.ids.map((id) => ({ id, kind: d.batch.kind, ...reportOf(d.batch, id) })),
           ),
         objectCount: () => drawn.current.reduce((n, d) => n + d.batch.ids.length, 0),
-        overlays: () => overlaid.current.map((l) => l.name),
         drawingBytes: () =>
           drawingBytes(drawn.current.flatMap((d) => [d.batch.fill, d.batch.lines])),
         camera: () => ({
@@ -423,6 +422,10 @@ export function View3D() {
       data-view3d
       data-style={style}
       data-shown={JSON.stringify(shown)}
+      data-overlays={Object.entries(overlays)
+        .filter(([, o]) => layerShown(layers, o.layer))
+        .map(([name]) => name)
+        .join(" ")}
       {...(selection === null ? {} : { "data-selected": selection })}
       {...(snapshot === null ? {} : { "data-ready": "" })}
       tabIndex={0}
