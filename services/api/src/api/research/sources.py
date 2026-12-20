@@ -246,7 +246,9 @@ class _PinnedHTTPS(http.client.HTTPSConnection):
         plain_socket = socket.create_connection((self._address, self.port), self.timeout)
         # Wrapping moves the connection to the secure socket, so the timer is armed on that
         # one, and only then does the handshake run (security review).
-        secure = ssl.create_default_context().wrap_socket(
+        context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2  # no TLS 1.0 or 1.1 (code scanning)
+        secure = context.wrap_socket(
             plain_socket, server_hostname=self.host, do_handshake_on_connect=False
         )
         self.raw = secure
