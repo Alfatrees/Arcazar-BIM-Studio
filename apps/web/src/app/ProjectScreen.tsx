@@ -158,13 +158,13 @@ export function ProjectScreen(props: ProjectScreenProps) {
       const record = await untilAnswered(() => server.project(project));
       // The operator's module switches (B0.6 module J, R29). If they cannot be read, every
       // module stays on: a switch hides a module, it never stops the project opening.
-      setServerOff(
-        await server.switches().catch(() => {
-          // Review finding 6: said, so an operator's switch that did not take is seen.
-          s().setStatus("The module switches could not be read; every module stays on.");
-          return [];
-        }),
-      );
+      const off = await server.switches().catch(() => {
+        // Review finding 6: said, so an operator's switch that did not take is seen.
+        if (live) s().setStatus("The module switches could not be read; every module stays on.");
+        return [];
+      });
+      // Not after the project is left: the cleanup has cleared the switches for the next one.
+      if (live) setServerOff(off);
       void server.projects().then((all) => {
         if (live) s().setProjects(all.map((p) => ({ id: p.id, name: p.name })));
       });

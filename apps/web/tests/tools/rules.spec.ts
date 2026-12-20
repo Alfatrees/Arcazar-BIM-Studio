@@ -206,6 +206,28 @@ test("a road width typed and then a role chosen keeps both", async ({ page }) =>
     .toEqual({ role: "front", road_width: 12 });
 });
 
+test("a road width the core refuses does not block choosing a role afterwards", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await openRules(page);
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(TEST_C);
+  await panel(page).getByRole("button", { name: "Attach TEST-C" }).click();
+  const edge = panel(page).locator('[data-edge="0"]');
+  const road = panel(page).getByLabel("Edge 1: road width");
+  // A width below zero is refused by the core; the box shows the drawn width again.
+  await road.fill("-5");
+  await road.press("Enter");
+  await expect(road).toHaveValue("");
+  await edge.getByRole("radio", { name: "Front" }).click();
+  await expect
+    .poll(async () => {
+      const site = await ask<{ plot?: { edges: { role: string }[] } }>(page, "site", {});
+      return site.plot?.edges[0]?.role;
+    })
+    .toBe("front");
+});
+
 test("switching project leaves nothing of the first project's rules on screen", async ({
   page,
 }) => {

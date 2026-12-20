@@ -32,7 +32,11 @@ function Edge({ edge, index }: { edge: EdgeData; index: number }) {
     sent.current = { role, road_width };
     tools
       ?.apply({ name: "site.set_edge", version: 1, args: { index, role, road_width } })
-      .catch(say);
+      .catch((e: unknown) => {
+        // Refused: what was sent is not the edge, so the next change starts from the drawn one.
+        sent.current = null;
+        say(e);
+      });
   };
   const send = () => {
     if (typed === null) return;
