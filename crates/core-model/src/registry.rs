@@ -39,6 +39,12 @@ pub const COMMANDS: &[&str] = &[
     "space.reshape",
     "grid.set",
     "space.link",
+    "rules.attach",
+    "rules.set_facts",
+    "rules.confirm",
+    "rules.correct",
+    "rules.update",
+    "rules.detach",
 ];
 
 /// The commands declared rebasable, at every version (B0.14, `core.authority`; plan 15
@@ -199,6 +205,12 @@ impl Registry {
             "space.place" => Command::SpacePlace(args(n, &a)?),
             "space.reshape" => Command::SpaceReshape(args(n, &a)?),
             "grid.set" => Command::GridSet(args(n, &a)?),
+            "rules.attach" => Command::RulesAttach(args(n, &a)?),
+            "rules.set_facts" => Command::RulesSetFacts(args(n, &a)?),
+            "rules.confirm" => Command::RulesConfirm(args(n, &a)?),
+            "rules.correct" => Command::RulesCorrect(args(n, &a)?),
+            "rules.update" => Command::RulesUpdate(args(n, &a)?),
+            "rules.detach" => Command::RulesDetach(args(n, &a)?),
             _ if current == 1 => {
                 let v1: TestLabelV1 = args(n, &a)?;
                 Command::TestLabel(TestLabel {
@@ -299,6 +311,18 @@ pub fn argument_schemas(
             g.subschema_for::<crate::layout::SpaceReshape>(),
         ),
         ("grid.set", g.subschema_for::<crate::layout::GridSet>()),
+        ("rules.attach", g.subschema_for::<crate::rules::Attach>()),
+        (
+            "rules.set_facts",
+            g.subschema_for::<crate::rules::SetFacts>(),
+        ),
+        (
+            "rules.confirm",
+            g.subschema_for::<crate::rules::ConfirmValue>(),
+        ),
+        ("rules.correct", g.subschema_for::<crate::rules::Correct>()),
+        ("rules.update", g.subschema_for::<crate::rules::Update>()),
+        ("rules.detach", g.subschema_for::<crate::rules::Detach>()),
     ]
     .into_iter()
     .collect()

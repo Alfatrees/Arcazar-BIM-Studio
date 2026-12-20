@@ -30,6 +30,35 @@
       ],
       "type": "object"
     },
+    "Adoption": {
+      "description": "The legal force of a value's source here (plan § 4.8).",
+      "oneOf": [
+        {
+          "const": "statutory",
+          "description": "Legal force here: the bye-laws, and codes they adopt by name.",
+          "type": "string"
+        },
+        {
+          "const": "professional",
+          "description": "Guidance not adopted into law here.",
+          "type": "string"
+        }
+      ]
+    },
+    "Amount": {
+      "anyOf": [
+        {
+          "description": "A number in the value's unit.",
+          "format": "double",
+          "type": "number"
+        },
+        {
+          "description": "`after_setbacks` (coverage limited only by the setbacks), `no_restriction` (height or\nFAR), or a word for a recorded value.",
+          "type": "string"
+        }
+      ],
+      "description": "A value: a number in the value's unit, or one of the words the format allows."
+    },
     "AngleAnswer": {
       "description": "The answer to `angle`: the same angle both ways.",
       "properties": {
@@ -184,6 +213,21 @@
       ],
       "type": "object"
     },
+    "AreaClass": {
+      "description": "The area class of the plot under the master plan (UP bye-laws 2025, definitions 20, 21\nand 58).",
+      "oneOf": [
+        {
+          "const": "built_up",
+          "description": "Demarcated as built-up area by the authority under its master plan.",
+          "type": "string"
+        },
+        {
+          "const": "non_built_up",
+          "description": "Every other area.",
+          "type": "string"
+        }
+      ]
+    },
     "AreaUnit": {
       "description": "The unit areas are shown and typed in.",
       "oneOf": [
@@ -213,6 +257,80 @@
           "type": "string"
         }
       ]
+    },
+    "Assurance": {
+      "description": "How sure a value is (plan § 4.3).",
+      "oneOf": [
+        {
+          "const": "A0",
+          "description": "AI research, no source checked.",
+          "type": "string"
+        },
+        {
+          "const": "A1",
+          "description": "Source and clause recorded, not yet checked by a person.",
+          "type": "string"
+        },
+        {
+          "const": "A2",
+          "description": "Checked by a person.",
+          "type": "string"
+        },
+        {
+          "const": "A3",
+          "description": "Checked against the text and tested on worked examples; ships with the product.",
+          "type": "string"
+        }
+      ]
+    },
+    "Attach": {
+      "additionalProperties": false,
+      "description": "`rules.attach`: attaches a copy of a sheet to the project.",
+      "properties": {
+        "authority": {
+          "description": "The authority, needed when the sheet is for every development authority of a state.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sheet": {
+          "$ref": "#/$defs/Sheet",
+          "description": "The sheet, whole."
+        }
+      },
+      "required": [
+        "sheet"
+      ],
+      "type": "object"
+    },
+    "Attached": {
+      "additionalProperties": false,
+      "description": "The sheet attached to the project: a copy of the version attached, with the project's\nconfirmations and corrections applied (R9: a newer version changes nothing until the\ndesigner updates).",
+      "properties": {
+        "authority": {
+          "description": "The authority, named by the project for a state-wide sheet.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "corrections": {
+          "description": "The corrections made in this project, oldest first.",
+          "items": {
+            "$ref": "#/$defs/Correction"
+          },
+          "type": "array"
+        },
+        "sheet": {
+          "$ref": "#/$defs/Sheet",
+          "description": "The sheet."
+        }
+      },
+      "required": [
+        "sheet"
+      ],
+      "type": "object"
     },
     "Author": {
       "additionalProperties": false,
@@ -478,6 +596,21 @@
       ],
       "type": "object"
     },
+    "BuildingType": {
+      "description": "One dwelling on the plot, or more (UP bye-laws 2025 § 3.2.1).",
+      "oneOf": [
+        {
+          "const": "single_unit",
+          "description": "One dwelling unit.",
+          "type": "string"
+        },
+        {
+          "const": "multi_unit",
+          "description": "More than one dwelling unit.",
+          "type": "string"
+        }
+      ]
+    },
     "BundleFiles": {
       "additionalProperties": false,
       "description": "A catalogue bundle's files, by their paths (B0.14, R40).",
@@ -635,6 +768,30 @@
       ],
       "type": "object"
     },
+    "ConfirmValue": {
+      "additionalProperties": false,
+      "description": "`rules.confirm`: the designer confirms a value as read in the source.",
+      "properties": {
+        "date": {
+          "description": "When, ISO 8601 date `YYYY-MM-DD`, as the caller gives it.",
+          "type": "string"
+        },
+        "key": {
+          "description": "The value's key.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Who confirms it, 1 to 80 characters.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "date"
+      ],
+      "type": "object"
+    },
     "Conflict": {
       "description": "A column that would stand inside a space that keeps columns out.",
       "properties": {
@@ -767,6 +924,101 @@
       ],
       "type": "object"
     },
+    "Correct": {
+      "additionalProperties": false,
+      "description": "`rules.correct`: the designer corrects a value, or one row of its table.",
+      "properties": {
+        "date": {
+          "description": "When, ISO 8601 date `YYYY-MM-DD`.",
+          "type": "string"
+        },
+        "key": {
+          "description": "The value's key.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Who corrects it, 1 to 80 characters.",
+          "type": "string"
+        },
+        "note": {
+          "description": "Why.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "row": {
+          "description": "The table row, counted from 0; none for a single value.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/Amount",
+          "description": "The new value, in the value's unit."
+        }
+      },
+      "required": [
+        "key",
+        "value",
+        "name",
+        "date"
+      ],
+      "type": "object"
+    },
+    "Correction": {
+      "additionalProperties": false,
+      "description": "A value the project's designer corrected: the old and the new, by whom and when (R8).",
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/Amount",
+          "description": "The value after."
+        },
+        "before": {
+          "$ref": "#/$defs/Amount",
+          "description": "The value before."
+        },
+        "by": {
+          "description": "Who corrected it.",
+          "type": "string"
+        },
+        "key": {
+          "description": "The value's key.",
+          "type": "string"
+        },
+        "note": {
+          "description": "Why, in their words.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "on": {
+          "description": "When, ISO 8601 date.",
+          "type": "string"
+        },
+        "row": {
+          "description": "The table row, counted from 0; none for a single value.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "before",
+        "after",
+        "by",
+        "on"
+      ],
+      "type": "object"
+    },
     "Define": {
       "additionalProperties": false,
       "description": "`property.define`: one of the project's own properties.",
@@ -856,6 +1108,11 @@
       "required": [
         "id"
       ],
+      "type": "object"
+    },
+    "Detach": {
+      "additionalProperties": false,
+      "description": "`rules.detach`: removes the attached sheet; the site facts stay.",
       "type": "object"
     },
     "DisplayIndex": {
@@ -1599,6 +1856,63 @@
         }
       ]
     },
+    "Facts": {
+      "additionalProperties": false,
+      "description": "The site facts the rules need beyond the plot's edges (D-147 item 7). Edge roles and road\nwidths stay on `site.set_edge`. Each fact is optional: a rule that needs a missing one\ngives `not_computable` naming it.",
+      "properties": {
+        "area_class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Built-up or non-built-up area under the master plan."
+        },
+        "building_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BuildingType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Single or multi unit."
+        },
+        "circle_rate": {
+          "description": "The circle rate, ₹ per m², for the purchasable FAR charge (UP bye-laws 2025 § 9.2.5).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "layout": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayoutStatus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "New or approved layout."
+        },
+        "side_two": {
+          "description": "The side edges, by index from 0, that take the sheet's side 2 setback; an unmarked\nside takes side 1.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "Finding": {
       "description": "One finding of a layout check.",
       "properties": {
@@ -2129,6 +2443,143 @@
         }
       ]
     },
+    "Guidance": {
+      "additionalProperties": false,
+      "description": "A figure shown beside a statutory value as guidance only.",
+      "properties": {
+        "clause": {
+          "description": "Its clause or part.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The guidance's source, for example `NBCS 2026 Part F`.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The guidance value, in the value's unit.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "source",
+        "value",
+        "clause"
+      ],
+      "type": "object"
+    },
+    "Header": {
+      "additionalProperties": false,
+      "description": "The sheet's header.",
+      "properties": {
+        "authority": {
+          "description": "The authority, or \"every development authority\" for a state-wide instrument.",
+          "type": "string"
+        },
+        "building_category": {
+          "description": "The building category, for example `Residential`.",
+          "type": "string"
+        },
+        "country": {
+          "description": "Country code, for example `IN`.",
+          "type": "string"
+        },
+        "edition": {
+          "description": "The edition, for example `2025 (PRF3)`.",
+          "type": "string"
+        },
+        "edition_date": {
+          "description": "The edition's date, ISO 8601.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The sheet's identifier, for example `IN-UP-DA-2025-residential-plotted-single-unit`.",
+          "type": "string"
+        },
+        "instrument": {
+          "description": "The instrument's name, as it names itself.",
+          "type": "string"
+        },
+        "instrument_notes": {
+          "default": [],
+          "description": "Places where the instrument is inconsistent, and which reading the sheet follows.",
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "type": "array"
+        },
+        "land_use_zone": {
+          "description": "The land use zone, where the sheet is for one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "not_expressed": {
+          "default": [],
+          "description": "Parts of the instrument this sheet does not express; shown as \"not checked\".",
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "type": "array"
+        },
+        "notification": {
+          "description": "The notification or order that brought it into force, where known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "regulatory_family": {
+          "description": "The regulatory family, for example `IN-UP:DA-2025` (plan § 4.7).",
+          "type": "string"
+        },
+        "researched": {
+          "description": "The date the values were researched, ISO 8601.",
+          "type": "string"
+        },
+        "sources": {
+          "description": "The sources the values cite.",
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "state": {
+          "description": "State or territory, for example `Uttar Pradesh`.",
+          "type": "string"
+        },
+        "test_only": {
+          "default": false,
+          "description": "A synthetic sheet for tests, standing for no authority and never shown to a person.",
+          "type": "boolean"
+        },
+        "use_type": {
+          "description": "The use type the values apply to, for example `residential-plotted-single-unit`.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The sheet's version; a project keeps the version it attached.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "country",
+        "state",
+        "regulatory_family",
+        "authority",
+        "use_type",
+        "building_category",
+        "instrument",
+        "edition",
+        "edition_date",
+        "researched",
+        "sources"
+      ],
+      "type": "object"
+    },
     "HistoryArgs": {
       "additionalProperties": false,
       "description": "Arguments of the `history` question.",
@@ -2434,6 +2885,21 @@
       ],
       "description": "A level of the model by identity, or a layout given in full."
     },
+    "LayoutStatus": {
+      "description": "Whether the plot is in a new layout or an approved one (UP bye-laws 2025, notes to\nclause 3.2.4.1): decides how a corner plot's road sides are set back.",
+      "oneOf": [
+        {
+          "const": "new_layout",
+          "description": "A new layout: a corner plot's road sides take the front setback.",
+          "type": "string"
+        },
+        {
+          "const": "approved_layout",
+          "description": "An approved layout: shown as \"not checked\" for the corner rule.",
+          "type": "string"
+        }
+      ]
+    },
     "LengthUnit": {
       "description": "The unit lengths are shown and typed in.",
       "oneOf": [
@@ -2608,6 +3074,16 @@
       ],
       "type": "object"
     },
+    "Method": {
+      "description": "How a table is applied.",
+      "oneOf": [
+        {
+          "const": "telescopic",
+          "description": "The plot is cut into slices at the rows' upper bounds, from zero; each slice is\nmultiplied by its row's value and the products summed (UP bye-laws 2025 § 3.2.2).",
+          "type": "string"
+        }
+      ]
+    },
     "MisclosureAnswer": {
       "description": "How far a traverse ends from its start.",
       "properties": {
@@ -2691,6 +3167,25 @@
       },
       "required": [
         "north_angle_deg"
+      ],
+      "type": "object"
+    },
+    "Note": {
+      "additionalProperties": false,
+      "description": "A note on the instrument: an inconsistency and the reading followed, or a part not\nexpressed.",
+      "properties": {
+        "clause": {
+          "description": "The clause or clauses concerned.",
+          "type": "string"
+        },
+        "text": {
+          "description": "What the note says, in plain words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "clause",
+        "text"
       ],
       "type": "object"
     },
@@ -3335,6 +3830,17 @@
           "description": "Property values (B0.11). Not written when empty, so older state hashes stay.",
           "type": "object"
         },
+        "rules": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rules"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The project's rules: the attached rule sheet and the site facts (B0.6). Not written\nwhen none, so older state hashes stay."
+        },
         "stage": {
           "description": "The design stage, `P0` to `P13` (B0.14, R36): `P0` when the project is made, changed\nonly by `project.set_stage`. Not written at `P0`, so older state hashes stay.",
           "type": "string"
@@ -3639,6 +4145,18 @@
         "name"
       ],
       "type": "object"
+    },
+    "Range": {
+      "description": "`[from, to]`: from included, to excluded; `null` for an open end.",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
     },
     "RawCommand": {
       "additionalProperties": false,
@@ -4100,6 +4618,85 @@
       ],
       "type": "object"
     },
+    "Row3": {
+      "additionalProperties": false,
+      "description": "One row of a table: its conditions and its value.",
+      "properties": {
+        "area_class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The area class the row applies to."
+        },
+        "clause": {
+          "description": "The row's own clause, where its cell is quoted on its own; else the value's clause.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Building height range in m."
+        },
+        "page": {
+          "description": "The printed page of the row's quotation, where known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plot_area": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Plot area range in m², `[from, to)`; `null` for an open end."
+        },
+        "quote_sha256": {
+          "description": "SHA-256 of the row's quotation; the text is kept outside the repository (D-111).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "road_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Road width range in m."
+        },
+        "value": {
+          "$ref": "#/$defs/Amount",
+          "description": "The row's value."
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
     "RowLink": {
       "additionalProperties": false,
       "description": "The programme row a room fulfils: its place in the programme's rows, from 0, and the\nrow's space type, so a row moved or changed is seen and not taken for another.",
@@ -4245,6 +4842,28 @@
         "value",
         "computed"
       ],
+      "type": "object"
+    },
+    "Rules": {
+      "additionalProperties": false,
+      "description": "The project's rules: the attached sheet and the site facts.",
+      "properties": {
+        "attached": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Attached"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sheet attached, when any."
+        },
+        "facts": {
+          "$ref": "#/$defs/Facts",
+          "description": "The site facts."
+        }
+      },
       "type": "object"
     },
     "Score": {
@@ -4399,6 +5018,20 @@
       "required": [
         "index",
         "role"
+      ],
+      "type": "object"
+    },
+    "SetFacts": {
+      "additionalProperties": false,
+      "description": "`rules.set_facts`: replaces the site facts.",
+      "properties": {
+        "facts": {
+          "$ref": "#/$defs/Facts",
+          "description": "The facts, whole."
+        }
+      },
+      "required": [
+        "facts"
       ],
       "type": "object"
     },
@@ -4617,6 +5250,35 @@
           "type": "string"
         }
       ]
+    },
+    "Sheet": {
+      "additionalProperties": false,
+      "description": "A rule sheet: values that decide what can be built on a plot, for one authority and one\nuse type.",
+      "properties": {
+        "format": {
+          "description": "The format version; always [`FORMAT`].",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "header": {
+          "$ref": "#/$defs/Header",
+          "description": "Who the sheet is for and where its values come from."
+        },
+        "values": {
+          "description": "The values, each with its key, conditions and provenance.",
+          "items": {
+            "$ref": "#/$defs/Value"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "format",
+        "header",
+        "values"
+      ],
+      "type": "object"
     },
     "ShowAnswer": {
       "description": "The answer to `show`: each value as text, in the order asked.",
@@ -5189,6 +5851,44 @@
       ],
       "type": "object"
     },
+    "Source": {
+      "additionalProperties": false,
+      "description": "A source a value cites.",
+      "properties": {
+        "archived_sha256": {
+          "description": "SHA-256 of the archived copy, kept outside the repository (D-111).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Short identifier used by values, for example `S1`.",
+          "type": "string"
+        },
+        "retrieved": {
+          "description": "The date it was retrieved, ISO 8601.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "The source's title.",
+          "type": "string"
+        },
+        "url": {
+          "description": "A working link to it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "url"
+      ],
+      "type": "object"
+    },
     "SourceUnits": {
       "description": "A drawing's unit of length, by its short name.",
       "oneOf": [
@@ -5512,6 +6212,31 @@
         "files"
       ],
       "type": "object"
+    },
+    "Status": {
+      "description": "A value's status (plan § 4.3). Ordered from the weakest.",
+      "oneOf": [
+        {
+          "const": "unverified",
+          "description": "Researched and not yet confirmed: a visible mark everywhere.",
+          "type": "string"
+        },
+        {
+          "const": "community",
+          "description": "Added and confirmed by a user, then shared.",
+          "type": "string"
+        },
+        {
+          "const": "confirmed",
+          "description": "Confirmed by the project's designer.",
+          "type": "string"
+        },
+        {
+          "const": "verified",
+          "description": "Checked by us against the text and the reference sites.",
+          "type": "string"
+        }
+      ]
     },
     "StepRequest": {
       "additionalProperties": false,
@@ -6026,6 +6751,20 @@
         }
       ]
     },
+    "Update": {
+      "additionalProperties": false,
+      "description": "`rules.update`: replaces the attached sheet with another version of it.",
+      "properties": {
+        "sheet": {
+          "$ref": "#/$defs/Sheet",
+          "description": "The other version, whole."
+        }
+      },
+      "required": [
+        "sheet"
+      ],
+      "type": "object"
+    },
     "UpgradeCatalogue": {
       "additionalProperties": false,
       "description": "`project.upgrade_catalogue`: records an approved catalogue upgrade in the history\n(B0.14, D-135). Only the server sends it, after a person's approval of the preview. The\nproject keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core\ncannot recompute a preview from its fingerprint: the server builds this command from the\npreview it approved and refuses a preview with no changes.",
@@ -6060,6 +6799,138 @@
       "required": [
         "catalogue_version",
         "preview"
+      ],
+      "type": "object"
+    },
+    "Value": {
+      "additionalProperties": false,
+      "description": "One value of the sheet.",
+      "properties": {
+        "adoption": {
+          "$ref": "#/$defs/Adoption",
+          "description": "The legal force of the source here."
+        },
+        "assurance": {
+          "$ref": "#/$defs/Assurance",
+          "description": "How sure the value is (plan § 4.3)."
+        },
+        "clause": {
+          "description": "The clause, for example `3.2.4.1`.",
+          "type": "string"
+        },
+        "confirmed_by": {
+          "description": "Who confirmed it, for `confirmed` and `verified` values.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confirmed_on": {
+          "description": "When it was confirmed, ISO 8601.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guidance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Guidance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A value given beside this one as guidance only, such as the NBCS 2026 figure (FO-1)."
+        },
+        "key": {
+          "description": "The key, for example `setback.front` or `room.min.kitchen.area`.",
+          "type": "string"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Method"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a table is applied: `telescopic` sums the plot's slices, each at its row's value."
+        },
+        "note": {
+          "description": "A note shown with the value.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page": {
+          "description": "The printed page of the clause in the source, where known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quote_sha256": {
+          "description": "SHA-256 of the short quotation that identifies the clause; the text is kept outside\nthe repository (D-111, D-147).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "read": {
+          "description": "The date the value was read, ISO 8601.",
+          "type": "string"
+        },
+        "recheck_due": {
+          "description": "The date by which it is read again, ISO 8601.",
+          "type": "string"
+        },
+        "rows": {
+          "description": "A table of rows with conditions; the first row whose conditions all hold is taken.",
+          "items": {
+            "$ref": "#/$defs/Row3"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "The source's identifier in the header.",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/Status",
+          "description": "The value's status."
+        },
+        "unit": {
+          "description": "The unit: `m`, `m2`, `ratio`, `fraction` or `INR/m2`.",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A single value, when the value has no conditions."
+        }
+      },
+      "required": [
+        "key",
+        "unit",
+        "clause",
+        "source",
+        "adoption",
+        "assurance",
+        "status",
+        "read",
+        "recheck_due"
       ],
       "type": "object"
     },
@@ -6186,6 +7057,24 @@
     },
     "property.retire": {
       "$ref": "#/$defs/Retire"
+    },
+    "rules.attach": {
+      "$ref": "#/$defs/Attach"
+    },
+    "rules.confirm": {
+      "$ref": "#/$defs/ConfirmValue"
+    },
+    "rules.correct": {
+      "$ref": "#/$defs/Correct"
+    },
+    "rules.detach": {
+      "$ref": "#/$defs/Detach"
+    },
+    "rules.set_facts": {
+      "$ref": "#/$defs/SetFacts"
+    },
+    "rules.update": {
+      "$ref": "#/$defs/Update"
     },
     "site.set_edge": {
       "$ref": "#/$defs/SetEdge"

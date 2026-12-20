@@ -32,7 +32,8 @@ cargo = ["-p tessellate"]
 [modules."core.model"]
 paths = ["crates/core-model/"]
 # The catalogue is compiled into the model crate: a change to it tests the whole crate.
-depends_on = ["core.geometry", "core.spatial", "core.catalogue", "core.units"]
+# The rule commands validate and compute through core.rules (B0.6, D-147 item 8).
+depends_on = ["core.geometry", "core.spatial", "core.catalogue", "core.units", "core.rules"]
 cargo = ["-p core-model"]
 pytest = ["tests/model"]
 
@@ -51,9 +52,9 @@ cargo = ["-p core-model --test templates --test catalogue"]
 [modules."core.planning"]
 # Planning read-outs of B0.12: totals, adjacency score, column conflicts, grid proposals,
 # snapping and the five layout checks. Computes only; changes nothing.
-paths = ["crates/core-model/src/planning/", "crates/core-model/tests/planning.rs"]
-depends_on = ["core.model", "core.geometry", "core.catalogue", "data.templates"]
-cargo = ["-p core-model --test planning"]
+paths = ["crates/core-model/src/planning/", "crates/core-model/tests/planning.rs", "crates/core-model/tests/planning_minimums.rs"]
+depends_on = ["core.model", "core.geometry", "core.catalogue", "data.templates", "core.rules"]
+cargo = ["-p core-model --test planning --test planning_minimums"]
 
 [modules."core.graph"]
 # The design graph of B0.14 (D-133): seven stored links read from the model, three computed

@@ -419,15 +419,165 @@ fn wet_stacking(
     Ok(out)
 }
 
-/// Area and the shorter side against the type's reference minimum: notes, marked reference.
-fn minimums(c: &Catalogue, placed: &[Placed<'_>]) -> Result<Vec<Finding>, String> {
+/// Where the minimums check takes its room minimums from (B0.6, R22).
+#[derive(Debug, Clone)]
+pub enum Minimums<'a> {
+    /// The B0.11 reference minimums: no sheet is attached.
+    Reference,
+    /// The attached sheet's room minimums, the reference where it has none.
+    Sheet(&'a core_rules::Sheet),
+    /// The authority's minimums could not be read, for this reason: the reference
+    /// minimums are shown, and the check says so.
+    Unavailable(String),
+}
+
+/// Where a minimum comes from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case", tag = "from")]
+pub enum MinimumSource {
+    /// The attached sheet: its identifier, the clause or clauses, and the weakest status of
+    /// the values used.
+    Sheet {
+        /// The sheet's identifier.
+        sheet: String,
+        /// The clause, or the clauses joined by "and".
+        clause: String,
+        /// The weakest status of the values used.
+        status: core_rules::Status,
+    },
+    /// The B0.11 reference minimum, labelled as such.
+    Reference {
+        /// Its source, such as "NBC 2016 Part 3, 12.3.1 and 12.3.2".
+        source: String,
+        /// Why the reference is used.
+        note: String,
+    },
+}
+
+/// The minimum used for one minimum identifier, such as `habitable_other`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct MinimumUsed {
+    /// The catalogue's minimum identifier.
+    pub id: String,
+    /// Minimum area, m², where there is one.
+    pub area: Option<f64>,
+    /// Minimum width, m, where there is one.
+    pub width: Option<f64>,
+    /// Where it comes from.
+    pub source: MinimumSource,
+}
+
+/// The note of a reference minimum used without a sheet.
+const UNTIL_SHEET: &str = "A reference until the authority's rule sheet applies";
+
+/// The minimum for the catalogue's minimum identifier `id`: the sheet's where it gives an
+/// area or a width, otherwise the reference, labelled; none when neither has one.
+#[must_use]
+pub fn minimum_for(c: &Catalogue, from: &Minimums<'_>, id: &str) -> Option<MinimumUsed> {
+    let reference = |note: String| {
+        c.spaces
+            .minimums
+            .iter()
+            .find(|m| m.id == id)
+            .map(|m| MinimumUsed {
+                id: id.to_string(),
+                area: m.area,
+                width: m.width,
+                source: MinimumSource::Reference {
+                    source: m.source.clone(),
+                    note,
+                },
+            })
+    };
+    match from {
+        Minimums::Reference => reference(UNTIL_SHEET.to_string()),
+        Minimums::Unavailable(why) => reference(format!(
+            "The authority's room minimums could not be read: {why}"
+        )),
+        Minimums::Sheet(sheet) => {
+            let r = core_rules::room_minimum(sheet, id);
+            if let Some(no) = &r.reason {
+                return reference(format!(
+                    "No rule found on sheet {} ({}): the reference minimum is used",
+                    sheet.header.id, no.message
+                ));
+            }
+            let mut clauses: Vec<&str> = Vec::new();
+            for u in &r.trace.used {
+                if !clauses.contains(&u.clause.as_str()) {
+                    clauses.push(&u.clause);
+                }
+            }
+            let status = r
+                .trace
+                .used
+                .iter()
+                .map(|u| u.status)
+                .min()
+                .unwrap_or(core_rules::Status::Unverified);
+            Some(MinimumUsed {
+                id: id.to_string(),
+                area: r.area,
+                width: r.width,
+                source: MinimumSource::Sheet {
+                    sheet: sheet.header.id.clone(),
+                    clause: clauses.join(" and "),
+                    status,
+                },
+            })
+        }
+    }
+}
+
+/// Where the model's minimums check takes its minimums from: the attached sheet, or the
+/// reference without one. A stored sheet that fails its check (one saved by another
+/// engine, say) makes the authority's minimums unavailable, with its faults as the reason.
+#[must_use]
+pub fn minimums_of(m: &crate::object::Model) -> Minimums<'_> {
+    match m.project.rules.as_ref().and_then(|r| r.attached.as_ref()) {
+        None => Minimums::Reference,
+        Some(a) => {
+            let faults = core_rules::faults(&a.sheet);
+            if faults.is_empty() {
+                Minimums::Sheet(&a.sheet)
+            } else {
+                Minimums::Unavailable(
+                    faults
+                        .iter()
+                        .map(|f| f.message.as_str())
+                        .collect::<Vec<_>>()
+                        .join("; "),
+                )
+            }
+        }
+    }
+}
+
+fn status_word(s: core_rules::Status) -> &'static str {
+    match s {
+        core_rules::Status::Unverified => "unverified",
+        core_rules::Status::Community => "community",
+        core_rules::Status::Confirmed => "confirmed",
+        core_rules::Status::Verified => "verified",
+    }
+}
+
+/// Area and the shorter side against the type's minimum: the sheet's, a breach the
+/// authority's rule names; or the reference, a note marked reference.
+fn minimums(
+    c: &Catalogue,
+    placed: &[Placed<'_>],
+    from: &Minimums<'_>,
+) -> Result<Vec<Finding>, String> {
     let mut out = Vec::new();
     for p in placed {
         let Some(m) = p
             .kind
             .minimum
             .as_deref()
-            .and_then(|id| c.spaces.minimums.iter().find(|m| m.id == id))
+            .and_then(|id| minimum_for(c, from, id))
         else {
             continue;
         };
@@ -448,20 +598,42 @@ fn minimums(c: &Catalogue, placed: &[Placed<'_>]) -> Result<Vec<Finding>, String
         if under.is_empty() {
             continue;
         }
-        let mut f = finding(
-            "minimums",
-            "core.planning.under_minimum",
-            Severity::Note,
-            vec![p.input.id.clone()],
-            centre(p),
-            format!(
-                "{} is under the reference minimum: {} ({}). A reference until the authority's rule sheet applies",
-                p.input.name,
-                under.join(", "),
-                m.source
+        let f = match &m.source {
+            MinimumSource::Sheet {
+                sheet,
+                clause,
+                status,
+            } => finding(
+                "minimums",
+                "core.planning.under_minimum",
+                Severity::Required,
+                vec![p.input.id.clone()],
+                centre(p),
+                format!(
+                    "{} is under the authority's minimum: {} (sheet {sheet}, clause {clause}, {})",
+                    p.input.name,
+                    under.join(", "),
+                    status_word(*status)
+                ),
             ),
-        );
-        f.reference = true;
+            MinimumSource::Reference { source, .. } => {
+                let mut f = finding(
+                    "minimums",
+                    "core.planning.under_minimum",
+                    Severity::Note,
+                    vec![p.input.id.clone()],
+                    centre(p),
+                    format!(
+                        "{} is under the reference minimum: {} ({}). {UNTIL_SHEET}",
+                        p.input.name,
+                        under.join(", "),
+                        source
+                    ),
+                );
+                f.reference = true;
+                f
+            }
+        };
         out.push(f);
     }
     Ok(out)
@@ -518,6 +690,22 @@ pub fn layout_check(
     layout: &LayoutIn,
     rel: &[PairRule],
 ) -> Result<Vec<Finding>, ModelError> {
+    layout_check_with(c, layout, rel, &Minimums::Reference)
+}
+
+/// `layout.check` with the room minimums taken from `from` (B0.6, R22): as
+/// [`layout_check`], and when the authority's minimums cannot be read, one
+/// `core.planning.minimums_unavailable` finding before the reference minimums' findings.
+///
+/// # Errors
+///
+/// As [`layout_check`].
+pub fn layout_check_with(
+    c: &Catalogue,
+    layout: &LayoutIn,
+    rel: &[PairRule],
+    from: &Minimums<'_>,
+) -> Result<Vec<Finding>, ModelError> {
     let placed = place(c, &layout.spaces)?;
     let runs: [(&str, &str, Run<'_>); 5] = [
         (
@@ -535,7 +723,27 @@ pub fn layout_check(
             "wet-stacking",
             Box::new(|| wet_stacking(c, layout, &placed)),
         ),
-        ("minimums", "minimums", Box::new(|| minimums(c, &placed))),
+        (
+            "minimums",
+            "minimums",
+            Box::new(|| {
+                let mut out = Vec::new();
+                if let Minimums::Unavailable(why) = from {
+                    out.push(finding(
+                        "minimums",
+                        "core.planning.minimums_unavailable",
+                        Severity::Note,
+                        Vec::new(),
+                        [0.0, 0.0],
+                        format!(
+                            "The authority's room minimums could not be read: {why}. Reference minimums are shown."
+                        ),
+                    ));
+                }
+                out.extend(minimums(c, &placed, from)?);
+                Ok(out)
+            }),
+        ),
         (
             "daylight",
             "daylight",

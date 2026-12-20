@@ -165,6 +165,11 @@ pub struct ProjectInfo {
     /// (D-135); none before any. Not written when none, so older state hashes stay.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upgrade: Option<crate::command::UpgradeCatalogue>,
+    /// The project's rules: the attached rule sheet and the site facts (B0.6). Not written
+    /// when none, so older state hashes stay.
+    // Boxed: a sheet is large, and the project record is moved often.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<Box<crate::rules::Rules>>,
 }
 
 /// The stage a project starts at.
@@ -192,6 +197,7 @@ impl Default for ProjectInfo {
             adjacency: Vec::new(),
             stage: first_stage(),
             upgrade: None,
+            rules: None,
         }
     }
 }

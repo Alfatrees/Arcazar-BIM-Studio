@@ -1,0 +1,11 @@
+{
+  "$defs": {
+    "Detach": {
+      "additionalProperties": false,
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/Detach"
+  }
+}

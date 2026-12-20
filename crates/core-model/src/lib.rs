@@ -28,6 +28,7 @@ pub mod planning;
 pub mod programme;
 mod property;
 mod registry;
+pub mod rules;
 #[cfg(feature = "schema")]
 pub mod schema;
 mod session;

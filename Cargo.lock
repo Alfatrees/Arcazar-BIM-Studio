@@ -185,6 +185,7 @@ name = "core-model"
 version = "0.0.0"
 dependencies = [
  "core-model",
+ "core-rules",
  "geom2d",
  "schemars",
  "serde",
