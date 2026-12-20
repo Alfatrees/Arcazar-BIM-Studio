@@ -4,6 +4,7 @@
     modules.py check [--register <file>]        every file owned, ids in the plan, tests exist, no loops
     modules.py owner <file> ...                 JSON: the module that owns each file
     modules.py test <id> [--dry-run]            the module's tests, then the quick tests of every module it affects
+    modules.py test <id> --own [--dry-run]      the module's own tests only (D-150: locally; dependents run on GitHub)
 
 A module's own tests are its cargo, pytest, vitest and browser (e2e) tests. A module that
 depends on it runs its quick tests only (cargo, pytest, vitest), so a change to one module
@@ -189,8 +190,10 @@ def quick_steps(
     return out
 
 
-def plan_tests(mods: dict[str, Module], ident: str) -> list[str]:
+def plan_tests(mods: dict[str, Module], ident: str, own: bool = False) -> list[str]:
     lines = [f"# {ident}: its own tests", *commands(mods[ident], quick=False)]
+    if own:
+        return lines
     for other in affected(mods, {ident})[1:]:
         lines += [f"# {other}: depends on {ident} or shares its group, quick tests"]
         lines += commands(mods[other], quick=True)
@@ -207,6 +210,7 @@ def main() -> int:
     t = sub.add_parser("test")
     t.add_argument("ident")
     t.add_argument("--dry-run", action="store_true")
+    t.add_argument("--own", action="store_true", help="the module's own tests only")
     args = parser.parse_args()
 
     if args.what == "check":
@@ -233,7 +237,7 @@ def main() -> int:
     if args.ident not in mods:
         print(f"{args.ident}: no such module in tools/modules/modules.toml", file=sys.stderr)
         return 1
-    lines = plan_tests(mods, args.ident)
+    lines = plan_tests(mods, args.ident, args.own)
     if args.dry_run:
         print("\n".join(lines))
         return 0

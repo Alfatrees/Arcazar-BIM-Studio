@@ -44,7 +44,7 @@ There are no other planning files. Anything that would otherwise become a new do
 
 - Write the implementation plan in the log: the design in a few paragraphs, the public interfaces, the files to be created or changed, the libraries to be used with their licences, the order of tasks, and how each acceptance check will be run.
 - Break the work into tasks small enough to finish and test one at a time. Each task names the requirement (`R…`) and the check (`V…`) it serves. Every requirement and every check is covered by at least one task.
-- List risks and the choice made for each. A choice between real alternatives becomes a decision record.
+- List risks and the choice made for each. A choice inside the package goes in the log's decisions table. A decision record is written only for architecture and data formats, security and project isolation, licences, the owner's product choices, any change to a test, check or expected value, and process changes; a detail goes in the commit message (D-150 P1). Read `docs/decisions/index.md` first and open only the records that bear on the work (D-150 P2).
 - **Output:** log sections "Plan", "Tasks" and "Risks".
 - **Gate G1:** the owner approves the plan. For packages marked `plan_approval: required` nothing is built before this.
 
@@ -59,11 +59,12 @@ There are no other planning files. Anything that would otherwise become a new do
 ## Step 4. Build
 
 - Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the quick tests of the modules touched and of the modules that depend on them (D-077).
+- **Agent parity (D-150).** Every new capability ships in one pull request as its core command, its agent tool (the same command through the connector server, the same checks, author mark and undo, with a test that screen and agent make the same change) and a short skill beside it. Its screen may start thin.
 - Build module by module, as the specification divides the package into the modules of `docs/core-build-plan/14-modules.md`, each with its contract card (D-076). A module's code stays inside the paths the module register gives it (`tools/modules/modules.toml`); a new file is added to the register in the same commit. A module reaches another only through that module's interface, never into its data.
 - Fixing a fault: reproduce it with a test in the module where it lies, fix it there, and run `just test-module <id>`. If the fix changes the module's interface, update its contract card and run `just test-module` for each module that depends on it.
-- Each module has its own branch (`wp/<id>-<module>`), its own tests and checks, and merges into main through its own pull request when they and the pipeline are green. Open the pull request when the module has a complete, tested piece of work, not for each fix; all faults of one module found in one try-out sitting go into one pull request. The log and status changes ride in the pull request of the work they describe (D-131).
-- Before the pull request, run once locally: `just test-module <id>` for each module touched and the module's own browser files (`just e2e <files>`). Then push: the pipeline runs the complete suite once. Green there means done (D-131). Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
-- Keep to the scope. An idea outside it goes to the backlog section of the phase status file.
+- Each module has its own branch (`wp/<id>-<module>`), its own tests and checks, and merges into main through its own pull request when they and the pipeline are green. Open the pull request when the module has a complete, tested piece of work, not for each fix; modules that change the same crate and are reviewed together may share one pull request (D-150 P7); all faults of one module found in one try-out sitting go into one pull request. The log and status changes ride in the pull request of the work they describe (D-131).
+- Before the pull request, run once locally: `just test-module <id> --own` for each module touched, the module's own browser files (`just e2e <files>`), format, lint and type check. The modules that depend on it are tested once, in the complete suite on GitHub (D-150 P4). Then push: the pipeline runs the complete suite once. Green there means done (D-131). Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
+- Keep to the scope. An idea outside it goes to the phase's backlog, `docs/status/<phase>-backlog.md`.
 - Follow `engineering-rules.md` and the path rules in `.claude/rules/`.
 - If a task turns out to need a change to the specification, stop and go to "When the specification is wrong" below.
 - Tick each task in the log as it is finished.
@@ -82,8 +83,8 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 6. Review
 
-- A fresh review is required for each pull request that changes the Rust core, the server, data and migrations, security or sign-in, at most two rounds; what is left after two becomes a backlog item or a question to the owner. Small screen fixes and documents have no review of their own. At the end of the package, one close review reads the whole change (D-131).
-- Start a fresh-context reviewer (a subagent, or a new session) with only: the specification, the diff, and `engineering-rules.md`. It does not see the log.
+- A fresh review is required for each pull request that changes the Rust core, the server, data and migrations, security or sign-in: one round, done well, then a short check that the fixes hold; a second full round only for security and project isolation (D-150 P5). What is left becomes a backlog item or a question to the owner. Small screen fixes and documents have no review of their own. At the end of the package, one close review reads the whole change (D-131).
+- Start a fresh-context reviewer (a subagent, or a new session) with only: the specification's section for the module, the diff, `engineering-rules.md`, and any automated notes already on the pull request. It does not see the log.
 - The automated notes on a pull request (security review, CodeQL) are answered within the same review round, not as a round of their own (D-149).
 - Helper agents work in the main folder: reviewers and searches only read. An agent gets its own working copy (a worktree) only when two agents change files at the same time, and `just clean-local` removes the copy once its work is merged (D-149).
 - The reviewer answers three questions: does the change meet every requirement and check, does it break any engineering rule, and is anything in the change not asked for by the specification. It reports gaps in correctness, not style.

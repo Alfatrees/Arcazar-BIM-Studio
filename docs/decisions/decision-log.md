@@ -3155,3 +3155,34 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 8. **Kept as is.** The repository layout (`apps/`, `crates/`, `services/`, `packs/`, `tests/`, `tools/`, `docs/`, `infra/`) is a normal monorepo; moving source folders would touch every build path for no gain. The plan's HTML copy stays at the top level: the plan's files cite it there, and the plan is not edited (D-131 item 8).
 
 **Consequences.** The next session starts B0.6 module D (T7) on a new branch from main. The three kept drafts are in the session scratch folder and need nothing: newer versions are in the repository.
+
+## D-150: Productivity first: a plan-to-model stage after B0, agent parity, and a lighter process
+
+**Date.** 2026-12-20. **Package.** None (order of work and method; applies from B0.6 T7 on). **Approved by** Prakash, 2026-12-20 ("Start the plan"), on the proposal of the same day: keep everything built, turn the focus to producing plans and 3D, keep Revit parity as the goal, and lighten the process without loss of precision or accuracy.
+
+**Context.**
+- The plan's Rule 1 is "2D first, 3D derived" (`docs/core-build-plan/01-product-and-decisions.md`). Floor plans are authored; the 3D is raised from them (B2.3); sections and elevations are cut from that 3D, so they agree with the plans by construction. This record keeps that approach and brings it forward.
+- In about fourteen days the process produced 133 decision records (335 KB), 14 package logs (906 KB) and, for a core module, a 25-minute local run before the full suite ran again on GitHub. D-131 and D-149 already removed repeated runs, leftover files and most of the status file's reading cost.
+
+**Decision.**
+1. **Order of work (package numbers unchanged, plan not edited).**
+   - Stage 1: finish B0 (B0.6, B0.8, B0.15, B0.7, B0.9, B0.17; B0.16 beside).
+   - Stage 2, plan to model: B1.4, B1.5, B1.8 (levels), B2.2, B2.3, B2.9 (wall types, columns at grid only), B2.13, the B2.6 prototype (one plan sheet and one section sheet, vector PDF, to scale) and the chat panel and typed commands of B1.14.
+   - Stage 3, the first paid product: B1.1, B1.3, B1.6, B1.7, B1.9, B1.10, B1.11, B1.13, a short guided start from B1.19, B1.20 and B1.21.
+   - Stage 3b, right after go-live: B1.2, B1.12, the rest of B1.14 (voice included), B1.17, B1.18 and the rest of B1.19.
+   - Then B2a (B2.1, B2.4, B2.5, B2.6 in full, B2.7, B2.8), B2b (B2.9 rest, B2.10, B2.11, B2.12, B2.14), B3, B4, B5 and B6 as planned. Nothing is dropped; Revit parity stays the goal.
+2. **B0.7 widened.** The connector server exposes every model command as a tool, with a test that a command from the screen and from an agent takes the same route, through the same checks, into the same history.
+3. **Agent parity, from B0.7 on.** Every new capability ships in one pull request as its core command, its agent tool and a short skill (when to use it, its inputs, its guardrails). Its screen may start thin: the properties panel, direct editing and the views already built.
+4. **Precision gates of stage 2**, written into those specifications, each with expected values from hand calculations: plan against 3D; section against plan; one area read three ways (plan, 3D, schedule); a sheet's printed dimensions against the model; browser against server; multi-storey stacking on hand-calculated G+3 and G+7 buildings.
+5. **Process (P1 to P8).**
+   - P1. A decision record only for architecture and data formats; security and project isolation; licences; the owner's product choices; any change to a test, check or expected value; process changes. A choice inside one package goes in its log; a detail goes in the commit message.
+   - P2. `docs/decisions/index.md`, one line per record, made by `just decision-index` and checked by a test; sessions read it before opening records.
+   - P3. The package log has five working parts (plan, tasks, evidence, decisions, review) plus understanding, questions, reconciliation and one line per pull request; aim under 30 KB.
+   - P4. Locally, `just test-module <id> --own` with format, lint and type check; the dependents run once in the full suite on GitHub, and `just merge` refuses anything red.
+   - P5. One review round, done well: the reviewer reads the diff, the specification's section, the engineering rules and the automated notes in one pass; the author fixes all and a short check confirms the fixes. A second full round only for security and project isolation.
+   - P6. Specifications are divided by module; a session reads only its module's section.
+   - P7. Modules that change the same crate and are reviewed together may share one pull request.
+   - P8. The close retro (D-149) names one step to keep or drop by what it caught; the owner approves any change.
+6. **The quality charter does not change.** All calculation in the core; every change a validated command; expected values from hand calculations; one tolerance module; identical browser and server results; no test or check weakened; every record carries its account and project; every rule value carries its source and only a person confirms it; the full suite green before any merge. A step may be slower if that keeps it exact.
+
+**Consequences.** `docs/process/development-workflow.md`, the work-log template, the `/wp-start`, `/wp-verify` and `/wp-close` skills, `CLAUDE.md` and `docs/status/B0.md` are updated with this record. The specifications of the stage-2 packages are written when their turn comes, as a new phase brief read with § 12.3 of the plan. B0.6 continues from T7.

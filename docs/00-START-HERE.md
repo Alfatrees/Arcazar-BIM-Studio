@@ -78,6 +78,7 @@ docs/
 │  └─ B1.md … B6.md                    one per later phase; "not started" until /phase-plan fills it
 ├─ design/                             the design system file, created by work package B0.5
 └─ decisions/
+   ├─ index.md                         one line per decision, made by `just decision-index`
    └─ decision-log.md                  decisions taken, with reasons
 .claude/
 ├─ rules/                              path-scoped rules for Rust, web, Python, tests and docs

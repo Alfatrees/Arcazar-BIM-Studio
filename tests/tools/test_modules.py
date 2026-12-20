@@ -74,6 +74,19 @@ def test_a_module_runs_its_own_tests_and_the_quick_tests_of_its_dependents():
     assert not any("playwright" in line for line in lines)
 
 
+def test_own_runs_only_the_modules_own_tests():
+    # D-150 P4: locally a module's own tests; its dependents run once, on GitHub.
+    done = run("test", "core.catalogue", "--own", "--dry-run")
+    assert done.returncode == 0, done.stderr
+    lines = done.stdout.splitlines()
+    assert (
+        "cargo test --locked -p core-model --lib --test catalogue --test spaces --test layers --test ids"
+        in lines
+    )
+    heads = [line for line in lines if line.startswith("#")]
+    assert heads == ["# core.catalogue: its own tests"], heads
+
+
 def test_an_unknown_module_is_refused():
     done = run("test", "core.nowhere", "--dry-run")
     assert done.returncode == 1
