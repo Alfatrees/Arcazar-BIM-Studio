@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 core-authority = { path = "../core-authority" }
 core-graph = { path = "../core-graph" }
+core-rules = { path = "../core-rules" }
 geom2d = { path = "../geom2d" }
 interop = { path = "../interop" }
 # The new model, under the name `model` (as in `tessellate`), so the interface reads as before.
@@ -27,7 +28,7 @@ model = { package = "core-model", path = "../core-model", features = ["testkit"]
 
 [features]
 # JSON Schema of every request and answer (check V10). Used only by `core-cli schema`.
-schema = ["dep:schemars", "model/schema"]
+schema = ["dep:schemars", "model/schema", "core-rules/schema"]
 
 [lints]
 workspace = true

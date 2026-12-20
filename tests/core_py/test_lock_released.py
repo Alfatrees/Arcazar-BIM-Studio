@@ -65,6 +65,8 @@ def test_v19_every_core_py_method_releases_the_lock() -> None:
     expected |= {"standard_bundle", "preview_layers"}
     # B0.14 T12 (D-139): the parameter hash a resend is checked with.
     expected |= {"params_hash"}
+    # B0.6 module D: the rule questions without a project.
+    expected |= {"rules"}
     assert set(names) == expected, f"methods found: {sorted(names)}"
     holding = [n for n in names if ".detach(" not in bodies[n]]
     print(f"V19 scan: {len(names)} methods, holding the lock: {holding or 'none'}")

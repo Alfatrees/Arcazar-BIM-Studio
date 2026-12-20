@@ -221,6 +221,13 @@ pub fn read_dxf_text(text: &str, request: &str) -> String {
     core_api::read_dxf(text.as_bytes(), request)
 }
 
+/// A rule question asked without a project (B0.6 module D): see `core_api::rules`.
+#[wasm_bindgen]
+#[must_use]
+pub fn rules(request: &str) -> String {
+    core_api::rules(request)
+}
+
 /// Runs a command script on an empty model; answers with the step count and state hash.
 #[wasm_bindgen(js_name = runScript)]
 #[must_use]

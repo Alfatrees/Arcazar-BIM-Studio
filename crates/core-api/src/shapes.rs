@@ -1280,3 +1280,53 @@ pub struct TemplateInfo {
     /// What it holds, in a sentence.
     pub about: String,
 }
+
+// B0.6 module D: the arguments of the rule questions (`Project::query` and `rules`). The
+// answers are the shapes of `core.rules` and `core.model`'s rules, named in the schema.
+
+/// Arguments of the sheet questions `rules.resolve`, `rules.envelope`, `rules.permissible`,
+/// `rules.room_minimum` and `rules.check`, and of `rules.update_preview`. Asked of a project,
+/// a missing sheet is the attached one, a missing site the project's, missing blocks the
+/// project's counted objects.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SheetArgs {
+    /// A rule sheet in format 1, as JSON; checked as `core.rules` loads it.
+    #[serde(default)]
+    pub sheet: Option<Value>,
+    /// The site.
+    #[serde(default)]
+    pub site: Option<core_rules::Site>,
+    /// The blocks, for `rules.check`.
+    #[serde(default)]
+    pub blocks: Option<Vec<core_rules::Block>>,
+    /// For `rules.resolve`: the key, such as `setback.front`.
+    #[serde(default)]
+    pub key: Option<String>,
+    /// For `rules.room_minimum`: the catalogue's minimum identifier, such as
+    /// `habitable_other`.
+    #[serde(default)]
+    pub minimum: Option<String>,
+}
+
+/// Arguments of `rules.load`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LoadArgs {
+    /// The sheet's text.
+    pub text: String,
+}
+
+/// Arguments of `rules.evaluate` and `rules.run_tests`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct PackArgs {
+    /// A format-2 test pack of the rule language, as JSON.
+    pub pack: Value,
+    /// The facts, for `rules.evaluate`: a JSON object.
+    #[serde(default)]
+    pub facts: Value,
+}

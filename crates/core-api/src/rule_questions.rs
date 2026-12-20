@@ -1,0 +1,163 @@
+//! The rule questions of `core.rules` at the single entry point (B0.6 module D, R12): the same
+//! inputs and outputs as `core.rules`, as JSON. Asked of an open project
+//! ([`crate::Project::query`]), a question without a sheet takes the attached one, without a
+//! site the project's own, and `rules.check` without blocks the project's counted objects.
+//! Asked without a project ([`crate::rules`]), the sheet and the site are given. Errors carry
+//! the `core.rules` codes unchanged as their module codes.
+
+use model::{ErrorCode, Model, ModelError};
+use serde_json::Value;
+
+use crate::read_args;
+
+/// The rule questions an open project answers, beside its other questions.
+pub const ON_PROJECT: &[&str] = &[
+    "rules.load",
+    "rules.resolve",
+    "rules.envelope",
+    "rules.permissible",
+    "rules.room_minimum",
+    "rules.check",
+    "rules.results",
+    "rules.update_preview",
+];
+
+/// The questions [`crate::rules`] answers without a project: the sheet questions, with the
+/// sheet and site given, and the rule language's format-2 test packs.
+pub const WITHOUT_PROJECT: &[&str] = &[
+    "rules.load",
+    "rules.resolve",
+    "rules.envelope",
+    "rules.permissible",
+    "rules.room_minimum",
+    "rules.check",
+    "rules.evaluate",
+    "rules.run_tests",
+];
+
+use crate::shapes::{LoadArgs, PackArgs, SheetArgs};
+
+fn rule_error(e: &core_rules::RuleError) -> ModelError {
+    model::rules::model_error(e)
+}
+
+/// The first fault of a list, the others named after it, so no fault is hidden.
+fn faults_error(faults: &[core_rules::RuleError]) -> ModelError {
+    let message = faults
+        .iter()
+        .map(|f| f.message.as_str())
+        .collect::<Vec<_>>()
+        .join("; ");
+    let code = faults
+        .first()
+        .map_or("core.rules.sheet_invalid", |f| f.code.as_str());
+    rule_error(&core_rules::RuleError {
+        code: code.to_string(),
+        message,
+    })
+}
+
+fn missing(name: &str, what: &str) -> ModelError {
+    ModelError::new(ErrorCode::InvalidArgument, format!("{name}: give {what}"))
+        .with_module_code(crate::BAD_REQUEST)
+}
+
+fn to_json<T: serde::Serialize>(v: &T) -> Result<Value, ModelError> {
+    serde_json::to_value(v)
+        .map_err(|e| ModelError::new(ErrorCode::InvalidArgument, format!("answer: {e}")))
+}
+
+/// A sheet given as JSON, loaded and checked by `core.rules` like a sheet's text.
+fn given_sheet(v: &Value) -> Result<core_rules::Sheet, ModelError> {
+    core_rules::load(&v.to_string()).map_err(|f| faults_error(&f))
+}
+
+/// Answers one rule question. `project` is the open project's model, or none.
+pub(crate) fn answer(name: &str, a: &Value, project: Option<&Model>) -> Result<Value, ModelError> {
+    let listed = if project.is_some() {
+        ON_PROJECT
+    } else {
+        WITHOUT_PROJECT
+    };
+    if !listed.contains(&name) {
+        return Err(ModelError::new(
+            ErrorCode::InvalidArgument,
+            format!("no rule question named {name:?}; ask {}", listed.join(", ")),
+        )
+        .with_module_code(crate::BAD_REQUEST));
+    }
+    match name {
+        "rules.load" => {
+            let l: LoadArgs = read_args(name, a)?;
+            let sheet = core_rules::load(&l.text).map_err(|f| faults_error(&f))?;
+            return to_json(&sheet);
+        }
+        "rules.evaluate" | "rules.run_tests" => {
+            let p: PackArgs = read_args(name, a)?;
+            let pack = core_rules::language::load_pack(&p.pack.to_string())
+                .map_err(|f| faults_error(&f))?;
+            return if name == "rules.evaluate" {
+                to_json(&core_rules::language::evaluate(&pack, &p.facts))
+            } else {
+                to_json(&core_rules::language::run_tests(&pack))
+            };
+        }
+        "rules.results" => {
+            let m = project.ok_or_else(|| missing(name, "an open project"))?;
+            return to_json(&model::rules::results(m).map_err(|e| rule_error(&e))?);
+        }
+        "rules.update_preview" => {
+            let m = project.ok_or_else(|| missing(name, "an open project"))?;
+            let s: SheetArgs = read_args(name, a)?;
+            let new = given_sheet(
+                &s.sheet
+                    .ok_or_else(|| missing(name, "the other version's sheet"))?,
+            )?;
+            return to_json(&model::rules::update_preview(m, &new).map_err(|e| rule_error(&e))?);
+        }
+        _ => {}
+    }
+    let s: SheetArgs = read_args(name, a)?;
+    let attached = || -> Result<core_rules::Sheet, ModelError> {
+        project
+            .and_then(|m| m.project.rules.as_ref())
+            .and_then(|r| r.attached.as_ref())
+            .map(|at| at.sheet.clone())
+            .ok_or_else(|| rule_error(&core_rules::RuleError::no_sheet()))
+    };
+    let sheet = match &s.sheet {
+        Some(v) => given_sheet(v)?,
+        None if project.is_some() => attached()?,
+        None => return Err(missing(name, "the sheet")),
+    };
+    if name == "rules.room_minimum" {
+        let id = s
+            .minimum
+            .ok_or_else(|| missing(name, "the minimum identifier"))?;
+        return to_json(&core_rules::room_minimum(&sheet, &id));
+    }
+    let from_model = || -> Result<(core_rules::Site, Vec<core_rules::Block>), ModelError> {
+        let m = project.ok_or_else(|| missing(name, "the site"))?;
+        model::rules::inputs(m).map_err(|e| rule_error(&e))
+    };
+    let (site, blocks) = match (s.site, s.blocks) {
+        (Some(site), Some(blocks)) => (site, blocks),
+        (Some(site), None) if project.is_none() => (site, Vec::new()),
+        (Some(site), None) => (site, from_model()?.1),
+        (None, given) => {
+            let (site, own) = from_model()?;
+            (site, given.unwrap_or(own))
+        }
+    };
+    match name {
+        "rules.resolve" => {
+            let key = s.key.ok_or_else(|| missing(name, "the key"))?;
+            to_json(&core_rules::resolve(&sheet, &site, &key))
+        }
+        "rules.envelope" => {
+            to_json(&core_rules::envelope(&sheet, &site).map_err(|e| rule_error(&e))?)
+        }
+        "rules.permissible" => to_json(&core_rules::permissible(&sheet, &site)),
+        _ => to_json(&core_rules::check(&sheet, &site, &blocks)),
+    }
+}

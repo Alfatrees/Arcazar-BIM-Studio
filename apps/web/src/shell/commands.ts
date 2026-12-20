@@ -60,6 +60,15 @@ const QUERY_SET: Record<QueryName, true> = {
   // B0.14 T11a (D-135): the catalogue pin and the definitions of the kinds in the model.
   pin: true,
   kind_definitions: true,
+  // B0.6 module D: the rule questions.
+  "rules.load": true,
+  "rules.resolve": true,
+  "rules.envelope": true,
+  "rules.permissible": true,
+  "rules.room_minimum": true,
+  "rules.check": true,
+  "rules.results": true,
+  "rules.update_preview": true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 

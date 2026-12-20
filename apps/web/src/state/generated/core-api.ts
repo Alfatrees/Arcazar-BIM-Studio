@@ -71,6 +71,9 @@ export type BearingsRequest = {
   start: [number, number];
 };
 
+/** A block of the design, as the checks need it. */
+export type Block = { floor_area: number; footprint: [number, number, number][]; height: number };
+
 /** `block.add`. */
 export type BlockAdd = {
   base_level: number;
@@ -81,6 +84,9 @@ export type BlockAdd = {
   name: string;
   parent: Parent;
 };
+
+/** One block against the envelope. */
+export type BlockCheck = { area_outside: number; index: number; outcome: Outcome };
 
 /** A box as given. */
 export type BoxArg = { centre: [number, number]; depth: number; rotation: number; width: number };
@@ -242,6 +248,9 @@ export type DxfSkippedAnswer = { layer: string; reason: string };
 /** One plot edge's data: the edge from vertex `i` to vertex `i + 1`. */
 export type EdgeData = { road_width?: number | null; role: Role };
 
+/** What the rules need to know about one edge of the plot. */
+export type EdgeFacts = { road_width?: number | null; role: RuleEdgeRole; side_two?: boolean };
+
 /** The arguments of `element_properties`. */
 export type ElementArgs = { element: string };
 
@@ -299,6 +308,14 @@ export type EntryOut = {
   upgrade_of?: number | null;
 };
 
+/** The buildable shape: the plot with each edge moved in by its setback. */
+export type Envelope = {
+  area: number;
+  outlines: [number, number, number][][];
+  setbacks: number[];
+  trace: Trace;
+};
+
 /** The error codes of the entry point (specification section 5). */
 export type ErrorCode =
   | "UnknownCommand"
@@ -313,6 +330,9 @@ export type ErrorCode =
   | "UnitsNeeded"
   | "UnreadableFile";
 
+/** Every result of a pack for one set of facts. */
+export type Evaluation = { fingerprint: string; results: RuleResult[] };
+
 /** The site facts the rules need beyond the plot's edges (D-147 item 7). Edge roles and road widths stay on `site.set_edge`. Each fact is optional: a rule that needs a missing one gives `not_computable` naming it. */
 export type Facts = {
   area_class?: AreaClass | null;
@@ -321,6 +341,22 @@ export type Facts = {
   layout?: LayoutStatus | null;
   side_two?: number[];
 };
+
+/** The floor area ratio check, with purchasable FAR. */
+export type FarCheck = {
+  base?: number | null;
+  charge?: number | null;
+  max?: number | null;
+  obligations: Obligation[];
+  outcome: Outcome;
+  purchasable: number;
+  reason?: RuleError | null;
+  trace: Trace;
+  used: number;
+};
+
+/** A figure: a number in its unit, or a word such as `no_restriction`, with its trace. */
+export type Figure = { reason?: RuleError | null; trace: Trace; value?: Amount | null };
 
 /** One finding of a layout check. */
 export type Finding = {
@@ -491,11 +527,23 @@ export type LengthUnit = "m" | "mm" | "cm" | "ft_in" | "ft";
 /** `level.add`. */
 export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent };
 
+/** A limit checked against the design. */
+export type LimitCheck = {
+  limit?: number | null;
+  outcome: Outcome;
+  reason?: RuleError | null;
+  trace: Trace;
+  used: number;
+};
+
 /** One grid line: its grid, its set and its place in the set, from 0. */
 export type LineRef = { axis: Axis2; grid: Id; index: number };
 
 /** Where a line's value came from, when not typed. */
 export type LineSource = "import";
+
+/** Arguments of `rules.load`. */
+export type LoadArgs = { text: string };
 
 /** The site's location as the `site` question answers it. */
 export type LocationAnswer = {
@@ -547,6 +595,18 @@ export type ObjectAnswer = {
   values: Record<string, number>;
 };
 
+/** An obligation of a `pass_with_conditions` result. */
+export type Obligation = {
+  amount?: number | null;
+  clause: string;
+  kind: ObligationKind;
+  met?: boolean | null;
+  text: string;
+};
+
+/** The kind of an obligation that a `pass_with_conditions` result carries. */
+export type ObligationKind = "fee" | "approval" | "site_condition";
+
 /** The answer to `open`. */
 export type OpenAnswer = { epoch: number; sequence: number; state_hash: string; upgrades: Entry[] };
 
@@ -568,6 +628,23 @@ export type OptionRecord = { branched_at: number; id: Id; name: string; parent?:
 /** The answer to `options`. */
 export type OptionsAnswer = { branches: OptionRecord[]; option: Id };
 
+/** The outcome of a check (plan § 9.2). Results never say "compliant" or a bare "pass". */
+export type Outcome =
+  "pass" | "pass_with_conditions" | "fail" | "not_computable" | "conflict" | "not_convergent";
+
+/** Arguments of `rules.evaluate` and `rules.run_tests`. */
+export type PackArgs = { facts?: unknown; pack: unknown };
+
+/** An obligation of a `pass_with_conditions` result. */
+export type PackObligation = {
+  amount?: string | null;
+  amount_unrounded?: string | null;
+  clause: string;
+  kind: ObligationKind;
+  met?: boolean | null;
+  text: string;
+};
+
 /** One relationship and the spaces it concerns. */
 export type PairResult = { a: string; b: string; relation: Relation; spaces: string[] };
 
@@ -576,6 +653,14 @@ export type PairRule = { a: string; b: string; relation: Relation };
 
 /** `site`, or the identity of the parent object. */
 export type Parent = string;
+
+/** The permissible figures for the site. */
+export type Permissible = {
+  base_floor_area: Figure;
+  coverage_area: Figure;
+  height: Figure;
+  max_floor_area: Figure;
+};
 
 /** The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135). */
 export type PinAnswer = {
@@ -736,6 +821,14 @@ export type Relation = "adjacent" | "near" | "apart" | "not_from" | "none";
 /** `object.reparent`. */
 export type Reparent = { id: Id; parent: Parent };
 
+/** The value in force for one key on this site. */
+export type Resolved = {
+  key: string;
+  reason?: RuleError | null;
+  trace: Trace;
+  value?: Amount | null;
+};
+
 /** `property.retire`. */
 export type Retire = { id: string };
 
@@ -744,6 +837,14 @@ export type Role = "front" | "rear" | "side";
 
 /** The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room lies from it, and its extent along the other axis (its lowest and highest y for an edge across, x for an edge along), site metres. */
 export type RoomEdge = { inside: Inside; span: [number, number] };
+
+/** A room minimum for a room type. */
+export type RoomMinimum = {
+  area?: number | null;
+  reason?: RuleError | null;
+  trace: Trace;
+  width?: number | null;
+};
 
 /** One element's register row, register version 1. */
 export type Row = {
@@ -812,6 +913,38 @@ export type RowTotal = {
 /** One property of a row. */
 export type RowValue = { computed: boolean; given?: Given | null; value: unknown };
 
+/** The role of a plot edge (B0.6 section 5). */
+export type RuleEdgeRole = "front" | "rear" | "side";
+
+/** An error of the rule engine. */
+export type RuleError = { code: string; message: string };
+
+/** The result of one rule for one bound object (or for the site, if the rule binds none). */
+export type RuleResult = {
+  clause: string;
+  fault?: string | null;
+  margin?: string | null;
+  missing?: string | null;
+  notes: string[];
+  object?: number | null;
+  obligations: PackObligation[];
+  outcome: Outcome;
+  report: Record<string, never>;
+  rule: string;
+};
+
+/** The rule results of the model: the site as the rules read it, the envelope, the permissible figures and every check of the counted objects (blocks, and sketch boxes and free shapes with floors). Advice only. */
+export type RuleResults = {
+  authority?: string | null;
+  blocks: Id[];
+  check: SiteCheck;
+  envelope?: Envelope | null;
+  permissible: Permissible;
+  sheet: string;
+  site: Site;
+  version: string;
+};
+
 /** The project's rules: the attached sheet and the site facts. */
 export type Rules = { attached?: Attached | null; facts?: Facts };
 
@@ -872,6 +1005,15 @@ export type Severity = "required" | "preferred" | "note";
 /** A rule sheet: values that decide what can be built on a plot, for one authority and one use type. */
 export type Sheet = { format: number; header: Header; values: Value[] };
 
+/** Arguments of the sheet questions `rules.resolve`, `rules.envelope`, `rules.permissible`, `rules.room_minimum` and `rules.check`, and of `rules.update_preview`. Asked of a project, a missing sheet is the attached one, a missing site the project's, missing blocks the project's counted objects. */
+export type SheetArgs = {
+  blocks?: Block[] | null;
+  key?: string | null;
+  minimum?: string | null;
+  sheet?: unknown;
+  site?: Site | null;
+};
+
 /** The answer to `show`: each value as text, in the order asked. */
 export type ShowAnswer = { texts: string[] };
 
@@ -902,8 +1044,26 @@ export type SidesAnglesRequest = {
   start: [number, number];
 };
 
+/** A site: the plot and the facts the rules need. */
+export type Site = {
+  area_class?: AreaClass | null;
+  building_height?: number | null;
+  circle_rate?: number | null;
+  edges: EdgeFacts[];
+  outline: [number, number, number][];
+};
+
 /** The answer to the `site` question: the stored location and plot. */
 export type SiteAnswer = { location?: LocationAnswer | null; plot?: Plot | null };
+
+/** Every check of the site and its blocks. Advice only: nothing is refused. */
+export type SiteCheck = {
+  blocks: BlockCheck[];
+  coverage: LimitCheck;
+  envelope_reason?: RuleError | null;
+  far: FarCheck;
+  height: LimitCheck;
+};
 
 /** A size: a preset of the space type (`S`, `M` or `L`), a clear width by depth in metres, or an area in square metres (B0.18). */
 export type Size = string | [number, number] | { area: number };
@@ -1043,6 +1203,9 @@ export type TemplateInfo = {
   template: string;
 };
 
+/** One run of a pack's own test. */
+export type TestRun = { detail: string; name: string; passed: boolean; rule: string };
+
 /** The answer to `to_geo`. */
 export type ToGeoAnswer = { places: Place[] };
 
@@ -1074,6 +1237,9 @@ export type TotalsAnswer = {
 
 /** Arguments of `programme.totals`: a programme, or the project's own when none is given. */
 export type TotalsArgs = { programme?: Programme | null };
+
+/** The values a result used, and whether any of them is unverified. */
+export type Trace = { notes: string[]; unverified: boolean; used: Used[] };
 
 /** `object.transform`: any of move, rotate and new size, applied in that order. */
 export type Transform = {
@@ -1123,6 +1289,18 @@ export type UpgradeCatalogue = {
   project?: number | null;
 };
 
+/** One value a result used. */
+export type Used = {
+  assurance: Assurance;
+  clause: string;
+  guidance?: Guidance | null;
+  key: string;
+  row?: number | null;
+  source: string;
+  status: Status;
+  value: Amount;
+};
+
 /** One value of the sheet. */
 export type Value = {
   adoption: Adoption;
@@ -1147,6 +1325,14 @@ export type Value = {
 
 /** The answer to `read_property`: the value an `object.set_properties` line carries. */
 export type ValueAnswer = { value: unknown };
+
+/** One value an update would change. */
+export type ValueChange = {
+  after?: Amount | null;
+  before?: Amount | null;
+  key: string;
+  loses_confirmation: boolean;
+};
 
 /** A layer at a version, for a preview (B0.14, D-135). */
 export type VersionedLayer = { file: string; text: string; version: number };
@@ -1240,4 +1426,12 @@ export type QueryName =
   | "links"
   | "fingerprints"
   | "pin"
-  | "kind_definitions";
+  | "kind_definitions"
+  | "rules.load"
+  | "rules.resolve"
+  | "rules.envelope"
+  | "rules.permissible"
+  | "rules.room_minimum"
+  | "rules.check"
+  | "rules.results"
+  | "rules.update_preview";

@@ -146,6 +146,7 @@ dependencies = [
  "core-authority",
  "core-graph",
  "core-model",
+ "core-rules",
  "geom2d",
  "interop",
  "schemars",

@@ -448,6 +448,41 @@
       ],
       "type": "object"
     },
+    "Block": {
+      "additionalProperties": false,
+      "description": "A block of the design, as the checks need it.",
+      "properties": {
+        "floor_area": {
+          "description": "The floor area that counts towards the floor area ratio, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "footprint": {
+          "description": "The footprint, `[x, y, bulge]` per vertex, m.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "height": {
+          "description": "Height above the datum, m.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "footprint",
+        "height",
+        "floor_area"
+      ],
+      "type": "object"
+    },
     "BlockAdd": {
       "additionalProperties": false,
       "description": "`block.add`.",
@@ -493,6 +528,32 @@
         "floors",
         "floor_height",
         "base_level"
+      ],
+      "type": "object"
+    },
+    "BlockCheck": {
+      "description": "One block against the envelope.",
+      "properties": {
+        "area_outside": {
+          "description": "Area of its footprint outside the envelope, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "index": {
+          "description": "The block's index in the input.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "outcome": {
+          "$ref": "#/$defs/Outcome",
+          "description": "`pass` when inside, `fail` when not, `not_computable` without an envelope."
+        }
+      },
+      "required": [
+        "index",
+        "area_outside",
+        "outcome"
       ],
       "type": "object"
     },
@@ -1434,6 +1495,33 @@
       ],
       "type": "object"
     },
+    "EdgeFacts": {
+      "additionalProperties": false,
+      "description": "What the rules need to know about one edge of the plot.",
+      "properties": {
+        "road_width": {
+          "description": "The width of the road the edge faces, m.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/RuleEdgeRole",
+          "description": "The edge's role."
+        },
+        "side_two": {
+          "default": false,
+          "description": "For a side edge: takes the sheet's side 2 setback (`setback.side_2`). An unmarked side\ntakes side 1, the larger in the UP tables (D-147 item 5).",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "type": "object"
+    },
     "ElementArgs": {
       "additionalProperties": false,
       "description": "The arguments of `element_properties`.",
@@ -1796,6 +1884,51 @@
       ],
       "type": "object"
     },
+    "Envelope": {
+      "description": "The buildable shape: the plot with each edge moved in by its setback.",
+      "properties": {
+        "area": {
+          "description": "Its area, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "outlines": {
+          "description": "Outlines of the buildable regions, `[x, y, bulge]` per vertex, m.",
+          "items": {
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "setbacks": {
+          "description": "The setback applied to each plot edge, m, in edge order.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "trace": {
+          "$ref": "#/$defs/Trace",
+          "description": "The values used."
+        }
+      },
+      "required": [
+        "outlines",
+        "area",
+        "setbacks",
+        "trace"
+      ],
+      "type": "object"
+    },
     "ErrorCode": {
       "description": "The error codes of the entry point (specification section 5).",
       "oneOf": [
@@ -1856,6 +1989,27 @@
         }
       ]
     },
+    "Evaluation": {
+      "description": "Every result of a pack for one set of facts.",
+      "properties": {
+        "fingerprint": {
+          "description": "SHA-256 of the results in canonical JSON, 64 hex digits: the same facts always give\nthe same fingerprint.",
+          "type": "string"
+        },
+        "results": {
+          "description": "The results, rule by rule in pack order, objects in list order.",
+          "items": {
+            "$ref": "#/$defs/RuleResult"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "results",
+        "fingerprint"
+      ],
+      "type": "object"
+    },
     "Facts": {
       "additionalProperties": false,
       "description": "The site facts the rules need beyond the plot's edges (D-147 item 7). Edge roles and road\nwidths stay on `site.set_edge`. Each fact is optional: a rule that needs a missing one\ngives `not_computable` naming it.",
@@ -1911,6 +2065,114 @@
           "type": "array"
         }
       },
+      "type": "object"
+    },
+    "FarCheck": {
+      "description": "The floor area ratio check, with purchasable FAR.",
+      "properties": {
+        "base": {
+          "description": "Allowed at the base ratio, m².",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "charge": {
+          "description": "The charge for it, ₹, unrounded (UP bye-laws 2025 § 9.2.5: C = Le × Rc × P).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "description": "Allowed at the maximum ratio, m².",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "obligations": {
+          "description": "The obligations of a `pass_with_conditions` outcome.",
+          "items": {
+            "$ref": "#/$defs/Obligation"
+          },
+          "type": "array"
+        },
+        "outcome": {
+          "$ref": "#/$defs/Outcome",
+          "description": "The outcome."
+        },
+        "purchasable": {
+          "description": "Floor area above the base, m²; purchasable where allowed.",
+          "format": "double",
+          "type": "number"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it could not be computed."
+        },
+        "trace": {
+          "$ref": "#/$defs/Trace",
+          "description": "The values used."
+        },
+        "used": {
+          "description": "The design's floor area, m².",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "used",
+        "purchasable",
+        "outcome",
+        "obligations",
+        "trace"
+      ],
+      "type": "object"
+    },
+    "Figure": {
+      "description": "A figure: a number in its unit, or a word such as `no_restriction`, with its trace.",
+      "properties": {
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why there is no figure."
+        },
+        "trace": {
+          "$ref": "#/$defs/Trace",
+          "description": "The values used."
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The figure, or `None` with the reason."
+        }
+      },
+      "required": [
+        "trace"
+      ],
       "type": "object"
     },
     "Finding": {
@@ -2960,6 +3222,49 @@
       ],
       "type": "object"
     },
+    "LimitCheck": {
+      "description": "A limit checked against the design.",
+      "properties": {
+        "limit": {
+          "description": "The limit, or `None` where there is none or it could not be computed.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "outcome": {
+          "$ref": "#/$defs/Outcome",
+          "description": "The outcome."
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it could not be computed, or the note on an unlimited value."
+        },
+        "trace": {
+          "$ref": "#/$defs/Trace",
+          "description": "The values used."
+        },
+        "used": {
+          "description": "What the design uses, in the limit's unit.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "used",
+        "outcome",
+        "trace"
+      ],
+      "type": "object"
+    },
     "LineRef": {
       "additionalProperties": false,
       "description": "One grid line: its grid, its set and its place in the set, from 0.",
@@ -2995,6 +3300,20 @@
           "type": "string"
         }
       ]
+    },
+    "LoadArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `rules.load`.",
+      "properties": {
+        "text": {
+          "description": "The sheet's text.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
     },
     "LocationAnswer": {
       "description": "The site's location as the `site` question answers it.",
@@ -3247,6 +3566,64 @@
       ],
       "type": "object"
     },
+    "Obligation": {
+      "description": "An obligation of a `pass_with_conditions` result.",
+      "properties": {
+        "amount": {
+          "description": "The amount of a fee, ₹, unrounded.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "clause": {
+          "description": "Its clause.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ObligationKind",
+          "description": "Its kind."
+        },
+        "met": {
+          "description": "For a site condition: whether the site meets it.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "What it is, in plain words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "clause"
+      ],
+      "type": "object"
+    },
+    "ObligationKind": {
+      "description": "The kind of an obligation that a `pass_with_conditions` result carries.",
+      "oneOf": [
+        {
+          "const": "fee",
+          "description": "A charge to pay.",
+          "type": "string"
+        },
+        {
+          "const": "approval",
+          "description": "A body's permission.",
+          "type": "string"
+        },
+        {
+          "const": "site_condition",
+          "description": "A site fact the permission depends on.",
+          "type": "string"
+        }
+      ]
+    },
     "OpenAnswer": {
       "description": "The answer to `open`.",
       "properties": {
@@ -3403,6 +3780,102 @@
       ],
       "type": "object"
     },
+    "Outcome": {
+      "description": "The outcome of a check (plan § 9.2). Results never say \"compliant\" or a bare \"pass\".",
+      "oneOf": [
+        {
+          "const": "pass",
+          "description": "No breach found, with no obligation.",
+          "type": "string"
+        },
+        {
+          "const": "pass_with_conditions",
+          "description": "Allowed, subject to the listed obligations.",
+          "type": "string"
+        },
+        {
+          "const": "fail",
+          "description": "A breach: the margin and the clause are given.",
+          "type": "string"
+        },
+        {
+          "const": "not_computable",
+          "description": "An input is missing or no rule applies: the reason names it.",
+          "type": "string"
+        },
+        {
+          "const": "conflict",
+          "description": "Two rules give different answers for the same thing (plan § 9.2). Not produced in\nB0.6: rules that can conflict arrive with the 21 parts of the law in B1.3.",
+          "type": "string"
+        },
+        {
+          "const": "not_convergent",
+          "description": "An answer that depends on itself did not settle (plan § 9.2). Not produced in B0.6,\nfor the same reason.",
+          "type": "string"
+        }
+      ]
+    },
+    "PackArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `rules.evaluate` and `rules.run_tests`.",
+      "properties": {
+        "facts": {
+          "default": null,
+          "description": "The facts, for `rules.evaluate`: a JSON object."
+        },
+        "pack": {
+          "description": "A format-2 test pack of the rule language, as JSON."
+        }
+      },
+      "required": [
+        "pack"
+      ],
+      "type": "object"
+    },
+    "PackObligation": {
+      "description": "An obligation of a `pass_with_conditions` result.",
+      "properties": {
+        "amount": {
+          "description": "The amount, for a fee: `\"<number> <unit>\"`, rounded as the rule states.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amount_unrounded": {
+          "description": "The fee before rounding (plan § 9.2: an amount carries its unrounded value).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "clause": {
+          "description": "The clause that imposes it.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ObligationKind",
+          "description": "Fee, approval or site condition."
+        },
+        "met": {
+          "description": "For a site condition: whether the site meets it.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "What is owed or needed, in words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "clause"
+      ],
+      "type": "object"
+    },
     "PairResult": {
       "description": "One relationship and the spaces it concerns.",
       "properties": {
@@ -3462,6 +3935,34 @@
       "description": "`site`, or the identity of the parent object.",
       "pattern": "^(site|[0-9a-f]{32})$",
       "type": "string"
+    },
+    "Permissible": {
+      "description": "The permissible figures for the site.",
+      "properties": {
+        "base_floor_area": {
+          "$ref": "#/$defs/Figure",
+          "description": "Floor area allowed at the base floor area ratio, m²."
+        },
+        "coverage_area": {
+          "$ref": "#/$defs/Figure",
+          "description": "Ground coverage allowed, m²."
+        },
+        "height": {
+          "$ref": "#/$defs/Figure",
+          "description": "Height allowed, m, or `no_restriction`."
+        },
+        "max_floor_area": {
+          "$ref": "#/$defs/Figure",
+          "description": "Floor area allowed at the maximum floor area ratio (with purchasable FAR), m²."
+        }
+      },
+      "required": [
+        "base_floor_area",
+        "max_floor_area",
+        "coverage_area",
+        "height"
+      ],
+      "type": "object"
     },
     "PinAnswer": {
       "description": "The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135).",
@@ -4388,6 +4889,46 @@
       ],
       "type": "object"
     },
+    "Resolved": {
+      "description": "The value in force for one key on this site.",
+      "properties": {
+        "key": {
+          "description": "The key.",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why there is no value: no rule, or a fact needed."
+        },
+        "trace": {
+          "$ref": "#/$defs/Trace",
+          "description": "The value used."
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The value, or `None` with the reason."
+        }
+      },
+      "required": [
+        "key",
+        "trace"
+      ],
+      "type": "object"
+    },
     "Retire": {
       "additionalProperties": false,
       "description": "`property.retire`.",
@@ -4444,6 +4985,46 @@
       "required": [
         "inside",
         "span"
+      ],
+      "type": "object"
+    },
+    "RoomMinimum": {
+      "description": "A room minimum for a room type.",
+      "properties": {
+        "area": {
+          "description": "Minimum area, m², where the sheet gives one.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "\"No rule found\" when the sheet has neither."
+        },
+        "trace": {
+          "$ref": "#/$defs/Trace",
+          "description": "The values used, with clause and status."
+        },
+        "width": {
+          "description": "Minimum width, m, where the sheet gives one.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "trace"
       ],
       "type": "object"
     },
@@ -4841,6 +5422,178 @@
       "required": [
         "value",
         "computed"
+      ],
+      "type": "object"
+    },
+    "RuleEdgeRole": {
+      "description": "The role of a plot edge (B0.6 section 5).",
+      "oneOf": [
+        {
+          "const": "front",
+          "description": "Faces a road. A corner plot has two fronts.",
+          "type": "string"
+        },
+        {
+          "const": "rear",
+          "description": "Most nearly opposite the longest front.",
+          "type": "string"
+        },
+        {
+          "const": "side",
+          "description": "Every other edge.",
+          "type": "string"
+        }
+      ]
+    },
+    "RuleError": {
+      "description": "An error of the rule engine.",
+      "properties": {
+        "code": {
+          "description": "The code, always starting `core.rules.`.",
+          "type": "string"
+        },
+        "message": {
+          "description": "What happened and what to do, in plain words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "RuleResult": {
+      "description": "The result of one rule for one bound object (or for the site, if the rule binds none).",
+      "properties": {
+        "clause": {
+          "description": "Its source and clause.",
+          "type": "string"
+        },
+        "fault": {
+          "description": "A fault in the pack or the facts that makes the result not computable.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "margin": {
+          "description": "For a check of the form `a <= b` or `a >= b`: how far inside (+) or outside (−).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "missing": {
+          "description": "The missing fact that makes the result not computable, by its path.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "description": "The rule's notes and the instrument notes, shown with the result.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "object": {
+          "description": "The bound object's position in its list, counted from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "obligations": {
+          "description": "Obligations, for `pass_with_conditions` (and the unmet condition of a fail).",
+          "items": {
+            "$ref": "#/$defs/PackObligation"
+          },
+          "type": "array"
+        },
+        "outcome": {
+          "$ref": "#/$defs/Outcome",
+          "description": "One of the six outcomes; never \"compliant\"."
+        },
+        "report": {
+          "additionalProperties": true,
+          "description": "The reported figures, quantities as `\"<number> <unit>\"`; a figure that could not be\nhad is left out.",
+          "type": "object"
+        },
+        "rule": {
+          "description": "The rule's identifier.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "clause",
+        "outcome",
+        "report",
+        "obligations",
+        "notes"
+      ],
+      "type": "object"
+    },
+    "RuleResults": {
+      "description": "The rule results of the model: the site as the rules read it, the envelope, the\npermissible figures and every check of the counted objects (blocks, and sketch boxes and\nfree shapes with floors). Advice only.",
+      "properties": {
+        "authority": {
+          "description": "The authority the project named, when any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "blocks": {
+          "description": "The objects checked, in identity order.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "check": {
+          "$ref": "#/$defs/SiteCheck",
+          "description": "The checks; `check.blocks[i]` is the object `blocks[i]`."
+        },
+        "envelope": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Envelope"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The envelope, or none with the reason in `check.envelope_reason`."
+        },
+        "permissible": {
+          "$ref": "#/$defs/Permissible",
+          "description": "The permissible figures."
+        },
+        "sheet": {
+          "description": "The sheet's identifier.",
+          "type": "string"
+        },
+        "site": {
+          "$ref": "#/$defs/Site",
+          "description": "The site as the rules read it."
+        },
+        "version": {
+          "description": "Its version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sheet",
+        "version",
+        "site",
+        "permissible",
+        "check",
+        "blocks"
       ],
       "type": "object"
     },
@@ -5280,6 +6033,56 @@
       ],
       "type": "object"
     },
+    "SheetArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of the sheet questions `rules.resolve`, `rules.envelope`, `rules.permissible`,\n`rules.room_minimum` and `rules.check`, and of `rules.update_preview`. Asked of a project,\na missing sheet is the attached one, a missing site the project's, missing blocks the\nproject's counted objects.",
+      "properties": {
+        "blocks": {
+          "default": null,
+          "description": "The blocks, for `rules.check`.",
+          "items": {
+            "$ref": "#/$defs/Block"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "key": {
+          "default": null,
+          "description": "For `rules.resolve`: the key, such as `setback.front`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "minimum": {
+          "default": null,
+          "description": "For `rules.room_minimum`: the catalogue's minimum identifier, such as\n`habitable_other`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sheet": {
+          "default": null,
+          "description": "A rule sheet in format 1, as JSON; checked as `core.rules` loads it."
+        },
+        "site": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Site"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The site."
+        }
+      },
+      "type": "object"
+    },
     "ShowAnswer": {
       "description": "The answer to `show`: each value as text, in the order asked.",
       "properties": {
@@ -5447,6 +6250,64 @@
       ],
       "type": "object"
     },
+    "Site": {
+      "additionalProperties": false,
+      "description": "A site: the plot and the facts the rules need.",
+      "properties": {
+        "area_class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Built-up or non-built-up area under the master plan, where known."
+        },
+        "building_height": {
+          "description": "The building's height, m, where a value depends on it.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "circle_rate": {
+          "description": "The circle rate set by the District Magistrate, ₹ per m², for the purchasable FAR\ncharge (UP bye-laws 2025 § 9.2.5).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "edges": {
+          "description": "One entry per edge, in the same order.",
+          "items": {
+            "$ref": "#/$defs/EdgeFacts"
+          },
+          "type": "array"
+        },
+        "outline": {
+          "description": "The plot's outline, `[x, y, bulge]` per vertex, m, counter-clockwise; edge `i` runs\nfrom vertex `i` to vertex `i + 1`.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "outline",
+        "edges"
+      ],
+      "type": "object"
+    },
     "SiteAnswer": {
       "description": "The answer to the `site` question: the stored location and plot.",
       "properties": {
@@ -5473,6 +6334,48 @@
           "description": "The plot."
         }
       },
+      "type": "object"
+    },
+    "SiteCheck": {
+      "description": "Every check of the site and its blocks. Advice only: nothing is refused.",
+      "properties": {
+        "blocks": {
+          "description": "Each block against the envelope.",
+          "items": {
+            "$ref": "#/$defs/BlockCheck"
+          },
+          "type": "array"
+        },
+        "coverage": {
+          "$ref": "#/$defs/LimitCheck",
+          "description": "Ground coverage, m²."
+        },
+        "envelope_reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why there is no envelope, where there is none."
+        },
+        "far": {
+          "$ref": "#/$defs/FarCheck",
+          "description": "Floor area ratio, as floor area, m²."
+        },
+        "height": {
+          "$ref": "#/$defs/LimitCheck",
+          "description": "Height, m."
+        }
+      },
+      "required": [
+        "blocks",
+        "coverage",
+        "far",
+        "height"
+      ],
       "type": "object"
     },
     "Size": {
@@ -6335,6 +7238,34 @@
       ],
       "type": "object"
     },
+    "TestRun": {
+      "description": "One run of a pack's own test.",
+      "properties": {
+        "detail": {
+          "description": "What differed, or empty.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The test.",
+          "type": "string"
+        },
+        "passed": {
+          "description": "Whether every expectation held.",
+          "type": "boolean"
+        },
+        "rule": {
+          "description": "The rule.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "name",
+        "passed",
+        "detail"
+      ],
+      "type": "object"
+    },
     "ToGeoAnswer": {
       "description": "The answer to `to_geo`.",
       "properties": {
@@ -6517,6 +7448,35 @@
           "description": "The programme; the project's when not given."
         }
       },
+      "type": "object"
+    },
+    "Trace": {
+      "description": "The values a result used, and whether any of them is unverified.",
+      "properties": {
+        "notes": {
+          "description": "Notes to the result, such as \"not checked: notes to clause 3.2.4.1 Note-2\".",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unverified": {
+          "description": "True when any value used is unverified.",
+          "type": "boolean"
+        },
+        "used": {
+          "description": "The values used, in the order used.",
+          "items": {
+            "$ref": "#/$defs/Used"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "used",
+        "unverified",
+        "notes"
+      ],
       "type": "object"
     },
     "Transform": {
@@ -6802,6 +7762,64 @@
       ],
       "type": "object"
     },
+    "Used": {
+      "description": "One value a result used.",
+      "properties": {
+        "assurance": {
+          "$ref": "#/$defs/Assurance",
+          "description": "Its assurance."
+        },
+        "clause": {
+          "description": "Its clause.",
+          "type": "string"
+        },
+        "guidance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Guidance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A figure given beside it as guidance only, such as the NBCS 2026 value (FO-1, R32)."
+        },
+        "key": {
+          "description": "The value's key.",
+          "type": "string"
+        },
+        "row": {
+          "description": "The table row used, counted from 0; `None` for a single value.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "Its source's identifier.",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/Status",
+          "description": "Its status."
+        },
+        "value": {
+          "$ref": "#/$defs/Amount",
+          "description": "The value used."
+        }
+      },
+      "required": [
+        "key",
+        "value",
+        "clause",
+        "source",
+        "status",
+        "assurance"
+      ],
+      "type": "object"
+    },
     "Value": {
       "additionalProperties": false,
       "description": "One value of the sheet.",
@@ -6943,6 +7961,46 @@
       },
       "required": [
         "value"
+      ],
+      "type": "object"
+    },
+    "ValueChange": {
+      "description": "One value an update would change.",
+      "properties": {
+        "after": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its single value in the other version, or none."
+        },
+        "before": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its single value now, or none (a table, or no such value)."
+        },
+        "key": {
+          "description": "The value's key.",
+          "type": "string"
+        },
+        "loses_confirmation": {
+          "description": "True when the project confirmed or corrected it, which the update drops.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "loses_confirmation"
       ],
       "type": "object"
     },
@@ -7190,7 +8248,15 @@
     "links",
     "fingerprints",
     "pin",
-    "kind_definitions"
+    "kind_definitions",
+    "rules.load",
+    "rules.resolve",
+    "rules.envelope",
+    "rules.permissible",
+    "rules.room_minimum",
+    "rules.check",
+    "rules.results",
+    "rules.update_preview"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -7256,8 +8322,14 @@
     "ElementsArgs": {
       "$ref": "#/$defs/ElementsArgs"
     },
+    "Envelope": {
+      "$ref": "#/$defs/Envelope"
+    },
     "ErrorCode": {
       "$ref": "#/$defs/ErrorCode"
+    },
+    "Evaluation": {
+      "$ref": "#/$defs/Evaluation"
     },
     "Finding": {
       "$ref": "#/$defs/Finding"
@@ -7289,6 +8361,9 @@
     "LayoutArgs": {
       "$ref": "#/$defs/LayoutArgs"
     },
+    "LoadArgs": {
+      "$ref": "#/$defs/LoadArgs"
+    },
     "MeasureAnswer": {
       "$ref": "#/$defs/MeasureAnswer"
     },
@@ -7313,8 +8388,14 @@
     "OptionsAnswer": {
       "$ref": "#/$defs/OptionsAnswer"
     },
+    "PackArgs": {
+      "$ref": "#/$defs/PackArgs"
+    },
     "PairRule": {
       "$ref": "#/$defs/PairRule"
+    },
+    "Permissible": {
+      "$ref": "#/$defs/Permissible"
     },
     "PinAnswer": {
       "$ref": "#/$defs/PinAnswer"
@@ -7358,8 +8439,17 @@
     "ReadinessArgs": {
       "$ref": "#/$defs/ReadinessArgs"
     },
+    "Resolved": {
+      "$ref": "#/$defs/Resolved"
+    },
+    "RoomMinimum": {
+      "$ref": "#/$defs/RoomMinimum"
+    },
     "Row": {
       "$ref": "#/$defs/Row"
+    },
+    "RuleResults": {
+      "$ref": "#/$defs/RuleResults"
     },
     "Score": {
       "$ref": "#/$defs/Score"
@@ -7369,6 +8459,9 @@
     },
     "ScriptRequest": {
       "$ref": "#/$defs/ScriptRequest"
+    },
+    "SheetArgs": {
+      "$ref": "#/$defs/SheetArgs"
     },
     "ShowAnswer": {
       "$ref": "#/$defs/ShowAnswer"
@@ -7381,6 +8474,9 @@
     },
     "SiteAnswer": {
       "$ref": "#/$defs/SiteAnswer"
+    },
+    "SiteCheck": {
+      "$ref": "#/$defs/SiteCheck"
     },
     "SnapArgs": {
       "$ref": "#/$defs/SnapArgs"
@@ -7411,6 +8507,9 @@
     },
     "TemplateInfo": {
       "$ref": "#/$defs/TemplateInfo"
+    },
+    "TestRun": {
+      "$ref": "#/$defs/TestRun"
     },
     "ToGeoAnswer": {
       "$ref": "#/$defs/ToGeoAnswer"
@@ -7444,6 +8543,9 @@
     },
     "ValueAnswer": {
       "$ref": "#/$defs/ValueAnswer"
+    },
+    "ValueChange": {
+      "$ref": "#/$defs/ValueChange"
     }
   },
   "title": "core-api"
