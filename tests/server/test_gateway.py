@@ -136,3 +136,36 @@ def test_the_settings_read_the_gateway_and_keep_the_key_secret():
     assert "sk-test-not-real" not in repr(keyed)
     with pytest.raises(ConfigError, match="ARCAZAR_AI"):
         Settings.from_env({**base, "ARCAZAR_AI": "someone-else"})
+
+
+def test_any_fault_of_a_provider_is_recorded_as_a_failed_call(server, server_env, person, tmp_path):
+    """Review finding 7c: not only an unreachable model; a reply the provider cannot read (here
+    a scripted reply with no token counts) still leaves its usage record."""
+    account, project, job = job_in(server_env, person)
+    broken = fake_model(tmp_path, replies=[{"text": "{}"}])
+    settings = replace(server_env.settings(), ai_provider="fake", fake_model=broken)
+    assert asyncio.run(calls(settings, account, project, job, 1)) == ["server.gateway.unavailable"]
+    rows = usage(server_env, job)
+    assert [(r["call"], r["input_tokens"], r["outcome"]) for r in rows] == [(1, 0, "failed")]
+
+
+def test_two_calls_at_once_are_both_recorded(server, server_env, person, tmp_path):
+    """Review finding 7b: two runners of one job (after a lost lease) each keep their record."""
+    account, project, job = job_in(server_env, person)
+    settings = replace(server_env.settings(), ai_provider="fake", fake_model=fake_model(tmp_path))
+
+    async def both():
+        from api.db import Database
+        from api.gateway import call
+
+        db = Database(settings.database_url)
+        await db.open()
+        try:
+            return await asyncio.gather(
+                *(call(db, settings, account, project, job, ["hi"], 10_000) for _ in range(2))
+            )
+        finally:
+            await db.close()
+
+    assert [r.text for r in asyncio.run(both())] == ["{}", "{}"]
+    assert [(r["call"], r["outcome"]) for r in usage(server_env, job)] == [(1, "ok"), (2, "ok")]

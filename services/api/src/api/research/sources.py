@@ -12,6 +12,7 @@ import json
 import re
 import socket
 import ssl
+import time
 import urllib.parse
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -23,6 +24,11 @@ from api.config import Settings
 MAX_BYTES = 20_000_000
 TIMEOUT_SECONDS = 20
 MAX_HOPS = 5
+# One fetch, all its hops and reads together, ends within this many seconds; a server that
+# trickles bytes is given up (review finding 6).
+TOTAL_SECONDS = 60
+# A PDF with more pages than this is not read (review finding 5).
+MAX_PAGES = 2000
 
 
 class Unreadable(Exception):
@@ -60,7 +66,11 @@ def pdf_text(data: bytes) -> str:
 
     try:
         reader = PdfReader(io.BytesIO(data))
+        if len(reader.pages) > MAX_PAGES:
+            raise Unreadable("too many pages")
         return "\n".join(page.extract_text() or "" for page in reader.pages)
+    except Unreadable:
+        raise
     except Exception as error:
         raise Unreadable(type(error).__name__) from None
 
@@ -113,8 +123,10 @@ def vet(url: str) -> Target:
         found = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except OSError, ValueError:
         raise Unreadable("the name does not resolve") from None
+    if port not in (80, 443):
+        raise Unreadable("not a web port")
     addresses = {str(info[4][0]) for info in found}
-    if not addresses or not all(ipaddress.ip_address(a).is_global for a in addresses):
+    if not addresses or not all(_public(a) for a in addresses):
         raise Unreadable("not on the public internet")
     path = parts.path or "/"
     if parts.query:
@@ -122,7 +134,35 @@ def vet(url: str) -> Target:
     return Target(host, sorted(addresses)[0], port, parts.scheme == "https", path)
 
 
-def _open(target: Target, path: str) -> tuple[int, dict[str, str], bytes]:
+# IPv6 forms that carry an IPv4 address inside: NAT64 and the old IPv4-compatible form.
+_WRAPPED = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("::/96"))
+
+
+def _public(address: str) -> bool:
+    """A public address; an IPv4 address wrapped in IPv6 is judged by the address inside."""
+    ip = ipaddress.ip_address(address.split("%")[0])
+    if isinstance(ip, ipaddress.IPv6Address) and any(ip in net for net in _WRAPPED):
+        return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF).is_global
+    return ip.is_global
+
+
+def read_within(answer: object, deadline: float) -> bytes:
+    """Reads an answer in pieces until it ends, the size limit or the deadline."""
+    chunks: list[bytes] = []
+    size = 0
+    while True:
+        if time.monotonic() > deadline:
+            raise Unreadable("too slow")
+        chunk = answer.read(65_536)  # type: ignore[attr-defined]
+        if not chunk:
+            return b"".join(chunks)
+        chunks.append(chunk)
+        size += len(chunk)
+        if size > MAX_BYTES:
+            raise Unreadable("too large")
+
+
+def _open(target: Target, path: str, deadline: float) -> tuple[int, dict[str, str], bytes]:
     """One request to the checked address, never following a redirect itself."""
     connection: http.client.HTTPConnection
     if target.secure:
@@ -137,7 +177,7 @@ def _open(target: Target, path: str) -> tuple[int, dict[str, str], bytes]:
         )
         answer = connection.getresponse()
         headers = {k.lower(): v for k, v in answer.getheaders()}
-        return answer.status, headers, answer.read(MAX_BYTES + 1)
+        return answer.status, headers, read_within(answer, deadline)
     finally:
         connection.close()
 
@@ -171,10 +211,11 @@ async def fetch(settings: Settings, url: str) -> str:
 
 def _get(url: str) -> str:
     """Follows at most five redirects, each hop checked like the first link."""
+    deadline = time.monotonic() + TOTAL_SECONDS
     for _ in range(MAX_HOPS + 1):
         target = vet(url)
         try:
-            status, headers, data = _open(target, target.path)
+            status, headers, data = _open(target, target.path, deadline)
         except Unreadable:
             raise
         except Exception as error:

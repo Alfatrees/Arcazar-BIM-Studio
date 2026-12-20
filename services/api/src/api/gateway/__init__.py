@@ -8,6 +8,7 @@ provider is the fake model of the tests, which answers from a script; a real pro
 with the owner's key (key checks, D-148) and B0.7 extends this module.
 """
 
+import asyncio
 import json
 import logging
 from dataclasses import dataclass
@@ -118,30 +119,23 @@ async def call(
     provider = provider_for(settings)
     async with db.tx(account, project) as c:
         used, made = await _used(c, job)
+    # Checked before the call: a call that starts under the budget may end over it, by at most
+    # its own tokens (and one more call per runner, if two run one job after a lost lease).
     if used >= budget:
         raise budget_reached(budget)
-    number = made + 1
     try:
-        reply = await provider.complete(messages, number)
-    except ProviderDown as error:
+        reply = await provider.complete(messages, made + 1)
+    except asyncio.CancelledError:
+        # The job's time ran out mid-call: the call is still recorded, then the job stops.
+        await asyncio.shield(_failed(db, settings, account, project, job, provider.name))
+        raise
+    except Exception as error:
+        # Any fault of the provider, not only an unreachable model (R14: every call recorded).
         # The provider's name and the error's type only: its message can quote content.
         log.warning(
             "model call failed job=%s provider=%s (%s)", job, provider.name, type(error).__name__
         )
-        async with db.tx(account, project) as c:
-            await _record(
-                c,
-                account,
-                project,
-                job,
-                number,
-                provider.name,
-                provider.name,
-                0,
-                0,
-                "failed",
-                settings,
-            )
+        await _failed(db, settings, account, project, job, provider.name)
         raise unavailable() from None
     async with db.tx(account, project) as c:
         await _record(
@@ -149,7 +143,6 @@ async def call(
             account,
             project,
             job,
-            number,
             provider.name,
             reply.model,
             reply.input_tokens,
@@ -158,6 +151,13 @@ async def call(
             settings,
         )
     return reply
+
+
+async def _failed(
+    db: Database, settings: Settings, account: str, project: str, job: str, provider: str
+) -> None:
+    async with db.tx(account, project) as c:
+        await _record(c, account, project, job, provider, provider, 0, 0, "failed", settings)
 
 
 async def usage(c: Conn, job: str) -> dict[str, Any]:
@@ -181,7 +181,6 @@ async def _record(
     account: str,
     project: str,
     job: str,
-    number: int,
     provider: str,
     model: str,
     tokens_in: int,
@@ -194,14 +193,17 @@ async def _record(
         Decimal(tokens_in) * Decimal(str(settings.ai_price_in))
         + Decimal(tokens_out) * Decimal(str(settings.ai_price_out))
     ) / million
+    # The call's number is taken when it is recorded, under a lock on the job, so two runners
+    # of one job never take the same number (review finding 7b).
+    await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 7))", job)
     await c.execute(
         "INSERT INTO app.ai_usage (account_id, project_id, job_id, call, provider, model,"
         " input_tokens, output_tokens, cost_usd, outcome)"
-        " VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10)",
+        " SELECT $1::uuid, $2::uuid, $3::uuid, coalesce(max(call), 0) + 1, $4, $5, $6, $7, $8, $9"
+        " FROM app.ai_usage WHERE job_id = $3::uuid",
         account,
         project,
         job,
-        number,
         provider,
         model,
         tokens_in,

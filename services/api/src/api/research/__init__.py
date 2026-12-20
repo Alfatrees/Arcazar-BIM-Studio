@@ -17,6 +17,7 @@ writes its result, `{sheet, not_found, links_checked, usage, stopped}`, as a JSO
 person stores the sheet in the library, where every value stays unverified until confirmed.
 """
 
+import asyncio
 import datetime
 import hashlib
 import json
@@ -37,6 +38,13 @@ FAILED = "server.research.failed"
 OUT_OF_FORMAT = "the model's answer was not in the research format"
 # The longest document text sent to the model in one call, in characters.
 DOCUMENT_MAX = 200_000
+# A quotation shorter than this proves nothing: "6 m" is found in any bye-law (review finding 3).
+MIN_QUOTE = 20
+# One job opens at most this many links (review finding 6).
+MAX_LINKS = 20
+LENGTH_UNITS = ("m", "m2")
+_IMPERIAL = re.compile(r"\b(?:feet|foot|ft|inch|inches|sq\.? ?ft)\b|[′″]")
+_CLAUSE_WORD = re.compile(r"(?:rule|clause|section|table|regulation|para|paragraph|no\.?)$")
 # A value read by research is read again within this many days (plan § 4.3).
 RECHECK_DAYS = 182
 
@@ -176,24 +184,44 @@ def parse(text: str) -> ResearchReply | None:
 
 
 def _numbers(text: str) -> list[float]:
-    return [float(n) for n in re.findall(r"\d+(?:\.\d+)?", text)]
+    """The figures in a quotation, thousands read whole ("1,500"), leaving out clause
+    numbers ("Rule 15.3:", "clause 4")."""
+    found = []
+    for m in re.finditer(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?", text):
+        before = text[: m.start()].rstrip().casefold()
+        if text[m.end() : m.end() + 1] == ":" or _CLAUSE_WORD.search(before):
+            continue
+        found.append(float(m.group().replace(",", "")))
+    return found
 
 
 async def check_value(
     settings: Any, v: ResearchValue, document: str | None, pages: dict[str, str | None]
 ) -> tuple[str | None, str | None]:
     """The source check of one value: `(None, None)` when it passes, else `(reason, code)`.
-    `pages` keeps each link's text (none when it could not be opened) for the whole job."""
+    `document` and the texts in `pages` are already `plain`; `pages` keeps each link's text
+    (none when it could not be opened) for the whole job."""
     if isinstance(v.value, str):
         return "a value in words is entered by hand, not by research", None
-    if document is not None and v.source_url is None:
+    if document is not None and v.source_url is not None:
+        # A document's text may steer the model: its values are held to that document, and no
+        # link it names is opened (review finding 4).
+        return "a value read from the uploaded document gives its page, not a link", None
+    if len(v.quote.strip()) < MIN_QUOTE:
+        return (
+            f"its quotation is too short to check; at least {MIN_QUOTE} characters are needed",
+            None,
+        )
+    if document is not None:
         text = document
     elif v.source_url is None:
         return "it names no source", None
     else:
         if v.source_url not in pages:
+            if len(pages) >= MAX_LINKS:
+                return f"more than {MAX_LINKS} links were named; open this one by hand", None
             try:
-                pages[v.source_url] = await fetch(settings, v.source_url)
+                pages[v.source_url] = plain(await fetch(settings, v.source_url))
             except Unreadable:
                 pages[v.source_url] = None
         found = pages[v.source_url]
@@ -204,8 +232,10 @@ async def check_value(
                 UNREACHABLE,
             )
         text = found
-    if plain(v.quote) not in plain(text):
+    if plain(v.quote) not in text:
         return "its quotation was not found in the source", None
+    if v.unit in LENGTH_UNITS and _IMPERIAL.search(v.quote.casefold()):
+        return "its quotation gives the value in feet or inches, not in metres", None
     if not any(abs(n - v.value) < 1e-9 for n in _numbers(v.quote)):
         return "its quotation does not hold the value", None
     return None, None
@@ -256,6 +286,7 @@ async def research_job(ctx: JobContext) -> str | None:
 async def _research(ctx: JobContext) -> str | None:
     ask = ResearchAsk(**ctx.arguments)
     document = await _document(ctx, ask.upload) if ask.upload else None
+    checked = plain(document) if document is not None else None
     today = datetime.date.today().isoformat()
     recheck = (datetime.date.today() + datetime.timedelta(days=RECHECK_DAYS)).isoformat()
     assert ctx.db is not None
@@ -287,7 +318,7 @@ async def _research(ctx: JobContext) -> str | None:
             continue
         header = header or _header(ask, found, ctx.job, today)
         for v in found.values:
-            reason, code = await check_value(ctx.settings, v, document, pages)
+            reason, code = await check_value(ctx.settings, v, checked, pages)
             if reason is None:
                 link = v.source_url or "document"
                 source = sources.setdefault(link, f"S{len(sources) + 1}")
@@ -306,7 +337,11 @@ async def _research(ctx: JobContext) -> str | None:
                     **({"page": v.page} if v.page else {}),
                 }
                 trial = {**header, "sources": _sources(sources, today, ask)}
-                reason = await _one_value_check(trial, value)
+                if any(k["key"] == v.key for k in kept):
+                    # The core reads a key once (review finding 1).
+                    reason = "it was given more than once; the first is kept"
+                else:
+                    reason = await _one_value_check(trial, value)
                 if reason is None:
                     kept.append(value)
                     continue
@@ -349,6 +384,8 @@ async def _document(ctx: JobContext, upload: str) -> str:
     if row is None:
         raise JobFault(UNREADABLE, "The document could not be read.")
     try:
-        return document_text(row["name"], await ctx.storage.get(row["storage_path"]))
+        data = await ctx.storage.get(row["storage_path"])
+        # Off the event loop, so a heavy PDF cannot stop the lease being renewed (finding 5).
+        return await asyncio.to_thread(document_text, row["name"], data)
     except Unreadable, StorageError:
         raise JobFault(UNREADABLE, "The document could not be read.") from None

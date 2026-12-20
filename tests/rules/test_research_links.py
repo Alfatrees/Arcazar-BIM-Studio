@@ -93,7 +93,7 @@ def test_a_redirect_is_checked_like_the_link(monkeypatch):
     resolving(monkeypatch, {"public.example": [PUBLIC], "inside.example": ["10.0.0.5"]})
     hops = []
 
-    def fake_open(target, path):
+    def fake_open(target, path, deadline):
         hops.append((target.host, path))
         return 302, {"location": "http://inside.example/secret"}, b""
 

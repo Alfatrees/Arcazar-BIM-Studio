@@ -237,7 +237,7 @@ group = "server"
 # module I).
 paths = ["services/api/src/api/research/", "services/api/src/api/routes/research.py"]
 depends_on = ["server.gateway", "server.jobs", "server.files", "core.api"]
-pytest = ["tests/rules/test_research.py", "tests/rules/test_research_links.py"]
+pytest = ["tests/rules/test_research.py", "tests/rules/test_research_links.py", "tests/rules/test_research_checks.py"]
 
 # Web -----------------------------------------------------------------------------------
 
