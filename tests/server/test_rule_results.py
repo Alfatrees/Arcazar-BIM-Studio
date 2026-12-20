@@ -111,6 +111,11 @@ def test_v19_undo_and_redo_store_their_own_results(person, server_env):
     assert rows[-1]["sequence"] == undone["sequence"], rows
     # Without the block nothing is built: 0 m2 used of the base 1800 m2.
     assert abs(json.loads(rows[-1]["result"])["check"]["far"]["used"]) <= 0.01
+    # Redo brings the block back: 800 m2 used again (review of module G, finding 6a).
+    redone = a.ok("POST", f"/projects/{project}/redo", json={})
+    rows = stored(server_env, project)
+    assert rows[-1]["sequence"] == redone["sequence"], rows
+    assert abs(json.loads(rows[-1]["result"])["check"]["far"]["used"] - 800.0) <= 0.01
 
 
 def test_v28_a_core_failure_keeps_the_change_and_stores_not_computed(
@@ -141,3 +146,59 @@ def test_v28_a_core_failure_keeps_the_change_and_stores_not_computed(
     assert rows[0]["state"] == "not_computed" and rows[0]["result"] is None, rows[0]
     assert rows[0]["error_code"] == "core.rules.planted_fault"
     assert rows[0]["sequence"] == answer.json()["sequence"]
+
+
+def test_review_1_a_sheet_attached_before_the_plot_is_no_failure(person, server_env):
+    """Review of module G, finding 1: attaching first and drawing the plot later is ordinary
+    work. The row says not computed, naming the missing plot, and no problem is shown."""
+    a = person("results-a")
+    project = create_project(a, "Sheet first")
+    attached = send(a, project, ATTACH)
+    assert "problem" not in attached, attached
+    rows = stored(server_env, project)
+    assert [(r["state"], r["error_code"]) for r in rows] == [
+        ("not_computed", "core.rules.plot_invalid")
+    ]
+    assert "problem" not in send(a, project, PLOT)
+    assert stored(server_env, project)[-1]["state"] == "computed"
+
+
+def test_review_2_after_a_detach_the_newest_row_says_no_sheet(person, server_env):
+    """Review of module G, finding 2: once a sheet is detached, the newest row must not be the
+    old sheet's result. It says not computed, `core.rules.no_sheet`, with no problem shown."""
+    a = person("results-a")
+    project = create_project(a, "Detach")
+    send(a, project, PLOT)
+    send(a, project, ATTACH)
+    detached = send(a, project, {"name": "rules.detach", "version": 1, "args": {}})
+    assert "problem" not in detached, detached
+    last = stored(server_env, project)[-1]
+    assert last["sequence"] == detached["sequence"], last
+    assert (last["state"], last["error_code"], last["sheet_key"]) == (
+        "not_computed",
+        "core.rules.no_sheet",
+        None,
+    )
+    # A project that never had a sheet still stores nothing.
+    other = create_project(a, "Never")
+    send(a, other, PLOT)
+    assert stored(server_env, other) == []
+
+
+def test_review_6b_a_result_that_cannot_be_stored_keeps_the_change(person, server_env, monkeypatch):
+    """Review of module G, finding 6b: a failed insert keeps the change and says so."""
+    from api.history import rule_results
+
+    a = person("results-a")
+    project = create_project(a, "Not stored")
+    send(a, project, PLOT)
+    # A core version longer than the table's 50 characters makes the insert fail.
+    monkeypatch.setattr(rule_results, "_engine", "9" * 51)
+    answer = send(a, project, ATTACH)
+    assert answer["problem"] == {
+        "code": "server.projects.rules_not_stored",
+        "message": "The rule results could not be stored. Your change was saved.",
+    }
+    history = a.ok("GET", f"/projects/{project}/history?after=0")["entries"]
+    assert history[-1]["command"]["name"] == "rules.attach"
+    assert stored(server_env, project) == []
