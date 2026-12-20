@@ -262,6 +262,38 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         svc.settings = dataclasses.replace(svc.settings, register_off_accounts=off)
         return JSONResponse({"register": "off"})
 
+    @dev.post("/dev/modules-off")
+    async def modules_off(request: Request) -> Response:
+        """B0.6 module J (V30): switches a screen module off, for the signed-in account or,
+        with `?everyone=1`, for everyone; `?module=` names it (default `web.rules`)."""
+        svc = api.state.services
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        try:
+            if scheme.lower() != "bearer":
+                raise TokenError("no token")
+            claims = svc.verifier.verify(token.strip())
+        except TokenError:
+            return refusal(401, "not_signed_in", "Sign in to use this.")
+        module = request.query_params.get("module", "web.rules")
+        if request.query_params.get("everyone") == "1":
+            svc.settings = dataclasses.replace(
+                svc.settings, modules_off=svc.settings.modules_off + (module,)
+            )
+        else:
+            account = await sign_in(svc.db, claims)
+            pair = f"{account.account.replace('-', '').lower()}:{module}"
+            svc.settings = dataclasses.replace(
+                svc.settings, modules_off_accounts=svc.settings.modules_off_accounts + (pair,)
+            )
+        return JSONResponse({"off": module})
+
+    @dev.post("/dev/modules-on")
+    async def modules_on() -> Response:
+        """Turns every module switch back on."""
+        svc = api.state.services
+        svc.settings = dataclasses.replace(svc.settings, modules_off=(), modules_off_accounts=())
+        return JSONResponse({"off": None})
+
     @dev.post("/dev/fixture")
     async def fixture(request: Request, body: FixtureBody) -> Response:
         path = FIXTURES / f"{body.fixture}.json"

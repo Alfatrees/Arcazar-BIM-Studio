@@ -165,6 +165,11 @@ export class ServerClient implements ProjectServer {
     return this.call("GET", "/me");
   }
 
+  /** The screen modules the operator switched off for this account (B0.6 module J, R29). */
+  async switches(): Promise<string[]> {
+    return (await this.call<{ off: string[] }>("GET", "/switches")).off;
+  }
+
   async projects(): Promise<ProjectRecord[]> {
     return (await this.call<{ projects: ProjectRecord[] }>("GET", "/projects")).projects;
   }

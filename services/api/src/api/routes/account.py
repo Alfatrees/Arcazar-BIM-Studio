@@ -1,4 +1,4 @@
-"""`GET /health` (the only route open without signing in) and `GET /me`."""
+"""`GET /health` (the only route open without signing in), `GET /me` and `GET /switches`."""
 
 from typing import Any
 
@@ -40,3 +40,16 @@ async def me(account: Signed) -> dict[str, Any]:
         "email": account.email,
         "name": account.name,
     }
+
+
+@router.get("/switches")
+async def switches(request: Request, account: Signed) -> dict[str, Any]:
+    """The screen modules switched off for the signed-in account (B0.6 module J, R29)."""
+    settings = services(request).settings
+    mine = account.account.replace("-", "").lower()
+    off = list(settings.modules_off)
+    for pair in settings.modules_off_accounts:
+        who, _, module = pair.partition(":")
+        if who == mine and module not in off:
+            off.append(module)
+    return {"off": off}

@@ -14,6 +14,7 @@
  * The map and the Site panel (module D) work on the same worker and link: their commands are
  * queued and sent like any other, and what they show is asked of the worker.
  */
+import { setServerOff } from "../shell/switches.js";
 import { useEffect, useMemo, useState } from "react";
 import type { Session } from "../auth/signIn.js";
 import { setGrouping } from "../format.js";
@@ -127,6 +128,9 @@ export function ProjectScreen(props: ProjectScreenProps) {
       const queue = await openIdbQueue();
       unsent = (await queue.list(me.account, project)).length;
       const record = await untilAnswered(() => server.project(project));
+      // The operator's module switches (B0.6 module J, R29). If they cannot be read, every
+      // module stays on: a switch hides a module, it never stops the project opening.
+      setServerOff(await server.switches().catch(() => []));
       void server.projects().then((all) => {
         if (live) s().setProjects(all.map((p) => ({ id: p.id, name: p.name })));
       });

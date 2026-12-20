@@ -106,6 +106,8 @@ LIBRARY_ROUTES = {
 ACCOUNT_ROUTES = {
     "GET /api/v1/health",
     "GET /api/v1/me",
+    # B0.6 module J: the operator's module switches for the signed-in account.
+    "GET /api/v1/switches",
     "GET /api/v1/projects",
     "POST /api/v1/projects",
     # B0.11 module C4: the account's own office layer.
@@ -119,6 +121,7 @@ ACCOUNT_ROUTES = {
 CASES: dict[str, Case] = {
     "GET /api/v1/health": lambda c, i: c("GET", "/health"),
     "GET /api/v1/me": lambda c, i: c("GET", "/me"),
+    "GET /api/v1/switches": lambda c, i: c("GET", "/switches"),
     "GET /api/v1/library/office": lambda c, i: c("GET", "/library/office"),
     "PUT /api/v1/library/office": lambda c, i: c(
         "PUT", "/library/office", json={"file": "office.json", "text": _LAYER % "office"}
