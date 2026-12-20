@@ -77,6 +77,14 @@ async def preview_layers(request: dict[str, Any]) -> dict[str, Any]:
     return cast(dict[str, Any], _answer(text))
 
 
+async def load_sheet(text: str) -> dict[str, Any]:
+    """A rule sheet as the core reads it from `text` (B0.6, `rules.load`); a faulty sheet is
+    refused with the core's `core.rules` code and every fault named in its message."""
+    request = {"name": "rules.load", "args": {"text": text}}
+    answer = await asyncio.to_thread(core_py.rules, json.dumps(request))
+    return cast(dict[str, Any], _answer(answer))
+
+
 async def accepts(engine: str) -> dict[str, Any]:
     """This engine, `{engine}`, when it works with the page's `engine`; otherwise the core's
     refusal `core.api.engine_mismatch`, naming both (B0.14 R18)."""

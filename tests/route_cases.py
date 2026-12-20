@@ -7,7 +7,9 @@ A route that works on one option is sent `option` (or `from_option`) when it is 
 leak test can offer A1's option to A2 (review finding 11).
 """
 
+import json
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 Ids = dict[str, str]
@@ -27,6 +29,11 @@ def _set_info(name: str) -> dict[str, Any]:
         },
     }
 
+
+# A good rule sheet: the synthetic TEST-A (B0.6, specification table 8.1).
+_SHEET = json.loads(
+    (Path(__file__).parent / "rules" / "sheets" / "TEST-A.json").read_text(encoding="utf-8")
+)
 
 # The smallest good catalogue layer (B0.11 module C4), of the kind given.
 _LAYER = '{"layer": "%s", "layer_version": 1}'
@@ -85,6 +92,14 @@ OPTION_ROUTES = {
     "POST /api/v1/projects/{project}/approvals",
     # B0.14 T11: the approved upgrade of the library versions, recorded in an option.
     "POST /api/v1/projects/{project}/library/upgrade",
+    # B0.6 module F: a library sheet attached to an option.
+    "POST /api/v1/projects/{project}/rule-sheet",
+}
+
+# Routes that name a sheet of the account's library (B0.6 module F), `sheet` in the identities:
+# another account's sheet answers `server.library.sheet_not_found`, as a missing one does.
+LIBRARY_ROUTES = {
+    "GET /api/v1/rule-sheets/{sheet}/versions/{version}",
 }
 
 # Routes that do not take a project: answered for the caller's own account only.
@@ -96,6 +111,9 @@ ACCOUNT_ROUTES = {
     # B0.11 module C4: the account's own office layer.
     "GET /api/v1/library/office",
     "PUT /api/v1/library/office",
+    # B0.6 module F: the account's own rule sheet library.
+    "GET /api/v1/rule-sheets",
+    "POST /api/v1/rule-sheets",
 }
 
 CASES: dict[str, Case] = {
@@ -104,6 +122,17 @@ CASES: dict[str, Case] = {
     "GET /api/v1/library/office": lambda c, i: c("GET", "/library/office"),
     "PUT /api/v1/library/office": lambda c, i: c(
         "PUT", "/library/office", json={"file": "office.json", "text": _LAYER % "office"}
+    ),
+    # B0.6 module F: the rule sheet library, a version of a sheet, and a version attached.
+    "GET /api/v1/rule-sheets": lambda c, i: c("GET", "/rule-sheets"),
+    "POST /api/v1/rule-sheets": lambda c, i: c("POST", "/rule-sheets", json={"sheet": _SHEET}),
+    "GET /api/v1/rule-sheets/{sheet}/versions/{version}": lambda c, i: c(
+        "GET", f"/rule-sheets/{i.get('sheet', NO_SUCH)}/versions/1"
+    ),
+    "POST /api/v1/projects/{project}/rule-sheet": lambda c, i: c(
+        "POST",
+        f"/projects/{i['project']}/rule-sheet",
+        json={"sheet": i.get("sheet", NO_SUCH), "version": 1, **_body(i)},
     ),
     "GET /api/v1/projects/{project}/library": lambda c, i: c(
         "GET", f"/projects/{i['project']}/library"

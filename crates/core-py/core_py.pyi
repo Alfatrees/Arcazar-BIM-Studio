@@ -53,3 +53,7 @@ def accepts(request: str) -> str:
 
 def params_hash(request: str) -> str:
     """The parameter hash of a command's arguments as sent, as an entry records it (B0.14)."""
+
+def rules(request: str) -> str:
+    """A rule question asked without a project, such as `rules.load` (B0.6 module D); the
+    server's sheet library checks a sheet with it."""
