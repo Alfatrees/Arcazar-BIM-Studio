@@ -371,6 +371,33 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
             ring.push([q.x, q.y]);
         }
         out.push(ring);
+        // At each convex end of the edge, the strip runs on to the neighbour's line: the
+        // triangle between the corner, the end of the moved edge and the point where the
+        // moved line meets the neighbour's line. The moved lines are trimmed where they meet
+        // (D-029), so this land is in the setback, but the positive fill keeps it when the
+        // neighbour has a smaller setback and the corner is not square (B0.6 reference site 3).
+        // Past the mitre limit, a nearly straight corner, the strip stops square as before.
+        let e = (s + len) % n;
+        for (corner, along, edge_dir, sign) in [
+            (s, t[(s + n - 1) % n], t[s], -1.0),
+            (e, t[e], t[(e + n - 1) % n], 1.0),
+        ] {
+            let c = if sign < 0.0 {
+                cross(along, edge_dir)
+            } else {
+                cross(edge_dir, along)
+            };
+            if c <= 0.0 || 1.0 / c > MITRE_LIMIT {
+                continue;
+            }
+            let b = add(p[corner], scale(left(edge_dir), d[s]));
+            let q = add(p[corner], scale(along, sign * d[s] / c));
+            let mut wedge: Ring = vec![[p[corner].x, p[corner].y], [b.x, b.y], [q.x, q.y]];
+            if ring_area(&wedge) < 0.0 {
+                wedge.reverse();
+            }
+            out.push(wedge);
+        }
     }
     out
 }

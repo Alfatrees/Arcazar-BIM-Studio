@@ -71,7 +71,7 @@ depends_on = ["core.model"]
 cargo = ["-p core-authority"]
 
 [modules."core.rules"]
-paths = ["crates/core-rules/"]
+paths = ["crates/core-rules/", "tests/reference-sites/"]
 # Rule sheets and the rule engine (B0.6): values in force, envelope, permissible figures, room
 # minimums, checks with traces; the rule language (D-147).
 depends_on = ["core.geometry"]

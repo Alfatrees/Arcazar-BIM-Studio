@@ -289,3 +289,48 @@ fn offset_per_edge_concave_arc_stays_within_the_boolean_tolerance() {
     }
     assert!(checked > 10, "only {checked} points on the moved arc");
 }
+
+#[test]
+fn offset_per_edge_a_slanted_corner_beside_a_zero_setback_is_trimmed_where_the_lines_meet() {
+    // Defect found by B0.6 reference site 3 (2026-12-21): at a convex corner whose
+    // neighbour has no setback, the moved edge was joined to the plot's own corner, keeping
+    // two triangles inside the rear setback (3.75 m² too much). D-029: the moved lines are
+    // trimmed at their intersection. Plot (0,0) (20,0) (20,15) (10,25) (0,20), 425 m²;
+    // setbacks 3 on the south edge and on the edge from (10,25) to (0,20), 0 elsewhere.
+    // By hand: the rear line y = 20 + x/2 moves to y = 20 + x/2 − 1.5√5; it meets x + y = 35
+    // at (10 + √5, 25 − √5) and x = 0 at (0, 20 − 1.5√5). Area 240 + 121.25 − 15√5.
+    let s5 = 5f64.sqrt();
+    let region = geom2d::Region::new(
+        geom2d::Outline::new(
+            [
+                (0.0, 0.0),
+                (20.0, 0.0),
+                (20.0, 15.0),
+                (10.0, 25.0),
+                (0.0, 20.0),
+            ]
+            .iter()
+            .map(|&(x, y)| geom2d::Vertex::line(x, y))
+            .collect(),
+        ),
+        vec![],
+    );
+    let out = geom2d::offset_per_edge(&region, &[3.0, 0.0, 0.0, 3.0, 0.0]).expect("a setback");
+    close("area", 361.25 - 15.0 * s5, geom2d::area(&out), AREA);
+    let got = out.regions()[0].outer().vertices();
+    let want = [
+        Point2::new(0.0, 3.0),
+        Point2::new(20.0, 3.0),
+        Point2::new(20.0, 15.0),
+        Point2::new(10.0 + s5, 25.0 - s5),
+        Point2::new(0.0, 20.0 - 1.5 * s5),
+    ];
+    assert_eq!(got.len(), want.len(), "vertex count, got {got:?}");
+    for w in want {
+        assert!(
+            got.iter()
+                .any(|g| (g.point().x - w.x).hypot(g.point().y - w.y) <= LENGTH),
+            "corner {w:?} missing from {got:?}"
+        );
+    }
+}
