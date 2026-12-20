@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 /// The role of a plot edge (B0.6 section 5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+// Named apart from the model's edge role in the boundary's schema (B0.6 module D).
+#[cfg_attr(feature = "schema", schemars(rename = "RuleEdgeRole"))]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
     /// Faces a road. A corner plot has two fronts.

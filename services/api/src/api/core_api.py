@@ -114,6 +114,14 @@ class BearingsRequest(TypedDict):
     start: list[float]
 
 
+class Block(TypedDict):
+    """A block of the design, as the checks need it."""
+
+    floor_area: float
+    footprint: list[list[float]]
+    height: float
+
+
 class BlockAdd(TypedDict):
     """`block.add`."""
 
@@ -124,6 +132,14 @@ class BlockAdd(TypedDict):
     id: Id
     name: str
     parent: Parent
+
+
+class BlockCheck(TypedDict):
+    """One block against the envelope."""
+
+    area_outside: float
+    index: int
+    outcome: Outcome
 
 
 class BoxArg(TypedDict):
@@ -381,6 +397,14 @@ class EdgeData(TypedDict):
     role: Role
 
 
+class EdgeFacts(TypedDict):
+    """What the rules need to know about one edge of the plot."""
+
+    road_width: NotRequired[float | None]
+    role: RuleEdgeRole
+    side_two: NotRequired[bool]
+
+
 class ElementArgs(TypedDict):
     """The arguments of `element_properties`."""
 
@@ -453,6 +477,15 @@ class EntryOut(TypedDict):
     upgrade_of: NotRequired[int | None]
 
 
+class Envelope(TypedDict):
+    """The buildable shape: the plot with each edge moved in by its setback."""
+
+    area: float
+    outlines: list[list[list[float]]]
+    setbacks: list[float]
+    trace: Trace
+
+
 # The error codes of the entry point (specification section 5).
 type ErrorCode = (
     Literal["UnknownCommand"]
@@ -469,6 +502,13 @@ type ErrorCode = (
 )
 
 
+class Evaluation(TypedDict):
+    """Every result of a pack for one set of facts."""
+
+    fingerprint: str
+    results: list[RuleResult]
+
+
 class Facts(TypedDict):
     """The site facts the rules need beyond the plot's edges (D-147 item 7). Edge roles and road widths stay on `site.set_edge`. Each fact is optional: a rule that needs a missing one gives `not_computable` naming it."""
 
@@ -477,6 +517,28 @@ class Facts(TypedDict):
     circle_rate: NotRequired[float | None]
     layout: NotRequired[LayoutStatus | None]
     side_two: NotRequired[list[int]]
+
+
+class FarCheck(TypedDict):
+    """The floor area ratio check, with purchasable FAR."""
+
+    base: NotRequired[float | None]
+    charge: NotRequired[float | None]
+    max: NotRequired[float | None]
+    obligations: list[Obligation]
+    outcome: Outcome
+    purchasable: float
+    reason: NotRequired[RuleError | None]
+    trace: Trace
+    used: float
+
+
+class Figure(TypedDict):
+    """A figure: a number in its unit, or a word such as `no_restriction`, with its trace."""
+
+    reason: NotRequired[RuleError | None]
+    trace: Trace
+    value: NotRequired[Amount | None]
 
 
 class Finding(TypedDict):
@@ -741,6 +803,16 @@ class LevelAdd(TypedDict):
     parent: Parent
 
 
+class LimitCheck(TypedDict):
+    """A limit checked against the design."""
+
+    limit: NotRequired[float | None]
+    outcome: Outcome
+    reason: NotRequired[RuleError | None]
+    trace: Trace
+    used: float
+
+
 class LineRef(TypedDict):
     """One grid line: its grid, its set and its place in the set, from 0."""
 
@@ -751,6 +823,12 @@ class LineRef(TypedDict):
 
 # Where a line's value came from, when not typed.
 type LineSource = Literal["import"]
+
+
+class LoadArgs(TypedDict):
+    """Arguments of `rules.load`."""
+
+    text: str
 
 
 class LocationAnswer(TypedDict):
@@ -833,6 +911,20 @@ class ObjectAnswer(TypedDict):
     values: dict[str, float]
 
 
+class Obligation(TypedDict):
+    """An obligation of a `pass_with_conditions` result."""
+
+    amount: NotRequired[float | None]
+    clause: str
+    kind: ObligationKind
+    met: NotRequired[bool | None]
+    text: str
+
+
+# The kind of an obligation that a `pass_with_conditions` result carries.
+type ObligationKind = Literal["fee"] | Literal["approval"] | Literal["site_condition"]
+
+
 class OpenAnswer(TypedDict):
     """The answer to `open`."""
 
@@ -871,6 +963,35 @@ class OptionsAnswer(TypedDict):
     option: Id
 
 
+# The outcome of a check (plan § 9.2). Results never say "compliant" or a bare "pass".
+type Outcome = (
+    Literal["pass"]
+    | Literal["pass_with_conditions"]
+    | Literal["fail"]
+    | Literal["not_computable"]
+    | Literal["conflict"]
+    | Literal["not_convergent"]
+)
+
+
+class PackArgs(TypedDict):
+    """Arguments of `rules.evaluate` and `rules.run_tests`."""
+
+    facts: NotRequired[object]
+    pack: object
+
+
+class PackObligation(TypedDict):
+    """An obligation of a `pass_with_conditions` result."""
+
+    amount: NotRequired[str | None]
+    amount_unrounded: NotRequired[str | None]
+    clause: str
+    kind: ObligationKind
+    met: NotRequired[bool | None]
+    text: str
+
+
 class PairResult(TypedDict):
     """One relationship and the spaces it concerns."""
 
@@ -890,6 +1011,15 @@ class PairRule(TypedDict):
 
 # `site`, or the identity of the parent object.
 type Parent = str
+
+
+class Permissible(TypedDict):
+    """The permissible figures for the site."""
+
+    base_floor_area: Figure
+    coverage_area: Figure
+    height: Figure
+    max_floor_area: Figure
 
 
 class PinAnswer(TypedDict):
@@ -1143,6 +1273,15 @@ class Reparent(TypedDict):
     parent: Parent
 
 
+class Resolved(TypedDict):
+    """The value in force for one key on this site."""
+
+    key: str
+    reason: NotRequired[RuleError | None]
+    trace: Trace
+    value: NotRequired[Amount | None]
+
+
 class Retire(TypedDict):
     """`property.retire`."""
 
@@ -1158,6 +1297,15 @@ class RoomEdge(TypedDict):
 
     inside: Inside
     span: list[float]
+
+
+class RoomMinimum(TypedDict):
+    """A room minimum for a room type."""
+
+    area: NotRequired[float | None]
+    reason: NotRequired[RuleError | None]
+    trace: Trace
+    width: NotRequired[float | None]
 
 
 class Row(TypedDict):
@@ -1242,6 +1390,51 @@ class RowValue(TypedDict):
     computed: bool
     given: NotRequired[Given | None]
     value: object
+
+
+# The role of a plot edge (B0.6 section 5).
+type RuleEdgeRole = Literal["front"] | Literal["rear"] | Literal["side"]
+
+
+class RuleError(TypedDict):
+    """An error of the rule engine."""
+
+    code: str
+    message: str
+
+
+class RuleResultEmpty(TypedDict):
+    """The reported figures, quantities as `"<number> <unit>"`; a figure that could not be had is left out."""
+
+    pass
+
+
+class RuleResult(TypedDict):
+    """The result of one rule for one bound object (or for the site, if the rule binds none)."""
+
+    clause: str
+    fault: NotRequired[str | None]
+    margin: NotRequired[str | None]
+    missing: NotRequired[str | None]
+    notes: list[str]
+    object: NotRequired[int | None]
+    obligations: list[PackObligation]
+    outcome: Outcome
+    report: RuleResultEmpty
+    rule: str
+
+
+class RuleResults(TypedDict):
+    """The rule results of the model: the site as the rules read it, the envelope, the permissible figures and every check of the counted objects (blocks, and sketch boxes and free shapes with floors). Advice only."""
+
+    authority: NotRequired[str | None]
+    blocks: list[Id]
+    check: SiteCheck
+    envelope: NotRequired[Envelope | None]
+    permissible: Permissible
+    sheet: str
+    site: Site
+    version: str
 
 
 class Rules(TypedDict):
@@ -1381,6 +1574,16 @@ class Sheet(TypedDict):
     values: list[Value]
 
 
+class SheetArgs(TypedDict):
+    """Arguments of the sheet questions `rules.resolve`, `rules.envelope`, `rules.permissible`, `rules.room_minimum` and `rules.check`, and of `rules.update_preview`. Asked of a project, a missing sheet is the attached one, a missing site the project's, missing blocks the project's counted objects."""
+
+    blocks: NotRequired[list[Block] | None]
+    key: NotRequired[str | None]
+    minimum: NotRequired[str | None]
+    sheet: NotRequired[object]
+    site: NotRequired[Site | None]
+
+
 class ShowAnswer(TypedDict):
     """The answer to `show`: each value as text, in the order asked."""
 
@@ -1424,11 +1627,31 @@ class SidesAnglesRequest(TypedDict):
     start: list[float]
 
 
+class Site(TypedDict):
+    """A site: the plot and the facts the rules need."""
+
+    area_class: NotRequired[AreaClass | None]
+    building_height: NotRequired[float | None]
+    circle_rate: NotRequired[float | None]
+    edges: list[EdgeFacts]
+    outline: list[list[float]]
+
+
 class SiteAnswer(TypedDict):
     """The answer to the `site` question: the stored location and plot."""
 
     location: NotRequired[LocationAnswer | None]
     plot: NotRequired[Plot | None]
+
+
+class SiteCheck(TypedDict):
+    """Every check of the site and its blocks. Advice only: nothing is refused."""
+
+    blocks: list[BlockCheck]
+    coverage: LimitCheck
+    envelope_reason: NotRequired[RuleError | None]
+    far: FarCheck
+    height: LimitCheck
 
 
 class SizeArea(TypedDict):
@@ -1661,6 +1884,15 @@ class TemplateInfo(TypedDict):
     template: str
 
 
+class TestRun(TypedDict):
+    """One run of a pack's own test."""
+
+    detail: str
+    name: str
+    passed: bool
+    rule: str
+
+
 class ToGeoAnswer(TypedDict):
     """The answer to `to_geo`."""
 
@@ -1710,6 +1942,14 @@ class TotalsArgs(TypedDict):
     """Arguments of `programme.totals`: a programme, or the project's own when none is given."""
 
     programme: NotRequired[Programme | None]
+
+
+class Trace(TypedDict):
+    """The values a result used, and whether any of them is unverified."""
+
+    notes: list[str]
+    unverified: bool
+    used: list[Used]
 
 
 class Transform(TypedDict):
@@ -1778,6 +2018,19 @@ class UpgradeCatalogue(TypedDict):
     project: NotRequired[int | None]
 
 
+class Used(TypedDict):
+    """One value a result used."""
+
+    assurance: Assurance
+    clause: str
+    guidance: NotRequired[Guidance | None]
+    key: str
+    row: NotRequired[int | None]
+    source: str
+    status: Status
+    value: Amount
+
+
 class Value(TypedDict):
     """One value of the sheet."""
 
@@ -1805,6 +2058,15 @@ class ValueAnswer(TypedDict):
     """The answer to `read_property`: the value an `object.set_properties` line carries."""
 
     value: object
+
+
+class ValueChange(TypedDict):
+    """One value an update would change."""
+
+    after: NotRequired[Amount | None]
+    before: NotRequired[Amount | None]
+    key: str
+    loses_confirmation: bool
 
 
 class VersionedLayer(TypedDict):

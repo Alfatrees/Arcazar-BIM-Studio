@@ -1,0 +1,205 @@
+{
+ "source": "Written by hand in B0.6 module D (checks V13 and V39 in WebAssembly, R12). One set of rule requests that the native build (crates/core-api/tests/rules.rs), the WebAssembly build (apps/web/src/rules-contract.test.ts) and the Python module (tests/core_py/test_rules_contract.py) all run; all three must give these answers and these error codes. Expected numbers are worked by hand beside each case from the synthetic sheets of tests/rules/sheets/ and tables 8.2 to 8.6 of the specification, never taken from the core. {\"$sheet\": id} stands for the sheet tests/rules/sheets/<id>.json as a JSON object, {\"$sheet_text\": id} for its text, {\"$pack\": id} for tests/rules/packs/<id>.json as an object, {\"$site\": name} for the site of that name under `sites`, {\"$pack_with\": {pack, pointer, value}} for that pack with the value at the JSON pointer replaced (a planted fault). The one exception to hand-worked values is `fingerprint` in case V39-evaluate: it is the native build's fingerprint, recorded on 2026-12-20 as a pin of equality, so that all three builds are held to one string (V39: fingerprints equal).",
+ "open": {"project": "0193d000000070008000000000000001", "option": "0193d000000070008000000000000002"},
+ "author": {"person": "0193d000000070008000000000000003"},
+ "setup": [
+  {"name": "site.set_plot", "version": 1, "args": {
+   "outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+   "edges": [{"role": "front", "road_width": 12.0}, {"role": "side", "road_width": null},
+             {"role": "rear", "road_width": null}, {"role": "side", "road_width": null}]}},
+  {"name": "rules.attach", "version": 1, "args": {"sheet": {"$sheet": "TEST-A"}, "authority": null}},
+  {"name": "block.add", "version": 2, "args": {"id": "0193d0000000700080000000000000b1", "parent": "site", "name": "A2",
+   "footprint": {"box": {"centre": [15.0, 12.0], "width": 10.0, "depth": 20.0, "rotation": 0.0}},
+   "floors": 4, "floor_height": 3.0, "base_level": 0.0}}
+ ],
+ "sheet_cases": [
+  {
+   "check": "V13-load",
+   "about": "TEST-A loads: its identifier and version as written in the file.",
+   "request": {"name": "rules.load", "args": {"text": {"$sheet_text": "TEST-A"}}},
+   "expect": {"header": {"id": "TEST-A", "version": "1"}}
+  },
+  {
+   "check": "V13-load-fault",
+   "about": "Text that is not a sheet is refused with the core.rules code unchanged.",
+   "request": {"name": "rules.load", "args": {"text": "{\"format\": 1}"}},
+   "error": "core.rules.sheet_invalid"
+  },
+  {
+   "check": "V13-G1",
+   "about": "G1: TEST-A on F2 (30 x 40). Envelope 24 x 31 = 744 m2; setbacks front 6, side 3, rear 3, side 3 in edge order.",
+   "request": {"name": "rules.envelope", "args": {"sheet": {"$sheet": "TEST-A"}, "site": {"$site": "F2"}}},
+   "expect": {"area": 744.0, "setbacks": [6.0, 3.0, 3.0, 3.0], "trace": {"unverified": false}}
+  },
+  {
+   "check": "V13-G1-permissible",
+   "about": "G1: built-up 1.5 x 1200 = 1800 m2; coverage 0.40 x 1200 = 480 m2; height 15 m.",
+   "request": {"name": "rules.permissible", "args": {"sheet": {"$sheet": "TEST-A"}, "site": {"$site": "F2"}}},
+   "expect": {"base_floor_area": {"value": 1800.0}, "coverage_area": {"value": 480.0}, "height": {"value": 15.0}}
+  },
+  {
+   "check": "V13-G7",
+   "about": "G7: edges 0 and 1 both fronts (corner plot): (30 - 3 - 6) x (40 - 6 - 3) = 21 x 31 = 651 m2.",
+   "request": {"name": "rules.envelope", "args": {"sheet": {"$sheet": "TEST-A"}, "site": {"$site": "F2-corner"}}},
+   "expect": {"area": 651.0, "setbacks": [6.0, 6.0, 3.0, 3.0]}
+  },
+  {
+   "check": "V13-G3",
+   "about": "G3: TEST-B, road 12 m, second row of the road table: front 6 m.",
+   "request": {"name": "rules.resolve", "args": {"sheet": {"$sheet": "TEST-B"}, "site": {"$site": "F2-road-12"}, "key": "setback.front"}},
+   "expect": {"key": "setback.front", "value": 6.0, "reason": null}
+  },
+  {
+   "check": "V13-G3-far",
+   "about": "G3: TEST-B, plot 1200 m2, second row of the plot table (500 to under 2000): FAR 1.5.",
+   "request": {"name": "rules.resolve", "args": {"sheet": {"$sheet": "TEST-B"}, "site": {"$site": "F2-road-12"}, "key": "far.base"}},
+   "expect": {"key": "far.base", "value": 1.5}
+  },
+  {
+   "check": "V13-G5",
+   "about": "G5: TEST-B, road 6 m, first row: front 3 m; envelope 24 x (40 - 3 - 3) = 24 x 34 = 816 m2.",
+   "request": {"name": "rules.envelope", "args": {"sheet": {"$sheet": "TEST-B"}, "site": {"$site": "F2-road-6"}}},
+   "expect": {"area": 816.0, "setbacks": [3.0, 3.0, 3.0, 3.0]}
+  },
+  {
+   "check": "V13-C8",
+   "about": "C8: TEST-B with no road width on the front edge: road width needed for setback.front, no value.",
+   "request": {"name": "rules.resolve", "args": {"sheet": {"$sheet": "TEST-B"}, "site": {"$site": "F2"}, "key": "setback.front"}},
+   "expect": {"value": null, "reason": {"code": "core.rules.road_width_needed"}}
+  },
+  {
+   "check": "V13-A2",
+   "about": "A2: box 10 x 20 centred at (15, 12), 4 floors of 3 m, on TEST-A and F2: it reaches y = 2, the envelope starts at y = 6, so 10 x 4 = 40 m2 outside, marked fail. Coverage 200 of 480 m2, built-up 800 of 1800 m2, height 12 of 15 m, all pass.",
+   "request": {"name": "rules.check", "args": {"sheet": {"$sheet": "TEST-A"}, "site": {"$site": "F2"}, "blocks": [
+    {"footprint": [[10.0, 2.0, 0.0], [20.0, 2.0, 0.0], [20.0, 22.0, 0.0], [10.0, 22.0, 0.0]], "height": 12.0, "floor_area": 800.0}]}},
+   "expect": {"blocks": [{"index": 0, "area_outside": 40.0, "outcome": "fail"}],
+              "coverage": {"used": 200.0, "limit": 480.0, "outcome": "pass"},
+              "far": {"used": 800.0, "base": 1800.0, "outcome": "pass"},
+              "height": {"used": 12.0, "limit": 15.0, "outcome": "pass"}}
+  },
+  {
+   "check": "V13-A4",
+   "about": "A4: box 20 x 25 centred at (15, 21.5), corners (5, 9) and (25, 34), inside the envelope; 4 floors: coverage 500 over 480 m2, built-up 2000 over 1800 m2, both fail.",
+   "request": {"name": "rules.check", "args": {"sheet": {"$sheet": "TEST-A"}, "site": {"$site": "F2"}, "blocks": [
+    {"footprint": [[5.0, 9.0, 0.0], [25.0, 9.0, 0.0], [25.0, 34.0, 0.0], [5.0, 34.0, 0.0]], "height": 12.0, "floor_area": 2000.0}]}},
+   "expect": {"blocks": [{"index": 0, "area_outside": 0.0, "outcome": "pass"}],
+              "coverage": {"used": 500.0, "limit": 480.0, "outcome": "fail"},
+              "far": {"used": 2000.0, "base": 1800.0, "outcome": "fail"}}
+  },
+  {
+   "check": "V13-M1",
+   "about": "M1: TEST-D's bedroom (catalogue minimum habitable_other) 10 m2, 3 m wide, verified.",
+   "request": {"name": "rules.room_minimum", "args": {"sheet": {"$sheet": "TEST-D"}, "minimum": "habitable_other"}},
+   "expect": {"area": 10.0, "width": 3.0, "reason": null, "trace": {"unverified": false}}
+  },
+  {
+   "check": "V13-M2",
+   "about": "M2: TEST-D's bathroom 2 m2, 1.2 m wide, marked unverified.",
+   "request": {"name": "rules.room_minimum", "args": {"sheet": {"$sheet": "TEST-D"}, "minimum": "bathroom"}},
+   "expect": {"area": 2.0, "width": 1.2, "trace": {"unverified": true}}
+  },
+  {
+   "check": "V13-M3",
+   "about": "M3: TEST-D has no kitchen value: no rule found.",
+   "request": {"name": "rules.room_minimum", "args": {"sheet": {"$sheet": "TEST-D"}, "minimum": "kitchen"}},
+   "expect": {"area": null, "width": null, "reason": {"code": "core.rules.no_rule"}}
+  },
+  {
+   "check": "V39-tests-1",
+   "about": "Worked rule 1 of plan 9.1: every test the pack carries passes.",
+   "request": {"name": "rules.run_tests", "args": {"pack": {"$pack": "TEST-WORKED-1-setbacks"}}},
+   "expect_all": {"passed": true}
+  },
+  {
+   "check": "V39-tests-2",
+   "about": "Worked rule 2 of plan 9.1: every test the pack carries passes.",
+   "request": {"name": "rules.run_tests", "args": {"pack": {"$pack": "TEST-WORKED-2-far"}}},
+   "expect_all": {"passed": true}
+  },
+  {
+   "check": "V39-evaluate",
+   "about": "Worked rule 2 on plot 200 m2, road 9 m, 450 m2 proposed, circle rate 38,500 per m2: base 1.95 x 200 = 390, maximum 2.50 x 200 = 500, so pass with conditions; purchasable 60 m2 (450 - 390); fee (60 / 1.8) x 38,500 x 0.40 = 513,333.33, rounded half up to 513,333 (§ 9.2.5); purchase not granted as of right (§ 9.2.4); the 9 m road condition met (§ 9.2).",
+   "request": {"name": "rules.evaluate", "args": {"pack": {"$pack": "TEST-WORKED-2-far"},
+    "facts": {"plot": {"area_m2": "200 m2", "edges": [{"road": "9 m"}]}, "building": {"far_area": "450 m2"}, "site": {"circle_rate": "38500 INR/m2"}}}},
+   "expect": {"results": [{"outcome": "pass_with_conditions", "obligations": [
+               {"kind": "fee", "clause": "9.2.5", "amount": "513333 INR"},
+               {"kind": "approval", "clause": "9.2.4"},
+               {"kind": "site_condition", "clause": "9.2", "met": true}]}],
+              "fingerprint": "baa48ddf95f221074b2618beef145a2d52a4ed41ec48ebbfe4f2ef94d4f229e7"}
+  },
+  {
+   "check": "V39-lint-gap",
+   "about": "Worked rule 2 with a planted gap in its base table (row 1 starts at 160 m2, the row before ends at 150): the lint refuses the pack.",
+   "request": {"name": "rules.run_tests", "args": {"pack": {"$pack_with": {"pack": "TEST-WORKED-2-far", "pointer": "/tables/base/rows/1/from", "value": 160}}}},
+   "error": "core.rules.pack_invalid"
+  },
+  {
+   "check": "V39-lint-overlap",
+   "about": "Worked rule 2 with a planted overlap in its base table (row 1 starts at 140 m2, the row before ends at 150): the lint refuses the pack.",
+   "request": {"name": "rules.run_tests", "args": {"pack": {"$pack_with": {"pack": "TEST-WORKED-2-far", "pointer": "/tables/base/rows/1/from", "value": 140}}}},
+   "error": "core.rules.pack_invalid"
+  },
+  {
+   "check": "V13-unknown",
+   "about": "A question the rules do not answer is refused with the boundary's own code.",
+   "request": {"name": "rules.nothing", "args": {}},
+   "error": "core.api.bad_request"
+  }
+ ],
+ "sites": {
+  "F2": {"outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+         "edges": [{"role": "front"}, {"role": "side"}, {"role": "rear"}, {"role": "side"}]},
+  "F2-corner": {"outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+         "edges": [{"role": "front"}, {"role": "front"}, {"role": "rear"}, {"role": "side"}]},
+  "F2-road-12": {"outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+         "edges": [{"role": "front", "road_width": 12.0}, {"role": "side"}, {"role": "rear"}, {"role": "side"}]},
+  "F2-road-6": {"outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+         "edges": [{"role": "front", "road_width": 6.0}, {"role": "side"}, {"role": "rear"}, {"role": "side"}]}
+ },
+ "project_cases": [
+  {
+   "check": "V13-results",
+   "about": "The project (F2, road 12 m, TEST-A, block A2): the envelope 744 m2, the block 40 m2 outside (table 8.4 A2), built-up 800 of 1800 m2.",
+   "query": {"name": "rules.results", "args": {}},
+   "expect": {"sheet": "TEST-A", "version": "1", "envelope": {"area": 744.0},
+              "check": {"blocks": [{"area_outside": 40.0, "outcome": "fail"}], "far": {"used": 800.0, "base": 1800.0}}}
+  },
+  {
+   "check": "V13-project-default-sheet",
+   "about": "Asked on the project without a sheet or site, a question takes the attached sheet and the project's site: TEST-A's front setback 6 m.",
+   "query": {"name": "rules.resolve", "args": {"key": "setback.front"}},
+   "expect": {"value": 6.0}
+  },
+  {
+   "check": "V13-project-default-check",
+   "about": "rules.check on the project with no blocks given checks the project's own blocks: A2, 40 m2 outside.",
+   "query": {"name": "rules.check", "args": {}},
+   "expect": {"blocks": [{"area_outside": 40.0, "outcome": "fail"}]}
+  },
+  {
+   "check": "V13-project-given-sheet",
+   "about": "A sheet given in the question is used instead of the attached one: TEST-D gives the bedroom minimum 10 m2 and 3 m (M1), where the attached TEST-A has no room minimum at all (it would answer no rule found).",
+   "query": {"name": "rules.room_minimum", "args": {"sheet": {"$sheet": "TEST-D"}, "minimum": "habitable_other"}},
+   "expect": {"area": 10.0, "width": 3.0, "reason": null}
+  },
+  {
+   "check": "V13-project-attached-untouched",
+   "about": "After a question with a given sheet, the attached sheet is still TEST-A, version 1, and its own answer is no room minimum (TEST-A has none).",
+   "query": {"name": "rules.room_minimum", "args": {"minimum": "habitable_other"}},
+   "expect": {"area": null, "width": null, "reason": {"code": "core.rules.no_rule"}}
+  },
+  {
+   "check": "V13-results-args",
+   "about": "rules.results refuses arguments it does not take, as every other question does.",
+   "query": {"name": "rules.results", "args": {"sheet": {"$sheet": "TEST-D"}}},
+   "error": "core.api.bad_request"
+  },
+  {
+   "check": "V13-no-sheet",
+   "about": "After rules.detach, a question that needs the attached sheet answers core.rules.no_sheet.",
+   "apply": {"name": "rules.detach", "version": 1, "args": {}},
+   "query": {"name": "rules.results", "args": {}},
+   "error": "core.rules.no_sheet"
+  }
+ ]
+}

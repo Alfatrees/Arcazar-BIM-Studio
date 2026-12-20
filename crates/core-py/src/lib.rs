@@ -109,6 +109,13 @@ mod python {
         py.detach(|| core_api::accepts(request))
     }
 
+    /// A rule question asked without a project (B0.6 module D): see `core_api::rules`. The
+    /// server's sheet library checks a sheet with it.
+    #[pyfunction]
+    fn rules(py: Python<'_>, request: &str) -> String {
+        py.detach(|| core_api::rules(request))
+    }
+
     /// The parameter hash of a command's arguments as sent, as an entry records it (B0.14,
     /// R13): the server checks a resend with it.
     #[pyfunction]
@@ -124,6 +131,7 @@ mod python {
         module.add_function(wrap_pyfunction!(engine, module)?)?;
         module.add_function(wrap_pyfunction!(accepts, module)?)?;
         module.add_function(wrap_pyfunction!(params_hash, module)?)?;
+        module.add_function(wrap_pyfunction!(rules, module)?)?;
         module.add_function(wrap_pyfunction!(standard_bundle, module)?)?;
         module.add_function(wrap_pyfunction!(preview_layers, module)?)?;
         module.add_function(wrap_pyfunction!(check_layers, module)?)

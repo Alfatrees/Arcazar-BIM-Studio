@@ -217,8 +217,20 @@ fn rule_code(code: &str) -> &'static str {
         "core.rules.no_sheet" => "core.rules.no_sheet",
         "core.rules.plot_invalid" => "core.rules.plot_invalid",
         "core.rules.version_missing" => "core.rules.version_missing",
+        "core.rules.no_rule" => "core.rules.no_rule",
+        "core.rules.road_width_needed" => "core.rules.road_width_needed",
+        "core.rules.fact_needed" => "core.rules.fact_needed",
+        "core.rules.pack_invalid" => "core.rules.pack_invalid",
+        "core.rules.block_invalid" => "core.rules.block_invalid",
         _ => "core.rules.sheet_invalid",
     }
+}
+
+/// A `core.rules` error as the model's error, its code kept as the module code (B0.6
+/// module D: the boundary passes the `core.rules` codes on unchanged).
+#[must_use]
+pub fn model_error(e: &RuleError) -> ModelError {
+    from_rule(e)
 }
 
 fn from_rule(e: &RuleError) -> ModelError {
@@ -786,6 +798,32 @@ fn blocks_of(m: &Model) -> (Vec<ObjectId>, Vec<core_rules::Block>) {
         });
     }
     (ids, out)
+}
+
+/// The site and the counted objects of the model as the rules read them (B0.6 module D:
+/// the boundary's rule questions take them when a question gives none). The building height
+/// is the greatest height of the counted objects, none when there are none.
+///
+/// # Errors
+///
+/// `core.rules.plot_invalid` without a plot.
+pub fn inputs(m: &Model) -> Result<(core_rules::Site, Vec<core_rules::Block>), RuleError> {
+    let facts = m
+        .project
+        .rules
+        .as_ref()
+        .map(|r| r.facts.clone())
+        .unwrap_or_default();
+    let (_, blocks) = blocks_of(m);
+    let height = blocks.iter().map(|b| b.height).reduce(f64::max);
+    Ok((site_of(m, &facts, height)?, blocks))
+}
+
+/// The counted objects of the model as the rules' checks read them, in identity order: blocks,
+/// and sketch boxes and free shapes with floors. Needs no plot.
+#[must_use]
+pub fn blocks(m: &Model) -> Vec<core_rules::Block> {
+    blocks_of(m).1
 }
 
 /// The rule results of the model, computed by `core.rules` from the attached sheet, the

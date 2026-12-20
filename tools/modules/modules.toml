@@ -103,12 +103,13 @@ pytest = ["tests/dxf"]
 
 [modules."core.api"]
 # B0.12 (V16): one request file, run through Python and through WebAssembly in Node.
-paths = ["crates/core-api/", "crates/core-cli/", "crates/core-py/", "crates/core-wasm/", "services/hello/", "tests/core_py/", "tests/fixtures/planning-contract.json", "apps/web/src/planning-contract.test.ts"]
-depends_on = ["core.geometry", "core.tessellate", "core.model", "core.graph", "core.authority", "core.interop", "core.planning", "core.units"]
+paths = ["crates/core-api/", "crates/core-cli/", "crates/core-py/", "crates/core-wasm/", "services/hello/", "tests/core_py/", "tests/fixtures/planning-contract.json", "apps/web/src/planning-contract.test.ts", "tests/fixtures/rules-contract.json", "apps/web/src/rules-contract.test.ts"]
+depends_on = ["core.geometry", "core.tessellate", "core.model", "core.graph", "core.authority", "core.interop", "core.planning", "core.units", "core.rules"]
 cargo = ["-p core-api", "-p core-cli", "-p core-wasm"]
 # B0.13 V19: Python's lock released; its timing tests run in `just bench-server`.
 pytest = ["services/hello/tests", "tests/core_py"]
-vitest = ["src/planning-contract.test.ts"]
+# B0.6 module D (V13): the rules contract, run natively, in Python and in WebAssembly.
+vitest = ["src/planning-contract.test.ts", "src/rules-contract.test.ts"]
 
 # Data ----------------------------------------------------------------------------------
 

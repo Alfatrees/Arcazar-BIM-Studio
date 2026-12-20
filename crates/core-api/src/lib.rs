@@ -12,6 +12,7 @@ pub mod coordinate;
 pub mod plot;
 pub mod quantity;
 pub mod register;
+mod rule_questions;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod shapes;
@@ -72,7 +73,23 @@ pub const QUERIES: &[&str] = &[
     "fingerprints",
     "pin",
     "kind_definitions",
+    // B0.6 module D: the rule questions (`rule_questions::ON_PROJECT`).
+    "rules.load",
+    "rules.resolve",
+    "rules.envelope",
+    "rules.permissible",
+    "rules.room_minimum",
+    "rules.check",
+    "rules.results",
+    "rules.update_preview",
 ];
+
+/// The rule questions among [`QUERIES`], as the project routes them (B0.6 module D); a test
+/// holds the two lists equal.
+pub const RULES_ON_PROJECT: &[&str] = rule_questions::ON_PROJECT;
+
+/// The names of the questions [`rules`] answers without a project (B0.6 module D).
+pub const RULES_QUESTIONS: &[&str] = rule_questions::WITHOUT_PROJECT;
 
 /// The display data of a project (B0.5): flat arrays for the graphics card and their index.
 #[derive(Debug, Clone, Default)]
@@ -737,10 +754,13 @@ impl Project {
                     let m = self.session.model();
                     let layout = layout_of(m, a.layout)?;
                     let rel = model::programme::relations(m);
-                    to(serde_json::to_value(model::planning::layout_check(
+                    // B0.6: the room minimums of the attached sheet, the reference where it
+                    // has none (R22; module C review, finding 3).
+                    to(serde_json::to_value(model::planning::layout_check_with(
                         self.session.bundle().catalogue(),
                         &layout,
                         &rel,
+                        &model::planning::minimums_of(m),
                     )?))
                 }
                 "planning.conflicts" => {
@@ -843,6 +863,9 @@ impl Project {
                         result: model::sha256_hex(&model::canonical(&both)),
                     }))
                 }
+                name if name.starts_with("rules.") => {
+                    rule_questions::answer(name, &args, Some(self.session.model()))
+                }
                 other => Err(ModelError::new(
                     ErrorCode::InvalidArgument,
                     format!("no question named {other:?}; ask {}", QUERIES.join(", ")),
@@ -942,6 +965,22 @@ pub fn engine() -> String {
         engine: model::ENGINE.to_string(),
         commands,
     })
+}
+
+/// A rule question asked without a project (B0.6 module D, R12), from a
+/// [`shapes::QueryRequest`] whose name is one of [`RULES_QUESTIONS`]: `rules.load {text}`,
+/// `rules.resolve {sheet, site, key}`, `rules.envelope {sheet, site}`, `rules.permissible
+/// {sheet, site}`, `rules.room_minimum {sheet, minimum}`, `rules.check {sheet, site, blocks}`,
+/// and for the rule language's test packs `rules.evaluate {pack, facts}` and
+/// `rules.run_tests {pack}`. A sheet is the rule sheet (format 1) as JSON and is checked as
+/// `core.rules` loads it. Answers are those of `core.rules`; errors carry its codes unchanged.
+/// The server asks it to check a library sheet; the browser and Python give the same answers.
+#[must_use]
+pub fn rules(request: &str) -> String {
+    respond(read::<QueryRequest>("rules", request).and_then(|r| {
+        let args = if r.args.is_null() { json!({}) } else { r.args };
+        rule_questions::answer(&r.name, &args, None)
+    }))
 }
 
 /// The module code of a peer whose engine this one does not work with (R18).

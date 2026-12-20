@@ -16,6 +16,7 @@ import init, {
   readQuantity,
   readDxf,
   readDxfText,
+  rules,
   runScript,
   toGeo,
   toLocal,
@@ -43,6 +44,8 @@ export interface Core {
   openProject(request: string): CoreProject;
   /** Runs a command script on an empty model; answers with the step count and state hash. */
   runScript(request: string): string;
+  /** A rule question asked without a project, the sheet and site given (B0.6 module D). */
+  rules(request: string): string;
   /** The engine version and every command version it writes (B0.14 R18): `{"ok": EngineAnswer}`. */
   engine(): string;
   /** A typed latitude or longitude, read as degrees. */
@@ -86,6 +89,7 @@ export async function loadCore(bytes?: BufferSource): Promise<Core> {
   return {
     openProject: (request) => Project.open(request),
     runScript,
+    rules,
     engine,
     readCoordinate,
     northAngle,
