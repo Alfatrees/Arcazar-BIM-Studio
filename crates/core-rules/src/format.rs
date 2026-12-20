@@ -222,8 +222,25 @@ pub struct Row {
 
 /// A range that includes its lower bound and excludes its upper; `None` is open.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Range(pub Option<f64>, pub Option<f64>);
+
+/// Written as `[from, to]`: two items, each a number or `null`. Described as a list of two,
+/// not with `prefixItems`, so the boundary's type generator reads it as a pair.
+#[cfg(feature = "schema")]
+impl schemars::JsonSchema for Range {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Range".into()
+    }
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "description": "`[from, to]`: from included, to excluded; `null` for an open end.",
+            "type": "array",
+            "items": {"type": ["number", "null"]},
+            "minItems": 2,
+            "maxItems": 2
+        })
+    }
+}
 
 /// The area class of the plot under the master plan (UP bye-laws 2025, definitions 20, 21
 /// and 58).

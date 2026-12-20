@@ -20,7 +20,8 @@ use crate::id::ObjectId;
 use crate::object::{Body, Footprint, Model, Object, Parent, VertexArr};
 
 pub use checks::{
-    Finding, PairResult, Passages, Score, WALL, adjacency_score, layout_check, passages,
+    Finding, MinimumSource, MinimumUsed, Minimums, PairResult, Passages, Score, WALL,
+    adjacency_score, layout_check, layout_check_with, minimum_for, minimums_of, passages,
 };
 pub use grid::{
     Conflict, DragHandle, GridStart, Inside, Proposal, RoomEdge, Snapped, conflicts, grid_start,

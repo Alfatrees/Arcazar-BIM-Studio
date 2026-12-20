@@ -462,6 +462,18 @@ pub enum Command {
     SpaceReshape(crate::layout::SpaceReshape),
     /// `grid.set` (B0.12).
     GridSet(crate::layout::GridSet),
+    /// `rules.attach` (B0.6).
+    RulesAttach(crate::rules::Attach),
+    /// `rules.set_facts` (B0.6).
+    RulesSetFacts(crate::rules::SetFacts),
+    /// `rules.confirm` (B0.6).
+    RulesConfirm(crate::rules::ConfirmValue),
+    /// `rules.correct` (B0.6).
+    RulesCorrect(crate::rules::Correct),
+    /// `rules.update` (B0.6).
+    RulesUpdate(crate::rules::Update),
+    /// `rules.detach` (B0.6).
+    RulesDetach(crate::rules::Detach),
     /// `test.label` (test kit).
     TestLabel(TestLabel),
 }
@@ -1030,6 +1042,12 @@ impl Command {
             Self::SpacePlace(a) => crate::layout::plan_place(m, a, author),
             Self::SpaceReshape(a) => crate::layout::plan_reshape(m, a),
             Self::GridSet(a) => crate::layout::plan_grid(m, a, author),
+            Self::RulesAttach(a) => crate::rules::plan_attach(m, a, author),
+            Self::RulesSetFacts(a) => crate::rules::plan_facts(m, a),
+            Self::RulesConfirm(a) => crate::rules::plan_confirm(m, a, author),
+            Self::RulesCorrect(a) => crate::rules::plan_correct(m, a, author),
+            Self::RulesUpdate(a) => crate::rules::plan_update(m, a, author),
+            Self::RulesDetach(_) => crate::rules::plan_detach(m, author),
             Self::SetInfo(a) => {
                 if a.number_format.decimals > 6 {
                     return Err(invalid(format!(

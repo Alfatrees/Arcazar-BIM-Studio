@@ -1,0 +1,106 @@
+{
+  "$defs": {
+    "AreaClass": {
+      "oneOf": [
+        {
+          "const": "built_up",
+          "type": "string"
+        },
+        {
+          "const": "non_built_up",
+          "type": "string"
+        }
+      ]
+    },
+    "BuildingType": {
+      "oneOf": [
+        {
+          "const": "single_unit",
+          "type": "string"
+        },
+        {
+          "const": "multi_unit",
+          "type": "string"
+        }
+      ]
+    },
+    "Facts": {
+      "additionalProperties": false,
+      "properties": {
+        "area_class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaClass"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "building_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BuildingType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "circle_rate": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "layout": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayoutStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "side_two": {
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "LayoutStatus": {
+      "oneOf": [
+        {
+          "const": "new_layout",
+          "type": "string"
+        },
+        {
+          "const": "approved_layout",
+          "type": "string"
+        }
+      ]
+    },
+    "SetFacts": {
+      "additionalProperties": false,
+      "properties": {
+        "facts": {
+          "$ref": "#/$defs/Facts"
+        }
+      },
+      "required": [
+        "facts"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetFacts"
+  }
+}

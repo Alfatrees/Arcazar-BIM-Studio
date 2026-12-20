@@ -3,6 +3,12 @@
 /** `adjacency.set`: sets the relationship of two space types; `null` returns the pair to the library's. */
 export type AdjacencySet = { a: string; b: string; relation?: Relation | null };
 
+/** The legal force of a value's source here (plan § 4.8). */
+export type Adoption = "statutory" | "professional";
+
+/** A value: a number in the value's unit, or one of the words the format allows. */
+export type Amount = number | string;
+
 /** The answer to `angle`: the same angle both ways. */
 export type AngleAnswer = { degrees: number; radians: number };
 
@@ -31,8 +37,20 @@ export type ApplyRequest = {
   time: number;
 };
 
+/** The area class of the plot under the master plan (UP bye-laws 2025, definitions 20, 21 and 58). */
+export type AreaClass = "built_up" | "non_built_up";
+
 /** The unit areas are shown and typed in. */
 export type AreaUnit = "m2" | "ft2" | "yd2" | "acre" | "ha";
+
+/** How sure a value is (plan § 4.3). */
+export type Assurance = "A0" | "A1" | "A2" | "A3";
+
+/** `rules.attach`: attaches a copy of a sheet to the project. */
+export type Attach = { authority?: string | null; sheet: Sheet };
+
+/** The sheet attached to the project: a copy of the version attached, with the project's confirmations and corrections applied (R9: a newer version changes nothing until the designer updates). */
+export type Attached = { authority?: string | null; corrections?: Correction[]; sheet: Sheet };
 
 /** Who made a change: a person, or an agent run started by a person. */
 export type Author = { agent_run?: Id | null; person: Id };
@@ -76,6 +94,9 @@ export type BranchRequest = { name: string; option: Id };
 /** A bubble as given. */
 export type BubbleArg = { area: number; centre: [number, number] };
 
+/** One dwelling on the plot, or more (UP bye-laws 2025 § 3.2.1). */
+export type BuildingType = "single_unit" | "multi_unit";
+
 /** A catalogue bundle's files, by their paths (B0.14, R40). */
 export type BundleFiles = { files: string[][] };
 
@@ -99,6 +120,9 @@ export type Confirm = { lines: ConfirmLine[] };
 
 /** One line of `property.confirm`. */
 export type ConfirmLine = { element: string; property: string };
+
+/** `rules.confirm`: the designer confirms a value as read in the source. */
+export type ConfirmValue = { date: string; key: string; name: string };
 
 /** A column that would stand inside a space that keeps columns out. */
 export type Conflict = {
@@ -127,6 +151,27 @@ export type CoordinateAnswer = { degrees: number };
 /** `read_coordinate`: a latitude or longitude as the person typed it. */
 export type CoordinateRequest = { axis: Axis; text: string };
 
+/** `rules.correct`: the designer corrects a value, or one row of its table. */
+export type Correct = {
+  date: string;
+  key: string;
+  name: string;
+  note?: string | null;
+  row?: number | null;
+  value: Amount;
+};
+
+/** A value the project's designer corrected: the old and the new, by whom and when (R8). */
+export type Correction = {
+  after: Amount;
+  before: Amount;
+  by: string;
+  key: string;
+  note?: string | null;
+  on: string;
+  row?: number | null;
+};
+
 /** `property.define`: one of the project's own properties. */
 export type Define = {
   id: string;
@@ -142,6 +187,9 @@ export type Define = {
 
 /** `object.delete`. */
 export type Delete = { id: Id };
+
+/** `rules.detach`: removes the attached sheet; the site facts stay. */
+export type Detach = Record<string, never>;
 
 /** The index of `display`: which objects the flat arrays hold, and where. */
 export type DisplayIndex = { objects: DisplayObjectAnswer[] };
@@ -265,6 +313,15 @@ export type ErrorCode =
   | "UnitsNeeded"
   | "UnreadableFile";
 
+/** The site facts the rules need beyond the plot's edges (D-147 item 7). Edge roles and road widths stay on `site.set_edge`. Each fact is optional: a rule that needs a missing one gives `not_computable` naming it. */
+export type Facts = {
+  area_class?: AreaClass | null;
+  building_type?: BuildingType | null;
+  circle_rate?: number | null;
+  layout?: LayoutStatus | null;
+  side_two?: number[];
+};
+
 /** One finding of a layout check. */
 export type Finding = {
   check: string;
@@ -350,6 +407,31 @@ export type GridStartArgs = {
 /** How digits are grouped when a number is shown. */
 export type Grouping = "international" | "indian";
 
+/** A figure shown beside a statutory value as guidance only. */
+export type Guidance = { clause: string; source: string; value: number };
+
+/** The sheet's header. */
+export type Header = {
+  authority: string;
+  building_category: string;
+  country: string;
+  edition: string;
+  edition_date: string;
+  id: string;
+  instrument: string;
+  instrument_notes?: Note[];
+  land_use_zone?: string | null;
+  not_expressed?: Note[];
+  notification?: string | null;
+  regulatory_family: string;
+  researched: string;
+  sources: Source[];
+  state: string;
+  test_only?: boolean;
+  use_type: string;
+  version: string;
+};
+
 /** Arguments of the `history` question. */
 export type HistoryArgs = { from?: number | null; limit?: number | null };
 
@@ -400,6 +482,9 @@ export type LayoutIn = {
 /** A level of the model by identity, or a layout given in full. */
 export type LayoutRef = Id | LayoutIn;
 
+/** Whether the plot is in a new layout or an approved one (UP bye-laws 2025, notes to clause 3.2.4.1): decides how a corner plot's road sides are set back. */
+export type LayoutStatus = "new_layout" | "approved_layout";
+
 /** The unit lengths are shown and typed in. */
 export type LengthUnit = "m" | "mm" | "cm" | "ft_in" | "ft";
 
@@ -426,6 +511,9 @@ export type MeasureAnswer = { lengths: number[]; total: number };
 /** `measure`: points clicked with the Measure tool (B0.5 T17). */
 export type MeasureRequest = { points: [number, number][] };
 
+/** How a table is applied. */
+export type Method = "telescopic";
+
 /** How far a traverse ends from its start. */
 export type MisclosureAnswer = { dx: number; dy: number; length: number };
 
@@ -443,6 +531,9 @@ export type NorthAngleAnswer = { north_angle: number };
 
 /** `north_angle`: the angle of north as the person typed it. */
 export type NorthAngleRequest = { north_angle_deg: number };
+
+/** A note on the instrument: an inconsistency and the reading followed, or a part not expressed. */
+export type Note = { clause: string; text: string };
 
 /** How numbers are shown. */
 export type NumberFormat = { decimals: number; grouping: Grouping };
@@ -553,6 +644,7 @@ export type ProjectInfo = {
   number_format: NumberFormat;
   programme?: Programme | null;
   properties?: Record<string, PropRecord>;
+  rules?: Rules | null;
   stage?: string;
   units: Units;
   upgrade?: UpgradeCatalogue | null;
@@ -605,6 +697,9 @@ export type QuantityRequest = { display_units: Units; kind: QuantityKind; text: 
 
 /** `query`: a named question with its arguments. */
 export type QueryRequest = { args?: unknown; name: string };
+
+/** `[from, to]`: from included, to excluded; `null` for an open end. */
+export type Range = [number | null, number | null];
 
 /** A command as it crosses the boundary and is stored: name, format version, arguments. */
 export type RawCommand = { args: unknown; name: string; version: number };
@@ -681,6 +776,18 @@ export type Row2 = {
   unit?: string | null;
 };
 
+/** One row of a table: its conditions and its value. */
+export type Row3 = {
+  area_class?: AreaClass | null;
+  clause?: string | null;
+  height?: Range | null;
+  page?: string | null;
+  plot_area?: Range | null;
+  quote_sha256?: string | null;
+  road_width?: Range | null;
+  value: Amount;
+};
+
 /** The programme row a room fulfils: its place in the programme's rows, from 0, and the row's space type, so a row moved or changed is seen and not taken for another. */
 export type RowLink = { row: number; type: string };
 
@@ -705,6 +812,9 @@ export type RowTotal = {
 /** One property of a row. */
 export type RowValue = { computed: boolean; given?: Given | null; value: unknown };
 
+/** The project's rules: the attached sheet and the site facts. */
+export type Rules = { attached?: Attached | null; facts?: Facts };
+
 /** What is met and not met of the relationships between the types on a level. */
 export type Score = { met: PairResult[]; not_met: PairResult[] };
 
@@ -724,6 +834,9 @@ export type ScriptStep = { command: RawCommand; op: "apply" } | { op: "undo" } |
 
 /** `site.set_edge`. */
 export type SetEdge = { index: number; road_width?: number | null; role: Role };
+
+/** `rules.set_facts`: replaces the site facts. */
+export type SetFacts = { facts: Facts };
 
 /** `project.set_info`. */
 export type SetInfo = { name: string; number_format: NumberFormat; units: Units };
@@ -755,6 +868,9 @@ export type SetTarget = { level?: string | null; scope: string };
 
 /** How much a finding matters, from the space type's need or the check's kind. */
 export type Severity = "required" | "preferred" | "note";
+
+/** A rule sheet: values that decide what can be built on a plot, for one authority and one use type. */
+export type Sheet = { format: number; header: Header; values: Value[] };
 
 /** The answer to `show`: each value as text, in the order asked. */
 export type ShowAnswer = { texts: string[] };
@@ -851,6 +967,15 @@ export type SnapMoveArgs = {
 /** Where an edge goes. */
 export type Snapped = { at: number; to?: string | null };
 
+/** A source a value cites. */
+export type Source = {
+  archived_sha256?: string | null;
+  id: string;
+  retrieved?: string | null;
+  title: string;
+  url: string;
+};
+
 /** A drawing's unit of length, by its short name. */
 export type SourceUnits = "mm" | "cm" | "dm" | "m" | "km" | "in" | "ft" | "us_ft" | "yd";
 
@@ -896,6 +1021,9 @@ export type SpaceTypeInfo = { label: string; type: string };
 
 /** The shipped bundle, for the server to store under its fingerprint (`standard_bundle`). */
 export type StandardBundle = { files: string[][]; fingerprint: string };
+
+/** A value's status (plan § 4.3). Ordered from the weakest. */
+export type Status = "unverified" | "community" | "confirmed" | "verified";
 
 /** `undo` and `redo`. */
 export type StepRequest = { author: Author; time: number };
@@ -984,12 +1112,37 @@ export type UnitGrouping = "international" | "indian";
 /** Display units of the project. */
 export type Units = "m" | "mm" | "ft" | "cm" | "ft_in";
 
+/** `rules.update`: replaces the attached sheet with another version of it. */
+export type Update = { sheet: Sheet };
+
 /** `project.upgrade_catalogue`: records an approved catalogue upgrade in the history (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core cannot recompute a preview from its fingerprint: the server builds this command from the preview it approved and refuses a preview with no changes. */
 export type UpgradeCatalogue = {
   catalogue_version: string;
   office?: number | null;
   preview: string;
   project?: number | null;
+};
+
+/** One value of the sheet. */
+export type Value = {
+  adoption: Adoption;
+  assurance: Assurance;
+  clause: string;
+  confirmed_by?: string | null;
+  confirmed_on?: string | null;
+  guidance?: Guidance | null;
+  key: string;
+  method?: Method | null;
+  note?: string | null;
+  page?: string | null;
+  quote_sha256?: string | null;
+  read: string;
+  recheck_due: string;
+  rows?: Row3[] | null;
+  source: string;
+  status: Status;
+  unit: string;
+  value?: Amount | null;
 };
 
 /** The answer to `read_property`: the value an `object.set_properties` line carries. */
@@ -1032,6 +1185,12 @@ export interface CommandArgs {
   "property.confirm": Confirm;
   "property.define": Define;
   "property.retire": Retire;
+  "rules.attach": Attach;
+  "rules.confirm": ConfirmValue;
+  "rules.correct": Correct;
+  "rules.detach": Detach;
+  "rules.set_facts": SetFacts;
+  "rules.update": Update;
   "site.set_edge": SetEdge;
   "site.set_location": SetLocation;
   "site.set_plot": SetPlot;

@@ -195,7 +195,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 30) {
+        let c = match rng.int(0, 31) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -602,11 +602,88 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
                 let preview = format!("{:032x}{:032x}", *n, rng.int(0, 1_000_000));
                 json!({"name": "project.upgrade_catalogue", "version": 1, "args": {"catalogue_version": "2.4.1", "office": rng.int(1, 9), "project": null, "preview": preview}})
             }
+            // The rule commands of B0.6, on the synthetic sheet TEST-C (one unverified value,
+            // so a confirmation has something to confirm).
+            31 => rules_command(rng, s, n),
             _ => {
                 json!({"name": "site.set_edge", "version": 1, "args": {"index": rng.int(0, 3), "role": "side", "road_width": r3(rng.range(6.0, 20.0))}})
             }
         };
         return c;
+    }
+}
+
+/// The synthetic rule sheet `TEST-C` of `tests/rules/sheets/`.
+pub fn test_sheet() -> Value {
+    static SHEET: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    SHEET
+        .get_or_init(|| {
+            let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../tests/rules/sheets/TEST-C.json");
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+        })
+        .clone()
+}
+
+/// A random valid rule command for the present state: attach, set the facts, confirm,
+/// correct, update to another version, or detach (B0.6).
+fn rules_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
+    let rules = s
+        .model()
+        .project
+        .rules
+        .as_deref()
+        .cloned()
+        .unwrap_or_default();
+    let facts = |rng: &mut Rng| {
+        let class = match rng.int(0, 2) {
+            0 => Value::Null,
+            1 => json!("built_up"),
+            _ => json!("non_built_up"),
+        };
+        // Edge 1 of the drawn plot is a side, and `site.set_edge` only ever makes sides.
+        let side_two = if rng.chance(0.5) {
+            json!([1])
+        } else {
+            json!([])
+        };
+        json!({"name": "rules.set_facts", "version": 1, "args": {"facts": {
+            "area_class": class, "side_two": side_two,
+            "circle_rate": r3(rng.range(1000.0, 90000.0))}}})
+    };
+    let Some(a) = rules.attached else {
+        if rng.chance(0.7) {
+            return json!({"name": "rules.attach", "version": 1, "args": {"sheet": test_sheet(), "authority": null}});
+        }
+        return facts(rng);
+    };
+    match rng.int(0, 4) {
+        0 => {
+            *n += 1;
+            json!({"name": "rules.confirm", "version": 1, "args": {"key": "coverage.max", "name": format!("person {n}"), "date": "2026-12-20"}})
+        }
+        1 => {
+            // Read through JSON, so the crates that share these helpers need no rule crate.
+            let sheet = serde_json::to_value(&a.sheet).unwrap();
+            let now = sheet["values"]
+                .as_array()
+                .and_then(|v| v.iter().find(|v| v["key"] == "setback.rear"))
+                .and_then(|v| v["value"].as_f64())
+                .unwrap_or(3.0);
+            let mut to = r3(rng.range(2.0, 6.0));
+            if to == now {
+                to += 0.5;
+            }
+            json!({"name": "rules.correct", "version": 1, "args": {"key": "setback.rear", "row": null, "value": to, "name": "a person", "date": "2026-12-20", "note": null}})
+        }
+        2 => {
+            *n += 1;
+            let mut sheet = test_sheet();
+            sheet["header"]["version"] = json!(format!("r{n}"));
+            json!({"name": "rules.update", "version": 1, "args": {"sheet": sheet}})
+        }
+        3 => json!({"name": "rules.detach", "version": 1, "args": {}}),
+        _ => facts(rng),
     }
 }
 

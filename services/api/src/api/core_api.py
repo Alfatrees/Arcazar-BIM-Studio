@@ -11,6 +11,14 @@ class AdjacencySet(TypedDict):
     relation: NotRequired[Relation | None]
 
 
+# The legal force of a value's source here (plan § 4.8).
+type Adoption = Literal["statutory"] | Literal["professional"]
+
+
+# A value: a number in the value's unit, or one of the words the format allows.
+type Amount = float | str
+
+
 class AngleAnswer(TypedDict):
     """The answer to `angle`: the same angle both ways."""
 
@@ -49,8 +57,31 @@ class ApplyRequest(TypedDict):
     time: int
 
 
+# The area class of the plot under the master plan (UP bye-laws 2025, definitions 20, 21 and 58).
+type AreaClass = Literal["built_up"] | Literal["non_built_up"]
+
+
 # The unit areas are shown and typed in.
 type AreaUnit = Literal["m2"] | Literal["ft2"] | Literal["yd2"] | Literal["acre"] | Literal["ha"]
+
+
+# How sure a value is (plan § 4.3).
+type Assurance = Literal["A0"] | Literal["A1"] | Literal["A2"] | Literal["A3"]
+
+
+class Attach(TypedDict):
+    """`rules.attach`: attaches a copy of a sheet to the project."""
+
+    authority: NotRequired[str | None]
+    sheet: Sheet
+
+
+class Attached(TypedDict):
+    """The sheet attached to the project: a copy of the version attached, with the project's confirmations and corrections applied (R9: a newer version changes nothing until the designer updates)."""
+
+    authority: NotRequired[str | None]
+    corrections: NotRequired[list[Correction]]
+    sheet: Sheet
 
 
 class Author(TypedDict):
@@ -125,6 +156,10 @@ class BubbleArg(TypedDict):
     centre: list[float]
 
 
+# One dwelling on the plot, or more (UP bye-laws 2025 § 3.2.1).
+type BuildingType = Literal["single_unit"] | Literal["multi_unit"]
+
+
 class BundleFiles(TypedDict):
     """A catalogue bundle's files, by their paths (B0.14, R40)."""
 
@@ -169,6 +204,14 @@ class ConfirmLine(TypedDict):
     property: str
 
 
+class ConfirmValue(TypedDict):
+    """`rules.confirm`: the designer confirms a value as read in the source."""
+
+    date: str
+    key: str
+    name: str
+
+
 class Conflict(TypedDict):
     """A column that would stand inside a space that keeps columns out."""
 
@@ -206,6 +249,29 @@ class CoordinateRequest(TypedDict):
     text: str
 
 
+class Correct(TypedDict):
+    """`rules.correct`: the designer corrects a value, or one row of its table."""
+
+    date: str
+    key: str
+    name: str
+    note: NotRequired[str | None]
+    row: NotRequired[int | None]
+    value: Amount
+
+
+class Correction(TypedDict):
+    """A value the project's designer corrected: the old and the new, by whom and when (R8)."""
+
+    after: Amount
+    before: Amount
+    by: str
+    key: str
+    note: NotRequired[str | None]
+    on: str
+    row: NotRequired[int | None]
+
+
 class Define(TypedDict):
     """`property.define`: one of the project's own properties."""
 
@@ -224,6 +290,16 @@ class Delete(TypedDict):
     """`object.delete`."""
 
     id: Id
+
+
+class DetachEmpty(TypedDict):
+    """`rules.detach`: removes the attached sheet; the site facts stay."""
+
+    pass
+
+
+# `rules.detach`: removes the attached sheet; the site facts stay.
+type Detach = DetachEmpty
 
 
 class DisplayIndex(TypedDict):
@@ -393,6 +469,16 @@ type ErrorCode = (
 )
 
 
+class Facts(TypedDict):
+    """The site facts the rules need beyond the plot's edges (D-147 item 7). Edge roles and road widths stay on `site.set_edge`. Each fact is optional: a rule that needs a missing one gives `not_computable` naming it."""
+
+    area_class: NotRequired[AreaClass | None]
+    building_type: NotRequired[BuildingType | None]
+    circle_rate: NotRequired[float | None]
+    layout: NotRequired[LayoutStatus | None]
+    side_two: NotRequired[list[int]]
+
+
 class Finding(TypedDict):
     """One finding of a layout check."""
 
@@ -518,6 +604,37 @@ class GridStartArgs(TypedDict):
 type Grouping = Literal["international"] | Literal["indian"]
 
 
+class Guidance(TypedDict):
+    """A figure shown beside a statutory value as guidance only."""
+
+    clause: str
+    source: str
+    value: float
+
+
+class Header(TypedDict):
+    """The sheet's header."""
+
+    authority: str
+    building_category: str
+    country: str
+    edition: str
+    edition_date: str
+    id: str
+    instrument: str
+    instrument_notes: NotRequired[list[Note]]
+    land_use_zone: NotRequired[str | None]
+    not_expressed: NotRequired[list[Note]]
+    notification: NotRequired[str | None]
+    regulatory_family: str
+    researched: str
+    sources: list[Source]
+    state: str
+    test_only: NotRequired[bool]
+    use_type: str
+    version: str
+
+
 # Arguments of the `history` question.
 HistoryArgs = TypedDict(
     "HistoryArgs",
@@ -607,6 +724,10 @@ class LayoutIn(TypedDict):
 type LayoutRef = Id | LayoutIn
 
 
+# Whether the plot is in a new layout or an approved one (UP bye-laws 2025, notes to clause 3.2.4.1): decides how a corner plot's road sides are set back.
+type LayoutStatus = Literal["new_layout"] | Literal["approved_layout"]
+
+
 # The unit lengths are shown and typed in.
 type LengthUnit = Literal["m"] | Literal["mm"] | Literal["cm"] | Literal["ft_in"] | Literal["ft"]
 
@@ -654,6 +775,10 @@ class MeasureRequest(TypedDict):
     points: list[list[float]]
 
 
+# How a table is applied.
+type Method = Literal["telescopic"]
+
+
 class MisclosureAnswer(TypedDict):
     """How far a traverse ends from its start."""
 
@@ -682,6 +807,13 @@ class NorthAngleRequest(TypedDict):
     """`north_angle`: the angle of north as the person typed it."""
 
     north_angle_deg: float
+
+
+class Note(TypedDict):
+    """A note on the instrument: an inconsistency and the reading followed, or a part not expressed."""
+
+    clause: str
+    text: str
 
 
 class NumberFormat(TypedDict):
@@ -862,6 +994,7 @@ class ProjectInfo(TypedDict):
     number_format: NumberFormat
     programme: NotRequired[Programme | None]
     properties: NotRequired[dict[str, PropRecord]]
+    rules: NotRequired[Rules | None]
     stage: NotRequired[str]
     units: Units
     upgrade: NotRequired[UpgradeCatalogue | None]
@@ -940,6 +1073,10 @@ class QueryRequest(TypedDict):
 
     args: NotRequired[object]
     name: str
+
+
+# `[from, to]`: from included, to excluded; `null` for an open end.
+type Range = list[float | None]
 
 
 class RawCommand(TypedDict):
@@ -1056,6 +1193,19 @@ class Row2(TypedDict):
     unit: NotRequired[str | None]
 
 
+class Row3(TypedDict):
+    """One row of a table: its conditions and its value."""
+
+    area_class: NotRequired[AreaClass | None]
+    clause: NotRequired[str | None]
+    height: NotRequired[Range | None]
+    page: NotRequired[str | None]
+    plot_area: NotRequired[Range | None]
+    quote_sha256: NotRequired[str | None]
+    road_width: NotRequired[Range | None]
+    value: Amount
+
+
 class RowLink(TypedDict):
     """The programme row a room fulfils: its place in the programme's rows, from 0, and the row's space type, so a row moved or changed is seen and not taken for another."""
 
@@ -1092,6 +1242,13 @@ class RowValue(TypedDict):
     computed: bool
     given: NotRequired[Given | None]
     value: object
+
+
+class Rules(TypedDict):
+    """The project's rules: the attached sheet and the site facts."""
+
+    attached: NotRequired[Attached | None]
+    facts: NotRequired[Facts]
 
 
 class Score(TypedDict):
@@ -1146,6 +1303,12 @@ class SetEdge(TypedDict):
     index: int
     road_width: NotRequired[float | None]
     role: Role
+
+
+class SetFacts(TypedDict):
+    """`rules.set_facts`: replaces the site facts."""
+
+    facts: Facts
 
 
 class SetInfo(TypedDict):
@@ -1208,6 +1371,14 @@ class SetTarget(TypedDict):
 
 # How much a finding matters, from the space type's need or the check's kind.
 type Severity = Literal["required"] | Literal["preferred"] | Literal["note"]
+
+
+class Sheet(TypedDict):
+    """A rule sheet: values that decide what can be built on a plot, for one authority and one use type."""
+
+    format: int
+    header: Header
+    values: list[Value]
 
 
 class ShowAnswer(TypedDict):
@@ -1363,6 +1534,16 @@ class Snapped(TypedDict):
     to: NotRequired[str | None]
 
 
+class Source(TypedDict):
+    """A source a value cites."""
+
+    archived_sha256: NotRequired[str | None]
+    id: str
+    retrieved: NotRequired[str | None]
+    title: str
+    url: str
+
+
 # A drawing's unit of length, by its short name.
 type SourceUnits = (
     Literal["mm"]
@@ -1444,6 +1625,12 @@ class StandardBundle(TypedDict):
 
     files: list[list[str]]
     fingerprint: str
+
+
+# A value's status (plan § 4.3). Ordered from the weakest.
+type Status = (
+    Literal["unverified"] | Literal["community"] | Literal["confirmed"] | Literal["verified"]
+)
 
 
 class StepRequest(TypedDict):
@@ -1576,6 +1763,12 @@ type UnitGrouping = Literal["international"] | Literal["indian"]
 type Units = Literal["m"] | Literal["mm"] | Literal["ft"] | Literal["cm"] | Literal["ft_in"]
 
 
+class Update(TypedDict):
+    """`rules.update`: replaces the attached sheet with another version of it."""
+
+    sheet: Sheet
+
+
 class UpgradeCatalogue(TypedDict):
     """`project.upgrade_catalogue`: records an approved catalogue upgrade in the history (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core cannot recompute a preview from its fingerprint: the server builds this command from the preview it approved and refuses a preview with no changes."""
 
@@ -1583,6 +1776,29 @@ class UpgradeCatalogue(TypedDict):
     office: NotRequired[int | None]
     preview: str
     project: NotRequired[int | None]
+
+
+class Value(TypedDict):
+    """One value of the sheet."""
+
+    adoption: Adoption
+    assurance: Assurance
+    clause: str
+    confirmed_by: NotRequired[str | None]
+    confirmed_on: NotRequired[str | None]
+    guidance: NotRequired[Guidance | None]
+    key: str
+    method: NotRequired[Method | None]
+    note: NotRequired[str | None]
+    page: NotRequired[str | None]
+    quote_sha256: NotRequired[str | None]
+    read: str
+    recheck_due: str
+    rows: NotRequired[list[Row3] | None]
+    source: str
+    status: Status
+    unit: str
+    value: NotRequired[Amount | None]
 
 
 class ValueAnswer(TypedDict):
@@ -1648,6 +1864,12 @@ CommandArgs = TypedDict(
         "property.confirm": "Confirm",
         "property.define": "Define",
         "property.retire": "Retire",
+        "rules.attach": "Attach",
+        "rules.confirm": "ConfirmValue",
+        "rules.correct": "Correct",
+        "rules.detach": "Detach",
+        "rules.set_facts": "SetFacts",
+        "rules.update": "Update",
         "site.set_edge": "SetEdge",
         "site.set_location": "SetLocation",
         "site.set_plot": "SetPlot",
@@ -1682,6 +1904,12 @@ type CommandName = Literal[
     "property.confirm",
     "property.define",
     "property.retire",
+    "rules.attach",
+    "rules.confirm",
+    "rules.correct",
+    "rules.detach",
+    "rules.set_facts",
+    "rules.update",
     "site.set_edge",
     "site.set_location",
     "site.set_plot",
