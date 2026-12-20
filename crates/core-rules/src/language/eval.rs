@@ -7,11 +7,14 @@ use super::pack::{Pack, Rule, Table};
 use super::value::{Unit, Val, show};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
 /// Deepest chain of rule references (`required_setback`) followed.
 const MAX_DEPTH: usize = 8;
+
+/// Most `let` bindings being worked out at once (a let using a let using …).
+const MAX_OPEN_LETS: usize = 64;
 
 /// Why a value could not be had.
 #[derive(Debug, Clone, PartialEq)]
@@ -35,6 +38,7 @@ pub struct Env<'a> {
     pub facts: &'a BTreeMap<String, Val>,
     pub bound: Option<Val>,
     cache: RefCell<BTreeMap<String, Option<R>>>,
+    open_lets: Cell<usize>,
     depth: usize,
 }
 
@@ -52,6 +56,7 @@ impl<'a> Env<'a> {
             facts,
             bound,
             cache: RefCell::new(BTreeMap::new()),
+            open_lets: Cell::new(0),
             depth,
         }
     }
@@ -70,8 +75,13 @@ impl<'a> Env<'a> {
                     .unwrap_or_else(|| fault(format!("{name} refers to itself"))),
             );
         }
+        if self.open_lets.get() >= MAX_OPEN_LETS {
+            return Some(fault("lets refer to each other too deeply"));
+        }
         self.cache.borrow_mut().insert(name.to_string(), None);
+        self.open_lets.set(self.open_lets.get() + 1);
         let r = self.eval(e);
+        self.open_lets.set(self.open_lets.get() - 1);
         self.cache
             .borrow_mut()
             .insert(name.to_string(), Some(r.clone()));

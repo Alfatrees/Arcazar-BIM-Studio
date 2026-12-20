@@ -394,6 +394,12 @@ fn table(t: &TableFile) -> Result<Table, Vec<String>> {
 
 fn rule(r: &RuleFile, tables: &BTreeMap<String, TableFile>) -> Result<Rule, Vec<String>> {
     let mut w = Vec::new();
+    let mut names = HashSet::new();
+    for (n, _) in &r.lets {
+        if !names.insert(n.as_str()) {
+            w.push(format!("let {n} is defined more than once"));
+        }
+    }
     let mut parse = |what: &str, src: &str| -> Option<Expr> {
         match expr::parse(src) {
             Ok(e) => {

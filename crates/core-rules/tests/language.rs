@@ -53,6 +53,15 @@ fn language_same_facts_same_fingerprint_and_the_instrument_note_is_shown() {
         a.fingerprint,
         core_rules::language::evaluate(&pack, &other).fingerprint
     );
+    // The fee carries its rounded and unrounded amounts: (60 / 1.8) × 38,500 × 0.40
+    // = 513,333.33…, rounded half up to ₹1 = 513,333.
+    let fee = &a.results[0].obligations[0];
+    assert_eq!(fee.amount.as_deref(), Some("513333 INR"));
+    assert!(
+        fee.amount_unrounded
+            .as_deref()
+            .is_some_and(|s| s.starts_with("513333.333"))
+    );
 }
 
 /// The FAR pack with one change; the loader must refuse it, naming `at`.
@@ -199,4 +208,54 @@ fn language_broken_expressions_never_panic() {
             let _ = core_rules::language::evaluate(&p, &facts);
         }
     }
+}
+
+/// The FAR pack with one change, loaded and (if it loads) evaluated: must not overflow.
+fn survives(what: &str, f: impl Fn(&mut Value)) {
+    let mut v: Value = serde_json::from_str(&pack_text("TEST-WORKED-2-far")).unwrap();
+    f(&mut v);
+    let facts =
+        json!({"plot": {"area_m2": "200 m2", "edges": []}, "building": {"far_area": "0 m2"}});
+    match core_rules::language::load_pack(&v.to_string()) {
+        Ok(p) => {
+            let r = &core_rules::language::evaluate(&p, &facts).results[0];
+            assert!(
+                r.fault.is_some() || r.missing.is_some() || !r.report.is_empty(),
+                "{what}"
+            );
+        }
+        Err(e) => assert!(
+            e.iter().all(|e| e.code == "core.rules.pack_invalid"),
+            "{what}: {e:?}"
+        ),
+    }
+}
+
+#[test]
+fn language_review_long_chains_and_deep_lets_give_an_error_not_a_crash() {
+    // Fresh review of A2 (log, 2026-12-20): these overflowed the stack.
+    survives("1,000 terms", |v| {
+        v["rules"][0]["check"] = json!(format!("{} > 0", vec!["1"; 1000].join(" + ")))
+    });
+    survives("5,000 members", |v| {
+        v["rules"][0]["check"] = json!(format!("plot{} > 0", ".a".repeat(5000)))
+    });
+    survives("500 chained lets", |v| {
+        let mut lets: Vec<Value> = (1..=500)
+            .map(|i| json!([format!("x{i}"), format!("x{}", i - 1)]))
+            .collect();
+        lets.insert(0, json!(["x0", "1 m2"]));
+        v["rules"][0]["let"] = json!(lets);
+        v["rules"][0]["check"] = json!("x500 > 0 m2");
+    });
+}
+
+#[test]
+fn language_review_a_let_named_twice_is_refused() {
+    refused("a let named twice", "far.residential.plotted", |v| {
+        v["rules"][0]["let"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(["actual", "0 m2"]));
+    });
 }

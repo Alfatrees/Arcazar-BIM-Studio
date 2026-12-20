@@ -151,6 +151,15 @@ impl Parser {
         }
         false
     }
+    /// Counts one more level of the tree being built; chains of operators, members and
+    /// indexes deepen the tree as much as brackets do.
+    fn deeper(&mut self) -> Result<(), String> {
+        self.depth += 1;
+        if self.depth > MAX_DEPTH {
+            return Err("the expression is nested or chained too deeply".into());
+        }
+        Ok(())
+    }
     fn word(&mut self, w: &str) -> bool {
         if matches!(self.peek(), Some(Tok::Ident(x)) if x == w) {
             self.at += 1;
@@ -197,19 +206,33 @@ impl Parser {
         Ok(e)
     }
     fn or(&mut self) -> Result<Expr, String> {
-        let mut l = self.and()?;
-        while self.sym("||") {
-            l = Expr::Bin(Op::Or, Box::new(l), Box::new(self.and()?));
-        }
-        Ok(l)
+        let base = self.depth;
+        let r = (|| -> Result<Expr, String> {
+            let mut l = self.and()?;
+            while self.sym("||") {
+                self.deeper()?;
+                l = Expr::Bin(Op::Or, Box::new(l), Box::new(self.and()?));
+            }
+            Ok(l)
+        })();
+        self.depth = base;
+        r
     }
+
     fn and(&mut self) -> Result<Expr, String> {
-        let mut l = self.cmp()?;
-        while self.sym("&&") {
-            l = Expr::Bin(Op::And, Box::new(l), Box::new(self.cmp()?));
-        }
-        Ok(l)
+        let base = self.depth;
+        let r = (|| -> Result<Expr, String> {
+            let mut l = self.cmp()?;
+            while self.sym("&&") {
+                self.deeper()?;
+                l = Expr::Bin(Op::And, Box::new(l), Box::new(self.cmp()?));
+            }
+            Ok(l)
+        })();
+        self.depth = base;
+        r
     }
+
     fn cmp(&mut self) -> Result<Expr, String> {
         let l = self.add()?;
         let op = [
@@ -230,31 +253,45 @@ impl Parser {
         }
     }
     fn add(&mut self) -> Result<Expr, String> {
-        let mut l = self.mul()?;
-        loop {
-            let op = if self.sym("+") {
-                Op::Add
-            } else if self.sym("-") {
-                Op::Sub
-            } else {
-                return Ok(l);
-            };
-            l = Expr::Bin(op, Box::new(l), Box::new(self.mul()?));
-        }
+        let base = self.depth;
+        let r = (|| -> Result<Expr, String> {
+            let mut l = self.mul()?;
+            loop {
+                let op = if self.sym("+") {
+                    Op::Add
+                } else if self.sym("-") {
+                    Op::Sub
+                } else {
+                    return Ok(l);
+                };
+                self.deeper()?;
+                l = Expr::Bin(op, Box::new(l), Box::new(self.mul()?));
+            }
+        })();
+        self.depth = base;
+        r
     }
+
     fn mul(&mut self) -> Result<Expr, String> {
-        let mut l = self.unary()?;
-        loop {
-            let op = if self.sym("*") {
-                Op::Mul
-            } else if self.sym("/") {
-                Op::Div
-            } else {
-                return Ok(l);
-            };
-            l = Expr::Bin(op, Box::new(l), Box::new(self.unary()?));
-        }
+        let base = self.depth;
+        let r = (|| -> Result<Expr, String> {
+            let mut l = self.unary()?;
+            loop {
+                let op = if self.sym("*") {
+                    Op::Mul
+                } else if self.sym("/") {
+                    Op::Div
+                } else {
+                    return Ok(l);
+                };
+                self.deeper()?;
+                l = Expr::Bin(op, Box::new(l), Box::new(self.unary()?));
+            }
+        })();
+        self.depth = base;
+        r
     }
+
     fn unary(&mut self) -> Result<Expr, String> {
         self.depth += 1;
         if self.depth > MAX_DEPTH {
@@ -284,31 +321,39 @@ impl Parser {
         }
     }
     fn postfix(&mut self) -> Result<Expr, String> {
-        let mut e = self.primary()?;
-        loop {
-            if self.sym(".") {
-                let name = self.ident()?;
-                if self.sym("(") {
-                    if name != "map" {
-                        return Err(format!("the method {name} is not part of the language"));
+        let base = self.depth;
+        let r = (|| -> Result<Expr, String> {
+            let mut e = self.primary()?;
+            loop {
+                if self.sym(".") {
+                    self.deeper()?;
+                    let name = self.ident()?;
+                    if self.sym("(") {
+                        if name != "map" {
+                            return Err(format!("the method {name} is not part of the language"));
+                        }
+                        let var = self.ident()?;
+                        self.need(",")?;
+                        let body = self.expr()?;
+                        self.need(")")?;
+                        e = Expr::Map(Box::new(e), var, Box::new(body));
+                    } else {
+                        e = Expr::Member(Box::new(e), name);
                     }
-                    let var = self.ident()?;
-                    self.need(",")?;
-                    let body = self.expr()?;
-                    self.need(")")?;
-                    e = Expr::Map(Box::new(e), var, Box::new(body));
+                } else if self.sym("[") {
+                    self.deeper()?;
+                    let i = self.expr()?;
+                    self.need("]")?;
+                    e = Expr::Index(Box::new(e), Box::new(i));
                 } else {
-                    e = Expr::Member(Box::new(e), name);
+                    return Ok(e);
                 }
-            } else if self.sym("[") {
-                let i = self.expr()?;
-                self.need("]")?;
-                e = Expr::Index(Box::new(e), Box::new(i));
-            } else {
-                return Ok(e);
             }
-        }
+        })();
+        self.depth = base;
+        r
     }
+
     fn primary(&mut self) -> Result<Expr, String> {
         match self.peek().cloned() {
             Some(Tok::Num(n)) => {

@@ -32,6 +32,8 @@ pub struct PackObligation {
     pub clause: String,
     /// The amount, for a fee: `"<number> <unit>"`, rounded as the rule states.
     pub amount: Option<String>,
+    /// The fee before rounding (plan § 9.2: an amount carries its unrounded value).
+    pub amount_unrounded: Option<String>,
     /// For a site condition: whether the site meets it.
     pub met: Option<bool>,
 }
@@ -288,7 +290,7 @@ fn result(env: &Env<'_>, pack: &Pack, object: Option<usize>) -> RuleResult {
         let amount = match &o.amount {
             None => None,
             Some((src, e)) => match env.eval(e) {
-                Ok(v) => Some(rounded(v, src, rule)),
+                Ok(v) => Some((rounded(v.clone(), src, rule), v)),
                 Err(w) => {
                     not_computable(&mut res, w);
                     return res;
@@ -317,10 +319,8 @@ fn result(env: &Env<'_>, pack: &Pack, object: Option<usize>) -> RuleResult {
             kind: o.kind,
             text: o.text.clone(),
             clause: o.clause.clone(),
-            amount: amount.map(|a| match a.to_json() {
-                serde_json::Value::String(s) => s,
-                other => other.to_string(),
-            }),
+            amount: amount.as_ref().map(|(a, _)| text(a)),
+            amount_unrounded: amount.as_ref().map(|(_, u)| text(u)),
             met,
         });
     }
@@ -330,6 +330,14 @@ fn result(env: &Env<'_>, pack: &Pack, object: Option<usize>) -> RuleResult {
         Outcome::PassWithConditions
     };
     res
+}
+
+/// A value as plain text.
+fn text(v: &Val) -> String {
+    match v.to_json() {
+        serde_json::Value::String(s) => s,
+        other => other.to_string(),
+    }
 }
 
 /// Compares an expected figure with a reported one; quantities within `tol`.
