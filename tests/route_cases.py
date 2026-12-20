@@ -134,6 +134,12 @@ CASES: dict[str, Case] = {
         f"/projects/{i['project']}/rule-sheet",
         json={"sheet": i.get("sheet", NO_SUCH), "version": 1, **_body(i)},
     ),
+    # B0.6 module I: a research job for a place and building category.
+    "POST /api/v1/projects/{project}/rules/research": lambda c, i: c(
+        "POST",
+        f"/projects/{i['project']}/rules/research",
+        json={"state": "Test State", "city": "Test City", "category": "Residential"},
+    ),
     "GET /api/v1/projects/{project}/library": lambda c, i: c(
         "GET", f"/projects/{i['project']}/library"
     ),

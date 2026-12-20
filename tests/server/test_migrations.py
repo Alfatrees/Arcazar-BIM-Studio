@@ -55,6 +55,8 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         "rule_sheet",
         "rule_sheet_version",
         "project_rule_result",
+        # B0.6 migration 0011: the AI usage records (R14).
+        "ai_usage",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 

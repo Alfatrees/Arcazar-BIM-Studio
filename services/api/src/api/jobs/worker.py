@@ -44,9 +44,22 @@ class JobContext:
     conn: Conn
     storage: Storage
     settings: Settings
+    # The database, for work that must outlast the job's own transaction, such as the
+    # gateway's usage records (B0.6 module H).
+    db: Database | None = None
 
     async def fetch(self, sql: str, *args: Any) -> list[Row]:
         return await self.conn.fetch(sql, *args)
+
+
+class JobFault(Exception):
+    """A job's own coded failure (B0.6 module I): its code and a message a person can act on
+    are recorded as the job's error, in place of the general one."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
 
 
 class JobLost(Exception):
@@ -59,8 +72,9 @@ Handler = Callable[[JobContext], Awaitable[str | None]]
 
 def default_handlers() -> dict[str, Handler]:
     from api.export.archive import export_job
+    from api.research import research_job
 
-    return {"export": export_job}
+    return {"export": export_job, "rules.research": research_job}
 
 
 async def run_pending(settings: Settings, handlers: dict[str, Handler] | None = None) -> int:
@@ -111,16 +125,19 @@ async def _attempt(
             claimed["attempts"],
             type(error).__name__,
         )
+        # A job's own coded failure names its code and message; any other, only the attempt.
+        coded = f"{error.code}: {error.message} " if isinstance(error, JobFault) else ""
         async with db.tx(account, project) as c:
             await c.execute(
                 "UPDATE app.jobs SET"
                 " state = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,"
-                " error = 'The job failed on attempt ' || attempts || ' of ' || max_attempts"
+                " error = $3 || 'The job failed on attempt ' || attempts || ' of ' || max_attempts"
                 " || '.', lease_until = NULL,"
                 " finished_at = CASE WHEN attempts >= max_attempts THEN now() END"
                 " WHERE job_id = $1::uuid AND attempts = $2",
                 job,
                 attempt,
+                coded,
             )
 
 
@@ -143,6 +160,7 @@ async def _run_handler(
             c,
             storage,
             settings,
+            db,
         )
         result = await handler(ctx)
         owned = await c.fetchval(

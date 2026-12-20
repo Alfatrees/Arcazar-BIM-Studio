@@ -8,6 +8,9 @@ from pathlib import Path
 from api.auth.tokens import SIGN_IN_SERVICES
 from api.jobs.waker import valid as waker_valid
 
+# The AI providers the gateway can use: none, or the fake model of the tests (B0.6).
+AI_PROVIDERS = ("", "fake")
+
 
 class ConfigError(Exception):
     """A setting is missing or malformed. The message names the setting, never its value."""
@@ -56,6 +59,19 @@ class Settings:
     # JSON file `{"files": [[path, text], …]}` (B0.14 Q11, V30, V35). No production start sets
     # it.
     test_bundle: str = ""
+    # The AI model behind the gateway (B0.6 module H): "" for none, or "fake", the scripted
+    # model of the tests, read from the JSON file `fake_model`. Real providers come with the
+    # owner's key (key checks, D-148); the key is a secret, kept out of `repr` and every log.
+    ai_provider: str = ""
+    ai_key: str = field(default="", repr=False)
+    fake_model: str = ""
+    # The research job's source pages for tests, a JSON file `{url: text | {"fail": true}}`;
+    # empty: pages are fetched from the web.
+    fake_sources: str = ""
+    # A research job's budget, in tokens, and the price of a million tokens in US dollars.
+    research_budget_tokens: int = 100_000
+    ai_price_in: float = 0.0
+    ai_price_out: float = 0.0
 
     def __repr__(self) -> str:
         return f"Settings(issuer={self.issuer!r}, storage={self.storage!r})"
@@ -85,7 +101,7 @@ class Settings:
             s3_region=env.get("ARCAZAR_S3_REGION", ""),
             sign_in=sign_in,
             job_waker=job_waker,
-            secrets=_secret_parts(database_url),
+            secrets=_secret_parts(database_url) + _present(env.get("ARCAZAR_AI_KEY", "")),
             register_off=_register_off(env),
             register_off_accounts=tuple(
                 a.strip().replace("-", "").lower()
@@ -94,6 +110,9 @@ class Settings:
             ),
             library_off=_library_off(env),
             test_bundle=env.get("ARCAZAR_TEST_BUNDLE", ""),
+            ai_provider=_ai_provider(env),
+            ai_key=env.get("ARCAZAR_AI_KEY", ""),
+            fake_model=env.get("ARCAZAR_FAKE_MODEL", ""),
         )
 
 
@@ -103,6 +122,18 @@ def _library_off(env: Mapping[str, str]) -> bool:
     if value not in ("on", "off"):
         raise ConfigError("the setting ARCAZAR_LIBRARY must be on or off")
     return value == "off"
+
+
+def _ai_provider(env: Mapping[str, str]) -> str:
+    """`ARCAZAR_AI`: empty (no model) or `fake` (B0.6 module H)."""
+    value = env.get("ARCAZAR_AI", "")
+    if value not in AI_PROVIDERS:
+        raise ConfigError("the setting ARCAZAR_AI must be empty or fake")
+    return value
+
+
+def _present(secret: str) -> tuple[str, ...]:
+    return (secret,) if secret else ()
 
 
 def _secret_parts(database_url: str) -> tuple[str, ...]:

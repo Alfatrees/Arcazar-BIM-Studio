@@ -55,7 +55,7 @@ read_when: "Before adding, upgrading or replacing any library."
 | [Geist Sans](https://github.com/vercel/geist-font) (`@fontsource/geist-sans`) | The interface font (B0.5, D-044). Allowed for fonts only by the licence policy. | OFL-1.1 | Browser | B0.5 | in use, imported only in `src/main.tsx` and `src/design/gallery.tsx` | 5.3.1 | The system font, through the `--font-family` token |
 | ReportLab (open-source edition) | Typesets PDF reports | BSD | Server | B0.8 | planned | | Another PDF library behind the documents interface |
 | [openpyxl](https://openpyxl.readthedocs.io/) | Reads and writes Excel files | MIT | Server | B0.8 | planned | | Another spreadsheet library behind the documents interface |
-| pypdf | Reads PDF documents such as bye-laws | BSD-3-Clause | Server | B0.6 | planned | | Another PDF reader |
+| [pypdf](https://github.com/py-pdf/pypdf) | Reads the text of PDF documents such as bye-laws, for the research source check (licence read 2026-12-20: BSD 3-Clause text; no other runtime dependency on Python 3.14) | BSD-3-Clause | Server | B0.6 | in use, in `api.research.sources` only | 7.4.2 | Another PDF reader behind the same function |
 | python-docx | Writes Word documents | MIT | Server | B1 | planned | | Another Word library |
 | [That Open components](https://github.com/ThatOpen/engine_components) | Ready BIM viewer parts on Three.js | MIT | Browser | B2, B3 | planned | | Our own parts on Three.js |
 | [three-edge-projection](https://github.com/gkjohnson/three-edge-projection) | Visible edges of a 3D model as flat lines | MIT | Browser or server | B2 prototype | planned | | Our own hidden-line method |

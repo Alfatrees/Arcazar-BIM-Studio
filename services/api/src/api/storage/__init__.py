@@ -9,7 +9,7 @@ _IDENTITY = re.compile(r"^[0-9a-f]{32}$")
 # A part is an identity or a number, or a saved state's `<sequence>-<sha256>` (R19), with an
 # optional extension.
 _PART = re.compile(r"^[0-9a-f]{1,32}(-[0-9a-f]{64})?(\.(json|zip))?$")
-KINDS = ("snapshots", "uploads", "exports")
+KINDS = ("snapshots", "uploads", "exports", "research")
 
 
 class StorageError(Exception):
