@@ -38,7 +38,9 @@ Follow `docs/process/development-workflow.md`, step 7.
 3. `CLAUDE.md`: only if a command or a rule every session needs has changed. Keep it under 200 lines.
 4. Set the specification's `status` to `done` and its `updated` date. Set the log's `status` to `done`.
 5. `docs/status/<phase>.md`: set the package to `done`, clear its hand-off note, add what the next packages should know, and list which packages can now start.
-6. Run `just pack-check`. Until work package B0.1 has added that command, run `python tools/pack-check/pack_check.py` from the repository root. Fix every error it reports.
+6. **Retro, five lines in the log (D-149, after gstack's retro).** What shipped (pull requests); test health (counts, any test that was flaky); folder size after `just clean-local`; anything that cost many tokens or many rounds; one process step to keep or to drop, by what it caught ("delete what loses"). No new check is added by a retro: a change to the process goes to the owner as a proposal.
+7. Run `just clean-local`: old helper copies, old build copies and finished branches go; it removes only what is saved elsewhere.
+8. Run `just pack-check`. Until work package B0.1 has added that command, run `python tools/pack-check/pack_check.py` from the repository root. Fix every error it reports.
 
 ## 4. Merge
 

@@ -40,8 +40,9 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
 1. Fill in "Plan" in the log: design, files, libraries with the licence of each read on its own page today, and how each acceptance check will be run.
 2. Fill in "Tasks": small tasks in order, each naming the requirements and checks it serves. Every R and every V in the specification must be covered. Say so explicitly, with a table if needed.
 3. Fill in "Risks".
-4. Present the plan to the owner in plain language: what will be built, in what order, what he will be asked for, and what he will be able to try at the end.
-5. **Stop and wait for approval. This is gate G1.** Write no product code before it. Record the approval and its date in the log.
+4. **Plan review, one pass (D-149, after gstack's engineering plan review).** Before presenting, check the plan once, and write the result under "Plan": the data flow end to end (who calls what, where each value is computed, where it is stored); each input's edge cases and failure paths; that every R and V has a test named; and what could be left out. The session does this itself: no extra agent and no outside model, and it is not repeated.
+5. Present the plan to the owner in plain language: what will be built, in what order, what he will be asked for, and what he will be able to try at the end.
+6. **Stop and wait for approval. This is gate G1.** Write no product code before it. Record the approval and its date in the log.
 
 ## 3. Tests first
 

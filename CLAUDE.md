@@ -29,7 +29,7 @@ A web application for architects that takes a building project from a first sket
 - **All calculation lives in the Rust core.** TypeScript draws screens. Python runs the server, agents, audit and documents, and calls the core. A language model never produces geometry, areas, quantities or rule results directly: it chooses parameters, and the core computes.
 - **Every record carries its account and its project.** No query, tool, cache or agent run may cross a project boundary.
 - **Every library sits behind our own interface.** Application code never calls a third-party geometry, IFC, map or document library directly.
-- **Scope.** Do only what the work package says. Put good ideas that are out of scope in the backlog section of the phase status file.
+- **Scope.** Do only what the work package says. Put good ideas that are out of scope in the phase's backlog, `docs/status/<phase>-backlog.md`.
 - **Secrets** never go into the repository, logs or prompts.
 
 ## Where things are

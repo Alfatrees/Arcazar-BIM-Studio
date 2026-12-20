@@ -68,3 +68,64 @@ def test_only_orphaned_test_databases_in_the_temporary_folder_are_stopped() -> N
         proc(16, 96, "postgres.exe", 'postgres.exe --forkchild="io_worker" 5880'),
     ]
     assert [p["pid"] for p in clean.stale_databases(processes, TEMP)] == [12, 16]
+
+
+def test_a_leftover_agent_copy_goes_only_when_every_file_is_in_git(tmp_path: Path) -> None:
+    # B0.6a: `.claude/worktrees/agent-*` copies that git let go of. Build and dependency folders
+    # are skipped; any other file must be a blob of the repository's history.
+    saved = tmp_path / "agent-saved"
+    (saved / "target" / "debug").mkdir(parents=True)
+    (saved / "target" / "debug" / "big.exe").write_bytes(b"\0" * 10)
+    (saved / "node_modules" / "x").mkdir(parents=True)
+    (saved / "src").mkdir()
+    (saved / "src" / "a.rs").write_text("fn a() {}\n", encoding="utf-8")
+    work = tmp_path / "agent-work"
+    (work / "src").mkdir(parents=True)
+    (work / "src" / "a.rs").write_text("fn a() {}\n", encoding="utf-8")
+    (work / "src" / "new.rs").write_text("unsaved work\n", encoding="utf-8")
+    checkout = tmp_path / "agent-checkout"
+    checkout.mkdir()
+    (checkout / ".git").write_text("gitdir: elsewhere", encoding="utf-8")
+    blobs = {clean.blob_id(b"fn a() {}\n")}
+
+    assert clean.agent_verdict(saved, set(), blobs).remove
+    kept = clean.agent_verdict(work, set(), blobs)
+    assert not kept.remove and "src/new.rs" in kept.why.replace("\\", "/")
+    assert not clean.agent_verdict(checkout, set(), blobs).remove
+
+
+def test_a_file_with_windows_line_endings_counts_as_saved() -> None:
+    # Git stores text with LF; a Windows checkout writes CRLF.
+    blobs = {clean.blob_id(b"x\ny\n")}
+    assert clean.saved(b"x\r\ny\r\n", blobs)
+    assert not clean.saved(b"x\r\nz\r\n", blobs)
+
+
+def test_old_build_copies_go_and_the_newest_of_each_program_stays(tmp_path: Path) -> None:
+    # B0.6a: target/debug/build/<crate>/<hash>/ holds one copy per build of a program; cargo
+    # never removes the old ones. Kept: the newest copy of each program, and any copy younger
+    # than the window.
+    import os
+
+    crate = tmp_path / "core-model"
+
+    def copy(name: str, unit: str, age_days: float) -> Path:
+        d = crate / name
+        (d / "fingerprint").mkdir(parents=True)
+        (d / "fingerprint" / unit).write_text("{}", encoding="utf-8")
+        (d / "out").mkdir()
+        (d / "out" / "t.exe").write_bytes(b"\0" * 100)
+        t = 1_000_000_000 - age_days * 86400
+        os.utime(d, (t, t))
+        return d
+
+    old = copy("aaa", "test-rules.json", 10)
+    newest = copy("bbb", "test-rules.json", 5)
+    other = copy("ccc", "test-planning.json", 9)
+    young = copy("ddd", "test-planning.json", 0.1)
+    young_older = copy("eee", "test-planning.json", 0.2)
+
+    gone = clean.old_build_copies(tmp_path, now=1_000_000_000, keep_days=0.5)
+
+    assert set(gone) == {old, other}
+    assert newest not in gone and young not in gone and young_older not in gone

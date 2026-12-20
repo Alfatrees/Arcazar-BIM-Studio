@@ -269,6 +269,10 @@ def check_packages(pack: Pack) -> None:
     for rel, (m, body) in pack.items():
         if m.get("type") != "status" or is_template(m):
             continue
+        # D-149: the phase's live page `<phase>.md` lists every package; its archive and backlog
+        # beside it do not.
+        if os.path.splitext(os.path.basename(rel))[0] != m.get("phase"):
+            continue
         for ident, (wrel, wm, _) in wp.items():
             if wm.get("phase") != m.get("phase"):
                 continue
