@@ -24,6 +24,7 @@
  */
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import type { Entry } from "../../src/state/generated/core-api.js";
 import { ask, blockOnScreen, drag, openPrepared, property, screenOf, useTool } from "../canvas.js";
 
 const TEST_C = fileURLToPath(
@@ -128,6 +129,47 @@ test("V16: the sheet attached, the edges set, the marks on the plan, the panel a
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(coverage).toHaveAttribute("data-unverified", "true");
   await expect(label).toContainText("Unverified: Ground coverage");
+});
+
+test("V9: a value confirmed and a value corrected in the panel, each in the history and undone", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await blockOnScreen(page, [15, 20], 4);
+  await attachTestC(page);
+  const today = new Date().toISOString().slice(0, 10);
+  const names = async () =>
+    (await ask<Entry[]>(page, "history", { from: 1, limit: 1000 }))
+      .filter((e) => e.kind === "command")
+      .map((e) => e.command?.name ?? "");
+  const limit = async () =>
+    (await ask<{ check: { coverage: { limit: number } } }>(page, "rules.results", {})).check
+      .coverage.limit;
+  const coverage = panel(page).locator('[data-value="coverage.max"]');
+  await coverage.locator(".rules-value-head").click();
+
+  // Confirmed: the status, the person's name and today's date are set; one rules.confirm.
+  await coverage.getByRole("button", { name: "Confirm as read in the source" }).click();
+  await expect(coverage.locator(".rules-status")).toHaveText("Confirmed");
+  await expect(coverage).toContainText(new RegExp(`Confirmed by.+, ${today}`));
+  expect((await names()).at(-1)).toBe("rules.confirm");
+
+  // Corrected from 0.4 to 0.35: the coverage limit becomes 0.35 × 1,200 m² = 420 m² (was
+  // 0.4 × 1,200 = 480 m²); the correction is shown with its name and date; one rules.correct.
+  await coverage.getByRole("button", { name: "Correct" }).click();
+  await coverage.getByLabel("Corrected value").fill("0.35");
+  await coverage.getByLabel("Note").fill("Checked against the gazette");
+  await coverage.getByRole("button", { name: "Save correction" }).click();
+  await expect(coverage.locator("[data-correction]")).toContainText(today);
+  await expect.poll(limit).toBeCloseTo(420, 6);
+  expect((await names()).slice(-2)).toEqual(["rules.confirm", "rules.correct"]);
+
+  // Undo restores: first the correction (480 m² again), then the confirmation.
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(limit).toBeCloseTo(480, 6);
+  await expect(coverage.locator("[data-correction]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(coverage).toHaveAttribute("data-unverified", "true");
 });
 
 test("R5 and R13: a block dragged outside the envelope is marked and kept as drawn", async ({
