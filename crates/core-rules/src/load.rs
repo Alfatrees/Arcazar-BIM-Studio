@@ -175,6 +175,20 @@ fn value_faults(v: &Value, sources: &HashSet<&str>, test_only: bool, fault: &mut
         if v.key != "far.base" || !rows_ok {
             fault("only far.base with rows on plot area can be telescopic");
         }
+        // The slices run from row to row: each row starts where the one before it ends.
+        if let (true, Some(rows)) = (rows_ok, &v.rows) {
+            for (n, w) in rows.windows(2).enumerate() {
+                let (a, b) = (w[0].plot_area, w[1].plot_area);
+                let joins = matches!((a, b), (Some(a), Some(b)) if a.1.is_some() && a.1 == b.0);
+                if !joins {
+                    fault(&format!(
+                        "telescopic rows {} and {} must join, the second starting where the first ends",
+                        n + 1,
+                        n + 2
+                    ));
+                }
+            }
+        }
     }
 }
 

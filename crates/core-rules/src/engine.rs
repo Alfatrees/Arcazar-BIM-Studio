@@ -320,15 +320,19 @@ fn base_area(sheet: &Sheet, f: &Facts) -> Result<(f64, f64, Trace), RuleError> {
     for (i, range, ratio) in &slabs {
         let to = range.1.unwrap_or(f64::INFINITY);
         let slice = f.area.min(to) - from;
+        let own = within(f.area, *range, same_area);
         if slice > 0.0 {
             sum += slice * ratio;
+        }
+        if slice > 0.0 || own {
             items.push(used(v, Some(*i), &Amount::Number(*ratio)));
         }
-        if within(f.area, *range, same_area) {
+        if own {
             nominal = Some(*ratio);
         }
         from = to;
-        if f.area <= to {
+        // A plot exactly on this slab's upper bound belongs to the next slab (R3).
+        if f.area < to && !same_area(f.area, to) {
             break;
         }
     }
@@ -379,10 +383,17 @@ pub fn permissible(sheet: &Sheet, site: &Site) -> Permissible {
     }
 }
 
-fn limit(used: f64, limit: Option<f64>, reason: Option<RuleError>, trace: Trace) -> LimitCheck {
+/// A limit check; `same` is the tolerance of the measure: `same_area` or `same_length`.
+fn limit(
+    used: f64,
+    limit: Option<f64>,
+    reason: Option<RuleError>,
+    trace: Trace,
+    same: fn(f64, f64) -> bool,
+) -> LimitCheck {
     let outcome = match (limit, &reason) {
         (_, Some(_)) => Outcome::NotComputable,
-        (Some(l), None) if used > l && !same_length(used, l) => Outcome::Fail,
+        (Some(l), None) if used > l && !same(used, l) => Outcome::Fail,
         _ => Outcome::Pass,
     };
     LimitCheck {
@@ -395,7 +406,7 @@ fn limit(used: f64, limit: Option<f64>, reason: Option<RuleError>, trace: Trace)
 }
 
 fn not_computable(e: RuleError) -> LimitCheck {
-    limit(0.0, None, Some(e), Trace::default())
+    limit(0.0, None, Some(e), Trace::default(), same_length)
 }
 
 fn far_not_computable(used: f64, e: RuleError) -> FarCheck {
@@ -439,9 +450,17 @@ fn far_check(sheet: &Sheet, f: &Facts, site: &Site, used: f64) -> FarCheck {
         return check;
     }
     // Above the base: purchasable only where the sheet gives a maximum.
+    // Above the base: purchasable only where the sheet gives a maximum. No row for this site
+    // means none can be bought (fail); a missing fact means the answer is not known yet.
     if max.value.is_none() {
         merge(&mut trace, max.trace);
-        check.outcome = Outcome::Fail;
+        match max.reason {
+            Some(e) if e.code != "core.rules.no_rule" => {
+                check.outcome = Outcome::NotComputable;
+                check.reason = Some(e);
+            }
+            _ => check.outcome = Outcome::Fail,
+        }
         check.trace = trace;
         return check;
     }
@@ -546,6 +565,19 @@ pub fn check(sheet: &Sheet, site: &Site, blocks: &[Block]) -> SiteCheck {
         }
     };
     let f = facts(site, area, site.building_height.or(tallest));
+    // A block number that is not finite or is below zero cannot be checked (rust-core rules).
+    let bad = |what: &str, ok: &dyn Fn(&Block) -> bool| {
+        blocks
+            .iter()
+            .position(|b| !ok(b))
+            .map(|i| RuleError::block_invalid(i, what))
+    };
+    let bad_area = bad("its floor area is not a number of zero or more", &|b| {
+        b.floor_area.is_finite() && b.floor_area >= 0.0
+    });
+    let bad_height = bad("its height is not a number of zero or more", &|b| {
+        b.height.is_finite() && b.height >= 0.0
+    });
     let env = envelope_with(sheet, site, &f);
     let footprints: Vec<Option<Shape>> = blocks.iter().map(|b| shape(&b.footprint).ok()).collect();
     let block_checks = footprints
@@ -575,6 +607,10 @@ pub fn check(sheet: &Sheet, site: &Site, blocks: &[Block]) -> SiteCheck {
             }
         })
         .collect::<Vec<_>>();
+    let bad_footprint = footprints
+        .iter()
+        .position(Option::is_none)
+        .map(|i| RuleError::block_invalid(i, "its footprint is not a closed outline"));
     let covered = footprints
         .iter()
         .flatten()
@@ -583,33 +619,38 @@ pub fn check(sheet: &Sheet, site: &Site, blocks: &[Block]) -> SiteCheck {
     // Coverage: a fraction of the plot, or the envelope itself ("after setbacks").
     let cov = value_in_force(sheet, "coverage.max", &f);
     let coverage = match (&cov.value, &cov.reason) {
-        (Some(Amount::Number(n)), _) => limit(covered, Some(area * n), None, cov.trace),
+        _ if bad_footprint.is_some() => limit(covered, None, bad_footprint, cov.trace, same_area),
+        (Some(Amount::Number(n)), _) => limit(covered, Some(area * n), None, cov.trace, same_area),
         (Some(Amount::Word(_)), _) => match &env {
             Ok((e, _)) => {
                 let mut t = cov.trace;
                 merge(&mut t, e.trace.clone());
-                let mut l = limit(covered, Some(e.area), None, t);
+                let mut l = limit(covered, Some(e.area), None, t, same_area);
                 if block_checks.iter().any(|b| b.outcome == Outcome::Fail) {
                     l.outcome = Outcome::Fail;
                 }
                 l
             }
-            Err(e) => limit(covered, None, Some(e.clone()), cov.trace),
+            Err(e) => limit(covered, None, Some(e.clone()), cov.trace, same_area),
         },
-        (None, e) => limit(covered, None, e.clone(), cov.trace),
+        (None, e) => limit(covered, None, e.clone(), cov.trace, same_area),
     };
     let h = value_in_force(sheet, "height.max", &f);
     let used_height = tallest.unwrap_or(0.0);
     let height = match (&h.value, &h.reason) {
-        (Some(Amount::Number(n)), _) => limit(used_height, Some(*n), None, h.trace),
-        (Some(Amount::Word(_)), _) => limit(used_height, None, None, h.trace),
-        (None, e) => limit(used_height, None, e.clone(), h.trace),
+        _ if bad_height.is_some() => limit(0.0, None, bad_height, h.trace, same_length),
+        (Some(Amount::Number(n)), _) => limit(used_height, Some(*n), None, h.trace, same_length),
+        (Some(Amount::Word(_)), _) => limit(used_height, None, None, h.trace, same_length),
+        (None, e) => limit(used_height, None, e.clone(), h.trace, same_length),
     };
     SiteCheck {
         blocks: block_checks,
         envelope_reason: env.as_ref().err().cloned(),
         coverage,
-        far: far_check(sheet, &f, site, floor_area),
+        far: match bad_area {
+            Some(e) => far_not_computable(floor_area, e),
+            None => far_check(sheet, &f, site, floor_area),
+        },
         height,
     }
 }

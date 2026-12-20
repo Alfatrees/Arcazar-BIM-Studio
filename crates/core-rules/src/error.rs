@@ -79,6 +79,15 @@ impl RuleError {
             format!("The plot cannot be used for the rules: {fault}"),
         )
     }
+
+    /// A block whose numbers or footprint cannot be checked; `index` counts from 0.
+    #[must_use]
+    pub fn block_invalid(index: usize, fault: &str) -> Self {
+        Self::new(
+            "block_invalid",
+            format!("Block {} cannot be checked: {fault}", index + 1),
+        )
+    }
 }
 
 impl std::fmt::Display for RuleError {
