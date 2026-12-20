@@ -218,9 +218,11 @@ def test_a_server_trickling_its_headers_is_cut_off_at_the_deadline(monkeypatch):
         listener.close()
 
 
-def test_a_secure_server_stalling_its_handshake_is_cut_off_at_the_deadline():
-    """The same for https: a local server that accepts and then says nothing during the TLS
-    handshake; the timer is armed before the handshake, so the fetch ends at the deadline."""
+def test_a_secure_server_trickling_its_handshake_is_cut_off_at_the_deadline():
+    """The same for https: a local server (this computer only) answers the TLS hello with a
+    record header announcing 16 KB, then sends one byte every 0.2 s. The fetch ends at its
+    deadline of 1 s. (Python's TLS layer bounds the whole handshake by one wait as well, so
+    this guards the outcome; the timer's placement is guarded by the next test.)"""
     import threading
     import time
 
@@ -230,8 +232,22 @@ def test_a_secure_server_stalling_its_handshake_is_cut_off_at_the_deadline():
     listener.bind(("127.0.0.1", 0))
     listener.listen(1)
     port = listener.getsockname()[1]
-    held = []
-    threading.Thread(target=lambda: held.append(listener.accept()), daemon=True).start()
+    stop = threading.Event()
+
+    def serve():
+        conn, _ = listener.accept()
+        try:
+            conn.recv(4096)  # the client's hello
+            conn.sendall(bytes([0x16, 0x03, 0x03, 0x40, 0x00]))  # a handshake record, 16 KB
+            while not stop.is_set():
+                conn.sendall(b"\x00")
+                time.sleep(0.2)
+        except OSError:
+            pass
+        finally:
+            conn.close()
+
+    threading.Thread(target=serve, daemon=True).start()
     target = sources.Target("local.test", "127.0.0.1", port, True, "/")
     started = time.monotonic()
     try:
@@ -239,6 +255,42 @@ def test_a_secure_server_stalling_its_handshake_is_cut_off_at_the_deadline():
             sources._open(target, "/", time.monotonic() + 1.0)
         assert time.monotonic() - started < 3.0
     finally:
+        stop.set()
+        listener.close()
+
+
+def test_the_https_timer_is_armed_on_the_live_secure_connection(monkeypatch):
+    """Security review: wrapping a connection for TLS moves it to a new object and leaves the
+    old one empty, so a timer armed on the old one cuts nothing after the handshake. The timer
+    must be armed on the secure connection itself, before its handshake."""
+    import ssl
+    import threading
+
+    from api.research import sources
+
+    armed = []
+    real = sources._arm
+
+    def watch(sock, deadline):
+        armed.append((type(sock), sock.fileno()))
+        return real(sock, deadline)
+
+    monkeypatch.setattr(sources, "_arm", watch)
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+    held = []
+    threading.Thread(target=lambda: held.append(listener.accept()), daemon=True).start()
+    target = sources.Target("local.test", "127.0.0.1", listener.getsockname()[1], True, "/")
+    import time
+
+    try:
+        with pytest.raises(sources.Unreadable):
+            sources._open(target, "/", time.monotonic() + 0.5)
+    finally:
         for conn, _ in held:
             conn.close()
         listener.close()
+    assert len(armed) == 1
+    kind, descriptor = armed[0]
+    assert issubclass(kind, ssl.SSLSocket) and descriptor != -1

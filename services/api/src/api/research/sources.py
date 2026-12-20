@@ -223,7 +223,9 @@ def _arm(sock: socket.socket, deadline: float) -> threading.Timer:
 
 def _cut(sock: socket.socket) -> None:
     try:
-        sock.shutdown(socket.SHUT_RDWR)
+        # The plain socket's own shutdown, also for a secure socket: it ends any wait on the
+        # connection without touching the TLS state another thread is using.
+        socket.socket.shutdown(sock, socket.SHUT_RDWR)
     except OSError:
         pass
 
@@ -241,9 +243,16 @@ class _PinnedHTTPS(http.client.HTTPSConnection):
         self._address = target.address
 
     def connect(self) -> None:
-        self.raw = socket.create_connection((self._address, self.port), self.timeout)
-        self.timer = _arm(self.raw, self.deadline)
-        self.sock = ssl.create_default_context().wrap_socket(self.raw, server_hostname=self.host)
+        plain_socket = socket.create_connection((self._address, self.port), self.timeout)
+        # Wrapping moves the connection to the secure socket, so the timer is armed on that
+        # one, and only then does the handshake run (security review).
+        secure = ssl.create_default_context().wrap_socket(
+            plain_socket, server_hostname=self.host, do_handshake_on_connect=False
+        )
+        self.raw = secure
+        self.timer = _arm(secure, self.deadline)
+        self.sock = secure
+        secure.do_handshake()
 
 
 async def fetch(settings: Settings, url: str) -> str:
