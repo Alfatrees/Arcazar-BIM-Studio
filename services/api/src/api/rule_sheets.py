@@ -28,6 +28,9 @@ NOT_FOUND = "server.library.sheet_not_found"
 NOT_FOUND_MESSAGE = "This rule sheet is not in your library"
 INVALID = "server.library.sheet_invalid"
 UNAVAILABLE = "server.library.unavailable"
+# The longest sheet identifier and sheet version the library stores (migration 0010).
+KEY_MAX = 200
+VERSION_MAX = 100
 UNAVAILABLE_MESSAGE = (
     "The rule sheet library is unavailable; a sheet already attached keeps working."
 )
@@ -110,6 +113,14 @@ async def store(c: Conn, settings: Settings, account: str, user: str, sheet: Any
     except CoreError as error:
         raise invalid(error.message) from None
     key, sheet_version = read["header"]["id"], read["header"]["version"]
+    # What the library's tables hold (migration 0010); the core sets no such limit (review of
+    # module F, finding 1), so a longer one is the sheet's fault, not the library's.
+    for what, value, limit in (
+        ("identifier", key, KEY_MAX),
+        ("version", sheet_version, VERSION_MAX),
+    ):
+        if len(value) > limit:
+            raise invalid(f"its {what} is longer than {limit} characters")
 
     async def work(c: Conn) -> dict[str, Any]:
         # One store at a time per sheet of an account, so versions follow without a gap.

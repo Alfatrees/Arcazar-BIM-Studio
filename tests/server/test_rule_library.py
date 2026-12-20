@@ -222,3 +222,32 @@ def test_another_account_cannot_read_or_attach_a_sheet(person):
     assert foreign.json()["error"]["message"] == absent.json()["error"]["message"]
     # B storing the same sheet makes B's own, a different library entry.
     assert post_sheet(b, TEST_A).json()["id"] != stored["id"]
+
+
+def test_review_1_an_identifier_or_version_too_long_is_the_sheets_fault(person):
+    """Review of module F, finding 1: the tables hold an identifier of up to 200 characters and
+    a version of up to 100; a longer one is the sheet's fault (422), not a library failure."""
+    a = person("sheets-a")
+    for field, length, limit in (("id", 201, 200), ("version", 101, 100)):
+        sheet = copy.deepcopy(TEST_A)
+        sheet["header"][field] = "x" * length
+        error = problem(post_sheet(a, sheet), 422, "server.library.sheet_invalid")
+        assert f"longer than {limit} characters" in error["message"], error
+    assert a.ok("GET", "/rule-sheets") == {"sheets": []}
+
+
+def test_review_5_an_authority_given_with_an_update_is_refused(person):
+    """Review of module F, finding 5: an update keeps the authority named at attach, so one
+    given with an update is refused rather than dropped without a word."""
+    a = person("sheets-a")
+    stored = post_sheet(a, TEST_A).json()
+    project = create_project(a, "Authority")
+    attach(a, project, stored["id"], 1)
+    answer = a(
+        "POST",
+        f"/projects/{project}/rule-sheet",
+        json={"sheet": stored["id"], "version": 1, "update": True, "authority": "Elsewhere"},
+    )
+    assert answer.status_code == 422, answer.text
+    assert answer.json()["error"]["code"] == "invalid_request", answer.json()
+    assert "authority" in answer.json()["error"]["message"], answer.json()

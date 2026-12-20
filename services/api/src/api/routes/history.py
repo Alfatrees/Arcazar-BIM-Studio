@@ -187,6 +187,13 @@ async def attach_rule_sheet(
     The project is checked first, so another account's project answers "not found" whatever
     the sheet; then the version is read from the library, and the core applies the command."""
     project = identity(project)
+    if body.update and body.authority is not None:
+        # An update keeps the authority named at attach (review of module F, finding 5).
+        raise ApiError(
+            422,
+            "invalid_request",
+            "An authority is named when a sheet is attached, not when it is updated",
+        )
     try:
         sheet = identity(body.sheet, "rule sheet")
     except ApiError:

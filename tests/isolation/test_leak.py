@@ -105,6 +105,9 @@ def test_another_account_finds_nothing(planted, caplog, server_env):
         assert answer.json()["error"]["code"] == "not_found", key
     listed = b.ok("GET", "/projects")["projects"]
     assert planted["a1"] not in {p["id"] for p in listed}
+    # A's library sheet is not in B's library (review of module F, finding 3).
+    sheets = b.ok("GET", "/rule-sheets")["sheets"]
+    assert ids["sheet"] not in {s["id"] for s in sheets}
     for record in caplog.records:
         for mark in marks.values():
             assert mark not in record.getMessage(), record.getMessage()
