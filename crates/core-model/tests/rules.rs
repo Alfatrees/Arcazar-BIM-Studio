@@ -497,40 +497,44 @@ fn unverified(id: &str) -> Value {
     v
 }
 
+fn attach_up(sheet: &Value) -> Value {
+    json!({"name": "rules.attach", "version": 1,
+           "args": {"sheet": sheet, "authority": "Lucknow Development Authority"}})
+}
+
 #[test]
-fn review_an_agent_cannot_attach_or_update_a_sheet_marked_confirmed() {
-    let mut forged = sheet("TEST-C");
-    forged["values"][4]["status"] = json!("confirmed");
-    forged["values"][4]["confirmed_by"] = json!("A. Designer");
+fn review_an_agent_cannot_attach_or_update_a_sheet_marked_checked() {
+    // The UP sheet as research gives it: every value unverified, assurance A1.
     let mut s = empty();
     apply(&mut s, &plot_f2(), 1);
     let before = s.state_hash();
-    let e = s
-        .apply(raw(&attach(&forged)), &Context::new(agent(), 2))
-        .expect_err("a forged confirmation from an agent is refused");
-    assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
-    assert_eq!(s.state_hash(), before);
-    // Every value marked verified or community is refused from an agent too (review 2).
-    for status in ["verified", "community"] {
-        let mut v = unverified("TEST-C");
-        v["values"][4]["status"] = json!(status);
+    let forge = |field: &str, to: Value| {
+        let mut v = up_sheet();
+        v["values"][0][field] = to;
+        v
+    };
+    for (what, forged) in [
+        ("confirmed", forge("status", json!("confirmed"))),
+        ("verified", forge("status", json!("verified"))),
+        ("community", forge("status", json!("community"))),
+        ("a confirmer", forge("confirmed_by", json!("A. Designer"))),
+        ("assurance A2", forge("assurance", json!("A2"))),
+        ("a test sheet", unverified("TEST-C")),
+    ] {
         let e = s
-            .apply(raw(&attach(&v)), &Context::new(agent(), 2))
-            .expect_err("only unverified values from an agent");
+            .apply(raw(&attach_up(&forged)), &Context::new(agent(), 2))
+            .expect_err("from an agent every value is unverified, A0 or A1");
         assert_eq!(
             e.module_code,
             Some("core.model.rules_need_a_person"),
-            "{status}"
+            "{what}"
         );
-        assert_eq!(s.state_hash(), before);
+        assert_eq!(s.state_hash(), before, "{what}");
     }
-    // A sheet whose values are all unverified an agent may attach.
-    s.apply(
-        raw(&attach(&unverified("TEST-C"))),
-        &Context::new(agent(), 3),
-    )
-    .unwrap();
-    let mut v2 = forged.clone();
+    // The sheet as research gives it, an agent may attach.
+    s.apply(raw(&attach_up(&up_sheet())), &Context::new(agent(), 3))
+        .unwrap();
+    let mut v2 = forge("status", json!("confirmed"));
     v2["header"]["version"] = json!("2");
     let e = s
         .apply(
@@ -643,4 +647,19 @@ fn review_v9_correction_keeps_its_date_and_note_in_the_history() {
         a.corrections[0].note.as_deref(),
         Some("read again in the gazette")
     );
+}
+
+#[test]
+fn review_an_agent_cannot_update_or_detach_a_sheet_with_checked_values() {
+    // TEST-A's values are verified: the owner's check, which an agent does not drop.
+    let mut s = on_test_a();
+    let before = s.state_hash();
+    let e = s
+        .apply(
+            raw(&json!({"name": "rules.detach", "version": 1, "args": {}})),
+            &Context::new(agent(), 3),
+        )
+        .expect_err("an agent does not drop verified values");
+    assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
+    assert_eq!(s.state_hash(), before);
 }

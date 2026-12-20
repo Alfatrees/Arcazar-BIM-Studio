@@ -280,8 +280,18 @@ fn no_confirmation_from_agent(sheet: &Sheet, author: &Author) -> Result<(), Mode
     if author.agent_run.is_none() {
         return Ok(());
     }
+    if sheet.header.test_only {
+        return Err(coded(
+            ErrorCode::InvalidArgument,
+            "core.model.rules_need_a_person",
+            "a test sheet stands for no authority: an agent cannot attach it",
+        ));
+    }
     if let Some(v) = sheet.values.iter().find(|v| {
-        v.status != Status::Unverified || v.confirmed_by.is_some() || v.confirmed_on.is_some()
+        v.status != Status::Unverified
+            || v.assurance > core_rules::Assurance::A1
+            || v.confirmed_by.is_some()
+            || v.confirmed_on.is_some()
     }) {
         return Err(coded(
             ErrorCode::InvalidArgument,
@@ -394,8 +404,8 @@ pub(crate) fn plan_attach(m: &Model, a: &Attach, author: &Author) -> Result<Chan
             ),
         ));
     }
-    sound(&a.sheet)?;
     no_confirmation_from_agent(&a.sheet, author)?;
+    sound(&a.sheet)?;
     let authority = authority_ok(&a.sheet, a.authority.as_ref())?;
     r.attached = Some(Attached {
         sheet: a.sheet.clone(),
@@ -564,8 +574,8 @@ pub(crate) fn plan_update(m: &Model, a: &Update, author: &Author) -> Result<Chan
             a.sheet.header.version
         )));
     }
-    sound(&a.sheet)?;
     no_confirmation_from_agent(&a.sheet, author)?;
+    sound(&a.sheet)?;
     r.attached = Some(Attached {
         sheet: a.sheet.clone(),
         authority: at.authority,
@@ -575,8 +585,8 @@ pub(crate) fn plan_update(m: &Model, a: &Update, author: &Author) -> Result<Chan
 }
 
 /// An update or a detach drops the project's corrections and confirmations: a person's
-/// work, so only a person drops it. A value that arrived confirmed with the sheet counts too: the record does
-/// not tell the two apart, so this errs towards keeping it.
+/// work, so only a person drops it. Any value not `unverified` counts, also one that arrived so with the
+/// sheet: the record does not tell the two apart, so this errs towards keeping it.
 fn keeps_a_persons_work(at: &Attached, author: &Author, what: &str) -> Result<(), ModelError> {
     if author.agent_run.is_some()
         && (!at.corrections.is_empty()
@@ -584,7 +594,7 @@ fn keeps_a_persons_work(at: &Attached, author: &Author, what: &str) -> Result<()
                 .sheet
                 .values
                 .iter()
-                .any(|v| v.status == Status::Confirmed))
+                .any(|v| v.status != Status::Unverified))
     {
         return Err(coded(
             ErrorCode::InvalidArgument,
