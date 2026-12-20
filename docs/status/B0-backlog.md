@@ -129,4 +129,4 @@ Ideas and improvements outside the current packages. Reviewed at the phase exit.
 
 - **2026-12-21, from Claude's B0.6 try-out.** A new account's rule sheet library is empty: the 55 shipped Uttar Pradesh sheets (`packs/rule-sheets/up/`) are not offered; a person adds them one by one from their files. Offer them in every library once the owner has checked their values (B0.6 owner item, verified values).
 - **2026-12-21, from Claude's B0.6 try-out.** Sides and angles: the "Bearing of the first side" box shows a grey "90" that looks like a value, but Apply stays greyed until 90 is typed. Either fill it with 90 or make the hint read as a hint.
-
+- **Geometry, arc setbacks (found 2026-12-21 in B0.6 T14, older than B0.6).** The random arc setback test fails with `GEOM_SEED=184680471`, case 460 at 1.3: the result is not inside the plot. It fails on main's code too. A test with this plot, then the fix, inside `core.geometry`.
