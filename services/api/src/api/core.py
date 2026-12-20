@@ -85,6 +85,11 @@ async def load_sheet(text: str) -> dict[str, Any]:
     return cast(dict[str, Any], _answer(answer))
 
 
+async def engine_version() -> str:
+    """The core's version, as `core_api::engine` gives it (B0.14 R18)."""
+    return str(_answer(await asyncio.to_thread(core_py.engine))["engine"])
+
+
 async def accepts(engine: str) -> dict[str, Any]:
     """This engine, `{engine}`, when it works with the page's `engine`; otherwise the core's
     refusal `core.api.engine_mismatch`, naming both (B0.14 R18)."""
@@ -197,6 +202,11 @@ class Model:
         if args is not None:
             request["args"] = args
         return _answer(await self._call(self._inner.query, json.dumps(request)))
+
+    async def rule_results(self) -> dict[str, Any]:
+        """The rule results of the open model (`rules.results`, B0.6): the sheet and version,
+        envelope, permissible figures and check, computed by the core."""
+        return cast(dict[str, Any], await self._query("rules.results"))
 
     async def elements(self) -> list[Any]:
         """Every element's register row, as the core builds it (D-091)."""

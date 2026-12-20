@@ -29,6 +29,7 @@ from api.core import CoreError, Model, entry_text, params_hash
 from api.core_api import Entry
 from api.db import Conn
 from api.errors import ApiError, Invalid, NotFound
+from api.history import rule_results
 from api.history.cache import ModelCache
 from api.storage import Storage, project_path
 
@@ -419,8 +420,11 @@ async def append(
     await keep_undo(c, account, project, option_id, answer["stacks"])
     if answer["save_state_due"]:
         await store_state(c, storage, account, project, option_id, entry["sequence"], model)
+    # The rule results after the change, computed by the core (B0.6 module G, R17, R27).
+    problem = await rule_results.store(c, account, project, option_id, entry["sequence"], model)
     return (
         {
+            **({} if problem is None else {"problem": problem}),
             "sequence": entry["sequence"],
             "option": option_id,
             "entry": {k: v for k, v in entry.items() if k not in _BESIDE},
