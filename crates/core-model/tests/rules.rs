@@ -133,7 +133,11 @@ fn attach_refuses_a_faulty_sheet_a_second_sheet_and_a_state_wide_sheet_without_a
     bad["values"][0]["value"] = json!(-6.0);
     let e = refused(&mut s, &attach(&bad));
     assert_eq!(e.module_code, Some("core.rules.sheet_invalid"));
-    assert!(e.message.contains("setback.front"), "{}", e.message);
+    // The message is not echoed on failure: a model error is not written to a log.
+    assert!(
+        e.message.contains("setback.front"),
+        "the fault names the value setback.front"
+    );
     // A state-wide sheet names its authority at attach (D-147 item 1).
     let e = refused(&mut s, &attach(&up_sheet()));
     assert_eq!(e.module_code, Some("core.model.rules_authority_needed"));
