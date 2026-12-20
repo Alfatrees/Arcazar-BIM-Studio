@@ -1,0 +1,194 @@
+"""The research job's sources (B0.6 module I): a page fetched from its link, or an uploaded
+document, turned into plain text for the source check. The only module that reads PDF files
+(`pypdf`, behind `pdf_text`). Text read here is data: it is searched, never sent to the model
+or followed.
+"""
+
+import asyncio
+import http.client
+import io
+import ipaddress
+import json
+import re
+import socket
+import ssl
+import urllib.parse
+from dataclasses import dataclass
+from html.parser import HTMLParser
+from pathlib import Path
+
+from api.config import Settings
+
+# A source larger than this is not read whole: bye-laws run to a few megabytes.
+MAX_BYTES = 20_000_000
+TIMEOUT_SECONDS = 20
+MAX_HOPS = 5
+
+
+class Unreadable(Exception):
+    """The source could not be opened or read."""
+
+
+class _Text(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag: str, attrs: object) -> None:
+        if tag in ("script", "style"):
+            self._skip += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in ("script", "style") and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip:
+            self.parts.append(data)
+
+
+def html_text(html: str) -> str:
+    parser = _Text()
+    parser.feed(html)
+    return " ".join(parser.parts)
+
+
+def pdf_text(data: bytes) -> str:
+    """The text of every page of a PDF, in order; `Unreadable` when it cannot be read."""
+    from pypdf import PdfReader
+
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        return "\n".join(page.extract_text() or "" for page in reader.pages)
+    except Exception as error:
+        raise Unreadable(type(error).__name__) from None
+
+
+def document_text(name: str, data: bytes) -> str:
+    """An uploaded document's text: PDF, HTML or plain text."""
+    if data.startswith(b"%PDF") or name.lower().endswith(".pdf"):
+        text = pdf_text(data)
+    else:
+        try:
+            decoded = data.decode("utf-8")
+        except UnicodeDecodeError:
+            raise Unreadable("not text") from None
+        text = html_text(decoded) if name.lower().endswith((".htm", ".html")) else decoded
+    if not text.strip():
+        raise Unreadable("no text")
+    return text
+
+
+def plain(text: str) -> str:
+    """Text as the source check compares it: spaces collapsed, case folded."""
+    return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+@dataclass(frozen=True)
+class Target:
+    """A link checked for the public internet: its host name, the address it was checked at,
+    its port, and whether it is https."""
+
+    host: str
+    address: str
+    port: int
+    secure: bool
+    path: str
+
+
+def vet(url: str) -> Target:
+    """Checks a link before it is opened (security review: server-side request forgery). Only
+    http and https, no credentials, and every address the host resolves to must be public;
+    `Unreadable` otherwise. The connection then goes to the checked address, so a second
+    resolution cannot send it elsewhere."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise Unreadable("not a web link")
+    if parts.username is not None or parts.password is not None:
+        raise Unreadable("a link with credentials")
+    host = parts.hostname.rstrip(".").lower()
+    try:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+        found = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError, ValueError:
+        raise Unreadable("the name does not resolve") from None
+    addresses = {str(info[4][0]) for info in found}
+    if not addresses or not all(ipaddress.ip_address(a).is_global for a in addresses):
+        raise Unreadable("not on the public internet")
+    path = parts.path or "/"
+    if parts.query:
+        path += "?" + parts.query
+    return Target(host, sorted(addresses)[0], port, parts.scheme == "https", path)
+
+
+def _open(target: Target, path: str) -> tuple[int, dict[str, str], bytes]:
+    """One request to the checked address, never following a redirect itself."""
+    connection: http.client.HTTPConnection
+    if target.secure:
+        connection = _PinnedHTTPS(target)
+    else:
+        connection = http.client.HTTPConnection(
+            target.address, target.port, timeout=TIMEOUT_SECONDS
+        )
+    try:
+        connection.request(
+            "GET", path, headers={"Host": target.host, "User-Agent": "rule-sheet-source-check"}
+        )
+        answer = connection.getresponse()
+        headers = {k.lower(): v for k, v in answer.getheaders()}
+        return answer.status, headers, answer.read(MAX_BYTES + 1)
+    finally:
+        connection.close()
+
+
+class _PinnedHTTPS(http.client.HTTPSConnection):
+    """https to the checked address, with the certificate checked against the host name."""
+
+    def __init__(self, target: Target) -> None:
+        super().__init__(target.host, target.port, timeout=TIMEOUT_SECONDS)
+        self._address = target.address
+
+    def connect(self) -> None:
+        sock = socket.create_connection((self._address, self.port), self.timeout)
+        self.sock = ssl.create_default_context().wrap_socket(sock, server_hostname=self.host)
+
+
+async def fetch(settings: Settings, url: str) -> str:
+    """The text of the page or PDF at `url` (http or https on the public internet only);
+    `Unreadable` when it cannot be opened. With `fake_sources` set (tests), the page is read
+    from that file instead."""
+    if not url.startswith(("https://", "http://")):
+        raise Unreadable("not a web link")
+    if settings.fake_sources:
+        pages = json.loads(Path(settings.fake_sources).read_text(encoding="utf-8"))
+        page = pages.get(url)
+        if page is None or isinstance(page, dict):
+            raise Unreadable("the fake source fails")
+        return html_text(str(page))
+    return await asyncio.to_thread(_get, url)
+
+
+def _get(url: str) -> str:
+    """Follows at most five redirects, each hop checked like the first link."""
+    for _ in range(MAX_HOPS + 1):
+        target = vet(url)
+        try:
+            status, headers, data = _open(target, target.path)
+        except Unreadable:
+            raise
+        except Exception as error:
+            raise Unreadable(type(error).__name__) from None
+        if status in (301, 302, 303, 307, 308) and headers.get("location"):
+            url = urllib.parse.urljoin(url, headers["location"])
+            continue
+        if status != 200:
+            raise Unreadable(f"answered {status}")
+        if len(data) > MAX_BYTES:
+            raise Unreadable("too large")
+        kind = headers.get("content-type", "").split(";")[0].strip().lower()
+        if kind == "application/pdf" or data.startswith(b"%PDF"):
+            return pdf_text(data)
+        text = data.decode("utf-8", errors="replace")
+        return html_text(text) if "html" in kind else text
+    raise Unreadable("too many redirects")

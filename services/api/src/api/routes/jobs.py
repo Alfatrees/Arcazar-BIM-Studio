@@ -49,12 +49,18 @@ async def job_result(request: Request, account: Signed, project: str, job: str) 
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
         row = await c.fetchrow(
-            "SELECT state, result_path FROM app.jobs WHERE job_id = $1::uuid", job
+            "SELECT kind, state, result_path FROM app.jobs WHERE job_id = $1::uuid", job
         )
     if row is None or row["state"] != "succeeded" or not row["result_path"]:
         raise NotFound("job result")
+    # A research job's result is its JSON report (B0.6 module I); an export's, its archive.
+    media, name = (
+        ("application/json", "research.json")
+        if row["kind"] == "rules.research"
+        else ("application/zip", "project-export.zip")
+    )
     return Response(
         await svc.storage.get(row["result_path"]),
-        media_type="application/zip",
-        headers={"Content-Disposition": "attachment; filename=project-export.zip"},
+        media_type=media,
+        headers={"Content-Disposition": f"attachment; filename={name}"},
     )

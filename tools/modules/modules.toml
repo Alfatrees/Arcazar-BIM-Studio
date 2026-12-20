@@ -223,6 +223,22 @@ paths = ["services/api/src/api/jobs/", "services/api/src/api/routes/jobs.py"]
 depends_on = ["server.app", "server.accounts"]
 pytest = ["tests/server/test_jobs.py"]
 
+[modules."server.gateway"]
+group = "server"
+# The one route to an AI model: budget in tokens, a usage record per call, the fake model of
+# the tests (B0.6 module H).
+paths = ["services/api/src/api/gateway/"]
+depends_on = ["server.app", "server.accounts", "infra.migrations"]
+pytest = ["tests/server/test_gateway.py"]
+
+[modules."server.research"]
+group = "server"
+# Rule sheet research through the gateway, every value checked against its source (B0.6
+# module I).
+paths = ["services/api/src/api/research/", "services/api/src/api/routes/research.py"]
+depends_on = ["server.gateway", "server.jobs", "server.files", "core.api"]
+pytest = ["tests/rules/test_research.py", "tests/rules/test_research_links.py"]
+
 # Web -----------------------------------------------------------------------------------
 
 [modules."web.design"]
