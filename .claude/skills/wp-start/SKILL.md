@@ -28,7 +28,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
 ## 1. Understand
 
 1. Read the specification in full.
-2. Read only the plan sections listed under `plan_refs`, and the decisions it cites in `docs/decisions/decision-log.md`. Do not read the rest of `docs/core-build-plan/`.
+2. Read only the plan sections listed under `plan_refs`, and the specification's section for the module at hand (D-150 P6). Read `docs/decisions/index.md`, then open in `docs/decisions/decision-log.md` only the records the specification cites or that bear on the work (D-150 P2). Do not read the rest of `docs/core-build-plan/`.
 3. Read `docs/process/engineering-rules.md`.
 4. Look at the code and tests the package touches. Use a subagent for wide searches.
 5. Create the log from `docs/process/templates/work-log.md` at `docs/records/<phase>/$ARGUMENTS.log.md`.
@@ -55,7 +55,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
 ## 4. Build
 
 1. Work through the tasks in order. After each: run the relevant tests, format, lint, commit with a message such as `$ARGUMENTS T3: <task>`, and tick the task in the log.
-2. One pull request per module, opened when the module's work is complete and tested: run once locally `just test-module <id>` and the module's own browser files, then push; the pipeline runs the complete suite once, and green there means done. Put all faults of one module from one try-out sitting into one pull request. The log and status changes ride in that pull request (D-131).
+2. One pull request per module (or one for modules that change the same crate, D-150 P7), opened when the module's work is complete and tested, with its agent tool and skill beside each new command (agent parity, D-150): run once locally `just test-module <id> --own`, the module's own browser files, format, lint and type check, then push; the dependents run in the complete suite on GitHub (D-150 P4), once, and green there means done. Put all faults of one module from one try-out sitting into one pull request. The log and status changes ride in that pull request (D-131).
 3. A fresh review (a new subagent) for each pull request that changes the Rust core, the server, data and migrations, security or sign-in; at most two rounds. Other pull requests wait for the package's close review (D-131).
 4. Browser tests start from a prepared model (`openPrepared` in `apps/web/tests/canvas.ts`, models in `apps/web/tests/fixtures/`, `just record-fixtures` after a command changes) unless they test a tool's own clicks, drags or typing, or are a try-out walk (D-131). New browser test files go in `apps/web/tests/walks/`, `tools/` or `screens/`, as R32 of B0.18 lists them.
 5. Stay inside the specification's scope and `paths`. Put other ideas in the backlog of the status file.

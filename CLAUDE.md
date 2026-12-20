@@ -43,7 +43,7 @@ A web application for architects that takes a building project from a first sket
 | Checks every change must pass | `docs/process/quality-gates.md` |
 | Engineering rules in full | `docs/process/engineering-rules.md` |
 | How a session starts and ends | `docs/process/session-protocol.md` |
-| Decisions already taken | `docs/decisions/decision-log.md` |
+| Decisions already taken | `docs/decisions/index.md` (one line each), then the record in `docs/decisions/decision-log.md` |
 | Libraries in use and their licences | `docs/libraries.md` |
 | Product and design reference | `docs/core-build-plan/` (read only the part a work package points to) |
 
@@ -67,7 +67,8 @@ Needed on the computer before `just setup`: git, just, rustup, uv, Node 24.21.0,
 | `just lint` | Lints and type-checks all three languages |
 | `just test` | Quick tests, tiers 1 and 2. The commit check runs the part a change needs. |
 | `just test-crate`, `just test-py`, `just test-web`, `just e2e <files>`, `just e2e-timing`, `just affected` | One module's tests; the timing tests alone; which checks a branch's changes need (D-066) |
-| `just test-module <id>`, `just modules` | One module's tests, then the quick tests of the modules that depend on it; the check of the module register (D-076) |
+| `just test-module <id> [--own]`, `just modules` | One module's tests, then the quick tests of the modules that depend on it (`--own`: the module's own tests only, the local run of D-150); the check of the module register (D-076) |
+| `just decision-index` | Writes the one-line index of decisions, `docs/decisions/index.md` (D-150) |
 | `just test-all` | Everything, with browser tests and the slow fault tests |
 | `just licences`, `just forbidden`, `just secrets`, `just register`, `just skipped` | The licence check, forbidden source scan, secrets scan, register check and skipped-test check |
 | `just size` | Compressed size of the core's WebAssembly file |

@@ -44,7 +44,7 @@ Push the branch. Wait for the pipeline. Record its run and result in the log. A 
 ## 5. Independent review (gate G5, first part)
 
 1. Set the specification's `status` to `in-review`. Update the status file.
-2. Start a fresh subagent. Give it only: the specification, the diff of the whole package against main (every merged pull request of the package), and `docs/process/engineering-rules.md`. Do not give it the log. This close review is the one review of the package's small screen fixes and documents (D-131). At most two rounds: what is left after two becomes a backlog item or a question to the owner.
+2. Start a fresh subagent. Give it only: the specification, the diff of the whole package against main (every merged pull request of the package), and `docs/process/engineering-rules.md`. Do not give it the log. This close review is the one review of the package's small screen fixes and documents (D-131). One round, done well, then a short check that the fixes hold; a second full round only where the package changes security or project isolation (D-150 P5). What is left becomes a backlog item or a question to the owner.
 3. Ask it three questions, and to answer each with evidence from the diff:
    - Is every requirement R and every check V in the specification met by this change? List any that is not.
    - Does the change break any engineering rule? List each, with the file and line.

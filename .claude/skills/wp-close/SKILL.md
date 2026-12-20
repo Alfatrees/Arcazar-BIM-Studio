@@ -34,7 +34,7 @@ Follow `docs/process/development-workflow.md`, step 7.
 ## 3. Update the records
 
 1. `docs/libraries.md`: every library added or upgraded, with version, licence and route out.
-2. `docs/decisions/decision-log.md`: every decision recorded in the log that the owner approved or that later packages need.
+2. `docs/decisions/decision-log.md`: a record only for what D-150 P1 names (architecture and data formats, security and isolation, licences, the owner's product choices, a change to a test or check, process); other choices stay in the log. Then run `just decision-index`.
 3. `CLAUDE.md`: only if a command or a rule every session needs has changed. Keep it under 200 lines.
 4. Set the specification's `status` to `done` and its `updated` date. Set the log's `status` to `done`.
 5. `docs/status/<phase>.md`: set the package to `done`, clear its hand-off note, add what the next packages should know, and list which packages can now start.

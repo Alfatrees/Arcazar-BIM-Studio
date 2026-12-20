@@ -26,6 +26,8 @@ branch: wp/<B0.2-geometry-layer>
 ---
 # Log: <id> <title>
 
+<Kept short: aim under 30 KB. Evidence is a command and its result, or a GitHub run number; no narrative (D-150 P3).>
+
 ## 1. Understanding
 <The goal restated in two or three sentences. Anything in the specification that looks wrong or unclear.>
 
@@ -36,6 +38,8 @@ branch: wp/<B0.2-geometry-layer>
 ## 3. Plan
 ### Design
 <A few paragraphs: the approach, the main types and functions, how the pieces fit.>
+### Plan review (one pass)
+<Data flow end to end; each input's edge cases and failures; a test named for every R and V; what could be left out (D-149).>
 ### Files
 | File | New or changed | Purpose |
 | --- | --- | --- |
@@ -57,7 +61,7 @@ branch: wp/<B0.2-geometry-layer>
 | --- | --- | --- |
 
 ## 6. Decisions
-| Date | Decision | Reason | Recorded in decision log as |
+| Date | Decision | Reason | Decision record (only if D-150 P1 calls for one) |
 | --- | --- | --- | --- |
 
 ## 7. Evidence
@@ -69,7 +73,7 @@ branch: wp/<B0.2-geometry-layer>
 | --- | --- | --- | --- |
 | V1 | | pass / fail | <output pasted below, or a file path> |
 
-<Pasted outputs, each under a heading with the check number and the date.>
+<For a check run in the pipeline: the run number and the test's name. Paste only what the pipeline cannot show (a try-out, a judgement by eye), briefly.>
 
 ### Pipeline
 <Link or run number, and result.>
@@ -85,6 +89,7 @@ branch: wp/<B0.2-geometry-layer>
 - Libraries register updated: <yes / not applicable>
 - Decision log updated: <entries>
 - CLAUDE.md updated: <yes, with what / not needed>
+- Retro (D-149): <what shipped; test health; folder size after `just clean-local`; what cost many tokens or rounds; one step to keep or drop>
 
 ## 10. Session notes
 <One short entry per pull request: date, number, what it does, local checks, pipeline run and result. One entry at each session end: where it stopped (D-131).>
