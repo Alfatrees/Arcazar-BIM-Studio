@@ -22,6 +22,10 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any, cast
+
+# A JSON object of the extract or of a sheet.
+J = dict[str, Any]
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "packs"
@@ -200,9 +204,10 @@ class Pages:
 class Builder:
     def __init__(self, pages: Pages):
         self.pages = pages
-        self.quotes: dict[str, dict] = {}
+        self.quotes: dict[str, J] = {}
+        self.pdf_sha = ""
 
-    def cite(self, quote: str, clause: str, pdf_page: int | None = None) -> dict:
+    def cite(self, quote: str, clause: str, pdf_page: int | None = None) -> J:
         """Row or value provenance for a quotation found on its page."""
         if pdf_page is None:
             pdf_page = self.pages.find(quote)
@@ -217,7 +222,7 @@ class Builder:
         return {"clause": clause, "page": str(pdf_page - PAGE_OFFSET), "quote_sha256": h}
 
 
-def value_of(v):
+def value_of(v: Any) -> Any:
     if v == "unrestricted":
         return "no_restriction"
     if isinstance(v, float) and v.is_integer():
@@ -225,13 +230,13 @@ def value_of(v):
     return v
 
 
-def rng(r):
+def rng(r: Any) -> list[Any] | None:
     if r is None or (r[0] is None and r[1] is None):
         return None
     return [r[0], r[1]]
 
 
-def conditions(when: dict) -> dict:
+def conditions(when: J) -> J:
     out = {}
     for src, dst in (
         ("plot_area_m2", "plot_area"),
@@ -246,7 +251,7 @@ def conditions(when: dict) -> dict:
     return out
 
 
-def overlap(a: dict, b: dict) -> bool:
+def overlap(a: J, b: J) -> bool:
     for k in ("plot_area", "road_width", "height"):
         ra, rb = a.get(k), b.get(k)
         if ra and rb:
@@ -258,7 +263,7 @@ def overlap(a: dict, b: dict) -> bool:
     return not (ca and cb and ca != cb)
 
 
-def describe(c: dict) -> str:
+def describe(c: J) -> str:
     parts = []
     for k, label in (("plot_area", "plot"), ("road_width", "road"), ("height", "height")):
         if k in c:
@@ -273,7 +278,7 @@ def describe(c: dict) -> str:
     return ", ".join(parts) or "every site"
 
 
-def base_value(key: str, unit: str, cite: dict, clause: str) -> dict:
+def base_value(key: str, unit: str, cite: J, clause: str) -> J:
     v = {"key": key, "unit": unit, "clause": clause}
     v.update({k: cite[k] for k in ("page", "quote_sha256") if k in cite})
     v.update(
@@ -289,7 +294,7 @@ def base_value(key: str, unit: str, cite: dict, clause: str) -> dict:
     return v
 
 
-def build_key(b: Builder, key: str, entries: list[dict], sheet: dict, report: list[str]) -> None:
+def build_key(b: Builder, key: str, entries: list[J], sheet: J, report: list[str]) -> None:
     """Turns the extract's entries for one key into one value of the sheet, or notes."""
     unit = UNIT.get(key, entries[0]["unit"] or "m")
     rows, dashes, words = [], [], []
@@ -329,7 +334,7 @@ def build_key(b: Builder, key: str, entries: list[dict], sheet: dict, report: li
             }
         )
     # Entries whose conditions can hold together cannot be told apart by the engine (item 4).
-    kept: list[dict] = []
+    kept: list[J] = []
     for r in rows:
         clash = [k for k in kept if overlap(k["cond"], r["cond"])]
         if not clash:
@@ -375,7 +380,7 @@ def build_key(b: Builder, key: str, entries: list[dict], sheet: dict, report: li
     sheet["values"].append(v)
 
 
-def telescopic(v: dict) -> bool:
+def telescopic(v: J) -> bool:
     rows = v.get("rows")
     if v["key"] != "far.base" or not rows:
         return False
@@ -393,11 +398,11 @@ def telescopic(v: dict) -> bool:
     )
 
 
-def build_sheet(b: Builder, cat: dict, extract: dict, report: list[str]) -> dict:
+def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
     cid = cat["id"]
     src = extract["source"]
     label = re.sub(r"^[IVX]+\s+", "", cat["category"]).strip()
-    sheet = {
+    sheet: J = {
         "format": 1,
         "header": {
             "id": f"IN-UP-DA-2025-{cid}",
@@ -428,13 +433,13 @@ def build_sheet(b: Builder, cat: dict, extract: dict, report: list[str]) -> dict
         "values": [],
     }
     h = sheet["header"]
-    by_key: dict[str, list] = {}
+    by_key: dict[str, list[J]] = {}
     for e in cat["values"]:
         by_key.setdefault(e["key"], []).append(e)
 
     # Setbacks (decision 5): the use type's own table up to 15 m, then the § 3.2.4.9 rows.
     has_own = bool(by_key.get("setback.front"))
-    height_rows = {}
+    height_rows: dict[str, list[J]] = {}
     if cid not in PLOTTED:
         for e in next(c for c in extract["categories"] if c["id"] == HEIGHT_TABLE)["values"]:
             height_rows.setdefault(e["key"], []).append(e)
@@ -502,7 +507,7 @@ def build_sheet(b: Builder, cat: dict, extract: dict, report: list[str]) -> dict
     return sheet
 
 
-def add_purchasable(b: Builder, cid: str, sheet: dict, extract: dict) -> None:
+def add_purchasable(b: Builder, cid: str, sheet: J, extract: J) -> None:
     h = sheet["header"]
     pf = extract["purchasable_far"]
     land = P_LAND_USE.get(cid)
@@ -553,7 +558,7 @@ def add_purchasable(b: Builder, cid: str, sheet: dict, extract: dict) -> None:
     )
 
 
-def add_high_rise(b: Builder, sheet: dict) -> None:
+def add_high_rise(b: Builder, sheet: J) -> None:
     v = base_value("high_rise.threshold", "m", b.cite(HIGH_RISE, "1.2(m)"), "1.2(m); 10.1.3(a)")
     v["value"] = 15
     v["guidance"] = {
@@ -567,7 +572,7 @@ def add_high_rise(b: Builder, sheet: dict) -> None:
     sheet["values"].append(v)
 
 
-def add_rooms(b: Builder, sheet: dict, extract: dict) -> None:
+def add_rooms(b: Builder, sheet: J, extract: J) -> None:
     h = sheet["header"]
     rooms = extract["room_minimums"]
     for e in rooms:
@@ -626,7 +631,7 @@ def plain(text: str) -> str:
     return text
 
 
-def add_notes(cat: dict, extract: dict, sheet: dict) -> None:
+def add_notes(cat: J, extract: J, sheet: J) -> None:
     h = sheet["header"]
     cid = cat["id"]
     telescopic_applied = any(v.get("method") == "telescopic" for v in sheet["values"])
@@ -653,7 +658,7 @@ def add_notes(cat: dict, extract: dict, sheet: dict) -> None:
 
 
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8")
+    cast(Any, sys.stdout).reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--extract", default=str(DATA / "extract" / "up2025-extract.json"))
     ap.add_argument("--pages", default=str(DATA / "sources" / "up-da-bye-laws-2025.pages.txt"))

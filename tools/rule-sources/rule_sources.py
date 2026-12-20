@@ -25,6 +25,7 @@ import re
 import sys
 import urllib.request
 from pathlib import Path
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parents[2]
 SHEETS = ROOT / "packs" / "rule-sheets" / "up"
@@ -47,7 +48,7 @@ def numbers(text: str) -> set[float]:
     return {float(x) for x in re.findall(r"\d+(?:\.\d+)?", text.replace(",", ""))}
 
 
-def found_in(value, key: str, unit: str, quote: str) -> bool:
+def found_in(value: Any, key: str, unit: str, quote: str) -> bool:
     if isinstance(value, str):
         # "UR" is the tables' short form of "Unrestricted".
         if value == "no_restriction" and re.search(r"\bUR\b", quote):
@@ -61,7 +62,7 @@ def found_in(value, key: str, unit: str, quote: str) -> bool:
 
 
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8")
+    cast(Any, sys.stdout).reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--fetch", action="store_true", help="fetch each source link and compare")
     a = ap.parse_args()
@@ -94,7 +95,14 @@ def main() -> int:
                 fails.append(f"{path.name}: holds a quotation's text: {q['text'][:40]}...")
 
         def check(
-            where: str, key: str, unit: str, value, clause: str, page, h, quotes=quotes
+            where: str,
+            key: str,
+            unit: str,
+            value: Any,
+            clause: str,
+            page: Any,
+            h: Any,
+            quotes: Any = quotes,
         ) -> None:
             if not h or not page:
                 fails.append(f"{where}: no quotation hash or page")
