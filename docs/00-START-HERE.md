@@ -73,6 +73,8 @@ docs/
 │  └─ B0/                              one log per package, created by /wp-start, and its evidence (D-131)
 ├─ status/
 │  ├─ B0.md                            the live status of the current phase
+│  ├─ B0-backlog.md                    the phase's backlog, read when planning
+│  ├─ B0-archive.md                    earlier hand-off notes, read only when needed
 │  └─ B1.md … B6.md                    one per later phase; "not started" until /phase-plan fills it
 ├─ design/                             the design system file, created by work package B0.5
 └─ decisions/

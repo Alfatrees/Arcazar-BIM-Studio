@@ -84,6 +84,8 @@ There are no other planning files. Anything that would otherwise become a new do
 
 - A fresh review is required for each pull request that changes the Rust core, the server, data and migrations, security or sign-in, at most two rounds; what is left after two becomes a backlog item or a question to the owner. Small screen fixes and documents have no review of their own. At the end of the package, one close review reads the whole change (D-131).
 - Start a fresh-context reviewer (a subagent, or a new session) with only: the specification, the diff, and `engineering-rules.md`. It does not see the log.
+- The automated notes on a pull request (security review, CodeQL) are answered within the same review round, not as a round of their own (D-149).
+- Helper agents work in the main folder: reviewers and searches only read. An agent gets its own working copy (a worktree) only when two agents change files at the same time, and `just clean-local` removes the copy once its work is merged (D-149).
 - The reviewer answers three questions: does the change meet every requirement and check, does it break any engineering rule, and is anything in the change not asked for by the specification. It reports gaps in correctness, not style.
 - Fix every finding or record why it is not a defect. Re-run the checks and tests of what each fix touched (tiers 1 and 2), not the whole of step 5. The pipeline runs everything on the pull request.
 - Where the specification says `human_acceptance: required`, give the owner the exact steps to try the result, and wait for his answer.

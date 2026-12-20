@@ -4,12 +4,18 @@
     clean_local.py            does it, and prints each thing done or kept, with why
     clean_local.py --dry-run  only prints
 
-Three kinds of leftovers, each removed only when nothing can be lost:
+Five kinds of leftovers, each removed only when nothing can be lost:
 
 - Work folders beside the repository named `wt-*` (agent worktrees). A registered worktree goes
   when it has no unsaved change and its commit is on GitHub (on a remote branch). A folder that is
   no longer a git checkout goes when it holds nothing but `node_modules`. Any other is kept and
   named, for a person to look at.
+- Copies of the repository made for helper agents in `.claude/worktrees/` (B0.6a). A registered
+  worktree follows the rule above. A copy that git has let go of goes when every file in it,
+  outside build and dependency folders, is already in the repository's history.
+- Old copies in the Rust build folder `target/debug/build/` (B0.6a): cargo keeps one copy per
+  build of each program and never removes the old ones. Kept: the newest copy of each program,
+  and every copy younger than half a day; nothing current is rebuilt.
 - Local branches whose GitHub branch is gone (merged and deleted by `just merge`), unless checked
   out somewhere.
 - Test database servers (PostgreSQL) whose parent program has ended: the leak of B0.18 (D-130,
@@ -19,17 +25,39 @@ Three kinds of leftovers, each removed only when nothing can be lost:
 """
 
 import argparse
+import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER_PREFIX = "wt-"
+AGENT_COPIES = ROOT / ".claude" / "worktrees"
+BUILD_COPIES = ROOT / "target" / "debug" / "build"
+KEEP_DAYS = 0.5
+# Rebuilt or reinstalled on demand; never hold work.
+BUILT = {
+    "target",
+    "node_modules",
+    ".venv",
+    "__pycache__",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".pytest_cache",
+    "dist",
+    "dist-dev",
+    "test-results",
+    "playwright-report",
+    "wasm",
+}
 
 
 @dataclass(frozen=True)
@@ -96,6 +124,115 @@ def folders(act: bool) -> None:
             shutil.rmtree(folder, ignore_errors=True)
     if act:
         git("worktree", "prune")
+
+
+# --- Helper agents' copies ----------------------------------------------------------------------
+
+
+def blob_id(data: bytes) -> str:
+    """Git's identity of a file's content."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def saved(data: bytes, blobs: set[str]) -> bool:
+    """Whether this content is in the history, as written or with Windows line endings undone."""
+    return blob_id(data) in blobs or blob_id(data.replace(b"\r\n", b"\n")) in blobs
+
+
+def history_blobs() -> set[str]:
+    return set(git("rev-list", "--objects", "--all").stdout.split())
+
+
+def unsaved_files(folder: Path, blobs: set[str]) -> list[str]:
+    out = []
+    for dirpath, dirnames, filenames in os.walk(folder):
+        dirnames[:] = [d for d in dirnames if d not in BUILT and d != ".git"]
+        for name in filenames:
+            path = Path(dirpath) / name
+            try:
+                if not saved(path.read_bytes(), blobs):
+                    out.append(str(path.relative_to(folder)))
+            except OSError:
+                out.append(str(path.relative_to(folder)))
+    return out
+
+
+def agent_verdict(folder: Path, registered: set[Path], blobs: set[str]) -> Verdict:
+    """Whether a helper agent's copy may go, and why."""
+    if folder.resolve() in registered or (folder / ".git").exists():
+        if folder.resolve() not in registered:
+            return Verdict(
+                folder, False, "a git checkout that is not a worktree of this repository"
+            )
+        return folder_verdict(folder, registered)
+    left = unsaved_files(folder, blobs)
+    if left:
+        return Verdict(folder, False, f"holds {len(left)} file(s) not in git, e.g. {left[0]}: look")
+    return Verdict(folder, True, "no longer a git checkout; every file is in the history")
+
+
+def agent_copies(act: bool) -> None:
+    if not AGENT_COPIES.is_dir():
+        return
+    registered = registered_worktrees()
+    blobs = history_blobs()
+    for folder in sorted(p for p in AGENT_COPIES.iterdir() if p.is_dir()):
+        v = agent_verdict(folder, registered, blobs)
+        print(f"{'remove' if v.remove else 'keep  '}  .claude/worktrees/{folder.name}: {v.why}")
+        if v.remove and act:
+            if folder.resolve() in registered:
+                git("worktree", "remove", "--force", str(folder))
+            shutil.rmtree(folder, ignore_errors=True)
+
+
+# --- Old build copies ---------------------------------------------------------------------------
+
+
+def _unit(copy: Path) -> str:
+    """The program a build copy is of: its fingerprint's name."""
+    for found in (copy / "fingerprint").glob("*.json"):
+        return found.name
+    return copy.name
+
+
+def old_build_copies(root: Path, now: float, keep_days: float = KEEP_DAYS) -> list[Path]:
+    """The copies under `root/<crate>/<hash>/` that are neither the newest of their program nor
+    younger than `keep_days`."""
+    cut = now - keep_days * 86400
+    out: list[Path] = []
+    for crate in (c for c in root.iterdir() if c.is_dir()):
+        copies = [(c.stat().st_mtime, _unit(c), c) for c in crate.iterdir() if c.is_dir()]
+        newest: dict[str, tuple[float, Path]] = {}
+        for mtime, unit, c in copies:
+            if unit not in newest or newest[unit][0] < mtime:
+                newest[unit] = (mtime, c)
+        keep = {c for _, c in newest.values()}
+        out += [c for mtime, _, c in copies if c not in keep and mtime < cut]
+    return out
+
+
+def _size(paths: Iterable[Path]) -> int:
+    total = 0
+    for p in paths:
+        for dirpath, _, filenames in os.walk(p):
+            for name in filenames:
+                try:
+                    total += (Path(dirpath) / name).stat().st_size
+                except OSError:
+                    pass
+    return total
+
+
+def build_copies(act: bool) -> None:
+    if not BUILD_COPIES.is_dir():
+        return
+    gone = old_build_copies(BUILD_COPIES, time.time())
+    print(
+        f"remove  {len(gone)} old build copies ({_size(gone) / 2**30:.1f} GB) in target/debug/build"
+    )
+    if act:
+        for c in gone:
+            shutil.rmtree(c, ignore_errors=True)
 
 
 # --- Branches ----------------------------------------------------------------------------------
@@ -195,6 +332,8 @@ def main() -> int:
     # What GitHub holds now, before a folder's commit is looked for there.
     git("fetch", "--prune", "--quiet")
     folders(act)
+    agent_copies(act)
+    build_copies(act)
     branches(act)
     databases(act)
     return 0
