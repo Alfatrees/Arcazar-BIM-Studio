@@ -27,6 +27,12 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
 import { ask, blockOnScreen, drag, openPrepared, property, screenOf, useTool } from "../canvas.js";
 
+const UP_SINGLE_UNIT = fileURLToPath(
+  new URL(
+    "../../../../packs/rule-sheets/up/da-residential-plotted-single-unit.json",
+    import.meta.url,
+  ),
+);
 const TEST_C = fileURLToPath(
   new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url),
 );
@@ -170,6 +176,23 @@ test("V9: a value confirmed and a value corrected in the panel, each in the hist
   await expect(coverage.locator("[data-correction]")).toHaveCount(0);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(coverage).toHaveAttribute("data-unverified", "true");
+});
+
+test("a state-wide sheet asks for the project's development authority, and attaches for it", async ({
+  page,
+}) => {
+  // Found in Claude's try-out of B0.6 (T14): the Uttar Pradesh sheets are written for "every
+  // development authority", and the core refuses to attach one without the project's authority.
+  await openPrepared(page, "plot");
+  await openRules(page);
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(UP_SINGLE_UNIT);
+  await panel(page)
+    .getByRole("button", { name: "Attach IN-UP-DA-2025-residential-plotted-single-unit" })
+    .click();
+  const authority = panel(page).getByLabel("The project's development authority");
+  await authority.fill("Lucknow Development Authority");
+  await panel(page).getByRole("button", { name: "Attach for this authority" }).click();
+  await expect(panel(page).locator(".rules-sheet")).toContainText("Lucknow Development Authority");
 });
 
 test("R5 and R13: a block dragged outside the envelope is marked and kept as drawn", async ({

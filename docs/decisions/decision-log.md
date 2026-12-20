@@ -3207,3 +3207,30 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 4. **Checks to add when B0.7 is specified:** an agent that asks for a second writing tool while one runs is refused with a plain reason; two sub-agents changing the same object from the same state, the second refused and nothing lost; a planted tool fault in one sub-agent leaves the others and the screen working; the screen's "one armed tool" browser check stays.
 
 **Consequences.** The B0.7 specification, when rewritten, takes items 1 to 4 as requirements and checks. Nothing changes in B0.6 or B0.8. The B0.6 log's T13 note on the reworded toolbar check points here.
+
+## D-152: Unfinished work is never dropped without the person's yes; a requested tool waits in a queue
+
+**Date.** 2026-12-21. **Package.** The screen's tools (`web.canvas`, `web.shell`); amends D-151 item 1. **Approved by** Prakash, 2026-12-21, in his own words: ongoing work is never discarded automatically; if another tool is asked for while work goes on, the person is told and the new tool is queued as the next operation; work is discarded only when the person confirms it; Claude chooses the best implementation after analysis.
+
+**What the screen does today (read in `apps/web/src/concept-canvas/PlanView.tsx`, 2026-12-21).**
+1. Choosing another tool drops the corners of a free outline or a room and the points of a measure (the effect on `tool`/`activeTool`).
+2. Escape drops them at once.
+3. An undo or redo drops the Room tool's first corner or outline (B0.18 T22, fault F15, with its browser test).
+4. Enter on a free outline clears its corners before the core answers, so a refused shape loses them.
+
+**Options weighed.**
+1. A blocking dialog on every tool change. Interrupts often, and a dialog stops the page; rejected.
+2. Keep each tool's unfinished work in the background and let tools run side by side. Breaks D-151's one tool per actor; rejected.
+3. A queue: the unfinished tool stays armed with its work; the requested tool waits, named in the status bar; discarding asks once more. Chosen.
+
+**Decision.**
+1. **Unfinished work** is a step placed but not yet a command: the corners of a free outline, a room's first corner or outline, and values typed in a tool's panel and not applied. A measure creates nothing in the model: it is a reading, ended without asking, and its last reading stays in the status bar.
+2. **Another tool asked for** (button, key or command line) while there is unfinished work: the current tool keeps its work and stays armed. The requested tool joins a queue shown in the status bar ("Next: Box. Finish the room with Enter, or discard it."). When the work becomes its command, the next tool in the queue is armed. A tool already queued is not added twice; the queue can be cleared from the status bar.
+3. **Discarding takes a yes.** Escape with unfinished work asks first ("Press Escape again to discard 3 corners"); a Discard button beside it does the same by pointer. Only then is the work dropped, and the queue moves on.
+4. **A refused command keeps the work.** The corners stay; the core's reason is shown; the person corrects them or discards them.
+5. **A change from elsewhere** (an undo, a redo, an agent's or another person's command) does not drop the work. The person is told that the model changed, and the core checks the work when it is sent. This replaces the dropping of D-152 item 3 above. B0.18 F15's browser test expects the drop, so it changes with this record; the owner approved this record.
+6. **Agents** (D-151): an agent's tool call is one whole command, so it holds no unfinished work; a second request from the same agent waits in that agent's own queue.
+
+**Checks, each written first and seen to fail:** a tool asked for with three corners placed keeps them and queues the tool, which is armed once Enter places the outline; Escape once keeps the corners and asks, twice drops them; an outline the core refuses keeps its corners; an undo during a room keeps its first corner and says the model changed; the queue is shown in the status bar and can be cleared; one armed tool at a time still holds.
+
+**Consequences.** Built as one module of `web.canvas` and `web.shell` right after B0.8, before B0.15 (the order of D-146 otherwise kept). Nothing changes in B0.6 or B0.8. Item 1 of D-151 now reads with this record.

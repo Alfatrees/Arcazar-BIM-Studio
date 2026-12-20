@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import type { Rules, ValueChange } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
-import type { LibrarySheet } from "../state/server.js";
+import { ServerError, type LibrarySheet } from "../state/server.js";
 import { shellStore } from "../shell/useShell.js";
 import { useUnits } from "../state/units.js";
 import { Research } from "./Research.js";
@@ -58,8 +58,25 @@ function useLibrary(): [LibrarySheet[] | null, string | null, () => void] {
 
 const latest = (s: LibrarySheet) => s.versions[s.versions.length - 1];
 
+/** The core's refusal of a state-wide sheet attached without the project's authority. */
+const AUTHORITY_NEEDED = "core.model.rules_authority_needed";
+
 function Library({ sheets, refresh }: { sheets: LibrarySheet[]; refresh: () => void }) {
   const server = useRulesServer();
+  // The library entry whose attach the core refused for want of an authority, and the name typed.
+  const [asking, setAsking] = useState<string | null>(null);
+  const [authority, setAuthority] = useState("");
+  const attach = (s: LibrarySheet, version: number, named?: string) => {
+    server?.attach(s.id, version, false, named).then(
+      () => {
+        setAsking(null);
+      },
+      (e: unknown) => {
+        if (e instanceof ServerError && e.module === AUTHORITY_NEEDED) setAsking(s.id);
+        say(e);
+      },
+    );
+  };
   const add = (file: File) => {
     file
       .text()
@@ -89,11 +106,35 @@ function Library({ sheets, refresh }: { sheets: LibrarySheet[]; refresh: () => v
                 tone="accent"
                 label={`Attach ${s.sheet}`}
                 onClick={() => {
-                  server?.attach(s.id, v.version, false).catch(say);
+                  attach(s, v.version);
                 }}
               >
                 Attach
               </Button>
+              {asking === s.id && (
+                <div className="rules-authority">
+                  <label className="rules-field">
+                    The project&apos;s development authority
+                    <input
+                      value={authority}
+                      onChange={(e) => {
+                        setAuthority(e.target.value);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") attach(s, v.version, authority);
+                      }}
+                    />
+                  </label>
+                  <Button
+                    tone="accent"
+                    onClick={() => {
+                      attach(s, v.version, authority);
+                    }}
+                  >
+                    Attach for this authority
+                  </Button>
+                </div>
+              )}
             </li>
           );
         })}

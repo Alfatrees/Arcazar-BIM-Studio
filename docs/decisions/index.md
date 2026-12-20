@@ -149,3 +149,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-149 | 2026-12-20 | Housekeeping after the folder audit: clean-up guards, a short status page, a one-pass plan review and a close retro |  |
 | D-150 | 2026-12-20 | Productivity first: a plan-to-model stage after B0, agent parity, and a lighter process |  |
 | D-151 | 2026-12-21 | One actor, one tool at a time; agents in parallel under a supervisor; nothing crashes the whole |  |
+| D-152 | 2026-12-21 | Unfinished work is never dropped without the person's yes; a requested tool waits in a queue |  |
