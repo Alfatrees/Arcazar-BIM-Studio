@@ -70,8 +70,9 @@ TESTS = ROOT / "apps/web/tests"
 SPEC = ROOT / "docs/specs/B0/B0.18-tryout-repairs-and-sitting.md"
 CONFIG = ROOT / "apps/web/playwright.config.ts"
 # The values a test may import from the application's source (`apps/web/src/`); types may come
-# from anywhere in it.
-SOURCE_VALUES = {"shell/commands": {"control", "controls", "RIBBON_TABS"}}
+# from anywhere in it. `laterOf` (B0.6 module J) reads the same registry: whether a control's
+# phase has arrived; it touches no page.
+SOURCE_VALUES = {"shell/commands": {"control", "controls", "laterOf", "RIBBON_TABS"}}
 # The one `env` entry the Playwright configuration may hold: the test sign-in's build switch
 # (R32's sign-in (c), D-130).
 SIGN_IN_ENV = ("VITE_SIGN_IN", "development")

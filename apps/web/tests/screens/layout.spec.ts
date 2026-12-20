@@ -4,7 +4,7 @@
  * reopens from its button and resizes by its corner; every group's pop-up lists every tool.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { controls, RIBBON_TABS } from "../../src/shell/commands.js";
+import { controls, laterOf, RIBBON_TABS } from "../../src/shell/commands.js";
 import {
   createProject,
   inStep,
@@ -214,7 +214,10 @@ test.describe("B0.5 V21: the approved layout", () => {
         for (const c of expected) {
           const item = dialog.locator(`[data-control="${c.id}"]`);
           await expect(item).toContainText(c.label);
-          if (c.phase !== "now") await expect(item).toContainText(c.phase);
+          // B0.6 module J: a tool of an arrived phase works and names no phase.
+          const later = laterOf(c);
+          if (later !== undefined) await expect(item).toContainText(later);
+          else if (c.phase !== "now") await expect(item).not.toContainText(c.phase);
         }
         if (tab.name === "Concept" && group.name === "Sketch") {
           await page.screenshot({ path: `${SCREENS}/popup-sketch.png` });

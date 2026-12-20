@@ -14,7 +14,7 @@
  */
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { control, controls, RIBBON_TABS, type Control } from "../../src/shell/commands.js";
+import { control, controls, laterOf, RIBBON_TABS, type Control } from "../../src/shell/commands.js";
 import type { Entry, RawCommand } from "../../src/state/generated/core-api.js";
 import {
   ask,
@@ -77,7 +77,7 @@ test("every greyed control is disabled, names its phase, and does nothing", asyn
   test.setTimeout(180_000);
   await openWorkspace(page);
   const later = controls.filter(
-    (c) => c.phase !== "now" && !["Panels", "Settings"].includes(c.tab),
+    (c) => laterOf(c) !== undefined && !["Panels", "Settings"].includes(c.tab),
   );
   expect(later.length).toBeGreaterThan(100);
   for (const c of later) {
@@ -99,7 +99,7 @@ test("every greyed control is disabled, names its phase, and does nothing", asyn
 test("the greyed panel parts and settings name their phase", async ({ page }) => {
   await openWorkspace(page);
   await page.keyboard.press("F2");
-  for (const c of controls.filter((x) => x.phase !== "now" && x.tab === "Panels")) {
+  for (const c of controls.filter((x) => laterOf(x) !== undefined && x.tab === "Panels")) {
     if (c.group === "Layers") {
       await page.locator('[data-panel="left"]').getByRole("tab", { name: "Layers" }).click();
     }
@@ -112,7 +112,7 @@ test("the greyed panel parts and settings name their phase", async ({ page }) =>
     await expect(element, c.id).toHaveAttribute("data-phase", c.phase);
   }
   await page.goto("/settings");
-  for (const c of controls.filter((x) => x.phase !== "now" && x.tab === "Settings")) {
+  for (const c of controls.filter((x) => laterOf(x) !== undefined && x.tab === "Settings")) {
     const element = page.locator(`[data-control="${c.id}"]`);
     await expect(element, c.id).toHaveAttribute("aria-disabled", "true");
     await element.hover();
@@ -196,6 +196,21 @@ const EFFECTS: Record<string, (page: Page) => Promise<void>> = {
     await expect(p.getByRole("searchbox", { name: "Search views" })).toBeFocused();
   },
   "layers.show": layersShown,
+  // B0.6 module J: Rule sheet and Rule check open the Rules panel; Edges opens it too.
+  "panel.rules": panelShown("rules"),
+  "rules.edges": panelShown("rules"),
+  // The limits under the figures, shown at first, are hidden.
+  "figures.limits": async (p) => {
+    await expect(
+      p.locator('[data-control="panels.figures.limits-from-the-rule-sheet"]'),
+    ).toHaveAttribute("aria-pressed", "false");
+  },
+  // Envelope hides the envelope layer, shown at first.
+  "rules.envelope": async (p) => {
+    await expect(
+      p.locator('[data-bar="tools"] [data-control="site.rules.envelope"]'),
+    ).toHaveAttribute("aria-pressed", "false");
+  },
   // B0.12 module E: each Program tool opens the Programme panel at its own tab.
   "programme.schedule": programmeTab("Area schedule"),
   "programme.rooms": programmeTab("Room list"),
@@ -233,8 +248,22 @@ async function layersShown(p: Page) {
   await expect(p.locator('[data-panel="left"]')).toContainText("Sketch objects");
 }
 
+/** The tools that can be armed; switches such as Envelope show a state and are not counted. */
+const ARMABLE = controls
+  .filter(
+    (c) =>
+      c.prompt !== undefined ||
+      (c.binding !== undefined &&
+        "screen" in c.binding &&
+        ["tool.select", "tool.measure", "site.search"].includes(c.binding.screen)),
+  )
+  .map((c) => `[data-control="${c.id}"][aria-pressed="true"]`)
+  .join(", ");
+
 async function toolArmed(p: Page) {
-  await expect(p.locator('[data-bar="tools"] [aria-pressed="true"]')).toHaveCount(1);
+  // Exactly one tool armed (B0.6 module J: the Site tab also has the Envelope switch, pressed
+  // while the layer is shown).
+  await expect(p.locator('[data-bar="tools"]').locator(ARMABLE)).toHaveCount(1);
 }
 
 /** The names of the commands in the core's history, in order (undo and redo not counted). */
@@ -734,6 +763,18 @@ const NOW: Record<string, Check> = {
     await expectGained(page, before, "grid.set");
   },
   "analyze.analyze.figures": screenCheck(EFFECTS["panel.figures"] as Effect),
+  "analyze.analyze.rule-check": screenCheck(EFFECTS["panel.rules"] as Effect),
+  "site.edges.edge-roles-and-road-widths": screenCheck(EFFECTS["rules.edges"] as Effect),
+  "site.rules.rule-sheet": screenCheck(EFFECTS["panel.rules"] as Effect),
+  "site.rules.envelope": screenCheck(EFFECTS["rules.envelope"] as Effect),
+  "panels.figures.limits-from-the-rule-sheet": async (page, c) => {
+    // The limits under the figures are shown at first; the switch hides them.
+    await openWorkspace(page);
+    await showFigures(page);
+    await expect(page.locator(`[data-control="${c.id}"]`)).toHaveAttribute("aria-pressed", "true");
+    await use(page, c);
+    await (EFFECTS["figures.limits"] as Effect)(page);
+  },
   "view.windows.one": screenCheck(EFFECTS["windows.one"] as Effect),
   "view.windows.two-side-by-side": screenCheck(EFFECTS["windows.two"] as Effect),
   "view.views.plan-of-the-ground-level": screenCheck(EFFECTS["view.plan"] as Effect),
@@ -865,7 +906,8 @@ const NOW: Record<string, Check> = {
 
 type Effect = (page: Page) => Promise<void>;
 
-const working = controls.filter((c) => c.phase === "now");
+// B0.6 module J: a control of an arrived phase works and has its effect check like "now".
+const working = controls.filter((c) => laterOf(c) === undefined);
 
 test("every working control has an effect check, and every check a working control", () => {
   // Over twenty-five controls are bound to screen actions alone.
