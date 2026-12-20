@@ -80,14 +80,19 @@ fn find<'a>(sheet: &'a Sheet, key: &str) -> Option<&'a Value> {
 }
 
 fn used(v: &Value, row: Option<usize>, value: &Amount) -> Used {
+    // A row quoted on its own cites its own clause.
+    let row_clause = row
+        .and_then(|i| v.rows.as_ref()?.get(i)?.clause.clone())
+        .filter(|c| !c.trim().is_empty());
     Used {
         key: v.key.clone(),
         row,
         value: value.clone(),
-        clause: v.clause.clone(),
+        clause: row_clause.unwrap_or_else(|| v.clause.clone()),
         source: v.source.clone(),
         status: v.status,
         assurance: v.assurance,
+        guidance: v.guidance.clone(),
     }
 }
 

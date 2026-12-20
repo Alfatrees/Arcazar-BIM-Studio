@@ -2,7 +2,7 @@
 //! with clause, source and status. A result that used an unverified value is unverified.
 
 use crate::error::RuleError;
-use crate::format::{Amount, Assurance, Status};
+use crate::format::{Amount, Assurance, Guidance, Status};
 use serde::{Deserialize, Serialize};
 
 /// The outcome of a check (plan § 9.2). Results never say "compliant" or a bare "pass".
@@ -44,6 +44,9 @@ pub struct Used {
     pub status: Status,
     /// Its assurance.
     pub assurance: Assurance,
+    /// A figure given beside it as guidance only, such as the NBCS 2026 value (FO-1, R32).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guidance: Option<Guidance>,
 }
 
 /// The values a result used, and whether any of them is unverified.

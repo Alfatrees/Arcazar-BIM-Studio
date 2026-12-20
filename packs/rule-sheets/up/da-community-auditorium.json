@@ -1,0 +1,802 @@
+{
+ "format": 1,
+ "header": {
+  "id": "IN-UP-DA-2025-community-auditorium",
+  "version": "1",
+  "country": "IN",
+  "state": "Uttar Pradesh",
+  "regulatory_family": "IN-UP:DA-2025",
+  "authority": "every development authority",
+  "use_type": "community-auditorium",
+  "building_category": "Community Facilities/ PSP",
+  "instrument": "Uttar Pradesh Development Authority Building Construction and Development Byelaws 2025",
+  "notification": "GO 1323/2025",
+  "edition": "2025 (PRF3)",
+  "edition_date": "2025-07-03",
+  "researched": "2026-12-20",
+  "sources": [
+   {
+    "id": "S1",
+    "title": "Uttar Pradesh Development Authority Building Construction and Development Byelaws 2025, PRF3",
+    "url": "https://invest.up.gov.in/wp-content/uploads/2026/08/Model_Building_Byla_250826.pdf",
+    "archived_sha256": "7ec89255a728d84a1c2f3d96d32dfadacde6e0ca47d993ba12cc6f138aa4482e",
+    "retrieved": "2026-12-20"
+   }
+  ],
+  "instrument_notes": [
+   {
+    "clause": "3.2.2",
+    "text": "Floor area is calculated telescopically (§ 3.2.2), but this use type's base FAR table changes with road width or area class rather than plot area alone, so the ratio in force is applied to the whole plot."
+   },
+   {
+    "clause": "3.2.2.6 rows 2(a)/2(b)",
+    "text": "Auditorium: built-up FAR row is '<4 Ha', non-built-up row is '≥4 Ha and min. 4000 seating' - non-built-up sites under 4 Ha are not covered. 3.2.1 '1500 18 / 2000 24' read via 6.4.3 as min plot by road width. 3.2.4.7 table starts at ≥1500."
+   },
+   {
+    "clause": "3.2.4.9, 1.2(m), 10.1.3",
+    "text": "The § 3.2.4.9 bands read 'from 15 to below 17.5' and so on, as the sheet reads ranges; the definition and § 10.1.3 say 'more than 15 m'. The use type's own table is applied below 15 m and § 3.2.4.9 from 15 m. The larger plot-area values are not carried above 15 m, since the text gives § 3.2.4.9 alone there (its Note-5 is shown, not applied)."
+   }
+  ],
+  "not_expressed": [
+   {
+    "clause": "9.2.5",
+    "text": "Purchasable FAR: the § 9.2.5 table does not say which land use this type falls under (for community uses, 'Institutional' at 0.45 or 'Community Facilities and Infrastructure' at 0.20), so its factor is not on the sheet and purchasable FAR is not computed."
+   },
+   {
+    "clause": "3.2.2.x Note",
+    "text": "Not checked: Max. FAR (MFAR) is computed per purchasable-FAR provisions of Chapter-9."
+   },
+   {
+    "clause": "3.2.3 Note (ii)-(iii)",
+    "text": "Not checked: Height is also governed by aerodrome orders, protected monument/heritage distance and airport funnel zone."
+   },
+   {
+    "clause": "3.2.2.6 rows 2(a)/2(b)",
+    "text": "Not checked: Built-up row is for < 4 Ha; non-built-up row is for >= 4 Ha with min 4000 seats."
+   }
+  ]
+ },
+ "values": [
+  {
+   "key": "plot.min_area",
+   "unit": "m2",
+   "clause": "3.2.1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "road_width": [
+      18,
+      24
+     ],
+     "clause": "3.2.1",
+     "page": "47",
+     "quote_sha256": "967ac617e39797bb96386594ecbc7df0242536c8161d48b0c3f5c17583fa9cfb",
+     "value": 1500
+    },
+    {
+     "road_width": [
+      24,
+      null
+     ],
+     "clause": "3.2.1",
+     "page": "47",
+     "quote_sha256": "967ac617e39797bb96386594ecbc7df0242536c8161d48b0c3f5c17583fa9cfb",
+     "value": 2000
+    }
+   ]
+  },
+  {
+   "key": "road.min_width",
+   "unit": "m",
+   "clause": "6.4.2",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "area_class": "built_up",
+     "clause": "6.4.2",
+     "page": "104",
+     "quote_sha256": "6c36b318abca818e516ffcd937425efd44ed0bcfcd10b75fcf56649b206f164d",
+     "value": 18
+    },
+    {
+     "area_class": "non_built_up",
+     "clause": "6.4.2",
+     "page": "104",
+     "quote_sha256": "3615d8bc18321edf49d669bf1e6ae8eccecc477fceeeaca9e0570f9ddb57bbd7",
+     "value": 24
+    }
+   ]
+  },
+  {
+   "key": "coverage.max",
+   "unit": "fraction",
+   "clause": "3.2.2.6",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "area_class": "built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "21fe1325115c642ad5e229c1dbb816fb26c5698f8f36071c113b0338b83ba1e6",
+     "value": "after_setbacks"
+    },
+    {
+     "area_class": "non_built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "8c329d94ae80b66d705f57dba8351fb85e402120c2dfbefb83a1266bf469e69e",
+     "value": "after_setbacks"
+    }
+   ]
+  },
+  {
+   "key": "far.base",
+   "unit": "ratio",
+   "clause": "3.2.2.6",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "road_width": [
+      18,
+      24
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "e64c80299137d5317fca2aa07d6230a9d3cb15d0a2e5ed45cbd5386eaf3ecf96",
+     "value": 2
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "fa06eafd93dd469732f3c06efa924787107213e02bf19ef5e6774cf9d4bddbb8",
+     "value": 2
+    },
+    {
+     "road_width": [
+      45,
+      null
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "4bfd77b57eb4b2dcf766b3287a2ba9d5ed06743a2c6c6701df35f94b5e3d93ce",
+     "value": 2
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "b43ab8984046b5914f5efa713d5d6c823e765bfc3473eb169cea8ac5891978b2",
+     "value": 3
+    },
+    {
+     "road_width": [
+      45,
+      null
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "d8cb2dac029c129af4a94126a53639a7ec576d5176d78f6ab6bd5b09d4201819",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "key": "far.max",
+   "unit": "ratio",
+   "clause": "3.2.2.6",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "road_width": [
+      18,
+      24
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "e64c80299137d5317fca2aa07d6230a9d3cb15d0a2e5ed45cbd5386eaf3ecf96",
+     "value": 4
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "fa06eafd93dd469732f3c06efa924787107213e02bf19ef5e6774cf9d4bddbb8",
+     "value": 7
+    },
+    {
+     "road_width": [
+      45,
+      null
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "4bfd77b57eb4b2dcf766b3287a2ba9d5ed06743a2c6c6701df35f94b5e3d93ce",
+     "value": "no_restriction"
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "b43ab8984046b5914f5efa713d5d6c823e765bfc3473eb169cea8ac5891978b2",
+     "value": 10.5
+    },
+    {
+     "road_width": [
+      45,
+      null
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.6",
+     "page": "55",
+     "quote_sha256": "d8cb2dac029c129af4a94126a53639a7ec576d5176d78f6ab6bd5b09d4201819",
+     "value": "no_restriction"
+    }
+   ]
+  },
+  {
+   "key": "height.max",
+   "unit": "m",
+   "clause": "3.2.3",
+   "page": "60",
+   "quote_sha256": "471758839ced73b3aea307089a5ffac803b6c4ed490d5259d5f679f793c05911",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": "no_restriction"
+  },
+  {
+   "key": "setback.front",
+   "unit": "m",
+   "clause": "3.2.4.7; 3.2.4.9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      1500,
+      3000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "63",
+     "quote_sha256": "1e60d0d84e49d39a98c5433586fdc897ee096344eff8e9c3ad9e55f23b49708e",
+     "value": 12
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "63",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "value": 12
+    },
+    {
+     "height": [
+      15,
+      17.5
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "753cc1d59f48c09ba9420ac3d28dbd46926110c2dc34b3c1198a0bb6228978c0",
+     "value": 5
+    },
+    {
+     "height": [
+      17.5,
+      21
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "4b19c1e328ac8e811bbf4d77a058ac2ea9783006f6467dccc73c42c4bc9da4c9",
+     "value": 6
+    },
+    {
+     "height": [
+      21,
+      27
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "d96bc74d5278ec9e8ce8a8b81bf58ccef1320ef749d464fbe30ca0aab0e8e65e",
+     "value": 7
+    },
+    {
+     "height": [
+      27,
+      33
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "965fa65700efeabff4f8bd096aa21a958da56c929feb621713a917c7ea1ad014",
+     "value": 8
+    },
+    {
+     "height": [
+      33,
+      39
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9c7eda4aa3d44d3c810a147ff7879b02d4474f38d87c1f37ac8e47f2f56a0bba",
+     "value": 9
+    },
+    {
+     "height": [
+      39,
+      45
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9e5319d0c4069767fcc579994c2e0aea9278dd5117376e94cc01cdc4867f265d",
+     "value": 10
+    },
+    {
+     "height": [
+      45,
+      51
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "ed211df03a1251e7612eaeef4c6ad828ff22c2913754f282b59f9b669c261ae8",
+     "value": 11
+    },
+    {
+     "height": [
+      51,
+      null
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
+     "value": 15
+    }
+   ]
+  },
+  {
+   "key": "setback.rear",
+   "unit": "m",
+   "clause": "3.2.4.7; 3.2.4.9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      1500,
+      3000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "63",
+     "quote_sha256": "1e60d0d84e49d39a98c5433586fdc897ee096344eff8e9c3ad9e55f23b49708e",
+     "value": 4.5
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "63",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "value": 6
+    },
+    {
+     "height": [
+      15,
+      17.5
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "753cc1d59f48c09ba9420ac3d28dbd46926110c2dc34b3c1198a0bb6228978c0",
+     "value": 5
+    },
+    {
+     "height": [
+      17.5,
+      21
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "4b19c1e328ac8e811bbf4d77a058ac2ea9783006f6467dccc73c42c4bc9da4c9",
+     "value": 6
+    },
+    {
+     "height": [
+      21,
+      27
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "d96bc74d5278ec9e8ce8a8b81bf58ccef1320ef749d464fbe30ca0aab0e8e65e",
+     "value": 7
+    },
+    {
+     "height": [
+      27,
+      33
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "965fa65700efeabff4f8bd096aa21a958da56c929feb621713a917c7ea1ad014",
+     "value": 8
+    },
+    {
+     "height": [
+      33,
+      39
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9c7eda4aa3d44d3c810a147ff7879b02d4474f38d87c1f37ac8e47f2f56a0bba",
+     "value": 9
+    },
+    {
+     "height": [
+      39,
+      45
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9e5319d0c4069767fcc579994c2e0aea9278dd5117376e94cc01cdc4867f265d",
+     "value": 10
+    },
+    {
+     "height": [
+      45,
+      51
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "ed211df03a1251e7612eaeef4c6ad828ff22c2913754f282b59f9b669c261ae8",
+     "value": 11
+    },
+    {
+     "height": [
+      51,
+      null
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
+     "value": 12
+    }
+   ]
+  },
+  {
+   "key": "setback.side_1",
+   "unit": "m",
+   "clause": "3.2.4.7; 3.2.4.9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      1500,
+      3000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "63",
+     "quote_sha256": "1e60d0d84e49d39a98c5433586fdc897ee096344eff8e9c3ad9e55f23b49708e",
+     "value": 4.5
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "63",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "value": 6
+    },
+    {
+     "height": [
+      15,
+      17.5
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "753cc1d59f48c09ba9420ac3d28dbd46926110c2dc34b3c1198a0bb6228978c0",
+     "value": 5
+    },
+    {
+     "height": [
+      17.5,
+      21
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "4b19c1e328ac8e811bbf4d77a058ac2ea9783006f6467dccc73c42c4bc9da4c9",
+     "value": 6
+    },
+    {
+     "height": [
+      21,
+      27
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "d96bc74d5278ec9e8ce8a8b81bf58ccef1320ef749d464fbe30ca0aab0e8e65e",
+     "value": 7
+    },
+    {
+     "height": [
+      27,
+      33
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "965fa65700efeabff4f8bd096aa21a958da56c929feb621713a917c7ea1ad014",
+     "value": 8
+    },
+    {
+     "height": [
+      33,
+      39
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9c7eda4aa3d44d3c810a147ff7879b02d4474f38d87c1f37ac8e47f2f56a0bba",
+     "value": 9
+    },
+    {
+     "height": [
+      39,
+      45
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9e5319d0c4069767fcc579994c2e0aea9278dd5117376e94cc01cdc4867f265d",
+     "value": 10
+    },
+    {
+     "height": [
+      45,
+      51
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "ed211df03a1251e7612eaeef4c6ad828ff22c2913754f282b59f9b669c261ae8",
+     "value": 11
+    },
+    {
+     "height": [
+      51,
+      null
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
+     "value": 12
+    }
+   ]
+  },
+  {
+   "key": "setback.side_2",
+   "unit": "m",
+   "clause": "3.2.4.7; 3.2.4.9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      1500,
+      3000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "63",
+     "quote_sha256": "1e60d0d84e49d39a98c5433586fdc897ee096344eff8e9c3ad9e55f23b49708e",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "63",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "value": 6
+    },
+    {
+     "height": [
+      15,
+      17.5
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "753cc1d59f48c09ba9420ac3d28dbd46926110c2dc34b3c1198a0bb6228978c0",
+     "value": 5
+    },
+    {
+     "height": [
+      17.5,
+      21
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "4b19c1e328ac8e811bbf4d77a058ac2ea9783006f6467dccc73c42c4bc9da4c9",
+     "value": 6
+    },
+    {
+     "height": [
+      21,
+      27
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "d96bc74d5278ec9e8ce8a8b81bf58ccef1320ef749d464fbe30ca0aab0e8e65e",
+     "value": 7
+    },
+    {
+     "height": [
+      27,
+      33
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "965fa65700efeabff4f8bd096aa21a958da56c929feb621713a917c7ea1ad014",
+     "value": 8
+    },
+    {
+     "height": [
+      33,
+      39
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9c7eda4aa3d44d3c810a147ff7879b02d4474f38d87c1f37ac8e47f2f56a0bba",
+     "value": 9
+    },
+    {
+     "height": [
+      39,
+      45
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9e5319d0c4069767fcc579994c2e0aea9278dd5117376e94cc01cdc4867f265d",
+     "value": 10
+    },
+    {
+     "height": [
+      45,
+      51
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "ed211df03a1251e7612eaeef4c6ad828ff22c2913754f282b59f9b669c261ae8",
+     "value": 11
+    },
+    {
+     "height": [
+      51,
+      null
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
+     "value": 12
+    }
+   ]
+  },
+  {
+   "key": "high_rise.threshold",
+   "unit": "m",
+   "clause": "1.2(m); 10.1.3(a)",
+   "page": "9",
+   "quote_sha256": "cd979c1284f3f077b867a49daf2341c1c83f9ea87c4d191841fe61ebbbe4bd57",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 15,
+   "guidance": {
+    "source": "NBCS 2026 (SP 7:2026)",
+    "value": 24,
+    "clause": "Part F, from the plan; not yet read at source"
+   },
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1."
+  }
+ ]
+}

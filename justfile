@@ -178,6 +178,15 @@ licences:
 forbidden:
     uv run python tools/forbidden-source/forbidden_source.py
 
+# B0.6 V23/V40: every quotation of the UP sheets found on its page of the archived official text
+# (local only: the archive is kept outside the repository). `--fetch` also checks each link.
+rule-sources *args:
+    uv run python tools/rule-sources/rule_sources.py {{ args }}
+
+# Rebuild the UP sheets from the checked extract (local only, like the archive)
+up-sheets:
+    uv run python tools/rule-sources/build_up_sheets.py
+
 # Secrets scan of everything committed
 secrets:
     gitleaks git --no-banner --config .gitleaks.toml --log-opts=HEAD .

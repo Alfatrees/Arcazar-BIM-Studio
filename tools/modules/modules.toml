@@ -77,8 +77,9 @@ depends_on = ["core.geometry"]
 cargo = ["-p core-rules"]
 
 [modules."data.rule_sheets"]
-paths = ["tests/rules/"]
-# The synthetic test sheets; the shipped UP 2025 sheets join in packs/rule-sheets/ (B0.6, D-147).
+paths = ["tests/rules/", "packs/rule-sheets/", "tools/rule-sources/"]
+# The synthetic test sheets and the shipped UP 2025 sheets, built and source-checked by
+# tools/rule-sources/ against the archived text kept outside the repository (B0.6, D-147).
 depends_on = ["core.rules"]
 cargo = ["-p core-rules"]
 

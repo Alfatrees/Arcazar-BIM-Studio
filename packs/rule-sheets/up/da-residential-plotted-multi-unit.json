@@ -1,0 +1,1260 @@
+{
+ "format": 1,
+ "header": {
+  "id": "IN-UP-DA-2025-residential-plotted-multi-unit",
+  "version": "1",
+  "country": "IN",
+  "state": "Uttar Pradesh",
+  "regulatory_family": "IN-UP:DA-2025",
+  "authority": "every development authority",
+  "use_type": "residential-plotted-multi-unit",
+  "building_category": "Residential",
+  "instrument": "Uttar Pradesh Development Authority Building Construction and Development Byelaws 2025",
+  "notification": "GO 1323/2025",
+  "edition": "2025 (PRF3)",
+  "edition_date": "2025-07-03",
+  "researched": "2026-12-20",
+  "sources": [
+   {
+    "id": "S1",
+    "title": "Uttar Pradesh Development Authority Building Construction and Development Byelaws 2025, PRF3",
+    "url": "https://invest.up.gov.in/wp-content/uploads/2026/08/Model_Building_Byla_250826.pdf",
+    "archived_sha256": "7ec89255a728d84a1c2f3d96d32dfadacde6e0ca47d993ba12cc6f138aa4482e",
+    "retrieved": "2026-12-20"
+   }
+  ],
+  "instrument_notes": [
+   {
+    "clause": "9.2.3",
+    "text": "The § 9.2.3 table prints its maximum FAR column as a share of B1 in every row; read with its own columns it would be a share of B2 and B3. The sheet does not use that table: the chapter figures prevail (§ 9.2.3 Note-1)."
+   },
+   {
+    "clause": "9.2.3 Note-3",
+    "text": "CONTRADICTION: Note-3 says plotted max FAR is 2.0 irrespective of road width, but the table directly under it (and 3.2.2.1, 4.1.6) gives max 2.25 (35-150 sqm) and 2.50 (>=150 sqm)."
+   },
+   {
+    "clause": "3.2.1 vs 4.1.2/4.1.3",
+    "text": "Plotted residential: 3.2.1 gives 35 sqm for 'Row Housing – Single Unit' while 4.1.2 gives 35 sqm for all single units in non-built-up (no restriction built-up). Roads: 3.2.1 7.5 m for plots on one side and 9 m for both sides without area class; 4.1.3 says 9 m non-built-up with 6.0 m (<=150 m length) / 7.5 m (<=300 m length) for one-sided or park-facing roads."
+   },
+   {
+    "clause": "3.2.4.1",
+    "text": "Plotted setbacks are grouped under typology headings (row-housing <500, semi-detached 500-1200, detached >=1200); unclear whether a plot uses the plot-area band or its actual typology (e.g. a 600 sqm row house). The sheet takes each row by its plot-area band."
+   },
+   {
+    "clause": "3.2.4.1 intro",
+    "text": "Height by plot size here (<300 sqm: 15 m; >=300 sqm: 17.5 m) vs by unit type in 3.2.3/4.1.4 (single 15 m, multi 17.5 m). Multi-units need >=150 sqm, so a 150-300 sqm multi-unit plot is 15 m by this text but 17.5 m by 3.2.3."
+   },
+   {
+    "clause": "4.3.5/4.4.3",
+    "text": "EWS/LIG and affordable plotted max FAR 2.0 (4.3.5(ii), 4.4.3(ii)) vs 3.2.2.1, titled 'including EWS/ LIG/ Affordable Housing', giving 2.25/2.50. Plotted EWS/LIG/affordable height 17.5 m 'stilts and three floors'."
+   },
+   {
+    "clause": "3.3.1.1 table",
+    "text": "Room table: 'd) Hostels' sits under 'ii) Two rooms'; (ii) list items a-c precede the table and item 'd.' follows it on the next page. Commercial kitchen '50 sqm or 25 percent of floor area whichever is minimum' - which floor area is not stated."
+   },
+   {
+    "clause": "9.2.1(ii)",
+    "text": "Plotted max FAR (2.25/2.50) is gated by 9.2.1(ii) min 9 m road, yet built-up single units are allowed on 4.0 m roads; tables 3.2.2.1/4.1.6 do not repeat this road condition."
+   },
+   {
+    "clause": "3.2.4.9, 1.2(m), 10.1.3",
+    "text": "Plotted single and multi units are excluded from the § 3.2.4.9 height table by its own words, so their setbacks come from § 3.2.4.1 alone."
+   }
+  ],
+  "not_expressed": [
+   {
+    "clause": "3.2.1, 4.1.2",
+    "text": "plot.min_area has values the sheet cannot tell apart for the same site (sub-types in words, or clauses that disagree), so none is applied: 150 (row housing – multi unit, clause 3.2.1); 500 (semi-detached, clause 3.2.1); 1200 (detached, clause 3.2.1); 150 (every site, clause 4.1.2)."
+   },
+   {
+    "clause": "3.3.1.2",
+    "text": "commercial kitchen.area: 50 m2, not a room minimum the sheet holds."
+   },
+   {
+    "clause": "3.3.1.1(ii)",
+    "text": "habitable.clear headroom under beam: 2.4 , not a room minimum the sheet holds."
+   },
+   {
+    "clause": "3.3.1.1(ii)",
+    "text": "door width public buildings mm: 900 mm, not a room minimum the sheet holds."
+   },
+   {
+    "clause": "3.3.1.1(ii)",
+    "text": "habitable.height commercial institutional assembly: 3 , not a room minimum the sheet holds."
+   },
+   {
+    "clause": "3.2.4.1 Note-1",
+    "text": "Not checked: Semi-detached: construction allowed on 40% of rear setback (not with stilt floor; corner plots only after side setback)."
+   },
+   {
+    "clause": "3.2.4.1 Note-2",
+    "text": "Not checked: Corner plot side setback = front setback in new layouts; in approved layouts without prescribed setback, 1.5 m for corner plots up to 500 sqm."
+   },
+   {
+    "clause": "3.2.4.1 Note-4",
+    "text": "Not checked: Sub-divided plots keep setbacks of the original plot."
+   },
+   {
+    "clause": "4.1.6 Note-2",
+    "text": "Not checked: Built-up area plots < 35 sqm: base FAR 2.0 and max coverage after 3.2.4.1 setbacks."
+   },
+   {
+    "clause": "4.3.5(ii)/4.4.3(ii)",
+    "text": "Not checked: EWS/LIG and affordable housing in plotted development: max permissible FAR 2.0."
+   },
+   {
+    "clause": "4.1.2(iii)",
+    "text": "Not checked: Multi-unit: minimum carpet area 60 sqm per unit."
+   }
+  ]
+ },
+ "values": [
+  {
+   "key": "road.min_width",
+   "unit": "m",
+   "clause": "3.2.1",
+   "page": "45",
+   "quote_sha256": "efcbd660363dcb5b0d80b9da6dabc28ee18c48df6d8380647246b51a04f511e5",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 9,
+   "note": "For row housing – multi unit."
+  },
+  {
+   "key": "coverage.max",
+   "unit": "fraction",
+   "clause": "3.2.2.1",
+   "page": "48",
+   "quote_sha256": "a0a95556cf2bb8d8ba8b41c7418700b40c50f07b8f1d21fff229f4e959caab30",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": "after_setbacks"
+  },
+  {
+   "key": "far.base",
+   "unit": "ratio",
+   "clause": "3.2.2.1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      35,
+      150
+     ],
+     "clause": "3.2.2.1",
+     "page": "48",
+     "quote_sha256": "96dbff0e0be393fa78c16ddf6f7e276f95b9f68406064db58367ab2dc6a1ab1e",
+     "value": 2
+    },
+    {
+     "plot_area": [
+      150,
+      300
+     ],
+     "clause": "3.2.2.1",
+     "page": "48",
+     "quote_sha256": "784cc57937a40640d66caa149ba6b12dc72bdf87dc18de12e5d7e5ccec25fa41",
+     "value": 1.8
+    },
+    {
+     "plot_area": [
+      300,
+      500
+     ],
+     "clause": "3.2.2.1",
+     "page": "48",
+     "quote_sha256": "8ec3926055f3032dc39bd9b94e00552355c0b08a646c868cdf7a91e17a4cd5c9",
+     "value": 1.75
+    },
+    {
+     "plot_area": [
+      500,
+      1200
+     ],
+     "clause": "3.2.2.1",
+     "page": "49",
+     "quote_sha256": "934aaaa2e1af6c366dc149bd27f482109b81d3e42407437d4f40bbaa05b4afc6",
+     "value": 1.5
+    },
+    {
+     "plot_area": [
+      1200,
+      null
+     ],
+     "clause": "3.2.2.1",
+     "page": "49",
+     "quote_sha256": "63ea218edf7bdcc23f03b1870b6fbb45d4511aa251f4f54d2683dc11d297e1bf",
+     "value": 1.25
+    }
+   ],
+   "method": "telescopic"
+  },
+  {
+   "key": "far.max",
+   "unit": "ratio",
+   "clause": "3.2.2.1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      35,
+      150
+     ],
+     "clause": "3.2.2.1",
+     "page": "48",
+     "quote_sha256": "96dbff0e0be393fa78c16ddf6f7e276f95b9f68406064db58367ab2dc6a1ab1e",
+     "value": 2.25
+    },
+    {
+     "plot_area": [
+      150,
+      300
+     ],
+     "clause": "3.2.2.1",
+     "page": "48",
+     "quote_sha256": "784cc57937a40640d66caa149ba6b12dc72bdf87dc18de12e5d7e5ccec25fa41",
+     "value": 2.5
+    },
+    {
+     "plot_area": [
+      300,
+      500
+     ],
+     "clause": "3.2.2.1",
+     "page": "48",
+     "quote_sha256": "8ec3926055f3032dc39bd9b94e00552355c0b08a646c868cdf7a91e17a4cd5c9",
+     "value": 2.5
+    },
+    {
+     "plot_area": [
+      500,
+      1200
+     ],
+     "clause": "3.2.2.1",
+     "page": "49",
+     "quote_sha256": "934aaaa2e1af6c366dc149bd27f482109b81d3e42407437d4f40bbaa05b4afc6",
+     "value": 2.5
+    },
+    {
+     "plot_area": [
+      1200,
+      null
+     ],
+     "clause": "3.2.2.1",
+     "page": "49",
+     "quote_sha256": "63ea218edf7bdcc23f03b1870b6fbb45d4511aa251f4f54d2683dc11d297e1bf",
+     "value": 2.5
+    }
+   ]
+  },
+  {
+   "key": "height.max",
+   "unit": "m",
+   "clause": "3.2.3",
+   "page": "59",
+   "quote_sha256": "122448744b96f1d5498dc56b817c65ead58426cb6b00aef74c321391fced347b",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 17.5
+  },
+  {
+   "key": "setback.front",
+   "unit": "m",
+   "clause": "3.2.4.1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      150
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "be7024bbc81fa5af6e0b8eac10be77b0859d36b2c8103de7fbffe0b11c34cc67",
+     "value": 1
+    },
+    {
+     "plot_area": [
+      150,
+      300
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "8169222bba1ae96b644099e610a6148ce319f10ec36f215c42895ca871d858b5",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      300,
+      500
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "26a53539d9c091480777e8911b275e07cf06b402c1bfed23a4e8c1f23a3394e4",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      500,
+      1200
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "82f769d3725bae8e180bc2a8cfa7189c011646d145c1def3629a5abbc7fb1c7c",
+     "value": 4.5
+    },
+    {
+     "plot_area": [
+      1200,
+      null
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "b228b0339f64c18d849241dfb63b57ab834e0dd9e2d79562cbee8caa7584b80b",
+     "value": 6
+    }
+   ],
+   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band."
+  },
+  {
+   "key": "setback.rear",
+   "unit": "m",
+   "clause": "3.2.4.1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      150
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "be7024bbc81fa5af6e0b8eac10be77b0859d36b2c8103de7fbffe0b11c34cc67",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      150,
+      300
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "8169222bba1ae96b644099e610a6148ce319f10ec36f215c42895ca871d858b5",
+     "value": 1.5
+    },
+    {
+     "plot_area": [
+      300,
+      500
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "26a53539d9c091480777e8911b275e07cf06b402c1bfed23a4e8c1f23a3394e4",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      500,
+      1200
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "82f769d3725bae8e180bc2a8cfa7189c011646d145c1def3629a5abbc7fb1c7c",
+     "value": 4.5
+    },
+    {
+     "plot_area": [
+      1200,
+      null
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "b228b0339f64c18d849241dfb63b57ab834e0dd9e2d79562cbee8caa7584b80b",
+     "value": 6
+    }
+   ],
+   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band."
+  },
+  {
+   "key": "setback.side_1",
+   "unit": "m",
+   "clause": "3.2.4.1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      150
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "be7024bbc81fa5af6e0b8eac10be77b0859d36b2c8103de7fbffe0b11c34cc67",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      150,
+      300
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "8169222bba1ae96b644099e610a6148ce319f10ec36f215c42895ca871d858b5",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      300,
+      500
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "26a53539d9c091480777e8911b275e07cf06b402c1bfed23a4e8c1f23a3394e4",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      500,
+      1200
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "82f769d3725bae8e180bc2a8cfa7189c011646d145c1def3629a5abbc7fb1c7c",
+     "value": 1.5
+    },
+    {
+     "plot_area": [
+      1200,
+      null
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "b228b0339f64c18d849241dfb63b57ab834e0dd9e2d79562cbee8caa7584b80b",
+     "value": 1.5
+    }
+   ],
+   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band."
+  },
+  {
+   "key": "setback.side_2",
+   "unit": "m",
+   "clause": "3.2.4.1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      150
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "be7024bbc81fa5af6e0b8eac10be77b0859d36b2c8103de7fbffe0b11c34cc67",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      150,
+      300
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "8169222bba1ae96b644099e610a6148ce319f10ec36f215c42895ca871d858b5",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      300,
+      500
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "26a53539d9c091480777e8911b275e07cf06b402c1bfed23a4e8c1f23a3394e4",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      500,
+      1200
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "82f769d3725bae8e180bc2a8cfa7189c011646d145c1def3629a5abbc7fb1c7c",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      1200,
+      null
+     ],
+     "clause": "3.2.4.1",
+     "page": "61",
+     "quote_sha256": "b228b0339f64c18d849241dfb63b57ab834e0dd9e2d79562cbee8caa7584b80b",
+     "value": 1.5
+    }
+   ],
+   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band."
+  },
+  {
+   "key": "far.purchasable.factor",
+   "unit": "ratio",
+   "clause": "9.2.5",
+   "page": "118",
+   "quote_sha256": "a39bab399cb8687bcd672ffd895d9211db1fddcac5eff8c857880ce90634c600",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 0.4,
+   "note": "Factor P for Residential (Plotted); the charge is C = Le × Rc × P (§ 9.2.5)."
+  },
+  {
+   "key": "far.purchasable.min_road",
+   "unit": "m",
+   "clause": "9.2.1(ii)",
+   "page": "116",
+   "quote_sha256": "aef82b1041ebd2d374b6932255c8554738fa19daffae105ed6fdd4fe7955fad3",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 9
+  },
+  {
+   "key": "high_rise.threshold",
+   "unit": "m",
+   "clause": "1.2(m); 10.1.3(a)",
+   "page": "9",
+   "quote_sha256": "cd979c1284f3f077b867a49daf2341c1c83f9ea87c4d191841fe61ebbbe4bd57",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 15,
+   "guidance": {
+    "source": "NBCS 2026 (SP 7:2026)",
+    "value": 24,
+    "clause": "Part F, from the plan; not yet read at source"
+   },
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1."
+  },
+  {
+   "key": "room.min.single_room.area",
+   "unit": "m2",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "5850fe437a0585cb484bd96ae9f277dff0f75755155bbfb5bb65ccee904603b4",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 9.5
+  },
+  {
+   "key": "room.min.single_room.width",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "5850fe437a0585cb484bd96ae9f277dff0f75755155bbfb5bb65ccee904603b4",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.4
+  },
+  {
+   "key": "room.min.single_room.height",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "5850fe437a0585cb484bd96ae9f277dff0f75755155bbfb5bb65ccee904603b4",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.ews_lig_multipurpose_room.area",
+   "unit": "m2",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "3f366600f24cfc6dc6c3265365f2c2692c697a7df555d622660912863657e8a4",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 12.5
+  },
+  {
+   "key": "room.min.ews_lig_multipurpose_room.width",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "3f366600f24cfc6dc6c3265365f2c2692c697a7df555d622660912863657e8a4",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.4
+  },
+  {
+   "key": "room.min.ews_lig_multipurpose_room.height",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "3f366600f24cfc6dc6c3265365f2c2692c697a7df555d622660912863657e8a4",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.habitable_main.area",
+   "unit": "m2",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "f9ff8d1fd6872497e8dbfce222c52b9cb12f03455e3b6affe9f6a0f53b398fd1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 9.5
+  },
+  {
+   "key": "room.min.habitable_main.width",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "f9ff8d1fd6872497e8dbfce222c52b9cb12f03455e3b6affe9f6a0f53b398fd1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.4
+  },
+  {
+   "key": "room.min.habitable_main.height",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "f9ff8d1fd6872497e8dbfce222c52b9cb12f03455e3b6affe9f6a0f53b398fd1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.habitable_other.area",
+   "unit": "m2",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "6c92923710229749d31539d8f6b8ee6d6f1274a78c9d701129bbd60d51e45b16",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 7.5
+  },
+  {
+   "key": "room.min.habitable_other.width",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "6c92923710229749d31539d8f6b8ee6d6f1274a78c9d701129bbd60d51e45b16",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.1
+  },
+  {
+   "key": "room.min.habitable_other.height",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "6c92923710229749d31539d8f6b8ee6d6f1274a78c9d701129bbd60d51e45b16",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.ews_lig_first_room.area",
+   "unit": "m2",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "deb50d8436c259bd1eadeec0fee7e1d828f56bddce5b4f20bdcb8b7d3f4d5ea0",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 9
+  },
+  {
+   "key": "room.min.ews_lig_first_room.width",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "deb50d8436c259bd1eadeec0fee7e1d828f56bddce5b4f20bdcb8b7d3f4d5ea0",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.4
+  },
+  {
+   "key": "room.min.ews_lig_first_room.height",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "deb50d8436c259bd1eadeec0fee7e1d828f56bddce5b4f20bdcb8b7d3f4d5ea0",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.ews_lig_second_room.area",
+   "unit": "m2",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "34068723cb21bb394cad213dac527b992c3f39a4e1523d31fed718b885cf2d32",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 6.5
+  },
+  {
+   "key": "room.min.ews_lig_second_room.width",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "34068723cb21bb394cad213dac527b992c3f39a4e1523d31fed718b885cf2d32",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.1
+  },
+  {
+   "key": "room.min.ews_lig_second_room.height",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "34068723cb21bb394cad213dac527b992c3f39a4e1523d31fed718b885cf2d32",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.hostel_single_bedded_room.area",
+   "unit": "m2",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "961beb09e81ce4497c7e9c794c1108740250694bc7fd637c5dbd0bc53421a089",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 7.5
+  },
+  {
+   "key": "room.min.hostel_single_bedded_room.width",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "961beb09e81ce4497c7e9c794c1108740250694bc7fd637c5dbd0bc53421a089",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.4
+  },
+  {
+   "key": "room.min.hostel_single_bedded_room.height",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "961beb09e81ce4497c7e9c794c1108740250694bc7fd637c5dbd0bc53421a089",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.hostel_double_bedded_room.area",
+   "unit": "m2",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "7ee88deb6edc98c81038e45d0c7894bd4e6ec47c3f3f5d73308398f0442905c9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 12.5
+  },
+  {
+   "key": "room.min.hostel_double_bedded_room.width",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "7ee88deb6edc98c81038e45d0c7894bd4e6ec47c3f3f5d73308398f0442905c9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 3
+  },
+  {
+   "key": "room.min.hostel_double_bedded_room.height",
+   "unit": "m",
+   "clause": "3.3.1.1",
+   "page": "65",
+   "quote_sha256": "7ee88deb6edc98c81038e45d0c7894bd4e6ec47c3f3f5d73308398f0442905c9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.kitchen_dining.area",
+   "unit": "m2",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "f54a5a44e17b98c9502c3b94867df9b091e55008232d5ecf98f0a92f332c5d08",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 7.5
+  },
+  {
+   "key": "room.min.kitchen_dining.width",
+   "unit": "m",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "f54a5a44e17b98c9502c3b94867df9b091e55008232d5ecf98f0a92f332c5d08",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.1
+  },
+  {
+   "key": "room.min.kitchen_dining.height",
+   "unit": "m",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "f54a5a44e17b98c9502c3b94867df9b091e55008232d5ecf98f0a92f332c5d08",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.kitchen.area",
+   "unit": "m2",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "ddc6a4245280ca759b2ed1b18fa10d6fb70bb1f5aed593dc3ec3013ad476f226",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 5
+  },
+  {
+   "key": "room.min.kitchen.width",
+   "unit": "m",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "ddc6a4245280ca759b2ed1b18fa10d6fb70bb1f5aed593dc3ec3013ad476f226",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 1.8
+  },
+  {
+   "key": "room.min.kitchen.height",
+   "unit": "m",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "ddc6a4245280ca759b2ed1b18fa10d6fb70bb1f5aed593dc3ec3013ad476f226",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.kitchen_without_separate_store.area",
+   "unit": "m2",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "24e40da9b4b45e7101322731e29221242ecec94b17d224de4f4c3c94c5342a05",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 4.5
+  },
+  {
+   "key": "room.min.kitchen_without_separate_store.width",
+   "unit": "m",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "24e40da9b4b45e7101322731e29221242ecec94b17d224de4f4c3c94c5342a05",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 1.8
+  },
+  {
+   "key": "room.min.kitchen_without_separate_store.height",
+   "unit": "m",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "24e40da9b4b45e7101322731e29221242ecec94b17d224de4f4c3c94c5342a05",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.kitchen_ews_lig.area",
+   "unit": "m2",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "9c7668bcddeaf3c48a3dac344badccb848eb114b7fb349253c4affee4d489323",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 3.3
+  },
+  {
+   "key": "room.min.kitchen_ews_lig.width",
+   "unit": "m",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "9c7668bcddeaf3c48a3dac344badccb848eb114b7fb349253c4affee4d489323",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 1.8
+  },
+  {
+   "key": "room.min.kitchen_ews_lig.height",
+   "unit": "m",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "9c7668bcddeaf3c48a3dac344badccb848eb114b7fb349253c4affee4d489323",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.75
+  },
+  {
+   "key": "room.min.pantry.area",
+   "unit": "m2",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "23e62d1da37f1d9624740c701e8afd9a9fa3c7ee96b3832f7ba819c71136cf7f",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 3
+  },
+  {
+   "key": "room.min.pantry.width",
+   "unit": "m",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "23e62d1da37f1d9624740c701e8afd9a9fa3c7ee96b3832f7ba819c71136cf7f",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 1.4
+  },
+  {
+   "key": "room.min.pantry.height",
+   "unit": "m",
+   "clause": "3.3.1.2",
+   "page": "66",
+   "quote_sha256": "23e62d1da37f1d9624740c701e8afd9a9fa3c7ee96b3832f7ba819c71136cf7f",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.4
+  },
+  {
+   "key": "room.min.bathroom.area",
+   "unit": "m2",
+   "clause": "3.3.1.3",
+   "page": "66",
+   "quote_sha256": "349c9f5c65835a76d193d1e1f21571b1544cf866b10991d14b351e75c4065ba9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 1.5
+  },
+  {
+   "key": "room.min.bathroom.width",
+   "unit": "m",
+   "clause": "3.3.1.3",
+   "page": "66",
+   "quote_sha256": "349c9f5c65835a76d193d1e1f21571b1544cf866b10991d14b351e75c4065ba9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 1
+  },
+  {
+   "key": "room.min.wc.area",
+   "unit": "m2",
+   "clause": "3.3.1.3",
+   "page": "66",
+   "quote_sha256": "75f622bd0b32cf88ee21863280f9bafdcf7ed2609970a111458a6b471c79dde3",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 1.1
+  },
+  {
+   "key": "room.min.wc.width",
+   "unit": "m",
+   "clause": "3.3.1.3",
+   "page": "66",
+   "quote_sha256": "75f622bd0b32cf88ee21863280f9bafdcf7ed2609970a111458a6b471c79dde3",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 0.9
+  },
+  {
+   "key": "room.min.bathroom.height",
+   "unit": "m",
+   "clause": "3.3.1.3",
+   "page": "66",
+   "quote_sha256": "1efcfa8e70262903cab4a88c8b27788a12b6754953ce5385e884ad8fb8754833",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.2
+  },
+  {
+   "key": "room.min.wc.height",
+   "unit": "m",
+   "clause": "3.3.1.3",
+   "page": "66",
+   "quote_sha256": "1efcfa8e70262903cab4a88c8b27788a12b6754953ce5385e884ad8fb8754833",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.2
+  },
+  {
+   "key": "room.min.bath_wc.height",
+   "unit": "m",
+   "clause": "3.3.1.3",
+   "page": "66",
+   "quote_sha256": "1efcfa8e70262903cab4a88c8b27788a12b6754953ce5385e884ad8fb8754833",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.2
+  },
+  {
+   "key": "room.min.bath_wc.area",
+   "unit": "m2",
+   "clause": "3.3.1.3",
+   "page": "66",
+   "quote_sha256": "5de5c76515ee5b942160cc3dda93a08629e5038355140100189bfd82a6652836",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 2.8
+  },
+  {
+   "key": "room.min.bath_wc.width",
+   "unit": "m",
+   "clause": "3.3.1.3",
+   "page": "66",
+   "quote_sha256": "5de5c76515ee5b942160cc3dda93a08629e5038355140100189bfd82a6652836",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 1.2
+  }
+ ]
+}

@@ -104,3 +104,31 @@ pub fn num(a: &Option<core_rules::Amount>) -> f64 {
         other => panic!("expected a number, got {other:?}"),
     }
 }
+
+/// The folder of the shipped Uttar Pradesh sheets.
+pub fn up_dir() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs/rule-sheets/up")
+}
+
+/// A shipped UP sheet by use type, loaded (`packs/rule-sheets/up/da-<use type>.json`).
+pub fn up(use_type: &str) -> Sheet {
+    let path = up_dir().join(format!("da-{use_type}.json"));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path:?}: {e}"));
+    core_rules::load(&text).unwrap_or_else(|e| panic!("{use_type}: {e:?}"))
+}
+
+/// Every shipped UP sheet: its file name and its text.
+pub fn up_files() -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = std::fs::read_dir(up_dir())
+        .expect("packs/rule-sheets/up exists")
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .map(|p| {
+            let name = p.file_name().unwrap().to_string_lossy().into_owned();
+            (name, std::fs::read_to_string(&p).unwrap())
+        })
+        .collect();
+    out.sort();
+    out
+}

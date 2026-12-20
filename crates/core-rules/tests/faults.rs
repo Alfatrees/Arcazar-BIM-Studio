@@ -116,6 +116,9 @@ fn faults_one_broken_key_leaves_the_others_computed() {
         road_width: None,
         height: None,
         area_class: None,
+        clause: None,
+        page: None,
+        quote_sha256: None,
         value: Amount::Word("garbage".into()),
     }]);
     let site = f2(None);
