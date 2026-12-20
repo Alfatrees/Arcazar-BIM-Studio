@@ -3186,3 +3186,65 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 6. **The quality charter does not change.** All calculation in the core; every change a validated command; expected values from hand calculations; one tolerance module; identical browser and server results; no test or check weakened; every record carries its account and project; every rule value carries its source and only a person confirms it; the full suite green before any merge. A step may be slower if that keeps it exact.
 
 **Consequences.** `docs/process/development-workflow.md`, the work-log template, the `/wp-start`, `/wp-verify` and `/wp-close` skills, `CLAUDE.md` and `docs/status/B0.md` are updated with this record. The specifications of the stage-2 packages are written when their turn comes, as a new phase brief read with § 12.3 of the plan. B0.6 continues from T7.
+
+## D-151: One actor, one tool at a time; agents in parallel under a supervisor; nothing crashes the whole
+
+**Date.** 2026-12-21. **Package.** B0.7 (the agent runtime, whose specification is to be rewritten), and the screen as built. **Approved by** Prakash, 2026-12-21, in his own words: one tool operates at a time; when the next tool is asked for or clicked, the previous one stops once its job is done; two tools never run at once for one agent; several agents on separate tasks may each use a tool at the same time, under a proper hierarchy (a supervisor with sub-agents, as Anthropic and OpenAI build them); the application and its components must not crash. He gave Claude authority to choose the design after weighing the options.
+
+**Context.**
+- On screen this already holds: the shell keeps one `activeTool` (a single value in `apps/web/src/shell/store.ts`), so arming a tool replaces the one before; leaving a tool drops what it was drawing (`PlanView.tsx`, the effect on `tool`/`activeTool`); a gesture becomes one command on release; each panel sits in its own error boundary (R28 of B0.6), so a fault shows in that panel and the rest works. The browser check "exactly one armed tool" (`controls.spec.ts`, B0.6 T13) fails if two tools are ever armed together: it guards this rule.
+- The agent runtime (B0.7) has no rule yet on how many tools one agent may run at once, or on parallel agents.
+
+**Options weighed.**
+1. One global tool lock for everyone. Safe but stops a person and an agent from working side by side; rejected.
+2. One tool per actor, actors in parallel, each change still one validated command through the same authority (base, epoch and hash, as every command). Chosen.
+3. Free parallel tool calls inside one agent. Faster, but two half-done gestures on one model by one actor can conflict; rejected for writing tools. Read-only questions to the core may still be asked side by side, since they change nothing.
+
+**Decision.**
+1. **One actor, one tool.** An actor is the person at the screen or one agent run. It holds at most one writing tool at a time. Choosing another tool ends the current one: a finished step is kept as its command; an unfinished one is dropped, never half-applied.
+2. **Parallel agents under a supervisor.** In B0.7 and later, work that splits is given by one supervisor run to sub-agents, each with its own task, budget and one tool at a time. The supervisor alone merges their results and decides what is proposed to the person. Each sub-agent's change is a proposal or a command through the same authority; two changes based on the same state are ordered by it, and the later one is refused with "the model changed; read it again" instead of overwriting.
+3. **Fail-safe.** A tool or agent that fails stops alone: its own error is shown and recorded, its unfinished work is dropped, the model stays at the last whole command, and the screen and other agents keep working (the error boundaries of B0.6 R28 for panels; the run's own stop for agents). No failure may stop the application.
+4. **Checks to add when B0.7 is specified:** an agent that asks for a second writing tool while one runs is refused with a plain reason; two sub-agents changing the same object from the same state, the second refused and nothing lost; a planted tool fault in one sub-agent leaves the others and the screen working; the screen's "one armed tool" browser check stays.
+
+**Consequences.** The B0.7 specification, when rewritten, takes items 1 to 4 as requirements and checks. Nothing changes in B0.6 or B0.8. The B0.6 log's T13 note on the reworded toolbar check points here.
+
+## D-152: Unfinished work is never dropped without the person's yes; a requested tool waits in a queue
+
+**Date.** 2026-12-21. **Package.** The screen's tools (`web.canvas`, `web.shell`); amends D-151 item 1. **Approved by** Prakash, 2026-12-21, in his own words: ongoing work is never discarded automatically; if another tool is asked for while work goes on, the person is told and the new tool is queued as the next operation; work is discarded only when the person confirms it; Claude chooses the best implementation after analysis.
+
+**What the screen does today (read in `apps/web/src/concept-canvas/PlanView.tsx`, 2026-12-21).**
+1. Choosing another tool drops the corners of a free outline or a room and the points of a measure (the effect on `tool`/`activeTool`).
+2. Escape drops them at once.
+3. An undo or redo drops the Room tool's first corner or outline (B0.18 T22, fault F15, with its browser test).
+4. Enter on a free outline clears its corners before the core answers, so a refused shape loses them.
+
+**Options weighed.**
+1. A blocking dialog on every tool change. Interrupts often, and a dialog stops the page; rejected.
+2. Keep each tool's unfinished work in the background and let tools run side by side. Breaks D-151's one tool per actor; rejected.
+3. A queue: the unfinished tool stays armed with its work; the requested tool waits, named in the status bar; discarding asks once more. Chosen.
+
+**Decision.**
+1. **Unfinished work** is a step placed but not yet a command: the corners of a free outline, a room's first corner or outline, and values typed in a tool's panel and not applied. A measure creates nothing in the model: it is a reading, ended without asking, and its last reading stays in the status bar.
+2. **Another tool asked for** (button, key or command line) while there is unfinished work: the current tool keeps its work and stays armed. The requested tool joins a queue shown in the status bar ("Next: Box. Finish the room with Enter, or discard it."). When the work becomes its command, the next tool in the queue is armed. A tool already queued is not added twice; the queue can be cleared from the status bar.
+3. **Discarding takes a yes.** Escape with unfinished work asks first ("Press Escape again to discard 3 corners"); a Discard button beside it does the same by pointer. Only then is the work dropped, and the queue moves on.
+4. **A refused command keeps the work.** The corners stay; the core's reason is shown; the person corrects them or discards them.
+5. **A change from elsewhere** (an undo, a redo, an agent's or another person's command) does not drop the work. The person is told that the model changed, and the core checks the work when it is sent. This replaces the dropping of D-152 item 3 above. B0.18 F15's browser test expects the drop, so it changes with this record; the owner approved this record.
+6. **Agents** (D-151): an agent's tool call is one whole command, so it holds no unfinished work; a second request from the same agent waits in that agent's own queue.
+
+**Checks, each written first and seen to fail:** a tool asked for with three corners placed keeps them and queues the tool, which is armed once Enter places the outline; Escape once keeps the corners and asks, twice drops them; an outline the core refuses keeps its corners; an undo during a room keeps its first corner and says the model changed; the queue is shown in the status bar and can be cleared; one armed tool at a time still holds.
+
+**Owner, 2026-12-21, on item 3:** "escape button clicked twice should stop the operation where it is under normal circumstances and continue". Escape once asks; twice stops the operation where it is, and work continues with the next tool in the queue. **Reading taken on his behalf (closing review of B0.6, 2026-12-21), for him to confirm before the module is built:** "where it is" means what the tool has already placed, each piece its own command (walls of a chain, rooms already closed), stays; only the open piece that cannot stand alone (corners of an outline not yet closed) ends, since the second press is his yes. The other reading, keeping that open piece as a draft to take up again, is listed in the status file as his question.
+
+**Consequences.** Built as one module of `web.canvas` and `web.shell` right after B0.8, before B0.15 (the order of D-146 otherwise kept). Nothing changes in B0.6 or B0.8. Item 1 of D-151 now reads with this record.
+
+## D-153: Checks only the owner can make wait like key and go-live checks
+
+**Date.** 2026-12-21. **Package.** B0.6 (applies to every package). **Approved by** Claude on the owner's standing instruction (feedback, 2026-12-20: "you have the authority to be able to make the decision on my behalf … and continue as planned"), to be confirmed by him.
+**Context.** B0.6 is built and every check that a session can run has passed, but some checks can be made only by the owner: his reading of the statutory values against the bye-law (the `verified` status), his confirmation of the five reference sites' hand calculations (V4, V36), his acceptance sitting (V18, V37) and the review of each rule with him. Until now an `in-review` package with such an item held back every package after it (D-145 allowed only the try-out and go-live checks; D-148 added key checks but the tool `just next-package` had not been taught them). The owner asked that work go on overnight through B0.8.
+**Decision.**
+1. A check that only the owner can make is written `owner check V<n>` in the package's `pending`. Like a go-live check (D-145) and a key check (D-148), it holds back no package. It does hold back the phase gate: the phase ends only when every owner check of its packages is done (D-118 item 3 unchanged).
+2. `tools/next-package/next_package.py` accepts `try-out`, `go-live check V<n>`, `key check V<n>` and `owner check V<n>`, and nothing else (tests `test_d148_d153_key_and_owner_checks_do_not_block` and `test_d153_a_misspelt_key_or_owner_check_still_blocks`).
+3. The package stays `in-review`, never `done`, while any is pending; `/wp-close` records "done" only once they are all made.
+**Alternatives considered.** Stop until the owner makes his checks: leaves the night's work undone. Mark B0.6 done with notes: would claim checks that have not been made.
+**Consequences.** B0.8 can start with B0.6 `in-review`. The owner's list for B0.6 is in `docs/status/B0.md`.
+

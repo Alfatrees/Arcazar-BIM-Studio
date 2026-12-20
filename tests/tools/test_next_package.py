@@ -130,6 +130,44 @@ def test_d145_a_go_live_check_beside_any_other_pending_item_still_blocks(root, t
         assert "B0.5" not in _listed(tool, copy), pending
 
 
+def test_d148_d153_key_and_owner_checks_do_not_block(root, tool, tmp_path):
+    """D-148 (2026-12-20): a check that needs the owner's model key, `key check Vnn`, and D-153
+    (2026-12-21): a check only the owner can make (his reading of statutory values, reference
+    sites, rule reviews), `owner check Vnn`, wait like go-live checks and hold back nothing."""
+    for n, pending in enumerate(
+        [
+            "[key check V8]",
+            "[owner check V4]",
+            "[key check V8, key check V12, owner check V4, owner check V36, try-out]",
+            "[go-live check V13, owner check V18]",
+        ]
+    ):
+        copy = _b05_with_dependencies(
+            root,
+            tmp_path / str(n),
+            {"B0.2": ("done", None), "B0.3": ("done", None), "B0.4": ("in-review", pending)},
+        )
+        assert "B0.5" in _listed(tool, copy), pending
+
+
+def test_d153_a_misspelt_key_or_owner_check_still_blocks(root, tool, tmp_path):
+    for n, pending in enumerate(
+        [
+            "[key check]",
+            "[owner check]",
+            "[owner V4]",
+            "[key check V8, review]",
+            "[owner checks V4]",
+        ]
+    ):
+        copy = _b05_with_dependencies(
+            root,
+            tmp_path / str(n),
+            {"B0.2": ("done", None), "B0.3": ("done", None), "B0.4": ("in-review", pending)},
+        )
+        assert "B0.5" not in _listed(tool, copy), pending
+
+
 def test_v26_every_other_state_of_a_dependency_blocks(root, tool, tmp_path):
     for n, (status, pending) in enumerate(
         [

@@ -157,6 +157,7 @@ NOT_TRYOUT = tuple(
         "engine-handshake",
         "rules-timing",
         "rules-switch",
+        "rules-hand-and-script",
     )
 )
 

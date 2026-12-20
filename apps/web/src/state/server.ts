@@ -27,6 +27,8 @@ export class ServerError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** The core module's own code of a refusal, such as `core.model.rules_authority_needed`. */
+    readonly module?: string,
   ) {
     super(message);
     this.name = "ServerError";
@@ -337,11 +339,14 @@ export class ServerClient implements ProjectServer {
       parsed = null;
     }
     if (!answer.ok) {
-      const error = (parsed as { error?: { code: string; message: string } } | null)?.error;
+      const error = (
+        parsed as { error?: { code: string; message: string; module?: string } } | null
+      )?.error;
       throw new ServerError(
         answer.status,
         error?.code ?? "http_error",
         error?.message ?? "The server could not answer.",
+        error?.module,
       );
     }
     return parsed as T;

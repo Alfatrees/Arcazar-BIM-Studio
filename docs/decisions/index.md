@@ -4,7 +4,7 @@ title: "Decision index"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-20
+updated: 2026-12-21
 summary: "One line per decision record, generated from the decision log by `just decision-index`. Read this first; open a record in the log only when it bears on the work."
 ---
 # Decision index
@@ -148,3 +148,6 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-148 | 2026-12-20 | Checks that need the owner's API key wait like go-live checks; every agent also runs through connectors; B0.8 kept in its place |  |
 | D-149 | 2026-12-20 | Housekeeping after the folder audit: clean-up guards, a short status page, a one-pass plan review and a close retro |  |
 | D-150 | 2026-12-20 | Productivity first: a plan-to-model stage after B0, agent parity, and a lighter process |  |
+| D-151 | 2026-12-21 | One actor, one tool at a time; agents in parallel under a supervisor; nothing crashes the whole |  |
+| D-152 | 2026-12-21 | Unfinished work is never dropped without the person's yes; a requested tool waits in a queue |  |
+| D-153 | 2026-12-21 | Checks only the owner can make wait like key and go-live checks |  |

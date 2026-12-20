@@ -289,3 +289,106 @@ fn offset_per_edge_concave_arc_stays_within_the_boolean_tolerance() {
     }
     assert!(checked > 10, "only {checked} points on the moved arc");
 }
+
+#[test]
+fn offset_per_edge_a_slanted_corner_beside_a_zero_setback_is_trimmed_where_the_lines_meet() {
+    // Defect found by B0.6 reference site 3 (2026-12-21): at a convex corner whose
+    // neighbour has no setback, the moved edge was joined to the plot's own corner, keeping
+    // two triangles inside the rear setback (3.75 m² too much). D-029: the moved lines are
+    // trimmed at their intersection. Plot (0,0) (20,0) (20,15) (10,25) (0,20), 425 m²;
+    // setbacks 3 on the south edge and on the edge from (10,25) to (0,20), 0 elsewhere.
+    // By hand: the rear line y = 20 + x/2 moves to y = 20 + x/2 − 1.5√5; it meets x + y = 35
+    // at (10 + √5, 25 − √5) and x = 0 at (0, 20 − 1.5√5). Area 240 + 121.25 − 15√5.
+    let s5 = 5f64.sqrt();
+    let region = geom2d::Region::new(
+        geom2d::Outline::new(
+            [
+                (0.0, 0.0),
+                (20.0, 0.0),
+                (20.0, 15.0),
+                (10.0, 25.0),
+                (0.0, 20.0),
+            ]
+            .iter()
+            .map(|&(x, y)| geom2d::Vertex::line(x, y))
+            .collect(),
+        ),
+        vec![],
+    );
+    let out = geom2d::offset_per_edge(&region, &[3.0, 0.0, 0.0, 3.0, 0.0]).expect("a setback");
+    close("area", 361.25 - 15.0 * s5, geom2d::area(&out), AREA);
+    let got = out.regions()[0].outer().vertices();
+    let want = [
+        Point2::new(0.0, 3.0),
+        Point2::new(20.0, 3.0),
+        Point2::new(20.0, 15.0),
+        Point2::new(10.0 + s5, 25.0 - s5),
+        Point2::new(0.0, 20.0 - 1.5 * s5),
+    ];
+    assert_eq!(got.len(), want.len(), "vertex count, got {got:?}");
+    for w in want {
+        assert!(
+            got.iter()
+                .any(|g| (g.point().x - w.x).hypot(g.point().y - w.y) <= LENGTH),
+            "corner {w:?} missing from {got:?}"
+        );
+    }
+}
+
+fn plot_of(points: &[(f64, f64)]) -> geom2d::Region {
+    geom2d::Region::new(
+        geom2d::Outline::new(
+            points
+                .iter()
+                .map(|&(x, y)| geom2d::Vertex::line(x, y))
+                .collect(),
+        ),
+        vec![],
+    )
+}
+
+#[test]
+fn offset_per_edge_a_slanted_neighbour_within_the_mitre_limit_is_trimmed_without_a_jump() {
+    // Review of the fix above (2026-12-21): between 2.6° and 14.5° the corner was skipped and
+    // the land in the setback came back, a jump of 17.5 m² at 14.5°. Plot (0,0) (30,0) (30,20)
+    // (−20cosθ, 20) (−20cosθ, 20sinθ); setback 3 on the south edge only. By hand the result is
+    // the plot above y = 3: the part below is ∫₀³ (30 + y·cotθ) dy = 90 + 4.5·cotθ.
+    for deg in [10.0_f64, 14.0, 14.4, 14.6, 20.0] {
+        let t = deg.to_radians();
+        let region = plot_of(&[
+            (0.0, 0.0),
+            (30.0, 0.0),
+            (30.0, 20.0),
+            (-20.0 * t.cos(), 20.0),
+            (-20.0 * t.cos(), 20.0 * t.sin()),
+        ]);
+        let plot = region.outer().signed_area();
+        let out = geom2d::offset_per_edge(&region, &[3.0, 0.0, 0.0, 0.0, 0.0]).expect("a setback");
+        close(
+            &format!("kink {deg}°"),
+            plot - 90.0 - 4.5 / t.tan(),
+            geom2d::area(&out),
+            AREA,
+        );
+    }
+}
+
+#[test]
+fn offset_per_edge_the_strip_stops_at_the_end_of_a_short_neighbour() {
+    // Review of the fix above: a 0.5 m bevel at 20° before the south edge, then an inward
+    // corner. The strip ran 8.77 m along the bevel's line, past its end, cutting land no
+    // setback covers (11 m²). Plot (0,0) (20,0) (20,15) (−20,15) (−20,0.171) (−0.470,0.171);
+    // setback 3 on the south edge only. By hand: the plot less the strip 20 × 3 = 60 and the
+    // triangle at (0,0) stopped at the bevel's end, ½ × |0 × 0.171 − 3 × (−0.470)| = 0.705.
+    let region = plot_of(&[
+        (0.0, 0.0),
+        (20.0, 0.0),
+        (20.0, 15.0),
+        (-20.0, 15.0),
+        (-20.0, 0.171),
+        (-0.470, 0.171),
+    ]);
+    let plot = region.outer().signed_area();
+    let out = geom2d::offset_per_edge(&region, &[3.0, 0.0, 0.0, 0.0, 0.0, 0.0]).expect("a setback");
+    close("short bevel", plot - 60.0 - 0.705, geom2d::area(&out), AREA);
+}

@@ -371,6 +371,57 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
             ring.push([q.x, q.y]);
         }
         out.push(ring);
+        // At each convex end of the edge, the strip runs on to the neighbour's line: the
+        // triangle between the corner, the end of the moved edge and the point where the
+        // moved line meets the neighbour's line. The moved lines are trimmed where they meet
+        // (D-029), so this land is in the setback, but the positive fill keeps it when the
+        // neighbour has a smaller setback and the corner is not square (B0.6 reference site 3).
+        // The triangle stops at the neighbour's far end, so it never reaches land past a short
+        // neighbour; where the edges are nearly in line the moved line steps square instead
+        // (`moved_loop`), and no triangle is added. It only grows as the setback grows.
+        let e = (s + len) % n;
+        let before = (s + n - 1) % n;
+        // Straight edges only: an arc's short end pieces would leave slivers, and the fault
+        // this mends is between straight edges.
+        let straight_before = edge[before] != edge[(before + n - 1) % n];
+        let straight_after = edge[e] != edge[(e + 1) % n];
+        for (corner, along, edge_dir, sign, reach, straight) in [
+            (
+                s,
+                t[before],
+                t[s],
+                -1.0,
+                norm(sub(p[s], p[before])),
+                straight_before,
+            ),
+            (
+                e,
+                t[e],
+                t[(e + n - 1) % n],
+                1.0,
+                norm(sub(p[(e + 1) % n], p[e])),
+                straight_after,
+            ),
+        ] {
+            if len != 1 || !straight {
+                continue;
+            }
+            let c = if sign < 0.0 {
+                cross(along, edge_dir)
+            } else {
+                cross(edge_dir, along)
+            };
+            if c <= 0.0 || dot(along, edge_dir) > 0.999 {
+                continue;
+            }
+            let b = add(p[corner], scale(left(edge_dir), d[s]));
+            let q = add(p[corner], scale(along, sign * (d[s] / c).min(reach)));
+            let mut wedge: Ring = vec![[p[corner].x, p[corner].y], [b.x, b.y], [q.x, q.y]];
+            if ring_area(&wedge) < 0.0 {
+                wedge.reverse();
+            }
+            out.push(wedge);
+        }
     }
     out
 }

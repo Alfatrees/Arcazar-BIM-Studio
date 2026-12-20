@@ -34,6 +34,7 @@
   min-height: var(--row);
 }
 .rules-actions,
+.rules-authority,
 .rules-correct,
 .rules-research-fields {
   display: flex;
@@ -158,4 +159,11 @@
 /* On the figures card, the outcome and the mark take their own line under the limit. */
 .rules-figure-limits dd > span {
   display: block;
+}
+.rules-notes ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--none);
+  padding-left: var(--space-4);
 }

@@ -24,8 +24,15 @@
  */
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import type { Entry } from "../../src/state/generated/core-api.js";
 import { ask, blockOnScreen, drag, openPrepared, property, screenOf, useTool } from "../canvas.js";
 
+const UP_SINGLE_UNIT = fileURLToPath(
+  new URL(
+    "../../../../packs/rule-sheets/up/da-residential-plotted-single-unit.json",
+    import.meta.url,
+  ),
+);
 const TEST_C = fileURLToPath(
   new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url),
 );
@@ -128,6 +135,122 @@ test("V16: the sheet attached, the edges set, the marks on the plan, the panel a
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(coverage).toHaveAttribute("data-unverified", "true");
   await expect(label).toContainText("Unverified: Ground coverage");
+});
+
+test("V9: a value confirmed and a value corrected in the panel, each in the history and undone", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await blockOnScreen(page, [15, 20], 4);
+  await attachTestC(page);
+  const today = new Date().toISOString().slice(0, 10);
+  const names = async () =>
+    (await ask<Entry[]>(page, "history", { from: 1, limit: 1000 }))
+      .filter((e) => e.kind === "command")
+      .map((e) => e.command?.name ?? "");
+  const limit = async () =>
+    (await ask<{ check: { coverage: { limit: number } } }>(page, "rules.results", {})).check
+      .coverage.limit;
+  const coverage = panel(page).locator('[data-value="coverage.max"]');
+  await coverage.locator(".rules-value-head").click();
+
+  // Confirmed: the status, the person's name and today's date are set; one rules.confirm.
+  await coverage.getByRole("button", { name: "Confirm as read in the source" }).click();
+  await expect(coverage.locator(".rules-status")).toHaveText("Confirmed");
+  await expect(coverage).toContainText(new RegExp(`Confirmed by.+, ${today}`));
+  expect((await names()).at(-1)).toBe("rules.confirm");
+
+  // Corrected from 0.4 to 0.35: the coverage limit becomes 0.35 × 1,200 m² = 420 m² (was
+  // 0.4 × 1,200 = 480 m²); the correction is shown with its name and date; one rules.correct.
+  await coverage.getByRole("button", { name: "Correct" }).click();
+  await coverage.getByLabel("Corrected value").fill("0.35");
+  await coverage.getByLabel("Note").fill("Checked against the gazette");
+  await coverage.getByRole("button", { name: "Save correction" }).click();
+  await expect(coverage.locator("[data-correction]")).toContainText(today);
+  await expect.poll(limit).toBeCloseTo(420, 6);
+  expect((await names()).slice(-2)).toEqual(["rules.confirm", "rules.correct"]);
+
+  // Undo restores: first the correction (480 m² again), then the confirmation.
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(limit).toBeCloseTo(480, 6);
+  await expect(coverage.locator("[data-correction]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(coverage).toHaveAttribute("data-unverified", "true");
+});
+
+test("a state-wide sheet asks for the project's development authority, and attaches for it", async ({
+  page,
+}) => {
+  // Found in Claude's try-out of B0.6 (T14): the Uttar Pradesh sheets are written for "every
+  // development authority", and the core refuses to attach one without the project's authority.
+  await openPrepared(page, "plot");
+  await openRules(page);
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(UP_SINGLE_UNIT);
+  await panel(page)
+    .getByRole("button", { name: "Attach IN-UP-DA-2025-residential-plotted-single-unit" })
+    .click();
+  const authority = panel(page).getByLabel("The project's development authority");
+  await authority.fill("Lucknow Development Authority");
+  await panel(page).getByRole("button", { name: "Attach for this authority" }).click();
+  await expect(panel(page).locator(".rules-sheet")).toContainText("Lucknow Development Authority");
+  // The refusal that asked for the authority does not stay in the status bar once attached.
+  const status = page.locator('[data-bar="status"]');
+  await expect(status).not.toContainText("name the project's authority");
+  await expect(status).toContainText("Attached");
+});
+
+test("what the sheet does not check, and where the bye-law disagrees with itself, are shown", async ({
+  page,
+}) => {
+  // Found in Claude's try-out of B0.6 (T14, step 9): the sheet's "not expressed" notes (shown as
+  // "not checked", D-147 item 5) and its notes on the instrument were not shown anywhere.
+  await openPrepared(page, "plot");
+  await openRules(page);
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(UP_SINGLE_UNIT);
+  await panel(page)
+    .getByRole("button", { name: "Attach IN-UP-DA-2025-residential-plotted-single-unit" })
+    .click();
+  await panel(page)
+    .getByLabel("The project's development authority")
+    .fill("Lucknow Development Authority");
+  await panel(page).getByRole("button", { name: "Attach for this authority" }).click();
+  const unchecked = panel(page).getByRole("region", { name: "Not checked by this sheet" });
+  await expect(unchecked).toContainText("3.2.4.1 Note-2");
+  await expect(unchecked).toContainText("Corner plot side setback");
+  const notes = panel(page).getByRole("region", {
+    name: "Where the bye-law disagrees with itself",
+  });
+  await expect(notes).toContainText("9.2.3 Note-3");
+});
+
+test("with Sides and angles open in a small window, the Rules panel stays usable", async ({
+  page,
+}) => {
+  // Found in Claude's try-out of B0.6 (T14), in a 987 × 686 window: the Rules panel shrank to its
+  // title below Sides and angles, and its controls could not be reached.
+  await openPrepared(page, "plot");
+  await page.setViewportSize({ width: 987, height: 686 });
+  await attachTestC(page);
+  await page.locator('[data-bar="tools"] [data-control="site.plot.sides-and-angles"]').click();
+  await expect(page.getByRole("region", { name: "Sides and angles" })).toBeVisible();
+  // Usable: at least five rows of the panel's 32 px row height, 5 × 32 = 160 px, for the Rules
+  // panel; the other open panel gives up its room first and scrolls.
+  const box = await panel(page).boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(160);
+  const facts = panel(page).getByRole("region", { name: "Site facts" });
+  await facts.getByRole("radio", { name: "Built-up area", exact: true }).click();
+  await expect(facts.getByRole("radio", { name: "Built-up area", exact: true })).toBeChecked();
+  // T13's promise holds too: with the Figures card also open, it stays whole above the status
+  // bar (closing review of B0.6, 2026-12-21).
+  await page.getByRole("tab", { name: "Analyze", exact: true }).click();
+  await page.locator('[data-bar="tools"] [data-control="analyze.analyze.figures"]').click();
+  const card = page.locator('[data-panel="figures"]');
+  await expect(card).toBeVisible();
+  const cardBox = await card.boundingBox();
+  const barBox = await page.locator('[data-bar="status"]').boundingBox();
+  expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBeLessThanOrEqual(barBox?.y ?? 0);
+  expect((await panel(page).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(160);
+  await page.screenshot({ path: "test-results/rules-small-window.png" });
 });
 
 test("R5 and R13: a block dragged outside the envelope is marked and kept as drawn", async ({

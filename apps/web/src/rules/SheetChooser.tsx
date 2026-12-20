@@ -6,9 +6,9 @@
  */
 import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
-import type { Rules, ValueChange } from "../state/generated/core-api.js";
+import type { Note, Rules, ValueChange } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
-import type { LibrarySheet } from "../state/server.js";
+import { ServerError, type LibrarySheet } from "../state/server.js";
 import { shellStore } from "../shell/useShell.js";
 import { useUnits } from "../state/units.js";
 import { Research } from "./Research.js";
@@ -58,8 +58,37 @@ function useLibrary(): [LibrarySheet[] | null, string | null, () => void] {
 
 const latest = (s: LibrarySheet) => s.versions[s.versions.length - 1];
 
+/** The core's refusal of a state-wide sheet attached without the project's authority. */
+const AUTHORITY_NEEDED = "core.model.rules_authority_needed";
+
 function Library({ sheets, refresh }: { sheets: LibrarySheet[]; refresh: () => void }) {
   const server = useRulesServer();
+  // The library entry whose attach the core refused for want of an authority, and the name typed.
+  const [asking, setAsking] = useState<string | null>(null);
+  const [authority, setAuthority] = useState("");
+  const attach = (s: LibrarySheet, version: number, named?: string) => {
+    server?.attach(s.id, version, false, named).then(
+      () => {
+        setAsking(null);
+        // Said, so a refusal shown before (the authority asked for) does not stay.
+        shellStore
+          .getState()
+          .setStatus(
+            named === undefined
+              ? `Attached ${s.sheet}.`
+              : `Attached ${s.sheet} for ${named.trim()}.`,
+          );
+      },
+      (e: unknown) => {
+        if (e instanceof ServerError && e.module === AUTHORITY_NEEDED) {
+          // A name typed for another sheet is not carried over (closing review of B0.6).
+          if (asking !== s.id) setAuthority("");
+          setAsking(s.id);
+        }
+        say(e);
+      },
+    );
+  };
   const add = (file: File) => {
     file
       .text()
@@ -89,11 +118,35 @@ function Library({ sheets, refresh }: { sheets: LibrarySheet[]; refresh: () => v
                 tone="accent"
                 label={`Attach ${s.sheet}`}
                 onClick={() => {
-                  server?.attach(s.id, v.version, false).catch(say);
+                  attach(s, v.version);
                 }}
               >
                 Attach
               </Button>
+              {asking === s.id && (
+                <div className="rules-authority">
+                  <label className="rules-field">
+                    The project&apos;s development authority
+                    <input
+                      value={authority}
+                      onChange={(e) => {
+                        setAuthority(e.target.value);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") attach(s, v.version, authority);
+                      }}
+                    />
+                  </label>
+                  <Button
+                    tone="accent"
+                    onClick={() => {
+                      attach(s, v.version, authority);
+                    }}
+                  >
+                    Attach for this authority
+                  </Button>
+                </div>
+              )}
             </li>
           );
         })}
@@ -198,6 +251,35 @@ function Attached({ rules, sheets }: { rules: Rules; sheets: LibrarySheet[] | nu
           </div>
         </div>
       )}
+      <Notes
+        label="Not checked by this sheet"
+        intro="Parts of the bye-law this sheet does not express. Check them yourself."
+        notes={h.not_expressed ?? []}
+      />
+      <Notes
+        label="Where the bye-law disagrees with itself"
+        intro="Places where the bye-law is inconsistent, and the reading this sheet follows."
+        notes={h.instrument_notes ?? []}
+      />
+    </section>
+  );
+}
+
+/** A list of the sheet's own notes, each with its clause (D-147 item 5); none, nothing shown. */
+function Notes({ label, intro, notes }: { label: string; intro: string; notes: Note[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <section className="rules-notes" aria-label={label}>
+      <h4>{label}</h4>
+      <p className="panel-note">{intro}</p>
+      <ul>
+        {notes.map((n, i) => (
+          // The sheet's own order; two notes may read the same.
+          <li key={i}>
+            <strong>{n.clause}</strong> {n.text}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

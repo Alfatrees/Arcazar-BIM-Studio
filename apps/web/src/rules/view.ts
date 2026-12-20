@@ -42,16 +42,28 @@ const KEY_LABELS: Record<string, string> = {
   "setback.front": "Front setback",
   "setback.rear": "Rear setback",
   "setback.side": "Side setback",
+  "setback.side_1": "Side setback, first side",
+  "setback.side_2": "Side setback, second side",
   "far.base": "Floor area ratio",
   "far.max": "Maximum floor area ratio",
+  "far.purchasable.factor": "Purchasable floor area ratio, share of the base",
+  "far.purchasable.min_road": "Purchasable floor area ratio, least road width",
   "coverage.max": "Ground coverage",
   "height.max": "Height",
+  "high_rise.threshold": "High-rise from this height",
+  "plot.min_area": "Least plot area",
+  "road.min_width": "Least road width",
 };
 
+/** Words of a room's key written as the bye-law writes them. */
+const ROOM_WORDS: Record<string, string> = { ews: "EWS", lig: "LIG", wc: "WC" };
+
 export function keyLabel(key: string): string {
-  const room = /^room\.min\.([a-z_]+)\.(area|width)$/.exec(key);
+  const room = /^room\.min\.([a-z_]+)\.(area|width|height)$/.exec(key);
   if (room !== null) {
-    const name = (room[1] ?? "").replace(/_/g, " ");
+    const words = (room[1] ?? "").split("_").map((w) => ROOM_WORDS[w] ?? w);
+    // "EWS LIG" is the bye-law's "EWS and LIG".
+    const name = words.join(" ").replace("EWS LIG", "EWS and LIG");
     return `${name.charAt(0).toUpperCase()}${name.slice(1)}, least ${room[2] ?? ""}`;
   }
   return KEY_LABELS[key] ?? key;
