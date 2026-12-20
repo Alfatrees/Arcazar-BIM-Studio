@@ -69,6 +69,19 @@ paths = ["crates/core-authority/"]
 depends_on = ["core.model"]
 cargo = ["-p core-authority"]
 
+[modules."core.rules"]
+paths = ["crates/core-rules/"]
+# Rule sheets and the rule engine (B0.6): values in force, envelope, permissible figures, room
+# minimums, checks with traces; the rule language (D-147).
+depends_on = ["core.geometry"]
+cargo = ["-p core-rules"]
+
+[modules."data.rule_sheets"]
+paths = ["tests/rules/"]
+# The synthetic test sheets; the shipped UP 2025 sheets join in packs/rule-sheets/ (B0.6, D-147).
+depends_on = ["core.rules"]
+cargo = ["-p core-rules"]
+
 [modules."core.units"]
 paths = ["crates/units/"]
 # Showing and reading every value in the project's units; depends on nothing (B0.11, D-090).

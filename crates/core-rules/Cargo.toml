@@ -1,0 +1,21 @@
+[package]
+name = "core-rules"
+description = "Rule sheets and the rule engine (B0.6, core.rules): values in force, envelope, permissible figures, room minimums and checks, each with its trace."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# The JSON Schema of the rule sheet format, for the boundary's generated types.
+schema = ["dep:schemars"]
+
+[dependencies]
+geom2d = { path = "../geom2d" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true, optional = true }
+
+[lints]
+workspace = true

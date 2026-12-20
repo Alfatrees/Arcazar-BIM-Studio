@@ -1,0 +1,149 @@
+{
+ "format": 1,
+ "header": {
+  "id": "TEST-D",
+  "version": "1",
+  "test_only": true,
+  "country": "XX",
+  "state": "Test",
+  "regulatory_family": "TEST",
+  "authority": "Synthetic test authority",
+  "use_type": "test",
+  "building_category": "test",
+  "instrument": "Synthetic test sheet",
+  "edition": "test",
+  "edition_date": "2026-01-01",
+  "researched": "2026-12-20",
+  "sources": [
+   {
+    "id": "T",
+    "title": "Synthetic test source, stands for no authority",
+    "url": "https://example.invalid/test"
+   }
+  ],
+  "instrument_notes": [],
+  "not_expressed": []
+ },
+ "values": [
+  {
+   "key": "setback.front",
+   "unit": "m",
+   "value": 6,
+   "clause": "T-setback.front",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "setback.rear",
+   "unit": "m",
+   "value": 3,
+   "clause": "T-setback.rear",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "setback.side",
+   "unit": "m",
+   "value": 3,
+   "clause": "T-setback.side",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "far.base",
+   "unit": "ratio",
+   "value": 1.5,
+   "clause": "T-far.base",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "coverage.max",
+   "unit": "fraction",
+   "value": 0.4,
+   "clause": "T-coverage.max",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "height.max",
+   "unit": "m",
+   "value": 15,
+   "clause": "T-height.max",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "room.min.habitable_other.area",
+   "unit": "m2",
+   "value": 10,
+   "clause": "T-room.min.habitable_other.area",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "room.min.habitable_other.width",
+   "unit": "m",
+   "value": 3,
+   "clause": "T-room.min.habitable_other.width",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "room.min.bathroom.area",
+   "unit": "m2",
+   "value": 2,
+   "clause": "T-room.min.bathroom.area",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
+   "key": "room.min.bathroom.width",
+   "unit": "m",
+   "value": 1.2,
+   "clause": "T-room.min.bathroom.width",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  }
+ ]
+}
