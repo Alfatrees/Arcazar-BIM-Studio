@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
-import type { Rules, ValueChange } from "../state/generated/core-api.js";
+import type { Note, Rules, ValueChange } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
 import { ServerError, type LibrarySheet } from "../state/server.js";
 import { shellStore } from "../shell/useShell.js";
@@ -247,6 +247,34 @@ function Attached({ rules, sheets }: { rules: Rules; sheets: LibrarySheet[] | nu
           </div>
         </div>
       )}
+      <Notes
+        label="Not checked by this sheet"
+        intro="Parts of the bye-law this sheet does not express. Check them yourself."
+        notes={h.not_expressed ?? []}
+      />
+      <Notes
+        label="Where the bye-law disagrees with itself"
+        intro="Places where the bye-law is inconsistent, and the reading this sheet follows."
+        notes={h.instrument_notes ?? []}
+      />
+    </section>
+  );
+}
+
+/** A list of the sheet's own notes, each with its clause (D-147 item 5); none, nothing shown. */
+function Notes({ label, intro, notes }: { label: string; intro: string; notes: Note[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <section className="rules-notes" aria-label={label}>
+      <h4>{label}</h4>
+      <p className="panel-note">{intro}</p>
+      <ul>
+        {notes.map((n) => (
+          <li key={`${n.clause} ${n.text}`}>
+            <strong>{n.clause}</strong> {n.text}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

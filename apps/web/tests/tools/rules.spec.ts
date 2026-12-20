@@ -199,6 +199,30 @@ test("a state-wide sheet asks for the project's development authority, and attac
   await expect(status).toContainText("Attached");
 });
 
+test("what the sheet does not check, and where the bye-law disagrees with itself, are shown", async ({
+  page,
+}) => {
+  // Found in Claude's try-out of B0.6 (T14, step 9): the sheet's "not expressed" notes (shown as
+  // "not checked", D-147 item 5) and its notes on the instrument were not shown anywhere.
+  await openPrepared(page, "plot");
+  await openRules(page);
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(UP_SINGLE_UNIT);
+  await panel(page)
+    .getByRole("button", { name: "Attach IN-UP-DA-2025-residential-plotted-single-unit" })
+    .click();
+  await panel(page)
+    .getByLabel("The project's development authority")
+    .fill("Lucknow Development Authority");
+  await panel(page).getByRole("button", { name: "Attach for this authority" }).click();
+  const unchecked = panel(page).getByRole("region", { name: "Not checked by this sheet" });
+  await expect(unchecked).toContainText("3.2.4.1 Note-2");
+  await expect(unchecked).toContainText("Corner plot side setback");
+  const notes = panel(page).getByRole("region", {
+    name: "Where the bye-law disagrees with itself",
+  });
+  await expect(notes).toContainText("9.2.3 Note-3");
+});
+
 test("with Sides and angles open in a small window, the Rules panel stays usable", async ({
   page,
 }) => {
