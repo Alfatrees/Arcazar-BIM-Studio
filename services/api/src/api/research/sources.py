@@ -146,14 +146,19 @@ def _public(address: str) -> bool:
     return ip.is_global
 
 
-def read_within(answer: object, deadline: float) -> bytes:
-    """Reads an answer in pieces until it ends, the size limit or the deadline."""
+def read_within(answer: object, deadline: float, sock: object = None) -> bytes:
+    """Reads an answer until it ends, the size limit or the deadline. Each read returns after
+    one receive (`read1`), and the socket waits at most the time left, so a server trickling
+    bytes cannot stretch the fetch past its deadline (security review)."""
     chunks: list[bytes] = []
     size = 0
     while True:
-        if time.monotonic() > deadline:
+        left = deadline - time.monotonic()
+        if left <= 0:
             raise Unreadable("too slow")
-        chunk = answer.read(65_536)  # type: ignore[attr-defined]
+        if sock is not None:
+            sock.settimeout(min(left, TIMEOUT_SECONDS))  # type: ignore[attr-defined]
+        chunk = answer.read1(65_536)  # type: ignore[attr-defined]
         if not chunk:
             return b"".join(chunks)
         chunks.append(chunk)
@@ -164,20 +169,22 @@ def read_within(answer: object, deadline: float) -> bytes:
 
 def _open(target: Target, path: str, deadline: float) -> tuple[int, dict[str, str], bytes]:
     """One request to the checked address, never following a redirect itself."""
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise Unreadable("too slow")
+    wait = min(left, TIMEOUT_SECONDS)
     connection: http.client.HTTPConnection
     if target.secure:
-        connection = _PinnedHTTPS(target)
+        connection = _PinnedHTTPS(target, wait)
     else:
-        connection = http.client.HTTPConnection(
-            target.address, target.port, timeout=TIMEOUT_SECONDS
-        )
+        connection = http.client.HTTPConnection(target.address, target.port, timeout=wait)
     try:
         connection.request(
             "GET", path, headers={"Host": target.host, "User-Agent": "rule-sheet-source-check"}
         )
         answer = connection.getresponse()
         headers = {k.lower(): v for k, v in answer.getheaders()}
-        return answer.status, headers, read_within(answer, deadline)
+        return answer.status, headers, read_within(answer, deadline, connection.sock)
     finally:
         connection.close()
 
@@ -185,8 +192,8 @@ def _open(target: Target, path: str, deadline: float) -> tuple[int, dict[str, st
 class _PinnedHTTPS(http.client.HTTPSConnection):
     """https to the checked address, with the certificate checked against the host name."""
 
-    def __init__(self, target: Target) -> None:
-        super().__init__(target.host, target.port, timeout=TIMEOUT_SECONDS)
+    def __init__(self, target: Target, wait: float) -> None:
+        super().__init__(target.host, target.port, timeout=wait)
         self._address = target.address
 
     def connect(self) -> None:

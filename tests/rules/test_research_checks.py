@@ -112,18 +112,29 @@ def test_a_pdf_with_too_many_pages_is_not_read(monkeypatch):
 
 
 def test_a_slow_source_is_given_up_at_its_deadline(monkeypatch):
-    """A server trickling one byte at a time is read only until the fetch's deadline."""
+    """A server trickling one byte at a time is read only until the fetch's deadline: each read
+    returns after one receive (`read1`), and the socket waits no longer than the time left."""
     from api.research import sources
 
     clock = iter(range(0, 1000, 10))
     monkeypatch.setattr(sources.time, "monotonic", lambda: next(clock))
+    waits = []
+
+    class Socket:
+        def settimeout(self, seconds):
+            waits.append(seconds)
 
     class Trickle:
         def read(self, n):
+            raise AssertionError("read() waits for n bytes; read1() is used")
+
+        def read1(self, n):
             return b"x"
 
     with pytest.raises(sources.Unreadable):
-        sources.read_within(Trickle(), deadline=30)
+        sources.read_within(Trickle(), deadline=30, sock=Socket())
+    assert waits and all(0 < w <= 30 for w in waits)
+    assert waits == sorted(waits, reverse=True), "each wait is the time left, shrinking"
 
 
 def _resolving(monkeypatch, table):
