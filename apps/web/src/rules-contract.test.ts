@@ -45,6 +45,15 @@ async function fill(v: unknown, sites: Record<string, unknown>): Promise<unknown
     if (k === "$sheet_text") return text(`tests/rules/sheets/${id}.json`);
     if (k === "$pack") return JSON.parse(await text(`tests/rules/packs/${id}.json`)) as unknown;
     if (k === "$site") return sites[id];
+    if (k === "$pack_with") {
+      const w = x as { pack: string; pointer: string; value: unknown };
+      const pack = JSON.parse(await text(`tests/rules/packs/${w.pack}.json`)) as unknown;
+      const path = w.pointer.split("/").slice(1);
+      let at = pack as Record<string, unknown>;
+      for (const step of path.slice(0, -1)) at = at[step] as Record<string, unknown>;
+      at[path[path.length - 1] as string] = w.value;
+      return pack;
+    }
   }
   const out: Record<string, unknown> = {};
   for (const [k, x] of entries) out[k] = await fill(x, sites);

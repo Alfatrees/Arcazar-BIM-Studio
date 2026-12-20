@@ -1,5 +1,5 @@
 {
- "source": "Written by hand in B0.6 module D (checks V13 and V39 in WebAssembly, R12). One set of rule requests that the native build (crates/core-api/tests/rules.rs), the WebAssembly build (apps/web/src/rules-contract.test.ts) and the Python module (tests/core_py/test_rules_contract.py) all run; all three must give these answers and these error codes. Expected numbers are worked by hand beside each case from the synthetic sheets of tests/rules/sheets/ and tables 8.2 to 8.6 of the specification, never taken from the core. {\"$sheet\": id} stands for the sheet tests/rules/sheets/<id>.json as a JSON object, {\"$sheet_text\": id} for its text, {\"$pack\": id} for tests/rules/packs/<id>.json as an object, {\"$site\": name} for the site of that name under `sites`. The one exception to hand-worked values is `fingerprint` in case V39-evaluate: it is the native build's fingerprint, recorded on 2026-12-20 as a pin of equality, so that all three builds are held to one string (V39: fingerprints equal).",
+ "source": "Written by hand in B0.6 module D (checks V13 and V39 in WebAssembly, R12). One set of rule requests that the native build (crates/core-api/tests/rules.rs), the WebAssembly build (apps/web/src/rules-contract.test.ts) and the Python module (tests/core_py/test_rules_contract.py) all run; all three must give these answers and these error codes. Expected numbers are worked by hand beside each case from the synthetic sheets of tests/rules/sheets/ and tables 8.2 to 8.6 of the specification, never taken from the core. {\"$sheet\": id} stands for the sheet tests/rules/sheets/<id>.json as a JSON object, {\"$sheet_text\": id} for its text, {\"$pack\": id} for tests/rules/packs/<id>.json as an object, {\"$site\": name} for the site of that name under `sites`, {\"$pack_with\": {pack, pointer, value}} for that pack with the value at the JSON pointer replaced (a planted fault). The one exception to hand-worked values is `fingerprint` in case V39-evaluate: it is the native build's fingerprint, recorded on 2026-12-20 as a pin of equality, so that all three builds are held to one string (V39: fingerprints equal).",
  "open": {"project": "0193d000000070008000000000000001", "option": "0193d000000070008000000000000002"},
  "author": {"person": "0193d000000070008000000000000003"},
  "setup": [
@@ -128,6 +128,18 @@
               "fingerprint": "baa48ddf95f221074b2618beef145a2d52a4ed41ec48ebbfe4f2ef94d4f229e7"}
   },
   {
+   "check": "V39-lint-gap",
+   "about": "Worked rule 2 with a planted gap in its base table (row 1 starts at 160 m2, the row before ends at 150): the lint refuses the pack.",
+   "request": {"name": "rules.run_tests", "args": {"pack": {"$pack_with": {"pack": "TEST-WORKED-2-far", "pointer": "/tables/base/rows/1/from", "value": 160}}}},
+   "error": "core.rules.pack_invalid"
+  },
+  {
+   "check": "V39-lint-overlap",
+   "about": "Worked rule 2 with a planted overlap in its base table (row 1 starts at 140 m2, the row before ends at 150): the lint refuses the pack.",
+   "request": {"name": "rules.run_tests", "args": {"pack": {"$pack_with": {"pack": "TEST-WORKED-2-far", "pointer": "/tables/base/rows/1/from", "value": 140}}}},
+   "error": "core.rules.pack_invalid"
+  },
+  {
    "check": "V13-unknown",
    "about": "A question the rules do not answer is refused with the boundary's own code.",
    "request": {"name": "rules.nothing", "args": {}},
@@ -166,9 +178,21 @@
   },
   {
    "check": "V13-project-given-sheet",
-   "about": "A sheet given in the question is used instead of the attached one: TEST-B on the project's road of 12 m gives front 6 m and FAR 1.5 (G3); the attached sheet is untouched.",
-   "query": {"name": "rules.resolve", "args": {"sheet": {"$sheet": "TEST-B"}, "key": "far.base"}},
-   "expect": {"value": 1.5}
+   "about": "A sheet given in the question is used instead of the attached one: TEST-D gives the bedroom minimum 10 m2 and 3 m (M1), where the attached TEST-A has no room minimum at all (it would answer no rule found).",
+   "query": {"name": "rules.room_minimum", "args": {"sheet": {"$sheet": "TEST-D"}, "minimum": "habitable_other"}},
+   "expect": {"area": 10.0, "width": 3.0, "reason": null}
+  },
+  {
+   "check": "V13-project-attached-untouched",
+   "about": "After a question with a given sheet, the attached sheet is still TEST-A, version 1, and its own answer is no room minimum (TEST-A has none).",
+   "query": {"name": "rules.room_minimum", "args": {"minimum": "habitable_other"}},
+   "expect": {"area": null, "width": null, "reason": {"code": "core.rules.no_rule"}}
+  },
+  {
+   "check": "V13-results-args",
+   "about": "rules.results refuses arguments it does not take, as every other question does.",
+   "query": {"name": "rules.results", "args": {"sheet": {"$sheet": "TEST-D"}}},
+   "error": "core.api.bad_request"
   },
   {
    "check": "V13-no-sheet",

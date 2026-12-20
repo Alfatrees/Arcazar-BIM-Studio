@@ -84,6 +84,10 @@ pub const QUERIES: &[&str] = &[
     "rules.update_preview",
 ];
 
+/// The rule questions among [`QUERIES`], as the project routes them (B0.6 module D); a test
+/// holds the two lists equal.
+pub const RULES_ON_PROJECT: &[&str] = rule_questions::ON_PROJECT;
+
 /// The names of the questions [`rules`] answers without a project (B0.6 module D).
 pub const RULES_QUESTIONS: &[&str] = rule_questions::WITHOUT_PROJECT;
 

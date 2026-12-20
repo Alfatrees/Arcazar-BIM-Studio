@@ -36,6 +36,14 @@ def _fill(v: Any, sites: dict[str, Any]) -> Any:
             return json.loads(_text(f"tests/rules/packs/{x}.json"))
         if k == "$site":
             return sites[x]
+        if k == "$pack_with":
+            pack = json.loads(_text(f"tests/rules/packs/{x['pack']}.json"))
+            *path, last = x["pointer"].split("/")[1:]
+            at = pack
+            for step in path:
+                at = at[int(step)] if isinstance(at, list) else at[step]
+            at[int(last) if isinstance(at, list) else last] = x["value"]
+            return pack
     return {k: _fill(x, sites) for k, x in v.items()}
 
 

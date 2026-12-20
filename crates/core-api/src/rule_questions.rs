@@ -37,6 +37,11 @@ pub const WITHOUT_PROJECT: &[&str] = &[
 
 use crate::shapes::{LoadArgs, PackArgs, SheetArgs};
 
+/// The arguments of a question that takes none: `{}`.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NoArgs {}
+
 fn rule_error(e: &core_rules::RuleError) -> ModelError {
     model::rules::model_error(e)
 }
@@ -104,6 +109,8 @@ pub(crate) fn answer(name: &str, a: &Value, project: Option<&Model>) -> Result<V
         }
         "rules.results" => {
             let m = project.ok_or_else(|| missing(name, "an open project"))?;
+            // Review finding 5: no arguments, and any given are refused.
+            let _: NoArgs = read_args(name, a)?;
             return to_json(&model::rules::results(m).map_err(|e| rule_error(&e))?);
         }
         "rules.update_preview" => {
@@ -136,18 +143,19 @@ pub(crate) fn answer(name: &str, a: &Value, project: Option<&Model>) -> Result<V
             .ok_or_else(|| missing(name, "the minimum identifier"))?;
         return to_json(&core_rules::room_minimum(&sheet, &id));
     }
-    let from_model = || -> Result<(core_rules::Site, Vec<core_rules::Block>), ModelError> {
-        let m = project.ok_or_else(|| missing(name, "the site"))?;
-        model::rules::inputs(m).map_err(|e| rule_error(&e))
-    };
-    let (site, blocks) = match (s.site, s.blocks) {
-        (Some(site), Some(blocks)) => (site, blocks),
-        (Some(site), None) if project.is_none() => (site, Vec::new()),
-        (Some(site), None) => (site, from_model()?.1),
-        (None, given) => {
-            let (site, own) = from_model()?;
-            (site, given.unwrap_or(own))
+    // Review finding 1: the project's blocks only for `rules.check`, and taken without
+    // building the project's site, so a question that gives its own site needs no plot.
+    let site = match s.site {
+        Some(site) => site,
+        None => {
+            let m = project.ok_or_else(|| missing(name, "the site"))?;
+            model::rules::inputs(m).map_err(|e| rule_error(&e))?.0
         }
+    };
+    let blocks = match (s.blocks, project) {
+        (Some(given), _) => given,
+        (None, Some(m)) if name == "rules.check" => model::rules::blocks(m),
+        (None, _) => Vec::new(),
     };
     match name {
         "rules.resolve" => {

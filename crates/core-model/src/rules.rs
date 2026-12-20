@@ -819,6 +819,13 @@ pub fn inputs(m: &Model) -> Result<(core_rules::Site, Vec<core_rules::Block>), R
     Ok((site_of(m, &facts, height)?, blocks))
 }
 
+/// The counted objects of the model as the rules' checks read them, in identity order: blocks,
+/// and sketch boxes and free shapes with floors. Needs no plot.
+#[must_use]
+pub fn blocks(m: &Model) -> Vec<core_rules::Block> {
+    blocks_of(m).1
+}
+
 /// The rule results of the model, computed by `core.rules` from the attached sheet, the
 /// plot, the facts and the counted objects. The building height is the greatest height of
 /// the counted objects, none when there are none.

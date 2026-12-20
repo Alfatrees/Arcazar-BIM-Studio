@@ -39,6 +39,14 @@ fn fill(v: &Value, sites: &Value) -> Value {
                 "$sheet_text" => Value::String(read(&format!("tests/rules/sheets/{id}.json"))),
                 "$pack" => parse(&read(&format!("tests/rules/packs/{id}.json"))),
                 "$site" => sites[id].clone(),
+                "$pack_with" => {
+                    let mut pack = parse(&read(&format!(
+                        "tests/rules/packs/{}.json",
+                        x["pack"].as_str().unwrap()
+                    )));
+                    *pack.pointer_mut(x["pointer"].as_str().unwrap()).unwrap() = x["value"].clone();
+                    pack
+                }
                 _ => json!({ k: fill(x, sites) }),
             }
         }
@@ -158,6 +166,14 @@ fn the_rules_questions_are_listed() {
     for q in ["rules.evaluate", "rules.run_tests"] {
         assert!(core_api::RULES_QUESTIONS.contains(&q), "{q}");
     }
+    // And the other way (review finding 4): every rule question a project routes is listed,
+    // so the screen's list (`commands.ts`, held to `QUERIES` by the type check) has it too.
+    let listed: Vec<&str> = core_api::QUERIES
+        .iter()
+        .copied()
+        .filter(|q| q.starts_with("rules."))
+        .collect();
+    assert_eq!(listed, core_api::RULES_ON_PROJECT);
 }
 
 // The planning minimums on the project (module C review, finding 3) ---
@@ -263,10 +279,17 @@ fn a_faulty_request_never_panics_and_names_the_boundarys_code() {
         "[]",
         r#"{"name": 3}"#,
         r#"{"name": "rules.resolve", "args": {}}"#,
+        r#"{"name": "rules.load", "args": {"text": 3}}"#,
+        r#"{"name": "rules.results", "args": {}}"#,
     ] {
         let a = parse(&rules(bad));
-        assert!(a.get("error").is_some(), "{bad}: {a}");
+        assert_eq!(a["error"]["module"], "core.api.bad_request", "{bad}: {a}");
     }
+    // A sheet that is not a sheet is the sheet's fault, named with the core.rules code.
+    let a = parse(&rules(
+        r#"{"name": "rules.resolve", "args": {"sheet": 3, "site": {"outline": [], "edges": []}, "key": "far.base"}}"#,
+    ));
+    assert_eq!(a["error"]["module"], "core.rules.sheet_invalid", "{a}");
 }
 
 // V31, core half: the command interface the agents use ---
@@ -313,4 +336,29 @@ fn v31_core_half_each_rule_action_through_the_script_gives_the_same_state_as_app
             c["name"]
         );
     }
+}
+
+#[test]
+fn a_site_given_in_the_question_needs_no_plot_on_the_project() {
+    // Review finding 1: a new project, no plot, no sheet; TEST-A and F2 given: G1's envelope,
+    // 24 x 31 = 744 m2, and its permissible built-up 1.5 x 1200 = 1800 m2.
+    let f = contract();
+    let p = Project::open(&f["open"].to_string()).unwrap();
+    let sheet = parse(&read("tests/rules/sheets/TEST-A.json"));
+    let site = &f["sites"]["F2"];
+    let ask = |name: &str| {
+        parse(&p.query(&json!({"name": name, "args": {"sheet": sheet, "site": site}}).to_string()))
+    };
+    let e = ask("rules.envelope");
+    let area = e["ok"]["area"].as_f64().unwrap_or(f64::NAN);
+    assert!((area - 744.0).abs() <= TOLERANCE, "{e}");
+    let pm = ask("rules.permissible");
+    let built = pm["ok"]["base_floor_area"]["value"]
+        .as_f64()
+        .unwrap_or(f64::NAN);
+    assert!((built - 1800.0).abs() <= TOLERANCE, "{pm}");
+    // rules.check with the site given and no blocks: the project has none, and no plot is
+    // needed to know that.
+    let c = ask("rules.check");
+    assert_eq!(c["ok"]["blocks"], json!([]), "{c}");
 }
