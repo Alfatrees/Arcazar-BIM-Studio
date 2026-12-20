@@ -12,6 +12,7 @@ import json
 import re
 import socket
 import ssl
+import threading
 import time
 import urllib.parse
 from dataclasses import dataclass
@@ -179,26 +180,70 @@ def _open(target: Target, path: str, deadline: float) -> tuple[int, dict[str, st
     else:
         connection = http.client.HTTPConnection(target.address, target.port, timeout=wait)
     try:
-        connection.request(
-            "GET", path, headers={"Host": target.host, "User-Agent": "rule-sheet-source-check"}
-        )
-        answer = connection.getresponse()
-        headers = {k.lower(): v for k, v in answer.getheaders()}
-        return answer.status, headers, read_within(answer, deadline, connection.sock)
+        # A timer closes the connection at the deadline, whatever stage it is at: the TLS
+        # handshake, the request, the headers or the body (security review).
+        if isinstance(connection, _PinnedHTTPS):
+            connection.deadline = deadline
+            connection.connect()  # arms the timer before the handshake
+            timer, raw = connection.timer, connection.raw
+        else:
+            connection.connect()
+            raw = connection.sock
+            timer = _arm(raw, deadline)
+        assert timer is not None and raw is not None
+        try:
+            connection.request(
+                "GET", path, headers={"Host": target.host, "User-Agent": "rule-sheet-source-check"}
+            )
+            answer = connection.getresponse()
+            headers = {k.lower(): v for k, v in answer.getheaders()}
+            data = read_within(answer, deadline, raw)
+        finally:
+            timer.cancel()
+        if time.monotonic() > deadline:
+            # Cut off by the timer: what was read may be only part of the answer.
+            raise Unreadable("too slow")
+        return answer.status, headers, data
+    except Unreadable:
+        raise
+    except Exception as error:
+        if time.monotonic() > deadline:
+            raise Unreadable("too slow") from None
+        raise Unreadable(type(error).__name__) from None
     finally:
         connection.close()
 
 
+def _arm(sock: socket.socket, deadline: float) -> threading.Timer:
+    timer = threading.Timer(max(0.0, deadline - time.monotonic()), _cut, (sock,))
+    timer.daemon = True
+    timer.start()
+    return timer
+
+
+def _cut(sock: socket.socket) -> None:
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
 class _PinnedHTTPS(http.client.HTTPSConnection):
-    """https to the checked address, with the certificate checked against the host name."""
+    """https to the checked address, with the certificate checked against the host name. The
+    deadline's timer is armed on the network connection before the handshake."""
+
+    deadline: float = 0.0
+    timer: threading.Timer | None = None
+    raw: socket.socket | None = None
 
     def __init__(self, target: Target, wait: float) -> None:
         super().__init__(target.host, target.port, timeout=wait)
         self._address = target.address
 
     def connect(self) -> None:
-        sock = socket.create_connection((self._address, self.port), self.timeout)
-        self.sock = ssl.create_default_context().wrap_socket(sock, server_hostname=self.host)
+        self.raw = socket.create_connection((self._address, self.port), self.timeout)
+        self.timer = _arm(self.raw, self.deadline)
+        self.sock = ssl.create_default_context().wrap_socket(self.raw, server_hostname=self.host)
 
 
 async def fetch(settings: Settings, url: str) -> str:

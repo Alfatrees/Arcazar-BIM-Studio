@@ -175,3 +175,70 @@ def test_only_the_web_ports_are_opened(monkeypatch):
     assert vet("http://public.example/x").port == 80
     with pytest.raises(Unreadable):
         vet("http://public.example:5432/")
+
+
+def test_a_server_trickling_its_headers_is_cut_off_at_the_deadline(monkeypatch):
+    """Security review: the deadline covers the whole exchange, headers included. A local test
+    server (this computer only) sends one header byte every 0.2 s; with a deadline of 1 s the
+    fetch ends in about 1 s, not when the server stops."""
+    import threading
+    import time
+
+    from api.research import sources
+
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+    port = listener.getsockname()[1]
+    stop = threading.Event()
+
+    def serve():
+        conn, _ = listener.accept()
+        try:
+            for byte in b"HTTP/1.1 200 OK\r\nX-Slow: " + b"a" * 200:
+                if stop.is_set():
+                    break
+                conn.sendall(bytes([byte]))
+                time.sleep(0.2)
+        except OSError:
+            pass
+        finally:
+            conn.close()
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    target = sources.Target("local.test", "127.0.0.1", port, False, "/")
+    started = time.monotonic()
+    try:
+        with pytest.raises(sources.Unreadable):
+            sources._open(target, "/", time.monotonic() + 1.0)
+        assert time.monotonic() - started < 3.0
+    finally:
+        stop.set()
+        listener.close()
+
+
+def test_a_secure_server_stalling_its_handshake_is_cut_off_at_the_deadline():
+    """The same for https: a local server that accepts and then says nothing during the TLS
+    handshake; the timer is armed before the handshake, so the fetch ends at the deadline."""
+    import threading
+    import time
+
+    from api.research import sources
+
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+    port = listener.getsockname()[1]
+    held = []
+    threading.Thread(target=lambda: held.append(listener.accept()), daemon=True).start()
+    target = sources.Target("local.test", "127.0.0.1", port, True, "/")
+    started = time.monotonic()
+    try:
+        with pytest.raises(sources.Unreadable):
+            sources._open(target, "/", time.monotonic() + 1.0)
+        assert time.monotonic() - started < 3.0
+    finally:
+        for conn, _ in held:
+            conn.close()
+        listener.close()
