@@ -362,3 +362,59 @@ fn a_site_given_in_the_question_needs_no_plot_on_the_project() {
     let c = ask("rules.check");
     assert_eq!(c["ok"]["blocks"], json!([]), "{c}");
 }
+
+// A block being dragged (B0.6 module J, R13) ---
+
+/// `rules.check` asked while a block is dragged: the core moves the block's footprint by the
+/// drag's preview transform before it checks, so the screen never moves a footprint itself.
+/// Block A2 (10 × 20 m at (15, 12)) runs y 2 to 22; TEST-A's envelope starts at y 6 (rear
+/// setback 6 m at the front edge, table 8.4), so 10 × 4 = 40 m² lies outside. Dragged 2 m
+/// up: y 4 to 24, 10 × 2 = 20 m² outside. Dragged 4 m up: y 6 to 26, inside. The model is
+/// not changed: asked again with nothing moving, 40 m².
+#[test]
+fn a_block_being_dragged_is_checked_where_the_drag_puts_it() {
+    let f = contract();
+    let p = opened(&f);
+    let block = f["setup"][2]["args"]["id"].as_str().unwrap().to_string();
+    let outside = |moving: Value| {
+        let mut args = json!({});
+        if !moving.is_null() {
+            args["moving"] = moving;
+        }
+        let a = parse(&p.query(&json!({"name": "rules.check", "args": args}).to_string()));
+        a["ok"]["blocks"][0]["area_outside"]
+            .as_f64()
+            .unwrap_or_else(|| panic!("{a}"))
+    };
+    let up = |dy: f64| json!({"object": block, "affine": {"a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0, "e": 0.0, "f": dy}});
+    assert!((outside(up(2.0)) - 20.0).abs() <= TOLERANCE);
+    assert!(outside(up(4.0)).abs() <= TOLERANCE);
+    assert!((outside(Value::Null) - 40.0).abs() <= TOLERANCE);
+    // Review finding 7: each refusal names its own code. An object that is not a counted block;
+    // `moving` beside `blocks`; and `moving` on another question.
+    let code = |args: Value, name: &str| {
+        let a = parse(&p.query(&json!({"name": name, "args": args}).to_string()));
+        a["error"]["module"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{a}"))
+            .to_string()
+    };
+    let lift = json!({"a": 1.0, "b": 0.0, "c": 0.0, "d": 1.0, "e": 0.0, "f": 2.0});
+    assert_eq!(
+        code(
+            json!({"moving": {"object": "0193c0000000700080000000000000ff", "affine": lift}}),
+            "rules.check"
+        ),
+        "core.model.rules_not_counted"
+    );
+    let both = json!({"blocks": [], "moving": {"object": block, "affine": lift}});
+    assert_eq!(code(both, "rules.check"), "core.api.bad_request");
+    let other = json!({"key": "setback.front", "moving": {"object": block, "affine": lift}});
+    assert_eq!(code(other, "rules.resolve"), "core.api.bad_request");
+    // A number past the largest f64 reads as no number at all.
+    let text = format!(
+        r#"{{"name": "rules.check", "args": {{"moving": {{"object": "{block}", "affine":
+        {{"a": 1, "b": 0, "c": 0, "d": 1, "e": 0, "f": 1e400}}}}}}}}"#
+    );
+    assert!(parse(&p.query(&text)).get("error").is_some());
+}

@@ -1,0 +1,135 @@
+// B0.6 module J (R15, R8): what the Rules panel shows of the attached sheet and of the core's
+// results. The rows only name and arrange what the core gave; no figure is worked out here.
+// TEST-C is the synthetic sheet of the specification (8.1): TEST-A with the coverage value
+// unverified; it stands for no authority.
+import { readFileSync } from "node:fs";
+import { expect, test } from "vitest";
+import type { RuleResults, Rules, Sheet, Trace } from "../state/generated/core-api.js";
+import { ASSURANCE, limitRows, outsideBlocks, valueRows } from "./view.js";
+
+const sheet = JSON.parse(
+  readFileSync(new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url), "utf8"),
+) as Sheet;
+
+const trace = (unverified: boolean): Trace => ({ notes: [], unverified, used: [] });
+
+test("every value shows its status, assurance, clause, source and dates; unverified is marked", () => {
+  const rules: Rules = { attached: { sheet, corrections: [] } };
+  const rows = valueRows(rules);
+  expect(rows.map((r) => r.key)).toEqual([
+    "setback.front",
+    "setback.rear",
+    "setback.side",
+    "far.base",
+    "coverage.max",
+    "height.max",
+  ]);
+  const coverage = rows.find((r) => r.key === "coverage.max");
+  expect(coverage).toMatchObject({
+    label: "Ground coverage",
+    amount: 0.4,
+    unit: "fraction",
+    status: "Unverified",
+    marked: true,
+    assurance: "Source and clause recorded, not yet checked by a person",
+    clause: "T-coverage.max",
+    source: {
+      title: "Synthetic test source, stands for no authority",
+      url: "https://example.invalid/test",
+    },
+    read: "2026-12-20",
+    recheck: "2027-12-20",
+  });
+  expect(rows.filter((r) => r.marked).map((r) => r.key)).toEqual(["coverage.max"]);
+  expect(ASSURANCE.A3).toBe("Checked against the text and tested on worked examples");
+});
+
+test("a corrected value shows its old and new values; a confirmed one, by whom and when", () => {
+  const confirmed = {
+    ...sheet,
+    values: sheet.values.map((v) =>
+      v.key === "coverage.max"
+        ? {
+            ...v,
+            status: "confirmed" as const,
+            confirmed_by: "A. Architect",
+            confirmed_on: "2026-12-21",
+          }
+        : v,
+    ),
+  };
+  const rules: Rules = {
+    attached: {
+      sheet: confirmed,
+      corrections: [
+        { key: "far.base", before: 1.5, after: 1.75, by: "A. Architect", on: "2026-12-21" },
+      ],
+    },
+  };
+  const rows = valueRows(rules);
+  expect(rows.find((r) => r.key === "coverage.max")).toMatchObject({
+    status: "Confirmed",
+    marked: false,
+    confirmed: "A. Architect, 2026-12-21",
+  });
+  expect(rows.find((r) => r.key === "far.base")?.correction).toEqual({
+    before: 1.5,
+    after: 1.75,
+    by: "A. Architect",
+    on: "2026-12-21",
+  });
+  expect(valueRows({})).toEqual([]);
+});
+
+test("the limits are the core's figures beside the limits, each marked when it used an unverified value", () => {
+  const results = {
+    check: {
+      blocks: [
+        { index: 0, area_outside: 0, outcome: "pass" },
+        { index: 1, area_outside: 40, outcome: "fail" },
+      ],
+      coverage: { used: 200, limit: 480, outcome: "pass", trace: trace(true) },
+      height: { used: 18, limit: 15, outcome: "fail", trace: trace(false) },
+      far: {
+        used: 800,
+        base: 1800,
+        max: null,
+        purchasable: 0,
+        obligations: [],
+        outcome: "pass",
+        trace: trace(false),
+      },
+    },
+    blocks: ["a1", "a2"],
+  } as unknown as RuleResults;
+  expect(limitRows(results)).toEqual([
+    {
+      name: "coverage",
+      label: "Ground coverage",
+      quantity: "area",
+      used: 200,
+      limit: 480,
+      outcome: "pass",
+      marked: true,
+    },
+    {
+      name: "far",
+      label: "Built-up area",
+      quantity: "area",
+      used: 800,
+      limit: 1800,
+      outcome: "pass",
+      marked: false,
+    },
+    {
+      name: "height",
+      label: "Height",
+      quantity: "length",
+      used: 18,
+      limit: 15,
+      outcome: "fail",
+      marked: false,
+    },
+  ]);
+  expect(outsideBlocks(results)).toEqual([{ block: "a2", area: 40 }]);
+});

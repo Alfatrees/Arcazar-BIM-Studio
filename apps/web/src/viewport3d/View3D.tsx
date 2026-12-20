@@ -16,6 +16,8 @@ import type {
 import {
   AmbientLight,
   Box3,
+  BufferGeometry,
+  Float32BufferAttribute,
   DirectionalLight,
   DoubleSide,
   Group,
@@ -38,6 +40,7 @@ import { layerOf, layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { useSnapshot } from "../state/modelContext.js";
 import { cameraBus } from "./cameraBus.js";
+import { useOverlays } from "./overlays.js";
 import { AdaptiveResolution } from "./resolution.js";
 import { dolly, eye, frame, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
 import {
@@ -87,6 +90,9 @@ export function View3D() {
   const drawn = useRef<Drawn[]>([]);
   /** The selected object's lines, drawn over its batch in the selection colour. */
   const chosen = useRef<LineSegments | null>(null);
+  /** Lines other modules ask for, such as the rule sheet's envelope (B0.6 module J). */
+  const overlays = useOverlays((s) => s.overlays);
+  const overlaid = useRef<LineSegments[]>([]);
   const [orbit, setOrbit] = useState<Orbit>({
     target: [15, 20, 0],
     ...SOUTH_EAST,
@@ -245,6 +251,34 @@ export function View3D() {
     render();
   }, [layers, selection, snapshot, style, theme, render]);
 
+  useEffect(() => {
+    const t = three.current;
+    for (const l of overlaid.current) {
+      l.geometry.dispose();
+      (l.material as Material).dispose();
+      l.removeFromParent();
+    }
+    overlaid.current = [];
+    if (t === null) return;
+    for (const [name, o] of Object.entries(overlays)) {
+      if (!layerShown(layers, o.layer)) continue;
+      // Each loop as segments from each point to the next, closing on the first.
+      const points = o.loops.flatMap((loop) =>
+        loop.flatMap((p, i) => [...p, ...(loop[(i + 1) % loop.length] ?? p)]),
+      );
+      const geometry = new BufferGeometry();
+      geometry.setAttribute("position", new Float32BufferAttribute(points, 3));
+      const lines = new LineSegments(
+        geometry,
+        new LineBasicMaterial({ color: tokenColour(o.colour) }),
+      );
+      lines.name = name;
+      t.scene.add(lines);
+      overlaid.current.push(lines);
+    }
+    render();
+  }, [overlays, layers, theme, render]);
+
   // The camera follows the orbit; the plan's marker follows the camera.
   useEffect(() => {
     const t = three.current;
@@ -388,6 +422,10 @@ export function View3D() {
       data-view3d
       data-style={style}
       data-shown={JSON.stringify(shown)}
+      data-overlays={Object.entries(overlays)
+        .filter(([, o]) => layerShown(layers, o.layer))
+        .map(([name]) => name)
+        .join(" ")}
       {...(selection === null ? {} : { "data-selected": selection })}
       {...(snapshot === null ? {} : { "data-ready": "" })}
       tabIndex={0}

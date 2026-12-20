@@ -9,7 +9,7 @@
 import { createStore, type StoreApi } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { ScreenAction } from "./actions.js";
-import { control, type Control } from "./commands.js";
+import { control, laterOf, type Control } from "./commands.js";
 import type { LayerChoice, LayerScope } from "./layers.js";
 import { isOff } from "./switches.js";
 
@@ -18,7 +18,7 @@ export type VisualStyle = "shaded" | "wireframe";
 export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
 export type Screen = "open" | "collapsed" | "viewOnly";
-export type PanelId = "left" | "figures" | "ai" | "commandLine" | "planning";
+export type PanelId = "left" | "figures" | "ai" | "commandLine" | "planning" | "rules";
 /** The tabs of the left dock: Project browser, Layers and Properties (D-121 item 4). */
 export type LeftTab = "browser" | "layers" | "properties";
 /** The Programme panel's tabs, one per Program tool (B0.12 module E). */
@@ -100,6 +100,8 @@ export interface ShellState {
   density: Density;
   reducedMotion: boolean;
   showStatusBar: boolean;
+  /** B0.6 module J: the rule sheet's limits shown under the figures. */
+  figureLimits: boolean;
   snap: boolean;
   panels: Record<PanelId, PanelState>;
   leftTab: LeftTab;
@@ -203,6 +205,8 @@ const PANELS: Record<PanelId, PanelState> = {
   // B0.12 module F: shown whenever rooms are drawn, until closed.
   // B0.18 F8: as wide as the left dock it opens over.
   planning: { open: true, minimised: false, width: 260 },
+  // B0.6 module J: the Rules panel, closed until asked for (as Figures, D-121 item 4).
+  rules: { open: false, minimised: false, width: 300 },
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -248,6 +252,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           density: "compact",
           reducedMotion: false,
           showStatusBar: true,
+          figureLimits: true,
           snap: true,
           panels: PANELS,
           leftTab: "browser",
@@ -411,7 +416,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ status });
           },
           use: (c) => {
-            if (c.phase !== "now" || c.binding === undefined) return;
+            if (laterOf(c) !== undefined || c.binding === undefined) return;
             if ("screen" in c.binding) {
               get().runScreenAction(c.binding.screen, c);
             } else if (
@@ -537,6 +542,21 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "layers.show":
                 set({ leftTab: "layers" });
                 setPanel("left", { open: true, minimised: false });
+                return;
+              case "panel.rules":
+                if (isOff("web.rules")) return;
+                setPanel("rules", { open: !s.panels.rules.open, minimised: false });
+                return;
+              case "rules.edges":
+                if (isOff("web.rules")) return;
+                setPanel("rules", { open: true, minimised: false });
+                return;
+              case "rules.envelope":
+                if (isOff("web.rules")) return;
+                s.toggleLayer("envelope");
+                return;
+              case "figures.limits":
+                set({ figureLimits: !s.figureLimits });
                 return;
               case "programme.schedule":
               case "programme.rooms":

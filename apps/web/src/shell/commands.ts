@@ -343,10 +343,12 @@ export const controls: readonly Control[] = [
       { prompt: "Move plot: type how far to move the plot east and north, then Apply." },
     ],
   ]),
-  ...group("Site", "Edges", [["Edge roles and road widths", "edges", "B0.6"]]),
+  ...group("Site", "Edges", [
+    ["Edge roles and road widths", "edges", "B0.6", screen("rules.edges")],
+  ]),
   ...group("Site", "Rules", [
-    ["Rule sheet", "ruleSheet", "B0.6"],
-    ["Envelope", "envelope", "B0.6"],
+    ["Rule sheet", "ruleSheet", "B0.6", screen("panel.rules")],
+    ["Envelope", "envelope", "B0.6", screen("rules.envelope")],
   ]),
   ...group("Site", "Context", [
     ["Context frame", "context", "B1"],
@@ -582,7 +584,7 @@ export const controls: readonly Control[] = [
   ]),
   ...group("Analyze", "Analyze", [
     ["Figures", "figures", "now", screen("panel.figures")],
-    ["Rule check", "ruleCheck", "B0.6"],
+    ["Rule check", "ruleCheck", "B0.6", screen("panel.rules")],
     ["Report", "report", "B0.8"],
     ["Issues", "issues", "B0.9"],
     ["Feasibility and rough cost", "cost", "B1"],
@@ -733,7 +735,7 @@ export const controls: readonly Control[] = [
       query("site_totals"),
       { label: "Figures" },
     ],
-    ["Limits from the rule sheet", "ruleSheet", "B0.6"],
+    ["Limits from the rule sheet", "ruleSheet", "B0.6", screen("figures.limits")],
   ]),
   ...group("Panels", "Arcazar AI", [
     ["Chat, attach, voice", "ai", "B0.7", undefined, { label: "Ask Arcazar AI" }],
@@ -833,9 +835,23 @@ const PHASE_ORDER: Phase[] = [
   "B5.11",
 ];
 
+/**
+ * The phases whose controls have arrived and work (B0.6 module J). A control keeps the phase
+ * plan 9.9 gives it, the phase it arrived in; once that phase is here it works like a "now"
+ * control and needs a binding like one.
+ */
+const ARRIVED: readonly Phase[] = ["now", "B0.6"];
+
+/** The phase a control is greyed until, or undefined when it works now. */
+export function laterOf(c: { phase: Phase }): Phase | undefined {
+  return ARRIVED.includes(c.phase) ? undefined : c.phase;
+}
+
 /** The fourteen ribbon tabs in order, services last (D-041). */
 export const RIBBON_TABS: readonly RibbonTab[] = TAB_ORDER.map((name) => {
-  const phases = controls.filter((c) => c.tab === name).map((c) => PHASE_ORDER.indexOf(c.phase));
+  const phases = controls
+    .filter((c) => c.tab === name)
+    .map((c) => PHASE_ORDER.indexOf(laterOf(c) ?? "now"));
   const first = PHASE_ORDER[Math.min(...phases)] ?? "now";
   return { name, groups: groups.get(name) ?? [], ...(first === "now" ? {} : { later: first }) };
 });

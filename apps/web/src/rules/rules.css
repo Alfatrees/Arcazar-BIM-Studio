@@ -1,0 +1,161 @@
+/* B0.6 module J: the Rules panel, the limits on the figures card, and the envelope over the plan.
+   Tokens only. Orange (--warn) is for rule warnings and the unverified mark only. */
+.rules-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  font-size: var(--font-sm);
+  line-height: var(--line-body);
+}
+.rules-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.rules-section h3,
+.rules-research h3 {
+  margin: var(--none);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-strong);
+}
+.rules-panel ul,
+.rules-panel dl {
+  margin: var(--none);
+  padding: var(--none);
+  list-style: none;
+}
+.rules-library li,
+.rules-limits li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--row);
+}
+.rules-actions,
+.rules-correct,
+.rules-research-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.rules-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--muted);
+}
+.rules-panel input:not([type="file"]) {
+  height: var(--row-field);
+  padding: var(--none) var(--space-3);
+  border: var(--none);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+}
+.rules-value-head {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--none) var(--space-2);
+  border: var(--none);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rules-value-head:hover,
+.rules-value-head[aria-expanded="true"] {
+  background: var(--sel-soft);
+}
+.rules-value-head:focus-visible {
+  outline: var(--focus-width) solid var(--sel);
+}
+.rules-value-amount {
+  font-variant-numeric: tabular-nums;
+}
+.rules-status {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.rules-status.is-unverified,
+.rules-mark,
+.rules-warning,
+.rules-outcome.is-fail {
+  color: var(--warn);
+}
+.rules-value-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+}
+.rules-value-detail dl,
+.rules-figure-limits {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+}
+.rules-figure-limits > div {
+  display: contents;
+}
+.rules-value-detail dt,
+.rules-figure-limits dt {
+  color: var(--muted);
+}
+.rules-value-detail dd,
+.rules-figure-limits dd {
+  margin: var(--none);
+}
+.rules-figure-limits {
+  margin: var(--space-4) var(--none) var(--none);
+  font-size: var(--font-sm);
+}
+.rules-outcome {
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.rules-research {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The envelope over the plan: a dashed outline, orange where it used an unverified value. */
+.rules-layer,
+.rules-layer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.rules-envelope {
+  fill: none;
+  stroke: var(--sel);
+  stroke-width: var(--stroke);
+  stroke-dasharray: var(--grid-dash);
+}
+.rules-envelope.is-unverified {
+  stroke: var(--warn);
+}
+.rules-outside {
+  fill: var(--warn);
+  fill-opacity: var(--room-fill);
+}
+.rules-layer text {
+  fill: var(--warn);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+}
+/* On the figures card, the outcome and the mark take their own line under the limit. */
+.rules-figure-limits dd > span {
+  display: block;
+}

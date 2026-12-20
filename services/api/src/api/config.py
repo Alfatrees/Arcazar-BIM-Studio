@@ -1,6 +1,7 @@
 """Settings, read only from the environment (R12). Nothing here has a secret default."""
 
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -55,6 +56,10 @@ class Settings:
     # The catalogue's office and project layers switched off: projects use the standard and
     # say so (B0.11 module C4, D-095).
     library_off: bool = False
+    # The operator's module switches (B0.6 module J, R29): screen modules switched off for
+    # everyone, and `account:module` pairs for one account. The page leaves them out.
+    modules_off: tuple[str, ...] = ()
+    modules_off_accounts: tuple[str, ...] = ()
     # A test's standard catalogue bundle, built in in place of the shipped one: the path of a
     # JSON file `{"files": [[path, text], …]}` (B0.14 Q11, V30, V35). No production start sets
     # it.
@@ -109,11 +114,42 @@ class Settings:
                 if a.strip()
             ),
             library_off=_library_off(env),
+            modules_off=_modules_off(env),
+            modules_off_accounts=_modules_off_accounts(env),
             test_bundle=env.get("ARCAZAR_TEST_BUNDLE", ""),
             ai_provider=_ai_provider(env),
             ai_key=env.get("ARCAZAR_AI_KEY", ""),
             fake_model=env.get("ARCAZAR_FAKE_MODEL", ""),
         )
+
+
+_MODULE = re.compile(r"^web\.[a-z0-9_]{1,40}$")
+
+
+def _modules_off(env: Mapping[str, str]) -> tuple[str, ...]:
+    """`ARCAZAR_MODULES_OFF`: screen modules off for everyone, such as `web.rules`."""
+    names = tuple(m.strip() for m in env.get("ARCAZAR_MODULES_OFF", "").split(",") if m.strip())
+    if not all(_MODULE.match(m) for m in names):
+        raise ConfigError("the setting ARCAZAR_MODULES_OFF lists screen modules, as web.rules")
+    return names
+
+
+def _modules_off_accounts(env: Mapping[str, str]) -> tuple[str, ...]:
+    """`ARCAZAR_MODULES_OFF_ACCOUNTS`: `account:module` pairs, separated by commas."""
+    pairs = []
+    for item in env.get("ARCAZAR_MODULES_OFF_ACCOUNTS", "").split(","):
+        if not item.strip():
+            continue
+        account, _, module = item.strip().partition(":")
+        account = account.strip().replace("-", "").lower()
+        if not re.fullmatch(r"[0-9a-f]{32}", account) or not _MODULE.match(module.strip()):
+            raise ConfigError(
+                "the setting ARCAZAR_MODULES_OFF_ACCOUNTS lists account:module pairs, each"
+                " account by its whole id of 32 hexadecimal digits,"
+                " as 0b2f...:web.rules"
+            )
+        pairs.append(f"{account}:{module.strip()}")
+    return tuple(pairs)
 
 
 def _library_off(env: Mapping[str, str]) -> bool:

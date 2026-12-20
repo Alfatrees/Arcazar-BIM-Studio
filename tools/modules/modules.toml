@@ -260,7 +260,7 @@ e2e = ["tests/screens/offline.spec.ts", "tests/screens/worker.spec.ts", "tests/t
 
 [modules."web.shell"]
 paths = ["apps/web/src/main.tsx", "apps/web/src/app/", "apps/web/src/auth/", "apps/web/src/shell/", "apps/web/src/panels/"]
-depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d", "web.programme", "web.planning"]
+depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d", "web.programme", "web.planning", "web.rules"]
 vitest = ["src/shell", "src/auth"]
 e2e = [
     "tests/screens/layout.spec.ts",
@@ -294,6 +294,16 @@ depends_on = ["web.design", "web.state", "web.properties", "core.api"]
 vitest = ["src/shell/commands.test.ts", "src/planning"]
 e2e = ["tests/tools/planning.spec.ts", "tests/tools/rooms-by-hand.spec.ts"]
 
+[modules."web.rules"]
+paths = ["apps/web/src/rules/", "apps/web/tests/tools/rules.spec.ts", "apps/web/tests/screens/rules-timing.spec.ts", "apps/web/tests/screens/rules-switch.spec.ts"]
+# The Rules panel (sheet, values and marks, confirm and correct, edges and site facts, results,
+# library, update, research), the envelope on the plan and in 3D, the limits on the figures card
+# and the live check of a dragged block (B0.6 module J). Its own error boundaries; off with its
+# session switch or the operator's switch (`GET /switches`).
+depends_on = ["web.design", "web.state", "web.view3d", "core.api", "server.library", "server.research", "server.accounts"]
+vitest = ["src/rules", "src/shell/commands.test.ts", "src/shell/switches.test.ts"]
+e2e = ["tests/tools/rules.spec.ts", "tests/screens/rules-switch.spec.ts"]
+
 [modules."web.elements"]
 paths = ["apps/web/src/elements/"]
 # The Elements table, a tab of the Properties panel: the stored register's rows, edits through
@@ -324,7 +334,7 @@ e2e = ["tests/tools/plot-typed.spec.ts", "tests/tools/plot-trace.spec.ts", "test
 
 [modules."web.canvas"]
 paths = ["apps/web/src/concept-canvas/"]
-depends_on = ["web.design", "web.state", "web.planning"]
+depends_on = ["web.design", "web.state", "web.planning", "web.rules"]
 vitest = ["src/concept-canvas"]
 e2e = ["tests/tools/plan.spec.ts", "tests/tools/sketch.spec.ts", "tests/screens/canvas-screens.spec.ts", "tests/screens/smooth.spec.ts"]
 

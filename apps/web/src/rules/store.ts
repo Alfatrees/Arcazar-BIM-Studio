@@ -1,0 +1,60 @@
+/**
+ * B0.6 module J: the project's rules as the core answered them after the last change: the
+ * attached sheet and the site facts, the rule results, and why there are none. Read by the
+ * Rules panel, the envelope layers and the figures card; filled by `RulesData` only.
+ */
+import { create } from "zustand";
+import type { Plot, RuleResults, Rules, SiteCheck } from "../state/generated/core-api.js";
+
+/** Why the core gave no results: nothing to show yet, or a fault to show with its words. */
+export interface NoResults {
+  /** The core's code, such as `core.rules.no_sheet` or `core.rules.plot_invalid`. */
+  code: string;
+  message: string;
+  /** Nothing is wrong: no sheet is attached, or the plot is not drawn yet. */
+  quiet: boolean;
+}
+
+export interface RulesState {
+  rules: Rules;
+  /** The plot, for its edges' roles and road widths; none until it is drawn. */
+  plot: Plot | null;
+  results: RuleResults | null;
+  none: NoResults | null;
+  /** The core's check of a block while it is dragged (R13), until the drag ends. */
+  live: SiteCheck | null;
+  show: (found: {
+    rules: Rules;
+    plot: Plot | null;
+    results: RuleResults | null;
+    none: NoResults | null;
+  }) => void;
+  showLive: (check: SiteCheck | null) => void;
+  /** Forgets everything: the project is left. */
+  clear: () => void;
+}
+
+export const useRules = create<RulesState>((set) => ({
+  rules: {},
+  plot: null,
+  results: null,
+  none: null,
+  live: null,
+  show: (found) => {
+    set({ ...found, live: null });
+  },
+  showLive: (live) => {
+    set({ live });
+  },
+  clear: () => {
+    set({ rules: {}, plot: null, results: null, none: null, live: null });
+  },
+}));
+
+/** The results as shown: during a drag, with the core's check of where the drag puts the block. */
+export function useShownResults(): RuleResults | null {
+  const results = useRules((s) => s.results);
+  const live = useRules((s) => s.live);
+  if (results === null || live === null) return results;
+  return { ...results, check: live };
+}

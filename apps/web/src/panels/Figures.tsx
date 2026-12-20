@@ -7,6 +7,7 @@
 import { IconButton } from "../design/controls.js";
 import { formatArea, formatNumber } from "../format.js";
 import { control } from "../shell/commands.js";
+import { shellStore, useShell } from "../shell/useShell.js";
 import { useSnapshot } from "../state/modelContext.js";
 
 /** The five figures: the core's name for each, its label, and how it is shown. */
@@ -37,17 +38,22 @@ export function Figures() {
   );
 }
 
-/** The rule sheet's limits beside the figures, greyed until B0.6; in the panel's heading. */
+/** Shows or hides the rule sheet's limits under the figures (B0.6 module J); in the panel's
+ * heading. */
 export function FigureLimits() {
   const limits = control("panels.figures.limits-from-the-rule-sheet");
+  const shown = useShell((s) => s.figureLimits);
   return (
     <IconButton
       kind="head"
       size="sm"
       icon={limits.icon}
       label={limits.label}
-      later={limits.phase}
       control={limits.id}
+      pressed={shown}
+      onClick={() => {
+        shellStore.getState().runScreenAction("figures.limits");
+      }}
     />
   );
 }

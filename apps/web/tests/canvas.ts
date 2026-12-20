@@ -9,7 +9,7 @@
 import { expect, type Page } from "@playwright/test";
 import type { RawCommand } from "../src/state/generated/core-api.js";
 import { keepInside, useSiteTool } from "./site.js";
-import { inStep, linkReady, signIn, signInPage } from "./session.js";
+import { inStep, linkReady, signIn, signInPage, type Person } from "./session.js";
 import { openWorkspace } from "./workspace.js";
 
 /**
@@ -69,7 +69,7 @@ export type Prepared =
  * `record-fixtures.ts`). For tests whose subject is not the building of that model; the try-out
  * walks and the tests of a tool's own clicks, drags and typing build through the screen (D-131).
  */
-export async function openPrepared(page: Page, name: Prepared): Promise<void> {
+export async function openPrepared(page: Page, name: Prepared): Promise<Person> {
   await keepInside(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   const who = await signIn(page.request);
@@ -86,6 +86,7 @@ export async function openPrepared(page: Page, name: Prepared): Promise<void> {
   await inStep(page);
   await page.locator("[data-plan][data-ready]").waitFor();
   await drawn(page);
+  return who;
 }
 
 /**

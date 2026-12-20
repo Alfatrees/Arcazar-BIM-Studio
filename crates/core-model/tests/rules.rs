@@ -667,3 +667,35 @@ fn review_an_agent_cannot_update_or_detach_a_sheet_with_checked_values() {
     assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
     assert_eq!(s.state_hash(), before);
 }
+
+/// Review finding 7 of module J: a drag's transform with a number that is not finite is refused
+/// by the core itself, not only by the JSON reader (which cannot carry one); a turn by a
+/// quarter and a doubling are read again as the moved footprint's area: 10 × 20 m doubled on
+/// both axes is 20 × 40 = 800 m² a floor, × 4 floors = 3200 m² of floor area.
+#[test]
+fn a_block_moved_by_a_drag_is_read_again_and_a_transform_that_is_not_finite_is_refused() {
+    let mut s = on_test_a();
+    apply(&mut s, &block(B1, [15.0, 12.0], 10.0, 20.0, 4), 3);
+    for bad in [f64::NAN, f64::INFINITY] {
+        let e = rules::blocks_moved(s.model(), B1, [1.0, 0.0, 0.0, 1.0, bad, 0.0])
+            .expect_err("refused");
+        assert_eq!(
+            e.module_code,
+            Some("core.model.rules_transform_invalid"),
+            "{e}"
+        );
+    }
+    let e = rules::blocks_moved(
+        s.model(),
+        "0193d0000000700080000000000000ff",
+        [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+    )
+    .expect_err("refused");
+    assert_eq!(e.module_code, Some("core.model.rules_not_counted"), "{e}");
+    let doubled = rules::blocks_moved(s.model(), B1, [2.0, 0.0, 0.0, 2.0, 0.0, 0.0]).unwrap();
+    close(
+        doubled[0].floor_area,
+        3200.0,
+        "floor area of the doubled block",
+    );
+}

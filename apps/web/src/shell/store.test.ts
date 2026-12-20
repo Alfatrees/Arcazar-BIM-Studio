@@ -3,7 +3,7 @@
  * open views. Checks R22 and R23 at the level of the state; the browser tests check the screen.
  */
 import { describe, expect, test } from "vitest";
-import { controls } from "./commands.js";
+import { controls, laterOf } from "./commands.js";
 import { createShellStore, PANEL_LIMITS, shownViews } from "./store.js";
 
 /** A stand-in for the browser's local storage, kept between two stores to act as a reload. */
@@ -323,7 +323,7 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
 describe("greyed controls do nothing (V16)", () => {
   test("using any later control leaves the whole screen state unchanged", () => {
     const store = createShellStore(memoryStorage());
-    const later = controls.filter((c) => c.phase !== "now");
+    const later = controls.filter((c) => laterOf(c) !== undefined);
     expect(later.length).toBeGreaterThan(100);
     const before = JSON.stringify(store.getState());
     for (const control of later) store.getState().use(control);

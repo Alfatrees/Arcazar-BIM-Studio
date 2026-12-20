@@ -15,6 +15,17 @@ class AdjacencySet(TypedDict):
 type Adoption = Literal["statutory"] | Literal["professional"]
 
 
+class Affine(TypedDict):
+    """A transform of the plan's points."""
+
+    a: float
+    b: float
+    c: float
+    d: float
+    e: float
+    f: float
+
+
 # A value: a number in the value's unit, or one of the words the format allows.
 type Amount = float | str
 
@@ -875,6 +886,13 @@ class Missing(TypedDict):
     suggestion: NotRequired[object]
 
 
+class Moving(TypedDict):
+    """A counted object being dragged and the drag's preview transform."""
+
+    affine: Affine
+    object: str
+
+
 class NorthAngleAnswer(TypedDict):
     """The answer to `north_angle`."""
 
@@ -1580,6 +1598,7 @@ class SheetArgs(TypedDict):
     blocks: NotRequired[list[Block] | None]
     key: NotRequired[str | None]
     minimum: NotRequired[str | None]
+    moving: NotRequired[Moving | None]
     sheet: NotRequired[object]
     site: NotRequired[Site | None]
 

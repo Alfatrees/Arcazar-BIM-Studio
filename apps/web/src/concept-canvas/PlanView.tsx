@@ -42,6 +42,7 @@ import { CoreRefusal } from "../state/worker/client.js";
 import { control } from "../shell/commands.js";
 import { panelInsets, type Insets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
+import { RulesLayer } from "../rules/RulesLayer.js";
 import { READY } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { cameraBus } from "../viewport3d/cameraBus.js";
@@ -203,6 +204,7 @@ export function PlanView() {
   const tool = toolOf(activeTool);
   // B0.12 module F: the Room, Promote to Room and Grid tools, unless switched off.
   const planningOff = isOff("web.planning");
+  const rulesOff = isOff("web.rules");
   const planning = planningOff ? null : planningToolOf(activeTool);
   const [roomStart, setRoomStart] = useState<Point | null>(null);
   const focus = usePlanning((p) => p.focus);
@@ -261,6 +263,15 @@ export function PlanView() {
   const cam = useRef<PlanCamera>({ cx: 15, cy: 20, ppm: 12, width: 1, height: 1 });
   const [, setTick] = useState(0);
   const [preview, setPreview] = useState<Preview | null>(null);
+  // B0.6 module J: the dragged block for the live rule check, the same object while the preview
+  // is the same, so the check is asked again only when the drag moves.
+  const moving = useMemo(
+    () =>
+      preview !== null && preview.outline === undefined
+        ? { object: preview.object, affine: preview.affine }
+        : null,
+    [preview],
+  );
   const pending = useRef<string | null>(null);
   // B0.18 T22, the owner's fault O1 (review M1 of PR 133): while a block's body is dragged or
   // turned, its grid and rooms are drawn through the same preview. Kept after release until the
@@ -1154,6 +1165,11 @@ export function PlanView() {
             />
           </PanelBoundary>
         </div>
+      )}
+      {!rulesOff && (
+        <PanelBoundary code="web.rules.failed" message="The envelope stopped working." showError>
+          <RulesLayer sp={sp} moving={moving} />
+        </PanelBoundary>
       )}
       <svg className="plan-overlay" aria-hidden="true">
         {selected !== undefined && selectedShape !== null && shown(selected.kind) && (

@@ -12,17 +12,19 @@ import {
   control,
   controls,
   controlsOf,
+  laterOf,
   RIBBON_TABS,
   type Control,
   type RibbonGroup,
 } from "./commands.js";
+import { layerShown } from "./layers.js";
 import { groupOff, toolOff } from "./switches.js";
 import type { ShellState } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 /** Whether a control's state is "on": the active tool, a lit panel, the chosen style. */
 function isOn(c: Control, s: ShellState): boolean | undefined {
-  if (c.phase !== "now" || c.binding === undefined) return undefined;
+  if (laterOf(c) !== undefined || c.binding === undefined) return undefined;
   if (!("screen" in c.binding)) return c.prompt === undefined ? undefined : s.activeTool === c.id;
   const kind = s.activeView === null ? null : s.activeView.startsWith("3d") ? "3d" : "plan";
   switch (c.binding.screen) {
@@ -49,6 +51,12 @@ function isOn(c: Control, s: ShellState): boolean | undefined {
     case "screen.collapsed":
     case "screen.viewOnly":
       return s.screen === c.binding.screen.slice(7);
+    case "panel.rules":
+      return s.panels.rules.open;
+    case "rules.envelope":
+      return layerShown(s.layers, "envelope");
+    case "figures.limits":
+      return s.figureLimits;
     default:
       return undefined;
   }
@@ -134,7 +142,7 @@ export function Ribbon() {
                     control={c.id}
                     pressed={isOn(c, state)}
                     active={state.activeTool === c.id}
-                    {...(c.phase === "now" ? {} : { later: c.phase })}
+                    {...(laterOf(c) === undefined ? {} : { later: laterOf(c) })}
                     onClick={() => {
                       store.use(c);
                     }}
@@ -194,9 +202,9 @@ function GroupPopup(p: { tab: string; group: RibbonGroup; onClose: () => void })
             type="button"
             className={`popup-tool${activeTool === c.id ? " is-active" : ""}`}
             data-control={c.id}
-            {...greyed(c.label, c.phase === "now" ? undefined : c.phase)}
+            {...greyed(c.label, laterOf(c))}
             onClick={
-              c.phase === "now"
+              laterOf(c) === undefined
                 ? () => {
                     p.onClose();
                     shellStore.getState().use(c);
@@ -206,7 +214,7 @@ function GroupPopup(p: { tab: string; group: RibbonGroup; onClose: () => void })
           >
             <Icon name={c.icon} />
             <span className="popup-name">{c.label}</span>
-            <span className="popup-phase">{c.phase === "now" ? "" : c.phase}</span>
+            <span className="popup-phase">{laterOf(c) ?? ""}</span>
           </button>
         ))}
       </div>
@@ -230,7 +238,7 @@ function FileMenu() {
         label: c.label,
         control: c.id,
         separatorBefore: i > 0 && file[i - 1]?.group !== c.group,
-        ...(c.phase === "now" ? {} : { later: c.phase }),
+        ...(laterOf(c) === undefined ? {} : { later: laterOf(c) }),
         onSelect: () => {
           store.use(c);
         },

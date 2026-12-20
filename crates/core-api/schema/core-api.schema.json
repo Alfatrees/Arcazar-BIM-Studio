@@ -45,6 +45,51 @@
         }
       ]
     },
+    "Affine": {
+      "additionalProperties": false,
+      "description": "A transform of the plan's points.",
+      "properties": {
+        "a": {
+          "description": "x' takes `a` of x.",
+          "format": "double",
+          "type": "number"
+        },
+        "b": {
+          "description": "y' takes `b` of x.",
+          "format": "double",
+          "type": "number"
+        },
+        "c": {
+          "description": "x' takes `c` of y.",
+          "format": "double",
+          "type": "number"
+        },
+        "d": {
+          "description": "y' takes `d` of y.",
+          "format": "double",
+          "type": "number"
+        },
+        "e": {
+          "description": "Added to x', in metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "f": {
+          "description": "Added to y', in metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f"
+      ],
+      "type": "object"
+    },
     "Amount": {
       "anyOf": [
         {
@@ -3460,6 +3505,25 @@
       ],
       "type": "object"
     },
+    "Moving": {
+      "additionalProperties": false,
+      "description": "A counted object being dragged and the drag's preview transform.",
+      "properties": {
+        "affine": {
+          "$ref": "#/$defs/Affine",
+          "description": "The transform as the plan draws it: `x' = a·x + c·y + e`, `y' = b·x + d·y + f`."
+        },
+        "object": {
+          "description": "The block or sketch being dragged.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "object",
+        "affine"
+      ],
+      "type": "object"
+    },
     "NorthAngleAnswer": {
       "description": "The answer to `north_angle`.",
       "properties": {
@@ -6063,6 +6127,18 @@
             "string",
             "null"
           ]
+        },
+        "moving": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Moving"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For `rules.check` on a project without blocks given: one counted object where a drag\nputs it, so the check follows the drag before it becomes a command (B0.6 module J,\nR13). The model is not changed."
         },
         "sheet": {
           "default": null,

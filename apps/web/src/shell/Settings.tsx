@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "../auth/signIn.js";
 import { Brand, SegmentedControl } from "../design/controls.js";
 import { greyed, TooltipLayer } from "../design/Tooltip.js";
-import { controls, type Control } from "./commands.js";
+import { controls, laterOf, type Control } from "./commands.js";
 import { shellStore, useShell } from "./useShell.js";
 
 type Section = "appearance" | "units" | "account";
@@ -63,9 +63,9 @@ export function Settings({ onBack, account }: { onBack: () => void; account?: Ac
                   className="settings-item"
                   data-control={c.id}
                   aria-current={sectionOf(c) === section ? "page" : undefined}
-                  {...greyed(c.label, c.phase === "now" ? undefined : c.phase)}
+                  {...greyed(c.label, laterOf(c))}
                   onClick={
-                    c.phase === "now"
+                    laterOf(c) === undefined
                       ? () => {
                           shellStore.getState().use(c);
                         }
@@ -73,7 +73,7 @@ export function Settings({ onBack, account }: { onBack: () => void; account?: Ac
                   }
                 >
                   <span>{c.label}</span>
-                  <span className="settings-phase">{c.phase === "now" ? "" : c.phase}</span>
+                  <span className="settings-phase">{laterOf(c) ?? ""}</span>
                 </button>
               ))}
           </div>

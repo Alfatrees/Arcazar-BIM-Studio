@@ -1308,6 +1308,41 @@ pub struct SheetArgs {
     /// `habitable_other`.
     #[serde(default)]
     pub minimum: Option<String>,
+    /// For `rules.check` on a project without blocks given: one counted object where a drag
+    /// puts it, so the check follows the drag before it becomes a command (B0.6 module J,
+    /// R13). The model is not changed.
+    #[serde(default)]
+    pub moving: Option<Moving>,
+}
+
+/// A counted object being dragged and the drag's preview transform.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Moving {
+    /// The block or sketch being dragged.
+    pub object: String,
+    /// The transform as the plan draws it: `x' = a·x + c·y + e`, `y' = b·x + d·y + f`.
+    pub affine: Affine,
+}
+
+/// A transform of the plan's points.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Affine {
+    /// x' takes `a` of x.
+    pub a: f64,
+    /// y' takes `b` of x.
+    pub b: f64,
+    /// x' takes `c` of y.
+    pub c: f64,
+    /// y' takes `d` of y.
+    pub d: f64,
+    /// Added to x', in metres.
+    pub e: f64,
+    /// Added to y', in metres.
+    pub f: f64,
 }
 
 /// Arguments of `rules.load`.

@@ -9,7 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { CORE_FUNCTIONS, CORE_QUERIES, controls, type Control } from "./commands.js";
+import { CORE_FUNCTIONS, CORE_QUERIES, controls, laterOf, type Control } from "./commands.js";
 import { screenActionIds } from "./actions.js";
 
 const PLAN = new URL("../../../../docs/core-build-plan/09-interface.md", import.meta.url);
@@ -209,7 +209,8 @@ describe("bindings (V24, D-045)", () => {
     const body = /export interface CommandArgs \{([^}]*)\}/.exec(text)?.[1] ?? "";
     return new Set([...body.matchAll(/"([a-z_.]+)":/g)].map((m) => m[1]));
   })();
-  const now = controls.filter((c) => c.phase === "now");
+  // Every control that works: "now", and those of a phase that has arrived (B0.6 module J).
+  const now = controls.filter((c) => laterOf(c) === undefined);
 
   test("the generated command list is read", () => {
     expect(commandNames).toContain("sketch.add");

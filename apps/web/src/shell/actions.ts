@@ -40,6 +40,11 @@ export const SCREEN_ACTIONS = [
   "programme.rooms",
   "programme.targets",
   "programme.matrix",
+  // B0.6 module J: the Rules panel, the envelope layer and the limits on the figures card.
+  "panel.rules",
+  "rules.edges",
+  "rules.envelope",
+  "figures.limits",
   "settings.appearance",
   "settings.units",
   "settings.account",

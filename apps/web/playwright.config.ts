@@ -17,7 +17,7 @@ import { defineConfig, devices } from "@playwright/test";
 const port = process.env.ARCAZAR_WEB_PORT ?? "4173";
 
 /** The tests that measure time: V10, V11 and V19. */
-const TIMING = ["smooth.spec.ts", "worker.spec.ts", "large.spec.ts"];
+const TIMING = ["smooth.spec.ts", "worker.spec.ts", "large.spec.ts", "rules-timing.spec.ts"];
 
 export default defineConfig({
   testDir: "tests",

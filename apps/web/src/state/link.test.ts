@@ -56,6 +56,8 @@ class StandInServer implements ProjectServer {
   signedOut = false;
   /** The next command is refused with this message, as a server rule might. */
   refuseNext: string | null = null;
+  /** A rule results problem to add to the next change's answer (B0.6 module G). */
+  problemNext: { code: string; message: string } | null = null;
   /** The server stores each change, but its answer never arrives. */
   loseAnswers = false;
   calls = 0;
@@ -169,7 +171,12 @@ class StandInServer implements ProjectServer {
     this.bases.push(base);
     // As the real server: the command is made on the base it names (B0.14 R29).
     const request = { command, author: { person: ME }, time: 1, ...(base ? { base } : {}) };
-    return this.answer(this.change(this.model.apply(JSON.stringify(request)), client));
+    const change = this.change(this.model.apply(JSON.stringify(request)), client);
+    if (this.problemNext !== null) {
+      change.problem = this.problemNext;
+      this.problemNext = null;
+    }
+    return this.answer(change);
   }
 
   undo(project: string, step?: StepTarget): Promise<ServerChange> {
@@ -415,6 +422,23 @@ describe("the state link", () => {
     expect(l.status().message).toContain("This project is read only.");
     expect(l.status().message).toContain("Add box");
     expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
+  });
+
+  test("B0.6: a change saved without its rule results says so, in the server's words", async () => {
+    const server = new StandInServer();
+    const l = link(server, memoryQueue());
+    await l.start();
+    server.problemNext = {
+      code: "server.projects.rules_not_computed",
+      message:
+        "The rule results could not be computed: core.rules.sheet_invalid. Your change was saved.",
+    };
+    await l.apply(table[0] as RawCommand);
+    await l.settled();
+    expect(server.entries).toHaveLength(1);
+    expect(l.status().message).toBe(
+      "The rule results could not be computed: core.rules.sheet_invalid. Your change was saved.",
+    );
   });
 
   test("while the server is down, changes are kept and retried with growing waits", async () => {
