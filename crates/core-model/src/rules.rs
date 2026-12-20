@@ -287,12 +287,7 @@ fn no_confirmation_from_agent(sheet: &Sheet, author: &Author) -> Result<(), Mode
             "a test sheet stands for no authority: an agent cannot attach it",
         ));
     }
-    if let Some(v) = sheet.values.iter().find(|v| {
-        v.status != Status::Unverified
-            || v.assurance > core_rules::Assurance::A1
-            || v.confirmed_by.is_some()
-            || v.confirmed_on.is_some()
-    }) {
+    if let Some(v) = sheet.values.iter().find(|v| checked(v)) {
         return Err(coded(
             ErrorCode::InvalidArgument,
             "core.model.rules_need_a_person",
@@ -303,6 +298,16 @@ fn no_confirmation_from_agent(sheet: &Sheet, author: &Author) -> Result<(), Mode
         ));
     }
     Ok(())
+}
+
+/// A value someone has checked, or claims to have: any status but `unverified`, an
+/// assurance above A1 (A2 is a person's check), or a confirmer named. The one test of both
+/// agent gates: what an agent may not bring in, it may not drop.
+fn checked(v: &core_rules::Value) -> bool {
+    v.status != Status::Unverified
+        || v.assurance > core_rules::Assurance::A1
+        || v.confirmed_by.is_some()
+        || v.confirmed_on.is_some()
 }
 
 fn days_in(year: u32, month: u32) -> u32 {
@@ -589,12 +594,7 @@ pub(crate) fn plan_update(m: &Model, a: &Update, author: &Author) -> Result<Chan
 /// sheet: the record does not tell the two apart, so this errs towards keeping it.
 fn keeps_a_persons_work(at: &Attached, author: &Author, what: &str) -> Result<(), ModelError> {
     if author.agent_run.is_some()
-        && (!at.corrections.is_empty()
-            || at
-                .sheet
-                .values
-                .iter()
-                .any(|v| v.status != Status::Unverified))
+        && (!at.corrections.is_empty() || at.sheet.values.iter().any(checked))
     {
         return Err(coded(
             ErrorCode::InvalidArgument,
