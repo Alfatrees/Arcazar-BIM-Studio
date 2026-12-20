@@ -16,6 +16,11 @@ const MAX_DEPTH: usize = 8;
 /// Most `let` bindings being worked out at once (a let using a let using …).
 const MAX_OPEN_LETS: usize = 64;
 
+/// Deepest evaluation, counted in steps across lets and rule references, so that no pack can
+/// exhaust the stack. Measured 2026-12-20 on a 2 MB test-thread stack, debug build: 256 steps
+/// hold and 512 overflow; 160 keeps a margin, and the deepest worked rule needs about 30.
+const MAX_STEPS: usize = 160;
+
 /// Why a value could not be had.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Why {
@@ -39,6 +44,7 @@ pub struct Env<'a> {
     pub bound: Option<Val>,
     cache: RefCell<BTreeMap<String, Option<R>>>,
     open_lets: Cell<usize>,
+    steps: Cell<usize>,
     depth: usize,
 }
 
@@ -57,6 +63,7 @@ impl<'a> Env<'a> {
             bound,
             cache: RefCell::new(BTreeMap::new()),
             open_lets: Cell::new(0),
+            steps: Cell::new(0),
             depth,
         }
     }
@@ -116,6 +123,16 @@ impl<'a> Env<'a> {
     }
 
     fn ev(&self, e: &Expr, locals: &mut Vec<(String, Val)>) -> R {
+        if self.steps.get() >= MAX_STEPS {
+            return fault("the rule is worked out too deeply");
+        }
+        self.steps.set(self.steps.get() + 1);
+        let r = self.step(e, locals);
+        self.steps.set(self.steps.get() - 1);
+        r
+    }
+
+    fn step(&self, e: &Expr, locals: &mut Vec<(String, Val)>) -> R {
         match e {
             Expr::Num(d, u) => Ok(Val::Num(*d, *u)),
             Expr::Str(s) => Ok(Val::Str(s.clone())),
@@ -264,7 +281,11 @@ impl<'a> Env<'a> {
         let Some((_, within)) = &rule.bind else {
             return fault(format!("rule {id} is not bound to objects"));
         };
+        // The count of open lets carries across rules, so a chain of references cannot
+        // open more lets in total than one rule may.
         let outer = Env::new(self.pack, rule, self.facts, None, self.depth + 1);
+        outer.open_lets.set(self.open_lets.get());
+        outer.steps.set(self.steps.get());
         let Val::List(items) = outer.eval(within)? else {
             return fault(format!("rule {id} binds to something that is not a list"));
         };
@@ -276,6 +297,8 @@ impl<'a> Env<'a> {
             )));
         };
         let inner = Env::new(self.pack, rule, self.facts, Some(item), self.depth + 1);
+        inner.open_lets.set(self.open_lets.get());
+        inner.steps.set(self.steps.get());
         inner
             .binding("required")
             .unwrap_or_else(|| fault(format!("rule {id} has no binding named required")))

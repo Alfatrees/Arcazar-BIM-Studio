@@ -259,3 +259,62 @@ fn language_review_a_let_named_twice_is_refused() {
             .push(json!(["actual", "0 m2"]));
     });
 }
+
+#[test]
+fn language_review_let_chains_across_rule_references_give_an_error_not_a_crash() {
+    // Security review of A2: each required_setback reference started a fresh count of open
+    // lets, so 8 rules × 60 chained lets could all be open at once.
+    let rules: Vec<Value> = (0..8)
+        .map(|i| {
+            let first = if i < 7 {
+                format!("required_setback(\"r{}\", \"a\")", i + 1)
+            } else {
+                "1 m".to_string()
+            };
+            let mut lets = vec![json!(["x0", first])];
+            lets.extend((1..=60).map(|k| json!([format!("x{k}"), format!("x{}", k - 1)])));
+            lets.push(json!(["required", "x60"]));
+            json!({"id": format!("r{i}"), "clause": {"source": "S1", "ref": "test"},
+                "bind": {"var": "e", "in": "items"}, "let": lets, "check": "required > 0 m",
+                "tests": [{"name": "t", "given": {}, "expect": {}}]})
+        })
+        .collect();
+    let mut v: Value = serde_json::from_str(&pack_text("TEST-WORKED-2-far")).unwrap();
+    v["rules"] = json!(rules);
+    let p = core_rules::language::load_pack(&v.to_string()).unwrap();
+    let r = core_rules::language::evaluate(&p, &json!({"items": [{"role": "a"}]}));
+    assert_eq!(r.results[0].outcome, core_rules::Outcome::NotComputable);
+    assert!(
+        r.results[0]
+            .fault
+            .as_deref()
+            .unwrap_or("")
+            .contains("too deeply")
+    );
+}
+
+#[test]
+fn language_review_deep_expressions_inside_chained_lets_give_an_error_not_a_crash() {
+    // 60 chained lets, each adding to the one before through 15 nested sums: within the nesting limit
+    // and the let limit one by one, but about 1,000 steps deep together.
+    let mut v: Value = serde_json::from_str(&pack_text("TEST-WORKED-2-far")).unwrap();
+    let mut lets: Vec<Value> = vec![json!(["x0", "1 m2"])];
+    lets.extend((1..=60).map(|i| {
+        json!([
+            format!("x{i}"),
+            format!("{}x{}{}", "0 m2 + (".repeat(15), i - 1, ")".repeat(15))
+        ])
+    }));
+    v["rules"][0]["let"] = json!(lets);
+    v["rules"][0]["check"] = json!("x60 > 0 m2");
+    // Each let is within the limits, so the pack loads; working it out goes too deep.
+    let p = core_rules::language::load_pack(&v.to_string()).expect("loads");
+    let facts =
+        json!({"plot": {"area_m2": "200 m2", "edges": []}, "building": {"far_area": "0 m2"}});
+    let r = &core_rules::language::evaluate(&p, &facts).results[0];
+    assert_eq!(r.outcome, core_rules::Outcome::NotComputable);
+    assert!(
+        r.fault.as_deref().unwrap_or("").contains("too deeply"),
+        "{r:?}"
+    );
+}
