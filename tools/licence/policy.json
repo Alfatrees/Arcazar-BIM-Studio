@@ -86,6 +86,12 @@
       "name": "cffi",
       "licence": "MIT-0",
       "reason": "Decision D-034. MIT No Attribution, more permissive than MIT, in no group. Required by cryptography, which PyJWT needs to check sign-in tokens (B0.4)."
+    },
+    {
+      "ecosystem": "python",
+      "name": "pillow",
+      "licence": "MIT-CMU",
+      "reason": "Decision D-155. Permissive licence in no group, approved by the owner for the server only and for now: ReportLab requires it to write the report's PDF; our code never calls it. Removed when the core writes the PDF."
     }
   ]
 }
