@@ -45,6 +45,12 @@ fn format_invalid_sheets_are_refused_naming_the_value() {
     refused("source not in the header", "setback.front", |v| {
         v["values"][0]["source"] = json!("Z")
     });
+    for field in ["source", "amended_by"] {
+        refused("a row's source not in the header", "far.base", |v| {
+            v["values"][3].as_object_mut().unwrap().remove("value");
+            v["values"][3]["rows"] = json!([{ (field): "Z", "value": 1.2 }]);
+        });
+    }
     refused("negative setback", "setback.front", |v| {
         v["values"][0]["value"] = json!(-1)
     });

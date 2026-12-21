@@ -158,6 +158,14 @@ fn value_faults(v: &Value, sources: &HashSet<&str>, test_only: bool, fault: &mut
         (None, Some(rows)) if !rows.is_empty() => {
             for (n, r) in rows.iter().enumerate() {
                 amount_faults(&v.key, &r.value, recorded, fault);
+                for s in [&r.source, &r.amended_by].into_iter().flatten() {
+                    if !sources.contains(s.as_str()) {
+                        fault(&format!(
+                            "row {}: the source {s} is not in the header",
+                            n + 1
+                        ));
+                    }
+                }
                 for (name, range) in [
                     ("plot area", r.plot_area),
                     ("road width", r.road_width),

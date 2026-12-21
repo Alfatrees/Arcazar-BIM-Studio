@@ -203,5 +203,5 @@ async def attach_command(
     or moves the attached sheet to it (`rules.update`); the core decides whether it applies."""
     sheet = (await version_of(c, settings, sheet_id, version))["sheet"]
     if update:
-        return {"name": "rules.update", "version": 1, "args": {"sheet": sheet}}
-    return {"name": "rules.attach", "version": 1, "args": {"sheet": sheet, "authority": authority}}
+        return {"name": "rules.update", "version": 2, "args": {"sheet": sheet}}
+    return {"name": "rules.attach", "version": 2, "args": {"sheet": sheet, "authority": authority}}

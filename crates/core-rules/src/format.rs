@@ -80,6 +80,9 @@ pub struct Source {
     pub id: String,
     /// The source's title.
     pub title: String,
+    /// The number of the order that gives it force, for example `I/1150135/2025` (B0.20).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<String>,
     /// A working link to it.
     pub url: String,
     /// SHA-256 of the archived copy, kept outside the repository (D-111).
@@ -216,6 +219,13 @@ pub struct Row {
     /// SHA-256 of the row's quotation; the text is kept outside the repository (D-111).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quote_sha256: Option<String>,
+    /// The source holding the row's quotation, where it is not the value's (B0.20).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// The source that changed when or where the row applies, leaving its figure as printed
+    /// (B0.20).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amended_by: Option<String>,
     /// The row's value.
     pub value: Amount,
 }

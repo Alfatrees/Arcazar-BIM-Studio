@@ -539,7 +539,7 @@ fn review_an_agent_cannot_attach_or_update_a_sheet_marked_checked() {
     s.apply(raw(&attach_up(&up_sheet())), &Context::new(agent(), 3))
         .unwrap();
     let mut v2 = forge("status", json!("confirmed"));
-    v2["header"]["version"] = json!("2");
+    v2["header"]["version"] = json!("3");
     let e = s
         .apply(
             raw(&json!({"name": "rules.update", "version": 1, "args": {"sheet": v2}})),
@@ -697,5 +697,50 @@ fn a_block_moved_by_a_drag_is_read_again_and_a_transform_that_is_not_finite_is_r
         doubled[0].floor_area,
         3200.0,
         "floor area of the doubled block",
+    );
+}
+
+#[test]
+fn b020_a_sheet_saved_before_the_orders_is_read_as_it_was() {
+    // B0.20: version 2 of `rules.attach` and `rules.update` adds optional fields to the sheet
+    // (a row's source and amending order, a source's order number). A version 1 command is read
+    // as it is: the same state, and no upgrade entry in the history.
+    let command = |name: &str, version: u32, s: Value| match name {
+        "rules.attach" => {
+            json!({"name": name, "version": version, "args": {"sheet": s, "authority": null}})
+        }
+        _ => json!({"name": name, "version": version, "args": {"sheet": s}}),
+    };
+    let run = |version: u32| {
+        let mut s = empty();
+        apply(&mut s, &plot_f2(), 1);
+        apply(
+            &mut s,
+            &command("rules.attach", version, sheet("TEST-A")),
+            2,
+        );
+        apply(&mut s, &command("rules.update", version, version_2()), 3);
+        (s.state_hash(), s.history().len(), s.upgrades().len())
+    };
+    assert_eq!(run(1), run(2));
+    assert_eq!((run(1).1, run(1).2), (3, 0));
+    // Version 2 carries the new fields into the project's copy.
+    let mut s = empty();
+    apply(&mut s, &plot_f2(), 1);
+    let mut new = sheet("TEST-A");
+    new["header"]["sources"][0]["order"] = json!("Order 1");
+    apply(&mut s, &command("rules.attach", 2, new), 2);
+    let kept = s
+        .model()
+        .project
+        .rules
+        .as_ref()
+        .unwrap()
+        .attached
+        .as_ref()
+        .unwrap();
+    assert_eq!(
+        kept.sheet.header.sources[0].order.as_deref(),
+        Some("Order 1")
     );
 }

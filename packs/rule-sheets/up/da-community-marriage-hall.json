@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-community-marriage-hall",
-  "version": "1",
+  "version": "2",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -13,24 +13,57 @@
   "notification": "GO 1323/2025",
   "edition": "2025 (PRF3)",
   "edition_date": "2025-07-03",
-  "researched": "2026-12-20",
+  "researched": "2026-12-22",
   "sources": [
    {
     "id": "S1",
     "title": "Uttar Pradesh Development Authority Building Construction and Development Byelaws 2025, PRF3",
+    "order": "GO 1323/2025",
     "url": "https://invest.up.gov.in/wp-content/uploads/2026/08/Model_Building_Byla_250826.pdf",
     "archived_sha256": "7ec89255a728d84a1c2f3d96d32dfadacde6e0ca47d993ba12cc6f138aa4482e",
     "retrieved": "2026-12-20"
+   },
+   {
+    "id": "S2",
+    "title": "Amendment of 21 November 2025 to the Byelaws 2025",
+    "order": "I/1150135/2025",
+    "url": "https://www.awasbandhu.in/public/uploads/2025/12/Amendment-Building-Bye-Laws-2025_101225.pdf",
+    "archived_sha256": "c7a9527518fb06220290b3a582827bc7233638308db8a990fdde1e68a817a3c2",
+    "retrieved": "2026-12-22"
+   },
+   {
+    "id": "S3",
+    "title": "Notification of 15 May 2026 amending the Byelaws 2025 (clauses 3.2.2.7 and 15.3.2)",
+    "order": "I/1327629/2026",
+    "url": "https://fsdafirozabad.com/pdf/2026-05-15%20(13)_merged.pdf",
+    "archived_sha256": "4b691a38f7c1783b8faca7635993c2d48d7428c8b5edc685144cf0d75dda419e",
+    "retrieved": "2026-12-22"
+   },
+   {
+    "id": "S4",
+    "title": "Clarification of 18 June 2026 on the Byelaws 2025",
+    "order": "I/1368225/2026",
+    "url": "https://fsdafirozabad.com/pdf/2026-06-18%20(4).pdf",
+    "archived_sha256": "305a3d65413333fedb32ed3222179b0803bfe5b4f58ce31edb39ed00e17e630a",
+    "retrieved": "2026-12-22"
    }
   ],
   "instrument_notes": [
    {
-    "clause": "3.2.2",
-    "text": "Floor area is calculated telescopically (§ 3.2.2), but this use type's base FAR table changes with road width or area class rather than plot area alone, so the ratio in force is applied to the whole plot."
+    "clause": "3.2.1 Note 2",
+    "text": "Amendment I/1150135/2025: in a built-up area where the road is under 4 m, a permit may be given if the plot's front is 2 m from the road's centre line. Shown, not applied."
    },
    {
-    "clause": "3.2.1 / 6.3",
-    "text": "Marriage hall row in 3.2.1 mixes plot size and road (750 m² built-up; 1000 to 3000 m² non-built-up with a 12 m road; above 3000 m² with 24 m); read with 6.3.2/6.3.3 as min plot 750 BU / 1000 NBU and road 12 m (750-3000 sqm) / 24 m (>3000). The 3.2.4.7 setback table starts at ≥1000 sqm: no row for 750-1000 sqm built-up plots."
+    "clause": "Sources",
+    "text": "The amendment I/1150135/2025 and the clarification I/1368225/2026 are scans. What this sheet takes from them was compared with a transcription made from the page images, not with the documents' own text."
+   },
+   {
+    "clause": "3.2.4.7",
+    "text": "Amendment I/1150135/2025 adds setbacks for plots from 750 m². Its English table does not say which row a plot of exactly 1000 m² takes; its Hindi table ends the row below 1000, so that plot takes the next row. The § 3.2.1 row mixes plot size and road; read with § 6.3.2 and § 6.3.3 the least plot is 750 m² in built-up areas and 1000 m² elsewhere, on a road of 12 m, or 24 m above 3000 m²."
+   },
+   {
+    "clause": "3.2.2",
+    "text": "Floor area is calculated telescopically (§ 3.2.2), but this use type's base FAR table changes with road width or area class rather than plot area alone, so the ratio in force is applied to the whole plot."
    },
    {
     "clause": "3.2.4.9, 1.2(m), 10.1.3",
@@ -295,9 +328,24 @@
    "adoption": "statutory",
    "assurance": "A1",
    "status": "unverified",
-   "read": "2026-12-20",
-   "recheck_due": "2027-06-20",
+   "read": "2026-12-22",
+   "recheck_due": "2027-06-22",
    "rows": [
+    {
+     "plot_area": [
+      750,
+      1000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "9",
+     "quote_sha256": "519b26245e3309e800189e6e4989f92666ee472aeb697c42d6fd28d16ece7555",
+     "source": "S2",
+     "value": 6
+    },
     {
      "plot_area": [
       1000,
@@ -416,9 +464,24 @@
    "adoption": "statutory",
    "assurance": "A1",
    "status": "unverified",
-   "read": "2026-12-20",
-   "recheck_due": "2027-06-20",
+   "read": "2026-12-22",
+   "recheck_due": "2027-06-22",
    "rows": [
+    {
+     "plot_area": [
+      750,
+      1000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "9",
+     "quote_sha256": "519b26245e3309e800189e6e4989f92666ee472aeb697c42d6fd28d16ece7555",
+     "source": "S2",
+     "value": 3
+    },
     {
      "plot_area": [
       1000,
@@ -537,9 +600,24 @@
    "adoption": "statutory",
    "assurance": "A1",
    "status": "unverified",
-   "read": "2026-12-20",
-   "recheck_due": "2027-06-20",
+   "read": "2026-12-22",
+   "recheck_due": "2027-06-22",
    "rows": [
+    {
+     "plot_area": [
+      750,
+      1000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "9",
+     "quote_sha256": "519b26245e3309e800189e6e4989f92666ee472aeb697c42d6fd28d16ece7555",
+     "source": "S2",
+     "value": 3
+    },
     {
      "plot_area": [
       1000,
@@ -658,9 +736,24 @@
    "adoption": "statutory",
    "assurance": "A1",
    "status": "unverified",
-   "read": "2026-12-20",
-   "recheck_due": "2027-06-20",
+   "read": "2026-12-22",
+   "recheck_due": "2027-06-22",
    "rows": [
+    {
+     "plot_area": [
+      750,
+      1000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.7",
+     "page": "9",
+     "quote_sha256": "519b26245e3309e800189e6e4989f92666ee472aeb697c42d6fd28d16ece7555",
+     "source": "S2",
+     "value": 0
+    },
     {
      "plot_area": [
       1000,

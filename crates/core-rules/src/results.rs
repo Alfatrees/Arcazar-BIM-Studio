@@ -38,8 +38,11 @@ pub struct Used {
     pub value: Amount,
     /// Its clause.
     pub clause: String,
-    /// Its source's identifier.
+    /// Its source's identifier: the row's own, or the value's.
     pub source: String,
+    /// The source that changed when or where the row applies, if one did (B0.20).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amended_by: Option<String>,
     /// Its status.
     pub status: Status,
     /// Its assurance.

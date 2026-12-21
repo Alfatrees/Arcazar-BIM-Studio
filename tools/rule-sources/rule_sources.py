@@ -12,7 +12,10 @@ outside the repository, D-111):
    text (printed page + 3 = PDF page), under the clause it is cited for;
 4. the value, or the row's value, is found inside the quotation;
 5. each source's archived SHA-256 is the archived file's own;
-6. no quotation of 20 characters or more appears in any sheet file (quotations by hash only).
+   A quotation from an order of 2025 or 2026 (scans without usable text) is looked for in the
+   transcription kept beside that order's archived file, and counted apart (B0.20);
+6. a row an order amended has that order's own quotation, for or naming the row's clause;
+7. no quotation of 20 characters or more appears in any file of the repository (D-111).
 
 With `--fetch`, each source link is fetched once and its SHA-256 compared with the archive's.
 It runs locally only: the archive is not in the repository. Exit code 0 means every check held.
@@ -22,6 +25,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -33,6 +37,12 @@ QUOTES = ROOT / "data" / "packs" / "rule-sheets" / "up"
 PAGES = ROOT / "data" / "packs" / "sources" / "up-da-bye-laws-2025.pages.txt"
 PDF = ROOT / "data" / "packs" / "sources" / "up-da-bye-laws-2025.pdf"
 OFFSET = 3
+# The orders after the byelaws, by the sheets' source identifier: archived file, without ending.
+ORDERS = {
+    "S2": "up-da-amendment-2025-11-21",
+    "S3": "up-da-notification-2026-05-15",
+    "S4": "up-da-clarification-2026-06-18",
+}
 # The words a value may take, and the words of the text that say it.
 WORD_EVIDENCE = {
     "after_setbacks": ("after ensuring setback", "after setback"),
@@ -61,20 +71,49 @@ def found_in(value: Any, key: str, unit: str, quote: str) -> bool:
     return unit == "fraction" and round(value * 100, 6) in nums
 
 
+def read_pages(path: Path) -> dict[int, str]:
+    raw = path.read_text(encoding="utf-8")
+    return {
+        int(m.group(1)): collapse(m.group(2))
+        for m in re.finditer(r"=====PAGE (\d+)=====(.*?)(?======PAGE \d+=====|\Z)", raw, re.S)
+    }
+
+
+def quoted_in_repository(quotes: set[str]) -> list[str]:
+    """The tracked text files holding a quotation, as written or as a string of JSON or Python,
+    also one split over lines."""
+    listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True)
+    forms = [(q, {q, json.dumps(q)[1:-1], json.dumps(q, ensure_ascii=False)[1:-1]}) for q in quotes]
+    found = []
+    for name in listed.stdout.decode("utf-8").split("\0"):
+        path = ROOT / name
+        if not name or not path.is_file():
+            continue
+        try:
+            text = collapse(path.read_text(encoding="utf-8")).replace('" "', "")
+        except UnicodeDecodeError:
+            continue
+        for q, written in forms:
+            if any(w in text for w in written):
+                found.append(f"{name}: holds a quotation's text: {q[:40]}...")
+    return found
+
+
 def main() -> int:
     cast(Any, sys.stdout).reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--fetch", action="store_true", help="fetch each source link and compare")
     a = ap.parse_args()
-    raw = PAGES.read_text(encoding="utf-8")
-    pages = {
-        int(m.group(1)): collapse(m.group(2))
-        for m in re.finditer(r"=====PAGE (\d+)=====(.*?)(?======PAGE \d+=====|\Z)", raw, re.S)
-    }
-    pdf_sha = hashlib.sha256(PDF.read_bytes()).hexdigest()
+    texts = {"S1": read_pages(PAGES)}
+    shas = {"S1": hashlib.sha256(PDF.read_bytes()).hexdigest()}
+    for sid, stem in ORDERS.items():
+        shas[sid] = hashlib.sha256((PDF.parent / f"{stem}.pdf").read_bytes()).hexdigest()
+        read = PDF.parent / f"{stem}.read.txt"
+        texts[sid] = read_pages(read) if read.exists() else {}
     fails: list[str] = []
-    counts = {"sheets": 0, "values": 0, "rows": 0, "quotations": 0}
-    links: set[str] = set()
+    counts = {"sheets": 0, "values": 0, "rows": 0, "quotations": 0, "transcribed": 0}
+    links: dict[str, str] = {}
+    kept: set[str] = set()
     for path in sorted(SHEETS.glob("*.json")):
         counts["sheets"] += 1
         text = path.read_text(encoding="utf-8")
@@ -85,14 +124,22 @@ def main() -> int:
             continue
         quotes = json.loads(qpath.read_text(encoding="utf-8"))
         for src in sheet["header"]["sources"]:
-            links.add(src["url"])
-            if src.get("archived_sha256") != pdf_sha:
+            links[src["url"]] = src["id"]
+            if src.get("archived_sha256") != shas.get(src["id"]):
                 fails.append(
                     f"{path.name}: source {src['id']} archived SHA-256 is not the archive's"
                 )
-        for q in quotes.values():
-            if len(q["text"]) >= 20 and q["text"] in text:
-                fails.append(f"{path.name}: holds a quotation's text: {q['text'][:40]}...")
+        listed = {src["id"] for src in sheet["header"]["sources"]}
+        if listed != set(shas):
+            fails.append(f"{path.name}: sources {sorted(listed)}, not {sorted(shas)}")
+        for h, q in quotes.items():
+            # Every quotation kept, whether a value or only an amendment rests on it.
+            if hashlib.sha256(q["text"].encode("utf-8")).hexdigest() != h:
+                fails.append(f"{path.name}: a kept text does not match its hash")
+            if q["text"] not in texts[q.get("source", "S1")].get(q["pdf_page"], ""):
+                fails.append(f"{path.name}: not on its page: {q['text'][:60]}")
+            if len(q["text"]) >= 20:
+                kept.add(q["text"])
 
         def check(
             where: str,
@@ -102,6 +149,7 @@ def main() -> int:
             clause: str,
             page: Any,
             h: Any,
+            source: str = "S1",
             quotes: Any = quotes,
         ) -> None:
             if not h or not page:
@@ -111,11 +159,11 @@ def main() -> int:
             if q is None:
                 fails.append(f"{where}: hash not in the quotations file")
                 return
-            counts["quotations"] += 1
-            if hashlib.sha256(q["text"].encode("utf-8")).hexdigest() != h:
-                fails.append(f"{where}: the kept text does not match its hash")
-            pdf_page = int(page) + OFFSET
-            if q["text"] not in pages.get(pdf_page, ""):
+            counts["transcribed" if q.get("transcribed") else "quotations"] += 1
+            if q.get("source", "S1") != source:
+                fails.append(f"{where}: quotation from {q.get('source', 'S1')}, row from {source}")
+            pdf_page = int(page) + (OFFSET if source == "S1" else 0)
+            if q["text"] not in texts[source].get(pdf_page, ""):
                 fails.append(f"{where}: quotation not on printed page {page}: {q['text'][:60]}")
             if q["clause"] not in [c.strip() for c in clause.split(";")]:
                 fails.append(f"{where}: quotation cited for {q['clause']}, value for {clause}")
@@ -136,7 +184,17 @@ def main() -> int:
                         r.get("clause", v["clause"]),
                         r.get("page", v.get("page")),
                         r.get("quote_sha256", v.get("quote_sha256")),
+                        r.get("source", v["source"]),
                     )
+                    by = r.get("amended_by")
+                    clause = r.get("clause", v["clause"])
+                    if by and not any(
+                        q.get("source") == by and (q["clause"] == clause or clause in q["text"])
+                        for q in quotes.values()
+                    ):
+                        fails.append(
+                            f"{where} row {i + 1}: no quotation from {by} on clause {clause}"
+                        )
             else:
                 check(
                     where,
@@ -146,23 +204,26 @@ def main() -> int:
                     v["clause"],
                     v.get("page"),
                     v.get("quote_sha256"),
+                    v["source"],
                 )
+    fails += quoted_in_repository(kept)
     if a.fetch:
-        for url in sorted(links):
+        for url, sid in sorted(links.items()):
             req = urllib.request.Request(url, headers={"User-Agent": "rule-sources-check"})
             try:
                 with urllib.request.urlopen(req, timeout=60) as resp:
                     body = resp.read()
                 got = hashlib.sha256(body).hexdigest()
-                same = "same as the archive" if got == pdf_sha else f"DIFFERENT ({got[:12]}…)"
+                same = "same as the archive" if got == shas[sid] else f"DIFFERENT ({got[:12]}…)"
                 print(f"fetched {url}: {len(body)} bytes, SHA-256 {same}")
-                if got != pdf_sha:
+                if got != shas[sid]:
                     fails.append(f"{url}: the file at the link differs from the archive")
             except Exception as e:  # noqa: BLE001 - reported, never hidden
                 fails.append(f"{url}: could not be fetched ({e})")
     print(
         f"rule sources: {counts['sheets']} sheets, {counts['values']} values, {counts['rows']} rows, "
-        f"{counts['quotations']} quotations checked against the archived text; {len(fails)} failures"
+        f"{counts['quotations']} quotations checked against the archived text, "
+        f"{counts['transcribed']} against a transcription of a scan; {len(fails)} failures"
     )
     for f in fails[:60]:
         print("  " + f)
