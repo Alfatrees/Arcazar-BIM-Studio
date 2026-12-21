@@ -26,7 +26,7 @@ const nameOf = (o: ObjectAnswer) =>
 
 async function read(tools: ModelTools) {
   const children = (id: string) => tools.query<ChildInfo[]>("children", { id });
-  const levels: LevelRow[] = [];
+  const levels: (LevelRow & { element: string })[] = [];
   const spaces: SpaceRow[] = [];
   const grids: GridRow[] = [];
   // Blocks stand on the site or in a zone; levels and grids are a block's, rooms a level's.
@@ -41,6 +41,7 @@ async function read(tools: ModelTools) {
         levels.push({
           id: c.id,
           block: block.id,
+          element: nameOf(block),
           label: `${nameOf(block)}, ${nameOf(level)}`,
           elevation,
         });
@@ -56,11 +57,13 @@ async function read(tools: ModelTools) {
     }
   };
   await walk("site", null);
-  // The Level list in the order of the blocks, each block's floors from the lowest up (R10).
-  const blocks = [...new Set(levels.map((l) => l.block))];
-  levels.sort(
-    (a, b) => blocks.indexOf(a.block) - blocks.indexOf(b.block) || a.elevation - b.elevation,
-  );
+  // The Level list by the elements' names, "Box 2" before "Box 10", each element's floors from
+  // the lowest up (R10). The core lists elements by identity, which says nothing to a person.
+  const names = new Map(levels.map((l) => [l.block, l.element]));
+  const order = (a: string, b: string) =>
+    (names.get(a) ?? "").localeCompare(names.get(b) ?? "", "en", { numeric: true }) ||
+    a.localeCompare(b);
+  levels.sort((a, b) => order(a.block, b.block) || a.elevation - b.elevation);
   const project = await tools.query<ProjectInfo>("project", {});
   const types: TypeRow[] = [];
   if (project.programme != null)

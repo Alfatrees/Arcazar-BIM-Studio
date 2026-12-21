@@ -1,5 +1,5 @@
 //! The report-data and drawing questions (B0.8 module C, `core.api`). `report_data` gives the
-//! figures of the feasibility report in six sections, each filled by one provider listed in
+//! figures of the feasibility report in seven sections, each filled by one provider listed in
 //! [`SECTIONS`]; a later package adds a section by adding a provider (D-148 item 3, D-154
 //! item 1). Every figure carries its full-precision value and its text made by
 //! `units::format` in the project's units, so the documents only copy. A section that
@@ -124,7 +124,7 @@ pub struct SectionError {
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ReportSection {
-    /// 1 to 6.
+    /// 1 to 7.
     pub number: u32,
     /// Its heading.
     pub name: String,
@@ -148,7 +148,7 @@ pub struct ReportData {
     pub sequence: u64,
     /// The model's state hash.
     pub state_hash: String,
-    /// Sections 1 to 6.
+    /// Sections 1 to 7.
     pub sections: Vec<ReportSection>,
 }
 
@@ -162,13 +162,14 @@ struct Filled {
 type Provider = fn(&Reader<'_>) -> Result<Filled, String>;
 
 /// The sections, in order: number, heading and provider. One registry (D-148 item 3).
-const SECTIONS: [(u32, &str, Provider); 6] = [
+const SECTIONS: [(u32, &str, Provider); 7] = [
     (1, "Project", project),
     (2, "Plot", plot),
     (3, "Rule values applied", rules_applied),
     (4, "Permissible", permissible),
     (5, "Achieved and checked", achieved),
     (6, "Elements", blocks),
+    (7, "Rooms", rooms),
 ];
 
 /// What the providers read: the session, its units and the rule results once.
@@ -555,8 +556,10 @@ fn achieved(r: &Reader<'_>) -> Result<Filled, String> {
                 unverified: t.unverified,
             });
         }
-        for b in &c.blocks {
-            if let Some(id) = res.blocks.get(b.index) {
+        // Each element in the order of section 6.
+        for (id, _) in &elements(r.session.model()) {
+            let at = res.blocks.iter().position(|x| x == id);
+            if let Some(b) = c.blocks.iter().find(|b| Some(b.index) == at) {
                 let text = if b.outcome == core_rules::Outcome::Fail {
                     let outside = r.figure("", b.area_outside, Quantity::Area).text;
                     format!("Outside the envelope by {outside}")
@@ -586,18 +589,115 @@ fn achieved(r: &Reader<'_>) -> Result<Filled, String> {
     Ok(out)
 }
 
+/// The names as the report prints them: names shared by several entries are numbered in the
+/// order given ("Box 1", "Box 2"), an only name stays as it is (D-161 item 3). A number that
+/// would make another entry's own name is passed over.
+fn numbered(names: &[String]) -> Vec<String> {
+    let mut count = std::collections::BTreeMap::<&str, u32>::new();
+    for n in names {
+        *count.entry(n).or_default() += 1;
+    }
+    let mut next = std::collections::BTreeMap::<&str, u32>::new();
+    names
+        .iter()
+        .map(|n| {
+            if count[n.as_str()] == 1 {
+                return n.clone();
+            }
+            let k = next.entry(n).or_default();
+            loop {
+                *k += 1;
+                let shown = format!("{n} {k}");
+                if !count.contains_key(shown.as_str()) {
+                    return shown;
+                }
+            }
+        })
+        .collect()
+}
+
+/// The counted elements in the order the report lists them, by name and then by identity, each
+/// with its name as printed.
+fn elements(m: &model::Model) -> Vec<(model::ObjectId, String)> {
+    let mut found: Vec<(String, model::ObjectId)> = model::rules::counted(m)
+        .0
+        .into_iter()
+        .map(|id| {
+            let name = match m.objects.get(&id).map(|o| &o.body) {
+                Some(Body::Block { name, .. }) => name.clone(),
+                Some(Body::Sketch { label, .. }) => label.clone(),
+                _ => String::new(),
+            };
+            (name, id)
+        })
+        .collect();
+    found.sort();
+    let (names, ids): (Vec<String>, Vec<model::ObjectId>) = found.into_iter().unzip();
+    ids.into_iter().zip(numbered(&names)).collect()
+}
+
+/// Every room drawn: its name, the element and level it stands on, and its area. Rooms of one
+/// element stand together, lowest level first, then by name.
+fn rooms(r: &Reader<'_>) -> Result<Filled, String> {
+    let m = r.session.model();
+    let shown = elements(m);
+    let mut found = Vec::new();
+    for (id, o) in &m.objects {
+        let Body::Space {
+            outline: Some(_), ..
+        } = &o.body
+        else {
+            continue;
+        };
+        let info = m.space_info(id).map_err(|e| e.message)?;
+        let level = info.level.as_ref().and_then(|l| m.objects.get(l));
+        let on = match level.map(|l| (&l.body, &l.parent)) {
+            Some((Body::Level { name, .. }, model::Parent::Object(b))) => {
+                let at = shown.iter().position(|(x, _)| x == b);
+                let element = at.map_or("", |k| shown[k].1.as_str());
+                (
+                    at,
+                    if element.is_empty() {
+                        name.clone()
+                    } else {
+                        format!("{element}, {name}")
+                    },
+                )
+            }
+            Some((Body::Level { name, .. }, model::Parent::Site)) => (None, name.clone()),
+            _ => (None, "No level".into()),
+        };
+        found.push((on, info, id));
+    }
+    found.sort_by(|a, b| {
+        a.0.0
+            .cmp(&b.0.0)
+            .then(a.1.elevation.total_cmp(&b.1.elevation))
+            .then_with(|| a.1.name.cmp(&b.1.name))
+            .then_with(|| a.2.cmp(b.2))
+    });
+    let names: Vec<String> = found.iter().map(|(_, i, _)| i.name.clone()).collect();
+    let mut out = Filled::default();
+    for (((_, level), info, id), name) in found.into_iter().zip(numbered(&names)) {
+        let key = id.as_str();
+        out.items.push(item(format!("room.{key}.name"), name));
+        out.items.push(item(format!("room.{key}.level"), level));
+        out.figures
+            .push(r.figure(format!("room.{key}.area"), info.area, Quantity::Area));
+    }
+    Ok(out)
+}
+
 fn blocks(r: &Reader<'_>) -> Result<Filled, String> {
     let m = r.session.model();
-    let (ids, _) = model::rules::counted(m);
     let mut out = Filled::default();
-    for id in &ids {
+    for (id, name) in &elements(m) {
         let key = id.as_str();
         let values: std::collections::BTreeMap<String, f64> =
             r.session.values(key).into_iter().collect();
-        let (name, floors) = match m.objects.get(id).map(|o| &o.body) {
-            Some(Body::Block { name, floors, .. }) => (name.clone(), *floors),
+        let floors = match m.objects.get(id).map(|o| &o.body) {
+            Some(Body::Block { floors, .. }) => *floors,
             Some(Body::Sketch {
-                label,
                 shape:
                     SketchShape::Box {
                         floors: Some(f), ..
@@ -606,10 +706,11 @@ fn blocks(r: &Reader<'_>) -> Result<Filled, String> {
                         floors: Some(f), ..
                     },
                 ..
-            }) => (label.clone(), *f),
+            }) => *f,
             _ => continue,
         };
-        out.items.push(item(format!("block.{key}.name"), name));
+        out.items
+            .push(item(format!("block.{key}.name"), name.clone()));
         out.items
             .push(item(format!("block.{key}.floors"), floors.to_string()));
         for (field, value_key, q) in [

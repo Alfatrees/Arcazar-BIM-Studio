@@ -323,56 +323,81 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
     lay.y -= lay.line * 0.6
 
 
-def _elements(lay: Layout, section: dict[str, Any]) -> None:
-    """Section 6 as a ruled table: one row per element, the columns the template names, the
-    name set from the left and each figure to the right of its column. With no element the
-    table keeps its columns and says so (owner, 2026-12-21)."""
-    columns: list[str] = lay.template["block_columns"]
+# The sections printed as tables: each one's entries are `<kind>.<key>.<column>`, and the
+# template names its columns.
+TABLES = {6: ("block", "block_columns"), 7: ("room", "room_columns")}
+
+
+def _table_rows(
+    section: dict[str, Any], template: Template
+) -> tuple[list[str], list[list[dict[str, Any] | None]]]:
+    """A table section's column headings and its rows, each row's entries in column order."""
+    kind, setting = TABLES[section["number"]]
+    columns: list[str] = template[setting]
     entries = {e["id"]: e for e in [*section["figures"], *section["items"]]}
-    keys = []
-    for e in section["items"]:
-        found = re.match(r"^block\.(.+)\.name$", e["id"])
-        if found:
-            keys.append(found.group(1))
+    keys = [
+        found.group(1)
+        for e in section["items"]
+        if (found := re.match(rf"^{kind}\.(.+)\.name$", e["id"]))
+    ]
+    headings = [_label(template, f"{kind}.k.{column}", {}) for column in columns]
+    return headings, [[entries.get(f"{kind}.{key}.{c}") for c in columns] for key in keys]
+
+
+def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
+    """A section as a ruled table: one row per element or room, the columns the template
+    names, the name set from the left and the rest to the right of their columns. With no row
+    the table keeps its columns and says so (owner, 2026-12-21). A row resting on an unverified
+    value carries the mark after its name."""
+    headings, rows = _table_rows(section, lay.template)
     _heading(lay, section, 4 * lay.line)
     x0 = lay.margin + 8.0
-    span = (lay.right - x0) / len(columns)
+    span = (lay.right - x0) / len(headings)
 
     def place(i: int) -> tuple[float, str]:
         return (x0, "start") if i == 0 else (x0 + span * (i + 1), "end")
 
-    for i, column in enumerate(columns):
+    for i, heading in enumerate(headings):
         x, align = place(i)
-        label = _label(lay.template, f"block.k.{column}", {})
-        lay.text(x, label, "small", colour=MUTED, align=align)
+        lay.text(x, heading, "small", colour=MUTED, align=align)
     lay.rule(x0, lay.right, lay.y - lay.line * 0.3, INK, 0.4)
     lay.y -= lay.line * 1.3
-    if not keys:
+    if not rows:
         lay.text(x0, lay.template["no_items"], colour=MUTED)
         lay.y -= lay.line
         lay.rule(x0, lay.right, lay.y + lay.line * 0.7)
-    for key in keys:
-        row = [entries.get(f"block.{key}.{column}") for column in columns]
-        # The first column, the element's name, wraps within its column.
-        name = row[0]
-        first = lay.wrap(str(name["text"]), "body", span - 3.0) if name is not None else [""]
-        lay.room(lay.line * len(first))
-        parts = [str(e["text"]) for e in row if e is not None]
-        if name is not None:
-            parts[0] = first[0]
-        for i, entry in enumerate(row):
-            if entry is None:
-                continue
-            if "value" in entry:
-                lay.printed[entry["id"]] = len(lay.pages)
-                at = [e["id"] for e in row if e is not None].index(entry["id"])
-                lay.lines[entry["id"]] = {"parts": parts, "at": at}
+    for row in rows:
+        marked = any(e is not None and e["unverified"] for e in row)
+        room = span - 3.0 - (16.0 if marked else 0.0)
+        # A word, such as a name or a level, wraps within its column; a figure never does.
+        cells = [
+            [""]
+            if e is None
+            else [str(e["text"])]
+            if "value" in e
+            else lay.wrap(str(e["text"]), "body", room if i == 0 else span - 3.0)
+            for i, e in enumerate(row)
+        ]
+        height = max(len(c) for c in cells)
+        lay.room(lay.line * height)
+        printed = [i for i, e in enumerate(row) if e is not None]
+        parts = [cells[i][0] for i in printed]
+        for i in printed:
+            entry = row[i]
             x, align = place(i)
-            lay.text(x, first[0] if i == 0 else str(entry["text"]), align=align)
-        # The name's further lines come after the row's figures, so the row reads back whole.
-        for k, part in enumerate(first[1:], start=1):
-            lay.text(x0, part, y=lay.y - k * lay.line)
-        lay.y -= lay.line * len(first)
+            lay.text(x, cells[i][0], align=align)
+            if entry is not None and "value" in entry:
+                lay.printed[entry["id"]] = len(lay.pages)
+                lay.lines[entry["id"]] = {"parts": parts, "at": printed.index(i)}
+            if i == 0 and marked:
+                after = x0 + lay.measure(cells[0][0], "body") + 1.5
+                lay.text(after, f"({mark})", "small", colour=WARNING)
+        # The further lines come after the row's figures, so the row reads back whole.
+        for i in printed:
+            x, align = place(i)
+            for k, part in enumerate(cells[i][1:], start=1):
+                lay.text(x, part, align=align, y=lay.y - k * lay.line)
+        lay.y -= lay.line * height
         lay.rule(x0, lay.right, lay.y + lay.line * 0.7)
     lay.y -= lay.line * 0.6
 
@@ -667,8 +692,8 @@ def _pdf(
             elif part == "notice":
                 lay.y -= lay.line * 0.5
                 lay.wrapped(template["notice"], "small", MUTED)
-            elif part == 6:
-                _elements(lay, sections[6])
+            elif part in TABLES:
+                _table(lay, sections[part], mark)
             else:
                 _rows(lay, sections[int(part)], names, mark)
     banner = template["unverified_banner"] if _any_unverified(data) else None
@@ -717,9 +742,13 @@ def _sheet(data: dict[str, Any], template: Template) -> tuple[bytes, dict[str, s
     cells: dict[str, str] = {}
     for title, numbers in template["sheets"].items():
         sheet = book.create_sheet(title)
-        sheet.append(["Item", "Value", "Unit", "As printed", "Note"])
+        if not any(int(number) in TABLES for number in numbers):
+            sheet.append(["Item", "Value", "Unit", "As printed", "Note"])
         for number in numbers:
             section = sections[int(number)]
+            if section["number"] in TABLES:
+                _table_cells(sheet, section, template, cells)
+                continue
             sheet.append([section["name"]])
             _as_text(sheet, (1,))
             for entry in [*section["figures"], *section["items"]]:
@@ -738,10 +767,41 @@ def _sheet(data: dict[str, Any], template: Template) -> tuple[bytes, dict[str, s
                         link = sheet.cell(row=sheet.max_row, column=4)
                         link.hyperlink = str(entry["text"])
         sheet.column_dimensions["A"].width = 44
-        sheet.column_dimensions["D"].width = 28
+        if not any(int(number) in TABLES for number in numbers):
+            sheet.column_dimensions["D"].width = 28
     out = io.BytesIO()
     book.save(out)
     return _exact(out.getvalue(), list(template["sheets"]), cells, data), cells
+
+
+def _table_cells(
+    sheet: Any, section: dict[str, Any], template: Template, cells: dict[str, str]
+) -> None:
+    """A table section as a table of the spreadsheet: one row per element or room, its columns
+    as in the report, each figure a number in its own cell with its unit in the heading."""
+    headings, rows = _table_rows(section, template)
+    units = {
+        i: str(e["unit"])
+        for row in rows
+        for i, e in enumerate(row)
+        if e is not None and "value" in e
+    }
+    sheet.append([f"{h} ({units[i]})" if i in units else h for i, h in enumerate(headings)])
+    _as_text(sheet, tuple(range(1, len(headings) + 1)))
+    if not rows:
+        sheet.append([template["no_items"]])
+    for row in rows:
+        note = template["unverified_mark"] if any(e and e["unverified"] for e in row) else None
+        shown = [None if e is None else e["value"] if "value" in e else e["text"] for e in row]
+        sheet.append([*shown, note])
+        _as_text(sheet, tuple(range(1, len(headings) + 2)))
+        for i, e in enumerate(row, start=1):
+            if e is not None and "value" in e:
+                cell = sheet.cell(row=sheet.max_row, column=i)
+                cell.number_format = CELL_FORMATS.get(str(e["unit"]), "General")
+                cells[e["id"]] = f"{sheet.title}!{cell.coordinate}"
+    for i in range(2, len(headings) + 1):
+        sheet.column_dimensions[chr(ord("A") + i - 1)].width = 24
 
 
 def _web_address(text: str) -> bool:

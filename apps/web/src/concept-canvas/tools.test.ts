@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from "vitest";
 import type { Entry } from "../state/generated/core-api.js";
-import { keepsCorner, lastSequence } from "./tools.js";
+import { freshName, keepsCorner, lastSequence, namesOf } from "./tools.js";
 
 const entry = (sequence: number, kind: Entry["kind"] = "command"): Entry => ({
   author: { person: "p" },
@@ -59,5 +59,18 @@ describe("the last entry of the core's history", () => {
     expect(await lastSequence(history(5), 1, 1000)).toBe(5);
     expect(await lastSequence(history(2500), 1, 1000)).toBe(2500);
     expect(await lastSequence(history(2500), 2400, 1000)).toBe(2500);
+  });
+});
+
+describe("a new element's name (V14 of B0.8: two elements called Box could not be told apart)", () => {
+  test("the plain name when free, else the first free number from 2", () => {
+    expect(freshName("Box", new Set())).toBe("Box");
+    expect(freshName("Box", new Set(["Box"]))).toBe("Box 2");
+    expect(freshName("Box", new Set(["Box", "Box 2", "Box 4"]))).toBe("Box 3");
+  });
+  test("names are read from sketches and from promoted elements alike", () => {
+    const answer = (parameters: unknown) => ({ answer: { parameters } as never });
+    const names = namesOf([answer({ label: "Box" }), answer({ name: "House" }), {}]);
+    expect([...names]).toEqual(["Box", "House"]);
   });
 });

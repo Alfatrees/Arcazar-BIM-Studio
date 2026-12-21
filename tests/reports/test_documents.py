@@ -70,8 +70,8 @@ def test_v1_a_figure_changed_in_the_pdf_is_found_by_the_read_back():
 def test_v2_xlsx_every_value_is_a_number_at_full_precision():
     data, report = _make(p1())
     book = load_workbook(io.BytesIO(report.xlsx))
-    # D-160 item 1: the owner's term, Elements (was Blocks).
-    assert book.sheetnames == ["Summary", "Plot", "Rules", "Elements"]
+    # D-160 item 1: the owner's term, Elements (was Blocks). D-161 item 4: Rooms added.
+    assert book.sheetnames == ["Summary", "Plot", "Rules", "Elements", "Rooms"]
     by_id = {f["id"]: f for f in figures(data)}
     for m in report.manifest["figures"]:
         sheet, cell = m["cell"].split("!")
@@ -141,8 +141,8 @@ def test_v15_every_figure_names_the_core_and_sheet_versions():
     _, report = _make(p1())
     m = report.manifest
     assert m["format"] == 1
-    # D-160 item 2: the template's version 2, the architect's report (was 1).
-    assert m["template"] == {"id": "feasibility-1", "version": "2"}
+    # D-160 item 2: the architect's report, version 2 (was 1). D-161 item 4: with rooms, 3.
+    assert m["template"] == {"id": "feasibility-1", "version": "3"}
     for key in ("option", "sequence", "state_hash"):
         assert m[key] not in (None, ""), key
     for f in m["figures"]:

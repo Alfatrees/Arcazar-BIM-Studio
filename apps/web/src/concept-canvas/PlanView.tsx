@@ -92,6 +92,8 @@ import {
   addFree,
   EMPTY_FREE,
   freeClick,
+  freshName,
+  namesOf,
   newId,
   promote,
   remove,
@@ -789,15 +791,17 @@ export function PlanView() {
   const snapped = (p: Point, except: string | null = null): Point =>
     snapPoint(p, targetsOf(objects, plotOutline, except, ppm), ppm, snapOn).point;
 
+  const named = (base: string) => freshName(base, namesOf(objects));
+
   const place = (at: Point) => {
     const id = newId();
     const o = optionsNow.current;
     if (tool === "box")
-      void run(addBox(id, at, o), () => {
+      void run(addBox(id, at, o, named("Box")), () => {
         choose(id);
       });
     else if (tool === "bubble")
-      void run(addBubble(id, at, o.area), () => {
+      void run(addBubble(id, at, o.area, named("Bubble")), () => {
         choose(id);
       });
   };
@@ -833,7 +837,11 @@ export function PlanView() {
       const c = freeClick(fresh(drawing), p, 10 / ppm);
       if (c.closed !== null) {
         const id = newId();
-        sendCorners(c.closed, addFree(id, c.closed, optionsNow.current.floorHeight), id);
+        sendCorners(
+          c.closed,
+          addFree(id, c.closed, optionsNow.current.floorHeight, named("Free shape")),
+          id,
+        );
       } else setDrawing(c.state);
       return;
     }
@@ -1025,7 +1033,7 @@ export function PlanView() {
         const id = newId();
         sendCorners(
           drawing.points,
-          addFree(id, drawing.points, optionsNow.current.floorHeight),
+          addFree(id, drawing.points, optionsNow.current.floorHeight, named("Free shape")),
           id,
         );
       } else if (planning === "room" && roomShape === "outline" && drawing.points.length >= 3)

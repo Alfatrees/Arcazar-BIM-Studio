@@ -368,3 +368,87 @@ def test_review_i_a_letter_the_font_lacks_is_refused_in_plain_words():
     with pytest.raises(documents.DocumentError) as raised:
         documents.build(data, drawings, _template(), author=AUTHOR, date=DATE)
     assert raised.value.code == "core.interop.pdf_glyph"
+
+
+# V14, run by Claude (D-161) -------------------------------------------------------------
+
+
+def _with_rooms() -> Any:
+    """Two elements both named "Box", 10 x 12 m of 2 floors and 4 x 4 m of 1, and on the
+    first one's ground level a living room of 5 x 4 = 20 m2 and a bedroom of 3 x 4 = 12 m2."""
+    project = _named(
+        build(
+            F2,
+            F2_EDGES,
+            sheet_named("TEST-A"),
+            [
+                block(0xA1, (15.0, 16.0), (10.0, 12.0), 2, "Box"),
+                block(0xA2, (15.0, 30.0), (4.0, 4.0), 1, "Box"),
+            ],
+        )
+    )
+    a1 = "0193d0000000700080000000000000a1"
+    children = json.loads(project.query(json.dumps({"name": "children", "args": {"id": a1}})))["ok"]
+    ground = next(
+        c["id"]
+        for c in children
+        if c["kind"] == "level"
+        and '"Ground"' in project.query(json.dumps({"name": "object", "args": {"id": c["id"]}}))
+    )
+    for n, (kind, name, x, y, w, d) in enumerate(
+        [
+            ("living_room", "Living room", 11.0, 11.0, 5.0, 4.0),
+            ("bedroom", "Bedroom", 11.0, 16.0, 3.0, 4.0),
+        ]
+    ):
+        args = {
+            "id": f"0193d000000070008000000000000c0{n}",
+            "level": ground,
+            "type": kind,
+            "name": name,
+            "outline": [[x, y, 0.0], [x + w, y, 0.0], [x + w, y + d, 0.0], [x, y + d, 0.0]],
+        }
+        command = {"name": "space.place", "version": 1, "args": args}
+        answer = project.apply(
+            json.dumps({"command": command, "author": KIT_AUTHOR, "time": 200 + n})
+        )
+        assert "ok" in json.loads(answer), answer
+    return project
+
+
+def test_v14_the_report_and_the_spreadsheet_list_every_room_and_element_in_its_own_row():
+    _, _, report = _make(_with_rooms())
+    text = "\n".join(_pages(report.pdf))
+    assert re.search(r"(?m)^\s*Bedroom\s*Box 1, Ground\s*12\.00 m²", text), text
+    assert re.search(r"(?m)^\s*Living room\s*Box 1, Ground\s*20\.00 m²", text), text
+    assert "BOX 1" in text and "BOX 2" in text, "each drawing names them apart"
+    book = load_workbook(io.BytesIO(report.xlsx))
+    assert list(book["Elements"].iter_rows(values_only=True, max_col=5)) == [
+        ("Element", "Floors", "Footprint (m2)", "Height (m)", "Built-up area (m2)"),
+        ("Box 1", "2", 120, 6, 240),
+        ("Box 2", "1", 16, 3, 16),
+    ]
+    assert list(book["Rooms"].iter_rows(values_only=True, max_col=3)) == [
+        ("Room", "Level", "Area (m2)"),
+        ("Bedroom", "Box 1, Ground", 12),
+        ("Living room", "Box 1, Ground", 20),
+    ]
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_v14_a_row_resting_on_an_unverified_value_is_marked_in_the_table():
+    # Backlog item 114. No element figure rests on a rule today, so one is planted.
+    project = _with_rooms()
+    data, drawings = inputs(project)
+    next(f for f in data["sections"][5]["figures"])["unverified"] = True
+    report = documents.build(data, drawings, _template(), author="A", date="22 December 2026")
+    text = "\n".join(_pages(report.pdf))
+    assert re.search(r"(?m)^\s*Box 1\s*\(unverified\)\s*2\s*120\.00 m²", text), text
+    assert not re.search(r"Box 2\s*\(unverified\)", text)
+    book = load_workbook(io.BytesIO(report.xlsx))
+    assert [r[5] for r in book["Elements"].iter_rows(values_only=True, max_col=6)] == [
+        None,
+        "unverified",
+        None,
+    ]
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []

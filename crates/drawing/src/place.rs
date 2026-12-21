@@ -73,9 +73,13 @@ pub fn label_box(label: &Label, o: &Options) -> [f64; 4] {
 /// the plot's name stood flush against a side's length and read as one text).
 const SPACE: f64 = 1.5;
 
-/// A box grown by [`SPACE`] on every side.
-fn spaced(b: Bx) -> Bx {
-    [b[0] - SPACE, b[1] + SPACE, b[2] - SPACE, b[3] + SPACE]
+/// The space kept between a label and a drawn line, mm, under [`GAP`] so a name still
+/// stands just below its item (V14: a height read as touching the next element's side).
+const LINE_SPACE: f64 = 0.5;
+
+/// A box grown by `by` on every side.
+fn grown(b: Bx, by: f64) -> Bx {
+    [b[0] - by, b[1] + by, b[2] - by, b[3] + by]
 }
 
 fn overlap(a: Bx, b: Bx) -> bool {
@@ -209,15 +213,18 @@ impl<'a> Placer<'a> {
     }
 
     /// True when a box stays in the frame, shares no area with a label or an element, and
-    /// crosses no line.
+    /// keeps [`LINE_SPACE`] from every line.
     pub(crate) fn clear(&self, b: Bx) -> bool {
         let inside = b[0] >= -LENGTH
             && b[1] <= self.frame[0] + LENGTH
             && b[2] >= -LENGTH
             && b[3] <= self.frame[1] + LENGTH;
         inside
-            && !self.boxes.iter().any(|&o| overlap(spaced(b), o))
-            && !self.edges.iter().any(|e| crosses(b, e[0], e[1]))
+            && !self.boxes.iter().any(|&o| overlap(grown(b, SPACE), o))
+            && !self
+                .edges
+                .iter()
+                .any(|e| crosses(grown(b, LINE_SPACE), e[0], e[1]))
             && !self.solids.iter().any(|(bb, shape)| {
                 overlap(b, *bb)
                     && match (shape, box_shape(b)) {
@@ -334,6 +341,9 @@ impl<'a> Placer<'a> {
         let (w, lines) = size(self.o, None, figure, Some(marker));
         let line = self.o.line_mm;
         let centre = [(item[0] + item[1]) / 2.0, (item[2] + item[3]) / 2.0];
+        // The baseline that puts the number's own middle at the item's middle, so a place above
+        // and one below are measured alike (V14: a number went over the envelope's line).
+        let from = [centre[0], centre[1] + 1.0 - line / 2.0];
         let near = [
             item[0] - NEAR,
             item[1] + NEAR,
@@ -342,7 +352,7 @@ impl<'a> Placer<'a> {
         ];
         let whole = [0.0, self.frame[0], 0.0, self.frame[1]];
         for region in [near, whole] {
-            let found = grid(region, centre)
+            let found = grid(region, from)
                 .into_iter()
                 .map(|at| (at, room(at, Align::Middle, w, lines, line)))
                 .find(|&(_, b)| self.clear(b));
@@ -390,6 +400,16 @@ mod tests {
         assert!(!crosses(b, [-5.0, 4.0], [15.0, 4.0]), "along the top edge");
         assert!(!crosses(b, [-5.0, 5.0], [15.0, 5.0]), "above");
         assert!(!crosses(b, [11.0, -1.0], [11.0, 9.0]), "beside");
+    }
+
+    #[test]
+    fn v14_a_label_keeps_a_space_from_a_line() {
+        // Found running V14: "3.00 m" stood 0.3 mm from the next element's side.
+        let o = Options::default();
+        let mut p = Placer::new(&o, [100.0, 100.0]);
+        p.edge([50.0, 0.0], [50.0, 100.0]);
+        assert!(!p.clear([30.0, 49.7, 40.0, 43.0]), "0.3 mm is too near");
+        assert!(p.clear([30.0, 49.0, 40.0, 43.0]), "1 mm is clear");
     }
 
     #[test]
