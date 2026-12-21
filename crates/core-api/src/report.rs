@@ -353,6 +353,14 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
         &p.height.trace,
         &res.check.far.trace,
     ];
+    // A value worked band by band uses several rows of one key; each row is its own figure,
+    // `rules.value.<key>.band.<row + 1>`, so every figure keeps one identity (review of D1).
+    let mut rows = std::collections::BTreeMap::<&str, std::collections::BTreeSet<usize>>::new();
+    for used in traces.iter().flat_map(|t| &t.used) {
+        if let Some(row) = used.row {
+            rows.entry(used.key.as_str()).or_default().insert(row);
+        }
+    }
     let mut seen = std::collections::BTreeSet::new();
     let mut items = Vec::new();
     for used in traces.iter().flat_map(|t| &t.used) {
@@ -365,7 +373,11 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
             unverified,
             notes: Vec::new(),
         };
-        let id = format!("rules.value.{}", used.key);
+        let banded = rows.get(used.key.as_str()).is_some_and(|r| r.len() > 1);
+        let id = match used.row {
+            Some(row) if banded => format!("rules.value.{}.band.{}", used.key, row + 1),
+            _ => format!("rules.value.{}", used.key),
+        };
         match &used.value {
             core_rules::Amount::Number(x) => {
                 let q = quantity_of(units.get(used.key.as_str()).copied().unwrap_or(""));

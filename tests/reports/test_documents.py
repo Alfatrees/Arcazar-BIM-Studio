@@ -1,0 +1,440 @@
+"""B0.8 module D1, the documents interface (`server.reports`): V1, V2, V3, V4, V10, V13, V15,
+V20 and V21. The figures and drawings come from the core through `report_kit`; these tests
+check that the documents print and store exactly what the core gave, page by page and cell by
+cell. Nothing here computes a figure.
+"""
+
+import ast
+import importlib
+import io
+import json
+
+import pytest
+from api import documents
+from openpyxl import load_workbook
+from pypdf import PdfReader
+from reports.report_kit import (
+    F2,
+    F2_EDGES,
+    ROOT,
+    TEMPLATE,
+    block,
+    build,
+    figures,
+    inputs,
+    p1,
+    p3,
+    reference_sites,
+)
+from reports.report_kit import (
+    test_sheet as sheet_named,
+)
+
+AUTHOR = "Test Architect"
+DATE = "21 December 2026"
+
+
+def _make(project):
+    data, drawings = inputs(project)
+    template = documents.load_template(TEMPLATE)
+    report = documents.build(data, drawings, template, author=AUTHOR, date=DATE)
+    return data, report
+
+
+def _pages(pdf: bytes) -> list[str]:
+    return [page.extract_text() or "" for page in PdfReader(io.BytesIO(pdf)).pages]
+
+
+def test_v1_pdf_every_figure_is_printed_on_its_page_as_the_core_gave_it():
+    data, report = _make(p1())
+    pages = _pages(report.pdf)
+    by_id = {f["id"]: f for f in report.manifest["figures"]}
+    for f in figures(data):
+        m = by_id[f["id"]]
+        assert m["text"] == f["text"], f["id"]
+        assert f["text"] in pages[m["page"] - 1], (f["id"], f["text"], m["page"])
+    # The read-back of the documents interface finds no difference either.
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_v1_a_figure_changed_in_the_pdf_is_found_by_the_read_back():
+    data, report = _make(p1())
+    manifest = json.loads(json.dumps(report.manifest))
+    plot = next(f for f in manifest["figures"] if f["id"] == "plot.area")
+    plot["text"] = "1,300.00 m²"
+    faults = documents.read_back(report.pdf, report.xlsx, manifest)
+    assert any(
+        f.code == "server.reports.readback_mismatch" and "plot.area" in f.message for f in faults
+    )
+
+
+def test_v2_xlsx_every_value_is_a_number_at_full_precision():
+    data, report = _make(p1())
+    book = load_workbook(io.BytesIO(report.xlsx))
+    assert book.sheetnames == ["Summary", "Plot", "Rules", "Blocks"]
+    by_id = {f["id"]: f for f in figures(data)}
+    for m in report.manifest["figures"]:
+        sheet, cell = m["cell"].split("!")
+        value = book[sheet][cell].value
+        assert isinstance(value, float | int) and not isinstance(value, bool), m["id"]
+        assert value == by_id[m["id"]]["value"], (m["id"], value)
+    # Sources are links.
+    rules = book["Rules"]
+    links = [c.hyperlink.target for row in rules.iter_rows() for c in row if c.hyperlink]
+    assert "https://example.invalid/test" in links
+
+
+def _cases():
+    yield "P1", p1()
+    yield "P2", p1("TEST-C")
+    yield "P3", p3()
+    yield from reference_sites()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "P1",
+        "P2",
+        "P3",
+        "site-1-regular",
+        "site-2-corner",
+        "site-3-irregular",
+        "site-4-narrow",
+        "site-5-large",
+    ],
+)
+def test_v3_each_report_is_two_or_three_pages(case):
+    project = dict(_cases())[case]
+    _, report = _make(project)
+    assert 2 <= len(_pages(report.pdf)) <= 3
+
+
+def test_v4_unverified_marks_on_every_page_and_beside_coverage_only():
+    template = json.loads(TEMPLATE.read_text(encoding="utf-8"))
+    banner, mark = template["unverified_banner"], template["unverified_mark"]
+    # TEST-C: coverage is unverified.
+    _, report = _make(p1("TEST-C"))
+    for text in _pages(report.pdf):
+        assert banner in text
+    # The coverage figures: the two limits and the unverified value itself.
+    marked = {f["id"] for f in report.manifest["figures"] if f["marked"]}
+    assert marked == {"limit.coverage", "limit.coverage_percent", "rules.value.coverage.max"}, (
+        marked
+    )
+    # TEST-A: no mark anywhere.
+    _, report = _make(p1())
+    for text in _pages(report.pdf):
+        assert banner not in text and f"({mark})" not in text
+    assert not any(f["marked"] for f in report.manifest["figures"])
+
+
+def test_v13_the_same_state_gives_the_same_report():
+    _, a = _make(p1())
+    _, b = _make(p1())
+    assert a.manifest == b.manifest
+    assert _pages(a.pdf) == _pages(b.pdf)
+    assert a.pdf == b.pdf, "byte for byte, as the generation time is the given date"
+
+
+def test_v15_every_figure_names_the_core_and_sheet_versions():
+    _, report = _make(p1())
+    m = report.manifest
+    assert m["format"] == 1
+    assert m["template"] == {"id": "feasibility-1", "version": "1"}
+    for key in ("option", "sequence", "state_hash"):
+        assert m[key] not in (None, ""), key
+    for f in m["figures"]:
+        assert f["core_version"], f["id"]
+        if f["id"].startswith(("rules.", "limit.", "envelope.")):
+            assert f["sheet"] == {"id": "TEST-A", "version": "1"}, f["id"]
+
+
+def test_v20_a_faulty_template_is_refused_naming_file_and_line_and_the_good_one_stays(tmp_path):
+    good = documents.Templates()
+    first = good.use(TEMPLATE)
+    broken = tmp_path / "template.json"
+    lines = TEMPLATE.read_text(encoding="utf-8").splitlines()
+    lines[5] = lines[5].replace('",', '"')  # a missing comma at line 6
+    broken.write_text("\n".join(lines), encoding="utf-8")
+    with pytest.raises(documents.DocumentError) as e:
+        good.use(broken)
+    assert e.value.code == "server.reports.template_invalid"
+    # The file is named by its folder and name, not the server's whole path (review 2).
+    named = f"{broken.parent.name}/{broken.name}"
+    assert named in e.value.message and "line 7" in e.value.message, e.value.message
+    assert str(broken.parent.parent) not in e.value.message
+    assert good.current() is first
+    # A file that reads but lacks a key is refused the same way.
+    missing = json.loads(TEMPLATE.read_text(encoding="utf-8"))
+    del missing["notice"]
+    broken.write_text(json.dumps(missing, indent=2), encoding="utf-8")
+    with pytest.raises(documents.DocumentError) as e:
+        good.use(broken)
+    assert e.value.code == "server.reports.template_invalid" and "line 1" in e.value.message
+    assert good.current() is first
+
+
+def test_a_section_that_failed_stops_the_report_naming_it():
+    data, drawings = inputs(p1())
+    data["sections"][3]["error"] = {
+        "code": "core.api.report_section",
+        "message": "Section 4 could not be prepared: the permissible built-up area: no rule.",
+    }
+    data["sections"][3]["figures"] = []
+    with pytest.raises(documents.DocumentError) as e:
+        documents.build(data, drawings, documents.load_template(TEMPLATE), author=AUTHOR, date=DATE)
+    assert e.value.code == "server.reports.section_failed"
+    assert e.value.message.startswith("The report stopped at section 4, Permissible: ")
+    assert e.value.message.endswith("Your model is not affected.")
+
+
+DOCS = ROOT / "services/api/src/api/documents"
+LIBRARIES = ("reportlab", "openpyxl", "pypdf")
+
+
+def test_v21_the_three_libraries_are_imported_only_inside_the_documents_interface():
+    found = []
+    for path in (ROOT / "services").rglob("*.py"):
+        if ".venv" in path.parts or DOCS in path.parents:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                names = [node.module]
+            found += [f"{path}: {n}" for n in names if n.split(".")[0] in LIBRARIES]
+    assert found == []
+
+
+def _arithmetic_on_figures(tree: ast.AST) -> list[int]:
+    """Lines where a figure's value enters arithmetic: `["value"]` or `.value` under a
+    binary or unary operator, an augmented assignment, or round/sum/abs/min/max."""
+
+    def touches_value(node: ast.AST) -> bool:
+        for n in ast.walk(node):
+            if (
+                isinstance(n, ast.Subscript)
+                and isinstance(n.slice, ast.Constant)
+                and n.slice.value == "value"
+            ):
+                return True
+            if isinstance(n, ast.Attribute) and n.attr == "value":
+                return True
+        return False
+
+    lines = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.BinOp | ast.UnaryOp | ast.AugAssign) and touches_value(n):
+            lines.append(n.lineno)
+        if (
+            isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Name)
+            and n.func.id in {"round", "sum", "abs", "min", "max"}
+            and touches_value(n)
+        ):
+            lines.append(n.lineno)
+    return lines
+
+
+def test_v10_the_documents_do_no_arithmetic_on_figures():
+    faults = {}
+    for path in DOCS.rglob("*.py"):
+        lines = _arithmetic_on_figures(ast.parse(path.read_text(encoding="utf-8")))
+        if lines:
+            faults[path.name] = lines
+    assert faults == {}
+
+
+def test_v10_the_lint_finds_arithmetic_on_a_figure():
+    planted = ast.parse('total = figure["value"] * 2\nshare = round(f.value, 2)\n')
+    assert _arithmetic_on_figures(planted) == [1, 2]
+
+
+# Review of module D1 (fresh reviewer, round 1): each finding has its test.
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "P1",
+        "P2",
+        "P3",
+        "site-1-regular",
+        "site-2-corner",
+        "site-3-irregular",
+        "site-4-narrow",
+        "site-5-large",
+    ],
+)
+def test_review_read_back_passes_on_every_case_and_every_figure_has_one_identity(case):
+    # Finding 1: the banded sheets of the reference sites gave five figures one identity.
+    _, report = _make(dict(_cases())[case])
+    ids = [f["id"] for f in report.manifest["figures"]]
+    assert len(ids) == len(set(ids))
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_review_read_back_refuses_a_text_found_only_inside_another():
+    # Finding 2: "200.00 m²" is the end of "1,200.00 m²" and must not count as printed.
+    _, report = _make(p1())
+    manifest = json.loads(json.dumps(report.manifest))
+    plot = next(f for f in manifest["figures"] if f["id"] == "plot.area")
+    assert plot["text"] == "1,200.00 m²"  # F2 is 30 m by 40 m: 30 × 40 = 1,200 m²
+    plot["text"] = "200.00 m²"
+    faults = documents.read_back(report.pdf, report.xlsx, manifest)
+    assert [f.code for f in faults] == ["server.reports.readback_mismatch"]
+
+
+def test_review_a_text_printed_once_cannot_stand_for_two_figures():
+    # Finding 2: two figures with the same text need it printed twice on their page.
+    _, report = _make(p1())
+    manifest = json.loads(json.dumps(report.manifest))
+    area = next(f for f in manifest["figures"] if f["id"] == "plot.area")
+    twin = dict(area, id="plot.area.twin")
+    manifest["figures"].append(twin)
+    faults = documents.read_back(report.pdf, report.xlsx, manifest)
+    # Neither claim can be told apart from the other, so both are reported.
+    assert [f.message for f in faults] == [
+        "Figure plot.area on page 1 does not match the model.",
+        "Figure plot.area.twin on page 1 does not match the model.",
+    ]
+
+
+def test_review_text_in_the_spreadsheet_is_never_a_formula():
+    # Finding 3: a block named "=1+2" is text, not a live formula.
+    project = build(
+        F2, F2_EDGES, sheet_named("TEST-A"), [block(0xA1, (15.0, 20.0), (10.0, 20.0), 4, "=1+2")]
+    )
+    _, report = _make(project)
+    book = load_workbook(io.BytesIO(report.xlsx))
+    cells = [c for ws in book for row in ws.iter_rows() for c in row if c.value == "=1+2"]
+    assert cells and all(c.data_type == "s" for c in cells)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("text_pt", {}), ("pages", [["title", 9]]), ("drawing_titles", {}), ("page", {})],
+)
+def test_review_a_template_with_a_bad_value_is_refused_at_its_line(tmp_path, key, value):
+    # Finding 4: a template that reads but cannot be laid out is refused when loaded, naming
+    # the line of the bad key, and the good template stays in use.
+    good = documents.Templates()
+    first = good.use(TEMPLATE)
+    settings = json.loads(TEMPLATE.read_text(encoding="utf-8"))
+    settings[key] = value
+    text = json.dumps(settings, indent=2, ensure_ascii=False)
+    line = next(i for i, ln in enumerate(text.splitlines(), 1) if ln.startswith(f'  "{key}"'))
+    broken = tmp_path / "template.json"
+    broken.write_text(text, encoding="utf-8")
+    with pytest.raises(documents.DocumentError) as e:
+        good.use(broken)
+    assert e.value.code == "server.reports.template_invalid"
+    assert e.value.message == (
+        f"The report template {broken.parent.name}/{broken.name} has a fault at line {line}."
+        " The last good version is used."
+    )
+    assert good.current() is first
+
+
+def test_review_a_new_template_version_prints_with_its_own_fonts(tmp_path):
+    # Finding 5: fonts are registered per template version and font file, not per id alone.
+    import shutil
+
+    b = importlib.import_module("api.documents.build")
+
+    folder = tmp_path / "feasibility-1"
+    shutil.copytree(TEMPLATE.parent, folder)
+    settings = json.loads(TEMPLATE.read_text(encoding="utf-8"))
+    settings["version"] = "2"
+    settings["fonts"]["regular"] = settings["fonts"]["bold"]
+    (folder / "template.json").write_text(json.dumps(settings), encoding="utf-8")
+    old = b._fonts(documents.load_template(TEMPLATE))
+    new = b._fonts(documents.load_template(folder / "template.json"))
+    assert old[0] != new[0]
+
+
+def test_review_the_spreadsheet_is_the_same_bytes_a_second_later():
+    # Finding 7: the file carries no time of its own (R14).
+    import time
+
+    _, first = _make(p1())
+    time.sleep(2.1)
+    _, second = _make(p1())
+    assert first.xlsx == second.xlsx
+
+
+# Review of module D1, round 2.
+
+
+def _edited(settings, change):
+    change(settings)
+    return settings
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda s: s.update(sheets={}),
+        lambda s: s.update(sheets={"Rules/Values": [1]}),
+        lambda s: s.update(page_label="Page {page} of {total}"),
+        lambda s: s.update(author_line="By {author}"),
+        lambda s: s.update(scale_line="1:{ratio}"),
+        lambda s: s["labels"].update({"plot.edge.{n}.length": "Side {m}"}),
+        lambda s: s["labels"].update({"plot.area": 5}),
+        lambda s: s["fonts"].update(regular="template.json"),
+    ],
+    ids=[
+        "no-sheet",
+        "bad-sheet-title",
+        "page-label",
+        "author-line",
+        "scale-line",
+        "label-placeholder",
+        "label-number",
+        "font-not-a-font",
+    ],
+)
+def test_review_2_a_template_that_would_fail_the_build_is_refused_when_loaded(tmp_path, change):
+    # Finding A: each of these loaded and then failed in `build` with a bare error.
+    import shutil
+
+    folder = tmp_path / "feasibility-1"
+    shutil.copytree(TEMPLATE.parent, folder)
+    settings = _edited(json.loads(TEMPLATE.read_text(encoding="utf-8")), change)
+    (folder / "template.json").write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    good = documents.Templates()
+    first = good.use(TEMPLATE)
+    with pytest.raises(documents.DocumentError) as e:
+        good.use(folder / "template.json")
+    assert e.value.code == "server.reports.template_invalid"
+    assert good.current() is first
+
+
+def test_review_2_a_drawing_label_does_not_stand_for_a_missing_row():
+    # Finding B: on P1's first page "30.00 m" is two rows (sides 1 and 3) and two plan labels.
+    # A third figure claiming it must be refused: the labels are counted as their own prints.
+    _, report = _make(p1())
+    manifest = json.loads(json.dumps(report.manifest))
+    side = next(f for f in manifest["figures"] if f["id"] == "plot.edge.1.length")
+    assert side["text"] == "30.00 m" and side["page"] == 1  # F2's south side, 30 m
+    manifest["figures"].append(dict(side, id="planted"))
+    faults = documents.read_back(report.pdf, report.xlsx, manifest)
+    assert faults and all(f.code == "server.reports.readback_mismatch" for f in faults)
+
+
+@pytest.mark.parametrize(
+    "url", ["file://server/share/x", "javascript:alert(1)", "\\\\server\\share", "https://"]
+)
+def test_security_review_a_source_address_becomes_a_link_only_for_a_web_address(url):
+    # Automated security review of D1: a sheet's source address is data from the sheet (which
+    # research or an upload may have filled), so it is a link only when it is http or https
+    # with a host; otherwise its text is kept with no link.
+    sheet = sheet_named("TEST-A")
+    sheet["header"]["sources"][0]["url"] = url
+    project = build(F2, F2_EDGES, sheet, [block(0xA1, (15.0, 20.0), (10.0, 20.0), 4, "A1")])
+    _, report = _make(project)
+    book = load_workbook(io.BytesIO(report.xlsx))
+    cells = [c for ws in book for row in ws.iter_rows() for c in row if c.value == url]
+    assert cells and all(c.hyperlink is None for c in cells)

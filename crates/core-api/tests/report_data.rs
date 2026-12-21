@@ -413,3 +413,57 @@ fn section_3_lists_each_source_of_the_sheet_with_its_address() {
         .expect("the address");
     assert_eq!(url["text"], "https://example.invalid/test");
 }
+
+#[test]
+fn review_d1_every_figure_has_its_own_identity_and_each_band_is_named() {
+    // Review of module D1, finding 1: the UP plotted single-unit sheet works the base floor
+    // area band by band, so its five `far.base` rows are all used. Each gets its own figure,
+    // `rules.value.far.base.band.<row + 1>`, with that row's value as the sheet gives it.
+    let path = root().join("packs/rule-sheets/up/da-residential-plotted-single-unit.json");
+    let up: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut p = Project::open(
+        &json!({"project": "0193d000000070008000000000000001",
+                "option": "0193d000000070008000000000000002"})
+        .to_string(),
+    )
+    .unwrap();
+    for (i, c) in [
+        json!({"name": "site.set_plot", "version": 1, "args": {
+            "outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+            "edges": [{"role": "front", "road_width": 12.0}, {"role": "side", "road_width": null},
+                      {"role": "rear", "road_width": null}, {"role": "side", "road_width": null}]}}),
+        json!({"name": "rules.attach", "version": 1,
+               "args": {"sheet": up, "authority": "Test authority"}}),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let a: Value = serde_json::from_str(
+            &p.apply(&json!({"command": c, "author": {"person": AUTHOR}, "time": i + 1}).to_string()),
+        )
+        .unwrap();
+        assert!(a.get("ok").is_some(), "{a}");
+    }
+    let r = report(&p);
+    let mut ids = std::collections::BTreeSet::new();
+    for s in r["sections"].as_array().unwrap() {
+        for f in s["figures"].as_array().unwrap() {
+            assert!(
+                ids.insert(f["id"].as_str().unwrap().to_string()),
+                "{} twice",
+                f["id"]
+            );
+        }
+    }
+    let rows = up["values"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["key"] == "far.base")
+        .and_then(|v| v["rows"].as_array())
+        .expect("far.base by rows");
+    for (i, row) in rows.iter().enumerate() {
+        let want = row["value"].as_f64().unwrap();
+        value(&r, &format!("rules.value.far.base.band.{}", i + 1), want);
+    }
+}
