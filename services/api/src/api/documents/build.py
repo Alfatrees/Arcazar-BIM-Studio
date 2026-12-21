@@ -14,6 +14,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlsplit
 
 from openpyxl import Workbook, load_workbook
 from reportlab.lib.colors import Color, white
@@ -411,7 +412,7 @@ def _sheet(data: dict[str, Any], template: Template) -> tuple[bytes, dict[str, s
                 else:
                     sheet.append([label, None, None, entry["text"], note])
                     _as_text(sheet, (1, 4, 5))
-                    if entry["id"].endswith(".url"):
+                    if entry["id"].endswith(".url") and _web_address(str(entry["text"])):
                         link = sheet.cell(row=sheet.max_row, column=4)
                         link.hyperlink = str(entry["text"])
         sheet.column_dimensions["A"].width = 44
@@ -419,6 +420,16 @@ def _sheet(data: dict[str, Any], template: Template) -> tuple[bytes, dict[str, s
     out = io.BytesIO()
     book.save(out)
     return _exact(out.getvalue(), list(template["sheets"]), cells, data), cells
+
+
+def _web_address(text: str) -> bool:
+    """True for an http or https address with a host: only such a source becomes a link. A
+    sheet's address is data, so a `file:`, `javascript:` or network-share one stays text."""
+    try:
+        parts = urlsplit(text)
+    except ValueError:
+        return False
+    return parts.scheme in ("http", "https") and bool(parts.hostname)
 
 
 def _as_text(sheet: Any, columns: tuple[int, ...]) -> None:

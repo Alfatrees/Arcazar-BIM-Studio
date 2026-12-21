@@ -422,3 +422,19 @@ def test_review_2_a_drawing_label_does_not_stand_for_a_missing_row():
     manifest["figures"].append(dict(side, id="planted"))
     faults = documents.read_back(report.pdf, report.xlsx, manifest)
     assert faults and all(f.code == "server.reports.readback_mismatch" for f in faults)
+
+
+@pytest.mark.parametrize(
+    "url", ["file://server/share/x", "javascript:alert(1)", "\\\\server\\share", "https://"]
+)
+def test_security_review_a_source_address_becomes_a_link_only_for_a_web_address(url):
+    # Automated security review of D1: a sheet's source address is data from the sheet (which
+    # research or an upload may have filled), so it is a link only when it is http or https
+    # with a host; otherwise its text is kept with no link.
+    sheet = sheet_named("TEST-A")
+    sheet["header"]["sources"][0]["url"] = url
+    project = build(F2, F2_EDGES, sheet, [block(0xA1, (15.0, 20.0), (10.0, 20.0), 4, "A1")])
+    _, report = _make(project)
+    book = load_workbook(io.BytesIO(report.xlsx))
+    cells = [c for ws in book for row in ws.iter_rows() for c in row if c.value == url]
+    assert cells and all(c.hyperlink is None for c in cells)
