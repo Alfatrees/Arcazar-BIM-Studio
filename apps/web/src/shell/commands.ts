@@ -60,6 +60,8 @@ const QUERY_SET: Record<QueryName, true> = {
   // B0.14 T11a (D-135): the catalogue pin and the definitions of the kinds in the model.
   pin: true,
   kind_definitions: true,
+  report_data: true,
+  drawing: true,
   // B0.6 module D: the rule questions.
   "rules.load": true,
   "rules.resolve": true,

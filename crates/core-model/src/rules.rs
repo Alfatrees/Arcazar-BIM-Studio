@@ -844,6 +844,13 @@ pub fn blocks(m: &Model) -> Vec<core_rules::Block> {
     blocks_of(m).1
 }
 
+/// The counted objects with their identities, in identity order, as [`blocks`] gives them
+/// (B0.8: the report lists each block by its identity). Needs no plot and no sheet.
+#[must_use]
+pub fn counted(m: &Model) -> (Vec<ObjectId>, Vec<core_rules::Block>) {
+    blocks_of(m)
+}
+
 /// The counted objects as [`blocks`] gives them, with `object` where a drag's preview
 /// transform puts it, so the rules check a block while it is dragged without the model
 /// changing (B0.6 module J, R13). The footprint is moved and its area read again.

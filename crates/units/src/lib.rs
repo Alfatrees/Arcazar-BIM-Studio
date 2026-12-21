@@ -139,6 +139,12 @@ pub enum Quantity {
     Area,
     /// The plot's area, square metres.
     PlotArea,
+    /// A ratio such as the floor area ratio, two decimals, no unit (B0.8).
+    Ratio,
+    /// A share shown as a percentage, one decimal: 0.1667 is "16.7%" (B0.8).
+    Percent,
+    /// An amount in rupees, two decimals, with ₹ (B0.8).
+    Rupees,
 }
 
 /// Where a value is shown.
@@ -220,6 +226,16 @@ pub fn format(
                 number(scaled(value_si / unit.factor())?, places, g),
                 unit.symbol()
             )
+        }
+        Quantity::Ratio => number(value_si, d(2), g),
+        Quantity::Percent => format!("{}%", number(scaled(value_si * 100.0)?, d(1), g)),
+        // The minus sign before the symbol: −₹1,250.00.
+        Quantity::Rupees => {
+            let n = number(value_si, d(2), g);
+            match n.strip_prefix('−') {
+                Some(rest) => format!("−₹{rest}"),
+                None => format!("₹{n}"),
+            }
         }
     })
 }
@@ -505,10 +521,15 @@ fn parts(text: &str, squared: bool) -> Option<(f64, Vec<Part>)> {
 /// # Errors
 ///
 /// `core.units.unreadable`, naming the text and an example: "12 ft 6 x is not a length I
-/// can read. Try 12.5 m or 12′-6″."; also for a unit of the other kind, and a number too
-/// large to hold.
+/// can read. Try 12.5 m or 12′-6″."; also for a unit of the other kind, a number too
+/// large to hold, and a ratio, percentage or amount, which are shown and never typed.
 pub fn parse(text: &str, q: Quantity, u: &UnitChoice) -> Result<f64, UnitsError> {
     let shown = text.trim();
+    if matches!(q, Quantity::Ratio | Quantity::Percent | Quantity::Rupees) {
+        return Err(unreadable(format!(
+            "{shown}: ratios, percentages and amounts are shown, not typed, here."
+        )));
+    }
     let length = q == Quantity::Length;
     // The number at the start, with any commas: "1,5" in "1,5 m" (B0.11 D1, D-097).
     let lead: String = shown

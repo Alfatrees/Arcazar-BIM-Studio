@@ -89,6 +89,12 @@ paths = ["crates/units/"]
 # Showing and reading every value in the project's units; depends on nothing (B0.11, D-090).
 cargo = ["-p units"]
 
+[modules."core.drawings"]
+paths = ["crates/drawing/"]
+# Report drawings as line data on paper: the plot plan and the axonometric massing (B0.8).
+depends_on = ["core.geometry"]
+cargo = ["-p drawing"]
+
 [modules."core.lod"]
 paths = ["crates/core-model/src/lod.rs", "crates/core-model/tests/lod.rs"]
 # Reads the model and the catalogue; a level never refuses a command (B0.11, D-089).

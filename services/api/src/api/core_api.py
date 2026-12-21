@@ -364,6 +364,32 @@ class DragHandleSide(TypedDict):
 type DragHandle = Literal["move"] | DragHandleCorner | DragHandleSide
 
 
+class Drawing(TypedDict):
+    """A drawing on paper."""
+
+    faces: list[Face]
+    format: int
+    labels: list[Label]
+    lines: list[Line]
+    scale: int
+    skipped: list[str]
+
+
+class DrawingArgs(TypedDict):
+    """`drawing`'s arguments."""
+
+    frame_mm: list[float]
+    view: DrawingView
+
+
+# What a line or face shows.
+type DrawingLayer = Literal["plot"] | Literal["envelope"] | Literal["block"]
+
+
+# Which drawing.
+type DrawingView = Literal["plan"] | Literal["axonometric"]
+
+
 class DxfAnswer(TypedDict):
     """The answer to `read_dxf`."""
 
@@ -518,6 +544,13 @@ class Evaluation(TypedDict):
 
     fingerprint: str
     results: list[RuleResult]
+
+
+class Face(TypedDict):
+    """A closed polygon on paper, mm, filled white and outlined; faces are listed back to front, so a later face covers what lies behind it."""
+
+    layer: DrawingLayer
+    points: list[list[float]]
 
 
 class Facts(TypedDict):
@@ -740,6 +773,13 @@ class KnownEdge(TypedDict):
     outline: int
 
 
+class Label(TypedDict):
+    """A place for a figure's printed text: the label names a report-data figure, never a number."""
+
+    at: list[float]
+    figure: str
+
+
 class LayerRefusal(TypedDict):
     """One layer refused, with its module code and `<file>, line <n>: <fault>`."""
 
@@ -822,6 +862,17 @@ class LimitCheck(TypedDict):
     reason: NotRequired[RuleError | None]
     trace: Trace
     used: float
+
+
+# A straight line on paper, mm, origin at the frame's lower left.
+Line = TypedDict(
+    "Line",
+    {
+        "from": "list[float]",
+        "layer": "DrawingLayer",
+        "to": "list[float]",
+    },
+)
 
 
 class LineRef(TypedDict):
@@ -1195,7 +1246,14 @@ class ProposeArgs(TypedDict):
 
 
 # What a value is.
-type Quantity = Literal["length"] | Literal["area"] | Literal["plot_area"]
+type Quantity = (
+    Literal["length"]
+    | Literal["area"]
+    | Literal["plot_area"]
+    | Literal["ratio"]
+    | Literal["percent"]
+    | Literal["rupees"]
+)
 
 
 class QuantityAnswer(TypedDict):
@@ -1289,6 +1347,54 @@ class Reparent(TypedDict):
 
     id: Id
     parent: Parent
+
+
+class ReportArgs(TypedDict):
+    """`report_data`'s arguments: the option the report is for, which must be the open one."""
+
+    option: str
+
+
+class ReportData(TypedDict):
+    """The report-data answer."""
+
+    format: int
+    option: str
+    sections: list[ReportSection]
+    sequence: int
+    state_hash: str
+
+
+class ReportFigure(TypedDict):
+    """One figure of the report."""
+
+    core_version: str
+    id: str
+    quantity: Quantity
+    sheet: NotRequired[SheetRef | None]
+    text: str
+    trace: list[Used]
+    unit: str
+    unverified: bool
+    value: float
+
+
+class ReportItem(TypedDict):
+    """A piece of text in a section, such as a name or a check's outcome in words."""
+
+    id: str
+    text: str
+    unverified: bool
+
+
+class ReportSection(TypedDict):
+    """One section: its figures and items, or its error."""
+
+    error: NotRequired[SectionError | None]
+    figures: list[ReportFigure]
+    items: list[ReportItem]
+    name: str
+    number: int
 
 
 class Resolved(TypedDict):
@@ -1508,6 +1614,13 @@ class ScriptStepRedo(TypedDict):
 type ScriptStep = ScriptStepApply | ScriptStepUndo | ScriptStepRedo
 
 
+class SectionError(TypedDict):
+    """Why a section could not be prepared."""
+
+    code: str
+    message: str
+
+
 class SetEdge(TypedDict):
     """`site.set_edge`."""
 
@@ -1601,6 +1714,13 @@ class SheetArgs(TypedDict):
     moving: NotRequired[Moving | None]
     sheet: NotRequired[object]
     site: NotRequired[Site | None]
+
+
+class SheetRef(TypedDict):
+    """The rule sheet a figure came from."""
+
+    id: str
+    version: str
 
 
 class ShowAnswer(TypedDict):

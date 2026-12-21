@@ -285,6 +285,8 @@ fn plot_query_names_are_all_answered() {
             // catalogue's definitions for the kinds the model has.
             "pin",
             "kind_definitions",
+            "report_data",
+            "drawing",
             // B0.6 module D: the rule questions.
             "rules.load",
             "rules.resolve",

@@ -1,0 +1,415 @@
+//! B0.8 module C, `core.api`: the report-data and drawing queries. V27 (answer contract on
+//! P1), V18 (planted fault in section 4) and the core half of V4 (unverified flags), and the
+//! `drawing` query that the report draws from (V5, V6, V17 through the entry point).
+//!
+//! P1 is plot F2 (30 m × 40 m, front on the south, road 12 m), sheet TEST-A (front 6 m,
+//! rear and sides 3 m, FAR 1.5, coverage 40%, height 15 m) and block A1 of B0.6 (a box
+//! 10 m × 20 m centred at (15, 20), 4 floors of 3 m). Every expected value is worked by
+//! hand from those, the specification's § 8:
+//!   plot 30 × 40 = 1200 m², perimeter 2 × (30 + 40) = 140 m, sides 30, 40, 30, 40 m;
+//!   envelope (30 − 3 − 3) × (40 − 6 − 3) = 24 × 31 = 744 m²;
+//!   permissible built-up 1.5 × 1200 = 1800 m²; coverage 0.4 × 1200 = 480 m², 40.0%;
+//!   height limit 15 m; achieved footprint 10 × 20 = 200 m², coverage 200 ÷ 1200 = 16.7%,
+//!   built-up 200 × 4 = 800 m², FAR 800 ÷ 1200 = 0.67, height 4 × 3 = 12 m.
+
+use core_api::Project;
+use serde_json::{Value, json};
+
+const TOLERANCE: f64 = 1e-9;
+const AUTHOR: &str = "0193d000000070008000000000000003";
+
+fn root() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn sheet(id: &str) -> Value {
+    let p = root().join(format!("tests/rules/sheets/{id}.json"));
+    serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap()
+}
+
+fn project(sheet: Option<Value>, plot: bool) -> Project {
+    let mut p = Project::open(
+        &json!({"project": "0193d000000070008000000000000001",
+                "option": "0193d000000070008000000000000002"})
+        .to_string(),
+    )
+    .unwrap();
+    let mut setup = Vec::new();
+    if plot {
+        setup.push(json!({"name": "site.set_plot", "version": 1, "args": {
+            "outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+            "edges": [{"role": "front", "road_width": 12.0}, {"role": "side", "road_width": null},
+                      {"role": "rear", "road_width": null}, {"role": "side", "road_width": null}]}}));
+    }
+    if let Some(s) = sheet {
+        setup.push(json!({"name": "rules.attach", "version": 1,
+                          "args": {"sheet": s, "authority": null}}));
+    }
+    setup.push(json!({"name": "block.add", "version": 2, "args": {
+        "id": "0193d0000000700080000000000000a1", "parent": "site", "name": "A1",
+        "footprint": {"box": {"centre": [15.0, 20.0], "width": 10.0, "depth": 20.0, "rotation": 0.0}},
+        "floors": 4, "floor_height": 3.0, "base_level": 0.0}}));
+    for (i, c) in setup.into_iter().enumerate() {
+        let a: Value = serde_json::from_str(&p.apply(
+            &json!({"command": c, "author": {"person": AUTHOR}, "time": i + 1}).to_string(),
+        ))
+        .unwrap();
+        assert!(a.get("ok").is_some(), "{a}");
+    }
+    p
+}
+
+fn query(p: &Project, name: &str, args: Value) -> Value {
+    serde_json::from_str(&p.query(&json!({"name": name, "args": args}).to_string())).unwrap()
+}
+
+fn report(p: &Project) -> Value {
+    let a = query(
+        p,
+        "report_data",
+        json!({"option": "0193d000000070008000000000000002"}),
+    );
+    a.get("ok").cloned().unwrap_or_else(|| panic!("{a}"))
+}
+
+fn section(r: &Value, n: u64) -> &Value {
+    r["sections"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["number"] == n)
+        .unwrap_or_else(|| panic!("no section {n}"))
+}
+
+fn figure<'a>(r: &'a Value, id: &str) -> &'a Value {
+    r["sections"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|s| s["figures"].as_array().unwrap())
+        .find(|f| f["id"] == id)
+        .unwrap_or_else(|| panic!("no figure {id}"))
+}
+
+fn value(r: &Value, id: &str, expected: f64) {
+    let got = figure(r, id)["value"].as_f64().unwrap();
+    assert!(
+        (got - expected).abs() <= TOLERANCE * expected.abs().max(1.0),
+        "{id}: expected {expected}, actual {got}, tolerance {TOLERANCE}"
+    );
+}
+
+#[test]
+fn v27_every_figure_has_every_field_and_equals_p1() {
+    let p = project(Some(sheet("TEST-A")), true);
+    let r = report(&p);
+    assert_eq!(r["format"], 1);
+    assert_eq!(r["option"], "0193d000000070008000000000000002");
+    assert_eq!(r["sequence"], 3, "three commands applied");
+    assert_eq!(r["state_hash"], json!(p.state_hash()));
+    let numbers: Vec<u64> = r["sections"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["number"].as_u64().unwrap())
+        .collect();
+    assert_eq!(numbers, [1, 2, 3, 4, 5, 6]);
+    for s in r["sections"].as_array().unwrap() {
+        assert!(
+            s["error"].is_null(),
+            "section {}: {}",
+            s["number"],
+            s["error"]
+        );
+        assert!(s["name"].as_str().is_some_and(|n| !n.is_empty()));
+        for f in s["figures"].as_array().unwrap() {
+            for key in [
+                "id",
+                "value",
+                "quantity",
+                "text",
+                "unverified",
+                "trace",
+                "core_version",
+            ] {
+                assert!(f.get(key).is_some(), "{} lacks {key}", f["id"]);
+            }
+            assert_eq!(f["core_version"], env!("CARGO_PKG_VERSION"));
+            assert!(f["text"].as_str().is_some_and(|t| !t.is_empty()));
+        }
+    }
+    // Figures that come from the sheet name it and its version; the plot's own do not.
+    assert_eq!(
+        figure(&r, "limit.built_up")["sheet"],
+        json!({"id": "TEST-A", "version": "1"})
+    );
+    assert!(figure(&r, "plot.area")["sheet"].is_null());
+    // Section 2, the plot.
+    value(&r, "plot.area", 1200.0);
+    value(&r, "plot.perimeter", 140.0);
+    for (n, len) in [(1, 30.0), (2, 40.0), (3, 30.0), (4, 40.0)] {
+        value(&r, &format!("plot.edge.{n}.length"), len);
+    }
+    assert_eq!(figure(&r, "plot.area")["text"], "1,200.00 m²");
+    // Section 3, the setbacks applied, front first as the sides go round.
+    for (n, d) in [(1, 6.0), (2, 3.0), (3, 3.0), (4, 3.0)] {
+        value(&r, &format!("rules.setback.{n}"), d);
+    }
+    assert_eq!(figure(&r, "rules.setback.1")["text"], "6.00 m");
+    // Section 4, permissible.
+    value(&r, "envelope.area", 744.0);
+    value(&r, "limit.built_up", 1800.0);
+    value(&r, "limit.coverage", 480.0);
+    value(&r, "limit.coverage_percent", 0.4);
+    value(&r, "limit.height", 15.0);
+    assert_eq!(figure(&r, "limit.coverage_percent")["text"], "40.0%");
+    // Section 5, achieved.
+    value(&r, "achieved.footprint", 200.0);
+    value(&r, "achieved.coverage_percent", 200.0 / 1200.0);
+    value(&r, "achieved.built_up", 800.0);
+    value(&r, "achieved.far", 800.0 / 1200.0);
+    value(&r, "achieved.height", 12.0);
+    assert_eq!(figure(&r, "achieved.coverage_percent")["text"], "16.7%");
+    assert_eq!(figure(&r, "achieved.far")["text"], "0.67");
+    assert_eq!(figure(&r, "achieved.far")["quantity"], "ratio");
+    // Section 6, the blocks.
+    let a1 = "0193d0000000700080000000000000a1";
+    value(&r, &format!("block.{a1}.footprint"), 200.0);
+    value(&r, &format!("block.{a1}.height"), 12.0);
+    value(&r, &format!("block.{a1}.built_up"), 800.0);
+    let items = section(&r, 6)["items"].as_array().unwrap();
+    assert!(
+        items
+            .iter()
+            .any(|i| i["id"] == format!("block.{a1}.floors") && i["text"] == "4")
+    );
+    assert!(
+        items
+            .iter()
+            .any(|i| i["id"] == format!("block.{a1}.name") && i["text"] == "A1")
+    );
+    // TEST-A is verified throughout: no figure is marked.
+    for s in r["sections"].as_array().unwrap() {
+        for f in s["figures"].as_array().unwrap() {
+            assert_eq!(f["unverified"], false, "{}", f["id"]);
+        }
+    }
+}
+
+#[test]
+fn v4_core_half_only_figures_that_use_an_unverified_value_are_marked() {
+    // TEST-C is TEST-A with the coverage value unverified.
+    let r = report(&project(Some(sheet("TEST-C")), true));
+    for id in ["limit.coverage", "limit.coverage_percent"] {
+        assert_eq!(figure(&r, id)["unverified"], true, "{id}");
+    }
+    for id in [
+        "plot.area",
+        "limit.built_up",
+        "limit.height",
+        "envelope.area",
+        "achieved.far",
+    ] {
+        assert_eq!(figure(&r, id)["unverified"], false, "{id}");
+    }
+}
+
+#[test]
+fn v18_a_section_that_cannot_be_prepared_carries_its_code_and_the_others_are_whole() {
+    let mut s = sheet("TEST-A");
+    s["values"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|v| v["key"] != "far.base");
+    let r = report(&project(Some(s), true));
+    let four = section(&r, 4);
+    assert_eq!(four["error"]["code"], "core.api.report_section", "{four}");
+    let message = four["error"]["message"].as_str().unwrap();
+    assert!(
+        message.starts_with("Section 4 could not be prepared: "),
+        "{message}"
+    );
+    for n in [1, 2, 3, 6] {
+        let s = section(&r, n);
+        assert!(s["error"].is_null(), "section {n}: {}", s["error"]);
+        assert!(
+            !s["figures"].as_array().unwrap().is_empty() || n == 1,
+            "section {n}"
+        );
+    }
+    // Without a plot sections 2 to 5 fail, and 1 and 6 are still given.
+    let r = report(&project(Some(sheet("TEST-A")), false));
+    for n in 2..=5 {
+        assert_eq!(
+            section(&r, n)["error"]["code"],
+            "core.api.report_section",
+            "section {n}"
+        );
+    }
+    for n in [1, 6] {
+        assert!(section(&r, n)["error"].is_null(), "section {n}");
+    }
+    // Without a sheet sections 3 and 4 fail; the plot and the blocks are whole.
+    let r = report(&project(None, true));
+    for n in [3, 4] {
+        assert_eq!(
+            section(&r, n)["error"]["code"],
+            "core.api.report_section",
+            "section {n}"
+        );
+    }
+    for n in [1, 2, 6] {
+        assert!(section(&r, n)["error"].is_null(), "section {n}");
+    }
+}
+
+#[test]
+fn report_data_refuses_another_option_and_unknown_arguments() {
+    let p = project(Some(sheet("TEST-A")), true);
+    let a = query(
+        &p,
+        "report_data",
+        json!({"option": "0193d0000000700080000000000000ff"}),
+    );
+    assert_eq!(a["error"]["module"], "core.api.bad_request", "{a}");
+    let a = query(&p, "report_data", json!({"option": "x", "extra": 1}));
+    assert_eq!(a["error"]["module"], "core.api.bad_request", "{a}");
+}
+
+#[test]
+fn the_drawing_query_gives_the_plan_and_the_axonometric_view_of_the_project() {
+    let p = project(Some(sheet("TEST-A")), true);
+    // V5 through the entry point: F2 in 170 × 120 mm is drawn at 1:500 (see `drawing` tests).
+    let plan = query(
+        &p,
+        "drawing",
+        json!({"view": "plan", "frame_mm": [170.0, 120.0]}),
+    );
+    let plan = plan.get("ok").unwrap_or_else(|| panic!("{plan}"));
+    assert_eq!(plan["scale"], 500);
+    let layers = |d: &Value, l: &str| {
+        d["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|x| x["layer"] == l)
+            .count()
+    };
+    assert_eq!(layers(plan, "plot"), 4);
+    assert_eq!(layers(plan, "envelope"), 4, "the envelope of TEST-A");
+    assert_eq!(layers(plan, "block"), 4, "A1");
+    let axo = query(
+        &p,
+        "drawing",
+        json!({"view": "axonometric", "frame_mm": [170.0, 120.0]}),
+    );
+    let axo = axo.get("ok").unwrap_or_else(|| panic!("{axo}"));
+    assert_eq!(
+        axo["faces"].as_array().unwrap().len(),
+        3,
+        "A1's top, south and west faces"
+    );
+    // V17 through the entry point: no plot names the drawing module's code.
+    let none = project(Some(sheet("TEST-A")), false);
+    let a = query(
+        &none,
+        "drawing",
+        json!({"view": "plan", "frame_mm": [170.0, 120.0]}),
+    );
+    assert_eq!(a["error"]["module"], "core.drawings.no_plot", "{a}");
+    let a = query(
+        &p,
+        "drawing",
+        json!({"view": "section", "frame_mm": [170.0, 120.0]}),
+    );
+    assert_eq!(a["error"]["module"], "core.api.bad_request", "{a}");
+}
+
+#[test]
+fn review_each_setback_is_marked_by_its_own_value_only() {
+    // Review of module C, finding 2: TEST-A with only the front setback unverified. Only the
+    // front side's figure (side 1) is marked, and its trace is that one value.
+    let mut s = sheet("TEST-A");
+    for v in s["values"].as_array_mut().unwrap() {
+        if v["key"] == "setback.front" {
+            v["status"] = json!("unverified");
+        }
+    }
+    let r = report(&project(Some(s), true));
+    let front = figure(&r, "rules.setback.1");
+    assert_eq!(front["unverified"], true);
+    let keys: Vec<&str> = front["trace"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|u| u["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(keys, ["setback.front"]);
+    for n in 2..=4 {
+        assert_eq!(
+            figure(&r, &format!("rules.setback.{n}"))["unverified"],
+            false,
+            "side {n}"
+        );
+    }
+    // The envelope rests on all four, so it is marked.
+    assert_eq!(figure(&r, "envelope.area")["unverified"], true);
+}
+
+#[test]
+fn review_every_figure_names_its_unit_as_the_card_says() {
+    // Finding 7: the card's figure has a unit: metres, square metres, a ratio, a fraction
+    // shown as a percentage, or rupees.
+    let r = report(&project(Some(sheet("TEST-A")), true));
+    for (id, unit) in [
+        ("plot.area", "m2"),
+        ("plot.perimeter", "m"),
+        ("achieved.far", "ratio"),
+        ("limit.coverage_percent", "fraction"),
+        ("limit.height", "m"),
+    ] {
+        assert_eq!(figure(&r, id)["unit"], unit, "{id}");
+    }
+}
+
+#[test]
+fn review_a_frame_that_is_not_a_size_is_refused() {
+    // Finding 5: a frame of no size, or a negative one, is a bad request (JSON carries no
+    // infinity).
+    let p = project(Some(sheet("TEST-A")), true);
+    for frame in [
+        json!([0.0, 120.0]),
+        json!([-170.0, 120.0]),
+        json!([170.0, 0.0]),
+    ] {
+        let a = query(&p, "drawing", json!({"view": "plan", "frame_mm": frame}));
+        assert!(a["error"].is_object(), "{frame}: {a}");
+    }
+    let a = query(
+        &p,
+        "drawing",
+        json!({"view": "plan", "frame_mm": [0.0, 120.0]}),
+    );
+    assert_eq!(a["error"]["module"], "core.api.bad_request", "{a}");
+}
+
+#[test]
+fn section_3_lists_each_source_of_the_sheet_with_its_address() {
+    // The spreadsheet shows sources as links (the card): TEST-A names one source, "T",
+    // titled "Synthetic test source, stands for no authority" at https://example.invalid/test.
+    let r = report(&project(Some(sheet("TEST-A")), true));
+    let items = section(&r, 3)["items"].as_array().unwrap();
+    let title = items
+        .iter()
+        .find(|i| i["id"] == "rules.source.T.title")
+        .expect("the title");
+    assert_eq!(
+        title["text"],
+        "Synthetic test source, stands for no authority"
+    );
+    let url = items
+        .iter()
+        .find(|i| i["id"] == "rules.source.T.url")
+        .expect("the address");
+    assert_eq!(url["text"], "https://example.invalid/test");
+}

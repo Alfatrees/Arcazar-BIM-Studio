@@ -12,6 +12,7 @@ pub mod coordinate;
 pub mod plot;
 pub mod quantity;
 pub mod register;
+pub mod report;
 mod rule_questions;
 #[cfg(feature = "schema")]
 pub mod schema;
@@ -73,6 +74,9 @@ pub const QUERIES: &[&str] = &[
     "fingerprints",
     "pin",
     "kind_definitions",
+    // B0.8 module C: the report's figures and drawings (`report`).
+    "report_data",
+    "drawing",
     // B0.6 module D: the rule questions (`rule_questions::ON_PROJECT`).
     "rules.load",
     "rules.resolve",
@@ -862,6 +866,17 @@ impl Project {
                         stored: s.stored_fingerprint(),
                         result: model::sha256_hex(&model::canonical(&both)),
                     }))
+                }
+                "report_data" => {
+                    let a: report::ReportArgs = read_args("report_data", &args)?;
+                    to(serde_json::to_value(report::report_data(
+                        &self.session,
+                        &a,
+                    )?))
+                }
+                "drawing" => {
+                    let a: report::DrawingArgs = read_args("drawing", &args)?;
+                    to(serde_json::to_value(report::drawing(&self.session, &a)?))
                 }
                 name if name.starts_with("rules.") => {
                     rule_questions::answer(name, &args, Some(self.session.model()))

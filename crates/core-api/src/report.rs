@@ -1,0 +1,713 @@
+//! The report-data and drawing questions (B0.8 module C, `core.api`). `report_data` gives the
+//! figures of the feasibility report in six sections, each filled by one provider listed in
+//! [`SECTIONS`]; a later package adds a section by adding a provider (D-148 item 3, D-154
+//! item 1). Every figure carries its full-precision value and its text made by
+//! `units::format` in the project's units, so the documents only copy. A section that
+//! cannot be prepared carries `core.api.report_section` and the others are still given.
+//! `drawing` gives the plot plan or the axonometric massing as line data (`core.drawings`).
+
+use model::{Body, ModelError, Session, SketchShape};
+use serde::{Deserialize, Serialize};
+use units::{Context, Quantity, UnitChoice};
+
+/// The report-data answer's format version.
+pub const FORMAT: u32 = 1;
+
+/// The module code of a section that could not be prepared.
+pub const REPORT_SECTION: &str = "core.api.report_section";
+
+/// `report_data`'s arguments: the option the report is for, which must be the open one.
+#[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ReportArgs {
+    /// The option's identity.
+    pub option: String,
+}
+
+/// `drawing`'s arguments.
+#[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DrawingArgs {
+    /// `plan` or `axonometric`.
+    pub view: DrawingView,
+    /// The frame on paper, width and height, mm.
+    pub frame_mm: [f64; 2],
+}
+
+/// Which drawing.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum DrawingView {
+    /// The plot plan with the envelope and the blocks.
+    Plan,
+    /// The massing from the south-west.
+    Axonometric,
+}
+
+/// The rule sheet a figure came from.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SheetRef {
+    /// The sheet's identifier.
+    pub id: String,
+    /// Its version.
+    pub version: String,
+}
+
+/// One figure of the report.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ReportFigure {
+    /// Its dotted identifier, such as `plot.area`.
+    pub id: String,
+    /// The value at full precision, SI units (m, m², a share as 0.4, rupees).
+    pub value: f64,
+    /// What it measures, which decides its text.
+    pub quantity: Quantity,
+    /// Its unit: `m`, `m2`, `ratio`, `fraction` (shown as a percentage) or `INR`.
+    pub unit: String,
+    /// The value as printed, in the project's units and digit grouping; the
+    /// `core.units.not_a_number` message where it cannot be shown.
+    pub text: String,
+    /// True when any rule value it used is unverified.
+    pub unverified: bool,
+    /// The rule values it used.
+    pub trace: Vec<core_rules::Used>,
+    /// The core's version that produced it.
+    pub core_version: String,
+    /// The rule sheet it came from, when any.
+    pub sheet: Option<SheetRef>,
+}
+
+/// A piece of text in a section, such as a name or a check's outcome in words.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ReportItem {
+    /// Its dotted identifier.
+    pub id: String,
+    /// The text.
+    pub text: String,
+    /// True when it rests on an unverified rule value.
+    pub unverified: bool,
+}
+
+/// Why a section could not be prepared.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SectionError {
+    /// `core.api.report_section`.
+    pub code: String,
+    /// "Section {n} could not be prepared: {reason}."
+    pub message: String,
+}
+
+/// One section: its figures and items, or its error.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ReportSection {
+    /// 1 to 6.
+    pub number: u32,
+    /// Its heading.
+    pub name: String,
+    /// The figures; empty when `error` is set.
+    pub figures: Vec<ReportFigure>,
+    /// The items; empty when `error` is set.
+    pub items: Vec<ReportItem>,
+    /// Why it could not be prepared.
+    pub error: Option<SectionError>,
+}
+
+/// The report-data answer.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ReportData {
+    /// [`FORMAT`].
+    pub format: u32,
+    /// The option.
+    pub option: String,
+    /// The option's history sequence the figures are of.
+    pub sequence: u64,
+    /// The model's state hash.
+    pub state_hash: String,
+    /// Sections 1 to 6.
+    pub sections: Vec<ReportSection>,
+}
+
+/// What a provider fills; a reason in plain words when it cannot.
+#[derive(Default)]
+struct Filled {
+    figures: Vec<ReportFigure>,
+    items: Vec<ReportItem>,
+}
+
+type Provider = fn(&Reader<'_>) -> Result<Filled, String>;
+
+/// The sections, in order: number, heading and provider. One registry (D-148 item 3).
+const SECTIONS: [(u32, &str, Provider); 6] = [
+    (1, "Project", project),
+    (2, "Plot", plot),
+    (3, "Rule values applied", rules_applied),
+    (4, "Permissible", permissible),
+    (5, "Achieved and checked", achieved),
+    (6, "Blocks", blocks),
+];
+
+/// What the providers read: the session, its units and the rule results once.
+struct Reader<'a> {
+    session: &'a Session,
+    units: UnitChoice,
+    results: Result<model::rules::RuleResults, core_rules::RuleError>,
+}
+
+impl Reader<'_> {
+    fn figure(&self, id: impl Into<String>, value: f64, q: Quantity) -> ReportFigure {
+        let text =
+            units::format(value, q, &self.units, Context::Drawing).unwrap_or_else(|e| e.message);
+        ReportFigure {
+            id: id.into(),
+            value,
+            quantity: q,
+            unit: unit_of(q).into(),
+            text,
+            unverified: false,
+            trace: Vec::new(),
+            core_version: env!("CARGO_PKG_VERSION").to_string(),
+            sheet: None,
+        }
+    }
+
+    /// A figure that comes from the rules, with its trace and sheet.
+    fn ruled(&self, id: &str, value: f64, q: Quantity, trace: &core_rules::Trace) -> ReportFigure {
+        let mut f = self.figure(id, value, q);
+        f.unverified = trace.unverified;
+        f.trace.clone_from(&trace.used);
+        if let Ok(r) = &self.results {
+            f.sheet = Some(SheetRef {
+                id: r.sheet.clone(),
+                version: r.version.clone(),
+            });
+        }
+        f
+    }
+
+    fn rules(&self) -> Result<&model::rules::RuleResults, String> {
+        self.results.as_ref().map_err(|e| e.message.clone())
+    }
+
+    fn site(&self, key: &str) -> Option<f64> {
+        self.session
+            .values(model::SITE)
+            .into_iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v)
+    }
+
+    /// The plot's area; a plot of no area is refused here, so no share is divided by zero.
+    fn plot_area(&self) -> Result<f64, String> {
+        let a = self
+            .site("plot_area")
+            .ok_or_else(|| "there is no plot".to_string())?;
+        if a > geom2d::tolerance::AREA {
+            Ok(a)
+        } else {
+            Err("the plot has no area".into())
+        }
+    }
+}
+
+/// The unit a quantity's value is in.
+fn unit_of(q: Quantity) -> &'static str {
+    match q {
+        Quantity::Length => "m",
+        Quantity::Area | Quantity::PlotArea => "m2",
+        Quantity::Ratio => "ratio",
+        Quantity::Percent => "fraction",
+        Quantity::Rupees => "INR",
+    }
+}
+
+fn item(id: impl Into<String>, text: impl Into<String>) -> ReportItem {
+    ReportItem {
+        id: id.into(),
+        text: text.into(),
+        unverified: false,
+    }
+}
+
+fn project(r: &Reader<'_>) -> Result<Filled, String> {
+    let m = r.session.model();
+    let mut items = vec![item("project.name", m.project.name.clone())];
+    if let Some(at) = m.project.rules.as_ref().and_then(|x| x.attached.as_ref()) {
+        let h = &at.sheet.header;
+        items.push(item(
+            "rules.sheet",
+            format!("{} version {}", h.id, h.version),
+        ));
+        items.push(item("rules.instrument", h.instrument.clone()));
+        let authority = at.authority.clone().unwrap_or_else(|| h.authority.clone());
+        items.push(item("rules.authority", authority));
+    }
+    Ok(Filled {
+        figures: Vec::new(),
+        items,
+    })
+}
+
+fn plot(r: &Reader<'_>) -> Result<Filled, String> {
+    let m = r.session.model();
+    let plot = m.site.plot.as_ref().ok_or("there is no plot")?;
+    let mut figures = vec![
+        r.figure("plot.area", r.plot_area()?, Quantity::PlotArea),
+        r.figure(
+            "plot.perimeter",
+            r.site("plot_perimeter")
+                .ok_or("the plot has no perimeter")?,
+            Quantity::Length,
+        ),
+    ];
+    let n = plot.outline.len();
+    for (i, v) in plot.outline.iter().enumerate() {
+        let w = plot.outline[(i + 1) % n];
+        let edge = geom2d::Edge {
+            start: geom2d::Point2 { x: v[0], y: v[1] },
+            end: geom2d::Point2 { x: w[0], y: w[1] },
+            bulge: v[2],
+        };
+        let id = format!("plot.edge.{}.length", i + 1);
+        figures.push(r.figure(id, edge.length(), Quantity::Length));
+    }
+    Ok(Filled {
+        figures,
+        items: Vec::new(),
+    })
+}
+
+/// How a rule value is printed, by its unit in the sheet.
+fn quantity_of(unit: &str) -> Quantity {
+    match unit {
+        "m" => Quantity::Length,
+        "m2" => Quantity::Area,
+        "fraction" => Quantity::Percent,
+        _ => Quantity::Ratio,
+    }
+}
+
+fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
+    let res = r.rules()?;
+    let env = res.envelope.as_ref().ok_or_else(|| {
+        res.check.envelope_reason.as_ref().map_or_else(
+            || "the setbacks could not be worked out".to_string(),
+            |e| e.message.clone(),
+        )
+    })?;
+    // Each side by its own value, so only a side whose value is unverified is marked (review
+    // of module C, finding 2); the envelope keeps the trace of all of them.
+    let sheet = &r
+        .session
+        .model()
+        .project
+        .rules
+        .as_ref()
+        .and_then(|x| x.attached.as_ref())
+        .ok_or("no rule sheet is attached")?
+        .sheet;
+    let mut figures: Vec<ReportFigure> = env
+        .setbacks
+        .iter()
+        .zip(&res.site.edges)
+        .enumerate()
+        .map(|(i, (d, edge))| {
+            let own = core_rules::resolve(sheet, &res.site, core_rules::setback_key(edge));
+            r.ruled(
+                &format!("rules.setback.{}", i + 1),
+                *d,
+                Quantity::Length,
+                &own.trace,
+            )
+        })
+        .collect();
+    // Every other value used, once, in the order first used.
+    let units: std::collections::BTreeMap<&str, &str> = r
+        .session
+        .model()
+        .project
+        .rules
+        .as_ref()
+        .and_then(|x| x.attached.as_ref())
+        .map(|at| {
+            at.sheet
+                .values
+                .iter()
+                .map(|v| (v.key.as_str(), v.unit.as_str()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let p = &res.permissible;
+    let traces = [
+        &p.base_floor_area.trace,
+        &p.max_floor_area.trace,
+        &p.coverage_area.trace,
+        &p.height.trace,
+        &res.check.far.trace,
+    ];
+    let mut seen = std::collections::BTreeSet::new();
+    let mut items = Vec::new();
+    for used in traces.iter().flat_map(|t| &t.used) {
+        if used.key.starts_with("setback.") || !seen.insert((used.key.clone(), used.row)) {
+            continue;
+        }
+        let unverified = used.status == core_rules::Status::Unverified;
+        let trace = core_rules::Trace {
+            used: vec![used.clone()],
+            unverified,
+            notes: Vec::new(),
+        };
+        let id = format!("rules.value.{}", used.key);
+        match &used.value {
+            core_rules::Amount::Number(x) => {
+                let q = quantity_of(units.get(used.key.as_str()).copied().unwrap_or(""));
+                figures.push(r.ruled(&id, *x, q, &trace));
+            }
+            core_rules::Amount::Word(w) => items.push(ReportItem {
+                id,
+                text: words(w),
+                unverified,
+            }),
+        }
+    }
+    // The sheet's sources, each with its title and address, for links in the documents.
+    for src in &sheet.header.sources {
+        items.push(item(
+            format!("rules.source.{}.title", src.id),
+            src.title.clone(),
+        ));
+        items.push(item(
+            format!("rules.source.{}.url", src.id),
+            src.url.clone(),
+        ));
+    }
+    Ok(Filled { figures, items })
+}
+
+/// A sheet's word in plain English.
+fn words(w: &str) -> String {
+    match w {
+        "after_setbacks" => "Limited only by the setbacks".into(),
+        "no_restriction" => "No limit".into(),
+        other => other.replace('_', " "),
+    }
+}
+
+fn number(f: &core_rules::Figure, what: &str) -> Result<Option<f64>, String> {
+    match (&f.value, &f.reason) {
+        (Some(core_rules::Amount::Number(x)), _) => Ok(Some(*x)),
+        (Some(core_rules::Amount::Word(_)), _) => Ok(None),
+        (None, Some(e)) => Err(format!("{what}: {}", e.message)),
+        (None, None) => Err(format!("{what} could not be worked out")),
+    }
+}
+
+fn permissible(r: &Reader<'_>) -> Result<Filled, String> {
+    let res = r.rules()?;
+    let plot_area = r.plot_area()?;
+    let env = res.envelope.as_ref().ok_or("there is no envelope")?;
+    let p = &res.permissible;
+    let mut out = Filled::default();
+    out.figures
+        .push(r.ruled("envelope.area", env.area, Quantity::Area, &env.trace));
+    let base = number(&p.base_floor_area, "the permissible built-up area")?
+        .ok_or("the permissible built-up area is not a number")?;
+    out.figures.push(r.ruled(
+        "limit.built_up",
+        base,
+        Quantity::Area,
+        &p.base_floor_area.trace,
+    ));
+    // The most with purchase is optional: a sheet without it gives no such figure.
+    if let Ok(Some(max)) = number(&p.max_floor_area, "the most built-up area with purchase")
+        && (max - base).abs() > geom2d::tolerance::AREA
+    {
+        out.figures.push(r.ruled(
+            "limit.built_up_max",
+            max,
+            Quantity::Area,
+            &p.max_floor_area.trace,
+        ));
+    }
+    let cov = &res.check.coverage;
+    let limit = cov.limit.ok_or_else(|| {
+        cov.reason.as_ref().map_or_else(
+            || "the coverage limit could not be worked out".to_string(),
+            |e| format!("the coverage limit: {}", e.message),
+        )
+    })?;
+    out.figures
+        .push(r.ruled("limit.coverage", limit, Quantity::Area, &cov.trace));
+    out.figures.push(r.ruled(
+        "limit.coverage_percent",
+        limit / plot_area,
+        Quantity::Percent,
+        &cov.trace,
+    ));
+    match number(&p.height, "the height limit")? {
+        Some(h) => out
+            .figures
+            .push(r.ruled("limit.height", h, Quantity::Length, &p.height.trace)),
+        None => out.items.push(ReportItem {
+            id: "limit.height".into(),
+            text: "No height limit".into(),
+            unverified: p.height.trace.unverified,
+        }),
+    }
+    Ok(out)
+}
+
+/// A check's outcome in plain words.
+fn outcome(o: core_rules::Outcome, reason: Option<&core_rules::RuleError>) -> String {
+    use core_rules::Outcome as O;
+    match o {
+        O::Pass => "Within the limit".into(),
+        O::PassWithConditions => "Allowed, with conditions".into(),
+        O::Fail => "Over the limit".into(),
+        _ => format!(
+            "Not checked: {}",
+            reason.map_or("an input is missing", |e| e.message.as_str())
+        ),
+    }
+}
+
+fn achieved(r: &Reader<'_>) -> Result<Filled, String> {
+    let plot_area = r.plot_area()?;
+    let built = r.site("built_up_area").unwrap_or(0.0);
+    let coverage = r.site("ground_coverage").unwrap_or(0.0);
+    let mut out = Filled::default();
+    out.figures.extend([
+        r.figure("achieved.footprint", coverage * plot_area, Quantity::Area),
+        r.figure("achieved.coverage_percent", coverage, Quantity::Percent),
+        r.figure("achieved.built_up", built, Quantity::Area),
+        r.figure(
+            "achieved.far",
+            r.site("far_achieved").unwrap_or(built / plot_area),
+            Quantity::Ratio,
+        ),
+    ]);
+    if let Some(h) = r.site("greatest_height") {
+        out.figures
+            .push(r.figure("achieved.height", h, Quantity::Length));
+    }
+    // The checks, where a sheet is attached; advisory, never a block (D-100).
+    if let Ok(res) = &r.results {
+        let c = &res.check;
+        for (id, o, reason, t) in [
+            (
+                "check.coverage",
+                c.coverage.outcome,
+                c.coverage.reason.as_ref(),
+                &c.coverage.trace,
+            ),
+            (
+                "check.far",
+                c.far.outcome,
+                c.far.reason.as_ref(),
+                &c.far.trace,
+            ),
+            (
+                "check.height",
+                c.height.outcome,
+                c.height.reason.as_ref(),
+                &c.height.trace,
+            ),
+        ] {
+            out.items.push(ReportItem {
+                id: id.into(),
+                text: outcome(o, reason),
+                unverified: t.unverified,
+            });
+        }
+        for b in &c.blocks {
+            if let Some(id) = res.blocks.get(b.index) {
+                let text = if b.outcome == core_rules::Outcome::Fail {
+                    let outside = r.figure("", b.area_outside, Quantity::Area).text;
+                    format!("Outside the envelope by {outside}")
+                } else {
+                    outcome(b.outcome, None)
+                };
+                out.items.push(item(format!("check.block.{id}"), text));
+            }
+        }
+        if c.far.purchasable > 0.0 {
+            out.figures.push(r.ruled(
+                "purchasable.area",
+                c.far.purchasable,
+                Quantity::Area,
+                &c.far.trace,
+            ));
+            if let Some(charge) = c.far.charge {
+                out.figures.push(r.ruled(
+                    "purchasable.charge",
+                    charge,
+                    Quantity::Rupees,
+                    &c.far.trace,
+                ));
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn blocks(r: &Reader<'_>) -> Result<Filled, String> {
+    let m = r.session.model();
+    let (ids, _) = model::rules::counted(m);
+    let mut out = Filled::default();
+    for id in &ids {
+        let key = id.as_str();
+        let values: std::collections::BTreeMap<String, f64> =
+            r.session.values(key).into_iter().collect();
+        let (name, floors) = match m.objects.get(id).map(|o| &o.body) {
+            Some(Body::Block { name, floors, .. }) => (name.clone(), *floors),
+            Some(Body::Sketch {
+                label,
+                shape:
+                    SketchShape::Box {
+                        floors: Some(f), ..
+                    }
+                    | SketchShape::Free {
+                        floors: Some(f), ..
+                    },
+                ..
+            }) => (label.clone(), *f),
+            _ => continue,
+        };
+        out.items.push(item(format!("block.{key}.name"), name));
+        out.items
+            .push(item(format!("block.{key}.floors"), floors.to_string()));
+        for (field, value_key, q) in [
+            ("footprint", "footprint_area", Quantity::Area),
+            ("height", "height", Quantity::Length),
+            ("built_up", "built_up_area", Quantity::Area),
+        ] {
+            if let Some(v) = values.get(value_key) {
+                out.figures
+                    .push(r.figure(format!("block.{key}.{field}"), *v, q));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The `report_data` answer for the open option.
+///
+/// # Errors
+///
+/// `core.api.bad_request` when `option` is not the open option. A section that cannot be
+/// prepared is not an error of the question: it carries its own.
+pub(crate) fn report_data(session: &Session, args: &ReportArgs) -> Result<ReportData, ModelError> {
+    let option = session.option().to_string();
+    if args.option != option {
+        return Err(ModelError::new(
+            model::ErrorCode::InvalidArgument,
+            format!(
+                "report_data: option {} is not the open option {option}",
+                args.option
+            ),
+        )
+        .with_module_code(crate::BAD_REQUEST));
+    }
+    let reader = Reader {
+        session,
+        units: session.unit_choice(),
+        results: model::rules::results(session.model()),
+    };
+    let sections = SECTIONS
+        .iter()
+        .map(|(number, name, provider)| match provider(&reader) {
+            Ok(f) => ReportSection {
+                number: *number,
+                name: (*name).into(),
+                figures: f.figures,
+                items: f.items,
+                error: None,
+            },
+            Err(reason) => ReportSection {
+                number: *number,
+                name: (*name).into(),
+                figures: Vec::new(),
+                items: Vec::new(),
+                error: Some(SectionError {
+                    code: REPORT_SECTION.into(),
+                    message: format!("Section {number} could not be prepared: {reason}."),
+                }),
+            },
+        })
+        .collect();
+    Ok(ReportData {
+        format: FORMAT,
+        option,
+        sequence: session.sequence(),
+        state_hash: session.state_hash(),
+        sections,
+    })
+}
+
+/// The `drawing` answer: the plot, the envelope when a sheet gives one, and the counted
+/// objects, as line data in `frame_mm`.
+///
+/// # Errors
+///
+/// The `core.drawings` codes as module codes.
+pub(crate) fn drawing(
+    session: &Session,
+    args: &DrawingArgs,
+) -> Result<drawing::Drawing, ModelError> {
+    if args.frame_mm.iter().any(|v| !v.is_finite() || *v <= 0.0) {
+        return Err(ModelError::new(
+            model::ErrorCode::InvalidArgument,
+            "drawing: the frame's width and height must be sizes greater than 0 mm",
+        )
+        .with_module_code(crate::BAD_REQUEST));
+    }
+    let m = session.model();
+    let plot = m
+        .site
+        .plot
+        .as_ref()
+        .map(|p| p.outline.clone())
+        .unwrap_or_default();
+    let envelope = model::rules::results(m)
+        .ok()
+        .and_then(|r| r.envelope)
+        .map(|e| e.outlines)
+        .unwrap_or_default();
+    let (ids, counted) = model::rules::counted(m);
+    let blocks = ids
+        .iter()
+        .zip(counted)
+        .map(|(id, b)| {
+            let base = match m.objects.get(id).map(|o| &o.body) {
+                Some(Body::Block { base_level, .. }) => *base_level,
+                _ => 0.0,
+            };
+            drawing::BlockShape {
+                id: id.as_str().to_string(),
+                footprint: b.footprint,
+                base,
+                height: b.height,
+            }
+        })
+        .collect();
+    let scene = drawing::Scene {
+        plot,
+        envelope,
+        blocks,
+    };
+    let made = match args.view {
+        DrawingView::Plan => drawing::plan(&scene, args.frame_mm),
+        DrawingView::Axonometric => drawing::axonometric(&scene, args.frame_mm),
+    };
+    made.map_err(|e| {
+        ModelError::new(model::ErrorCode::InvalidArgument, e.message).with_module_code(e.code)
+    })
+}
