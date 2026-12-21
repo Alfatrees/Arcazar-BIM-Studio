@@ -375,6 +375,10 @@ class Drawing(TypedDict):
     skipped: list[str]
 
 
+# How a label's text sits along its line from `at`.
+type DrawingAlign = Literal["start"] | Literal["middle"] | Literal["end"]
+
+
 class DrawingArgs(TypedDict):
     """`drawing`'s arguments."""
 
@@ -776,6 +780,7 @@ class KnownEdge(TypedDict):
 class Label(TypedDict):
     """A place for a figure's printed text: the label names a report-data figure, never a number."""
 
+    align: DrawingAlign
     at: list[float]
     figure: str
 

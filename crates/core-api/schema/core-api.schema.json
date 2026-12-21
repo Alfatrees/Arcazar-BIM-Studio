@@ -1404,6 +1404,26 @@
       ],
       "type": "object"
     },
+    "DrawingAlign": {
+      "description": "How a label's text sits along its line from `at`.",
+      "oneOf": [
+        {
+          "const": "start",
+          "description": "The text starts at `at` and runs to the right.",
+          "type": "string"
+        },
+        {
+          "const": "middle",
+          "description": "The text is centred on `at`.",
+          "type": "string"
+        },
+        {
+          "const": "end",
+          "description": "The text ends at `at`.",
+          "type": "string"
+        }
+      ]
+    },
     "DrawingArgs": {
       "additionalProperties": false,
       "description": "`drawing`'s arguments.",
@@ -3121,8 +3141,12 @@
     "Label": {
       "description": "A place for a figure's printed text: the label names a report-data figure, never a number.",
       "properties": {
+        "align": {
+          "$ref": "#/$defs/DrawingAlign",
+          "description": "How the text sits along its baseline from `at`."
+        },
         "at": {
-          "description": "Where, mm.",
+          "description": "Where, mm: the start, middle or end of the text's baseline, as `align` says.",
           "items": {
             "format": "double",
             "type": "number"
@@ -3138,6 +3162,7 @@
       },
       "required": [
         "at",
+        "align",
         "figure"
       ],
       "type": "object"
