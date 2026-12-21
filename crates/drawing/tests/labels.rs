@@ -68,6 +68,46 @@ fn segment_crosses(b: [f64; 4], p: [f64; 2], q: [f64; 2]) -> bool {
     })
 }
 
+/// True when `p` lies inside the polygon `poly` (even-odd rule).
+fn inside(p: [f64; 2], poly: &[[f64; 2]]) -> bool {
+    let mut odd = false;
+    for k in 0..poly.len() {
+        let (a, b) = (poly[k], poly[(k + 1) % poly.len()]);
+        if (a[1] > p[1]) != (b[1] > p[1])
+            && p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+        {
+            odd = !odd;
+        }
+    }
+    odd
+}
+
+/// The elements as drawn: each ring of block lines of the plan (each closes on its first
+/// corner), and every face of the axonometric view.
+fn elements(d: &Drawing) -> Vec<Vec<[f64; 2]>> {
+    let mut out: Vec<Vec<[f64; 2]>> = d.faces.iter().map(|f| f.points.clone()).collect();
+    let mut ring: Vec<[f64; 2]> = Vec::new();
+    for l in d.lines.iter().filter(|l| l.layer == Layer::Block) {
+        ring.push(l.from);
+        if (l.to[0] - ring[0][0]).abs() < 1e-9 && (l.to[1] - ring[0][1]).abs() < 1e-9 {
+            out.push(std::mem::take(&mut ring));
+        }
+    }
+    out
+}
+
+/// True when a box covers part of an element: a 9 × 9 grid of points inside the box, 0.01 mm
+/// in from its edges, has one inside the element.
+fn covers(b: [f64; 4], poly: &[[f64; 2]]) -> bool {
+    (0..9).any(|i| {
+        (0..9).any(|j| {
+            let x = b[0] + 0.01 + (b[1] - b[0] - 0.02) * f64::from(i) / 8.0;
+            let y = b[2] + 0.01 + (b[3] - b[2] - 0.02) * f64::from(j) / 8.0;
+            inside([x, y], poly)
+        })
+    })
+}
+
 fn overlap(a: [f64; 4], b: [f64; 4]) -> bool {
     a[0] < b[1] - 1e-6 && b[0] < a[1] - 1e-6 && a[2] < b[3] - 1e-6 && b[2] < a[3] - 1e-6
 }
@@ -100,6 +140,13 @@ fn assert_clear(d: &Drawing, o: &Options, what: &str) {
             assert!(
                 !segment_crosses(*b, p, q),
                 "{what}: {:?} crosses {p:?}-{q:?}",
+                d.labels[i]
+            );
+        }
+        for e in elements(d) {
+            assert!(
+                !covers(*b, &e),
+                "{what}: {:?} covers the element {e:?}",
                 d.labels[i]
             );
         }
@@ -311,4 +358,29 @@ fn v33_the_axonometric_view_names_each_element_below_it_with_its_height() {
     assert!(bx(named(&alone, "block.a1.name"), &o)[3] <= lowest + 1e-9);
     assert_clear(&d, &o, "axonometric");
     assert_clear(&alone, &o, "axonometric, A1");
+}
+
+#[test]
+fn review_a_drawing_with_no_room_still_draws_every_number_it_lists() {
+    // The review's probe: a plot of 17 × 10.5 m fills the 170 × 105 mm frame at 1:100, and one
+    // element covers the whole plot, so no label has a clear place anywhere. Every number the
+    // key lists still stands on the drawing, inside the frame.
+    let o = Options::default();
+    let scene = Scene {
+        plot: rect(0.0, 0.0, 17.0, 10.5),
+        envelope: vec![],
+        blocks: vec![block("all", 0.0, 0.0, 17.0, 10.5)],
+    };
+    let d = plan_with(&scene, FRAME, &o).expect("a plan");
+    let markers: Vec<u32> = d.labels.iter().filter_map(|l| l.marker).collect();
+    let keyed: Vec<u32> = d.key.iter().map(|k| k.marker).collect();
+    assert!(!keyed.is_empty());
+    assert_eq!(markers, keyed);
+    for l in &d.labels {
+        let b = bx(l, &o);
+        assert!(
+            b[0] >= -1e-9 && b[1] <= FRAME[0] + 1e-9 && b[2] >= -1e-9 && b[3] <= FRAME[1] + 1e-9,
+            "{l:?}"
+        );
+    }
 }

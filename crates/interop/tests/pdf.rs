@@ -203,6 +203,12 @@ fn a_point_that_is_not_a_number_is_refused_with_its_page() {
     .expect_err("refused");
     assert_eq!(err.code, "core.interop.pdf_page");
     assert!(err.message.starts_with("Page 1:"), "{}", err.message);
+    // Finite but beyond any sheet (review of revision 2: it would print as infinity).
+    let far = one_page(vec![text([1e39, 10.0], "A", Align::Start)]);
+    assert_eq!(
+        pdf::write(&far, &fonts()).expect_err("refused").code,
+        "core.interop.pdf_page"
+    );
     let mut doc = sample();
     doc.pages[0].size_mm = [0.0, 297.0];
     assert_eq!(

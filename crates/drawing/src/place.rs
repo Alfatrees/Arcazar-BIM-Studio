@@ -15,6 +15,8 @@ const GAP: f64 = 1.0;
 const DROP: u32 = 12;
 /// How far a number may be put from its item's box, mm.
 const NEAR: f64 = 6.0;
+/// The most points a placement search tries in one region, about.
+const GRID_POINTS: f64 = 40_000.0;
 
 /// The width of the text `key` names: measured by the caller (`Options::widths`), or
 /// [`LABEL_ROOM_MM`]'s width when it was not measured.
@@ -96,7 +98,7 @@ fn crosses(b: Bx, p: [f64; 2], q: [f64; 2]) -> bool {
             }
         }
     }
-    let len = dx.hypot(dy);
+    let len = libm::hypot(dx, dy);
     (hi - lo) * len > LENGTH
 }
 
@@ -137,18 +139,25 @@ fn box_shape(b: Bx) -> Option<geom2d::Shape> {
 /// Points of a 1 mm grid over `region`, nearest to `centre` first; on a tie, lower rows first,
 /// then left to right, so the order never varies.
 fn grid(region: Bx, centre: [f64; 2]) -> Vec<[f64; 2]> {
+    // At most about GRID_POINTS points: a region larger than that is searched on a coarser
+    // grid, so a large frame cannot make the search run long (review of revision 2).
+    let area = (region[1] - region[0]) * (region[3] - region[2]);
+    if !area.is_finite() {
+        return Vec::new();
+    }
+    let step = libm::sqrt(area / GRID_POINTS).max(1.0);
     let mut pts = Vec::new();
     let mut y = region[2].floor();
     while y <= region[3] {
         let mut x = region[0].floor();
         while x <= region[1] {
             pts.push([x, y]);
-            x += 1.0;
+            x += step;
         }
-        y += 1.0;
+        y += step;
     }
     pts.sort_by(|a, b| {
-        let d = |p: &[f64; 2]| (p[0] - centre[0]).hypot(p[1] - centre[1]);
+        let d = |p: &[f64; 2]| libm::hypot(p[0] - centre[0], p[1] - centre[1]);
         d(a).total_cmp(&d(b))
             .then(a[1].total_cmp(&b[1]))
             .then(a[0].total_cmp(&b[0]))
@@ -291,7 +300,9 @@ impl<'a> Placer<'a> {
 
     /// The label as a number near `item` (a box on paper), listed in the key with its name
     /// and figure: the nearest clear place to the item's middle within [`NEAR`] of it, or
-    /// anywhere in the frame when none is.
+    /// anywhere in the frame when none is. When the frame has no clear place at all, the
+    /// number stands at the item's middle all the same, kept in the frame: a number in the
+    /// key always has its place on the drawing (review of revision 2).
     pub(crate) fn mark(&mut self, item: Bx, name: Option<&str>, figure: &str) {
         let marker = u32::try_from(self.key.len() + 1).unwrap_or(u32::MAX);
         self.key.push(KeyEntry {
@@ -328,6 +339,21 @@ impl<'a> Placer<'a> {
                 return;
             }
         }
+        let at = [
+            centre[0].clamp(w / 2.0, (self.frame[0] - w / 2.0).max(w / 2.0)),
+            centre[1].clamp(1.0, (self.frame[1] - line + 1.0).max(1.0)),
+        ];
+        let b = room(at, Align::Middle, w, lines, line);
+        self.keep(
+            b,
+            Label {
+                at,
+                align: Align::Middle,
+                figure: figure.to_string(),
+                name: name.map(str::to_string),
+                marker: Some(marker),
+            },
+        );
     }
 }
 

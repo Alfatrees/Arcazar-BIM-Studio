@@ -1,8 +1,9 @@
 //! The PDF writer (B0.8 revision 2, D-159): pages of text, lines and filled shapes, in mm from
 //! the lower-left corner of the page, written with the fonts given.
 //!
-//! Each font used is embedded as a subset holding only the letters printed, with a map back to
-//! the letters so a reader can extract the text. Each text item is one text run, so a figure
+//! Each font used is embedded as a subset holding only the letters printed, with a map from
+//! each glyph back to a letter so a reader can extract the text (a glyph two letters share,
+//! such as a space and a no-break space, reads back as the first of them). Each text item is one text run, so a figure
 //! is never split. Nothing reads a clock or draws a random number: the same document and fonts
 //! give the same bytes every time (R31).
 //!
@@ -239,11 +240,18 @@ fn text_start(x: f64, align: Align, width: f64) -> f64 {
     }
 }
 
+/// The largest point, size or width a page may hold, mm or points: a hundred metres, far
+/// beyond any sheet, and well inside what the file's numbers hold (review of revision 2).
+const MAX_VALUE: f64 = 100_000.0;
+
 fn finite(page: usize, values: &[f64]) -> Result<(), PdfError> {
-    if values.iter().all(|v| v.is_finite()) {
+    if values.iter().all(|v| v.is_finite() && v.abs() <= MAX_VALUE) {
         Ok(())
     } else {
-        Err(page_error(page, "a point, size or width is not a number"))
+        Err(page_error(
+            page,
+            "a point, size or width is not a number or is too large",
+        ))
     }
 }
 

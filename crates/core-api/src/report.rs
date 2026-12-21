@@ -680,6 +680,9 @@ pub(crate) fn report_data(session: &Session, args: &ReportArgs) -> Result<Report
     })
 }
 
+/// The largest frame a drawing is asked for, mm: an A0 sheet's long side is 1,189 mm.
+const MAX_FRAME_MM: f64 = 2000.0;
+
 /// The `drawing` answer: the plot, the envelope when a sheet gives one, and the counted
 /// objects, as line data in `frame_mm`.
 ///
@@ -690,10 +693,14 @@ pub(crate) fn drawing(
     session: &Session,
     args: &DrawingArgs,
 ) -> Result<drawing::Drawing, ModelError> {
-    if args.frame_mm.iter().any(|v| !v.is_finite() || *v <= 0.0) {
+    if args
+        .frame_mm
+        .iter()
+        .any(|v| !v.is_finite() || *v <= 0.0 || *v > MAX_FRAME_MM)
+    {
         return Err(ModelError::new(
             model::ErrorCode::InvalidArgument,
-            "drawing: the frame's width and height must be sizes greater than 0 mm",
+            "drawing: the frame's width and height must be sizes greater than 0 mm and at most 2,000 mm",
         )
         .with_module_code(crate::BAD_REQUEST));
     }

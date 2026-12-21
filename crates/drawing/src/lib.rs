@@ -422,7 +422,7 @@ pub fn plan_with(
         let w = scene.plot[(i + 1) % n];
         let (a, b) = (paper.at([v[0], v[1]]), paper.at([w[0], w[1]]));
         let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-        let len = dx.hypot(dy).max(f64::MIN_POSITIVE);
+        let len = libm::hypot(dx, dy).max(f64::MIN_POSITIVE);
         let normal = [out * dy / len, -out * dx / len];
         let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
         let figure = format!("plot.edge.{}.length", i + 1);
