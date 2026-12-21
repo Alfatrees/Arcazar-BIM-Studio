@@ -138,6 +138,13 @@ export interface ShellState {
   /** Counts the undos and redos sent to the open project: a tool drops what it waits on, such
    * as the Room tool's first corner, when it changes (F15). */
   historyMoves: number;
+  /** Unfinished work on the screen, by the part that holds it (B0.19, D-152): steps placed but
+   * not yet a command. While any is held, another tool asked for waits in `queue`. */
+  works: Record<string, Work>;
+  /** The tools asked for while work was unfinished, armed in turn as the work ends. */
+  queue: { id: string; label: string; prompt: string }[];
+  /** Whether a discard has asked once; the next one drops the work (D-152 item 3). */
+  discardAsked: boolean;
   /** The identity of the selected object, if any. */
   selection: string | null;
   /** What the Layers panel lets the windows draw (display only, D-043). */
@@ -176,6 +183,15 @@ export interface ShellState {
   setPopup: (group: string | null) => void;
   setMenu: (menu: MenuId) => void;
   setStatus: (status: string) => void;
+  /** A part reports its unfinished work, or `null` once it holds none (its command was accepted,
+   * or it closed); when no work is left, the first queued tool is armed. `onDiscard` drops it. */
+  setWork: (owner: string, work: Work | null, onDiscard?: () => void) => void;
+  /** Escape or the Discard button: false with no unfinished work; else the first call asks, the
+   * second drops the work and the queue moves on (D-152 item 3). */
+  discard: () => boolean;
+  /** Closes the armed tool; with unfinished work it asks first, as `discard` does. */
+  stopTool: () => void;
+  clearQueue: () => void;
   /** Uses a control: a greyed one does nothing; a working one runs its binding. */
   use: (control: Control) => void;
   runScreenAction: (action: ScreenAction, from?: Control) => void;
@@ -195,6 +211,13 @@ export interface ShellState {
 }
 
 export const READY = "Ready.";
+
+/** Unfinished work: how many of what, and how it is finished (Enter unless said). */
+export interface Work {
+  count: number;
+  what: string;
+  finish?: string;
+}
 
 const PANELS: Record<PanelId, PanelState> = {
   left: { open: true, minimised: false, width: 260, height: 560 },
@@ -245,7 +268,38 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             activeView: "3d-south-east",
           });
         };
+        /** What drops each part's unfinished work, kept out of the state. */
+        const discards = new Map<string, () => void>();
+        /** Whether the discard under way also closes the tool (`stopTool`). */
+        let closeAfter = false;
+        const firstWork = (): Work | undefined => Object.values(get().works)[0];
+        const nextWords = () => {
+          const work = firstWork();
+          const labels = get().queue.map((q) => q.label);
+          if (work === undefined || labels.length === 0) return null;
+          return `Next: ${labels.join(", then ")}. Finish the ${work.what} with ${work.finish ?? "Enter"}, or discard it.`;
+        };
+        /** No work is left: the first queued tool is armed, or the tool closes after a discard. */
+        const moveOn = (fallback: string) => {
+          const [next, ...rest] = get().queue;
+          const close = closeAfter;
+          closeAfter = false;
+          if (next !== undefined)
+            set({ activeTool: next.id, status: next.prompt, queue: rest, discardAsked: false });
+          else if (close) set({ activeTool: null, status: READY, discardAsked: false });
+          else set({ status: fallback, discardAsked: false });
+        };
         const arm = (c: Control, prompt: string) => {
+          const s = get();
+          if (Object.keys(s.works).length > 0 && c.id !== s.activeTool) {
+            // D-152 item 2: the work stays; the tool asked for waits its turn, once.
+            if (!s.queue.some((q) => q.id === c.id))
+              set({ queue: [...s.queue, { id: c.id, label: c.label, prompt }] });
+            // The discard question is no longer on screen, so it is asked again.
+            closeAfter = false;
+            set({ status: nextWords() ?? s.status, discardAsked: false });
+            return;
+          }
           set({ activeTool: c.id, status: prompt });
         };
         return {
@@ -271,6 +325,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           menu: null,
           activeTool: null,
           status: READY,
+          works: {},
+          queue: [],
+          discardAsked: false,
           focusRequest: null,
           request: null,
           project: null,
@@ -415,7 +472,58 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ menu });
           },
           setStatus: (status) => {
-            set({ status });
+            // Any other message replaces the discard question, so the next discard asks again.
+            closeAfter = false;
+            set({ status, discardAsked: false });
+          },
+          setWork: (owner, work, onDiscard) => {
+            const { works } = get();
+            if (work === null) {
+              discards.delete(owner);
+              if (!(owner in works)) return;
+              const rest = Object.fromEntries(Object.entries(works).filter(([k]) => k !== owner));
+              // Work that ends by its command, not by a discard, never closes the tool.
+              closeAfter = false;
+              set({ works: rest, discardAsked: false });
+              if (Object.keys(rest).length === 0) moveOn(get().status);
+              return;
+            }
+            if (onDiscard !== undefined) discards.set(owner, onDiscard);
+            const was = works[owner];
+            if (was?.count === work.count && was.what === work.what && was.finish === work.finish)
+              return;
+            closeAfter = false;
+            set({ works: { ...works, [owner]: work }, discardAsked: false });
+            // The queue's words follow the work as it grows or shrinks.
+            if (get().queue.length > 0) set({ status: nextWords() ?? get().status });
+          },
+          discard: () => {
+            const work = firstWork();
+            if (work === undefined) return false;
+            if (!get().discardAsked) {
+              set({
+                discardAsked: true,
+                status: `Press Escape again to discard ${String(work.count)} ${work.what}.`,
+              });
+              return true;
+            }
+            const drops = [...discards.values()];
+            discards.clear();
+            set({ works: {} });
+            for (const drop of drops) drop();
+            moveOn(`Discarded ${String(work.count)} ${work.what}.`);
+            return true;
+          },
+          stopTool: () => {
+            if (firstWork() === undefined) {
+              set({ activeTool: null, status: READY });
+              return;
+            }
+            closeAfter = true;
+            get().discard();
+          },
+          clearQueue: () => {
+            set({ queue: [], status: get().discardAsked ? get().status : (nextWords() ?? READY) });
           },
           use: (c) => {
             if (laterOf(c) !== undefined || c.binding === undefined) return;
@@ -583,9 +691,16 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ focusRequest: null });
           },
           setProject: (project, editor) => {
+            const changed = (get().project?.id ?? null) !== (project?.id ?? null);
             // The Programme belongs to the project left behind.
-            if ((get().project?.id ?? null) !== (project?.id ?? null)) get().closeView("programme");
+            if (changed) get().closeView("programme");
             set({ project, editor, selection: null, held: null });
+            // So do the unfinished work and the queue (B0.19 R10).
+            if (changed) {
+              discards.clear();
+              closeAfter = false;
+              set({ works: {}, queue: [], discardAsked: false });
+            }
           },
           setProjects: (projects) => {
             set({ projects });

@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { Panel } from "../design/Panel.js";
+import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { control } from "../shell/commands.js";
 import { PANEL_LIMITS, shownViews } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
@@ -81,7 +82,8 @@ export function SitePanel() {
         setMinimised(!minimised);
       }}
       onClose={() => {
-        shellStore.setState({ activeTool: null, status: "Ready." });
+        // With typed values not applied, closing asks first (B0.19, D-152 item 3).
+        shellStore.getState().stopTool();
       }}
       onResize={(w, h) => {
         setSize({
@@ -90,7 +92,10 @@ export function SitePanel() {
         });
       }}
     >
-      <Form key={active} tool={tool} />
+      {/* A form that fails shows its message; the rest of the screen goes on (B0.19 R11). */}
+      <PanelBoundary key={active} code="web.plot.failed" showError>
+        <Form tool={tool} />
+      </PanelBoundary>
     </Panel>
   );
 }

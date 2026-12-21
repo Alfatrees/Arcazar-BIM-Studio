@@ -122,7 +122,7 @@ test("F2 traced at its corners lands within a pixel, 1200 m² within 2%", async 
   });
 });
 
-test("Backspace removes the last corner, Escape cancels, Enter closes", async ({ page }) => {
+test("Backspace removes the last corner, Escape twice cancels, Enter closes", async ({ page }) => {
   await openSite(page);
   await typePin(page, String(PIN.latitude), String(PIN.longitude));
   await useSiteTool(page, "Trace on the map");
@@ -136,6 +136,12 @@ test("Backspace removes the last corner, Escape cancels, Enter closes", async ({
   for (const p of corners.slice(0, 3)) await page.mouse.click(p.x, p.y);
   await expect(count).toHaveAttribute("data-trace-count", "3");
   await page.keyboard.press("Backspace");
+  await expect(count).toHaveAttribute("data-trace-count", "2");
+  // Escape once asks and keeps the corners; twice cancels (B0.19, D-152 item 3; D-158).
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-status-message]")).toHaveText(
+    "Press Escape again to discard 2 corners.",
+  );
   await expect(count).toHaveAttribute("data-trace-count", "2");
   await page.keyboard.press("Escape");
   await expect(count).toHaveAttribute("data-trace-count", "0");

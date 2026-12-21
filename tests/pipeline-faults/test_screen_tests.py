@@ -131,6 +131,7 @@ TRYOUT = tuple(
         "rooms-by-hand",
         "rules",
         "reports",
+        "unfinished",
     )
 )
 NOT_TRYOUT = tuple(
@@ -160,6 +161,8 @@ NOT_TRYOUT = tuple(
         "rules-switch",
         "rules-hand-and-script",
         "reports-switch",
+        # B0.19 V9: a planted fault in a site form holding typed values.
+        "unfinished-fault",
     )
 )
 
@@ -225,6 +228,20 @@ ALLOW: tuple[Exempt, ...] = (
         "V14: commands made offline survive a reload and reach the server in order",
         "The cache (file not a try-out path): commands are given through the link while the "
         "network is cut, and their order on the server is compared.",
+    ),
+    Exempt(
+        "unfinished-fault.spec.ts",
+        "V9: a form that fails while holding typed values leaves no record; the queue moves on",
+        "A planted fault (file not a try-out path, B0.19 V9): `arcazar.plant` makes the site "
+        "form throw while it holds typed values, and is cleared after.",
+        only=("storage.write arcazar.plant",),
+    ),
+    Exempt(
+        "unfinished-fault.spec.ts",
+        "V9: the plan failing while it holds corners leaves no record; the queue moves on",
+        "A planted fault (file not a try-out path, B0.19 V9): `arcazar.plant` makes the plan "
+        "throw while it holds corners, and is cleared after.",
+        only=("storage.write arcazar.plant",),
     ),
     Exempt(
         "open-failure.spec.ts",

@@ -5,6 +5,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { SegmentedControl } from "../design/controls.js";
+import { planted } from "../panels/PanelBoundary.js";
+import { useUnfinished } from "../shell/unfinished.js";
 import type { PlotClosing } from "../state/generated/core-api.js";
 import { ApplyButton, Note, PlotPreview, Problem, TextBox } from "./parts.js";
 import { useSite } from "./site.js";
@@ -40,14 +42,36 @@ const CLOSINGS: { value: PlotClosing; label: string; words: string }[] = [
 
 const EMPTY_ROW: TypedRow = { length: "", angle: "" };
 
+/** How many values are typed in the form: each length, angle and bearing not left empty. */
+function typedCount(input: TypedInput): number {
+  const cells = [input.firstBearing, ...input.rows.flatMap((r) => [r.length, r.angle])];
+  return cells.filter((v) => v.trim() !== "").length;
+}
+
 export function TypedForm({ method }: { method: TypedMethod }) {
   const site = useSite();
-  const [input, setInput] = useState<TypedInput>({
+  const empty = (): TypedInput => ({
     method,
     start: ["0", "0"],
     firstBearing: "",
     rows: [EMPTY_ROW, EMPTY_ROW, EMPTY_ROW, EMPTY_ROW],
   });
+  const [input, setInput] = useState<TypedInput>(empty);
+  // Values typed and not applied are unfinished work (B0.19 R9): another tool waits for Apply,
+  // and Escape asks before they are dropped. `applied`: the input the plot was last set from.
+  const [applied, setApplied] = useState<TypedInput | null>(null);
+  if (planted("web.plot.form") && typedCount(input) > 0)
+    throw new Error("A fault planted by a test.");
+  const typed = applied === input ? 0 : typedCount(input);
+  useUnfinished(
+    "site.typed",
+    typed > 0
+      ? { count: typed, what: typed === 1 ? "typed value" : "typed values", finish: "Apply" }
+      : null,
+    () => {
+      setInput(empty());
+    },
+  );
   const [closing, setClosing] = useState<PlotClosing>("none");
   const [result, setResult] = useState<TypedPreview | { problem: string } | null>(null);
   const [applyProblem, setApplyProblem] = useState<string | null>(null);
@@ -188,7 +212,11 @@ export function TypedForm({ method }: { method: TypedMethod }) {
         ready={!unready}
         onApply={() => {
           if (unready) return;
-          void site.setPlot(typedPlotCommand(method, result, closing)).then(setApplyProblem);
+          const sent = input;
+          void site.setPlot(typedPlotCommand(method, result, closing)).then((problem) => {
+            setApplyProblem(problem);
+            if (problem === null) setApplied(sent);
+          });
         }}
       />
     </div>

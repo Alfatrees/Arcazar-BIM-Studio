@@ -455,7 +455,8 @@ test("a selected block is dragged by a press outside its rooms; with nothing sel
  * B0.18 T22 (CI fault of PR 158 in F9): the Room tool's first corner, clicked while the room
  * before it is still on its way, is kept when that room lands. The plan's model follows the core
  * after the command's answer; F15 dropped a pending corner on any change of the model, so the
- * room just placed landing dropped the next room's first corner. Undo still drops it (F15 test).
+ * room just placed landing dropped the next room's first corner. An Undo now keeps it too (D-152
+ * item 5, D-158).
  * Screen only: the V39 block, Level 1; a rectangle from (0, 0) to (4, 3), and the next room's
  * first corner (6, 0) clicked at once; once the plan has drawn the first room, its second corner
  * (9, 3): 3 × 3 = 9 m², two `space.place`.
@@ -492,14 +493,15 @@ test("the Room tool's first corner clicked while the room before lands is kept",
 });
 
 /**
- * Review of pull request 160: Undo pressed right after a room is placed, with the next room's
- * first corner already clicked, still drops that corner (F15), even while the placed room is on
- * its way to the plan. Screen only, the V39 block: a rectangle (0, 0)–(4, 3), the next corner
- * (6, 0) and Undo at once; once the plan has drawn the result, a click at (9, 3) is a first
- * corner again: the Room tool asks for the opposite corner and no room is added.
+ * Review of pull request 160, changed by D-152 item 5 (D-158): Undo pressed right after a room is
+ * placed, with the next room's first corner already clicked, keeps that corner and says the model
+ * changed, even while the placed room is on its way to the plan (it dropped the corner under
+ * F15). Screen only, the V39 block: a rectangle (0, 0)–(4, 3), the next corner (6, 0) and Undo
+ * at once; once the plan has drawn the result, a click at (9, 3) is the opposite corner: a room
+ * of 3 × 3 = 9 m² from (6, 0).
  */
-test("Undo right after a room is placed drops the next room's first corner", async ({ page }) => {
-  await roomsOnLevel1(page);
+test("Undo right after a room is placed keeps the next room's first corner", async ({ page }) => {
+  const { block } = await roomsOnLevel1(page);
   await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
   const [a, b, c, d] = await Promise.all(
     (
@@ -519,28 +521,32 @@ test("Undo right after a room is placed drops the next room's first corner", asy
   await page.mouse.click(b.x, b.y);
   await page.mouse.click(c.x, c.y);
   await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  const placed = await selected(page, block);
   await undo.click();
   await expect(page.locator("[data-plan] [data-space]")).toHaveCount(0);
   await drawn(page);
-  await page.mouse.click(d.x, d.y);
   await expect(page.locator("[data-status-message]")).toHaveText(
-    "Room: click the opposite corner.",
+    "The model changed. Your 1 corner is kept and checked when you finish.",
   );
-  expect(await commandNames(page)).toEqual([...before, "space.place"]);
+  await page.mouse.click(d.x, d.y);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place", "space.place"]);
+  const room = await selected(page, placed);
+  expect(Math.abs((await space(page, room)).area - 9)).toBeLessThan(AREA);
   await inStep(page);
 });
 
 /**
- * Recheck of pull request 160 (F15): Undo pressed right after a room's second corner, with the
- * next room's first corner clicked before it, drops that corner, whether the Undo reaches the
- * core before or after the room. Screen only, the V39 block: a rectangle (0, 0)–(4, 3), the next
- * corner (6, 0) and Undo at once; once the plan has drawn the result, a click at (9, 3) is a
- * first corner again: the Room tool asks for the opposite corner and no second room is placed.
+ * Recheck of pull request 160, changed by D-152 item 5 (D-158): Undo pressed right after a room's
+ * second corner, with the next room's first corner clicked before it, keeps that corner, whether
+ * the Undo reaches the core before or after the room (it dropped the corner under F15). Screen
+ * only, the V39 block: a rectangle (0, 0)–(4, 3), the next corner (6, 0) and Undo at once; once
+ * the plan has drawn the result, a click at (9, 3) is the opposite corner: one more room, of
+ * 3 × 3 = 9 m² from (6, 0).
  */
-test("Undo pressed right after a room's second corner drops the next first corner", async ({
+test("Undo pressed right after a room's second corner keeps the next first corner", async ({
   page,
 }) => {
-  await roomsOnLevel1(page);
+  const { block } = await roomsOnLevel1(page);
   await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
   const [a, b, c, d] = await Promise.all(
     (
@@ -561,19 +567,19 @@ test("Undo pressed right after a room's second corner drops the next first corne
   await undo.click();
   await expect.poll(async () => (await commandNames(page)).includes("space.place")).toBe(true);
   await drawn(page);
+  const placed = await selected(page, block);
   const before = await commandNames(page);
   await page.mouse.click(d.x, d.y);
-  await expect(page.locator("[data-status-message]")).toHaveText(
-    "Room: click the opposite corner.",
-  );
-  await drawn(page);
-  expect(await commandNames(page)).toEqual(before);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  const room = await selected(page, placed);
+  expect(Math.abs((await space(page, room)).area - 9)).toBeLessThan(AREA);
   await inStep(page);
 });
 
 /**
  * Review of pull request 98: Backspace past the last corner of an outline does nothing (the
- * selected room stays), and Enter after Shape is switched to Rectangle places no outline.
+ * selected room stays), and Enter after Shape is switched to Rectangle places no outline. Since
+ * D-152 the switch waits until the corners are discarded (D-158 item 5).
  */
 test("Backspace in an empty outline and Enter after switching to Rectangle change nothing", async ({
   page,
@@ -596,6 +602,15 @@ test("Backspace in an empty outline and Enter after switching to Rectangle chang
     [6, 8],
   ] as [number, number][])
     await clickAt(page, p);
+  // The Shape does not change under unfinished corners (D-152, D-158 item 5): it goes back and
+  // says so; Escape twice discards the three corners, and then it changes.
+  await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  await expect(page.locator("[data-status-message]")).toHaveText(
+    "Finish or discard the corners first, then change the shape.",
+  );
+  await expect(options(page).getByLabel("Shape")).toHaveValue("outline");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
   await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
   // A click starts a rectangle and puts the keys on the plan; Enter then has no outline to close.
   // The rectangle's second corner then makes the one command expected: commands go to the core
@@ -609,18 +624,22 @@ test("Backspace in an empty outline and Enter after switching to Rectangle chang
 });
 
 /**
- * B0.18 T22, fault F15: Escape, and an Undo, drop the Room tool's pending first corner. A first
- * corner clicked at (0, 0) then Escape; the next two clicks, (10, 10) and (14, 13), make a room
- * of 4 × 3 = 12 m² (not 14 × 13 = 182 m² from the dropped corner). A first corner clicked at
- * (20, 20), then Undo (the 12 m² room goes); the next two clicks, (21, 30) and (25, 33), make a
- * room of 4 × 3 = 12 m² (not 1 × 10 = 10 m² from the dropped corner). Undo also drops the
- * corners of a half-drawn Outline room (review of #137).
+ * B0.18 T22, fault F15, changed by D-152 (B0.19 V5, D-158): Escape once asks and keeps the Room
+ * tool's pending first corner, a second Escape drops it; an Undo keeps it and says the model
+ * changed. A first corner clicked at (0, 0), then Escape twice; the next two clicks, (10, 10)
+ * and (14, 13), make a room of 4 × 3 = 12 m² (not 14 × 13 = 182 m² from the dropped corner). A
+ * first corner clicked at (20, 20), then Undo (the 12 m² room goes); the next click, (24, 23),
+ * makes a room of 4 × 3 = 12 m² from the kept corner. An Undo also keeps the corners of a
+ * half-drawn Outline room (it dropped them under F15, review of #137).
  */
-test("F15: Escape and Undo drop the Room tool's pending first corner", async ({ page }) => {
+test("F15: Escape twice drops the Room tool's first corner; an Undo keeps it", async ({ page }) => {
   const { block } = await roomsOnLevel1(page);
   await options(page).getByLabel("Shape").selectOption({ label: "Rectangle" });
+  const status = page.locator("[data-status-message]");
 
   await clickAt(page, [0, 0]);
+  await page.keyboard.press("Escape");
+  await expect(status).toHaveText("Press Escape again to discard 1 corner.");
   await page.keyboard.press("Escape");
   const first = await rectangle(page, [10, 10], [14, 13], block);
   expect(Math.abs((await space(page, first)).area - 12)).toBeLessThan(AREA);
@@ -628,15 +647,21 @@ test("F15: Escape and Undo drop the Room tool's pending first corner", async ({ 
   await clickAt(page, [20, 20]);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.locator(`[data-plan] [data-space="${first}"]`)).toHaveCount(0);
-  const second = await rectangle(page, [21, 30], [25, 33], first);
+  await expect(status).toHaveText(
+    "The model changed. Your 1 corner is kept and checked when you finish.",
+  );
+  let before = await commandNames(page);
+  await clickAt(page, [24, 23]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  const second = await selected(page, first);
   expect(Math.abs((await space(page, second)).area - 12)).toBeLessThan(AREA);
   const [west, east] = await across(page, second);
-  expect(Math.abs(west - 21)).toBeLessThan(LENGTH);
-  expect(Math.abs(east - 25)).toBeLessThan(LENGTH);
+  expect(Math.abs(west - 20)).toBeLessThan(LENGTH);
+  expect(Math.abs(east - 24)).toBeLessThan(LENGTH);
 
-  // Outline: three corners clicked, then Undo (the second room goes); the four corners clicked
-  // next, (28, 20), (32, 20), (32, 23), (28, 23), closed with Enter, make a room of 4 × 3 =
-  // 12 m² with those four corners only.
+  // Outline: three corners clicked, (26, 0), (30, 0), (30, 3), then Undo (the second room goes);
+  // the corners stay, and a fourth, (26, 3), closed with Enter, makes a room of 4 × 3 = 12 m²
+  // with those four corners only.
   await options(page).getByLabel("Shape").selectOption({ label: "Outline" });
   for (const p of [
     [26, 0],
@@ -646,14 +671,11 @@ test("F15: Escape and Undo drop the Room tool's pending first corner", async ({ 
     await clickAt(page, p);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.locator(`[data-plan] [data-space="${second}"]`)).toHaveCount(0);
-  const before = await commandNames(page);
-  for (const p of [
-    [28, 20],
-    [32, 20],
-    [32, 23],
-    [28, 23],
-  ] as [number, number][])
-    await clickAt(page, p);
+  await expect(status).toHaveText(
+    "The model changed. Your 3 corners are kept and checked when you finish.",
+  );
+  before = await commandNames(page);
+  await clickAt(page, [26, 3]);
   await page.keyboard.press("Enter");
   await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
   const third = await selected(page, second);

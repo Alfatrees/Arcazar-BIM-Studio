@@ -3296,3 +3296,16 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Decision.** Both are marked as speed tests. They run in GitHub's Speed job on every pull request, as their own note already intended, and no longer in local quick or module runs. Nothing in them changes: same limit, same runs, same work.
 **Alternatives considered.** Loosen the limit (weakens the check; refused). Leave them (noise in every local module run of the core).
 **Consequences.** Local runs stop showing a false failure; the check still gates every pull request.
+
+## D-158: The browser tests that expected work to be dropped now expect it kept, as D-152 says
+
+**Date.** 2026-12-21. **Package.** B0.19. **Decided** on the owner's standing instruction (decide on his behalf and record it), carrying out D-152, which he approved; D-152 item 5 already names the F15 test.
+**Context.** Five browser tests written before D-152 expect unfinished work to be dropped: in `apps/web/tests/tools/rooms-by-hand.spec.ts`, the F15 test (Escape once and an Undo drop the Room tool's first corner, and an Undo drops an outline's corners) and two reviews of pull request 160 (an Undo right after a room drops the next room's first corner) and the review of pull request 98 (a Shape switch drops an outline's corners); in `apps/web/tests/tools/plot-trace.spec.ts`, Escape once cancels a trace.
+**Decision.**
+1. The F15 test now expects: Escape once asks and keeps the corner, Escape twice drops it; an Undo keeps the first corner and an outline's corners and says the model changed; the next click finishes the room from the kept corner (4 × 3 = 12 m²; four corners, 12 m²). It is B0.19's V5.
+2. The two reviews of pull request 160 now expect the next room's first corner kept after the Undo, and the next click to place a room of 3 × 3 = 9 m² from it.
+3. The trace test now expects Escape once to ask and keep the two corners, and Escape twice to cancel.
+4. The review of pull request 98 (Backspace in an empty outline, and Enter after switching to Rectangle) switched the Room tool's Shape with three corners placed, which dropped them. The Shape now does not change under unfinished corners: it goes back and says "Finish or discard the corners first, then change the shape." The test now checks that, discards the corners with Escape twice, then switches; its purpose, that Enter places no outline after the switch, is checked as before.
+5. Every other step and expected value in these tests is unchanged, including the room landing while the next first corner is clicked, which is still kept.
+**Alternatives considered.** Leave the tests and make Undo still drop the work (goes against D-152 item 5). Delete the tests (never done).
+**Consequences.** The five tests check D-152's behaviour. The traced corners of the site panel are unfinished work like a free outline's corners.

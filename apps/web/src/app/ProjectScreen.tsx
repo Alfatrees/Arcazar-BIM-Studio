@@ -14,6 +14,7 @@
  * The map and the Site panel (module D) work on the same worker and link: their commands are
  * queued and sent like any other, and what they show is asked of the worker.
  */
+import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { setServerOff } from "../shell/switches.js";
 import { ReportsProvider, type ReportsServer } from "../reports/reportsContext.js";
 import { RulesProvider, type RulesServer } from "../rules/rulesContext.js";
@@ -402,7 +403,20 @@ export function ProjectScreen(props: ProjectScreenProps) {
           <ReportsProvider value={reportsServer}>
             <SiteProvider core={screen.plot} search={SEARCH}>
               <Workspace
-                slots={{ plan: <PlanView />, "3d": <View3D /> }}
+                slots={{
+                  // The plan in its own boundary: if it fails, the rest of the screen goes on and
+                  // the work it held leaves no record behind (B0.19 R11).
+                  plan: (
+                    <PanelBoundary
+                      code="web.canvas.failed"
+                      message="The plan stopped working."
+                      showError
+                    >
+                      <PlanView />
+                    </PanelBoundary>
+                  ),
+                  "3d": <View3D />,
+                }}
                 panels={<SitePanel />}
                 actionLog={screen.log}
                 onSettings={onSettings}

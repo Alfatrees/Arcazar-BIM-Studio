@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  useId,
 } from "react";
 import type {
   CSSProperties,
@@ -29,7 +30,6 @@ import { SiteMap } from "../plot-entry/SiteMap.js";
 import { NoGraphics } from "../viewport3d/NoGraphics.js";
 import type {
   ApplyAnswer,
-  Entry,
   MeasureAnswer,
   Place,
   Quantity,
@@ -44,6 +44,7 @@ import { panelInsets, type Insets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
 import { RulesLayer } from "../rules/RulesLayer.js";
 import { READY } from "../shell/store.js";
+import { useUnfinished } from "../shell/unfinished.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { cameraBus } from "../viewport3d/cameraBus.js";
 import { eye } from "../viewport3d/orbit.js";
@@ -70,7 +71,7 @@ import {
   type Shape,
 } from "./gestures.js";
 import { PlanScene } from "./planScene.js";
-import { PanelBoundary } from "../panels/PanelBoundary.js";
+import { PanelBoundary, planted } from "../panels/PanelBoundary.js";
 import { PlanningData } from "../planning/PlanningData.js";
 import { PlanningLayer } from "../planning/PlanningLayer.js";
 import { PlanningOptions } from "../planning/PlanningOptions.js";
@@ -91,8 +92,6 @@ import {
   addFree,
   EMPTY_FREE,
   freeClick,
-  keepsCorner,
-  lastSequence,
   newId,
   promote,
   remove,
@@ -106,11 +105,6 @@ import "./plan.css";
 /** Pixels a press must travel before it is a drag rather than a click. */
 const DRAG_PX = 3;
 
-/** How many history entries one reading asks for: the core's most (`HISTORY_LIMIT`). */
-const HISTORY_PAGE = 1000;
-
-/** The Room tool's pending room: its first corner, or the corners of an outline so far. */
-type Corner = { start: Point | null; drawing: FreeDrawing };
 /** Margin round a fitted drawing, px. */
 const FIT_MARGIN = 24;
 /** How far an arrow key pans, px. */
@@ -553,6 +547,7 @@ export function PlanView() {
   const run = useCallback(
     (command: RawCommand, after?: (answer: ApplyAnswer) => void) => {
       if (tools === null) return Promise.resolve(false);
+      ownSent.current = true;
       return tools
         .apply(command)
         .then((answer) => {
@@ -562,6 +557,8 @@ export function PlanView() {
           return true;
         })
         .catch((e: unknown) => {
+          // A refused command changes nothing: the next change is not this view's own.
+          ownSent.current = false;
           pending.current = null;
           setPreview(null);
           setCarry(null);
@@ -599,116 +596,75 @@ export function PlanView() {
       });
   }, [tool, selection, run, choose, s]);
 
-  // Leaving a tool, or changing the Room tool's shape, drops what it was drawing.
+  // Leaving a tool, or changing the Room tool's shape, ends what it was drawing. A tool is left
+  // only once its work is finished or discarded (B0.19, D-152); a measure is a reading, ended
+  // without asking, whose last value stays in the status bar (R8).
+  const lastReading = useRef<string | null>(null);
   useEffect(() => {
     setDrawing(EMPTY_FREE);
     setMeasure({ points: [] });
     setRoomStart(null);
-    ownRoom.current = null;
-    deferred.current = null;
-  }, [tool, activeTool, roomShape]);
+    const reading = lastReading.current;
+    lastReading.current = null;
+    if (reading !== null) s().setStatus(`${s().status} Last measure: ${reading}.`);
+  }, [tool, activeTool, s]);
 
-  // A change of the model (an Undo, a Redo) drops the Room tool's pending room: its first corner,
-  // or the corners of an outline, so the next click starts a new room (B0.18 T22, fault F15).
-  // The landing of the room this tool has just placed is not such a change: the plan's model
-  // follows the core after the command's answer, and a first corner clicked meanwhile is kept.
-  // Which it is, the core's history says: the corner is kept only while that room's entry is
-  // the last one (`keepsCorner`); an Undo, a Redo or any other change after it drops the corner.
-  // `ownRoom`: the room this tool sent, "sending" while it is on its way, then its history entry;
-  // `mark`: the last entry of the core's history when it was sent; `seen`: an entry known to
-  // exist, where that reading starts.
-  const ownRoom = useRef<number | "sending" | null>(null);
-  const mark = useRef<number | null>(null);
-  const seen = useRef(1);
-  const deferred = useRef<Corner | null>(null);
-  const pendingCorner = useRef<Corner>({ start: roomStart, drawing });
-  pendingCorner.current = { start: roomStart, drawing };
-  const planningNow = useRef(planning);
-  planningNow.current = planning;
-  /** Drops the pending corner; given `was`, only if it is still the one pending. */
-  const dropCorner = useCallback((was?: Corner) => {
-    setRoomStart((now) => (was === undefined || now === was.start ? null : now));
-    if (planningNow.current === "room")
-      setDrawing((now) => (was === undefined || now === was.drawing ? EMPTY_FREE : now));
-  }, []);
-  /** Asks the core's history whether the corner `was` outlives the change just drawn. */
-  const checkCorner = useCallback(
-    (own: number, was: Corner) => {
-      const forget = () => {
-        if (ownRoom.current === own) ownRoom.current = null;
-        dropCorner(was);
-      };
-      const since = mark.current;
-      if (tools === null || since === null) {
-        forget();
-        return;
-      }
-      tools.query<Entry[]>("history", { from: since + 1, limit: 2 }).then((after) => {
-        if (!keepsCorner(since, own, after)) forget();
-      }, forget);
-    },
-    [tools, dropCorner],
-  );
-  /** The room this tool sent has its history entry: a change drawn meanwhile is checked now. */
-  const roomPlaced = (answer: ApplyAnswer) => {
-    ownRoom.current = answer.entry.sequence;
-    seen.current = Math.max(seen.current, answer.entry.sequence);
-    const was = deferred.current;
-    deferred.current = null;
-    if (was !== null) checkCorner(answer.entry.sequence, was);
-  };
-  /** The Room tool sends a room: the core's last entry is read first, in order before it. */
-  const sendingRoom = () => {
-    ownRoom.current = "sending";
-    mark.current = null;
-    if (tools === null) return;
-    void lastSequence(
-      (from, limit) => tools.query<Entry[]>("history", { from, limit }),
-      seen.current,
-      HISTORY_PAGE,
-    ).then(
-      (n) => {
-        if (ownRoom.current === "sending") mark.current = n;
-        seen.current = Math.max(seen.current, n);
-      },
-      () => undefined,
-    );
-  };
-  /** The room this tool sent was refused: a change drawn meanwhile drops the corner. */
-  const roomRefused = () => {
-    ownRoom.current = null;
-    const was = deferred.current;
-    deferred.current = null;
-    if (was !== null) dropCorner(was);
-  };
+  // Unfinished work (B0.19, D-152): the corners of an outline, or a room's first corner, are
+  // reported to the shell, so another tool waits and Escape asks before they are dropped.
+  const owner = useId();
+  const corners = drawing.points.length;
+  const work =
+    corners > 0
+      ? { count: corners, what: corners === 1 ? "corner" : "corners" }
+      : roomStart !== null
+        ? { count: 1, what: "corner", finish: "a click on the opposite corner" }
+        : null;
+  useUnfinished(`plan${owner}`, work, () => {
+    setDrawing(EMPTY_FREE);
+    setRoomStart(null);
+  });
+  if (planted("web.canvas.plan") && work !== null) throw new Error("A fault planted by a test.");
+
+  // A change of the model from elsewhere (an Undo, a Redo, an agent's or another person's
+  // command) keeps the work: the person is told, and the core checks it when it is sent (D-152
+  // item 5, replacing the drop of B0.18 T22, fault F15). `ownSent`: this view sent the change.
+  const ownSent = useRef(false);
+  const workNow = useRef(work);
+  workNow.current = work;
+  const tellChanged = useCallback(() => {
+    const w = workNow.current;
+    if (w !== null)
+      s().setStatus(
+        `The model changed. Your ${String(w.count)} ${w.what} ${w.count === 1 ? "is" : "are"} kept and checked when you finish.`,
+      );
+  }, [s]);
+  // The Room tool's Shape is not changed under unfinished work: the choice goes back and the
+  // person is told to finish or discard first (D-152, review of B0.19).
+  const lastShape = useRef(roomShape);
+  useEffect(() => {
+    const was = lastShape.current;
+    if (was === roomShape) return;
+    const w = workNow.current;
+    if (w !== null) {
+      usePlanning.getState().choose({ shape: was });
+      s().setStatus(`Finish or discard the ${w.what} first, then change the shape.`);
+      return;
+    }
+    lastShape.current = roomShape;
+  }, [roomShape, s]);
   const lastModel = useRef(snapshot);
   useEffect(() => {
-    const landed = lastModel.current !== snapshot;
+    if (lastModel.current === snapshot) return;
     lastModel.current = snapshot;
-    const own = ownRoom.current;
-    if (landed && own === "sending") {
-      deferred.current ??= pendingCorner.current;
-      return;
-    }
-    if (landed && typeof own === "number") {
-      checkCorner(own, pendingCorner.current);
-      return;
-    }
-    ownRoom.current = null;
-    deferred.current = null;
-    dropCorner();
-  }, [snapshot, planning, checkCorner, dropCorner]);
-
-  // Undo and Redo themselves drop the pending room, whenever they reach the core (F15).
+    if (ownSent.current) ownSent.current = false;
+    else tellChanged();
+  }, [snapshot, tellChanged]);
   const lastMoves = useRef(historyMoves);
   useEffect(() => {
     if (lastMoves.current === historyMoves) return;
     lastMoves.current = historyMoves;
-    ownRoom.current = null;
-    mark.current = null;
-    deferred.current = null;
-    dropCorner();
-  }, [historyMoves, dropCorner]);
+    tellChanged();
+  }, [historyMoves, tellChanged]);
 
   // A finding chosen in the planning checks centres the plan on its point.
   const focused = useRef(focus?.n ?? 0);
@@ -719,17 +675,24 @@ export function PlanView() {
     if (el !== null) setCamera(centreOn(cam.current, focus.at, panelInsets(el)));
   }, [focus, setCamera]);
 
+  // Corners stay drawn, and stay unfinished work, until the core accepts their command; a
+  // refusal keeps them (B0.19 R6). While they are on their way (`sending`), a click starts a new
+  // outline and Enter sends nothing more.
+  const sending = useRef<Point[] | null>(null);
+  const fresh = (d: FreeDrawing): FreeDrawing => (d.points === sending.current ? EMPTY_FREE : d);
+  const sendCorners = (points: Point[], command: RawCommand, id: string) => {
+    sending.current = points;
+    void run(command, () => {
+      setDrawing((now) => (now.points === points ? EMPTY_FREE : now));
+      choose(id);
+    }).then(() => {
+      if (sending.current === points) sending.current = null;
+    });
+  };
   /** A room of any outline, by its corners: one command; the room is selected. */
   const placeOutline = (corners: Point[]) => {
     const id = newId();
-    setDrawing(EMPTY_FREE);
-    sendingRoom();
-    void run(outlineRoomCommand(id, corners), (answer) => {
-      roomPlaced(answer);
-      choose(id);
-    }).then((ok) => {
-      if (!ok) roomRefused();
-    });
+    sendCorners(corners, outlineRoomCommand(id, corners), id);
   };
 
   /** A click with the Room, Promote to Room or Grid tool: one command each. */
@@ -746,13 +709,14 @@ export function PlanView() {
     };
     if (planning === "room" && roomShape === "outline") {
       // Any outline (B0.18 R48): corners as clicked, closed on the first corner or with Enter.
-      const c = freeClick(drawing, at, 10 / ppm);
-      setDrawing(c.state);
+      const c = freeClick(fresh(drawing), at, 10 / ppm);
       if (c.closed !== null) placeOutline(c.closed);
-      else
+      else {
+        setDrawing(c.state);
         s().setStatus(
           "Room: click the next corner; click the first corner or press Enter to close.",
         );
+      }
       return;
     }
     if (planning === "room") {
@@ -762,18 +726,25 @@ export function PlanView() {
         return;
       }
       const id = newId();
+      // The next click starts a new room at once; a room the core refuses gives its first
+      // corner back, unless a new one was clicked meanwhile (B0.19 R6).
+      const start = roomStart;
+      const armed = s().activeTool;
+      const giveBack = () => {
+        // Only to the Room tool still armed, in its rectangle shape.
+        if (s().activeTool !== armed || usePlanning.getState().choice.shape !== "rectangle") return;
+        setRoomStart((now) => now ?? start);
+      };
       setRoomStart(null);
-      sendingRoom();
-      roomCommand(tools, id, roomStart, at).then(
+      roomCommand(tools, id, start, at).then(
         (c) =>
-          run(c, (answer) => {
-            roomPlaced(answer);
+          run(c, () => {
             choose(id);
           }).then((ok) => {
-            if (!ok) roomRefused();
+            if (!ok) giveBack();
           }),
         (err: unknown) => {
-          roomRefused();
+          giveBack();
           failed(err);
         },
       );
@@ -839,6 +810,8 @@ export function PlanView() {
         .call<MeasureAnswer>("measure", { points })
         .then((a) => {
           setMeasure((m) => (m.points === points ? { points, total: a.total } : m));
+          if (units !== null)
+            lastReading.current = formatQuantity(a.total, "length", units, "field");
         })
         .catch((e: unknown) => {
           s().setStatus(message(e));
@@ -857,14 +830,11 @@ export function PlanView() {
       return;
     }
     if (tool === "free") {
-      const c = freeClick(drawing, p, 10 / ppm);
-      setDrawing(c.state);
+      const c = freeClick(fresh(drawing), p, 10 / ppm);
       if (c.closed !== null) {
         const id = newId();
-        void run(addFree(id, c.closed, optionsNow.current.floorHeight), () => {
-          choose(id);
-        });
-      }
+        sendCorners(c.closed, addFree(id, c.closed, optionsNow.current.floorHeight), id);
+      } else setDrawing(c.state);
       return;
     }
     if (tool === "measure") {
@@ -1050,27 +1020,28 @@ export function PlanView() {
     else if (e.key === "Enter") {
       if (tool === "box" || tool === "bubble")
         place(snapped(toWorld(c, [c.width / 2, c.height / 2])));
+      else if (drawing.points === sending.current) return;
       else if (tool === "free" && drawing.points.length >= 3) {
         const id = newId();
-        const points = drawing.points;
-        setDrawing(EMPTY_FREE);
-        void run(addFree(id, points, optionsNow.current.floorHeight), () => {
-          choose(id);
-        });
+        sendCorners(
+          drawing.points,
+          addFree(id, drawing.points, optionsNow.current.floorHeight),
+          id,
+        );
       } else if (planning === "room" && roomShape === "outline" && drawing.points.length >= 3)
         placeOutline(drawing.points);
       else return;
     } else if (e.key === "Backspace" && (tool === "free" || planning === "room")) {
-      setDrawing({ points: drawing.points.slice(0, -1) });
+      setDrawing({ points: fresh(drawing).points.slice(0, -1) });
     } else if ((e.key === "Delete" || e.key === "Backspace") && selection !== null) {
       const id = selection;
       void run(remove(id), () => {
         s().select(null);
       });
     } else if (e.key === "Escape") {
-      if (drawing.points.length > 0) setDrawing(EMPTY_FREE);
-      else if (measure.points.length > 0) setMeasure({ points: [] });
-      else if (roomStart !== null) setRoomStart(null);
+      // Unfinished work goes to the shell, which asks before it is dropped (D-152 item 3).
+      if (work !== null) return;
+      if (measure.points.length > 0) setMeasure({ points: [] });
       else s().select(null);
     } else return;
     e.preventDefault();
