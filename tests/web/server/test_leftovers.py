@@ -55,9 +55,8 @@ def test_a_database_left_by_a_killed_run_is_shut_down_and_its_folder_removed() -
     old = time.time() - 3600
     os.utime(folder, (old, old))
     _remove_stale_folders()
-    deadline = time.monotonic() + 30
-    while _postgres(pid) and time.monotonic() < deadline:
-        time.sleep(0.5)
+    # The database has ended (`wait` also collects it, as Linux needs before it is gone).
+    left.process.wait(timeout=30)
     assert not _postgres(pid)
     assert not folder.exists()
 
