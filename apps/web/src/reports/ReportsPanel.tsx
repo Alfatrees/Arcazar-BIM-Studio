@@ -5,7 +5,7 @@
  * R25). Every figure is in the files, made by the server from the core's; the panel shows none.
  * Uses the server's report routes only.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import "./reports.css";
 import { Button } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
@@ -13,6 +13,7 @@ import { isOff } from "../shell/switches.js";
 import { useShell } from "../shell/useShell.js";
 import { useSnapshot } from "../state/modelContext.js";
 import { ServerError, type ReportRecord } from "../state/server.js";
+import { latestOnly } from "./latestOnly.js";
 import { useReportsServer } from "./reportsContext.js";
 
 const WAIT_MS = 2000;
@@ -53,10 +54,15 @@ export function ReportsPanel() {
     else setNote(e instanceof Error ? e.message : String(e));
   }, []);
 
+  // Reads can overlap (one on each saved change): only the latest one's answer is shown.
+  const list = useMemo(
+    () => (server === null ? null : latestOnly(() => server.list(), setReports)),
+    [server],
+  );
   const read = useCallback(async () => {
-    if (server === null || off) return;
-    setReports(await server.list());
-  }, [server, off]);
+    if (list === null || off) return;
+    await list();
+  }, [list, off]);
 
   // Read on opening, and again each time a change to the model is saved: the server then
   // lists an earlier report as out of date (R8).
