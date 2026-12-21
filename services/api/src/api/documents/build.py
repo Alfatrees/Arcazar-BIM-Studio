@@ -486,6 +486,29 @@ def _exact(xlsx: bytes, titles: list[str], cells: dict[str, str], data: dict[str
 # Report ----------------------------------------------------------------------------------
 
 
+def builders() -> dict[str, bool]:
+    """Whether the PDF and spreadsheet builders work: each makes a one-line file in memory
+    (R23, the health check)."""
+    status = {}
+    try:
+        out = io.BytesIO()
+        c = Canvas(out, invariant=1)
+        c.drawString(10, 10, "check")
+        c.save()
+        status["pdf"] = out.getvalue().startswith(b"%PDF")
+    except Exception:
+        status["pdf"] = False
+    try:
+        book = Workbook()
+        book.active.append(["check"])
+        out = io.BytesIO()
+        book.save(out)
+        status["sheet"] = out.getvalue().startswith(b"PK")
+    except Exception:
+        status["sheet"] = False
+    return status
+
+
 def build(
     data: dict[str, Any],
     drawings: dict[str, dict[str, Any]],

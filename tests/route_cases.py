@@ -116,6 +116,8 @@ ACCOUNT_ROUTES = {
     # B0.6 module F: the account's own rule sheet library.
     "GET /api/v1/rule-sheets",
     "POST /api/v1/rule-sheets",
+    # B0.8 module D2: the reports' health check (template and builders).
+    "GET /api/v1/health/reports",
 }
 
 CASES: dict[str, Case] = {
@@ -249,6 +251,21 @@ CASES: dict[str, Case] = {
     "GET /api/v1/projects/{project}/jobs/{job}/result": lambda c, i: c(
         "GET", f"/projects/{i['project']}/jobs/{i.get('job', NO_SUCH)}/result"
     ),
+    # B0.8 module D2: reports. A report's identity is its job's, so the leak test offers A1's
+    # job as the report.
+    "POST /api/v1/projects/{project}/reports": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/reports"
+    ),
+    "GET /api/v1/projects/{project}/reports": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/reports"
+    ),
+    "GET /api/v1/projects/{project}/reports/{report}/pdf": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/reports/{i.get('job', NO_SUCH)}/pdf"
+    ),
+    "GET /api/v1/projects/{project}/reports/{report}/xlsx": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/reports/{i.get('job', NO_SUCH)}/xlsx"
+    ),
+    "GET /api/v1/health/reports": lambda c, i: c("GET", "/health/reports"),
 }
 
 

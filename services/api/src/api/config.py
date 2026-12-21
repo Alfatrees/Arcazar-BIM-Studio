@@ -73,6 +73,9 @@ class Settings:
     # The research job's source pages for tests, a JSON file `{url: text | {"fail": true}}`;
     # empty: pages are fetched from the web.
     fake_sources: str = ""
+    # The report template (B0.8 module D2): the path of its template.json; empty, the shipped
+    # `packs/report-templates/feasibility-1`.
+    report_template: str = ""
     # A research job's budget, in tokens, and the price of a million tokens in US dollars.
     research_budget_tokens: int = 100_000
     ai_price_in: float = 0.0
@@ -120,6 +123,7 @@ class Settings:
             ai_provider=_ai_provider(env),
             ai_key=env.get("ARCAZAR_AI_KEY", ""),
             fake_model=env.get("ARCAZAR_FAKE_MODEL", ""),
+            report_template=env.get("ARCAZAR_REPORT_TEMPLATE", ""),
         )
 
 

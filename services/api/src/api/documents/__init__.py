@@ -6,7 +6,7 @@ lays out pages and copies values and texts. It does no arithmetic on a figure (V
 openpyxl and pypdf are imported only inside this package (R21).
 """
 
-from api.documents.build import Report, build, read_back
+from api.documents.build import Report, build, builders, read_back
 from api.documents.errors import DocumentError
 from api.documents.template import Template, Templates, load_template
 
@@ -16,6 +16,7 @@ __all__ = [
     "Template",
     "Templates",
     "build",
+    "builders",
     "load_template",
     "read_back",
 ]

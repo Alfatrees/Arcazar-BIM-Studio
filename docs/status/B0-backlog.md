@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-20
+updated: 2026-12-21
 summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
 ---
 # Backlog: phase B0
@@ -135,3 +135,4 @@ Ideas and improvements outside the current packages. Reviewed at the phase exit.
   2. A straight edge with a setback beside an arc edge with none (or the other way round): (0,0) (20,0, arc) (20,15) (0,15), setback 3 on the south edge. Against the plot above y = 3: 5.38 m² too much at a 30° bend, 2.17 m² at 60°.
   Each needs its test first, inside `core.geometry`; the owner should know that slanted corners next to arcs can show up to a few m² more buildable land than D-029 gives until then.
 
+- **2026-12-21, from the review of B0.8 module D2.** A report attempt whose lease ran out while it was still writing can leave its own folder `reports/<report>/<attempt>/` behind once the attempt that is recorded has finished: the files never mix (each attempt has its own folder), but the lost attempt's are not removed. A sweep of report folders with no record, after the job is finished, would clear them.

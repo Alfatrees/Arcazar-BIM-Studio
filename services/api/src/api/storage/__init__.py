@@ -8,8 +8,9 @@ from typing import Protocol
 _IDENTITY = re.compile(r"^[0-9a-f]{32}$")
 # A part is an identity or a number, or a saved state's `<sequence>-<sha256>` (R19), with an
 # optional extension.
-_PART = re.compile(r"^[0-9a-f]{1,32}(-[0-9a-f]{64})?(\.(json|zip))?$")
-KINDS = ("snapshots", "uploads", "exports", "research")
+_PART = re.compile(r"^[0-9a-f]{1,32}(-[0-9a-f]{64})?(\.(json|zip|pdf|xlsx))?$")
+# B0.8 adds the reports: each one's PDF, spreadsheet and manifest.
+KINDS = ("snapshots", "uploads", "exports", "research", "reports")
 
 
 class StorageError(Exception):
@@ -44,7 +45,7 @@ def project_prefix(account: str, project: str) -> str:
 
 def project_path(account: str, project: str, kind: str, *parts: str) -> str:
     """A file of one project. `kind` is one of KINDS; each part is an identity or a number
-    made by the server, optionally with the extension `.json` or `.zip`."""
+    made by the server, optionally with the extension `.json`, `.zip`, `.pdf` or `.xlsx`."""
     if kind not in KINDS:
         raise StorageError(f"unknown storage kind {kind}")
     for part in parts:

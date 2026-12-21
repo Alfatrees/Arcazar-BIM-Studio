@@ -241,8 +241,15 @@ pytest = ["tests/server/test_gateway.py"]
 group = "server"
 # The feasibility report: the documents interface (PDF, spreadsheet, manifest, read-back) and,
 # from module D2, the report job and its routes (B0.8).
-paths = ["services/api/src/api/documents/", "packs/report-templates/", "tests/reports/"]
-depends_on = ["core.api"]
+paths = [
+    "services/api/src/api/documents/",
+    "services/api/src/api/reports/",
+    "services/api/src/api/routes/reports.py",
+    "infra/migrations/0012_reports.sql",
+    "packs/report-templates/",
+    "tests/reports/",
+]
+depends_on = ["core.api", "server.jobs", "server.files", "server.projects", "server.accounts"]
 pytest = ["tests/reports/"]
 
 [modules."server.research"]
