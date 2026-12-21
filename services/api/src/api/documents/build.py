@@ -171,6 +171,19 @@ class Layout:
         rest = self.wrap(" ".join(lines[1:]), kind, width - self.measure("…", kind, bold), bold)
         return [lines[0], rest[0].rstrip() + "…"]
 
+    def broken(self, words: str, kind: str, width: float) -> list[str]:
+        """The text wrapped to `width`, a word longer than that broken where it must be."""
+        lines = []
+        for line in self.wrap(words, kind, width):
+            while len(line) > 1 and self.measure(line, kind) > width:
+                cut = len(line) - 1
+                while cut > 1 and self.measure(line[:cut], kind) > width:
+                    cut -= 1
+                lines.append(line[:cut])
+                line = line[cut:]
+            lines.append(line)
+        return lines
+
     def measure(self, words: str, kind: str, bold: bool = False) -> float:
         try:
             return core.text_width(
@@ -298,25 +311,32 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
     label_x = lay.margin + 8.0
     clause_x = label_x + (lay.right - label_x) * 0.45
     clause_w = (lay.right - label_x) * 0.25 if cited else 0.0
-    if cited:
+
+    def heading() -> None:
         lay.text(clause_x, f" {lay.template['clause_heading']}", "small", colour=MUTED)
         lay.rule(label_x, lay.right, lay.y - lay.line * 0.3, INK, 0.4)
         lay.y -= lay.line * 1.3
+
+    if cited:
+        heading()
     for entry in entries:
         label = _label(lay.template, entry["id"], names)
         text = str(entry["text"])
-        clause = lay.wrap(entry["clause"], "small", clause_w - 2.0) if entry.get("clause") else []
+        clause = lay.broken(entry["clause"], "small", clause_w - 2.0) if entry.get("clause") else []
         beside = clause_w if clause else 0.0
         parts = lay.wrap(text, "body", (lay.right - label_x) * 0.55 - 18.0 - beside)
         # The label keeps to the rest of the row, wrapped under itself when long.
         labels = lay.wrap(label, "body", (lay.right - label_x) * 0.45 - 2.0)
         applies = (
-            lay.wrap(entry["applies_to"], "small", (lay.right - label_x) * 0.45 - 2.0)
+            lay.broken(entry["applies_to"], "small", (lay.right - label_x) * 0.45 - 2.0)
             if entry.get("applies_to")
             else []
         )
         height = max(len(parts), len(labels) + len(applies), len(clause))
+        page = len(lay.pages)
         lay.room(lay.line * height)
+        if cited and len(lay.pages) > page:
+            heading()
         top = lay.y
         for k, part in enumerate(labels):
             lay.text(label_x, part, y=top - k * lay.line)
@@ -328,15 +348,16 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
             text_col = lay.right
         if "value" in entry:
             lay.printed[entry["id"]] = len(lay.pages)
-            lay.lines[entry["id"]] = {"parts": [label, text], "at": 1}
+            lay.lines[entry["id"]] = {"parts": [label, text, *applies], "at": 1}
             lay.text(text_col, text, align="end")
             lay.y -= lay.line
         else:
             for part in parts:
                 lay.text(text_col, part, align="end")
                 lay.y -= lay.line
-        # After the row's text, and the clause a space apart from the figure on its line, so the
-        # row reads back whole and "15.00 m" is not run into "3.2.3".
+        # What the value is for is part of the row in the read-back: two rates of one table
+        # differ only by it. It follows the row's text, and the clause comes last, a space apart
+        # from the figure, so the row reads back whole and "15.00 m" is not run into "3.2.3".
         for k, part in enumerate(applies, start=len(labels)):
             lay.text(label_x, part, "small", colour=MUTED, y=top - k * lay.line)
         for k, part in enumerate(clause):

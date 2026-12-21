@@ -242,7 +242,11 @@ impl Reader<'_> {
             return None;
         };
         let rules = self.session.model().project.rules.as_ref()?;
-        applies_to(&rules.attached.as_ref()?.sheet, used)
+        applies_to(
+            &rules.attached.as_ref()?.sheet,
+            used,
+            self.site("plot_area"),
+        )
     }
 
     fn rules(&self) -> Result<&model::rules::RuleResults, String> {

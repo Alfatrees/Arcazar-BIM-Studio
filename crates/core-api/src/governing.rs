@@ -61,7 +61,8 @@ const LAW: UnitChoice = UnitChoice {
     grouping: Grouping::Indian,
 };
 
-/// A bound as the bye-law writes it, without empty decimals: `1,000 m²` as `1,000` and `m²`.
+/// A bound as the bye-law writes it, its own decimals and no empty ones: `1,000 m²` as `1,000`
+/// and `m²`, `9.144 m` as `9.144` and `m`.
 fn bound(x: f64, q: Quantity) -> (String, String) {
     let text = units::format(x, q, &LAW, Context::Drawing).unwrap_or_else(|e| e.message);
     let (n, unit) = text.split_once(' ').unwrap_or((&text, ""));
@@ -70,7 +71,9 @@ fn bound(x: f64, q: Quantity) -> (String, String) {
     } else {
         n
     };
-    (n.into(), unit.into())
+    // The shared function rounds to two decimals; a bound is never rounded.
+    let exact = n.replace(',', "").parse::<f64>().is_ok_and(|v| v == x);
+    (if exact { n.into() } else { x.to_string() }, unit.into())
 }
 
 fn range(r: Range, q: Quantity) -> Option<String> {
@@ -135,8 +138,9 @@ fn row_words(row: &Row, telescopic: bool, first: bool) -> Vec<String> {
     out
 }
 
-/// What a used value is for, in plain words; none when it always holds.
-pub(crate) fn applies_to(sheet: &Sheet, used: &Used) -> Option<String> {
+/// What a used value is for, in plain words; none when it always holds. On a plot of `area`
+/// that ends where a slice begins, the words say that no part of the plot is in it.
+pub(crate) fn applies_to(sheet: &Sheet, used: &Used, area: Option<f64>) -> Option<String> {
     let value = sheet.values.iter().find(|v| v.key == used.key)?;
     let rows = value.rows.as_ref()?;
     let row = rows.get(used.row?)?;
@@ -145,7 +149,15 @@ pub(crate) fn applies_to(sheet: &Sheet, used: &Used) -> Option<String> {
     let first = !rows
         .iter()
         .any(|r| from.is_some() && r.plot_area.and_then(|p| p.1) == from);
-    let words = row_words(row, value.method == Some(Method::Telescopic), first);
+    let telescopic = value.method == Some(Method::Telescopic);
+    let mut words = row_words(row, telescopic, first);
+    if telescopic
+        && !first
+        && let (Some(from), Some(area)) = (from, area)
+        && (area < from || core_rules::same_area(area, from))
+    {
+        words.push("no part of this plot".into());
+    }
     (!words.is_empty()).then(|| words.join(", "))
 }
 
@@ -191,7 +203,7 @@ fn order(sheet: &Sheet, source: &str) -> Option<String> {
     Some(s.order.clone().unwrap_or_else(|| s.title.clone()))
 }
 
-fn rule(sheet: &Sheet, units: &UnitChoice, used: &Used) -> GoverningRule {
+fn rule(sheet: &Sheet, units: &UnitChoice, used: &Used, area: Option<f64>) -> GoverningRule {
     let unit = sheet.values.iter().find(|v| v.key == used.key);
     let text = match &used.value {
         core_rules::Amount::Number(x) => {
@@ -204,7 +216,7 @@ fn rule(sheet: &Sheet, units: &UnitChoice, used: &Used) -> GoverningRule {
         key: used.key.clone(),
         value: Some(used.value.clone()),
         text,
-        applies_to: applies_to(sheet, used),
+        applies_to: applies_to(sheet, used, area),
         clause: Some(used.clause.clone()),
         order: order(sheet, &used.source),
         amended_by: used.amended_by.as_deref().and_then(|s| order(sheet, s)),
@@ -227,18 +239,37 @@ fn none(key: &str, reason: Option<RuleError>) -> GoverningRule {
     }
 }
 
+/// The other values a sheet may hold for the plot or the building, named when it holds them.
+const ALSO: [&str; 5] = [
+    "far.purchasable.factor",
+    "far.purchasable.min_road",
+    "plot.min_area",
+    "road.min_width",
+    "high_rise.threshold",
+];
+
 /// The rules on where a building stands and how large it is: the setback of each kind of side
-/// the plot has, coverage, floor area ratio and height.
+/// the plot has, coverage, floor area ratio, height, and what else the sheet holds for them.
 fn building(sheet: &Sheet, session: &Session) -> Result<Vec<GoverningRule>, RuleError> {
     let (site, _) = model::rules::inputs(session.model())?;
     let units = session.unit_choice();
-    let mut out = Vec::new();
+    let values = session.values(model::SITE);
+    let area = values
+        .iter()
+        .find(|(k, _)| *k == "plot_area")
+        .map(|(_, v)| *v);
+    let mut out: Vec<GoverningRule> = Vec::new();
     let mut add = |key: &str, trace: &Trace, reason: Option<RuleError>| {
-        let own: Vec<_> = trace.used.iter().filter(|u| u.key == key).collect();
-        if own.is_empty() {
+        if trace.used.is_empty() {
             out.push(none(key, reason));
         }
-        out.extend(own.into_iter().map(|u| rule(sheet, &units, u)));
+        // A value may stand under a shorter key, such as `setback.side` for both sides.
+        for u in &trace.used {
+            let r = rule(sheet, &units, u, area);
+            if !out.contains(&r) {
+                out.push(r);
+            }
+        }
     };
     let mut sides: Vec<_> = site.edges.iter().map(core_rules::setback_key).collect();
     sides.sort_unstable();
@@ -248,20 +279,20 @@ fn building(sheet: &Sheet, session: &Session) -> Result<Vec<GoverningRule>, Rule
         add(key, &r.trace, r.reason);
     }
     // The base ratio of a telescopic table is several rows, so its trace is the figure's.
-    let p = core_rules::permissible(sheet, &site);
-    add(
-        "far.base",
-        &p.base_floor_area.trace,
-        p.base_floor_area.reason.clone(),
-    );
-    for key in ["far.max", "height.max"] {
+    let base = core_rules::permissible(sheet, &site).base_floor_area;
+    add("far.base", &base.trace, base.reason);
+    let held = |key: &&str| sheet.values.iter().any(|v| v.key == *key);
+    for key in ["far.max", "height.max"]
+        .into_iter()
+        .chain(ALSO.into_iter().filter(held))
+    {
         let r = core_rules::resolve(sheet, &site, key);
         add(key, &r.trace, r.reason);
     }
     Ok(out)
 }
 
-/// The smallest area and width of a room of this type.
+/// Every minimum the sheet holds for a room of this type: area, width, height.
 fn room(sheet: &Sheet, session: &Session, kind: Option<&str>) -> Vec<GoverningRule> {
     let minimum = kind
         .and_then(|k| session.bundle().catalogue().space_type(k))
@@ -269,16 +300,32 @@ fn room(sheet: &Sheet, session: &Session, kind: Option<&str>) -> Vec<GoverningRu
     let Some(id) = minimum else {
         return Vec::new();
     };
-    let r = core_rules::room_minimum(sheet, id);
-    if r.trace.used.is_empty() {
-        return vec![none(&format!("room.min.{id}"), r.reason)];
-    }
     let units = session.unit_choice();
-    r.trace
-        .used
-        .iter()
-        .map(|u| rule(sheet, &units, u))
-        .collect()
+    let prefix = format!("room.min.{id}.");
+    let found: Vec<_> = table(sheet, &units)
+        .into_iter()
+        .filter(|r| r.key.starts_with(&prefix))
+        .collect();
+    if found.is_empty() {
+        let reason = core_rules::room_minimum(sheet, id).reason;
+        return vec![none(&format!("room.min.{id}"), reason)];
+    }
+    found
+}
+
+/// Every value of a sheet in the sheet's order, each row of a table as a rule of its own.
+fn table(sheet: &Sheet, units: &UnitChoice) -> Vec<GoverningRule> {
+    let mut out = Vec::new();
+    for v in &sheet.values {
+        if let Some(x) = &v.value {
+            out.push(rule(sheet, units, &core_rules::used(v, None, x), None));
+        }
+        for (i, r) in v.rows.iter().flatten().enumerate() {
+            let used = core_rules::used(v, Some(i), &r.value);
+            out.push(rule(sheet, units, &used, None));
+        }
+    }
+    out
 }
 
 /// The rules that govern `element`: a counted element or the site, those of the building; a

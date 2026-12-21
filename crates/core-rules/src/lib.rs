@@ -26,6 +26,8 @@ pub use results::{
 };
 pub use site::{Block, EdgeFacts, Role, Site};
 
-pub use engine::{check, envelope, permissible, resolve, room_minimum, setback_key};
+pub use geom2d::tolerance::same_area;
+
+pub use engine::{check, envelope, permissible, resolve, room_minimum, setback_key, used};
 pub use load::{FileFault, SheetSet, faults, load, load_set};
 pub use place::{Authority, AuthorityKind, NearState, PlaceAnswer, Places};

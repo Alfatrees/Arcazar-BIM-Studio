@@ -478,7 +478,8 @@ fn review_d1_every_figure_has_its_own_identity_and_each_band_is_named() {
     assert!(of("rules.setback.1", "clause").starts_with("3.2.4.1"));
     assert!(of("rules.setback.1", "applies_to").starts_with("plot "));
     // A figure worked out from several values gives its clauses, and no condition.
-    assert!(!of("limit.built_up", "clause").is_empty());
+    assert_eq!(of("limit.built_up", "clause"), "3.2.2.1 (S1)");
+    assert_eq!(of("limit.coverage", "clause"), "3.2.2.1; 3.2.4.1 (S1)");
     assert_eq!(of("limit.built_up", "applies_to"), "");
     assert_eq!(of("plot.area", "clause"), "");
     // Only the sources the values rest on are listed.
@@ -499,7 +500,7 @@ const BANDS: [&str; 5] = [
     "from 150 to 300 m² of the plot",
     "from 300 to 500 m² of the plot",
     "from 500 to 1,200 m² of the plot",
-    "the plot above 1,200 m²",
+    "the plot above 1,200 m², no part of this plot",
 ];
 
 fn apply(p: &mut Project, command: Value, time: u64) {

@@ -10,6 +10,24 @@ const GROUND: &str = "0193c000000070008000000000000002";
 const ROOM: &str = "0193c000000070008000000000000003";
 const PERSON: &str = "0193b000000070008000000000000001";
 
+/// A test sheet of the repository, on the same project.
+fn test_sheet(change: impl Fn(&mut Value)) -> Project {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/rules/sheets/TEST-A.json");
+    let mut s: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    change(&mut s);
+    let mut p = project("commercial-office", 20.0, 25.0, 9.15);
+    apply(
+        &mut p,
+        json!({"name": "rules.detach", "version": 1, "args": {}}),
+    );
+    apply(
+        &mut p,
+        json!({"name": "rules.attach", "version": 2, "args": {"sheet": s, "authority": "Test"}}),
+    );
+    p
+}
+
 fn sheet(use_type: &str) -> Value {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(format!("../../packs/rule-sheets/up/da-{use_type}.json"));
@@ -94,6 +112,12 @@ fn v7_a_house_names_its_setbacks_coverage_ratio_and_height() {
     // The three kinds of side this plot has, and no other band.
     let count = |k: &str| got.iter().filter(|l| l.starts_with(k)).count();
     assert_eq!((count("setback."), count("far.base")), (3, 2));
+    // No value is confirmed yet, and each says so.
+    let rules = a["ok"]["rules"].as_array().unwrap();
+    assert!(rules.iter().all(|r| r["status"] == "unverified"), "{a}");
+    // What else the sheet holds for the building, § 9.2.5 among it.
+    let factor = |l: &&String| l.starts_with("far.purchasable.factor |");
+    assert_eq!(got.iter().filter(factor).count(), 1, "{got:#?}");
     // The site itself answers the same.
     assert_eq!(lines(&ask(&p, "site")), got);
 }
@@ -158,12 +182,15 @@ fn a_room_names_its_minimums_and_other_elements_have_none() {
             "name": "Kitchen", "outline": [[2.0, 7.0, 0.0], [5.0, 7.0, 0.0], [5.0, 10.0, 0.0],
             [2.0, 10.0, 0.0]]}}),
     );
-    let got = lines(&ask(&p, ROOM));
-    assert!(!got.is_empty());
-    assert!(
-        got.iter()
-            .all(|l| l.starts_with("room.min.kitchen") && l.contains("| 3.3.1")),
-        "{got:?}"
+    // The kitchen row of the table of § 3.3.1.2.
+    let row = "- | 3.3.1.2 | GO 1323/2025";
+    assert_eq!(
+        lines(&ask(&p, ROOM)),
+        [
+            format!("room.min.kitchen.area | 5.00 m² | {row}"),
+            format!("room.min.kitchen.width | 1.80 m | {row}"),
+            format!("room.min.kitchen.height | 2.75 m | {row}"),
+        ]
     );
 }
 
@@ -177,4 +204,40 @@ fn without_a_bye_law_or_an_element_the_question_is_refused() {
         json!({"name": "rules.detach", "version": 1, "args": {}}),
     );
     assert_eq!(ask(&p, HOUSE)["error"]["module"], "core.rules.no_sheet");
+}
+
+#[test]
+fn review_c_one_side_setback_for_both_sides_is_named_once() {
+    // TEST-A gives `setback.side` = 3 m, not one value for each side.
+    let a = ask(&test_sheet(|_| {}), HOUSE);
+    let rules = a["ok"]["rules"].as_array().unwrap();
+    let sides: Vec<_> = rules
+        .iter()
+        .filter(|r| r["key"].as_str().unwrap().starts_with("setback.side"))
+        .collect();
+    assert_eq!(sides.len(), 1, "{sides:?}");
+    assert_eq!(sides[0]["text"], "3.00 m");
+    assert_eq!(sides[0]["clause"], "T-setback.side");
+    // A rule has a value, or the reason it has none.
+    assert!(
+        rules
+            .iter()
+            .all(|r| r["value"].is_null() != r["reason"].is_null())
+    );
+}
+
+#[test]
+fn review_c_a_bound_is_never_rounded() {
+    let p = test_sheet(|s| {
+        let values = s["values"].as_array_mut().unwrap();
+        let far = values.iter_mut().find(|v| v["key"] == "far.base").unwrap();
+        far.as_object_mut().unwrap().remove("value");
+        far["rows"] = json!([{"road_width": [0, 9.144], "value": 1.0},
+                             {"road_width": [9.144, null], "value": 1.5}]);
+    });
+    assert!(
+        lines(&ask(&p, HOUSE))
+            .iter()
+            .any(|l| l.starts_with("far.base | 1.50 | road from 9.144 m |")),
+    );
 }

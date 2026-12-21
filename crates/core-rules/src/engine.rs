@@ -79,7 +79,10 @@ fn find<'a>(sheet: &'a Sheet, key: &str) -> Option<&'a Value> {
     sheet.values.iter().find(|v| v.key == key)
 }
 
-fn used(v: &Value, row: Option<usize>, value: &Amount) -> Used {
+/// A value, or one row of its table, as a result names it: the row's own clause, source and
+/// amending order where it has them.
+#[must_use]
+pub fn used(v: &Value, row: Option<usize>, value: &Amount) -> Used {
     // A row quoted on its own cites its own clause.
     let at = row.and_then(|i| v.rows.as_ref()?.get(i));
     let row_clause = at

@@ -34,8 +34,9 @@ AUTHOR = "Test Architect"
 DATE = "21 December 2026"
 
 
-def _make(project):
+def _make(project, change=lambda data: None):
     data, drawings = inputs(project)
+    change(data)
     template = documents.load_template(TEMPLATE)
     report = documents.build(data, drawings, template, author=AUTHOR, date=DATE)
     return data, report
@@ -325,6 +326,40 @@ def test_b020_v8_each_rule_value_has_its_clause_and_what_it_is_for():
     for number in (1, 3):
         page = _pages(report.pdf)[number - 1]
         assert "3.2." not in page and "(S1)" not in page, number
+
+
+def _rules(data):
+    return next(s for s in data["sections"] if s["number"] == 3)
+
+
+def test_review_c_a_rate_printed_against_the_wrong_part_of_the_plot_is_caught():
+    # The first 150 m² has 2.00 and the next slice 1.80 (§ 3.2.2.1), swapped on the page.
+    ids = [f"rules.value.far.base.band.{n}" for n in (1, 2)]
+
+    def swap(data):
+        one, two = (next(f for f in _rules(data)["figures"] if f["id"] == i) for i in ids)
+        assert (one["text"], two["text"]) == ("2.00", "1.80")
+        one["text"], two["text"] = two["text"], one["text"]
+
+    project = dict(_cases())["site-1-regular"]
+    _, right = _make(project)
+    _, wrong = _make(project, swap)
+    faults = documents.read_back(wrong.pdf, right.xlsx, right.manifest)
+    assert [f.message.split()[1] for f in faults] == ids
+
+
+def test_review_c_a_long_clause_keeps_to_its_column_and_its_heading_follows_the_page():
+    def lengthen(data):
+        for f in _rules(data)["figures"]:
+            if f.get("clause"):
+                f["clause"] = "9" * 400
+
+    _, report = _make(p1(), lengthen)
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+    pages = [p for p in _pages(report.pdf) if "9" * 20 in p]
+    assert len(pages) > 1
+    assert all("Clause" in p for p in pages)
+    assert "9" * 60 not in " ".join(pages)
 
 
 def test_review_read_back_refuses_a_text_found_only_inside_another():
