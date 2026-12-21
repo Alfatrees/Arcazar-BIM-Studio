@@ -492,3 +492,228 @@ describe("layers and fitting (B0.5 T17, T20)", () => {
     expect(store.getState().fits).toEqual({ plan: 2, "3d": 1 });
   });
 });
+
+describe("unfinished work and the tool queue (B0.19, D-152)", () => {
+  const tool = (id: string) => {
+    const c = controls.find((x) => x.id === id);
+    if (c === undefined) throw new Error(`no control ${id}`);
+    return c;
+  };
+  const free = () => tool("concept.sketch.free-shape");
+  const box = () => tool("concept.sketch.box");
+  const bubble = () => tool("concept.sketch.bubble");
+  const corners = (count: number) => ({ count, what: count === 1 ? "corner" : "corners" });
+  const editor = {
+    undo: () => undefined,
+    redo: () => undefined,
+    switchTo: () => undefined,
+    allProjects: () => undefined,
+  };
+
+  test("R1: another tool asked for while work is unfinished waits in the queue, once", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    s().use(free());
+    s().setWork("plan", corners(3), () => undefined);
+    s().use(box());
+    s().use(box());
+    expect(s().activeTool).toBe("concept.sketch.free-shape");
+    expect(s().queue.map((q) => q.id)).toEqual(["concept.sketch.box"]);
+    expect(s().status).toBe("Next: Box. Finish the corners with Enter, or discard it.");
+    s().setWork("plan", corners(1));
+    expect(s().status).toBe("Next: Box. Finish the corner with Enter, or discard it.");
+    s().setWork("plan", corners(3));
+    s().use(bubble());
+    expect(s().queue.map((q) => q.id)).toEqual(["concept.sketch.box", "concept.sketch.bubble"]);
+    expect(s().status).toBe(
+      "Next: Box, then Bubble. Finish the corners with Enter, or discard it.",
+    );
+  });
+
+  test("R2: when the work becomes its command, the first queued tool is armed", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    s().use(free());
+    s().setWork("plan", corners(3), () => undefined);
+    s().use(box());
+    s().use(bubble());
+    s().setWork("plan", null);
+    expect(s().activeTool).toBe("concept.sketch.box");
+    expect(s().queue.map((q) => q.id)).toEqual(["concept.sketch.bubble"]);
+    expect(s().status).toBe(box().prompt);
+  });
+
+  test("R3: clearing the queue keeps the current tool and its work", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    s().use(free());
+    s().setWork("plan", corners(3), () => undefined);
+    s().use(box());
+    s().clearQueue();
+    expect(s().queue).toEqual([]);
+    expect(s().activeTool).toBe("concept.sketch.free-shape");
+    expect(s().works).toEqual({ plan: corners(3) });
+    s().setWork("plan", null);
+    expect(s().activeTool).toBe("concept.sketch.free-shape");
+  });
+
+  test("R4, R5: the first discard asks and keeps the work; the second drops it and moves on", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    let dropped = 0;
+    s().use(free());
+    s().setWork("plan", corners(3), () => {
+      dropped++;
+    });
+    s().use(box());
+    expect(s().discard()).toBe(true);
+    expect(dropped).toBe(0);
+    expect(s().status).toBe("Press Escape again to discard 3 corners.");
+    expect(s().works).toEqual({ plan: corners(3) });
+    expect(s().discard()).toBe(true);
+    expect(dropped).toBe(1);
+    expect(s().works).toEqual({});
+    expect(s().activeTool).toBe("concept.sketch.box");
+  });
+
+  test("R4: a discard with nothing unfinished does nothing and says so to its caller", () => {
+    const store = createShellStore(memoryStorage());
+    expect(store.getState().discard()).toBe(false);
+  });
+
+  test("R4: new work after the question asks again", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    let dropped = 0;
+    s().use(free());
+    s().setWork("plan", corners(3), () => {
+      dropped++;
+    });
+    s().discard();
+    s().setWork("plan", corners(4), () => {
+      dropped++;
+    });
+    s().discard();
+    expect(dropped).toBe(0);
+    expect(s().status).toBe("Press Escape again to discard 4 corners.");
+  });
+
+  test("R4: discarding with nothing queued keeps the tool armed, to continue", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    s().use(free());
+    s().setWork("plan", corners(1), () => undefined);
+    s().discard();
+    s().discard();
+    expect(s().activeTool).toBe("concept.sketch.free-shape");
+    expect(s().status).toBe("Discarded 1 corner.");
+  });
+
+  test("R4: closing a tool's panel with unfinished work asks first, then discards and closes", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    let dropped = 0;
+    s().use(free());
+    s().setWork("site", { count: 2, what: "typed values", finish: "Apply" }, () => {
+      dropped++;
+    });
+    s().stopTool();
+    expect(s().activeTool).toBe("concept.sketch.free-shape");
+    expect(s().status).toBe("Press Escape again to discard 2 typed values.");
+    s().stopTool();
+    expect(dropped).toBe(1);
+    expect(s().activeTool).toBe(null);
+    s().use(box());
+    s().stopTool();
+    expect(s().activeTool).toBe(null);
+  });
+
+  test("V8: one tool is armed at a time, and a project switch clears the work and the queue", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    s().setProject({ id: "p", name: "A1" }, editor);
+    s().use(free());
+    s().setWork("plan", corners(3), () => undefined);
+    s().use(box());
+    s().use(bubble());
+    expect(s().activeTool).toBe("concept.sketch.free-shape");
+    s().setProject({ id: "q", name: "B1" }, editor);
+    expect(s().works).toEqual({});
+    expect(s().queue).toEqual([]);
+    s().setWork("plan", null);
+    expect(s().activeTool).toBe("concept.sketch.free-shape");
+  });
+
+  test("V9: a part that closes while holding work leaves no record, and the queue moves on", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    s().use(free());
+    s().setWork("plan", corners(3), () => undefined);
+    s().setWork("site", { count: 1, what: "typed value", finish: "Apply" }, () => undefined);
+    s().use(box());
+    s().setWork("plan", null);
+    expect(s().activeTool).toBe("concept.sketch.free-shape");
+    s().setWork("site", null);
+    expect(s().activeTool).toBe("concept.sketch.box");
+  });
+});
+
+describe("the discard question goes stale with what is on screen (B0.19 review)", () => {
+  const tool = (id: string) => {
+    const c = controls.find((x) => x.id === id);
+    if (c === undefined) throw new Error(`no control ${id}`);
+    return c;
+  };
+  const corners = { count: 3, what: "corners" };
+
+  test("a tool asked for after the question replaces it, so the next discard asks again", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    let dropped = 0;
+    s().use(tool("concept.sketch.free-shape"));
+    s().setWork("plan", corners, () => {
+      dropped++;
+    });
+    s().discard();
+    s().use(tool("concept.sketch.box"));
+    s().discard();
+    expect(dropped).toBe(0);
+    expect(s().status).toBe("Press Escape again to discard 3 corners.");
+  });
+
+  test("another message after the question replaces it, so the next discard asks again", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    let dropped = 0;
+    s().setWork("plan", corners, () => {
+      dropped++;
+    });
+    s().discard();
+    s().setStatus("The model changed. Your 3 corners are kept and checked when you finish.");
+    s().discard();
+    expect(dropped).toBe(0);
+  });
+
+  test("a panel's Close asked about, then the work finished by its command, keeps the tool", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    s().use(tool("concept.sketch.free-shape"));
+    s().setWork("site", { count: 2, what: "typed values", finish: "Apply" }, () => undefined);
+    s().stopTool();
+    s().setWork("site", null);
+    expect(s().activeTool).toBe("concept.sketch.free-shape");
+  });
+
+  test("a panel's Close asked about, then more typing, then Escape twice keeps the tool", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    s().use(tool("concept.sketch.free-shape"));
+    s().setWork("site", { count: 2, what: "typed values", finish: "Apply" }, () => undefined);
+    s().stopTool();
+    s().setWork("site", { count: 3, what: "typed values", finish: "Apply" }, () => undefined);
+    s().discard();
+    s().discard();
+    expect(s().works).toEqual({});
+    expect(s().activeTool).toBe("concept.sketch.free-shape");
+  });
+});

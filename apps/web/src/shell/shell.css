@@ -542,6 +542,13 @@
   height: var(--status-item);
   border-radius: var(--radius-sm);
 }
+/* Discard and Clear the queue (B0.19): as tall as the bar's other items. */
+.status-bar .button {
+  height: var(--status-item);
+  padding: 0 var(--space-3);
+  font-size: var(--font-sm);
+  color: var(--text);
+}
 .window-switch {
   display: flex;
   gap: var(--space-1);

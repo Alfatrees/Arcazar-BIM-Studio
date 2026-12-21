@@ -297,6 +297,8 @@ e2e = [
     "tests/walks/tryout-b.spec.ts",
     "tests/walks/tryout-c.spec.ts",
     "tests/tools/units.spec.ts",
+    "tests/tools/unfinished.spec.ts",
+    "tests/screens/unfinished-fault.spec.ts",
 ]
 
 [modules."web.programme"]

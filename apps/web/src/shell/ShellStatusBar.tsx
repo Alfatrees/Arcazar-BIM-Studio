@@ -3,7 +3,7 @@
  * button, the open views as tabs, and the one, two or four window switch. The units are the open
  * project's, in plain names, areas following the system (B0.18 R16, R21, R46).
  */
-import { IconButton } from "../design/controls.js";
+import { Button, IconButton } from "../design/controls.js";
 import { Menu } from "../design/Menu.js";
 import { StatusDivider, StatusMessage, StatusReading, ViewTabs } from "../design/StatusBar.js";
 import { areaName, lengthName } from "../plot-entry/unitSystem.js";
@@ -16,6 +16,8 @@ import { usePlanLevel } from "./WindowHost.js";
 
 export function ShellStatusBar() {
   const status = useShell((s) => s.status);
+  const unfinished = useShell((s) => Object.keys(s.works).length > 0);
+  const queued = useShell((s) => s.queue.length > 0);
   const snap = useShell((s) => s.snap);
   const units = useUnits();
   const level = usePlanLevel();
@@ -29,6 +31,30 @@ export function ShellStatusBar() {
   return (
     <footer className="status-bar" data-bar="status">
       <StatusMessage>{status}</StatusMessage>
+      {/* Unfinished work (B0.19, D-152): discard it by pointer, as with Escape, or clear the
+          tools waiting their turn. Shown only when there is something to act on. */}
+      {unfinished && (
+        <Button
+          tone="quiet"
+          label="Discard the unfinished work"
+          onClick={() => {
+            s.discard();
+          }}
+        >
+          Discard
+        </Button>
+      )}
+      {queued && (
+        <Button
+          tone="quiet"
+          label="Clear the queue"
+          onClick={() => {
+            s.clearQueue();
+          }}
+        >
+          Clear the queue
+        </Button>
+      )}
       <StatusReading>Level: {level}</StatusReading>
       <StatusReading>Snap: {snap ? "on" : "off"}</StatusReading>
       {units !== null && (

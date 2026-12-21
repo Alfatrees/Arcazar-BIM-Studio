@@ -155,3 +155,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-155 | 2026-12-21 | Pillow allowed on the server for now; the PDF moves into the core with the report redesign |  |
 | D-156 | 2026-12-21 | Governing bye-laws: one database in the background, chosen by the site's location, referenced by every governed element |  |
 | D-157 | 2026-12-21 | The two lock-release timing tests run only in the pipeline's Speed job |  |
+| D-158 | 2026-12-21 | The browser tests that expected work to be dropped now expect it kept, as D-152 says |  |
