@@ -3265,3 +3265,34 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 10. **The core's version** on each figure is the core crates' version, `0.0.0` until releases are numbered (D-039 asks that it be recorded; a release number comes with go-live).
 **Alternatives considered.** Keep the draft's separate documents service: a second Python package and process for one job. Wait for the owner's approval at G1: the night's work undone. Build the agent tool now: B0.7's agent runtime does not exist.
 **Consequences.** B0.8 is five modules (units, drawings, report data, documents and service, screen); B0.7 gains `report.generate`.
+
+## D-155: Pillow allowed on the server for now; the PDF moves into the core with the report redesign
+
+**Date.** 2026-12-21. **Package.** B0.8. **Approved by** Prakash, 2026-12-21 (option C of status item 17: "I am okay with all of your recommendations").
+**Context.** The report's PDF is written by ReportLab (BSD-3-Clause, allowed). ReportLab cannot run without Pillow, an image library under MIT-CMU, a permissive licence that is not in the Allowed group. Our code never calls Pillow. It runs only in the server, which is never handed to users.
+**Decision.**
+1. Pillow is allowed under MIT-CMU, unmodified, in the server only, as an entry in `tools/licence/policy.json` that names this decision. No other package gains MIT-CMU by it.
+2. The allowance is temporary. The report redesign (the owner's V14 is made on the redesigned report) moves PDF writing into the Rust core, behind our own interface, on a low-level PDF library from the Allowed group, checked when it is added. The same writer then serves later drawing sheets, on the server and in the browser. When it lands, ReportLab and Pillow are removed and this entry with them.
+**Alternatives considered.** Our own writer first (B0.8's four finished pull requests wait about one package). Keep ReportLab and Pillow for good (the PDF stays a server-only Python feature and drawing sheets would need a second path).
+**Consequences.** Pull requests 200 to 203 can pass the licence check and merge. A package for the core's PDF writer is planned with the report redesign.
+
+## D-156: Governing bye-laws: one database in the background, chosen by the site's location, referenced by every governed element
+
+**Date.** 2026-12-21. **Package.** B0.6 and B0.8, and every later package that applies a rule. **Approved by** Prakash, 2026-12-21 (his own direction, replacing both options Claude offered for status item 16).
+**Context.** B0.6 built bye-law sheets for Uttar Pradesh (55, one per use type, each value with its clause, page, source and quotation fingerprint) and a Rules panel where a person attaches a sheet to a project's site. The owner directs otherwise.
+**Decision.** In his words, summarised:
+1. **One database of governing bye-laws**, in our own store, never fetched from the web. It holds each state (Uttar Pradesh first, then possibly Delhi) and, beneath a state, the cities or districts whose rules differ (for Uttar Pradesh, its 10 to 15 largest cities). Each rule records its source in full detail.
+2. **Chosen by the site, not attached.** The governing bye-law for a project is the one for the site's location and city. No person attaches a sheet. There is no "attach" control.
+3. **It drives the design.** Everything a bye-law governs (the site plan, floor area ratio, setbacks, occupancy, fire safety and the rest) is computed by the core from the governing rules. A person and an agent use the same database; it is not for advice alone.
+4. **Referenced, in the background.** Every model element that a rule governs carries a reference to that rule. The database, with its full sources, stays in the background, in a set place where the user can view and update it. It is never put on a drawing.
+5. **What is shown.** The feasibility report shows the references and the figures (floor area ratio, setbacks and so on). On drawings, the figures appear in annotations and in the site details, but not where they come from.
+**Alternatives considered.** (a) The app picks the sheet and shows limits only; (b) the bye-laws serve only for advice. Both replaced by this direction.
+**Consequences.** B0.6's Rules panel (attach, detach, edges) and its acceptance sitting change: a specification for the governing-bye-law database (city layer, choice by location, element references, the library page) is written next and given to the owner. The B0.6 sitting "attach the UP sheet to a site" is withdrawn. B0.8's report keeps its rule-values section, naming the governing bye-law from the database.
+
+## D-157: The two lock-release timing tests run only in the pipeline's Speed job
+
+**Date.** 2026-12-21. **Package.** B0.13 tests, touched in B0.8. **Approved by** Prakash, 2026-12-21.
+**Context.** `tests/core_py/test_lock_released.py` has two timing tests (two threads of core work must finish in under 1.5 times one run). On the development laptop's processor, with fast and slow cores, they fail at random (measured 1.8 against 1.44), and they ran in local module checks.
+**Decision.** Both are marked as speed tests. They run in GitHub's Speed job on every pull request, as their own note already intended, and no longer in local quick or module runs. Nothing in them changes: same limit, same runs, same work.
+**Alternatives considered.** Loosen the limit (weakens the check; refused). Leave them (noise in every local module run of the core).
+**Consequences.** Local runs stop showing a false failure; the check still gates every pull request.

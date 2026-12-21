@@ -152,3 +152,6 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-152 | 2026-12-21 | Unfinished work is never dropped without the person's yes; a requested tool waits in a queue |  |
 | D-153 | 2026-12-21 | Checks only the owner can make wait like key and go-live checks |  |
 | D-154 | 2026-12-21 | B0.8 revised at its start: the report built from sections, on what exists now |  |
+| D-155 | 2026-12-21 | Pillow allowed on the server for now; the PDF moves into the core with the report redesign |  |
+| D-156 | 2026-12-21 | Governing bye-laws: one database in the background, chosen by the site's location, referenced by every governed element |  |
+| D-157 | 2026-12-21 | The two lock-release timing tests run only in the pipeline's Speed job |  |

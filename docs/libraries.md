@@ -4,7 +4,7 @@ title: "Register of third-party libraries"
 type: register
 status: living
 owner: Prakash
-updated: 2026-12-20
+updated: 2026-12-21
 summary: "Every library the product uses or plans to use: purpose, licence, where it runs, the phase it enters and the route out. Updated in the same change that adds or upgrades a library."
 read_when: "Before adding, upgrading or replacing any library."
 ---
@@ -55,7 +55,7 @@ read_when: "Before adding, upgrading or replacing any library."
 | [Geist Sans](https://github.com/vercel/geist-font) (`@fontsource/geist-sans`) | The interface font (B0.5, D-044). Allowed for fonts only by the licence policy. | OFL-1.1 | Browser | B0.5 | in use, imported only in `src/main.tsx` and `src/design/gallery.tsx` | 5.3.1 | The system font, through the `--font-family` token |
 | [Geist Sans](https://github.com/vercel/geist-font) TrueType files (Regular, SemiBold) | The report's font, embedded in each PDF (D-154 item 7); has every character the report prints (₹, ′, ″, ², −). Its licence file is beside it | OFL-1.1 | Server | B0.8 | in use, in `packs/report-templates/feasibility-1/fonts/` only | from the `main` branch, 2026-12-21 | Noto Sans (OFL-1.1) |
 | [ReportLab](https://www.reportlab.com/opensource/) (open-source edition) | Typesets the report's PDF (licence read 2026-12-21 in the installed package: BSD 3-Clause text). Needs Pillow, below | BSD-3-Clause | Server | B0.8 | in use, in `api.documents` only | 5.1.3 | Another PDF library behind the documents interface |
-| [Pillow](https://python-pillow.github.io/) | Image library that ReportLab requires (imported by `reportlab.lib.utils`); not called by our code (licence read 2026-12-21: MIT-CMU text) | MIT-CMU | Server | B0.8 | **waiting for the owner's approval of MIT-CMU** (status file, item 17); not yet allowed by the licence check | 13.0.0 | A PDF writer without Pillow, or the PDF written from the Rust core |
+| [Pillow](https://python-pillow.github.io/) | Image library that ReportLab requires (imported by `reportlab.lib.utils`); not called by our code (licence read 2026-12-21: MIT-CMU text); allowed on the server only and for now by D-155, removed when the core writes the PDF | MIT-CMU | Server | B0.8 | **waiting for the owner's approval of MIT-CMU** (status file, item 17); not yet allowed by the licence check | 13.0.0 | A PDF writer without Pillow, or the PDF written from the Rust core |
 | [openpyxl](https://openpyxl.readthedocs.io/) | Writes and reads the report's spreadsheet (licence read 2026-12-21: MIT text). Brings et-xmlfile 2.0.0 (MIT, read the same day) | MIT | Server | B0.8 | in use, in `api.documents` only | 3.1.5 | Another spreadsheet library behind the documents interface |
 | [pypdf](https://github.com/py-pdf/pypdf) | Reads the text of PDF documents such as bye-laws, for the research source check (licence read 2026-12-20: BSD 3-Clause text; no other runtime dependency on Python 3.14) | BSD-3-Clause | Server | B0.6 | in use, in `api.documents.reader` only; the research source check reads PDFs through it (B0.8 R21) | 7.4.2 | Another PDF reader behind the same function |
 | python-docx | Writes Word documents | MIT | Server | B1 | planned | | Another Word library |
