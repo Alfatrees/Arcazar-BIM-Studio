@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-20
+updated: 2026-12-21
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -3248,3 +3248,20 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Alternatives considered.** Stop until the owner makes his checks: leaves the night's work undone. Mark B0.6 done with notes: would claim checks that have not been made.
 **Consequences.** B0.8 can start with B0.6 `in-review`. The owner's list for B0.6 is in `docs/status/B0.md`.
 
+## D-154: B0.8 revised at its start: the report built from sections, on what exists now
+
+**Date.** 2026-12-21. **Package.** B0.8. **Approved by** Claude on the owner's standing instruction (2026-12-09, renewed 2026-12-21: "keep working through B 0.8 and all its steps … record all the critical decisions"), for his review in the morning report. The specification was marked "to be revised" (D-104).
+**Context.** B0.8's specification was written on 2026-12-12, before B0.11's `units` crate, B0.14's core and B0.6's rules existed as they are now. Gate G1 asks the owner to approve the plan and to give the author line and notice wording; he asked that work go on overnight.
+**Decision.**
+1. **Sections.** `report_data` is built from sections, each filled by one provider of its own module, listed in one registry in `core-api` (D-148 item 3). A later package adds a section by adding a provider and a template part.
+2. **Numbers.** The rounding and number-format function is the existing `units::format` (B0.11), which the screen already uses; this package adds ratio, percentage and rupee amounts. Its existing error codes are kept (`core.units.not_a_number`, `core.units.unreadable`); V16 checks "its `core.units` code", unchanged.
+3. **Drawings.** A new crate `drawing` (`crates/drawing/`, module `core.drawings`). The axonometric view is drawn as each block's faces, closed polygons back to front, filled white with their outlines, so hidden edges are covered.
+4. **Documents.** The documents interface is a package of the server, `services/api/src/api/documents/`, not a separate service: reports run as jobs of the same worker. ReportLab, openpyxl and pypdf are imported only there (R21). Report records get a table with forced row-level security in a new migration.
+5. **The agent tool moves to B0.7**, as the specification provides when B0.7 has not merged (step 12, D8): module `agents.runtime`'s `report.generate`, with R26, V25 and the agent half of R9 and V8, also on the connector route (D-148 item 2). No check is changed or removed.
+6. **G1 inputs, decided for the owner, changeable as template text:** author line "Prepared by <the signed-in person's name> with Arcazar BIM Studio" with the date; responsibility notice: "This feasibility study is prepared from the project model and the rule values shown. It is not a sanction drawing and does not replace the development authority's approval. Values marked unverified have not been checked against the bye-law by a person. The legal boundary of the plot is that of the title document or the survey." The plan is approved on his behalf.
+7. **Font.** Geist Sans, the interface font (SIL Open Font Licence 1.1), embedded; where it lacks a glyph the report needs, Noto Sans (OFL 1.1) for that text, registered when added.
+8. **Test data.** P5 to P9 are the five reference sites of `tests/reference-sites/` on the UP plotted single-unit sheet; its values are unverified until the owner's check, so the mark is expected on every page. V14 is `owner check V14` (D-153).
+9. **The six sections**, as the plan in the log: 1 Project (names of the project, sheet, instrument and authority), 2 Plot (area, perimeter, each side), 3 Rule values applied (each setback and each other value used), 4 Permissible (envelope, built-up, coverage, height), 5 Achieved and checked (footprint, coverage, built-up, floor area ratio, height, purchasable area and charge, and each check in words), 6 Blocks.
+10. **The core's version** on each figure is the core crates' version, `0.0.0` until releases are numbered (D-039 asks that it be recorded; a release number comes with go-live).
+**Alternatives considered.** Keep the draft's separate documents service: a second Python package and process for one job. Wait for the owner's approval at G1: the night's work undone. Build the agent tool now: B0.7's agent runtime does not exist.
+**Consequences.** B0.8 is five modules (units, drawings, report data, documents and service, screen); B0.7 gains `report.generate`.
