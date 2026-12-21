@@ -9,7 +9,7 @@ use crate::error::{ErrorCode, ModelError, invalid};
 use crate::id::ObjectId;
 
 /// Every command of B0, each at format version 1 (B0.12's five included), except those
-/// of [`WITH_LEVELS`], at version 2.
+/// of [`WITH_LEVELS`] and [`WITH_SHEET_ORDERS`], at version 2.
 pub const COMMANDS: &[&str] = &[
     "project.set_info",
     "project.set_stage",
@@ -81,6 +81,16 @@ pub const REBASABLE: &[&str] = &[
 /// state it recorded, without levels (R3).
 pub const WITH_LEVELS: &[&str] = &["block.add", "sketch.promote"];
 
+/// The commands whose version 2 carries a rule sheet with more optional fields (B0.20, D-162):
+/// a row's source and amending order, a source's order number. A version 1 command says
+/// nothing of them, so it is read as it is, with no upgrade step and no `upgrade` entry.
+pub const WITH_SHEET_ORDERS: &[&str] = &["rules.attach", "rules.update"];
+
+/// Whether version 1 of a command is read as it is under version 2.
+fn reads_version_1(name: &str) -> bool {
+    WITH_LEVELS.contains(&name) || WITH_SHEET_ORDERS.contains(&name)
+}
+
 /// The test command of check V5 at version 1: `label` was renamed `text` in version 2.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -114,7 +124,7 @@ impl Registry {
     /// The current format version of a command, or `None` if it is not known.
     #[must_use]
     pub fn current_version(&self, name: &str) -> Option<u32> {
-        if WITH_LEVELS.contains(&name) {
+        if reads_version_1(name) {
             Some(2)
         } else if COMMANDS.contains(&name) {
             Some(1)
@@ -158,7 +168,7 @@ impl Registry {
             ));
         }
         let mut a = raw.args.clone();
-        let same_arguments = WITH_LEVELS.contains(&raw.name.as_str());
+        let same_arguments = reads_version_1(&raw.name);
         if !same_arguments {
             for from in raw.version..current {
                 a = upgrade(&raw.name, from, a)?;

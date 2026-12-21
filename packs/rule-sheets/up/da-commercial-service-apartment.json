@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-commercial-service-apartment",
-  "version": "1",
+  "version": "2",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -13,17 +13,74 @@
   "notification": "GO 1323/2025",
   "edition": "2025 (PRF3)",
   "edition_date": "2025-07-03",
-  "researched": "2026-12-20",
+  "researched": "2026-12-22",
   "sources": [
    {
     "id": "S1",
     "title": "Uttar Pradesh Development Authority Building Construction and Development Byelaws 2025, PRF3",
+    "order": "GO 1323/2025",
     "url": "https://invest.up.gov.in/wp-content/uploads/2026/08/Model_Building_Byla_250826.pdf",
     "archived_sha256": "7ec89255a728d84a1c2f3d96d32dfadacde6e0ca47d993ba12cc6f138aa4482e",
     "retrieved": "2026-12-20"
+   },
+   {
+    "id": "S2",
+    "title": "Amendment of 21 November 2025 to the Byelaws 2025",
+    "order": "I/1150135/2025",
+    "url": "https://www.awasbandhu.in/public/uploads/2025/12/Amendment-Building-Bye-Laws-2025_101225.pdf",
+    "archived_sha256": "c7a9527518fb06220290b3a582827bc7233638308db8a990fdde1e68a817a3c2",
+    "retrieved": "2026-12-22"
+   },
+   {
+    "id": "S3",
+    "title": "Notification of 15 May 2026 amending the Byelaws 2025 (clauses 3.2.2.7 and 15.3.2)",
+    "order": "I/1327629/2026",
+    "url": "https://fsdafirozabad.com/pdf/2026-05-15%20(13)_merged.pdf",
+    "archived_sha256": "4b691a38f7c1783b8faca7635993c2d48d7428c8b5edc685144cf0d75dda419e",
+    "retrieved": "2026-12-22"
+   },
+   {
+    "id": "S4",
+    "title": "Clarification of 18 June 2026 on the Byelaws 2025",
+    "order": "I/1368225/2026",
+    "url": "https://fsdafirozabad.com/pdf/2026-06-18%20(4).pdf",
+    "archived_sha256": "305a3d65413333fedb32ed3222179b0803bfe5b4f58ce31edb39ed00e17e630a",
+    "retrieved": "2026-12-22"
    }
   ],
   "instrument_notes": [
+   {
+    "clause": "3.2.1 Note 2",
+    "text": "Amendment I/1150135/2025: in a built-up area where the road is under 4 m, a permit may be given if the plot's front is 2 m from the road's centre line. Shown, not applied."
+   },
+   {
+    "clause": "3.2.4.7 Note 3, 3.2.4.3",
+    "text": "Amendment I/1150135/2025 gives other commercial buildings not specified elsewhere the setbacks of § 3.2.4.3. The byelaws list this use under Commercial / Office Buildings and give it no table of its own, so the sheet reads the note as reaching it."
+   },
+   {
+    "clause": "3.2.4.3",
+    "text": "setback.rear: the table prints '-' for plot to below 100, height to below 15; no value is given, and the sheet finds no rule there rather than guessing one."
+   },
+   {
+    "clause": "3.2.4.3",
+    "text": "setback.rear: the table prints '-' for plot from 100 to below 300, height to below 15; no value is given, and the sheet finds no rule there rather than guessing one."
+   },
+   {
+    "clause": "3.2.4.3",
+    "text": "setback.side_1: the table prints '-' for plot to below 100, height to below 15; no value is given, and the sheet finds no rule there rather than guessing one."
+   },
+   {
+    "clause": "3.2.4.3",
+    "text": "setback.side_1: the table prints '-' for plot from 100 to below 300, height to below 15; no value is given, and the sheet finds no rule there rather than guessing one."
+   },
+   {
+    "clause": "3.2.4.3",
+    "text": "setback.side_2: the table prints '-' for plot to below 100, height to below 15; no value is given, and the sheet finds no rule there rather than guessing one."
+   },
+   {
+    "clause": "3.2.4.3",
+    "text": "setback.side_2: the table prints '-' for plot from 100 to below 300, height to below 15; no value is given, and the sheet finds no rule there rather than guessing one."
+   },
    {
     "clause": "3.2.2",
     "text": "Floor area is calculated telescopically (§ 3.2.2), but this use type's base FAR table changes with road width or area class rather than plot area alone, so the ratio in force is applied to the whole plot."
@@ -43,8 +100,12 @@
   ],
   "not_expressed": [
    {
-    "clause": "3.2.4",
-    "text": "No setback table up to 15 m names this use type; only the § 3.2.4.9 rows for buildings of 15 m and more are on the sheet, so a lower building finds no setback rule."
+    "clause": "3.2.4.3 Note-1",
+    "text": "Not checked: Commercial building with ground-floor covered area up to 500 sqm: rear and side setbacks not mandatory if light/ventilation ensured; corner plots need side setback = front."
+   },
+   {
+    "clause": "3.2.4.3 Note-4",
+    "text": "Not checked: Corner plot side setback = front setback in new layouts; approved layouts without prescribed setback: 1.5 m up to 500 sqm, table value above 500 sqm."
    },
    {
     "clause": "3.2.2.x Note",
@@ -273,14 +334,89 @@
   {
    "key": "setback.front",
    "unit": "m",
-   "clause": "3.2.4.9",
+   "clause": "3.2.4.3; 3.2.4.9",
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
    "status": "unverified",
-   "read": "2026-12-20",
-   "recheck_due": "2027-06-20",
+   "read": "2026-12-22",
+   "recheck_due": "2027-06-22",
    "rows": [
+    {
+     "plot_area": [
+      null,
+      100
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "46f3fafe2773022780f307a0742f78e9d461f09823e7f7f18566a2660e90ba44",
+     "amended_by": "S2",
+     "value": 1.5
+    },
+    {
+     "plot_area": [
+      100,
+      300
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "c9a45e22bc0bcae127aea965423bf8b6f18268d0acaddb797799209570f13124",
+     "amended_by": "S2",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      300,
+      1000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "87e00fae030a8d374ba5bfac4693012c00a3ea292a40da573bec7f7690f49f79",
+     "amended_by": "S2",
+     "value": 4.5
+    },
+    {
+     "plot_area": [
+      1000,
+      3000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "007d7940956961394351ba9bcb0f5b097fc74ea3deafd915526b9c06be13ed35",
+     "amended_by": "S2",
+     "value": 6
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "amended_by": "S2",
+     "value": 12
+    },
     {
      "height": [
       15,
@@ -366,14 +502,59 @@
   {
    "key": "setback.rear",
    "unit": "m",
-   "clause": "3.2.4.9",
+   "clause": "3.2.4.3; 3.2.4.9",
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
    "status": "unverified",
-   "read": "2026-12-20",
-   "recheck_due": "2027-06-20",
+   "read": "2026-12-22",
+   "recheck_due": "2027-06-22",
    "rows": [
+    {
+     "plot_area": [
+      300,
+      1000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "87e00fae030a8d374ba5bfac4693012c00a3ea292a40da573bec7f7690f49f79",
+     "amended_by": "S2",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      1000,
+      3000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "007d7940956961394351ba9bcb0f5b097fc74ea3deafd915526b9c06be13ed35",
+     "amended_by": "S2",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "amended_by": "S2",
+     "value": 6
+    },
     {
      "height": [
       15,
@@ -459,14 +640,59 @@
   {
    "key": "setback.side_1",
    "unit": "m",
-   "clause": "3.2.4.9",
+   "clause": "3.2.4.3; 3.2.4.9",
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
    "status": "unverified",
-   "read": "2026-12-20",
-   "recheck_due": "2027-06-20",
+   "read": "2026-12-22",
+   "recheck_due": "2027-06-22",
    "rows": [
+    {
+     "plot_area": [
+      300,
+      1000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "87e00fae030a8d374ba5bfac4693012c00a3ea292a40da573bec7f7690f49f79",
+     "amended_by": "S2",
+     "value": 1.5
+    },
+    {
+     "plot_area": [
+      1000,
+      3000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "007d7940956961394351ba9bcb0f5b097fc74ea3deafd915526b9c06be13ed35",
+     "amended_by": "S2",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "amended_by": "S2",
+     "value": 6
+    },
     {
      "height": [
       15,
@@ -552,14 +778,59 @@
   {
    "key": "setback.side_2",
    "unit": "m",
-   "clause": "3.2.4.9",
+   "clause": "3.2.4.3; 3.2.4.9",
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
    "status": "unverified",
-   "read": "2026-12-20",
-   "recheck_due": "2027-06-20",
+   "read": "2026-12-22",
+   "recheck_due": "2027-06-22",
    "rows": [
+    {
+     "plot_area": [
+      300,
+      1000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "87e00fae030a8d374ba5bfac4693012c00a3ea292a40da573bec7f7690f49f79",
+     "amended_by": "S2",
+     "value": 1.5
+    },
+    {
+     "plot_area": [
+      1000,
+      3000
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "007d7940956961394351ba9bcb0f5b097fc74ea3deafd915526b9c06be13ed35",
+     "amended_by": "S2",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "height": [
+      null,
+      15
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "amended_by": "S2",
+     "value": 6
+    },
     {
      "height": [
       15,

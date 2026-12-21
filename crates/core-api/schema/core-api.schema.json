@@ -5855,6 +5855,13 @@
       "additionalProperties": false,
       "description": "One row of a table: its conditions and its value.",
       "properties": {
+        "amended_by": {
+          "description": "The source that changed when or where the row applies, leaving its figure as printed\n(B0.20).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "area_class": {
           "anyOf": [
             {
@@ -5919,6 +5926,13 @@
             }
           ],
           "description": "Road width range in m."
+        },
+        "source": {
+          "description": "The source holding the row's quotation, where it is not the value's (B0.20).",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "value": {
           "$ref": "#/$defs/Amount",
@@ -7497,6 +7511,13 @@
           "description": "Short identifier used by values, for example `S1`.",
           "type": "string"
         },
+        "order": {
+          "description": "The number of the order that gives it force, for example `I/1150135/2025` (B0.20).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "retrieved": {
           "description": "The date it was retrieved, ISO 8601.",
           "type": [
@@ -8493,6 +8514,13 @@
     "Used": {
       "description": "One value a result used.",
       "properties": {
+        "amended_by": {
+          "description": "The source that changed when or where the row applies, if one did (B0.20).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "assurance": {
           "$ref": "#/$defs/Assurance",
           "description": "Its assurance."
@@ -8526,7 +8554,7 @@
           ]
         },
         "source": {
-          "description": "Its source's identifier.",
+          "description": "Its source's identifier: the row's own, or the value's.",
           "type": "string"
         },
         "status": {

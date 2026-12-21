@@ -470,3 +470,124 @@ fn up_sheets_review_every_row_is_reached_at_its_lower_bound() {
     }
     assert!(rows > 2000, "{rows} rows");
 }
+
+#[test]
+fn b020_v1_offices_have_a_far_from_12_m_roads() {
+    // Clarification I/1368225/2026 of 18 June 2026, item 5: rows 15(a) and 15(b) of § 3.2.2.3
+    // print "≥18 to <24 m" by mistake; read "≥12 to <24 m". Figures as printed: built-up base
+    // 2.0, most 4.0; non-built-up base 2.5, most 5.0.
+    let s = "commercial-office";
+    let site = |road, class| at(20.0, 25.0, Some(road), class, Some(12.0));
+    for road in [12.0, 18.0, 23.9] {
+        assert_eq!(n(s, &site(road, BU), "far.base"), 2.0, "{road}");
+        assert_eq!(n(s, &site(road, BU), "far.max"), 4.0, "{road}");
+        assert_eq!(n(s, &site(road, NBU), "far.base"), 2.5, "{road}");
+        assert_eq!(n(s, &site(road, NBU), "far.max"), 5.0, "{road}");
+    }
+    assert!(value(s, &site(11.9, BU), "far.base").is_none());
+    // The figure is the bye-laws' own; the result also names the order that put its road band
+    // right, and only on the rows it changed.
+    let sheet = up(s);
+    let used = |road| {
+        core_rules::resolve(&sheet, &site(road, BU), "far.base")
+            .trace
+            .used[0]
+            .clone()
+    };
+    assert_eq!(order_of(&sheet, &used(12.0).source), "GO 1323/2025");
+    let by = used(12.0)
+        .amended_by
+        .expect("the order that amended the row");
+    assert_eq!(order_of(&sheet, &by), "I/1368225/2026");
+    assert_eq!(used(30.0).amended_by, None);
+}
+
+#[test]
+fn b020_v1_marriage_halls_from_750_square_metres() {
+    // Amendment I/1150135/2025 of 21 November 2025, item 10: § 3.2.4.7, 750 to 1,000 m²:
+    // front 6, rear 3, side-1 3, side-2 0. The band from 1,000 m² stays 12 / 4.5 / 4.5 / 3.
+    let s = "community-marriage-hall";
+    let site = |area: f64| at(20.0, area / 20.0, Some(12.0), BU, Some(12.0));
+    let four = |area| {
+        ["front", "rear", "side_1", "side_2"].map(|k| n(s, &site(area), &format!("setback.{k}")))
+    };
+    assert_eq!(four(750.0), [6.0, 3.0, 3.0, 0.0]);
+    assert_eq!(four(800.0), [6.0, 3.0, 3.0, 0.0]);
+    assert_eq!(four(1000.0), [12.0, 4.5, 4.5, 3.0]);
+    assert!(value(s, &site(700.0), "setback.front").is_none());
+    let sheet = up(s);
+    let r = core_rules::resolve(&sheet, &site(800.0), "setback.front");
+    assert_eq!(order_of(&sheet, &r.trace.used[0].source), "I/1150135/2025");
+}
+
+#[test]
+fn b020_v1_other_commercial_takes_the_commercial_setbacks() {
+    // Amendment I/1150135/2025, note 3 to § 3.2.4.7: other commercial buildings not specified
+    // elsewhere take § 3.2.4.3: 300 to below 1,000 m² 4.5 / 3 / 1.5 / 1.5; from 1,000 m² to
+    // below 3,000 m² 6 / 3 / 3 / 3.
+    for s in [
+        "commercial-office",
+        "commercial-other",
+        "commercial-service-apartment",
+        "commercial-cold-storage",
+        "commercial-warehousing",
+        "commercial-wholesale-market",
+        "commercial-fruit-vegetable-market",
+    ] {
+        let site = |d| at(20.0, d, Some(12.0), BU, Some(12.0));
+        let four = |d| {
+            ["front", "rear", "side_1", "side_2"].map(|k| n(s, &site(d), &format!("setback.{k}")))
+        };
+        assert_eq!(four(25.0), [4.5, 3.0, 1.5, 1.5], "{s}");
+        assert_eq!(four(50.0), [6.0, 3.0, 3.0, 3.0], "{s}");
+        // From 15 m the height table alone, as before.
+        let tall = at(20.0, 25.0, Some(12.0), BU, Some(18.0));
+        assert_eq!(n(s, &tall, "setback.front"), 6.0, "{s}");
+    }
+}
+
+#[test]
+fn b020_v3_guest_houses_have_no_low_setback_and_the_sheet_says_why() {
+    // Note 2 to § 3.2.4.7 sends clubs, guest houses and hostels to table 3.2.4.4, which has no
+    // row for them: no value, and both clauses named.
+    let s = "community-guest-house-hostel";
+    let site = at(20.0, 25.0, Some(12.0), BU, Some(12.0));
+    assert!(value(s, &site, "setback.front").is_none());
+    assert!(up(s).header.not_expressed.iter().any(|x| {
+        x.clause.contains("3.2.4.4") && x.clause.contains("3.2.4.7") && x.text.contains("Note 2")
+    }));
+}
+
+#[test]
+fn b020_v1_every_sheet_is_version_2_and_names_its_orders() {
+    for (name, text) in up_files() {
+        let h = core_rules::load(&text).unwrap().header;
+        assert_eq!(h.version, "2", "{name}");
+        let orders: Vec<_> = h
+            .sources
+            .iter()
+            .filter_map(|s| s.order.as_deref())
+            .collect();
+        for want in [
+            "GO 1323/2025",
+            "I/1150135/2025",
+            "I/1327629/2026",
+            "I/1368225/2026",
+        ] {
+            assert!(orders.contains(&want), "{name}: {want}");
+        }
+    }
+    // Item 14 of the amendment deleted Note-2 of § 6.1.4: the old doubt is gone.
+    let h = up("community-health-non-bedded").header;
+    assert!(
+        !h.not_expressed
+            .iter()
+            .any(|x| x.clause.contains("6.1.4 Note-2"))
+    );
+}
+
+/// The order of a source of a sheet.
+fn order_of(sheet: &core_rules::Sheet, source: &str) -> String {
+    let s = sheet.header.sources.iter().find(|s| s.id == source);
+    s.and_then(|s| s.order.clone()).unwrap_or_default()
+}

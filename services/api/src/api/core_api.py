@@ -1503,6 +1503,7 @@ class Row2(TypedDict):
 class Row3(TypedDict):
     """One row of a table: its conditions and its value."""
 
+    amended_by: NotRequired[str | None]
     area_class: NotRequired[AreaClass | None]
     clause: NotRequired[str | None]
     height: NotRequired[Range | None]
@@ -1510,6 +1511,7 @@ class Row3(TypedDict):
     plot_area: NotRequired[Range | None]
     quote_sha256: NotRequired[str | None]
     road_width: NotRequired[Range | None]
+    source: NotRequired[str | None]
     value: Amount
 
 
@@ -1944,6 +1946,7 @@ class Source(TypedDict):
 
     archived_sha256: NotRequired[str | None]
     id: str
+    order: NotRequired[str | None]
     retrieved: NotRequired[str | None]
     title: str
     url: str
@@ -2203,6 +2206,7 @@ class UpgradeCatalogue(TypedDict):
 class Used(TypedDict):
     """One value a result used."""
 
+    amended_by: NotRequired[str | None]
     assurance: Assurance
     clause: str
     guidance: NotRequired[Guidance | None]

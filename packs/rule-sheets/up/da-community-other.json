@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-community-other",
-  "version": "1",
+  "version": "2",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -13,17 +13,46 @@
   "notification": "GO 1323/2025",
   "edition": "2025 (PRF3)",
   "edition_date": "2025-07-03",
-  "researched": "2026-12-20",
+  "researched": "2026-12-22",
   "sources": [
    {
     "id": "S1",
     "title": "Uttar Pradesh Development Authority Building Construction and Development Byelaws 2025, PRF3",
+    "order": "GO 1323/2025",
     "url": "https://invest.up.gov.in/wp-content/uploads/2026/08/Model_Building_Byla_250826.pdf",
     "archived_sha256": "7ec89255a728d84a1c2f3d96d32dfadacde6e0ca47d993ba12cc6f138aa4482e",
     "retrieved": "2026-12-20"
+   },
+   {
+    "id": "S2",
+    "title": "Amendment of 21 November 2025 to the Byelaws 2025",
+    "order": "I/1150135/2025",
+    "url": "https://www.awasbandhu.in/public/uploads/2025/12/Amendment-Building-Bye-Laws-2025_101225.pdf",
+    "archived_sha256": "c7a9527518fb06220290b3a582827bc7233638308db8a990fdde1e68a817a3c2",
+    "retrieved": "2026-12-22"
+   },
+   {
+    "id": "S3",
+    "title": "Notification of 15 May 2026 amending the Byelaws 2025 (clauses 3.2.2.7 and 15.3.2)",
+    "order": "I/1327629/2026",
+    "url": "https://fsdafirozabad.com/pdf/2026-05-15%20(13)_merged.pdf",
+    "archived_sha256": "4b691a38f7c1783b8faca7635993c2d48d7428c8b5edc685144cf0d75dda419e",
+    "retrieved": "2026-12-22"
+   },
+   {
+    "id": "S4",
+    "title": "Clarification of 18 June 2026 on the Byelaws 2025",
+    "order": "I/1368225/2026",
+    "url": "https://fsdafirozabad.com/pdf/2026-06-18%20(4).pdf",
+    "archived_sha256": "305a3d65413333fedb32ed3222179b0803bfe5b4f58ce31edb39ed00e17e630a",
+    "retrieved": "2026-12-22"
    }
   ],
   "instrument_notes": [
+   {
+    "clause": "3.2.1 Note 2",
+    "text": "Amendment I/1150135/2025: in a built-up area where the road is under 4 m, a permit may be given if the plot's front is 2 m from the road's centre line. Shown, not applied."
+   },
    {
     "clause": "3.2.2",
     "text": "Floor area is calculated telescopically (§ 3.2.2), but this use type's base FAR table changes with road width or area class rather than plot area alone, so the ratio in force is applied to the whole plot."
@@ -42,6 +71,10 @@
    }
   ],
   "not_expressed": [
+   {
+    "clause": "3.2.4.7, 3.2.4.4",
+    "text": "Setbacks up to 15 m: Note 2 to § 3.2.4.7 (amendment I/1150135/2025) sends clubs, guest houses, hostels and other community facilities to table 3.2.4.4, whose rows are cinemas, malls, filling stations and gas godowns. None fits, so no value is applied; ask the authority which row it uses."
+   },
    {
     "clause": "3.2.4",
     "text": "No setback table up to 15 m names this use type; only the § 3.2.4.9 rows for buildings of 15 m and more are on the sheet, so a lower building finds no setback rule."

@@ -976,6 +976,7 @@ export type Row2 = {
 
 /** One row of a table: its conditions and its value. */
 export type Row3 = {
+  amended_by?: string | null;
   area_class?: AreaClass | null;
   clause?: string | null;
   height?: Range | null;
@@ -983,6 +984,7 @@ export type Row3 = {
   plot_area?: Range | null;
   quote_sha256?: string | null;
   road_width?: Range | null;
+  source?: string | null;
   value: Amount;
 };
 
@@ -1238,6 +1240,7 @@ export type Snapped = { at: number; to?: string | null };
 export type Source = {
   archived_sha256?: string | null;
   id: string;
+  order?: string | null;
   retrieved?: string | null;
   title: string;
   url: string;
@@ -1398,6 +1401,7 @@ export type UpgradeCatalogue = {
 
 /** One value a result used. */
 export type Used = {
+  amended_by?: string | null;
   assurance: Assurance;
   clause: string;
   guidance?: Guidance | null;
