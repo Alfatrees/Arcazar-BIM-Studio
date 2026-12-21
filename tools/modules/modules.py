@@ -134,7 +134,8 @@ def loops(mods: dict[str, Module]) -> list[str]:
 def commands(mod: Module, quick: bool) -> list[str]:
     out = [f"cargo test --locked {a}" for a in mod.get("cargo", [])]
     if mod.get("pytest"):
-        out.append("uv run pytest -q " + " ".join(mod["pytest"]))
+        # Speed budgets run in GitHub's Speed job only (D-157).
+        out.append('uv run pytest -q -m "not speed" ' + " ".join(mod["pytest"]))
     if mod.get("vitest"):
         out.append("pnpm --dir apps/web exec vitest run " + " ".join(mod["vitest"]))
     if mod.get("e2e") and not quick:
