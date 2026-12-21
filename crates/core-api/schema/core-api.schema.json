@@ -5382,7 +5382,7 @@
           "type": "string"
         },
         "sections": {
-          "description": "Sections 1 to 6.",
+          "description": "Sections 1 to 7.",
           "items": {
             "$ref": "#/$defs/ReportSection"
           },
@@ -5527,7 +5527,7 @@
           "type": "string"
         },
         "number": {
-          "description": "1 to 6.",
+          "description": "1 to 7.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"

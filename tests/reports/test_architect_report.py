@@ -368,3 +368,109 @@ def test_review_i_a_letter_the_font_lacks_is_refused_in_plain_words():
     with pytest.raises(documents.DocumentError) as raised:
         documents.build(data, drawings, _template(), author=AUTHOR, date=DATE)
     assert raised.value.code == "core.interop.pdf_glyph"
+
+
+# V14, run by Claude (D-161) -------------------------------------------------------------
+
+
+def _with_rooms() -> Any:
+    """Two elements both named "Box", 10 x 12 m of 2 floors and 4 x 4 m of 1, and on the
+    first one's ground level a living room of 5 x 4 = 20 m2 and a bedroom of 3 x 4 = 12 m2."""
+    project = _named(
+        build(
+            F2,
+            F2_EDGES,
+            sheet_named("TEST-A"),
+            [
+                block(0xA1, (15.0, 16.0), (10.0, 12.0), 2, "Box"),
+                block(0xA2, (15.0, 30.0), (4.0, 4.0), 1, "Box"),
+            ],
+        )
+    )
+    a1 = "0193d0000000700080000000000000a1"
+    children = json.loads(project.query(json.dumps({"name": "children", "args": {"id": a1}})))["ok"]
+    ground = next(
+        c["id"]
+        for c in children
+        if c["kind"] == "level"
+        and '"Ground"' in project.query(json.dumps({"name": "object", "args": {"id": c["id"]}}))
+    )
+    for n, (kind, name, x, y, w, d) in enumerate(
+        [
+            ("living_room", "Living room", 11.0, 11.0, 5.0, 4.0),
+            ("bedroom", "Bedroom", 11.0, 16.0, 3.0, 4.0),
+        ]
+    ):
+        args = {
+            "id": f"0193d000000070008000000000000c0{n}",
+            "level": ground,
+            "type": kind,
+            "name": name,
+            "outline": [[x, y, 0.0], [x + w, y, 0.0], [x + w, y + d, 0.0], [x, y + d, 0.0]],
+        }
+        command = {"name": "space.place", "version": 1, "args": args}
+        answer = project.apply(
+            json.dumps({"command": command, "author": KIT_AUTHOR, "time": 200 + n})
+        )
+        assert "ok" in json.loads(answer), answer
+    return project
+
+
+def test_v14_the_report_and_the_spreadsheet_list_every_room_and_element_in_its_own_row():
+    _, _, report = _make(_with_rooms())
+    text = "\n".join(_pages(report.pdf))
+    assert re.search(r"(?m)^\s*Bedroom\s*Box 1, Ground\s*12\.00 m²", text), text
+    assert re.search(r"(?m)^\s*Living room\s*Box 1, Ground\s*20\.00 m²", text), text
+    assert "BOX 1" in text and "BOX 2" in text, "each drawing names them apart"
+    book = load_workbook(io.BytesIO(report.xlsx))
+    assert list(book["Elements"].iter_rows(values_only=True)) == [
+        (
+            *("Element", "Floors", "Footprint (m2)", "Height (m)", "Built-up area (m2)"),
+            *("Footprint, as printed", "Height, as printed", "Built-up area, as printed"),
+            "Note",
+        ),
+        ("Box 1", "2", 120, 6, 240, "120.00 m²", "6.00 m", "240.00 m²", None),
+        ("Box 2", "1", 16, 3, 16, "16.00 m²", "3.00 m", "16.00 m²", None),
+    ]
+    assert list(book["Rooms"].iter_rows(values_only=True)) == [
+        ("Room", "Level", "Area (m2)", "Area, as printed", "Note"),
+        ("Bedroom", "Box 1, Ground", 12, "12.00 m²", None),
+        ("Living room", "Box 1, Ground", 20, "20.00 m²", None),
+    ]
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_v14_a_row_resting_on_an_unverified_value_is_marked_in_the_table():
+    # Backlog item 114. No element figure rests on a rule today, so one is planted.
+    project = _with_rooms()
+    data, drawings = inputs(project)
+    next(f for f in data["sections"][5]["figures"])["unverified"] = True
+    report = documents.build(data, drawings, _template(), author="A", date="22 December 2026")
+    text = "\n".join(_pages(report.pdf))
+    assert re.search(r"(?m)^\s*Box 1\s*\(unverified\)\s*2\s*120\.00 m²", text), text
+    assert not re.search(r"Box 2\s*\(unverified\)", text)
+    book = load_workbook(io.BytesIO(report.xlsx))
+    assert [r[-1] for r in book["Elements"].iter_rows(values_only=True)] == [
+        "Note",
+        "unverified",
+        None,
+    ]
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_review_208_a_table_that_runs_on_repeats_its_headings():
+    # Finding 4: 90 rooms run over several pages; each page with a room's row has the headings.
+    data, drawings = inputs(_with_rooms())
+    rooms = data["sections"][6]
+    items, figures = rooms["items"][:2], rooms["figures"][0]
+    key = items[0]["id"].split(".")[1]
+    rooms["items"], rooms["figures"] = [], []
+    for n in range(90):
+        rooms["items"] += [{**i, "id": i["id"].replace(key, f"r{n}")} for i in items]
+        rooms["figures"].append({**figures, "id": figures["id"].replace(key, f"r{n}")})
+    report = documents.build(data, drawings, _template(), author="A", date="22 December 2026")
+    pages = [p for p in _pages(report.pdf) if "Box 1, Ground" in p]
+    assert len(pages) > 1
+    for page in pages:
+        assert re.search(r"Room\s*Level\s*Area", page), page
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []

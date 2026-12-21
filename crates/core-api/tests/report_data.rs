@@ -113,7 +113,8 @@ fn v27_every_figure_has_every_field_and_equals_p1() {
         .iter()
         .map(|s| s["number"].as_u64().unwrap())
         .collect();
-    assert_eq!(numbers, [1, 2, 3, 4, 5, 6]);
+    // D-161 item 4: section 7, Rooms, is added (was 1 to 6).
+    assert_eq!(numbers, [1, 2, 3, 4, 5, 6, 7]);
     for s in r["sections"].as_array().unwrap() {
         assert!(
             s["error"].is_null(),
@@ -466,4 +467,159 @@ fn review_d1_every_figure_has_its_own_identity_and_each_band_is_named() {
         let want = row["value"].as_f64().unwrap();
         value(&r, &format!("rules.value.far.base.band.{}", i + 1), want);
     }
+}
+
+fn apply(p: &mut Project, command: Value, time: u64) {
+    let a: Value = serde_json::from_str(&p.apply(
+        &json!({"command": command, "author": {"person": AUTHOR}, "time": time}).to_string(),
+    ))
+    .unwrap();
+    assert!(a.get("ok").is_some(), "{a}");
+}
+
+fn level_named(p: &Project, block: &str, name: &str) -> String {
+    query(p, "children", json!({"id": block}))["ok"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|k| k["kind"] == "level")
+        .map(|k| k["id"].as_str().unwrap().to_string())
+        .find(|id| {
+            query(p, "object", json!({"id": id}))
+                .to_string()
+                .contains(&format!("\"{name}\""))
+        })
+        .unwrap()
+}
+
+/// The texts of a section's items whose identity ends with `field`, in order.
+fn texts(r: &Value, n: u64, field: &str) -> Vec<String> {
+    section(r, n)["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["id"].as_str().unwrap().ends_with(field))
+        .map(|i| i["text"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn v14_the_rooms_are_listed_with_their_level_and_area() {
+    // Found running V14 (D-161 item 2). On A1 (10 m x 20 m centred at (15, 20), so x 10 to 20,
+    // y 10 to 30): a living room 5 x 4 = 20 m2 and two bedrooms 3 x 4 = 12 m2 on Ground, one
+    // bedroom 3 x 3 = 9 m2 on Level 1. Listed lowest level first, then by name.
+    let mut p = project(Some(sheet("TEST-A")), true);
+    assert!(
+        section(&report(&p), 7)["error"].is_null(),
+        "no rooms is no fault"
+    );
+    assert_eq!(texts(&report(&p), 7, ".name").len(), 0);
+    let a1 = "0193d0000000700080000000000000a1";
+    let ground = level_named(&p, a1, "Ground");
+    let first = level_named(&p, a1, "Level 1");
+    for (i, (level, kind, name, x, y, w, d)) in [
+        (&first, "bedroom", "Bedroom", 11.0, 11.0, 3.0, 3.0),
+        (&ground, "living_room", "Living room", 11.0, 11.0, 5.0, 4.0),
+        (&ground, "bedroom", "Bedroom", 11.0, 16.0, 3.0, 4.0),
+        (&ground, "bedroom", "Bedroom", 15.0, 16.0, 3.0, 4.0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        apply(
+            &mut p,
+            json!({"name": "space.place", "version": 1, "args": {
+                "id": format!("0193d00000007000800000000000010{i}"), "level": level,
+                "type": kind, "name": name, "outline": [[x, y, 0.0], [x + w, y, 0.0],
+                [x + w, y + d, 0.0], [x, y + d, 0.0]]}}),
+            10 + i as u64,
+        );
+    }
+    let r = report(&p);
+    assert_eq!(
+        texts(&r, 7, ".name"),
+        ["Bedroom 1", "Bedroom 2", "Living room", "Bedroom 3"]
+    );
+    assert_eq!(
+        texts(&r, 7, ".level"),
+        ["A1, Ground", "A1, Ground", "A1, Ground", "A1, Level 1"]
+    );
+    let areas: Vec<f64> = section(&r, 7)["figures"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["value"].as_f64().unwrap())
+        .collect();
+    for (got, expected) in areas.iter().zip([12.0, 12.0, 20.0, 9.0]) {
+        assert!((got - expected).abs() < TOLERANCE, "{areas:?}");
+    }
+    assert_eq!(areas.len(), 4);
+    assert_eq!(section(&r, 7)["figures"][2]["text"], "20.00 m²");
+}
+
+#[test]
+fn v14_elements_that_share_a_name_are_numbered() {
+    // Found running V14 (D-161 item 3): two elements named "Box" read the same. With a third
+    // named "Box 1" already, the numbers pass over it: 2 and 3.
+    let mut p = project(Some(sheet("TEST-A")), true);
+    for (i, name) in ["Box", "Box", "Box 1"].iter().enumerate() {
+        apply(
+            &mut p,
+            json!({"name": "block.add", "version": 2, "args": {
+                "id": format!("0193d0000000700080000000000000b{i}"), "parent": "site",
+                "name": name, "footprint": {"box": {"centre": [6.0, 8.0], "width": 2.0,
+                "depth": 2.0, "rotation": 0.0}}, "floors": 1, "floor_height": 3.0,
+                "base_level": 0.0}}),
+            10 + i as u64,
+        );
+    }
+    assert_eq!(
+        texts(&report(&p), 6, ".name"),
+        ["A1", "Box 2", "Box 3", "Box 1"]
+    );
+}
+
+#[test]
+fn v4_an_element_checked_against_an_unverified_setback_is_marked() {
+    // Review of pull request 208, finding 1: the envelope comes from the setbacks, so with one
+    // setback unverified every element's check against the envelope is unverified; with none,
+    // no check is.
+    for (status, marked) in [("unverified", true), ("verified", false)] {
+        let mut s = sheet("TEST-A");
+        for v in s["values"].as_array_mut().unwrap() {
+            if v["key"] == "setback.front" {
+                v["status"] = json!(status);
+            }
+        }
+        let r = report(&project(Some(s), true));
+        let checks: Vec<bool> = section(&r, 5)["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|i| i["id"].as_str().unwrap().starts_with("check.block."))
+            .map(|i| i["unverified"].as_bool().unwrap())
+            .collect();
+        assert_eq!(checks, [marked], "{status}");
+    }
+}
+
+#[test]
+fn review_208_names_go_by_their_numbers_and_a_blank_name_is_said() {
+    // Finding 6: "Box 2" before "Box 10". Finding 8: a name of spaces prints as "Unnamed".
+    let mut p = project(Some(sheet("TEST-A")), true);
+    for (i, name) in ["Box 10", "Box 2", "Box", " "].iter().enumerate() {
+        apply(
+            &mut p,
+            json!({"name": "block.add", "version": 2, "args": {
+                "id": format!("0193d0000000700080000000000000b{i}"), "parent": "site",
+                "name": name, "footprint": {"box": {"centre": [6.0, 8.0], "width": 2.0,
+                "depth": 2.0, "rotation": 0.0}}, "floors": 1, "floor_height": 3.0,
+                "base_level": 0.0}}),
+            10 + i as u64,
+        );
+    }
+    assert_eq!(
+        texts(&report(&p), 6, ".name"),
+        ["A1", "Box", "Box 2", "Box 10", "Unnamed"]
+    );
 }

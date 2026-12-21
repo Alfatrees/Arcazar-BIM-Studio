@@ -2,7 +2,7 @@
  * B0.5 T18: the plan's tools and the commands they make. Each Concept control of the registry
  * that works now is one of these tools; placing, promoting and deleting each make one command.
  */
-import type { Entry, RawCommand, SketchAdd } from "../state/generated/core-api.js";
+import type { Entry, ObjectAnswer, RawCommand, SketchAdd } from "../state/generated/core-api.js";
 import type { Point } from "./snap.js";
 
 export type Tool =
@@ -52,26 +52,51 @@ export interface BoxOptions {
   floorHeight: number;
 }
 
-export function addBox(id: string, centre: Point, o: BoxOptions): RawCommand {
+/** A new element's name: `base` when no element has it, else the first free of "Box 2", "Box 3"
+ * and so on, so no two entries of a list, such as the Level list, read the same (V14 of B0.8). */
+export function freshName(base: string, taken: ReadonlySet<string>): string {
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base} ${String(n)}`)) n++;
+  return `${base} ${String(n)}`;
+}
+
+/** The names the model's elements have: a sketch's label, any other element's name. */
+export function namesOf(objects: readonly { answer?: ObjectAnswer }[]): Set<string> {
+  const names = new Set<string>();
+  for (const { answer } of objects) {
+    const p = answer?.parameters as { name?: unknown; label?: unknown } | null | undefined;
+    const name = p?.name ?? p?.label;
+    if (typeof name === "string") names.add(name);
+  }
+  return names;
+}
+
+export function addBox(id: string, centre: Point, o: BoxOptions, label = "Box"): RawCommand {
   return add({
     id,
     parent: "site",
-    label: "Box",
+    label,
     shape: {
       box: { centre, width: o.width, depth: o.depth, rotation: 0, floor_height: o.floorHeight },
     },
   });
 }
 
-export function addBubble(id: string, centre: Point, area: number): RawCommand {
-  return add({ id, parent: "site", label: "Bubble", shape: { bubble: { centre, area } } });
+export function addBubble(id: string, centre: Point, area: number, label = "Bubble"): RawCommand {
+  return add({ id, parent: "site", label, shape: { bubble: { centre, area } } });
 }
 
-export function addFree(id: string, points: Point[], floorHeight = 3): RawCommand {
+export function addFree(
+  id: string,
+  points: Point[],
+  floorHeight = 3,
+  label = "Free shape",
+): RawCommand {
   return add({
     id,
     parent: "site",
-    label: "Free shape",
+    label,
     shape: {
       free: {
         outline: points.map(([x, y]): [number, number, number] => [x, y, 0]),

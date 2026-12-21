@@ -132,6 +132,7 @@ TRYOUT = tuple(
         "rules",
         "reports",
         "unfinished",
+        "report-v14",
     )
 )
 NOT_TRYOUT = tuple(

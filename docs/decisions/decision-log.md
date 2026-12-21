@@ -3333,3 +3333,17 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 3. The two tests D-159 item 5 names are changed as it says: V21 checks openpyxl and pypdf inside the documents interface and pdf-writer, ttf-parser and subsetter inside `interop`'s `pdf` module; the side-length try-out test reads each text's alignment from the pages the server hands the core; the font test reads the fonts embedded in the PDF.
 **Alternatives considered.** Keep the old words and version (against the owner's rule, and a manifest that names the wrong template).
 **Consequences.** No figure, page, cell or tolerance changes; every other check stands as it was.
+
+## D-161: Claude runs V14 of B0.8 for the owner; the report gains its rooms
+
+**Date.** 2026-12-22. **Package.** B0.8. **Approved by** Prakash, 2026-12-22, for item 1 (his instruction: he will not run V14 by hand; Claude builds a test site with the elements, walls and other components the application has, makes the report through the Reports panel, downloads the PDF and reviews it; a PDF that is made, carries the model's content and is reasonably laid out is the go-ahead; Claude fixes what needs fixing). Items 2 to 4 **decided** on his standing instruction.
+**Context.** V14 was the owner's own check. Claude's first run of it (log of B0.8) found the report right in every figure, but the rooms drawn in the model were nowhere in it, two elements of one name could not be told apart, and the spreadsheet's Elements sheet did not say which figure belongs to which element.
+**Decision.**
+1. V14 is run by Claude in the browser with screen controls only, with the pages and the review in the log. The pass condition is the owner's, above. He may still read and correct any report.
+2. The report gets a seventh section, Rooms: each room drawn, its level and its area, from the core. With none it says "No items yet", as every table does.
+3. Elements that share a name are numbered in the report ("Box 1", "Box 2"); an only name is printed as it is. The model's names do not change.
+4. Three expected values follow, and nothing else: V27's list of sections is 1 to 7 (was 1 to 6); V2's sheet names end with Rooms; V15's template version is 3 (was 2). Every figure, tolerance and page limit stands.
+5. The checks that D-154 item 5 gave to B0.7 are now written in its specification, with their pass conditions unchanged: R26 and V25 of B0.8 are R23 and V24 there, and the agent half of R9 and V8 is R24 and V25. None of them has been run: the tool does not exist yet.
+6. A new element is named apart from those already there ("Box", then "Box 2"), and the Level list and the report give elements by name. Names already in a project stay as they are.
+**Alternatives considered.** Leave rooms to the plan sheets of B2.6 (a report without the model's content fails the owner's own condition). Rename the elements in the model (changes his data).
+**Consequences.** B0.8 closes on this record once V14 passes. Each rule's clause and the area a rate applies to come with the governing-bye-law package (D-156).

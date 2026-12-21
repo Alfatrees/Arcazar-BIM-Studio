@@ -385,3 +385,44 @@ fn review_a_drawing_with_no_room_still_draws_every_number_it_lists() {
         );
     }
 }
+
+#[test]
+fn v14_names_and_numbers_stand_inside_the_envelope_with_their_elements() {
+    // Found running V14: 30 × 40 m plot, envelope 1.5 m from the sides and 6 m from front and
+    // rear, elements (5, 10) to (25, 25) and (11, 28.5) to (19, 33.5). At 1:500 the first
+    // element stands 4 m = 8 mm above the envelope's line: a name of two 3.2 mm lines 1 mm
+    // below it ends 0.6 mm clear of that line, so it stays between them, and so does the
+    // second element's number, in the 7 mm between the two elements.
+    let scene = Scene {
+        plot: rect(0.0, 0.0, 30.0, 40.0),
+        envelope: vec![rect(1.5, 6.0, 28.5, 34.0)],
+        blocks: vec![
+            block("a", 5.0, 10.0, 25.0, 25.0),
+            block("b", 11.0, 28.5, 19.0, 33.5),
+        ],
+    };
+    let mut o = Options::default();
+    o.line_mm = 3.2;
+    let d = plan_with(&scene, FRAME, &o).unwrap();
+    assert_clear(&d, &o, "V14");
+    let ys: Vec<f64> = d
+        .lines
+        .iter()
+        .filter(|l| l.layer == Layer::Envelope)
+        .flat_map(|l| [l.from[1], l.to[1]])
+        .collect();
+    let (low, high) = (
+        ys.iter().copied().fold(f64::INFINITY, f64::min),
+        ys.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+    );
+    let of_elements: Vec<&Label> = d
+        .labels
+        .iter()
+        .filter(|l| l.name.as_deref().is_some_and(|n| n.starts_with("block.")))
+        .collect();
+    assert_eq!(of_elements.len(), 2);
+    for l in of_elements {
+        let b = bx(l, &o);
+        assert!(b[2] > low && b[3] < high, "{l:?}: {b:?} in {low} to {high}");
+    }
+}

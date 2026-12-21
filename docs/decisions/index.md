@@ -158,3 +158,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-158 | 2026-12-21 | The browser tests that expected work to be dropped now expect it kept, as D-152 says |  |
 | D-159 | 2026-12-21 | B0.8 revised a second time: the architect's report, its PDF written by the core |  |
 | D-160 | 2026-12-22 | B0.8 revision 2: two more expected values change with the architect's report |  |
+| D-161 | 2026-12-22 | Claude runs V14 of B0.8 for the owner; the report gains its rooms |  |

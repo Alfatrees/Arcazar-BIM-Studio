@@ -343,3 +343,17 @@ export async function gridCommand(
     },
   };
 }
+
+/** Names as a list shows them: one shared by several entries is numbered in the order given,
+ * passing over a number that is another entry's own name, as the core's report does. */
+export function numbered(names: readonly string[]): string[] {
+  const taken = new Set(names);
+  const next = new Map<string, number>();
+  return names.map((name) => {
+    if (names.indexOf(name) === names.lastIndexOf(name)) return name;
+    let n = (next.get(name) ?? 0) + 1;
+    while (taken.has(`${name} ${String(n)}`)) n++;
+    next.set(name, n);
+    return `${name} ${String(n)}`;
+  });
+}
