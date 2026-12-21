@@ -123,6 +123,59 @@ mod python {
         py.detach(|| core_api::params_hash(request))
     }
 
+    /// The PDF writer's error as `ValueError` with the error JSON text
+    /// `{"code": ..., "message": ...}`.
+    fn pdf_error(e: interop::pdf::PdfError) -> PyErr {
+        PyValueError::new_err(
+            serde_json::json!({ "code": e.code, "message": e.message }).to_string(),
+        )
+    }
+
+    /// Writes a PDF (B0.8 revision 2, D-159): `document` is the JSON text of an
+    /// `interop::pdf::Document`, `fonts` maps each font name to its TrueType bytes. Returns
+    /// the file's bytes; raises `ValueError` with the error JSON text.
+    #[pyfunction]
+    fn pdf_write(
+        py: Python<'_>,
+        document: &str,
+        fonts: std::collections::BTreeMap<String, Vec<u8>>,
+    ) -> PyResult<std::borrow::Cow<'static, [u8]>> {
+        let doc: interop::pdf::Document = serde_json::from_str(document).map_err(|e| {
+            PyValueError::new_err(
+                serde_json::json!({
+                    "code": "core.interop.pdf_page",
+                    "message": format!("The document cannot be read: {e}."),
+                })
+                .to_string(),
+            )
+        })?;
+        let bytes = py
+            .detach(|| interop::pdf::write(&doc, &fonts))
+            .map_err(pdf_error)?;
+        // A borrowed-or-owned byte slice becomes Python `bytes`.
+        Ok(std::borrow::Cow::Owned(bytes))
+    }
+
+    /// The width in mm of `text` set in `font` (TrueType bytes) at `size_pt`.
+    #[pyfunction]
+    fn pdf_text_width(py: Python<'_>, font: &[u8], size_pt: f64, text: &str) -> PyResult<f64> {
+        py.detach(|| interop::pdf::text_width(font, size_pt, text))
+            .map_err(pdf_error)
+    }
+
+    /// `text` broken at spaces into lines no wider than `width_mm`.
+    #[pyfunction]
+    fn pdf_wrap(
+        py: Python<'_>,
+        font: &[u8],
+        size_pt: f64,
+        text: &str,
+        width_mm: f64,
+    ) -> PyResult<Vec<String>> {
+        py.detach(|| interop::pdf::wrap(font, size_pt, text, width_mm))
+            .map_err(pdf_error)
+    }
+
     /// The Python module `core_py`.
     #[pymodule]
     fn core_py(module: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -134,6 +187,9 @@ mod python {
         module.add_function(wrap_pyfunction!(rules, module)?)?;
         module.add_function(wrap_pyfunction!(standard_bundle, module)?)?;
         module.add_function(wrap_pyfunction!(preview_layers, module)?)?;
+        module.add_function(wrap_pyfunction!(pdf_write, module)?)?;
+        module.add_function(wrap_pyfunction!(pdf_text_width, module)?)?;
+        module.add_function(wrap_pyfunction!(pdf_wrap, module)?)?;
         module.add_function(wrap_pyfunction!(check_layers, module)?)
     }
 }

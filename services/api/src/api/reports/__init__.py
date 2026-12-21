@@ -117,9 +117,17 @@ async def report_job(ctx: JobContext) -> str:
     # A section that could not be prepared is the report's first fault; the drawings are not
     # asked for, so its words come first (an empty project stops at section 2, Plot).
     failed = any(section.get("error") for section in data["sections"])
+    # Each label's texts measured in the report's font, so the core places them clear of
+    # each other (B0.8 revision 2, R34).
+    try:
+        measures = (
+            None if failed else await asyncio.to_thread(documents.label_measures, data, template)
+        )
+    except documents.DocumentError as error:
+        raise JobFault(error.code, error.message) from None
     for view in () if failed else FRAME_VIEWS:
         try:
-            drawings[view] = await model.drawing(view, frame)
+            drawings[view] = await model.drawing(view, frame, measures)
         except CoreError as error:
             # The drawing module's own code and plain words, as a failed section has them
             # (Claude's try-out of 2026-12-21).

@@ -5,7 +5,6 @@ cell. Nothing here computes a figure.
 """
 
 import ast
-import importlib
 import io
 import json
 
@@ -71,7 +70,8 @@ def test_v1_a_figure_changed_in_the_pdf_is_found_by_the_read_back():
 def test_v2_xlsx_every_value_is_a_number_at_full_precision():
     data, report = _make(p1())
     book = load_workbook(io.BytesIO(report.xlsx))
-    assert book.sheetnames == ["Summary", "Plot", "Rules", "Blocks"]
+    # D-160 item 1: the owner's term, Elements (was Blocks).
+    assert book.sheetnames == ["Summary", "Plot", "Rules", "Elements"]
     by_id = {f["id"]: f for f in figures(data)}
     for m in report.manifest["figures"]:
         sheet, cell = m["cell"].split("!")
@@ -141,7 +141,8 @@ def test_v15_every_figure_names_the_core_and_sheet_versions():
     _, report = _make(p1())
     m = report.manifest
     assert m["format"] == 1
-    assert m["template"] == {"id": "feasibility-1", "version": "1"}
+    # D-160 item 2: the template's version 2, the architect's report (was 1).
+    assert m["template"] == {"id": "feasibility-1", "version": "2"}
     for key in ("option", "sequence", "state_hash"):
         assert m[key] not in (None, ""), key
     for f in m["figures"]:
@@ -190,10 +191,31 @@ def test_a_section_that_failed_stops_the_report_naming_it():
 
 
 DOCS = ROOT / "services/api/src/api/documents"
-LIBRARIES = ("reportlab", "openpyxl", "pypdf")
+# R21 as D-159 changes it: the core writes the PDF, so ReportLab is gone; openpyxl and pypdf
+# stay inside the documents interface, and the writer's crates inside `interop`'s `pdf` module.
+LIBRARIES = ("openpyxl", "pypdf")
+PDF_CRATES = ("pdf_writer", "subsetter", "ttf_parser")
 
 
-def test_v21_the_three_libraries_are_imported_only_inside_the_documents_interface():
+def test_v21_the_pdf_crates_are_used_only_in_the_core_writer():
+    found = []
+    writer = ROOT / "crates/interop/src/pdf.rs"
+    for path in (ROOT / "crates").rglob("*.rs"):
+        if "target" in path.parts or path == writer or "tests" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        found += [f"{path}: {c}" for c in PDF_CRATES if f"{c}::" in text or f"use {c}" in text]
+    # Nor does another crate declare them (review of module I, finding 7); the workspace's
+    # own list pins their versions for `interop`.
+    for path in (ROOT / "crates").glob("*/Cargo.toml"):
+        if path.parent.name == "interop":
+            continue
+        text = path.read_text(encoding="utf-8")
+        found += [f"{path}: {c}" for c in PDF_CRATES if c.replace("_", "-") in text]
+    assert found == []
+
+
+def test_v21_the_libraries_are_imported_only_inside_the_documents_interface():
     found = []
     for path in (ROOT / "services").rglob("*.py"):
         if ".venv" in path.parts or DOCS in path.parents:
@@ -338,21 +360,35 @@ def test_review_a_template_with_a_bad_value_is_refused_at_its_line(tmp_path, key
     assert good.current() is first
 
 
-def test_review_a_new_template_version_prints_with_its_own_fonts(tmp_path):
-    # Finding 5: fonts are registered per template version and font file, not per id alone.
-    import shutil
+def _embedded_fonts(pdf: bytes) -> set[str]:
+    """The base names of the fonts embedded in a PDF, read by the PDF reader."""
+    names = set()
+    for page in PdfReader(io.BytesIO(pdf)).pages:
+        for font in page["/Resources"]["/Font"].values():
+            names.add(str(font.get_object()["/BaseFont"]))
+    return names
 
-    b = importlib.import_module("api.documents.build")
+
+def test_review_a_new_template_version_prints_with_its_own_fonts(tmp_path):
+    # Finding 5: a new template version prints with its own fonts. D-159 item 5: read from the
+    # fonts embedded in the PDF (the core's writer has no registry of names to look at).
+    import shutil
 
     folder = tmp_path / "feasibility-1"
     shutil.copytree(TEMPLATE.parent, folder)
     settings = json.loads(TEMPLATE.read_text(encoding="utf-8"))
-    settings["version"] = "2"
+    settings["version"] = "3"
     settings["fonts"]["regular"] = settings["fonts"]["bold"]
     (folder / "template.json").write_text(json.dumps(settings), encoding="utf-8")
-    old = b._fonts(documents.load_template(TEMPLATE))
-    new = b._fonts(documents.load_template(folder / "template.json"))
-    assert old[0] != new[0]
+    data, drawings = inputs(p1())
+    old = documents.build(
+        data, drawings, documents.load_template(TEMPLATE), author=AUTHOR, date=DATE
+    )
+    new = documents.build(
+        data, drawings, documents.load_template(folder / "template.json"), author=AUTHOR, date=DATE
+    )
+    assert any("Geist-Regular" in n for n in _embedded_fonts(old.pdf))
+    assert not any("Geist-Regular" in n for n in _embedded_fonts(new.pdf))
 
 
 def test_review_the_spreadsheet_is_the_same_bytes_a_second_later():
@@ -446,18 +482,24 @@ def test_tryout_each_side_length_is_set_as_the_core_aligns_it(monkeypatch):
     # follow it. "40.00 m" is printed four times: the rows Side 2 and Side 4, right-aligned like
     # every value, and the east and west sides of the plan. So: the west side ending at its
     # place (right-aligned, 3 in all), the east side starting at its place (1), none centred.
-    from reportlab.pdfgen.canvas import Canvas
+    # D-159 item 5: each text's alignment read from the pages the server hands the core's
+    # writer, in place of ReportLab's drawing calls.
+    from api import core
 
-    calls: list[tuple[str, str]] = []
-    for name in ("drawString", "drawRightString", "drawCentredString"):
-        real = getattr(Canvas, name)
+    handed: list[dict] = []
+    real = core.pdf_write
 
-        def record(self, x, y, text, *args, _real=real, _name=name, **kwargs):
-            calls.append((_name, text))
-            return _real(self, x, y, text, *args, **kwargs)
+    def record(document, fonts):
+        handed.append(document)
+        return real(document, fonts)
 
-        monkeypatch.setattr(Canvas, name, record)
+    monkeypatch.setattr(core, "pdf_write", record)
     data, drawings = inputs(p1())
     documents.build(data, drawings, documents.load_template(TEMPLATE), author=AUTHOR, date=DATE)
-    forty = [name for name, text in calls if text == "40.00 m"]
-    assert sorted(forty) == ["drawRightString"] * 3 + ["drawString"], forty
+    forty = [
+        item.get("align", "start")
+        for page in handed[-1]["pages"]
+        for item in page["items"]
+        if item["kind"] == "text" and item["text"] == "40.00 m"
+    ]
+    assert sorted(forty) == ["end"] * 3 + ["start"], forty

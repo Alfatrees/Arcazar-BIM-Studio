@@ -14,12 +14,15 @@ crate-type = ["cdylib", "rlib"]
 [features]
 # The Python binding. Switched on only by maturin, so `cargo test --workspace` does not
 # need Python.
-python = ["dep:pyo3", "dep:core-api"]
+python = ["dep:pyo3", "dep:core-api", "dep:interop", "dep:serde_json"]
 
 [dependencies]
 # The interface on the new model (B0.14 T9), under the name `core_api`.
 core-api = { path = "../core-api", optional = true }
 pyo3 = { workspace = true, optional = true, features = ["extension-module", "abi3-py314"] }
+# The PDF writer for the server's reports (B0.8 revision 2, D-159), with its `pdf` feature.
+interop = { path = "../interop", optional = true }
+serde_json = { workspace = true, optional = true }
 
 [lints]
 workspace = true

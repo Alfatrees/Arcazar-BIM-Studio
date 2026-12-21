@@ -25,6 +25,9 @@ schemars = "=1.2.3"
 serde = { version = "=1.0.229", features = ["derive"] }
 geographiclib-rs = { version = "=0.2.7", default-features = false }
 rust_decimal = { version = "=1.43.0", default-features = false, features = ["std"] }
+pdf-writer = "=0.16.0"
+subsetter = "=0.2.6"
+ttf-parser = { version = "=0.25.1", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

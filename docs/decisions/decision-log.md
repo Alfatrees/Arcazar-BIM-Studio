@@ -3309,3 +3309,27 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. Every other step and expected value in these tests is unchanged, including the room landing while the next first corner is clicked, which is still kept.
 **Alternatives considered.** Leave the tests and make Undo still drop the work (goes against D-152 item 5). Delete the tests (never done).
 **Consequences.** The five tests check D-152's behaviour. The traced corners of the site panel are unfinished work like a free outline's corners.
+
+## D-159: B0.8 revised a second time: the architect's report, its PDF written by the core
+
+**Date.** 2026-12-21. **Package.** B0.8. **Decided** on the owner's standing instruction; the owner asked on 2026-12-21 to "continue and complete B0.8", and said he would judge V14 only on a report redesigned to look like an architect's report.
+**Context.** B0.8 is merged and in review, waiting only for the owner's V14. His directions of 2026-12-21: architectural terms (items, elements, components; never "blocks"); an empty table keeps its columns and the project details and says "No items yet"; labels sit just below each item, in capitals, legible, never overlapping. D-155 moves PDF writing into the core with this redesign, removing ReportLab and Pillow.
+**Decision.**
+1. **The core writes the PDF.** A writer in `core.interop` (crate `interop`, module `pdf`) takes pages of text, lines and filled shapes, with the template's fonts, and returns the PDF's bytes; it embeds only the letters used and never reads a clock. It is built on pdf-writer, ttf-parser and subsetter (each MIT or Apache-2.0), imported only there. The same writer will serve drawing sheets later. The server lays the pages out from the template and the core's text measures, as before; ReportLab and Pillow are removed, and Pillow's exception with them (D-155 item 2).
+2. **The architect's report.** A title block on every page (project, sheet title, sheet number, date, scale where a drawing stands, option and sequence), numbered sections, ruled tables with numbers right-aligned, drawings in a frame with a north point and a scale bar. Everything the report says about built form uses the terms element and item.
+3. **Labels.** On the drawings, every item's name stands in capitals just below it, its figure beneath; no label overlaps another label or a line of the drawing; a label that has no room is replaced by a number at the item and listed in a key below the drawing.
+4. **"No items yet."** A table with no rows keeps all its columns and says "No items yet"; the summary still names the project and the site.
+5. **Tests changed by this record.** `tests/reports/test_documents.py`: R21's check (V21) names pypdf and openpyxl inside the documents interface and pdf-writer, ttf-parser and subsetter inside `interop`, in place of ReportLab; the try-out test of side lengths reads the alignment from the page the server hands the core, in place of ReportLab's drawing calls; the check that a new template version prints with its own fonts reads the fonts embedded in the PDF. Every expected figure, page and text is unchanged except where a word changes from block to element.
+**Alternatives considered.** Keep ReportLab and redesign only the look (Pillow stays; drawing sheets would need a second writer). Write the PDF in Python by hand (calculation of glyph widths outside the core).
+**Consequences.** B0.8 returns to in progress for revision 2 (its specification, section 12); V14 waits for it. The bye-law database (D-156) follows.
+
+## D-160: B0.8 revision 2: two more expected values change with the architect's report
+
+**Date.** 2026-12-22. **Package.** B0.8. **Decided** on the owner's standing instruction, under his rule of 2026-12-21 that the report uses architectural terms (elements and items, never blocks) and D-159.
+**Context.** D-159 item 5 listed the tests the core's writer changes. Building module I showed two more expected values that follow from D-159 and the owner's rule, not from a fault: the template changed, and so did a word the spreadsheet prints.
+**Decision.**
+1. `tests/reports/test_documents.py::test_v2_xlsx_every_value_is_a_number_at_full_precision`: the sheet names are Summary, Plot, Rules and **Elements** (was Blocks). The core's section 6 is named Elements, and the template's labels say Element.
+2. `tests/reports/test_documents.py::test_v15_every_figure_names_the_core_and_sheet_versions`: the manifest names template `feasibility-1` version **2** (was 1). The template's layout, page sizes and labels changed, so its version does, as the manifest's purpose requires (R15).
+3. The two tests D-159 item 5 names are changed as it says: V21 checks openpyxl and pypdf inside the documents interface and pdf-writer, ttf-parser and subsetter inside `interop`'s `pdf` module; the side-length try-out test reads each text's alignment from the pages the server hands the core; the font test reads the fonts embedded in the PDF.
+**Alternatives considered.** Keep the old words and version (against the owner's rule, and a manifest that names the wrong template).
+**Consequences.** No figure, page, cell or tolerance changes; every other check stands as it was.

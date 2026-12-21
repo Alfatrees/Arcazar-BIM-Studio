@@ -13,13 +13,12 @@ features = ["python"]
 module-name = "core_py"
 
 [tool.uv]
-# Rebuild the module when the Rust source of the core changes.
+# Rebuild the module when the Rust source of any crate of the core changes.
 cache-keys = [
     { file = "pyproject.toml" },
     { file = "Cargo.toml" },
     { file = "core_py.pyi" },
     { file = "src/**/*.rs" },
-    { file = "../core-api/src/**/*.rs" },
-    { file = "../core-model/src/**/*.rs" },
-    { file = "../geom2d/src/**/*.rs" },
+    { file = "../*/src/**/*.rs" },
+    { file = "../*/Cargo.toml" },
 ]

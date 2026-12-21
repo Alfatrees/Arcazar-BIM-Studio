@@ -88,5 +88,5 @@ mypy_path = "tools"
 # These libraries ship no type information; they are used only inside their wrapper modules,
 # whose own signatures are typed (D-033).
 [[tool.mypy.overrides]]
-module = ["asyncpg", "asyncpg.*", "boto3", "boto3.*", "botocore", "botocore.*", "google.cloud", "google.cloud.*", "reportlab", "reportlab.*", "openpyxl", "openpyxl.*"]
+module = ["asyncpg", "asyncpg.*", "boto3", "boto3.*", "botocore", "botocore.*", "google.cloud", "google.cloud.*", "openpyxl", "openpyxl.*"]
 ignore_missing_imports = true

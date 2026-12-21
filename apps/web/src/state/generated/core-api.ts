@@ -222,20 +222,28 @@ export type DragHandle = "move" | { corner: number } | { side: number };
 export type Drawing = {
   faces: Face[];
   format: number;
+  key?: KeyEntry[];
   labels: Label[];
   lines: Line[];
+  north?: North | null;
   scale: number;
+  scale_bar?: ScaleBar | null;
   skipped: string[];
+  texts?: Record<string, string>;
 };
 
 /** How a label's text sits along its line from `at`. */
 export type DrawingAlign = "start" | "middle" | "end";
 
 /** `drawing`'s arguments. */
-export type DrawingArgs = { frame_mm: [number, number]; view: DrawingView };
+export type DrawingArgs = {
+  frame_mm: [number, number];
+  labels?: LabelMeasures | null;
+  view: DrawingView;
+};
 
 /** What a line or face shows. */
-export type DrawingLayer = "plot" | "envelope" | "block";
+export type DrawingLayer = "plot" | "envelope" | "block" | "symbol";
 
 /** Which drawing. */
 export type DrawingView = "plan" | "axonometric";
@@ -508,11 +516,23 @@ export type IdArgs = { id: string };
 /** Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher x (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its east or north edge. */
 export type Inside = "higher" | "lower";
 
+/** A line of the key beneath a drawing: a label that had no room on the drawing. */
+export type KeyEntry = { figure: string; marker: number; name?: string | null };
+
 /** A known dimension of a DXF plot: which edge of which outline, and its true length. */
 export type KnownEdge = { edge: number; length: number; outline: number };
 
 /** A place for a figure's printed text: the label names a report-data figure, never a number. */
-export type Label = { align: DrawingAlign; at: [number, number]; figure: string };
+export type Label = {
+  align: DrawingAlign;
+  at: [number, number];
+  figure: string;
+  marker?: number | null;
+  name?: string | null;
+};
+
+/** The widths of a drawing's label texts, measured in the report's font by the core's `text_width`, so labels are placed clear of each other (R34). */
+export type LabelMeasures = { line_mm: number; widths: Record<string, number> };
 
 /** One layer refused, with its module code and `<file>, line <n>: <fault>`. */
 export type LayerRefusal = { code: string; message: string };
@@ -610,6 +630,9 @@ export type Missing = {
 
 /** A counted object being dragged and the drag's preview transform. */
 export type Moving = { affine: Affine; object: string };
+
+/** The north point, in its own box of [`NORTH_BOX_MM`] from its lower left, set beside the drawing by the report. */
+export type North = { letter_at: [number, number]; lines: Line[]; tip: [number, number] };
 
 /** The answer to `north_angle`. */
 export type NorthAngleAnswer = { north_angle: number };
@@ -1021,6 +1044,9 @@ export type RuleResults = {
 
 /** The project's rules: the attached sheet and the site facts. */
 export type Rules = { attached?: Attached | null; facts?: Facts };
+
+/** The scale bar, from its lower left, set beside the drawing by the report: a bar of a round length with ticks at its ends, half and quarters. */
+export type ScaleBar = { length_m: number; lines: Line[]; width_mm: number };
 
 /** What is met and not met of the relationships between the types on a level. */
 export type Score = { met: PairResult[]; not_met: PairResult[] };

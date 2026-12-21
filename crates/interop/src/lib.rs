@@ -19,6 +19,8 @@
 mod dxf_text;
 mod error;
 mod outlines;
+#[cfg(feature = "pdf")]
+pub mod pdf;
 
 pub use error::{InteropError, InteropErrorCode};
 pub use outlines::{DxfOutline, DxfOutlines, DxfSkipped, read_dxf_outlines, scaled_to_known_edge};

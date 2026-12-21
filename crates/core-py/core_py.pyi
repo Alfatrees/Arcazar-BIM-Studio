@@ -57,3 +57,13 @@ def params_hash(request: str) -> str:
 def rules(request: str) -> str:
     """A rule question asked without a project, such as `rules.load` (B0.6 module D); the
     server's sheet library checks a sheet with it."""
+
+def pdf_write(document: str, fonts: dict[str, bytes]) -> bytes:
+    """Write a PDF from the JSON text of a document of pages (B0.8 revision 2, D-159), with
+    each named font's TrueType bytes. Raises `ValueError` with the error JSON text."""
+
+def pdf_text_width(font: bytes, size_pt: float, text: str) -> float:
+    """The width in mm of `text` set in `font` at `size_pt`."""
+
+def pdf_wrap(font: bytes, size_pt: float, text: str, width_mm: float) -> list[str]:
+    """`text` broken at spaces into lines no wider than `width_mm`."""

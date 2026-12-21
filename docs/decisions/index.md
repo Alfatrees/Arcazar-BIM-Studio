@@ -4,7 +4,7 @@ title: "Decision index"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-21
+updated: 2026-12-22
 summary: "One line per decision record, generated from the decision log by `just decision-index`. Read this first; open a record in the log only when it bears on the work."
 ---
 # Decision index
@@ -156,3 +156,5 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-156 | 2026-12-21 | Governing bye-laws: one database in the background, chosen by the site's location, referenced by every governed element |  |
 | D-157 | 2026-12-21 | The two lock-release timing tests run only in the pipeline's Speed job |  |
 | D-158 | 2026-12-21 | The browser tests that expected work to be dropped now expect it kept, as D-152 says |  |
+| D-159 | 2026-12-21 | B0.8 revised a second time: the architect's report, its PDF written by the core |  |
+| D-160 | 2026-12-22 | B0.8 revision 2: two more expected values change with the architect's report |  |

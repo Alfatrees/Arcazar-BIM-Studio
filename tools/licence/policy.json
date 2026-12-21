@@ -18,7 +18,6 @@
     "Boost Software License 1.0 (BSL-1.0)": "BSL-1.0",
     "zlib/libpng License": "Zlib",
     "Mozilla Public License 2.0 (MPL 2.0)": "MPL-2.0",
-    "BSD license (see license.txt for details), Copyright (c) 2000-2025, ReportLab Inc.": "BSD-3-Clause",
     "The Unlicense (Unlicense)": "NOT-ALLOWED"
   },
   "own_packages": {
@@ -86,12 +85,6 @@
       "name": "cffi",
       "licence": "MIT-0",
       "reason": "Decision D-034. MIT No Attribution, more permissive than MIT, in no group. Required by cryptography, which PyJWT needs to check sign-in tokens (B0.4)."
-    },
-    {
-      "ecosystem": "python",
-      "name": "pillow",
-      "licence": "MIT-CMU",
-      "reason": "Decision D-155. Permissive licence in no group, approved by the owner for the server only and for now: ReportLab requires it to write the report's PDF; our code never calls it. Removed when the core writes the PDF."
     }
   ]
 }

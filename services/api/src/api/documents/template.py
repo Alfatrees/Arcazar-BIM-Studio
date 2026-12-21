@@ -8,8 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from reportlab.pdfbase.ttfonts import TTFont
-
+from api import core
 from api.documents.errors import DocumentError
 
 TEMPLATE_INVALID = "server.reports.template_invalid"
@@ -36,7 +35,14 @@ REQUIRED = (
     "labels",
     "block_columns",
     "sheets",
+    "page_titles",
+    "title_block",
+    "drawing_words",
+    "label_line_mm",
+    "no_items",
 )
+TITLE_BLOCK = ("project", "sheet", "date", "scale", "number", "no_scale", "record")
+DRAWING_WORDS = ("drawing.plot", "drawing.envelope", "north", "key")
 
 
 @dataclass(frozen=True)
@@ -98,6 +104,7 @@ PLACEHOLDERS: dict[str, set[str]] = {
     "scale_line": {"scale"},
     "id": set(),
     "version": set(),
+    "no_items": set(),
 }
 SHEET_TITLE_BAD = set("[]:*?/\\")
 
@@ -176,6 +183,26 @@ def _bad_value(s: dict[str, Any]) -> str | None:
         or not all(isinstance(n, list) and all(x in PARTS[4:] for x in n) for n in sheets.values())
     ):
         return "sheets"
+    titles = s["page_titles"]
+    if (
+        not isinstance(titles, list)
+        or len(titles) != len(s["pages"])
+        or not all(_fits(t, set()) for t in titles)
+    ):
+        return "page_titles"
+    block = s["title_block"]
+    record = {"option", "sequence", "state", "template", "version"}
+    if (
+        not isinstance(block, dict)
+        or not all(_fits(block.get(k), set()) for k in TITLE_BLOCK if k != "record")
+        or not _fits(block.get("record"), record)
+    ):
+        return "title_block"
+    words = s["drawing_words"]
+    if not isinstance(words, dict) or not all(_fits(words.get(k), set()) for k in DRAWING_WORDS):
+        return "drawing_words"
+    if not _numbers([s["label_line_mm"]]):
+        return "label_line_mm"
     for key, allowed in PLACEHOLDERS.items():
         if not _fits(s[key], allowed):
             return key
@@ -211,8 +238,9 @@ def load_template(path: Path) -> Template:
         if not template.font(weight).is_file():
             raise _fault(path, _line(text, "fonts"), f"the {weight} font is missing")
         try:
-            TTFont(f"check-{weight}", str(template.font(weight)))
-        except Exception:
+            # The core reads the font as it will when it writes the PDF.
+            core.text_width(template.font(weight).read_bytes(), 9.0, "A")
+        except core.CoreError, OSError:
             raise _fault(path, _line(text, "fonts"), f"the {weight} font cannot be read") from None
     return template
 

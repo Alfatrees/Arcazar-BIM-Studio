@@ -4,7 +4,7 @@ title: "Register of third-party libraries"
 type: register
 status: living
 owner: Prakash
-updated: 2026-12-21
+updated: 2026-12-22
 summary: "Every library the product uses or plans to use: purpose, licence, where it runs, the phase it enters and the route out. Updated in the same change that adds or upgrades a library."
 read_when: "Before adding, upgrading or replacing any library."
 ---
@@ -31,6 +31,9 @@ read_when: "Before adding, upgrading or replacing any library."
 | [rstar](https://github.com/georust/rstar) | Spatial index for snapping and selection | MIT or Apache-2.0 | Core | B0.2 | in use, in `spatial` only | 0.14.0 | A grid index of our own |
 | [Clipper2](https://github.com/AngusJohnson/Clipper2) | Independent cross-check of polygon results, and the fallback engine | BSL-1.0. The Rust binding `clipper2` and its `clipper2c-sys` are MIT or Apache-2.0. | Tests in B0, native only, behind the `crosscheck` feature. Core only if it becomes the fallback. | B0.2 | test only | binding 0.6.1, with clipper2c-sys 0.2.1 bundling Clipper2 2.0.1 | Not needed: it is the route out for others |
 | [rust_decimal](https://github.com/paupino/rust-decimal) | Decimal fixed-point arithmetic (28 significant digits) for legal figures in the rule language (plan § 9.2) | MIT (LICENSE read at source 2026-12-20: "MIT License", Copyright (c) 2016 Paul Mason, no further terms) | Core, native and WebAssembly | B0.6 | in use, in `core-rules` only | 1.43.0 | Our own fixed-point integer type behind the same interface |
+| [pdf-writer](https://github.com/typst/pdf-writer) | Writes the report's PDF: pages, text runs, lines, shapes, embedded fonts (B0.8 revision 2, D-159). Licence read in the crate's metadata and its LICENSE files, 2026-12-21: MIT or Apache-2.0. No dependencies of its own beyond bitflags, itoa, memchr and ryu (MIT or Apache-2.0) | MIT or Apache-2.0 | Core, server build only | B0.8 | in use, in `interop`'s `pdf` module only (the `pdf` feature, left out of the browser's core) | 0.16.0 | ReportLab in the server, behind the documents interface, as before |
+| [ttf-parser](https://github.com/harfbuzz/ttf-parser) | Reads the report font's letters and widths, to measure and place text (D-159). Licence read 2026-12-21: MIT or Apache-2.0 | MIT or Apache-2.0 | Core, server build only | B0.8 | in use, in `interop`'s `pdf` module only | 0.25.1 | read-fonts, which subsetter already brings |
+| [subsetter](https://github.com/typst/subsetter) | Keeps only the letters a report prints when its font is embedded (D-159). Licence read 2026-12-21: MIT or Apache-2.0. Brings read-fonts 0.39.2, write-fonts 0.48.1, skrifa 0.42.1, font-types 0.11.3, kurbo 0.13.2, polycool 0.4.0, bytemuck 1.25.2, rustc-hash 2.1.5 (each MIT or Apache-2.0); `cargo deny check licenses` passes with them | MIT or Apache-2.0 | Core, server build only | B0.8 | in use, in `interop`'s `pdf` module only | 0.2.6 | Embedding the whole font (126 kB a file) |
 | [libm](https://github.com/rust-lang/compiler-builtins/tree/main/libm) | The one library of mathematical functions, the same in the native and browser builds (B0.2) | MIT | Core | B0.2 | in use | 0.2.16 | A port of another correctly rounded library |
 | [num-traits](https://github.com/rust-num/num-traits) | Number traits, so cavalier_contours can run on our own libm-backed number type | MIT or Apache-2.0 | Core | B0.2 | in use, in `geom2d` only | 0.2.19 | Not needed once cavalier_contours is replaced |
 | [dxf-rs](https://github.com/ixmilia/dxf-rs) | Reads and writes DXF | MIT | Core | Not used in B0.5 (D-049): it reads the clock and draws random numbers on every load, which the core may not do. B0.5 reads DXF with a narrow reader of our own in `interop`. Reviewed again for B2 export. | watched | | A narrow reader of our own (in use for B0.5 import) |
@@ -54,8 +57,6 @@ read_when: "Before adding, upgrading or replacing any library."
 | [idb](https://github.com/jakearchibald/idb) | The browser's own storage (IndexedDB) for the command queue, so changes made offline survive a reload (B0.5 T11, D-044). Licence read in the package's LICENSE file, 2026-12-10: ISC. No dependencies of its own. | ISC | Browser | B0.5 | in use, in `src/state/idbQueue.ts` only | 8.0.4 | The browser's IndexedDB calls written by hand in the same module |
 | [Geist Sans](https://github.com/vercel/geist-font) (`@fontsource/geist-sans`) | The interface font (B0.5, D-044). Allowed for fonts only by the licence policy. | OFL-1.1 | Browser | B0.5 | in use, imported only in `src/main.tsx` and `src/design/gallery.tsx` | 5.3.1 | The system font, through the `--font-family` token |
 | [Geist Sans](https://github.com/vercel/geist-font) TrueType files (Regular, SemiBold) | The report's font, embedded in each PDF (D-154 item 7); has every character the report prints (₹, ′, ″, ², −). Its licence file is beside it | OFL-1.1 | Server | B0.8 | in use, in `packs/report-templates/feasibility-1/fonts/` only | from the `main` branch, 2026-12-21 | Noto Sans (OFL-1.1) |
-| [ReportLab](https://www.reportlab.com/opensource/) (open-source edition) | Typesets the report's PDF (licence read 2026-12-21 in the installed package: BSD 3-Clause text). Needs Pillow, below | BSD-3-Clause | Server | B0.8 | in use, in `api.documents` only | 5.1.3 | Another PDF library behind the documents interface |
-| [Pillow](https://python-pillow.github.io/) | Image library that ReportLab requires (imported by `reportlab.lib.utils`); not called by our code (licence read 2026-12-21: MIT-CMU text); allowed on the server only and for now by D-155, removed when the core writes the PDF | MIT-CMU | Server | B0.8 | **waiting for the owner's approval of MIT-CMU** (status file, item 17); not yet allowed by the licence check | 13.0.0 | A PDF writer without Pillow, or the PDF written from the Rust core |
 | [openpyxl](https://openpyxl.readthedocs.io/) | Writes and reads the report's spreadsheet (licence read 2026-12-21: MIT text). Brings et-xmlfile 2.0.0 (MIT, read the same day) | MIT | Server | B0.8 | in use, in `api.documents` only | 3.1.5 | Another spreadsheet library behind the documents interface |
 | [pypdf](https://github.com/py-pdf/pypdf) | Reads the text of PDF documents such as bye-laws, for the research source check (licence read 2026-12-20: BSD 3-Clause text; no other runtime dependency on Python 3.14) | BSD-3-Clause | Server | B0.6 | in use, in `api.documents.reader` only; the research source check reads PDFs through it (B0.8 R21) | 7.4.2 | Another PDF reader behind the same function |
 | python-docx | Writes Word documents | MIT | Server | B1 | planned | | Another Word library |
@@ -156,6 +157,7 @@ Services are not libraries, but each is a dependency with terms. Each is chosen 
 | OpenCascade in the browser | LGPL-2.1 | Relinking duties are awkward once bundled into WebAssembly |
 | xeokit | AGPL-3.0 | Needs a paid licence for a closed product |
 | Bonsai, formerly BlenderBIM | GPL-3.0 | Anything built on it would have to be GPL |
+| ReportLab and Pillow | BSD-3-Clause, MIT-CMU | Wrote the report's PDF until B0.8 revision 2; removed 2026-12-22 when the core took the PDF over (D-155, D-159) |
 
 ## Data sources
 

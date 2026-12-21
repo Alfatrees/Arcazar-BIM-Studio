@@ -369,10 +369,14 @@ class Drawing(TypedDict):
 
     faces: list[Face]
     format: int
+    key: NotRequired[list[KeyEntry]]
     labels: list[Label]
     lines: list[Line]
+    north: NotRequired[North | None]
     scale: int
+    scale_bar: NotRequired[ScaleBar | None]
     skipped: list[str]
+    texts: NotRequired[dict[str, str]]
 
 
 # How a label's text sits along its line from `at`.
@@ -383,11 +387,12 @@ class DrawingArgs(TypedDict):
     """`drawing`'s arguments."""
 
     frame_mm: list[float]
+    labels: NotRequired[LabelMeasures | None]
     view: DrawingView
 
 
 # What a line or face shows.
-type DrawingLayer = Literal["plot"] | Literal["envelope"] | Literal["block"]
+type DrawingLayer = Literal["plot"] | Literal["envelope"] | Literal["block"] | Literal["symbol"]
 
 
 # Which drawing.
@@ -769,6 +774,14 @@ class IdArgs(TypedDict):
 type Inside = Literal["higher"] | Literal["lower"]
 
 
+class KeyEntry(TypedDict):
+    """A line of the key beneath a drawing: a label that had no room on the drawing."""
+
+    figure: str
+    marker: int
+    name: NotRequired[str | None]
+
+
 class KnownEdge(TypedDict):
     """A known dimension of a DXF plot: which edge of which outline, and its true length."""
 
@@ -783,6 +796,15 @@ class Label(TypedDict):
     align: DrawingAlign
     at: list[float]
     figure: str
+    marker: NotRequired[int | None]
+    name: NotRequired[str | None]
+
+
+class LabelMeasures(TypedDict):
+    """The widths of a drawing's label texts, measured in the report's font by the core's `text_width`, so labels are placed clear of each other (R34)."""
+
+    line_mm: float
+    widths: dict[str, float]
 
 
 class LayerRefusal(TypedDict):
@@ -947,6 +969,14 @@ class Moving(TypedDict):
 
     affine: Affine
     object: str
+
+
+class North(TypedDict):
+    """The north point, in its own box of [`NORTH_BOX_MM`] from its lower left, set beside the drawing by the report."""
+
+    letter_at: list[float]
+    lines: list[Line]
+    tip: list[float]
 
 
 class NorthAngleAnswer(TypedDict):
@@ -1571,6 +1601,14 @@ class Rules(TypedDict):
 
     attached: NotRequired[Attached | None]
     facts: NotRequired[Facts]
+
+
+class ScaleBar(TypedDict):
+    """The scale bar, from its lower left, set beside the drawing by the report: a bar of a round length with ticks at its ends, half and quarters."""
+
+    length_m: float
+    lines: list[Line]
+    width_mm: float
 
 
 class Score(TypedDict):
