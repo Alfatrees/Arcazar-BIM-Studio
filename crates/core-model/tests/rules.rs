@@ -437,6 +437,70 @@ fn update_refuses_another_sheet_or_the_same_version() {
     assert_eq!(e.module_code, Some("core.model.rules_other_sheet"));
 }
 
+// ---- the authority, and another sheet (B0.20) ----
+
+fn govern(s: Value, authority: &str) -> Value {
+    json!({"name": "rules.govern", "version": 1, "args": {"sheet": s, "authority": authority}})
+}
+
+#[test]
+fn b020_another_authority_keeps_the_sheet_and_every_correction_and_undo_is_one_step() {
+    let mut s = on_test_a();
+    apply(&mut s, &confirm_after_correct(), 3);
+    let before = s.state_hash();
+    let had = s.model().project.rules.clone().unwrap().attached.unwrap();
+    assert_eq!(had.corrections.len(), 1);
+    apply(&mut s, &govern(Value::Null, " Kanpur "), 4);
+    let now = s.model().project.rules.clone().unwrap().attached.unwrap();
+    assert_eq!(now.authority.as_deref(), Some("Kanpur"));
+    assert_eq!(
+        (&now.sheet, &now.corrections),
+        (&had.sheet, &had.corrections)
+    );
+    s.undo(&Context::new(author(), 5)).unwrap();
+    assert_eq!(s.state_hash(), before);
+}
+
+#[test]
+fn b020_another_sheet_replaces_the_first_in_one_step() {
+    let mut s = on_test_a();
+    apply(&mut s, &confirm_after_correct(), 3);
+    let before = s.state_hash();
+    apply(&mut s, &govern(sheet("TEST-B"), "Kanpur"), 4);
+    let now = s.model().project.rules.clone().unwrap().attached.unwrap();
+    assert_eq!(
+        now.sheet.header.id,
+        sheet("TEST-B")["header"]["id"].as_str().unwrap()
+    );
+    assert!(now.corrections.is_empty());
+    s.undo(&Context::new(author(), 5)).unwrap();
+    assert_eq!(s.state_hash(), before);
+}
+
+#[test]
+fn b020_govern_refuses_an_agent_the_same_choice_a_version_and_a_project_without_a_sheet() {
+    let mut s = on_test_a();
+    apply(&mut s, &govern(Value::Null, "Kanpur"), 3);
+    let nothing = Some("core.model.rules_nothing_to_change");
+    assert_eq!(
+        refused(&mut s, &govern(Value::Null, "Kanpur")).module_code,
+        nothing
+    );
+    assert_eq!(
+        refused(&mut s, &govern(version_2(), "Agra")).module_code,
+        nothing
+    );
+    refused(&mut s, &govern(Value::Null, "  "));
+    let before = s.state_hash();
+    let e = s
+        .apply(raw(&govern(Value::Null, "Agra")), &Context::new(agent(), 9))
+        .expect_err("only a person names the authority");
+    assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
+    assert_eq!(s.state_hash(), before);
+    let mut bare = empty();
+    refused(&mut bare, &govern(sheet("TEST-A"), "Kanpur"));
+}
+
 // ---- site facts ----
 
 #[test]

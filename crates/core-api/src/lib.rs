@@ -987,7 +987,8 @@ pub fn engine() -> String {
 /// `rules.resolve {sheet, site, key}`, `rules.envelope {sheet, site}`, `rules.permissible
 /// {sheet, site}`, `rules.room_minimum {sheet, minimum}`, `rules.check {sheet, site, blocks}`,
 /// and for the rule language's test packs `rules.evaluate {pack, facts}` and
-/// `rules.run_tests {pack}`. A sheet is the rule sheet (format 1) as JSON and is checked as
+/// `rules.run_tests {pack}`, and `rules.place {places, latitude, longitude}` for the state and
+/// authorities of a pin (B0.20). A sheet is the rule sheet (format 1) as JSON and is checked as
 /// `core.rules` loads it. Answers are those of `core.rules`; errors carry its codes unchanged.
 /// The server asks it to check a library sheet; the browser and Python give the same answers.
 #[must_use]

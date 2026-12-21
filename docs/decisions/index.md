@@ -160,3 +160,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-160 | 2026-12-22 | B0.8 revision 2: two more expected values change with the architect's report |  |
 | D-161 | 2026-12-22 | Claude runs V14 of B0.8 for the owner; the report gains its rooms |  |
 | D-162 | 2026-12-22 | B0.20: the bye-law values follow the orders of 2025 and 2026; the authority is proposed from the pin and confirmed by a person |  |
+| D-163 | 2026-12-22 | B0.20: a better outline and the full list of authorities; one command changes what governs |  |

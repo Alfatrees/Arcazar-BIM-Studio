@@ -129,6 +129,21 @@ fn far() -> GeomError {
     )
 }
 
+/// The straight-line distance in metres between two places on the ellipsoid. It is shorter than
+/// the way along the ground by about 1 part in 100,000 at 100 km.
+///
+/// # Errors
+///
+/// `NotFinite` or `Unsupported` for a place that is not a valid latitude and longitude.
+pub fn straight_distance(a: GeoPoint, b: GeoPoint) -> Result<f64, GeomError> {
+    let at = |p: GeoPoint| -> Result<[f64; 3], GeomError> {
+        check(p, 90.0)?;
+        Ok(ecef(p.latitude.to_radians(), p.longitude.to_radians()))
+    };
+    let d = sub(at(a)?, at(b)?);
+    Ok(math::sqrt(dot(d, d)))
+}
+
 impl LocalFrame {
     /// The grid with its origin at `pin`.
     ///

@@ -11,6 +11,7 @@ pub mod error;
 pub mod format;
 pub mod language;
 mod load;
+pub mod place;
 pub mod results;
 pub mod site;
 
@@ -27,3 +28,4 @@ pub use site::{Block, EdgeFacts, Role, Site};
 
 pub use engine::{check, envelope, permissible, resolve, room_minimum, setback_key};
 pub use load::{FileFault, SheetSet, faults, load, load_set};
+pub use place::{Authority, AuthorityKind, NearState, PlaceAnswer, Places};

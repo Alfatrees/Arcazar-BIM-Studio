@@ -472,6 +472,8 @@ pub enum Command {
     RulesCorrect(crate::rules::Correct),
     /// `rules.update` (B0.6).
     RulesUpdate(crate::rules::Update),
+    /// `rules.govern` (B0.20).
+    RulesGovern(crate::rules::Govern),
     /// `rules.detach` (B0.6).
     RulesDetach(crate::rules::Detach),
     /// `test.label` (test kit).
@@ -1047,6 +1049,7 @@ impl Command {
             Self::RulesConfirm(a) => crate::rules::plan_confirm(m, a, author),
             Self::RulesCorrect(a) => crate::rules::plan_correct(m, a, author),
             Self::RulesUpdate(a) => crate::rules::plan_update(m, a, author),
+            Self::RulesGovern(a) => crate::rules::plan_govern(m, a, author),
             Self::RulesDetach(_) => crate::rules::plan_detach(m, author),
             Self::SetInfo(a) => {
                 if a.number_format.decimals > 6 {

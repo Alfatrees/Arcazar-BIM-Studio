@@ -402,6 +402,75 @@
       ],
       "type": "object"
     },
+    "Authority": {
+      "additionalProperties": false,
+      "description": "One authority.",
+      "properties": {
+        "aliases": {
+          "description": "Its other names, such as its name in law.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/AuthorityKind",
+          "description": "Which law it works under."
+        },
+        "latitude": {
+          "description": "Its town's latitude, degrees; none when it has no one town.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "longitude": {
+          "description": "Its town's longitude, degrees.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "source": {
+          "description": "Where the coordinates come from.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "AuthorityKind": {
+      "description": "Which law an authority works under.",
+      "oneOf": [
+        {
+          "const": "development",
+          "description": "A development authority: the state's building bye-laws govern.",
+          "type": "string"
+        },
+        {
+          "const": "industrial",
+          "description": "An industrial development authority: its own regulations govern.",
+          "type": "string"
+        },
+        {
+          "const": "special_area",
+          "description": "A special area development authority, under an Act of its own: whether the state's\nbye-laws bind it is not settled, so none are applied.",
+          "type": "string"
+        }
+      ]
+    },
     "Axis": {
       "description": "Which coordinate a typed text is.",
       "oneOf": [
@@ -2637,6 +2706,31 @@
         }
       ]
     },
+    "Govern": {
+      "additionalProperties": false,
+      "description": "`rules.govern`: a person names another authority, or another sheet, for the bye-law that\ngoverns the project (B0.20). One step, so one undo brings the former one back.",
+      "properties": {
+        "authority": {
+          "description": "The authority.",
+          "type": "string"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sheet"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The other sheet, whole; none when only the authority changes, which keeps the sheet\nwith the project's confirmations and corrections."
+        }
+      },
+      "required": [
+        "authority"
+      ],
+      "type": "object"
+    },
     "GridAnswer": {
       "description": "The answer to `grid`: its lines and bays.",
       "properties": {
@@ -3872,6 +3966,76 @@
       ],
       "type": "object"
     },
+    "NearAuthority": {
+      "description": "An authority and how far its town is.",
+      "properties": {
+        "aliases": {
+          "description": "Its other names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "distance": {
+          "description": "From the pin to its town, metres; none when it has no one town.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/AuthorityKind",
+          "description": "Which law it works under."
+        },
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "aliases",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "NearState": {
+      "description": "A state the pin lies in or near.",
+      "properties": {
+        "ask": {
+          "description": "The pin is so near the edge that a person must say which state it is in.",
+          "type": "boolean"
+        },
+        "authorities": {
+          "description": "Its authorities, the nearest town first; those without a town last.",
+          "items": {
+            "$ref": "#/$defs/NearAuthority"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The state's name.",
+          "type": "string"
+        },
+        "other_regulations": {
+          "description": "The regulations its industrial authorities follow instead.",
+          "type": "string"
+        },
+        "regulatory_family": {
+          "description": "The family of its sheets.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "regulatory_family",
+        "other_regulations",
+        "ask",
+        "authorities"
+      ],
+      "type": "object"
+    },
     "North": {
       "description": "The north point, in its own box of [`NORTH_BOX_MM`] from its lower left, set beside the\ndrawing by the report.",
       "properties": {
@@ -4475,6 +4639,91 @@
       "required": [
         "latitude",
         "longitude"
+      ],
+      "type": "object"
+    },
+    "PlaceAnswer": {
+      "description": "The answer of `rules.place`: the states the pin may lie in. None: no state held.",
+      "properties": {
+        "states": {
+          "description": "Each state the pin lies in, or lies outside of by less than its margin.",
+          "items": {
+            "$ref": "#/$defs/NearState"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "states"
+      ],
+      "type": "object"
+    },
+    "PlaceArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `rules.place` (B0.20).",
+      "properties": {
+        "latitude": {
+          "description": "The pin's latitude, degrees.",
+          "format": "double",
+          "type": "number"
+        },
+        "longitude": {
+          "description": "The pin's longitude, degrees.",
+          "format": "double",
+          "type": "number"
+        },
+        "places": {
+          "$ref": "#/$defs/Places",
+          "description": "The places file, whole."
+        }
+      },
+      "required": [
+        "places",
+        "latitude",
+        "longitude"
+      ],
+      "type": "object"
+    },
+    "PlaceSource": {
+      "additionalProperties": false,
+      "description": "Where an outline comes from.",
+      "properties": {
+        "title": {
+          "description": "Its title and licence.",
+          "type": "string"
+        },
+        "url": {
+          "description": "Its link.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "url"
+      ],
+      "type": "object"
+    },
+    "Places": {
+      "additionalProperties": false,
+      "description": "The states whose bye-laws are held.",
+      "properties": {
+        "format": {
+          "description": "Always 1.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "states": {
+          "description": "The states.",
+          "items": {
+            "$ref": "#/$defs/State"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "format",
+        "states"
       ],
       "type": "object"
     },
@@ -7865,6 +8114,71 @@
       ],
       "type": "object"
     },
+    "State": {
+      "additionalProperties": false,
+      "description": "One state.",
+      "properties": {
+        "authorities": {
+          "description": "Its authorities.",
+          "items": {
+            "$ref": "#/$defs/Authority"
+          },
+          "type": "array"
+        },
+        "country": {
+          "description": "The country's two letters.",
+          "type": "string"
+        },
+        "edge_margin": {
+          "description": "How near its edge the outline is not trusted, metres.",
+          "format": "double",
+          "type": "number"
+        },
+        "name": {
+          "description": "The state's name.",
+          "type": "string"
+        },
+        "other_regulations": {
+          "description": "The regulations its industrial authorities follow instead, in words.",
+          "type": "string"
+        },
+        "outlines": {
+          "description": "Its outlines, one for each separate part, each as [longitude, latitude] corners in\ndegrees, not repeated at the end.",
+          "items": {
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "regulatory_family": {
+          "description": "The family of its sheets, as in their headers.",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/PlaceSource",
+          "description": "Where the outline comes from."
+        }
+      },
+      "required": [
+        "country",
+        "name",
+        "regulatory_family",
+        "edge_margin",
+        "source",
+        "other_regulations",
+        "authorities",
+        "outlines"
+      ],
+      "type": "object"
+    },
     "Status": {
       "description": "A value's status (plan § 4.3). Ordered from the weakest.",
       "oneOf": [
@@ -8884,6 +9198,9 @@
     "rules.detach": {
       "$ref": "#/$defs/Detach"
     },
+    "rules.govern": {
+      "$ref": "#/$defs/Govern"
+    },
     "rules.set_facts": {
       "$ref": "#/$defs/SetFacts"
     },
@@ -9163,6 +9480,12 @@
     },
     "PinAnswer": {
       "$ref": "#/$defs/PinAnswer"
+    },
+    "PlaceAnswer": {
+      "$ref": "#/$defs/PlaceAnswer"
+    },
+    "PlaceArgs": {
+      "$ref": "#/$defs/PlaceArgs"
     },
     "PreviewAnswer": {
       "$ref": "#/$defs/PreviewAnswer"

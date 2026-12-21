@@ -657,7 +657,7 @@ fn rules_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
         }
         return facts(rng);
     };
-    match rng.int(0, 4) {
+    match rng.int(0, 5) {
         0 => {
             *n += 1;
             json!({"name": "rules.confirm", "version": 1, "args": {"key": "coverage.max", "name": format!("person {n}"), "date": "2026-12-20"}})
@@ -683,6 +683,10 @@ fn rules_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
             json!({"name": "rules.update", "version": 1, "args": {"sheet": sheet}})
         }
         3 => json!({"name": "rules.detach", "version": 1, "args": {}}),
+        4 => {
+            *n += 1;
+            json!({"name": "rules.govern", "version": 1, "args": {"sheet": null, "authority": format!("authority {n}")}})
+        }
         _ => facts(rng),
     }
 }

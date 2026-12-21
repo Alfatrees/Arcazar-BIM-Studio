@@ -56,6 +56,8 @@ pub fn schema() -> Result<String, String> {
     add::<crate::shapes::SheetArgs>(&mut g, &mut shapes);
     add::<crate::shapes::LoadArgs>(&mut g, &mut shapes);
     add::<crate::shapes::PackArgs>(&mut g, &mut shapes);
+    add::<crate::shapes::PlaceArgs>(&mut g, &mut shapes);
+    add::<core_rules::PlaceAnswer>(&mut g, &mut shapes);
     add::<core_rules::Resolved>(&mut g, &mut shapes);
     // B0.8 module C: the report's figures and drawings.
     add::<crate::report::ReportArgs>(&mut g, &mut shapes);

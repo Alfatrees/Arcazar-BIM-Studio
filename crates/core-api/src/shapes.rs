@@ -1354,6 +1354,19 @@ pub struct LoadArgs {
     pub text: String,
 }
 
+/// Arguments of `rules.place` (B0.20).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct PlaceArgs {
+    /// The places file, whole.
+    pub places: core_rules::Places,
+    /// The pin's latitude, degrees.
+    pub latitude: f64,
+    /// The pin's longitude, degrees.
+    pub longitude: f64,
+}
+
 /// Arguments of `rules.evaluate` and `rules.run_tests`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]

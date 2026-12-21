@@ -45,6 +45,7 @@ pub const COMMANDS: &[&str] = &[
     "rules.correct",
     "rules.update",
     "rules.detach",
+    "rules.govern",
 ];
 
 /// The commands declared rebasable, at every version (B0.14, `core.authority`; plan 15
@@ -221,6 +222,7 @@ impl Registry {
             "rules.correct" => Command::RulesCorrect(args(n, &a)?),
             "rules.update" => Command::RulesUpdate(args(n, &a)?),
             "rules.detach" => Command::RulesDetach(args(n, &a)?),
+            "rules.govern" => Command::RulesGovern(args(n, &a)?),
             _ if current == 1 => {
                 let v1: TestLabelV1 = args(n, &a)?;
                 Command::TestLabel(TestLabel {
@@ -333,6 +335,7 @@ pub fn argument_schemas(
         ("rules.correct", g.subschema_for::<crate::rules::Correct>()),
         ("rules.update", g.subschema_for::<crate::rules::Update>()),
         ("rules.detach", g.subschema_for::<crate::rules::Detach>()),
+        ("rules.govern", g.subschema_for::<crate::rules::Govern>()),
     ]
     .into_iter()
     .collect()

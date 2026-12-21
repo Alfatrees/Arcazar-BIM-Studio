@@ -20,6 +20,15 @@ impl RuleError {
         }
     }
 
+    /// The places file has a fault, or the pin is not a place.
+    #[must_use]
+    pub fn place_invalid(fault: &str) -> Self {
+        Self::new(
+            "place_invalid",
+            format!("The place cannot be read: {fault}"),
+        )
+    }
+
     /// The sheet has a fault at a value.
     #[must_use]
     pub fn sheet_invalid(at: &str, fault: &str) -> Self {
