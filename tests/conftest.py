@@ -21,6 +21,18 @@ def pytest_configure(config: pytest.Config) -> None:
     os.environ["ARCAZAR_LOCAL_HOME"] = tempfile.mkdtemp(prefix="arcazar-local-home-")
 
 
+def pytest_unconfigure(config: pytest.Config) -> None:
+    """The session's local-database home goes with the session (owner's answer of
+    2026-12-21: test runs leave nothing behind)."""
+    import os
+
+    from server_kit import remove_folder
+
+    home = os.environ.get("ARCAZAR_LOCAL_HOME", "")
+    if Path(home).name.startswith("arcazar-local-home-"):
+        remove_folder(Path(home))
+
+
 ROOT = Path(__file__).resolve().parents[1]
 
 Run = Callable[..., subprocess.CompletedProcess[str]]

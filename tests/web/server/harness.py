@@ -30,7 +30,6 @@ import json
 import mimetypes
 import re
 import secrets
-import shutil
 import socket
 import subprocess
 import sys
@@ -57,7 +56,9 @@ from server_kit import (  # noqa: E402 - the test kit is found through the path 
     _free_port,
     _pg_bin,
     new_database,
+    remove_folder,
     run_sql,
+    stop_postgres,
 )
 
 Scope = MutableMapping[str, Any]
@@ -388,7 +389,7 @@ class Database:
             check=True,
             capture_output=True,
         )
-        log = (self.folder / "server.log").open("wb")
+        self.log = (self.folder / "server.log").open("wb")
         self.process = subprocess.Popen(
             [
                 str(bindir / f"postgres{exe}"),
@@ -403,7 +404,7 @@ class Database:
                 "-c",
                 "fsync=off",
             ],
-            stdout=log,
+            stdout=self.log,
             stderr=subprocess.STDOUT,
         )
         self.cluster = Cluster(
@@ -448,21 +449,29 @@ class Database:
             ),
         )
 
-    def stop(self) -> None:
-        self.process.terminate()
+    def stop(self, keep_log: bool = False) -> None:
+        """Shuts the database down properly, so its helpers end with it and no client sees
+        "recovery mode"; kills it only if it is still running after that. Then removes its
+        folder, unless the log is wanted."""
+        stop_postgres(self.folder / "data")
         try:
             self.process.wait(timeout=10)
         except subprocess.TimeoutExpired:
             self.process.kill()
-        shutil.rmtree(self.folder, ignore_errors=True)
+            self.process.wait(timeout=10)
+        self.log.close()
+        if not keep_log:
+            remove_folder(self.folder)
 
 
 def _remove_stale_folders() -> None:
-    """Folders of earlier runs stopped by force. A folder still in use cannot be removed on
-    Windows and is left alone; elsewhere a running harness keeps its open files."""
+    """Folders of earlier runs stopped by force (Playwright ends its web server so): each
+    one's database, if it still runs, is shut down properly, then the folder is removed. A
+    folder younger than ten minutes may be another run's and is left alone."""
     for old in Path(tempfile.gettempdir()).glob(FOLDER_PREFIX + "*"):
         if old.is_dir() and time.time() - old.stat().st_mtime > 600:
-            shutil.rmtree(old, ignore_errors=True)
+            stop_postgres(old / "data")
+            remove_folder(old)
 
 
 def run_jobs(settings: Any, pause_s: float = 1.0) -> None:
