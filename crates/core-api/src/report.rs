@@ -566,7 +566,12 @@ fn achieved(r: &Reader<'_>) -> Result<Filled, String> {
                 } else {
                     outcome(b.outcome, None)
                 };
-                out.items.push(item(format!("check.block.{id}"), text));
+                // The envelope is worked out from the setbacks, so it carries their mark (R5).
+                out.items.push(ReportItem {
+                    id: format!("check.block.{id}"),
+                    text,
+                    unverified: res.envelope.as_ref().is_some_and(|e| e.trace.unverified),
+                });
             }
         }
         if c.far.purchasable > 0.0 {
@@ -616,6 +621,33 @@ fn numbered(names: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// A name's place in a list: its words and its numbers in turn, so "Box 2" comes before
+/// "Box 10". A number is compared by its length without leading zeros, then by its digits.
+fn by_number(name: &str) -> Vec<(String, usize, String)> {
+    let mut parts = Vec::new();
+    let mut rest = name;
+    while !rest.is_empty() {
+        let digits = rest
+            .find(|c: char| c.is_ascii_digit())
+            .unwrap_or(rest.len());
+        let (word, after) = rest.split_at(digits);
+        let end = after
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(after.len());
+        let (number, next) = after.split_at(end);
+        let number = number.trim_start_matches('0');
+        parts.push((word.to_string(), number.len(), number.to_string()));
+        rest = next;
+    }
+    parts
+}
+
+/// A name as printed: "Unnamed" for one with nothing in it.
+fn said(name: &str) -> String {
+    let name = name.trim();
+    if name.is_empty() { "Unnamed" } else { name }.into()
+}
+
 /// The counted elements in the order the report lists them, by name and then by identity, each
 /// with its name as printed.
 fn elements(m: &model::Model) -> Vec<(model::ObjectId, String)> {
@@ -624,14 +656,14 @@ fn elements(m: &model::Model) -> Vec<(model::ObjectId, String)> {
         .into_iter()
         .map(|id| {
             let name = match m.objects.get(&id).map(|o| &o.body) {
-                Some(Body::Block { name, .. }) => name.clone(),
-                Some(Body::Sketch { label, .. }) => label.clone(),
-                _ => String::new(),
+                Some(Body::Block { name, .. }) => said(name),
+                Some(Body::Sketch { label, .. }) => said(label),
+                _ => said(""),
             };
             (name, id)
         })
         .collect();
-    found.sort();
+    found.sort_by_cached_key(|(name, id)| (by_number(name), name.clone(), id.clone()));
     let (names, ids): (Vec<String>, Vec<model::ObjectId>) = found.into_iter().unzip();
     ids.into_iter().zip(numbered(&names)).collect()
 }
@@ -673,10 +705,11 @@ fn rooms(r: &Reader<'_>) -> Result<Filled, String> {
         a.0.0
             .cmp(&b.0.0)
             .then(a.1.elevation.total_cmp(&b.1.elevation))
+            .then_with(|| by_number(&a.1.name).cmp(&by_number(&b.1.name)))
             .then_with(|| a.1.name.cmp(&b.1.name))
             .then_with(|| a.2.cmp(b.2))
     });
-    let names: Vec<String> = found.iter().map(|(_, i, _)| i.name.clone()).collect();
+    let names: Vec<String> = found.iter().map(|(_, i, _)| said(&i.name)).collect();
     let mut out = Filled::default();
     for (((_, level), info, id), name) in found.into_iter().zip(numbered(&names)) {
         let key = id.as_str();

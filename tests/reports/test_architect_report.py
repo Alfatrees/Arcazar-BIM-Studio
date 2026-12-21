@@ -423,15 +423,19 @@ def test_v14_the_report_and_the_spreadsheet_list_every_room_and_element_in_its_o
     assert re.search(r"(?m)^\s*Living room\s*Box 1, Ground\s*20\.00 m²", text), text
     assert "BOX 1" in text and "BOX 2" in text, "each drawing names them apart"
     book = load_workbook(io.BytesIO(report.xlsx))
-    assert list(book["Elements"].iter_rows(values_only=True, max_col=5)) == [
-        ("Element", "Floors", "Footprint (m2)", "Height (m)", "Built-up area (m2)"),
-        ("Box 1", "2", 120, 6, 240),
-        ("Box 2", "1", 16, 3, 16),
+    assert list(book["Elements"].iter_rows(values_only=True)) == [
+        (
+            *("Element", "Floors", "Footprint (m2)", "Height (m)", "Built-up area (m2)"),
+            *("Footprint, as printed", "Height, as printed", "Built-up area, as printed"),
+            "Note",
+        ),
+        ("Box 1", "2", 120, 6, 240, "120.00 m²", "6.00 m", "240.00 m²", None),
+        ("Box 2", "1", 16, 3, 16, "16.00 m²", "3.00 m", "16.00 m²", None),
     ]
-    assert list(book["Rooms"].iter_rows(values_only=True, max_col=3)) == [
-        ("Room", "Level", "Area (m2)"),
-        ("Bedroom", "Box 1, Ground", 12),
-        ("Living room", "Box 1, Ground", 20),
+    assert list(book["Rooms"].iter_rows(values_only=True)) == [
+        ("Room", "Level", "Area (m2)", "Area, as printed", "Note"),
+        ("Bedroom", "Box 1, Ground", 12, "12.00 m²", None),
+        ("Living room", "Box 1, Ground", 20, "20.00 m²", None),
     ]
     assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
 
@@ -446,9 +450,27 @@ def test_v14_a_row_resting_on_an_unverified_value_is_marked_in_the_table():
     assert re.search(r"(?m)^\s*Box 1\s*\(unverified\)\s*2\s*120\.00 m²", text), text
     assert not re.search(r"Box 2\s*\(unverified\)", text)
     book = load_workbook(io.BytesIO(report.xlsx))
-    assert [r[5] for r in book["Elements"].iter_rows(values_only=True, max_col=6)] == [
-        None,
+    assert [r[-1] for r in book["Elements"].iter_rows(values_only=True)] == [
+        "Note",
         "unverified",
         None,
     ]
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_review_208_a_table_that_runs_on_repeats_its_headings():
+    # Finding 4: 90 rooms run over several pages; each page with a room's row has the headings.
+    data, drawings = inputs(_with_rooms())
+    rooms = data["sections"][6]
+    items, figures = rooms["items"][:2], rooms["figures"][0]
+    key = items[0]["id"].split(".")[1]
+    rooms["items"], rooms["figures"] = [], []
+    for n in range(90):
+        rooms["items"] += [{**i, "id": i["id"].replace(key, f"r{n}")} for i in items]
+        rooms["figures"].append({**figures, "id": figures["id"].replace(key, f"r{n}")})
+    report = documents.build(data, drawings, _template(), author="A", date="22 December 2026")
+    pages = [p for p in _pages(report.pdf) if "Box 1, Ground" in p]
+    assert len(pages) > 1
+    for page in pages:
+        assert re.search(r"Room\s*Level\s*Area", page), page
     assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []

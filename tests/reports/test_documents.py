@@ -377,7 +377,7 @@ def test_review_a_new_template_version_prints_with_its_own_fonts(tmp_path):
     folder = tmp_path / "feasibility-1"
     shutil.copytree(TEMPLATE.parent, folder)
     settings = json.loads(TEMPLATE.read_text(encoding="utf-8"))
-    settings["version"] = "3"
+    settings["version"] = "never shipped"
     settings["fonts"]["regular"] = settings["fonts"]["bold"]
     (folder / "template.json").write_text(json.dumps(settings), encoding="utf-8")
     data, drawings = inputs(p1())

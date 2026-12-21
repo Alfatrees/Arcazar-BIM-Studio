@@ -18,6 +18,7 @@ import type {
 } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot, type ModelTools } from "../state/modelContext.js";
 import { shellStore } from "../shell/useShell.js";
+import { numbered } from "./tools.js";
 import { templateTypes } from "./templateTypes.js";
 import { usePlanning, type GridRow, type LevelRow, type SpaceRow, type TypeRow } from "./store.js";
 
@@ -26,7 +27,7 @@ const nameOf = (o: ObjectAnswer) =>
 
 async function read(tools: ModelTools) {
   const children = (id: string) => tools.query<ChildInfo[]>("children", { id });
-  const levels: (LevelRow & { element: string })[] = [];
+  const levels: (LevelRow & { element: string; level: string })[] = [];
   const spaces: SpaceRow[] = [];
   const grids: GridRow[] = [];
   // Blocks stand on the site or in a zone; levels and grids are a block's, rooms a level's.
@@ -42,7 +43,8 @@ async function read(tools: ModelTools) {
           id: c.id,
           block: block.id,
           element: nameOf(block),
-          label: `${nameOf(block)}, ${nameOf(level)}`,
+          level: nameOf(level),
+          label: "",
           elevation,
         });
         await walk(c.id, block);
@@ -64,6 +66,9 @@ async function read(tools: ModelTools) {
     (names.get(a) ?? "").localeCompare(names.get(b) ?? "", "en", { numeric: true }) ||
     a.localeCompare(b);
   levels.sort((a, b) => order(a.block, b.block) || a.elevation - b.elevation);
+  const blocks = [...new Set(levels.map((l) => l.block))];
+  const shown = numbered(blocks.map((b) => names.get(b) ?? ""));
+  for (const l of levels) l.label = `${shown[blocks.indexOf(l.block)] ?? ""}, ${l.level}`;
   const project = await tools.query<ProjectInfo>("project", {});
   const types: TypeRow[] = [];
   if (project.programme != null)

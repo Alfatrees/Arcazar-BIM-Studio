@@ -578,3 +578,48 @@ fn v14_elements_that_share_a_name_are_numbered() {
         ["A1", "Box 2", "Box 3", "Box 1"]
     );
 }
+
+#[test]
+fn v4_an_element_checked_against_an_unverified_setback_is_marked() {
+    // Review of pull request 208, finding 1: the envelope comes from the setbacks, so with one
+    // setback unverified every element's check against the envelope is unverified; with none,
+    // no check is.
+    for (status, marked) in [("unverified", true), ("verified", false)] {
+        let mut s = sheet("TEST-A");
+        for v in s["values"].as_array_mut().unwrap() {
+            if v["key"] == "setback.front" {
+                v["status"] = json!(status);
+            }
+        }
+        let r = report(&project(Some(s), true));
+        let checks: Vec<bool> = section(&r, 5)["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|i| i["id"].as_str().unwrap().starts_with("check.block."))
+            .map(|i| i["unverified"].as_bool().unwrap())
+            .collect();
+        assert_eq!(checks, [marked], "{status}");
+    }
+}
+
+#[test]
+fn review_208_names_go_by_their_numbers_and_a_blank_name_is_said() {
+    // Finding 6: "Box 2" before "Box 10". Finding 8: a name of spaces prints as "Unnamed".
+    let mut p = project(Some(sheet("TEST-A")), true);
+    for (i, name) in ["Box 10", "Box 2", "Box", " "].iter().enumerate() {
+        apply(
+            &mut p,
+            json!({"name": "block.add", "version": 2, "args": {
+                "id": format!("0193d0000000700080000000000000b{i}"), "parent": "site",
+                "name": name, "footprint": {"box": {"centre": [6.0, 8.0], "width": 2.0,
+                "depth": 2.0, "rotation": 0.0}}, "floors": 1, "floor_height": 3.0,
+                "base_level": 0.0}}),
+            10 + i as u64,
+        );
+    }
+    assert_eq!(
+        texts(&report(&p), 6, ".name"),
+        ["A1", "Box", "Box 2", "Box 10", "Unnamed"]
+    );
+}

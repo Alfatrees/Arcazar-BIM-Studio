@@ -357,11 +357,14 @@ def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
     def place(i: int) -> tuple[float, str]:
         return (x0, "start") if i == 0 else (x0 + span * (i + 1), "end")
 
-    for i, heading in enumerate(headings):
-        x, align = place(i)
-        lay.text(x, heading, "small", colour=MUTED, align=align)
-    lay.rule(x0, lay.right, lay.y - lay.line * 0.3, INK, 0.4)
-    lay.y -= lay.line * 1.3
+    def head() -> None:
+        for i, heading in enumerate(headings):
+            x, align = place(i)
+            lay.text(x, heading, "small", colour=MUTED, align=align)
+        lay.rule(x0, lay.right, lay.y - lay.line * 0.3, INK, 0.4)
+        lay.y -= lay.line * 1.3
+
+    head()
     if not rows:
         lay.text(x0, lay.template["no_items"], colour=MUTED)
         lay.y -= lay.line
@@ -379,7 +382,10 @@ def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
             for i, e in enumerate(row)
         ]
         height = max(len(c) for c in cells)
+        page = len(lay.pages)
         lay.room(lay.line * height)
+        if len(lay.pages) > page:
+            head()
         printed = [i for i, e in enumerate(row) if e is not None]
         parts = [cells[i][0] for i in printed]
         for i in printed:
@@ -778,29 +784,38 @@ def _table_cells(
     sheet: Any, section: dict[str, Any], template: Template, cells: dict[str, str]
 ) -> None:
     """A table section as a table of the spreadsheet: one row per element or room, its columns
-    as in the report, each figure a number in its own cell with its unit in the heading."""
+    as in the report, each figure a number in its own cell with its unit in the heading, then
+    each figure as the report prints it, in the project's units, and the unverified note."""
     headings, rows = _table_rows(section, template)
-    units = {
+    found = {
         i: str(e["unit"])
         for row in rows
         for i, e in enumerate(row)
         if e is not None and "value" in e
     }
-    sheet.append([f"{h} ({units[i]})" if i in units else h for i, h in enumerate(headings)])
-    _as_text(sheet, tuple(range(1, len(headings) + 1)))
+    units = dict(sorted(found.items()))
+    titles = [
+        *(f"{h} ({units[i]})" if i in units else h for i, h in enumerate(headings)),
+        *(f"{h}, as printed" for i, h in enumerate(headings) if i in units),
+        "Note",
+    ]
+    columns = tuple(range(1, len(titles) + 1))
+    sheet.append(titles)
+    _as_text(sheet, columns)
     if not rows:
         sheet.append([template["no_items"]])
     for row in rows:
         note = template["unverified_mark"] if any(e and e["unverified"] for e in row) else None
         shown = [None if e is None else e["value"] if "value" in e else e["text"] for e in row]
-        sheet.append([*shown, note])
-        _as_text(sheet, tuple(range(1, len(headings) + 2)))
+        printed = [e["text"] if (e := row[i]) is not None else None for i in units]
+        sheet.append([*shown, *printed, note])
+        _as_text(sheet, columns)
         for i, e in enumerate(row, start=1):
             if e is not None and "value" in e:
                 cell = sheet.cell(row=sheet.max_row, column=i)
                 cell.number_format = CELL_FORMATS.get(str(e["unit"]), "General")
                 cells[e["id"]] = f"{sheet.title}!{cell.coordinate}"
-    for i in range(2, len(headings) + 1):
+    for i in columns[1:]:
         sheet.column_dimensions[chr(ord("A") + i - 1)].width = 24
 
 
