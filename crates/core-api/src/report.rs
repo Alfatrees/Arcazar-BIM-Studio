@@ -378,6 +378,17 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
             }),
         }
     }
+    // The sheet's sources, each with its title and address, for links in the documents.
+    for src in &sheet.header.sources {
+        items.push(item(
+            format!("rules.source.{}.title", src.id),
+            src.title.clone(),
+        ));
+        items.push(item(
+            format!("rules.source.{}.url", src.id),
+            src.url.clone(),
+        ));
+    }
     Ok(Filled { figures, items })
 }
 

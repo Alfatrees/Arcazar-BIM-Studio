@@ -392,3 +392,24 @@ fn review_a_frame_that_is_not_a_size_is_refused() {
     );
     assert_eq!(a["error"]["module"], "core.api.bad_request", "{a}");
 }
+
+#[test]
+fn section_3_lists_each_source_of_the_sheet_with_its_address() {
+    // The spreadsheet shows sources as links (the card): TEST-A names one source, "T",
+    // titled "Synthetic test source, stands for no authority" at https://example.invalid/test.
+    let r = report(&project(Some(sheet("TEST-A")), true));
+    let items = section(&r, 3)["items"].as_array().unwrap();
+    let title = items
+        .iter()
+        .find(|i| i["id"] == "rules.source.T.title")
+        .expect("the title");
+    assert_eq!(
+        title["text"],
+        "Synthetic test source, stands for no authority"
+    );
+    let url = items
+        .iter()
+        .find(|i| i["id"] == "rules.source.T.url")
+        .expect("the address");
+    assert_eq!(url["text"], "https://example.invalid/test");
+}
