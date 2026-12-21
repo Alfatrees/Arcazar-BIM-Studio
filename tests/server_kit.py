@@ -12,6 +12,7 @@ import os
 import secrets
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -116,6 +117,42 @@ class Cluster:
         return f"postgresql://{auth}127.0.0.1:{self.port}/{database}"
 
 
+def remove_folder(folder: Path) -> None:
+    """Removes a test run's folder whole, also where its paths run past Windows' 260
+    characters (a report's stored path) or a file is read-only. What cannot be removed (a file
+    still open) is left, as before. A link (or a Windows junction) is never followed nor
+    removed: in a shared temporary folder it may be someone else's."""
+    if os.path.islink(folder) or os.path.isjunction(folder):
+        return
+    path = os.path.abspath(folder)
+    if sys.platform == "win32" and not path.startswith("\\\\?\\"):
+        path = "\\\\?\\" + path
+
+    def writable(func: Callable[..., Any], target: str, _: BaseException) -> None:
+        try:
+            os.chmod(target, stat.S_IWRITE)
+            func(target)
+        except OSError:
+            pass
+
+    if os.path.exists(path):
+        shutil.rmtree(path, onexc=writable)
+
+
+def stop_postgres(data: Path) -> None:
+    """Shuts down the test database whose data folder this is, properly ("fast": clients are
+    told, nothing needs recovering), waiting up to 30 s. Nothing happens if none runs there."""
+    if not (data / "postmaster.pid").exists():
+        return
+    exe = ".exe" if sys.platform == "win32" else ""
+    subprocess.run(
+        [str(_pg_bin() / f"pg_ctl{exe}"), "-D", str(data), "-m", "fast", "-w", "-t", "30", "stop"],
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
 @pytest.fixture(scope="session")
 def pg_cluster() -> Iterator[Cluster]:
     """Starts PostgreSQL in a temporary folder, creates the two roles, and stops it at the end."""
@@ -172,13 +209,8 @@ def pg_cluster() -> Iterator[Cluster]:
         run_sql(admin, f"ALTER ROLE arcazar_worker PASSWORD '{cluster.worker_password}'")
         yield cluster
     finally:
-        subprocess.run(
-            [str(bindir / f"pg_ctl{exe}"), "-D", str(data), "-m", "immediate", "stop"],
-            check=False,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        shutil.rmtree(folder, ignore_errors=True)
+        stop_postgres(data)
+        remove_folder(folder)
 
 
 def new_database(cluster: Cluster, migrate: bool = True) -> str:
