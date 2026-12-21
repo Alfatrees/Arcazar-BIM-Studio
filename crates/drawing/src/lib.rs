@@ -1,11 +1,19 @@
 //! Report drawings as line data on paper (B0.8 module B, `core.drawings`): the plot plan and
 //! the axonometric massing, in millimetres, for the report's PDF. Starts small; grows in B2.
-//! Line data format 1.
+//! Line data format 2 (B0.8 revision 2, D-159): every item named with its figure, no label
+//! over another or over a line, a key for labels with no room, the plan's north point and
+//! scale bar.
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+mod place;
+
+pub use place::label_box;
+
 /// The line data's format version.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 2;
 
 /// The scales a drawing is drawn at, largest first; the first at which it fits is used.
 pub const SCALES: [u32; 5] = [100, 200, 500, 1000, 2000];
@@ -54,6 +62,8 @@ pub enum Layer {
     Envelope,
     /// A block.
     Block,
+    /// The north point and the scale bar.
+    Symbol,
 }
 
 /// A straight line on paper, mm, origin at the frame's lower left.
@@ -106,8 +116,87 @@ pub struct Label {
     pub at: [f64; 2],
     /// How the text sits along its baseline from `at`.
     pub align: Align,
-    /// The report-data figure whose text is printed there.
+    /// The report-data figure whose text is printed there: beneath the name when there is
+    /// one.
     pub figure: String,
+    /// The text that names the item, printed in capitals above the figure: `drawing.plot`,
+    /// `drawing.envelope` (the template's words), or `block.<id>.name` (the report-data item).
+    /// None for a side's length.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// When the label had no room: this number is printed at `at` in its place, and the key
+    /// lists it with the name and figure.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marker: Option<u32>,
+}
+
+/// A line of the key beneath a drawing: a label that had no room on the drawing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct KeyEntry {
+    /// The number printed at the item: 1, 2, 3 in order.
+    pub marker: u32,
+    /// The name's text, as [`Label::name`].
+    pub name: Option<String>,
+    /// The figure, as [`Label::figure`].
+    pub figure: String,
+}
+
+/// The north point, in its own box of [`NORTH_BOX_MM`] from its lower left, set beside the
+/// drawing by the report.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct North {
+    /// The arrow: its shaft and its head, mm.
+    pub lines: Vec<Line>,
+    /// The arrow's tip, mm.
+    pub tip: [f64; 2],
+    /// Where the letter N is centred on its baseline, beyond the tip, mm.
+    pub letter_at: [f64; 2],
+}
+
+/// The size of the north point's box, mm.
+pub const NORTH_BOX_MM: [f64; 2] = [12.0, 16.0];
+
+/// The scale bar, from its lower left, set beside the drawing by the report: a bar of a round
+/// length with ticks at its ends, half and quarters.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ScaleBar {
+    /// The bar and its ticks, mm.
+    pub lines: Vec<Line>,
+    /// The length it stands for, m.
+    pub length_m: f64,
+    /// Its length on paper, mm.
+    pub width_mm: f64,
+}
+
+/// The longest a scale bar may be on paper, mm.
+pub const SCALE_BAR_MAX_MM: f64 = 40.0;
+
+/// How a drawing's labels are measured and its symbols set.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Options {
+    /// The height of a line of label text, mm.
+    pub line_mm: f64,
+    /// The width of each text, mm, by its name or figure key, measured in the report's font;
+    /// a text not listed is taken as [`LABEL_ROOM_MM`]'s width.
+    pub widths: BTreeMap<String, f64>,
+    /// North on the site, radians counter-clockwise from the model's y axis.
+    pub north_angle: f64,
+    /// The round lengths a scale bar may stand for, m, shortest first.
+    pub bar_lengths_m: Vec<f64>,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            line_mm: LABEL_ROOM_MM[1],
+            widths: BTreeMap::new(),
+            north_angle: 0.0,
+            bar_lengths_m: vec![1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0],
+        }
+    }
 }
 
 /// A drawing on paper.
@@ -126,6 +215,19 @@ pub struct Drawing {
     pub labels: Vec<Label>,
     /// Blocks left out because they could not be drawn, by identity.
     pub skipped: Vec<String>,
+    /// The labels that had no room, by their numbers.
+    #[serde(default)]
+    pub key: Vec<KeyEntry>,
+    /// The plan's north point.
+    #[serde(default)]
+    pub north: Option<North>,
+    /// The plan's scale bar.
+    #[serde(default)]
+    pub scale_bar: Option<ScaleBar>,
+    /// Texts the core formats for the drawing itself, by key: `drawing.scale_bar.length`.
+    /// Filled by the entry point, which knows the project's units.
+    #[serde(default)]
+    pub texts: BTreeMap<String, String>,
 }
 
 /// A refusal: the module's code and a message a person can act on.
@@ -243,33 +345,50 @@ fn ring(lines: &mut Vec<Line>, pts: &[[f64; 2]], layer: Layer) {
     }
 }
 
-/// The plot plan, with the envelope and the blocks, in `frame_mm`: the largest of
-/// [`SCALES`] at which it fits, centred. A block whose footprint cannot be drawn is left out
-/// and named in `skipped`; its height is not needed here. Each side is labelled with its
-/// length outside it, or just inside it where the frame leaves no room; the first envelope
-/// outline
-/// with its area where the text has room clear of the blocks, or at its middle when blocks
-/// leave no room.
+/// The plot plan, with the envelope and the blocks, in `frame_mm`, labelled as
+/// [`Options::default`] measures: see [`plan_with`].
+///
+/// # Errors
+///
+/// As [`plan_with`].
+pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> {
+    plan_with(scene, frame_mm, &Options::default())
+}
+
+/// The plot plan, with the envelope and the blocks, in `frame_mm`: the largest of [`SCALES`]
+/// at which it fits, centred. A block whose footprint cannot be drawn is left out and named in
+/// `skipped`; its height is not needed here.
+///
+/// Labels, measured as `options` says, never over another label, an element or a line: each
+/// side's length outside it (or just inside where the frame leaves no room), further out
+/// when that place is taken; each element named just below it with its built-up area; the
+/// envelope named inside it with its area, clear of every element; the plot named below it
+/// with its area. A label with no place is a number at its item, listed in `key`. With the
+/// north point (`options.north_angle`) and a scale bar of a round length.
 ///
 /// # Errors
 ///
 /// `core.drawings.no_plot` when there is no drawable plot; `core.drawings.too_large` when it
 /// does not fit the frame at 1:2000.
-pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> {
+pub fn plan_with(
+    scene: &Scene,
+    frame_mm: [f64; 2],
+    options: &Options,
+) -> Result<Drawing, DrawingError> {
     let plot = points(&scene.plot).ok_or_else(no_plot)?;
     let envelope: Vec<Vec<[f64; 2]>> = scene.envelope.iter().filter_map(|o| points(o)).collect();
     let mut skipped = Vec::new();
     let mut blocks = Vec::new();
     for b in &scene.blocks {
         match points(&b.footprint) {
-            Some(p) => blocks.push(p),
+            Some(p) => blocks.push((b.id.as_str(), p)),
             None => skipped.push(b.id.clone()),
         }
     }
     let all: Vec<[f64; 2]> = plot
         .iter()
         .chain(envelope.iter().flatten())
-        .chain(blocks.iter().flatten())
+        .chain(blocks.iter().flat_map(|(_, p)| p))
         .copied()
         .collect();
     let (paper, scale) = Paper::fit(&all, frame_mm)?;
@@ -279,17 +398,23 @@ pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> 
     for e in &envelope {
         ring(&mut lines, &on(e), Layer::Envelope);
     }
-    for b in &blocks {
-        ring(&mut lines, &on(b), Layer::Block);
+    let blocks_on: Vec<(&str, Vec<[f64; 2]>)> = blocks.iter().map(|(id, p)| (*id, on(p))).collect();
+    for (_, b) in &blocks_on {
+        ring(&mut lines, b, Layer::Block);
+    }
+    let mut place = place::Placer::new(options, frame_mm);
+    for l in &lines {
+        place.edge(l.from, l.to);
+    }
+    for (_, b) in &blocks_on {
+        place.solid(b);
     }
     // Each side's length at its middle, outside the plot and reading away from it: a side
     // facing east or west has its text start or end there, others are centred (try-out of
     // 2026-12-21: a west side's length ran over the line). It sits SIDE_GAP out, or further
     // when a corner of its text's room would come nearer than CLEAR to the side's line (a
-    // slanted side, review of the label fix), inside the frame. The envelope's
-    // area at the nearest place to the mean of its corners where its text has room clear of
-    // every block.
-    let mut labels = Vec::new();
+    // slanted side, review of the label fix), inside the frame; where that place is taken, a
+    // millimetre further out at a time, then the same just inside (revision 2, R34).
     let n = scene.plot.len();
     // Outside is to the right of a counter-clockwise side, to the left of a clockwise one.
     let out = if twice_area(&plot) < 0.0 { -1.0 } else { 1.0 };
@@ -300,35 +425,49 @@ pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> 
         let len = dx.hypot(dy).max(f64::MIN_POSITIVE);
         let normal = [out * dy / len, -out * dx / len];
         let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
-        // Outside the side; where its text has no room there (the plot fills the frame), just
-        // inside it, reading inward (second review: room kept for labels shrank the scale).
-        let outside = side_place(mid, normal);
-        let (at, align) = if fits_frame(outside, frame_mm) {
-            outside
-        } else {
-            side_place(mid, [-normal[0], -normal[1]])
-        };
-        let at = inside_frame(at, align, frame_mm);
-        labels.push(Label {
-            at,
-            align,
-            figure: format!("plot.edge.{}.length", i + 1),
-        });
+        let figure = format!("plot.edge.{}.length", i + 1);
+        let (width, _) = place::size(options, None, &figure, None);
+        let room = |at, align| place::room(at, align, width, 1.0, options.line_mm);
+        let mut candidates = Vec::new();
+        for extra in 0..=8 {
+            let outside = side_place(mid, normal, f64::from(extra), &room);
+            if fits_frame(room(outside.0, outside.1), frame_mm) {
+                candidates.push(outside);
+            }
+        }
+        // Where its text has no room outside (the plot fills the frame), just inside, reading
+        // inward (second review: room kept for labels shrank the scale).
+        for extra in 0..=8 {
+            let (at, align) = side_place(mid, [-normal[0], -normal[1]], f64::from(extra), &room);
+            candidates.push((inside_frame(at, room(at, align), frame_mm), align));
+        }
+        if !candidates
+            .into_iter()
+            .any(|(at, align)| place.put(at, align, None, &figure))
+        {
+            place.mark(place::bounds(&[a, b]), None, &figure);
+        }
     }
+    for (id, b) in &blocks_on {
+        let (name, figure) = (format!("block.{id}.name"), format!("block.{id}.built_up"));
+        let item = place::bounds(b);
+        if !place.below(item, &name, &figure) {
+            place.mark(item, Some(&name), &figure);
+        }
+    }
+    // The envelope, an area, named inside its first outline, clear of every element and
+    // label (try-out of 2026-12-21: its area sat inside block A1 and read as the block's).
     if let Some(e) = envelope.first() {
-        #[allow(clippy::cast_precision_loss)]
-        let count = e.len() as f64;
-        let mean = [
-            e.iter().map(|p| p[0]).sum::<f64>() / count,
-            e.iter().map(|p| p[1]).sum::<f64>() / count,
-        ];
-        let blocks_on: Vec<Vec<[f64; 2]>> = blocks.iter().map(|b| on(b)).collect();
-        labels.push(Label {
-            at: clear_place(&on(e), &blocks_on, paper.at(mean)),
-            align: Align::Middle,
-            figure: "envelope.area".into(),
-        });
+        let e = on(e);
+        if !place.inside(&e, "drawing.envelope", "envelope.area") {
+            place.mark(place::bounds(&e), Some("drawing.envelope"), "envelope.area");
+        }
     }
+    let plot_on = place::bounds(&on(&plot));
+    if !place.below(plot_on, "drawing.plot", "plot.area") {
+        place.mark(plot_on, Some("drawing.plot"), "plot.area");
+    }
+    let place::Placer { labels, key, .. } = place;
     Ok(Drawing {
         format: FORMAT,
         scale,
@@ -336,6 +475,74 @@ pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> 
         faces: Vec::new(),
         labels,
         skipped,
+        key,
+        north: Some(north_point(options.north_angle)),
+        scale_bar: scale_bar(scale, &options.bar_lengths_m),
+        texts: BTreeMap::new(),
+    })
+}
+
+/// The north point: an arrow 10 mm long through the middle of its box, pointing along north
+/// (`angle` radians counter-clockwise from the model's y axis, which is up the page), with a
+/// head of two strokes 3 mm long at 25° to the shaft; the letter N 2.5 mm beyond the tip.
+fn north_point(angle: f64) -> North {
+    let c = [NORTH_BOX_MM[0] / 2.0, NORTH_BOX_MM[1] / 2.0];
+    let dir = [-libm::sin(angle), libm::cos(angle)];
+    let at = |d: f64| [c[0] + d * dir[0], c[1] + d * dir[1]];
+    let (tail, tip) = (at(-5.0), at(5.0));
+    let stroke = |turn: f64| {
+        let (s, k) = (libm::sin(turn), libm::cos(turn));
+        let back = [-(dir[0] * k - dir[1] * s), -(dir[0] * s + dir[1] * k)];
+        Line {
+            from: tip,
+            to: [tip[0] + 3.0 * back[0], tip[1] + 3.0 * back[1]],
+            layer: Layer::Symbol,
+        }
+    };
+    let head = 25.0_f64.to_radians();
+    North {
+        lines: vec![
+            Line {
+                from: tail,
+                to: tip,
+                layer: Layer::Symbol,
+            },
+            stroke(head),
+            stroke(-head),
+        ],
+        tip,
+        letter_at: at(7.5),
+    }
+}
+
+/// The scale bar: the longest of `lengths` (m) that is at most [`SCALE_BAR_MAX_MM`] on paper
+/// at 1:`scale`, as a bar with ticks 2 mm high at its ends and half, 1 mm at its quarters.
+/// None when even the shortest is longer.
+fn scale_bar(scale: u32, lengths: &[f64]) -> Option<ScaleBar> {
+    let k = 1000.0 / f64::from(scale);
+    let length_m = lengths
+        .iter()
+        .copied()
+        .filter(|l| {
+            l.is_finite() && *l > 0.0 && l * k <= SCALE_BAR_MAX_MM + geom2d::tolerance::LENGTH
+        })
+        .fold(None, |best: Option<f64>, l| {
+            Some(best.map_or(l, |b| b.max(l)))
+        })?;
+    let w = length_m * k;
+    let line = |from, to| Line {
+        from,
+        to,
+        layer: Layer::Symbol,
+    };
+    let mut lines = vec![line([0.0, 0.0], [w, 0.0])];
+    for (t, h) in [(0.0, 2.0), (0.25, 1.0), (0.5, 2.0), (0.75, 1.0), (1.0, 2.0)] {
+        lines.push(line([w * t, 0.0], [w * t, h]));
+    }
+    Some(ScaleBar {
+        lines,
+        length_m,
+        width_mm: w,
     })
 }
 
@@ -346,23 +553,16 @@ const CLEAR: f64 = 1.0;
 /// A side faces east or west when its outward normal's across part is more than this.
 const ACROSS: f64 = 0.25;
 
-/// A label's room on paper, mm, `[x0, x1, y0, y1]`: [`LABEL_ROOM_MM`] wide from `at` as `align`
-/// says, from 1 mm below the baseline to the rest of its height above.
-fn room_box(at: [f64; 2], align: Align) -> [f64; 4] {
-    let [w, h] = LABEL_ROOM_MM;
-    let x0 = match align {
-        Align::Start => at[0],
-        Align::Middle => at[0] - w / 2.0,
-        Align::End => at[0] - w,
-    };
-    [x0, x0 + w, at[1] - 1.0, at[1] - 1.0 + h]
-}
-
 /// A side length's place and alignment, on the side of its line that `normal` (unit, on paper)
 /// points to: start or end aligned when `normal` points more than [`ACROSS`] east or west,
 /// centred otherwise; [`SIDE_GAP`] from the side's middle `mid`, or further, until every corner
-/// of its text's room is [`CLEAR`] from the side's line.
-fn side_place(mid: [f64; 2], normal: [f64; 2]) -> ([f64; 2], Align) {
+/// of its text's room (`room`) is [`CLEAR`] from the side's line; then `extra` mm further.
+fn side_place(
+    mid: [f64; 2],
+    normal: [f64; 2],
+    extra: f64,
+    room: &dyn Fn([f64; 2], Align) -> [f64; 4],
+) -> ([f64; 2], Align) {
     let align = if normal[0] > ACROSS {
         Align::Start
     } else if normal[0] < -ACROSS {
@@ -370,24 +570,23 @@ fn side_place(mid: [f64; 2], normal: [f64; 2]) -> ([f64; 2], Align) {
     } else {
         Align::Middle
     };
-    let [x0, x1, y0, y1] = room_box([0.0, 0.0], align);
+    let [x0, x1, y0, y1] = room([0.0, 0.0], align);
     let nearest = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]
         .iter()
         .map(|c| c[0] * normal[0] + c[1] * normal[1])
         .fold(f64::INFINITY, f64::min);
-    let gap = SIDE_GAP.max(CLEAR - nearest);
+    let gap = SIDE_GAP.max(CLEAR - nearest) + extra;
     ([mid[0] + gap * normal[0], mid[1] + gap * normal[1]], align)
 }
 
-/// True when a label's room lies inside the frame.
-fn fits_frame((at, align): ([f64; 2], Align), frame: [f64; 2]) -> bool {
-    let [x0, x1, y0, y1] = room_box(at, align);
-    x0 >= 0.0 && x1 <= frame[0] && y0 >= 0.0 && y1 <= frame[1]
+/// True when a box lies inside the frame.
+fn fits_frame(b: [f64; 4], frame: [f64; 2]) -> bool {
+    b[0] >= 0.0 && b[1] <= frame[0] && b[2] >= 0.0 && b[3] <= frame[1]
 }
 
-/// `at` moved the least so that its label's room lies inside the frame.
-fn inside_frame(at: [f64; 2], align: Align, frame: [f64; 2]) -> [f64; 2] {
-    let [x0, x1, y0, y1] = room_box(at, align);
+/// `at` moved the least so that its label's box `b` lies inside the frame.
+fn inside_frame(at: [f64; 2], b: [f64; 4], frame: [f64; 2]) -> [f64; 2] {
+    let [x0, x1, y0, y1] = b;
     let shift = |lo: f64, hi: f64, top: f64| {
         if lo < 0.0 {
             -lo
@@ -403,68 +602,9 @@ fn inside_frame(at: [f64; 2], align: Align, frame: [f64; 2]) -> [f64; 2] {
     ]
 }
 
-/// A shape of paper points, mm, for the containment tests of `geom2d`.
-fn paper_shape(pts: &[[f64; 2]]) -> Option<geom2d::Shape> {
-    let vertices = pts
-        .iter()
-        .map(|p| geom2d::Vertex::new(p[0], p[1], 0.0))
-        .collect();
-    let region = geom2d::Region::new(geom2d::Outline::new(vertices), vec![]);
-    geom2d::Shape::from_region(region).ok()
-}
-
-/// True when a label's room centred on `at` lies inside `inside` and shares no area with any
-/// block: the room's rectangle against each shape, exactly (review of the label fix: a narrow
-/// block passed between sampled points).
-fn room_is_clear(at: [f64; 2], inside: &geom2d::Shape, blocks: &[geom2d::Shape]) -> bool {
-    let [x0, x1, y0, y1] = room_box(at, Align::Middle);
-    let Some(room) = paper_shape(&[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) else {
-        return false;
-    };
-    geom2d::contains_shape(inside, &room)
-        && blocks.iter().all(|b| {
-            geom2d::intersection(&room, b)
-                .is_ok_and(|both| geom2d::area(&both) <= geom2d::tolerance::AREA)
-        })
-}
-
-/// Where the envelope's area is printed: `mean` when its room is clear, otherwise the nearest
-/// point of a 1 mm grid over the envelope whose room lies inside the envelope and clear of
-/// every block, the first found on a tie. When no point has room (blocks fill the envelope),
-/// or the envelope cannot be made a shape, `mean`: the text may then cross a block.
-fn clear_place(envelope: &[[f64; 2]], blocks: &[Vec<[f64; 2]>], mean: [f64; 2]) -> [f64; 2] {
-    let Some(inside) = paper_shape(envelope) else {
-        return mean;
-    };
-    let blocks: Vec<_> = blocks.iter().filter_map(|b| paper_shape(b)).collect();
-    if room_is_clear(mean, &inside, &blocks) {
-        return mean;
-    }
-    let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
-    for p in envelope {
-        for i in 0..2 {
-            lo[i] = lo[i].min(p[i]);
-            hi[i] = hi[i].max(p[i]);
-        }
-    }
-    let mut best: Option<([f64; 2], f64)> = None;
-    let mut y = lo[1].floor();
-    while y <= hi[1] {
-        let mut x = lo[0].floor();
-        while x <= hi[0] {
-            let d = (x - mean[0]).hypot(y - mean[1]);
-            if best.is_none_or(|(_, b)| d < b) && room_is_clear([x, y], &inside, &blocks) {
-                best = Some(([x, y], d));
-            }
-            x += 1.0;
-        }
-        y += 1.0;
-    }
-    best.map_or(mean, |(at, _)| at)
-}
-
 /// A drawable block: footprint counter-clockwise, base and top levels.
 struct Solid {
+    id: String,
     footprint: Vec<[f64; 2]>,
     base: f64,
     top: f64,
@@ -601,6 +741,23 @@ fn back_to_front(solids: Vec<Solid>) -> Vec<Solid> {
 /// `core.drawings.no_plot`; `core.drawings.bad_block` naming a block with no drawable
 /// footprint or no height; `core.drawings.too_large`.
 pub fn axonometric(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> {
+    axonometric_with(scene, frame_mm, &Options::default())
+}
+
+/// The massing from the south-west, as [`axonometric`], with labels measured as `options`
+/// says (revision 2, R33, R34): each element named just below its lowest drawn point with its
+/// height, the plot named below it with its area, never over another label, a face or a line;
+/// a label with no place is a number listed in `key`. No north point or scale bar: the view
+/// is not a plan.
+///
+/// # Errors
+///
+/// As [`axonometric`].
+pub fn axonometric_with(
+    scene: &Scene,
+    frame_mm: [f64; 2],
+    options: &Options,
+) -> Result<Drawing, DrawingError> {
     let plot = points(&scene.plot).ok_or_else(no_plot)?;
     let mut solids = Vec::new();
     for b in &scene.blocks {
@@ -617,6 +774,7 @@ pub fn axonometric(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, Drawing
             footprint.reverse();
         }
         solids.push(Solid {
+            id: b.id.clone(),
             footprint,
             base: b.base,
             top: b.base + b.height,
@@ -646,7 +804,9 @@ pub fn axonometric(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, Drawing
         pts.iter().map(|p| p[0] + p[1]).sum::<f64>() / count
     };
     let mut faces = Vec::new();
+    let mut drawn: BTreeMap<&str, place::Bx> = BTreeMap::new();
     for s in &solids {
+        let first = faces.len();
         let n = s.footprint.len();
         let mut sides: Vec<(f64, Face)> = Vec::new();
         for i in 0..n {
@@ -669,13 +829,48 @@ pub fn axonometric(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, Drawing
             points: s.footprint.iter().map(|p| at(*p, s.top)).collect(),
             layer: Layer::Block,
         });
+        let corners: Vec<[f64; 2]> = faces[first..]
+            .iter()
+            .flat_map(|f| f.points.iter().copied())
+            .collect();
+        drawn.insert(s.id.as_str(), place::bounds(&corners));
     }
+    let mut place = place::Placer::new(options, frame_mm);
+    for l in &lines {
+        place.edge(l.from, l.to);
+    }
+    for f in &faces {
+        place.solid(&f.points);
+        for (k, p) in f.points.iter().enumerate() {
+            place.edge(*p, f.points[(k + 1) % f.points.len()]);
+        }
+    }
+    for b in &scene.blocks {
+        if let Some(item) = drawn.get(b.id.as_str()) {
+            let (name, figure) = (
+                format!("block.{}.name", b.id),
+                format!("block.{}.height", b.id),
+            );
+            if !place.below(*item, &name, &figure) {
+                place.mark(*item, Some(&name), &figure);
+            }
+        }
+    }
+    let plot_on = place::bounds(&plot.iter().map(|p| at(*p, 0.0)).collect::<Vec<_>>());
+    if !place.below(plot_on, "drawing.plot", "plot.area") {
+        place.mark(plot_on, Some("drawing.plot"), "plot.area");
+    }
+    let place::Placer { labels, key, .. } = place;
     Ok(Drawing {
         format: FORMAT,
         scale,
         lines,
         faces,
-        labels: Vec::new(),
+        labels,
         skipped: Vec::new(),
+        key,
+        north: None,
+        scale_bar: None,
+        texts: BTreeMap::new(),
     })
 }

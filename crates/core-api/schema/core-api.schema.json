@@ -1366,6 +1366,14 @@
           "minimum": 0,
           "type": "integer"
         },
+        "key": {
+          "default": [],
+          "description": "The labels that had no room, by their numbers.",
+          "items": {
+            "$ref": "#/$defs/KeyEntry"
+          },
+          "type": "array"
+        },
         "labels": {
           "description": "Places for figures.",
           "items": {
@@ -1380,11 +1388,35 @@
           },
           "type": "array"
         },
+        "north": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/North"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The plan's north point."
+        },
         "scale": {
           "description": "The scale's denominator: 500 for 1:500.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "scale_bar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScaleBar"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The plan's scale bar."
         },
         "skipped": {
           "description": "Blocks left out because they could not be drawn, by identity.",
@@ -1392,6 +1424,14 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "texts": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Texts the core formats for the drawing itself, by key: `drawing.scale_bar.length`.\nFilled by the entry point, which knows the project's units.",
+          "type": "object"
         }
       },
       "required": [
@@ -1438,6 +1478,17 @@
           "minItems": 2,
           "type": "array"
         },
+        "labels": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LabelMeasures"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the report's labels measure (B0.8 revision 2, D-159): each text's width in the\nreport's font. Without it, every label is taken as `drawing::LABEL_ROOM_MM` wide."
+        },
         "view": {
           "$ref": "#/$defs/DrawingView",
           "description": "`plan` or `axonometric`."
@@ -1465,6 +1516,11 @@
         {
           "const": "block",
           "description": "A block.",
+          "type": "string"
+        },
+        {
+          "const": "symbol",
+          "description": "The north point and the scale bar.",
           "type": "string"
         }
       ]
@@ -3109,6 +3165,33 @@
         }
       ]
     },
+    "KeyEntry": {
+      "description": "A line of the key beneath a drawing: a label that had no room on the drawing.",
+      "properties": {
+        "figure": {
+          "description": "The figure, as [`Label::figure`].",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The number printed at the item: 1, 2, 3 in order.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "description": "The name's text, as [`Label::name`].",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "marker",
+        "figure"
+      ],
+      "type": "object"
+    },
     "KnownEdge": {
       "additionalProperties": false,
       "description": "A known dimension of a DXF plot: which edge of which outline, and its true length.",
@@ -3156,14 +3239,54 @@
           "type": "array"
         },
         "figure": {
-          "description": "The report-data figure whose text is printed there.",
+          "description": "The report-data figure whose text is printed there: beneath the name when there is\none.",
           "type": "string"
+        },
+        "marker": {
+          "description": "When the label had no room: this number is printed at `at` in its place, and the key\nlists it with the name and figure.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The text that names the item, printed in capitals above the figure: `drawing.plot`,\n`drawing.envelope` (the template's words), or `block.<id>.name` (the report-data item).\nNone for a side's length.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
         "at",
         "align",
         "figure"
+      ],
+      "type": "object"
+    },
+    "LabelMeasures": {
+      "additionalProperties": false,
+      "description": "The widths of a drawing's label texts, measured in the report's font by the core's\n`text_width`, so labels are placed clear of each other (R34).",
+      "properties": {
+        "line_mm": {
+          "description": "The height of a line of label text, mm.",
+          "format": "double",
+          "type": "number"
+        },
+        "widths": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "Each text's width, mm, by its name or figure key.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "line_mm",
+        "widths"
       ],
       "type": "object"
     },
@@ -3746,6 +3869,44 @@
       "required": [
         "object",
         "affine"
+      ],
+      "type": "object"
+    },
+    "North": {
+      "description": "The north point, in its own box of [`NORTH_BOX_MM`] from its lower left, set beside the\ndrawing by the report.",
+      "properties": {
+        "letter_at": {
+          "description": "Where the letter N is centred on its baseline, beyond the tip, mm.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "lines": {
+          "description": "The arrow: its shaft and its head, mm.",
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "type": "array"
+        },
+        "tip": {
+          "description": "The arrow's tip, mm.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "lines",
+        "tip",
+        "letter_at"
       ],
       "type": "object"
     },
@@ -6108,6 +6269,34 @@
           "description": "The site facts."
         }
       },
+      "type": "object"
+    },
+    "ScaleBar": {
+      "description": "The scale bar, from its lower left, set beside the drawing by the report: a bar of a round\nlength with ticks at its ends, half and quarters.",
+      "properties": {
+        "length_m": {
+          "description": "The length it stands for, m.",
+          "format": "double",
+          "type": "number"
+        },
+        "lines": {
+          "description": "The bar and its ticks, mm.",
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "type": "array"
+        },
+        "width_mm": {
+          "description": "Its length on paper, mm.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lines",
+        "length_m",
+        "width_mm"
+      ],
       "type": "object"
     },
     "Score": {

@@ -34,6 +34,22 @@ pub struct DrawingArgs {
     pub view: DrawingView,
     /// The frame on paper, width and height, mm.
     pub frame_mm: [f64; 2],
+    /// How the report's labels measure (B0.8 revision 2, D-159): each text's width in the
+    /// report's font. Without it, every label is taken as `drawing::LABEL_ROOM_MM` wide.
+    #[serde(default)]
+    pub labels: Option<LabelMeasures>,
+}
+
+/// The widths of a drawing's label texts, measured in the report's font by the core's
+/// `text_width`, so labels are placed clear of each other (R34).
+#[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct LabelMeasures {
+    /// The height of a line of label text, mm.
+    pub line_mm: f64,
+    /// Each text's width, mm, by its name or figure key.
+    pub widths: std::collections::BTreeMap<String, f64>,
 }
 
 /// Which drawing.
@@ -715,11 +731,35 @@ pub(crate) fn drawing(
         envelope,
         blocks,
     };
+    let units = session.unit_choice();
+    let mut options = drawing::Options::default();
+    if let Some(l) = &args.labels {
+        if l.line_mm.is_finite() && l.line_mm > 0.0 {
+            options.line_mm = l.line_mm;
+        }
+        options.widths.clone_from(&l.widths);
+    }
+    if let Some(loc) = &m.site.location {
+        options.north_angle = loc.north_angle;
+    }
+    if units.length == units::LengthUnit::FtIn {
+        // Round lengths in feet: 5, 10, 20, 25, 50, 100, 200, 500 and 1000 ft.
+        options.bar_lengths_m = [5.0, 10.0, 20.0, 25.0, 50.0, 100.0, 200.0, 500.0, 1000.0]
+            .iter()
+            .map(|ft| ft * 0.3048)
+            .collect();
+    }
     let made = match args.view {
-        DrawingView::Plan => drawing::plan(&scene, args.frame_mm),
-        DrawingView::Axonometric => drawing::axonometric(&scene, args.frame_mm),
+        DrawingView::Plan => drawing::plan_with(&scene, args.frame_mm, &options),
+        DrawingView::Axonometric => drawing::axonometric_with(&scene, args.frame_mm, &options),
     };
-    made.map_err(|e| {
+    let mut made = made.map_err(|e| {
         ModelError::new(model::ErrorCode::InvalidArgument, e.message).with_module_code(e.code)
-    })
+    })?;
+    if let Some(bar) = &made.scale_bar {
+        let text = units::format(bar.length_m, Quantity::Length, &units, Context::Drawing)
+            .unwrap_or_else(|e| e.message);
+        made.texts.insert("drawing.scale_bar.length".into(), text);
+    }
+    Ok(made)
 }
