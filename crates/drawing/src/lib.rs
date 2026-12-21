@@ -79,12 +79,33 @@ pub struct Face {
     pub layer: Layer,
 }
 
+/// How a label's text sits along its line from `at`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "schema", schemars(rename = "DrawingAlign"))]
+#[serde(rename_all = "snake_case")]
+pub enum Align {
+    /// The text starts at `at` and runs to the right.
+    Start,
+    /// The text is centred on `at`.
+    Middle,
+    /// The text ends at `at`.
+    End,
+}
+
+/// The room a label's text is given on paper, mm: this wide, centred on its place, and this
+/// high, from 1 mm below its baseline. Wide enough for "12,34,567.89 m²" in the report's small
+/// type.
+pub const LABEL_ROOM_MM: [f64; 2] = [22.0, 4.0];
+
 /// A place for a figure's printed text: the label names a report-data figure, never a number.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Label {
-    /// Where, mm.
+    /// Where, mm: the start, middle or end of the text's baseline, as `align` says.
     pub at: [f64; 2],
+    /// How the text sits along its baseline from `at`.
+    pub align: Align,
     /// The report-data figure whose text is printed there.
     pub figure: String,
 }
@@ -224,7 +245,11 @@ fn ring(lines: &mut Vec<Line>, pts: &[[f64; 2]], layer: Layer) {
 
 /// The plot plan, with the envelope and the blocks, in `frame_mm`: the largest of
 /// [`SCALES`] at which it fits, centred. A block whose footprint cannot be drawn is left out
-/// and named in `skipped`; its height is not needed here.
+/// and named in `skipped`; its height is not needed here. Each side is labelled with its
+/// length outside it, or just inside it where the frame leaves no room; the first envelope
+/// outline
+/// with its area where the text has room clear of the blocks, or at its middle when blocks
+/// leave no room.
 ///
 /// # Errors
 ///
@@ -257,23 +282,36 @@ pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> 
     for b in &blocks {
         ring(&mut lines, &on(b), Layer::Block);
     }
-    // Each side's length at its middle, set 4 mm outside the plot; the envelope's area at the
-    // mean of its corners.
+    // Each side's length at its middle, outside the plot and reading away from it: a side
+    // facing east or west has its text start or end there, others are centred (try-out of
+    // 2026-12-21: a west side's length ran over the line). It sits SIDE_GAP out, or further
+    // when a corner of its text's room would come nearer than CLEAR to the side's line (a
+    // slanted side, review of the label fix), inside the frame. The envelope's
+    // area at the nearest place to the mean of its corners where its text has room clear of
+    // every block.
     let mut labels = Vec::new();
     let n = scene.plot.len();
     // Outside is to the right of a counter-clockwise side, to the left of a clockwise one.
-    let out = if twice_area(&plot) < 0.0 { -4.0 } else { 4.0 };
+    let out = if twice_area(&plot) < 0.0 { -1.0 } else { 1.0 };
     for (i, v) in scene.plot.iter().enumerate() {
         let w = scene.plot[(i + 1) % n];
         let (a, b) = (paper.at([v[0], v[1]]), paper.at([w[0], w[1]]));
         let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
         let len = dx.hypot(dy).max(f64::MIN_POSITIVE);
-        let at = [
-            ((a[0] + b[0]) / 2.0 + out * dy / len).clamp(0.0, frame_mm[0]),
-            ((a[1] + b[1]) / 2.0 - out * dx / len).clamp(0.0, frame_mm[1]),
-        ];
+        let normal = [out * dy / len, -out * dx / len];
+        let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+        // Outside the side; where its text has no room there (the plot fills the frame), just
+        // inside it, reading inward (second review: room kept for labels shrank the scale).
+        let outside = side_place(mid, normal);
+        let (at, align) = if fits_frame(outside, frame_mm) {
+            outside
+        } else {
+            side_place(mid, [-normal[0], -normal[1]])
+        };
+        let at = inside_frame(at, align, frame_mm);
         labels.push(Label {
             at,
+            align,
             figure: format!("plot.edge.{}.length", i + 1),
         });
     }
@@ -284,8 +322,10 @@ pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> 
             e.iter().map(|p| p[0]).sum::<f64>() / count,
             e.iter().map(|p| p[1]).sum::<f64>() / count,
         ];
+        let blocks_on: Vec<Vec<[f64; 2]>> = blocks.iter().map(|b| on(b)).collect();
         labels.push(Label {
-            at: paper.at(mean),
+            at: clear_place(&on(e), &blocks_on, paper.at(mean)),
+            align: Align::Middle,
             figure: "envelope.area".into(),
         });
     }
@@ -297,6 +337,130 @@ pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> 
         labels,
         skipped,
     })
+}
+
+/// How far a side's length sits outside its side at least, mm.
+const SIDE_GAP: f64 = 4.0;
+/// How near a corner of a side length's text may come to its side's line, mm.
+const CLEAR: f64 = 1.0;
+/// A side faces east or west when its outward normal's across part is more than this.
+const ACROSS: f64 = 0.25;
+
+/// A label's room on paper, mm, `[x0, x1, y0, y1]`: [`LABEL_ROOM_MM`] wide from `at` as `align`
+/// says, from 1 mm below the baseline to the rest of its height above.
+fn room_box(at: [f64; 2], align: Align) -> [f64; 4] {
+    let [w, h] = LABEL_ROOM_MM;
+    let x0 = match align {
+        Align::Start => at[0],
+        Align::Middle => at[0] - w / 2.0,
+        Align::End => at[0] - w,
+    };
+    [x0, x0 + w, at[1] - 1.0, at[1] - 1.0 + h]
+}
+
+/// A side length's place and alignment, on the side of its line that `normal` (unit, on paper)
+/// points to: start or end aligned when `normal` points more than [`ACROSS`] east or west,
+/// centred otherwise; [`SIDE_GAP`] from the side's middle `mid`, or further, until every corner
+/// of its text's room is [`CLEAR`] from the side's line.
+fn side_place(mid: [f64; 2], normal: [f64; 2]) -> ([f64; 2], Align) {
+    let align = if normal[0] > ACROSS {
+        Align::Start
+    } else if normal[0] < -ACROSS {
+        Align::End
+    } else {
+        Align::Middle
+    };
+    let [x0, x1, y0, y1] = room_box([0.0, 0.0], align);
+    let nearest = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]
+        .iter()
+        .map(|c| c[0] * normal[0] + c[1] * normal[1])
+        .fold(f64::INFINITY, f64::min);
+    let gap = SIDE_GAP.max(CLEAR - nearest);
+    ([mid[0] + gap * normal[0], mid[1] + gap * normal[1]], align)
+}
+
+/// True when a label's room lies inside the frame.
+fn fits_frame((at, align): ([f64; 2], Align), frame: [f64; 2]) -> bool {
+    let [x0, x1, y0, y1] = room_box(at, align);
+    x0 >= 0.0 && x1 <= frame[0] && y0 >= 0.0 && y1 <= frame[1]
+}
+
+/// `at` moved the least so that its label's room lies inside the frame.
+fn inside_frame(at: [f64; 2], align: Align, frame: [f64; 2]) -> [f64; 2] {
+    let [x0, x1, y0, y1] = room_box(at, align);
+    let shift = |lo: f64, hi: f64, top: f64| {
+        if lo < 0.0 {
+            -lo
+        } else if hi > top {
+            top - hi
+        } else {
+            0.0
+        }
+    };
+    [
+        at[0] + shift(x0, x1, frame[0]),
+        at[1] + shift(y0, y1, frame[1]),
+    ]
+}
+
+/// A shape of paper points, mm, for the containment tests of `geom2d`.
+fn paper_shape(pts: &[[f64; 2]]) -> Option<geom2d::Shape> {
+    let vertices = pts
+        .iter()
+        .map(|p| geom2d::Vertex::new(p[0], p[1], 0.0))
+        .collect();
+    let region = geom2d::Region::new(geom2d::Outline::new(vertices), vec![]);
+    geom2d::Shape::from_region(region).ok()
+}
+
+/// True when a label's room centred on `at` lies inside `inside` and shares no area with any
+/// block: the room's rectangle against each shape, exactly (review of the label fix: a narrow
+/// block passed between sampled points).
+fn room_is_clear(at: [f64; 2], inside: &geom2d::Shape, blocks: &[geom2d::Shape]) -> bool {
+    let [x0, x1, y0, y1] = room_box(at, Align::Middle);
+    let Some(room) = paper_shape(&[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) else {
+        return false;
+    };
+    geom2d::contains_shape(inside, &room)
+        && blocks.iter().all(|b| {
+            geom2d::intersection(&room, b)
+                .is_ok_and(|both| geom2d::area(&both) <= geom2d::tolerance::AREA)
+        })
+}
+
+/// Where the envelope's area is printed: `mean` when its room is clear, otherwise the nearest
+/// point of a 1 mm grid over the envelope whose room lies inside the envelope and clear of
+/// every block, the first found on a tie. When no point has room (blocks fill the envelope),
+/// or the envelope cannot be made a shape, `mean`: the text may then cross a block.
+fn clear_place(envelope: &[[f64; 2]], blocks: &[Vec<[f64; 2]>], mean: [f64; 2]) -> [f64; 2] {
+    let Some(inside) = paper_shape(envelope) else {
+        return mean;
+    };
+    let blocks: Vec<_> = blocks.iter().filter_map(|b| paper_shape(b)).collect();
+    if room_is_clear(mean, &inside, &blocks) {
+        return mean;
+    }
+    let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+    for p in envelope {
+        for i in 0..2 {
+            lo[i] = lo[i].min(p[i]);
+            hi[i] = hi[i].max(p[i]);
+        }
+    }
+    let mut best: Option<([f64; 2], f64)> = None;
+    let mut y = lo[1].floor();
+    while y <= hi[1] {
+        let mut x = lo[0].floor();
+        while x <= hi[0] {
+            let d = (x - mean[0]).hypot(y - mean[1]);
+            if best.is_none_or(|(_, b)| d < b) && room_is_clear([x, y], &inside, &blocks) {
+                best = Some(([x, y], d));
+            }
+            x += 1.0;
+        }
+        y += 1.0;
+    }
+    best.map_or(mean, |(at, _)| at)
 }
 
 /// A drawable block: footprint counter-clockwise, base and top levels.

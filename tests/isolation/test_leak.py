@@ -134,6 +134,9 @@ def test_another_project_of_the_same_account_reaches_nothing_of_a1(planted, capl
         if "{job}" in key or "{upload}" in key or key in OPTION_ROUTES:
             assert answer.status_code == 404, (key, answer.text)
             assert answer.json()["error"]["code"] == "not_found", key
+        if "{report}" in key:  # B0.8: A1's report offered inside A2
+            assert answer.status_code == 404, (key, answer.text)
+            assert answer.json()["error"]["code"] == "server.reports.not_found", key
     for record in caplog.records:
         for mark in marks.values():
             assert mark not in record.getMessage(), record.getMessage()

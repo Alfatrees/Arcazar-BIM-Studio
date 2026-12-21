@@ -18,7 +18,7 @@ export type VisualStyle = "shaded" | "wireframe";
 export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
 export type Screen = "open" | "collapsed" | "viewOnly";
-export type PanelId = "left" | "figures" | "ai" | "commandLine" | "planning" | "rules";
+export type PanelId = "left" | "figures" | "ai" | "commandLine" | "planning" | "rules" | "reports";
 /** The tabs of the left dock: Project browser, Layers and Properties (D-121 item 4). */
 export type LeftTab = "browser" | "layers" | "properties";
 /** The Programme panel's tabs, one per Program tool (B0.12 module E). */
@@ -207,6 +207,8 @@ const PANELS: Record<PanelId, PanelState> = {
   planning: { open: true, minimised: false, width: 260 },
   // B0.6 module J: the Rules panel, closed until asked for (as Figures, D-121 item 4).
   rules: { open: false, minimised: false, width: 300 },
+  // B0.8 module E: the Reports panel, closed until asked for.
+  reports: { open: false, minimised: false, width: 300 },
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -546,6 +548,10 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "panel.rules":
                 if (isOff("web.rules")) return;
                 setPanel("rules", { open: !s.panels.rules.open, minimised: false });
+                return;
+              case "panel.reports":
+                // Opens even when reports are switched off, to say so (R22).
+                setPanel("reports", { open: !s.panels.reports.open, minimised: false });
                 return;
               case "rules.edges":
                 if (isOff("web.rules")) return;

@@ -161,6 +161,8 @@ REQUIRED_TABLES = {
     "project_rule_result",
     # B0.6 migration 0011 (R36, V38): the AI usage records.
     "ai_usage",
+    # B0.8 migration 0012 (R12, V11): the feasibility reports.
+    "reports",
 }
 APP_TABLES = (
     "SELECT c.relname AS name, c.relrowsecurity AS on, c.relforcerowsecurity AS forced"

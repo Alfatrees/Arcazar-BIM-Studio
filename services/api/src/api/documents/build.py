@@ -267,7 +267,9 @@ def _drawing(lay: Layout, view: str, drawing: dict[str, Any], texts: dict[str, s
     x0, y0 = lay.margin + (lay.width - 2 * lay.margin - frame_w) / 2, lay.y - frame_h
     lines, faces = drawing["lines"], drawing["faces"]
     labels = [
-        (lab["at"], texts[lab["figure"]]) for lab in drawing["labels"] if lab["figure"] in texts
+        (lab["at"], lab["align"], texts[lab["figure"]])
+        for lab in drawing["labels"]
+        if lab["figure"] in texts
     ]
     font, size = lay.fonts[0], lay.size("small")
 
@@ -296,8 +298,10 @@ def _drawing(lay: Layout, view: str, drawing: dict[str, Any], texts: dict[str, s
             c.drawPath(path, stroke=1, fill=1)
         c.setFillColor(INK)
         c.setFont(font, size)
-        for at, words in labels:
-            c.drawCentredString((x0 + at[0]) * mm, (y0 + at[1]) * mm, words)
+        # Each text set from its place as the core says: starting, centred or ending there.
+        draw = {"start": c.drawString, "end": c.drawRightString}
+        for at, align, words in labels:
+            draw.get(align, c.drawCentredString)((x0 + at[0]) * mm, (y0 + at[1]) * mm, words)
 
     lay.pages[-1].append(step)
     lay.y = y0 - lay.line
@@ -484,6 +488,29 @@ def _exact(xlsx: bytes, titles: list[str], cells: dict[str, str], data: dict[str
 
 
 # Report ----------------------------------------------------------------------------------
+
+
+def builders() -> dict[str, bool]:
+    """Whether the PDF and spreadsheet builders work: each makes a one-line file in memory
+    (R23, the health check)."""
+    status = {}
+    try:
+        out = io.BytesIO()
+        c = Canvas(out, invariant=1)
+        c.drawString(10, 10, "check")
+        c.save()
+        status["pdf"] = out.getvalue().startswith(b"%PDF")
+    except Exception:
+        status["pdf"] = False
+    try:
+        book = Workbook()
+        book.active.append(["check"])
+        out = io.BytesIO()
+        book.save(out)
+        status["sheet"] = out.getvalue().startswith(b"PK")
+    except Exception:
+        status["sheet"] = False
+    return status
 
 
 def build(

@@ -208,6 +208,15 @@ class Model:
         envelope, permissible figures and check, computed by the core."""
         return cast(dict[str, Any], await self._query("rules.results"))
 
+    async def report_data(self, option: str) -> dict[str, Any]:
+        """The feasibility report's sections and figures, each with its printed text (B0.8)."""
+        return cast(dict[str, Any], await self._query("report_data", {"option": option}))
+
+    async def drawing(self, view: str, frame_mm: list[float]) -> dict[str, Any]:
+        """The plan or the axonometric view as line data in a frame on paper, mm (B0.8)."""
+        args = {"view": view, "frame_mm": frame_mm}
+        return cast(dict[str, Any], await self._query("drawing", args))
+
     async def elements(self) -> list[Any]:
         """Every element's register row, as the core builds it (D-091)."""
         return cast(list[Any], await self._query("elements"))

@@ -139,6 +139,17 @@ export interface JobRecord {
   has_result: boolean;
 }
 
+/** One feasibility report of the project (B0.8 module D2): its state, and for a failed one
+ * the error in plain words. Out of date means the model has changed since it was made. */
+export interface ReportRecord {
+  id: string;
+  state: "running" | "done" | "failed" | "out of date";
+  option: string | null;
+  sequence: number | null;
+  error: { code: string; message: string } | null;
+  created_at: string;
+}
+
 /** The report of a research job: the sheet found, and what was not found with the reason. */
 export interface ResearchReport {
   sheet: unknown;
@@ -310,6 +321,41 @@ export class ServerClient implements ProjectServer {
   /** One job of the project. */
   async job(project: string, job: string): Promise<JobRecord> {
     return (await this.call<{ job: JobRecord }>("GET", `/projects/${project}/jobs/${job}`)).job;
+  }
+
+  /** Starts a feasibility report of the current option (B0.8 module D2); its identity. */
+  async startReport(project: string): Promise<string> {
+    return (await this.call<{ report: { id: string } }>("POST", `/projects/${project}/reports`))
+      .report.id;
+  }
+
+  /** The project's reports, newest first. */
+  async reports(project: string): Promise<ReportRecord[]> {
+    return (await this.call<{ reports: ReportRecord[] }>("GET", `/projects/${project}/reports`))
+      .reports;
+  }
+
+  /** A report's PDF or spreadsheet. */
+  async reportFile(project: string, report: string, kind: "pdf" | "xlsx"): Promise<Blob> {
+    let answer: Response;
+    try {
+      answer = await this.fetcher(`${this.base}/projects/${project}/reports/${report}/${kind}`, {
+        headers: { Authorization: `Bearer ${this.token}` },
+      });
+    } catch {
+      throw new ServerError(0, "no_connection", "The server cannot be reached.");
+    }
+    if (answer.ok) return answer.blob();
+    const error = (
+      (await answer.json().catch(() => null)) as {
+        error?: { code: string; message: string };
+      } | null
+    )?.error;
+    throw new ServerError(
+      answer.status,
+      error?.code ?? "http_error",
+      error?.message ?? "The server could not answer.",
+    );
   }
 
   /** A research job's report. */

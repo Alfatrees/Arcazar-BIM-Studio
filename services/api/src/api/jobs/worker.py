@@ -72,9 +72,10 @@ Handler = Callable[[JobContext], Awaitable[str | None]]
 
 def default_handlers() -> dict[str, Handler]:
     from api.export.archive import export_job
+    from api.reports import report_job
     from api.research import research_job
 
-    return {"export": export_job, "rules.research": research_job}
+    return {"export": export_job, "rules.research": research_job, "report": report_job}
 
 
 async def run_pending(settings: Settings, handlers: dict[str, Handler] | None = None) -> int:

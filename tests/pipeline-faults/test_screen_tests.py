@@ -130,6 +130,7 @@ TRYOUT = tuple(
         "two-projects",
         "rooms-by-hand",
         "rules",
+        "reports",
     )
 )
 NOT_TRYOUT = tuple(
@@ -158,6 +159,7 @@ NOT_TRYOUT = tuple(
         "rules-timing",
         "rules-switch",
         "rules-hand-and-script",
+        "reports-switch",
     )
 )
 
@@ -250,6 +252,12 @@ ALLOW: tuple[Exempt, ...] = (
         only=("request POST /dev/modules-off", "request POST /dev/modules-on"),
     ),
     Exempt(
+        "reports-switch.spec.ts",
+        "V22: reports switched off for the account say so in place of the button, and on again",
+        "The operator's switch for one account (B0.8 R22): a server setting no screen offers.",
+        only=("request POST /dev/modules-off", "request POST /dev/modules-on"),
+    ),
+    Exempt(
         "rules-timing.spec.ts",
         "V14: the envelope check follows a box dragged among 50 blocks within one frame",
         f"{_MEASURE}: its speed test applies 51 boxes, two edges and the sheet through an alias "
@@ -310,6 +318,13 @@ ALLOW: tuple[Exempt, ...] = (
         "V30: Rules switched off for the session, and on again",
         "Switch-off: `arcazar.off` turns the Rules module off for the session.",
         only=("storage.write arcazar.off",),
+    ),
+    # B0.8 module E: a planted panel fault.
+    Exempt(
+        "reports.spec.ts",
+        "V23: a fault in the panel shows only there, with Report; editing goes on",
+        "Planted fault: `arcazar.plant` makes the Reports panel throw.",
+        only=("storage.write arcazar.plant",),
     ),
     # Try-out files: an agent's proposal, until B0.7 gives proposals a screen.
     Exempt(

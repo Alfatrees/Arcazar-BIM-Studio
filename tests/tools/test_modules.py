@@ -124,3 +124,12 @@ def test_the_check_names_a_dependency_loop(tmp_path):
     done = run("check", "--register", str(reg))
     assert done.returncode == 1
     assert "loop" in done.stdout
+
+
+def test_d157_a_module_run_leaves_the_speed_budgets_to_the_speed_job():
+    # D-157: speed tests (marked `speed`) run in GitHub's Speed job; a module's local run of
+    # its Python tests leaves them out, as the quick tests already do.
+    done = run("test", "core.api", "--own", "--dry-run")
+    assert done.returncode == 0, done.stderr
+    pytest = [line for line in done.stdout.splitlines() if line.startswith("uv run pytest")]
+    assert pytest == ['uv run pytest -q -m "not speed" services/hello/tests tests/core_py'], pytest

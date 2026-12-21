@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-20
+updated: 2026-12-21
 summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
 ---
 # Backlog: phase B0
@@ -135,3 +135,8 @@ Ideas and improvements outside the current packages. Reviewed at the phase exit.
   2. A straight edge with a setback beside an arc edge with none (or the other way round): (0,0) (20,0, arc) (20,15) (0,15), setback 3 on the south edge. Against the plot above y = 3: 5.38 m² too much at a 30° bend, 2.17 m² at 60°.
   Each needs its test first, inside `core.geometry`; the owner should know that slanted corners next to arcs can show up to a few m² more buildable land than D-029 gives until then.
 
+- **2026-12-21, from the review of B0.8 module D2.** A report attempt whose lease ran out while it was still writing can leave its own folder `reports/<report>/<attempt>/` behind once the attempt that is recorded has finished: the files never mix (each attempt has its own folder), but the lost attempt's are not removed. A sweep of report folders with no record, after the job is finished, would clear them.
+- **2026-12-21, from B0.8 (drawing labels).** On this computer the core's Python module (`core-py`) was not rebuilt after a change to the core: the Python tests ran on the old core until `uv sync --locked --reinstall-package core-py`. Its `cache-keys` (`crates/core-py/pyproject.toml`) name only some crates (not `drawing`, `core-rules`, `units`), and in a probe even a change inside a named crate did not trigger a rebuild. GitHub builds fresh, so its runs are not affected. Make the local rebuild follow every crate of the core, and prove it with a probe.
+- **2026-12-21, from the review of B0.8's drawing labels.** The plot plan labels only the first outline of the envelope with its area, and draws an envelope's holes as free space when it looks for room for that text. Label each outline, and treat holes as taken.
+- **2026-12-21, from the second review of B0.8's drawing labels.** A plot side's length is placed clear of its own side only: on a concave plot or beside a short neighbouring side it can cross another side or another length; a curved side's length is measured out from the chord, so the curve may bow into the text; a repeated corner gives a side of no length whose label sits on the corner; a block footprint that cannot be made a shape is drawn but not avoided by the envelope's area. None occurs on P1 to P9.
+- **2026-12-21, from Claude's try-out of B0.8.** With no block drawn, the report's page 3 shows the Blocks table's headings and no rows. A line such as "No blocks yet." in their place would read better.

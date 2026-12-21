@@ -171,7 +171,7 @@ impl Registry {
         });
         let n = raw.name.as_str();
         let cmd = match n {
-            "project.set_info" => Command::SetInfo(args(n, &a)?),
+            "project.set_info" => Command::SetInfo(set_info(n, &a)?),
             "project.set_stage" => Command::SetStage(args(n, &a)?),
             "project.upgrade_catalogue" => Command::UpgradeCatalogue(args(n, &a)?),
             "space.link" => Command::SpaceLink(args(n, &a)?),
@@ -338,4 +338,23 @@ mod schema_tests {
         expected.sort_unstable();
         assert_eq!(names, expected);
     }
+}
+
+/// Reads `project.set_info`. A number format the core does not name is refused with the
+/// units module's own code, `core.units.unreadable` (B0.8 V16), before anything else is read.
+fn set_info(name: &str, a: &Value) -> Result<crate::command::SetInfo, ModelError> {
+    let grouping = &a["number_format"]["grouping"];
+    if let Some(text) = grouping.as_str()
+        && !matches!(text, "international" | "indian")
+    {
+        return Err(ModelError::new(
+            ErrorCode::InvalidArgument,
+            format!(
+                "{name}: \"{text}\" is not a number format the project can use; \
+                 use international (1,234,567) or indian (12,34,567)"
+            ),
+        )
+        .with_module_code("core.units.unreadable"));
+    }
+    args(name, a)
 }

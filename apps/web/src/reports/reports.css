@@ -1,0 +1,42 @@
+/* B0.8 module E: the Reports panel. Tokens only. */
+.reports-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  font-size: var(--font-sm);
+  line-height: var(--line-body);
+}
+.reports-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.reports-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: var(--none);
+  padding: var(--none);
+  list-style: none;
+}
+.reports-list li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.reports-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--row);
+  align-items: center;
+}
+.reports-state,
+.reports-stale,
+.reports-error {
+  color: var(--muted);
+}
+.reports-error {
+  margin: var(--none);
+}

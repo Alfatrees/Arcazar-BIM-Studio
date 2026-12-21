@@ -187,6 +187,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         jobs,
         library,
         projects,
+        reports,
         research,
         rule_sheets,
     )
@@ -201,6 +202,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         library,
         rule_sheets,
         research,
+        reports,
         approvals,
         engine,
     )

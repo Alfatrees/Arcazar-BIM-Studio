@@ -438,3 +438,26 @@ def test_security_review_a_source_address_becomes_a_link_only_for_a_web_address(
     book = load_workbook(io.BytesIO(report.xlsx))
     cells = [c for ws in book for row in ws.iter_rows() for c in row if c.value == url]
     assert cells and all(c.hyperlink is None for c in cells)
+
+
+def test_tryout_each_side_length_is_set_as_the_core_aligns_it(monkeypatch):
+    # The try-out of 2026-12-21: on P1's plan the west side's "40.00 m" ran over the plot line.
+    # The core now says how each label sits (`crates/drawing/tests/drawing.rs`); the PDF must
+    # follow it. "40.00 m" is printed four times: the rows Side 2 and Side 4, right-aligned like
+    # every value, and the east and west sides of the plan. So: the west side ending at its
+    # place (right-aligned, 3 in all), the east side starting at its place (1), none centred.
+    from reportlab.pdfgen.canvas import Canvas
+
+    calls: list[tuple[str, str]] = []
+    for name in ("drawString", "drawRightString", "drawCentredString"):
+        real = getattr(Canvas, name)
+
+        def record(self, x, y, text, *args, _real=real, _name=name, **kwargs):
+            calls.append((_name, text))
+            return _real(self, x, y, text, *args, **kwargs)
+
+        monkeypatch.setattr(Canvas, name, record)
+    data, drawings = inputs(p1())
+    documents.build(data, drawings, documents.load_template(TEMPLATE), author=AUTHOR, date=DATE)
+    forty = [name for name, text in calls if text == "40.00 m"]
+    assert sorted(forty) == ["drawRightString"] * 3 + ["drawString"], forty

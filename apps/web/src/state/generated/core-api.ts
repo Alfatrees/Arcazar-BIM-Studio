@@ -228,6 +228,9 @@ export type Drawing = {
   skipped: string[];
 };
 
+/** How a label's text sits along its line from `at`. */
+export type DrawingAlign = "start" | "middle" | "end";
+
 /** `drawing`'s arguments. */
 export type DrawingArgs = { frame_mm: [number, number]; view: DrawingView };
 
@@ -509,7 +512,7 @@ export type Inside = "higher" | "lower";
 export type KnownEdge = { edge: number; length: number; outline: number };
 
 /** A place for a figure's printed text: the label names a report-data figure, never a number. */
-export type Label = { at: [number, number]; figure: string };
+export type Label = { align: DrawingAlign; at: [number, number]; figure: string };
 
 /** One layer refused, with its module code and `<file>, line <n>: <fault>`. */
 export type LayerRefusal = { code: string; message: string };

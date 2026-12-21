@@ -104,3 +104,21 @@ fn project_question_gives_units_and_number_format() {
     assert_eq!(a["ok"]["name"], "x");
     assert_eq!(a["ok"]["number_format"]["grouping"], "indian");
 }
+
+#[test]
+fn v16_an_unknown_number_format_is_refused_with_its_units_code() {
+    // B0.8 V16, third case (owner's answer to status item 18, 2026-12-21): a number format
+    // the core does not name, given as text, is refused with `core.units.unreadable`, and the
+    // project is unchanged.
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    let before = parse(&p.query(&json!({"name": "project"}).to_string()));
+    let a = parse(
+        &p.apply(
+            &json!({"command": info("Shanti Kunj", "chinese"), "author": {"person": A}, "time": 1})
+                .to_string(),
+        ),
+    );
+    assert_eq!(a["error"]["module"], "core.units.unreadable", "{a}");
+    let after = parse(&p.query(&json!({"name": "project"}).to_string()));
+    assert_eq!(before, after);
+}

@@ -20,6 +20,7 @@ import { RuleLimits } from "../rules/RuleLimits.js";
 import { RulesData } from "../rules/RulesData.js";
 import { RulesOverlay3D } from "../rules/RulesOverlay3D.js";
 import { RulesPanel } from "../rules/RulesPanel.js";
+import { ReportsPanel } from "../reports/ReportsPanel.js";
 import { isOff } from "./switches.js";
 import type { LeftTab, PanelId } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
@@ -30,6 +31,7 @@ const TITLES: Record<Exclude<PanelId, "left">, string> = {
   commandLine: "Command line",
   planning: "Planning checks",
   rules: "Rules",
+  reports: "Reports",
 };
 
 const LEFT_TITLES: Record<LeftTab, string> = {
@@ -135,6 +137,18 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
           <Panel {...frame("rules", TITLES.rules, "top-right")}>
             <PanelBoundary code="web.rules.failed" message="This panel stopped working." showError>
               <RulesPanel />
+            </PanelBoundary>
+          </Panel>
+        )}
+        {/* B0.8 module E: the Reports panel. Switched off, it says so in place of its button. */}
+        {panels.reports.open && (
+          <Panel {...frame("reports", TITLES.reports, "top-right")}>
+            <PanelBoundary
+              code="web.reports.panel_failed"
+              message="This panel stopped working."
+              showError
+            >
+              <ReportsPanel />
             </PanelBoundary>
           </Panel>
         )}

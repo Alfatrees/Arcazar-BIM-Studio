@@ -230,7 +230,7 @@ export const controls: readonly Control[] = [
     ["IFC as a reference", "importFile", "B3", undefined, { label: "IFC as a reference" }],
   ]),
   ...group("File", "export", [
-    ["Feasibility report", "report", "B0.8"],
+    ["Feasibility report", "report", "B0.8", screen("panel.reports")],
     ["Project export", "exportFile", "B1"],
     ["DXF and PDF drawings", "exportFile", "B2"],
     ["print to PDF", "print", "B2"],
@@ -587,7 +587,7 @@ export const controls: readonly Control[] = [
   ...group("Analyze", "Analyze", [
     ["Figures", "figures", "now", screen("panel.figures")],
     ["Rule check", "ruleCheck", "B0.6", screen("panel.rules")],
-    ["Report", "report", "B0.8"],
+    ["Report", "report", "B0.8", screen("panel.reports")],
     ["Issues", "issues", "B0.9"],
     ["Feasibility and rough cost", "cost", "B1"],
     ["Quantities and bill of quantities", "quantities", "B2"],
@@ -842,7 +842,7 @@ const PHASE_ORDER: Phase[] = [
  * plan 9.9 gives it, the phase it arrived in; once that phase is here it works like a "now"
  * control and needs a binding like one.
  */
-const ARRIVED: readonly Phase[] = ["now", "B0.6"];
+const ARRIVED: readonly Phase[] = ["now", "B0.6", "B0.8"];
 
 /** The phase a control is greyed until, or undefined when it works now. */
 export function laterOf(c: { phase: Phase }): Phase | undefined {
