@@ -87,6 +87,9 @@ test("R8: Make report, follow it, download its PDF and spreadsheet", async ({ pa
   await property(page, "Width").fill("12");
   await property(page, "Width").press("Enter");
   await expect(property(page, "Width")).toHaveValue(/12/);
+  // Seen at once, with the project still open, once the change is saved (Claude's try-out of
+  // 2026-12-21: the mark waited for the project to be opened again).
+  await expect(report).toHaveAttribute("data-state", "out of date", { timeout: 10_000 });
   await reopen(page);
   await openReports(page);
   await expect(report).toHaveAttribute("data-state", "out of date", { timeout: 30_000 });

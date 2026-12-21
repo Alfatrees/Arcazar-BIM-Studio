@@ -25,6 +25,8 @@ from api.storage import project_path
 MODULE = "web.reports"  # the operator's switch for reports, screen and server alike
 SHIPPED = Path(__file__).resolve().parents[5] / "packs" / "report-templates" / "feasibility-1"
 FRAME_VIEWS = ("plan", "axonometric")
+# A drawing's name in a failure's words.
+VIEW_NAMES = {"plan": "the plot plan", "axonometric": "the massing view"}
 
 SWITCHED_OFF = "server.reports.switched_off"
 NOT_FOUND = "server.reports.not_found"
@@ -109,9 +111,23 @@ async def report_job(ctx: JobContext) -> str:
     frame = [float(v) for v in template["drawing_frame_mm"]]
     try:
         data = await model.report_data(option.replace("-", ""))
-        drawings = {view: await model.drawing(view, frame) for view in FRAME_VIEWS}
     except CoreError as error:
-        raise JobFault(error.code, error.message) from None
+        raise JobFault(error.module or error.code, error.message) from None
+    drawings = {}
+    # A section that could not be prepared is the report's first fault; the drawings are not
+    # asked for, so its words come first (an empty project stops at section 2, Plot).
+    failed = any(section.get("error") for section in data["sections"])
+    for view in () if failed else FRAME_VIEWS:
+        try:
+            drawings[view] = await model.drawing(view, frame)
+        except CoreError as error:
+            # The drawing module's own code and plain words, as a failed section has them
+            # (Claude's try-out of 2026-12-21).
+            raise JobFault(
+                error.module or error.code,
+                f"The report stopped at {VIEW_NAMES[view]}: {error.message}"
+                " Your model is not affected.",
+            ) from None
     try:
         report = await asyncio.to_thread(
             documents.build,

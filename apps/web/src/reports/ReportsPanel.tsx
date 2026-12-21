@@ -10,6 +10,8 @@ import "./reports.css";
 import { Button } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
 import { isOff } from "../shell/switches.js";
+import { useShell } from "../shell/useShell.js";
+import { useSnapshot } from "../state/modelContext.js";
 import { ServerError, type ReportRecord } from "../state/server.js";
 import { useReportsServer } from "./reportsContext.js";
 
@@ -56,9 +58,13 @@ export function ReportsPanel() {
     setReports(await server.list());
   }, [server, off]);
 
+  // Read on opening, and again each time a change to the model is saved: the server then
+  // lists an earlier report as out of date (R8).
+  const model = useSnapshot()?.hash;
+  const saved = useShell((s) => s.link.unsent === 0);
   useEffect(() => {
-    read().catch(fault);
-  }, [read, fault]);
+    if (saved) read().catch(fault);
+  }, [read, fault, model, saved]);
 
   // While a report is being made, look again every two seconds.
   const running = reports?.some((r) => r.state === "running") ?? false;

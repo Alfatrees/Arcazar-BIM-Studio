@@ -374,3 +374,43 @@ def test_review_d2_an_attempt_that_fails_after_writing_leaves_no_files(
     [failed] = listed(a, project)
     assert failed["state"] == "failed"
     assert _report_files(server_env) == []
+
+
+def test_tryout_a_report_with_no_plot_says_so_in_plain_words(person, server_env):
+    # Claude's try-out of 2026-12-21: a new project with nothing drawn showed "InvalidArgument:
+    # There is no plot to draw. The job failed on attempt 3 of 3." The report stops at its first
+    # section that cannot be prepared, section 2, Plot, in plain words, as V19's section 4 does.
+    a = person("report-no-plot")
+    project = create_project(a, "No plot yet")
+    start(a, project)
+    run(server_env.worker_settings())
+    [failed] = listed(a, project)
+    assert failed["state"] == "failed"
+    assert failed["error"]["code"] == "server.reports.section_failed"
+    assert failed["error"]["message"].startswith("The report stopped at section 2, Plot: ")
+    assert "no plot" in failed["error"]["message"]
+    assert failed["error"]["message"].endswith("Your model is not affected.")
+
+
+def test_tryout_a_drawing_that_cannot_be_made_names_its_module_in_plain_words(person, server_env):
+    # A plot 400 × 400 m: at 1:2000, the smallest scale, it is 200 × 200 mm, larger than the
+    # template's drawing frame, so the plan cannot be drawn though every section is prepared.
+    # The drawing module's own code, and the drawing named in plain words.
+    big = copy.deepcopy(PLOT)
+    big["args"]["outline"] = [
+        [0.0, 0.0, 0.0],
+        [400.0, 0.0, 0.0],
+        [400.0, 400.0, 0.0],
+        [0.0, 400.0, 0.0],
+    ]
+    a = person("report-too-large")
+    project = create_project(a, "Large plot")
+    for command in (big, attach(), BLOCK):
+        send(a, project, command)
+    start(a, project)
+    run(server_env.worker_settings())
+    [failed] = listed(a, project)
+    assert failed["state"] == "failed"
+    assert failed["error"]["code"] == "core.drawings.too_large"
+    assert failed["error"]["message"].startswith("The report stopped at the plot plan: ")
+    assert failed["error"]["message"].endswith("Your model is not affected.")
