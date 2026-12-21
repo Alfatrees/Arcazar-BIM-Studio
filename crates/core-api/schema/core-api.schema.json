@@ -1350,6 +1350,120 @@
         }
       ]
     },
+    "Drawing": {
+      "description": "A drawing on paper.",
+      "properties": {
+        "faces": {
+          "description": "Faces, back to front, drawn after the lines.",
+          "items": {
+            "$ref": "#/$defs/Face"
+          },
+          "type": "array"
+        },
+        "format": {
+          "description": "The line data's format, [`FORMAT`].",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "labels": {
+          "description": "Places for figures.",
+          "items": {
+            "$ref": "#/$defs/Label"
+          },
+          "type": "array"
+        },
+        "lines": {
+          "description": "Lines, drawn first.",
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "type": "array"
+        },
+        "scale": {
+          "description": "The scale's denominator: 500 for 1:500.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "skipped": {
+          "description": "Blocks left out because they could not be drawn, by identity.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "format",
+        "scale",
+        "lines",
+        "faces",
+        "labels",
+        "skipped"
+      ],
+      "type": "object"
+    },
+    "DrawingArgs": {
+      "additionalProperties": false,
+      "description": "`drawing`'s arguments.",
+      "properties": {
+        "frame_mm": {
+          "description": "The frame on paper, width and height, mm.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "view": {
+          "$ref": "#/$defs/DrawingView",
+          "description": "`plan` or `axonometric`."
+        }
+      },
+      "required": [
+        "view",
+        "frame_mm"
+      ],
+      "type": "object"
+    },
+    "DrawingLayer": {
+      "description": "What a line or face shows.",
+      "oneOf": [
+        {
+          "const": "plot",
+          "description": "The plot boundary.",
+          "type": "string"
+        },
+        {
+          "const": "envelope",
+          "description": "The buildable envelope.",
+          "type": "string"
+        },
+        {
+          "const": "block",
+          "description": "A block.",
+          "type": "string"
+        }
+      ]
+    },
+    "DrawingView": {
+      "description": "Which drawing.",
+      "oneOf": [
+        {
+          "const": "plan",
+          "description": "The plot plan with the envelope and the blocks.",
+          "type": "string"
+        },
+        {
+          "const": "axonometric",
+          "description": "The massing from the south-west.",
+          "type": "string"
+        }
+      ]
+    },
     "DxfAnswer": {
       "description": "The answer to `read_dxf`.",
       "properties": {
@@ -2052,6 +2166,33 @@
       "required": [
         "results",
         "fingerprint"
+      ],
+      "type": "object"
+    },
+    "Face": {
+      "description": "A closed polygon on paper, mm, filled white and outlined; faces are listed back to front,\nso a later face covers what lies behind it.",
+      "properties": {
+        "layer": {
+          "$ref": "#/$defs/DrawingLayer",
+          "description": "What it shows."
+        },
+        "points": {
+          "description": "Corners, mm.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "points",
+        "layer"
       ],
       "type": "object"
     },
@@ -2977,6 +3118,30 @@
       ],
       "type": "object"
     },
+    "Label": {
+      "description": "A place for a figure's printed text: the label names a report-data figure, never a number.",
+      "properties": {
+        "at": {
+          "description": "Where, mm.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "figure": {
+          "description": "The report-data figure whose text is printed there.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "figure"
+      ],
+      "type": "object"
+    },
     "LayerRefusal": {
       "description": "One layer refused, with its module code and `<file>, line <n>: <fault>`.",
       "properties": {
@@ -3307,6 +3472,41 @@
         "used",
         "outcome",
         "trace"
+      ],
+      "type": "object"
+    },
+    "Line": {
+      "description": "A straight line on paper, mm, origin at the frame's lower left.",
+      "properties": {
+        "from": {
+          "description": "Start, mm.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "layer": {
+          "$ref": "#/$defs/DrawingLayer",
+          "description": "What it shows."
+        },
+        "to": {
+          "description": "End, mm.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "layer"
       ],
       "type": "object"
     },
@@ -4637,6 +4837,21 @@
           "const": "plot_area",
           "description": "The plot's area, square metres.",
           "type": "string"
+        },
+        {
+          "const": "ratio",
+          "description": "A ratio such as the floor area ratio, two decimals, no unit (B0.8).",
+          "type": "string"
+        },
+        {
+          "const": "percent",
+          "description": "A share shown as a percentage, one decimal: 0.1667 is \"16.7%\" (B0.8).",
+          "type": "string"
+        },
+        {
+          "const": "rupees",
+          "description": "An amount in rupees, two decimals, with ₹ (B0.8).",
+          "type": "string"
         }
       ]
     },
@@ -4950,6 +5165,193 @@
       "required": [
         "id",
         "parent"
+      ],
+      "type": "object"
+    },
+    "ReportArgs": {
+      "additionalProperties": false,
+      "description": "`report_data`'s arguments: the option the report is for, which must be the open one.",
+      "properties": {
+        "option": {
+          "description": "The option's identity.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "option"
+      ],
+      "type": "object"
+    },
+    "ReportData": {
+      "description": "The report-data answer.",
+      "properties": {
+        "format": {
+          "description": "[`FORMAT`].",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "option": {
+          "description": "The option.",
+          "type": "string"
+        },
+        "sections": {
+          "description": "Sections 1 to 6.",
+          "items": {
+            "$ref": "#/$defs/ReportSection"
+          },
+          "type": "array"
+        },
+        "sequence": {
+          "description": "The option's history sequence the figures are of.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "state_hash": {
+          "description": "The model's state hash.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "format",
+        "option",
+        "sequence",
+        "state_hash",
+        "sections"
+      ],
+      "type": "object"
+    },
+    "ReportFigure": {
+      "description": "One figure of the report.",
+      "properties": {
+        "core_version": {
+          "description": "The core's version that produced it.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Its dotted identifier, such as `plot.area`.",
+          "type": "string"
+        },
+        "quantity": {
+          "$ref": "#/$defs/Quantity",
+          "description": "What it measures, which decides its text."
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SheetRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The rule sheet it came from, when any."
+        },
+        "text": {
+          "description": "The value as printed, in the project's units and digit grouping; the\n`core.units.not_a_number` message where it cannot be shown.",
+          "type": "string"
+        },
+        "trace": {
+          "description": "The rule values it used.",
+          "items": {
+            "$ref": "#/$defs/Used"
+          },
+          "type": "array"
+        },
+        "unit": {
+          "description": "Its unit: `m`, `m2`, `ratio`, `fraction` (shown as a percentage) or `INR`.",
+          "type": "string"
+        },
+        "unverified": {
+          "description": "True when any rule value it used is unverified.",
+          "type": "boolean"
+        },
+        "value": {
+          "description": "The value at full precision, SI units (m, m², a share as 0.4, rupees).",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "value",
+        "quantity",
+        "unit",
+        "text",
+        "unverified",
+        "trace",
+        "core_version"
+      ],
+      "type": "object"
+    },
+    "ReportItem": {
+      "description": "A piece of text in a section, such as a name or a check's outcome in words.",
+      "properties": {
+        "id": {
+          "description": "Its dotted identifier.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The text.",
+          "type": "string"
+        },
+        "unverified": {
+          "description": "True when it rests on an unverified rule value.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "unverified"
+      ],
+      "type": "object"
+    },
+    "ReportSection": {
+      "description": "One section: its figures and items, or its error.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SectionError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it could not be prepared."
+        },
+        "figures": {
+          "description": "The figures; empty when `error` is set.",
+          "items": {
+            "$ref": "#/$defs/ReportFigure"
+          },
+          "type": "array"
+        },
+        "items": {
+          "description": "The items; empty when `error` is set.",
+          "items": {
+            "$ref": "#/$defs/ReportItem"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Its heading.",
+          "type": "string"
+        },
+        "number": {
+          "description": "1 to 6.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "number",
+        "name",
+        "figures",
+        "items"
       ],
       "type": "object"
     },
@@ -5809,6 +6211,24 @@
         }
       ]
     },
+    "SectionError": {
+      "description": "Why a section could not be prepared.",
+      "properties": {
+        "code": {
+          "description": "`core.api.report_section`.",
+          "type": "string"
+        },
+        "message": {
+          "description": "\"Section {n} could not be prepared: {reason}.\"",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
     "SetEdge": {
       "additionalProperties": false,
       "description": "`site.set_edge`.",
@@ -6157,6 +6577,24 @@
           "description": "The site."
         }
       },
+      "type": "object"
+    },
+    "SheetRef": {
+      "description": "The rule sheet a figure came from.",
+      "properties": {
+        "id": {
+          "description": "The sheet's identifier.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Its version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
       "type": "object"
     },
     "ShowAnswer": {
@@ -8325,6 +8763,8 @@
     "fingerprints",
     "pin",
     "kind_definitions",
+    "report_data",
+    "drawing",
     "rules.load",
     "rules.resolve",
     "rules.envelope",
@@ -8382,6 +8822,12 @@
     },
     "DragHandle": {
       "$ref": "#/$defs/DragHandle"
+    },
+    "Drawing": {
+      "$ref": "#/$defs/Drawing"
+    },
+    "DrawingArgs": {
+      "$ref": "#/$defs/DrawingArgs"
     },
     "DxfAnswer": {
       "$ref": "#/$defs/DxfAnswer"
@@ -8514,6 +8960,12 @@
     },
     "ReadinessArgs": {
       "$ref": "#/$defs/ReadinessArgs"
+    },
+    "ReportArgs": {
+      "$ref": "#/$defs/ReportArgs"
+    },
+    "ReportData": {
+      "$ref": "#/$defs/ReportData"
     },
     "Resolved": {
       "$ref": "#/$defs/Resolved"

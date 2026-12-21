@@ -217,7 +217,10 @@ fn number(r: &Resolved) -> Result<f64, RuleError> {
     }
 }
 
-fn setback_key(e: &crate::site::EdgeFacts) -> &'static str {
+/// The setback key an edge's value is resolved by: `setback.front`, `setback.rear`,
+/// `setback.side_1` or `setback.side_2` (B0.8: the report marks each side by its own value).
+#[must_use]
+pub fn setback_key(e: &crate::site::EdgeFacts) -> &'static str {
     match (e.role, e.side_two) {
         (Role::Front, _) => "setback.front",
         (Role::Rear, _) => "setback.rear",

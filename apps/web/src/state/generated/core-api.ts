@@ -218,6 +218,25 @@ export type DisplayObjectAnswer = {
 /** What a person holds when dragging a room on the plan (B0.18 T22): the room itself, one of its corners, or one of its sides (from corner `i` to the next). */
 export type DragHandle = "move" | { corner: number } | { side: number };
 
+/** A drawing on paper. */
+export type Drawing = {
+  faces: Face[];
+  format: number;
+  labels: Label[];
+  lines: Line[];
+  scale: number;
+  skipped: string[];
+};
+
+/** `drawing`'s arguments. */
+export type DrawingArgs = { frame_mm: [number, number]; view: DrawingView };
+
+/** What a line or face shows. */
+export type DrawingLayer = "plot" | "envelope" | "block";
+
+/** Which drawing. */
+export type DrawingView = "plan" | "axonometric";
+
 /** The answer to `read_dxf`. */
 export type DxfAnswer = {
   file_units?: SourceUnits | null;
@@ -335,6 +354,9 @@ export type ErrorCode =
 
 /** Every result of a pack for one set of facts. */
 export type Evaluation = { fingerprint: string; results: RuleResult[] };
+
+/** A closed polygon on paper, mm, filled white and outlined; faces are listed back to front, so a later face covers what lies behind it. */
+export type Face = { layer: DrawingLayer; points: [number, number][] };
 
 /** The site facts the rules need beyond the plot's edges (D-147 item 7). Edge roles and road widths stay on `site.set_edge`. Each fact is optional: a rule that needs a missing one gives `not_computable` naming it. */
 export type Facts = {
@@ -486,6 +508,9 @@ export type Inside = "higher" | "lower";
 /** A known dimension of a DXF plot: which edge of which outline, and its true length. */
 export type KnownEdge = { edge: number; length: number; outline: number };
 
+/** A place for a figure's printed text: the label names a report-data figure, never a number. */
+export type Label = { at: [number, number]; figure: string };
+
 /** One layer refused, with its module code and `<file>, line <n>: <fault>`. */
 export type LayerRefusal = { code: string; message: string };
 
@@ -538,6 +563,9 @@ export type LimitCheck = {
   trace: Trace;
   used: number;
 };
+
+/** A straight line on paper, mm, origin at the frame's lower left. */
+export type Line = { from: [number, number]; layer: DrawingLayer; to: [number, number] };
 
 /** One grid line: its grid, its set and its place in the set, from 0. */
 export type LineRef = { axis: Axis2; grid: Id; index: number };
@@ -775,7 +803,7 @@ export type ProposeArgs = {
 };
 
 /** What a value is. */
-export type Quantity = "length" | "area" | "plot_area";
+export type Quantity = "length" | "area" | "plot_area" | "ratio" | "percent" | "rupees";
 
 /** The answer to `read_quantity`. */
 export type QuantityAnswer = { value: number };
@@ -826,6 +854,43 @@ export type Relation = "adjacent" | "near" | "apart" | "not_from" | "none";
 
 /** `object.reparent`. */
 export type Reparent = { id: Id; parent: Parent };
+
+/** `report_data`'s arguments: the option the report is for, which must be the open one. */
+export type ReportArgs = { option: string };
+
+/** The report-data answer. */
+export type ReportData = {
+  format: number;
+  option: string;
+  sections: ReportSection[];
+  sequence: number;
+  state_hash: string;
+};
+
+/** One figure of the report. */
+export type ReportFigure = {
+  core_version: string;
+  id: string;
+  quantity: Quantity;
+  sheet?: SheetRef | null;
+  text: string;
+  trace: Used[];
+  unit: string;
+  unverified: boolean;
+  value: number;
+};
+
+/** A piece of text in a section, such as a name or a check's outcome in words. */
+export type ReportItem = { id: string; text: string; unverified: boolean };
+
+/** One section: its figures and items, or its error. */
+export type ReportSection = {
+  error?: SectionError | null;
+  figures: ReportFigure[];
+  items: ReportItem[];
+  name: string;
+  number: number;
+};
 
 /** The value in force for one key on this site. */
 export type Resolved = {
@@ -971,6 +1036,9 @@ export type ScriptRequest = {
 /** One step of a command script. */
 export type ScriptStep = { command: RawCommand; op: "apply" } | { op: "undo" } | { op: "redo" };
 
+/** Why a section could not be prepared. */
+export type SectionError = { code: string; message: string };
+
 /** `site.set_edge`. */
 export type SetEdge = { index: number; road_width?: number | null; role: Role };
 
@@ -1020,6 +1088,9 @@ export type SheetArgs = {
   sheet?: unknown;
   site?: Site | null;
 };
+
+/** The rule sheet a figure came from. */
+export type SheetRef = { id: string; version: string };
 
 /** The answer to `show`: each value as text, in the order asked. */
 export type ShowAnswer = { texts: string[] };
@@ -1434,6 +1505,8 @@ export type QueryName =
   | "fingerprints"
   | "pin"
   | "kind_definitions"
+  | "report_data"
+  | "drawing"
   | "rules.load"
   | "rules.resolve"
   | "rules.envelope"

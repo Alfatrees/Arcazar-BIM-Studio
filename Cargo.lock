@@ -147,6 +147,7 @@ dependencies = [
  "core-graph",
  "core-model",
  "core-rules",
+ "drawing",
  "geom2d",
  "interop",
  "schemars",
@@ -250,6 +251,16 @@ dependencies = [
  "block-buffer",
  "const-oid",
  "crypto-common",
+]
+
+[[package]]
+name = "drawing"
+version = "0.0.0"
+dependencies = [
+ "geom2d",
+ "libm",
+ "schemars",
+ "serde",
 ]
 
 [[package]]
