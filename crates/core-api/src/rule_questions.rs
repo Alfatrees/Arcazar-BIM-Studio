@@ -20,6 +20,8 @@ pub const ON_PROJECT: &[&str] = &[
     "rules.check",
     "rules.results",
     "rules.update_preview",
+    // Answered in `lib.rs`: it needs the session's catalogue and units (B0.20).
+    "rules.governing",
 ];
 
 /// The questions [`crate::rules`] answers without a project: the sheet questions, with the

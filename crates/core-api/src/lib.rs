@@ -9,6 +9,7 @@
 pub mod bridge;
 pub mod canvas;
 pub mod coordinate;
+mod governing;
 pub mod plot;
 pub mod quantity;
 pub mod register;
@@ -86,6 +87,8 @@ pub const QUERIES: &[&str] = &[
     "rules.check",
     "rules.results",
     "rules.update_preview",
+    // B0.20 module C: the rules that govern an element.
+    "rules.governing",
 ];
 
 /// The rule questions among [`QUERIES`], as the project routes them (B0.6 module D); a test
@@ -877,6 +880,19 @@ impl Project {
                 "drawing" => {
                     let a: report::DrawingArgs = read_args("drawing", &args)?;
                     to(serde_json::to_value(report::drawing(&self.session, &a)?))
+                }
+                "rules.governing" => {
+                    let id = parse(&args)?.id;
+                    if id != model::SITE && self.session.object(&id).is_none() {
+                        return Err(ModelError::new(
+                            ErrorCode::UnknownIdentity,
+                            format!("no object {id}"),
+                        ));
+                    }
+                    let found = governing::governing(&self.session, &id);
+                    to(serde_json::to_value(
+                        found.map_err(|e| model::rules::model_error(&e))?,
+                    ))
                 }
                 name if name.starts_with("rules.") => {
                     rule_questions::answer(name, &args, Some(self.session.model()))

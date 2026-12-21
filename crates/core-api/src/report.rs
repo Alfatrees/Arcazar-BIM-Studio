@@ -6,6 +6,7 @@
 //! cannot be prepared carries `core.api.report_section` and the others are still given.
 //! `drawing` gives the plot plan or the axonometric massing as line data (`core.drawings`).
 
+use crate::governing::{applies_to, cited, quantity_of, words};
 use model::{Body, ModelError, Session, SketchShape};
 use serde::{Deserialize, Serialize};
 use units::{Context, Quantity, UnitChoice};
@@ -96,6 +97,10 @@ pub struct ReportFigure {
     pub core_version: String,
     /// The rule sheet it came from, when any.
     pub sheet: Option<SheetRef>,
+    /// The clauses it rests on and their sources in the sheet, `3.2.2.3 (S1, S4)` (B0.20).
+    pub clause: Option<String>,
+    /// For a rule value, the part of the plot, the road or the building it is for (B0.20).
+    pub applies_to: Option<String>,
 }
 
 /// A piece of text in a section, such as a name or a check's outcome in words.
@@ -108,6 +113,10 @@ pub struct ReportItem {
     pub text: String,
     /// True when it rests on an unverified rule value.
     pub unverified: bool,
+    /// The clauses it rests on and their sources, as a figure's.
+    pub clause: Option<String>,
+    /// What a rule value is for, as a figure's.
+    pub applies_to: Option<String>,
 }
 
 /// Why a section could not be prepared.
@@ -193,6 +202,8 @@ impl Reader<'_> {
             trace: Vec::new(),
             core_version: env!("CARGO_PKG_VERSION").to_string(),
             sheet: None,
+            clause: None,
+            applies_to: None,
         }
     }
 
@@ -201,6 +212,8 @@ impl Reader<'_> {
         let mut f = self.figure(id, value, q);
         f.unverified = trace.unverified;
         f.trace.clone_from(&trace.used);
+        f.clause = cited(trace);
+        f.applies_to = self.applies_to(id, trace);
         if let Ok(r) = &self.results {
             f.sheet = Some(SheetRef {
                 id: r.sheet.clone(),
@@ -208,6 +221,28 @@ impl Reader<'_> {
             });
         }
         f
+    }
+
+    /// An item that comes from the rules, with its clause.
+    fn ruled_item(&self, id: &str, text: String, trace: &core_rules::Trace) -> ReportItem {
+        ReportItem {
+            unverified: trace.unverified,
+            clause: cited(trace),
+            applies_to: self.applies_to(id, trace),
+            ..item(id, text)
+        }
+    }
+
+    /// What a rule value itself is for; a figure worked out from values has no such words.
+    fn applies_to(&self, id: &str, trace: &core_rules::Trace) -> Option<String> {
+        if !id.starts_with("rules.") {
+            return None;
+        }
+        let [used] = trace.used.as_slice() else {
+            return None;
+        };
+        let rules = self.session.model().project.rules.as_ref()?;
+        applies_to(&rules.attached.as_ref()?.sheet, used)
     }
 
     fn rules(&self) -> Result<&model::rules::RuleResults, String> {
@@ -251,6 +286,8 @@ fn item(id: impl Into<String>, text: impl Into<String>) -> ReportItem {
         id: id.into(),
         text: text.into(),
         unverified: false,
+        clause: None,
+        applies_to: None,
     }
 }
 
@@ -300,16 +337,6 @@ fn plot(r: &Reader<'_>) -> Result<Filled, String> {
         figures,
         items: Vec::new(),
     })
-}
-
-/// How a rule value is printed, by its unit in the sheet.
-fn quantity_of(unit: &str) -> Quantity {
-    match unit {
-        "m" => Quantity::Length,
-        "m2" => Quantity::Area,
-        "fraction" => Quantity::Percent,
-        _ => Quantity::Ratio,
-    }
 }
 
 fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
@@ -400,18 +427,26 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
                 let q = quantity_of(units.get(used.key.as_str()).copied().unwrap_or(""));
                 figures.push(r.ruled(&id, *x, q, &trace));
             }
-            core_rules::Amount::Word(w) => items.push(ReportItem {
-                id,
-                text: words(w),
-                unverified,
-            }),
+            core_rules::Amount::Word(w) => items.push(r.ruled_item(&id, words(w), &trace)),
         }
     }
-    // The sheet's sources, each with its title and address, for links in the documents.
-    for src in &sheet.header.sources {
+    // The sources the values rest on, each with its title and address, for links in the
+    // documents (B0.20: no longer every source of the sheet).
+    let cited: std::collections::BTreeSet<&str> = figures
+        .iter()
+        .flat_map(|f| &f.trace)
+        .chain(traces.iter().flat_map(|t| &t.used))
+        .flat_map(|u| std::iter::once(&u.source).chain(&u.amended_by))
+        .map(String::as_str)
+        .collect();
+    let sources = sheet.header.sources.iter();
+    for src in sources.filter(|s| cited.contains(s.id.as_str())) {
         items.push(item(
             format!("rules.source.{}.title", src.id),
-            src.title.clone(),
+            match &src.order {
+                Some(o) => format!("{}, {o}", src.title),
+                None => src.title.clone(),
+            },
         ));
         items.push(item(
             format!("rules.source.{}.url", src.id),
@@ -419,15 +454,6 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
         ));
     }
     Ok(Filled { figures, items })
-}
-
-/// A sheet's word in plain English.
-fn words(w: &str) -> String {
-    match w {
-        "after_setbacks" => "Limited only by the setbacks".into(),
-        "no_restriction" => "No limit".into(),
-        other => other.replace('_', " "),
-    }
 }
 
 fn number(f: &core_rules::Figure, what: &str) -> Result<Option<f64>, String> {
@@ -485,11 +511,10 @@ fn permissible(r: &Reader<'_>) -> Result<Filled, String> {
         Some(h) => out
             .figures
             .push(r.ruled("limit.height", h, Quantity::Length, &p.height.trace)),
-        None => out.items.push(ReportItem {
-            id: "limit.height".into(),
-            text: "No height limit".into(),
-            unverified: p.height.trace.unverified,
-        }),
+        None => {
+            out.items
+                .push(r.ruled_item("limit.height", "No height limit".into(), &p.height.trace))
+        }
     }
     Ok(out)
 }
@@ -550,11 +575,7 @@ fn achieved(r: &Reader<'_>) -> Result<Filled, String> {
                 &c.height.trace,
             ),
         ] {
-            out.items.push(ReportItem {
-                id: id.into(),
-                text: outcome(o, reason),
-                unverified: t.unverified,
-            });
+            out.items.push(r.ruled_item(id, outcome(o, reason), t));
         }
         // Each element in the order of section 6.
         for (id, _) in &elements(r.session.model()) {
@@ -567,10 +588,10 @@ fn achieved(r: &Reader<'_>) -> Result<Filled, String> {
                     outcome(b.outcome, None)
                 };
                 // The envelope is worked out from the setbacks, so it carries their mark (R5).
-                out.items.push(ReportItem {
-                    id: format!("check.block.{id}"),
-                    text,
-                    unverified: res.envelope.as_ref().is_some_and(|e| e.trace.unverified),
+                let id = format!("check.block.{id}");
+                out.items.push(match &res.envelope {
+                    Some(e) => r.ruled_item(&id, text, &e.trace),
+                    None => item(id, text),
                 });
             }
         }

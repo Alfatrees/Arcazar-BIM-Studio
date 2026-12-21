@@ -290,16 +290,33 @@ def _heading(lay: Layout, section: dict[str, Any], needed: float) -> None:
 
 def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str) -> None:
     """A section's figures and items, one ruled row each: label, then the text as printed,
-    set to the right."""
-    _heading(lay, section, 3 * lay.line)
+    set to the right. A rule value has what it is for under its label, and its clause between
+    the two (B0.20 R8)."""
+    entries = [*section["figures"], *section["items"]]
+    cited = any(entry.get("clause") for entry in entries)
+    _heading(lay, section, (4 if cited else 3) * lay.line)
     label_x = lay.margin + 8.0
-    for entry in [*section["figures"], *section["items"]]:
+    clause_x = label_x + (lay.right - label_x) * 0.45
+    clause_w = (lay.right - label_x) * 0.25 if cited else 0.0
+    if cited:
+        lay.text(clause_x, f" {lay.template['clause_heading']}", "small", colour=MUTED)
+        lay.rule(label_x, lay.right, lay.y - lay.line * 0.3, INK, 0.4)
+        lay.y -= lay.line * 1.3
+    for entry in entries:
         label = _label(lay.template, entry["id"], names)
         text = str(entry["text"])
-        parts = lay.wrap(text, "body", (lay.right - label_x) * 0.55 - 18.0)
+        clause = lay.wrap(entry["clause"], "small", clause_w - 2.0) if entry.get("clause") else []
+        beside = clause_w if clause else 0.0
+        parts = lay.wrap(text, "body", (lay.right - label_x) * 0.55 - 18.0 - beside)
         # The label keeps to the rest of the row, wrapped under itself when long.
         labels = lay.wrap(label, "body", (lay.right - label_x) * 0.45 - 2.0)
-        lay.room(lay.line * max(len(parts), len(labels)))
+        applies = (
+            lay.wrap(entry["applies_to"], "small", (lay.right - label_x) * 0.45 - 2.0)
+            if entry.get("applies_to")
+            else []
+        )
+        height = max(len(parts), len(labels) + len(applies), len(clause))
+        lay.room(lay.line * height)
         top = lay.y
         for k, part in enumerate(labels):
             lay.text(label_x, part, y=top - k * lay.line)
@@ -318,7 +335,13 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
             for part in parts:
                 lay.text(text_col, part, align="end")
                 lay.y -= lay.line
-        lay.y = min(lay.y, top - lay.line * len(labels))
+        # After the row's text, and the clause a space apart from the figure on its line, so the
+        # row reads back whole and "15.00 m" is not run into "3.2.3".
+        for k, part in enumerate(applies, start=len(labels)):
+            lay.text(label_x, part, "small", colour=MUTED, y=top - k * lay.line)
+        for k, part in enumerate(clause):
+            lay.text(clause_x, f" {part}", "small", y=top - k * lay.line)
+        lay.y = top - lay.line * height
         lay.rule(label_x, lay.right, lay.y + lay.line * 0.7)
     lay.y -= lay.line * 0.6
 
@@ -749,7 +772,7 @@ def _sheet(data: dict[str, Any], template: Template) -> tuple[bytes, dict[str, s
     for title, numbers in template["sheets"].items():
         sheet = book.create_sheet(title)
         if not any(int(number) in TABLES for number in numbers):
-            sheet.append(["Item", "Value", "Unit", "As printed", "Note"])
+            sheet.append(["Item", "Value", "Unit", "As printed", "Note", "Clause", "For"])
         for number in numbers:
             section = sections[int(number)]
             if section["number"] in TABLES:
@@ -760,21 +783,25 @@ def _sheet(data: dict[str, Any], template: Template) -> tuple[bytes, dict[str, s
             for entry in [*section["figures"], *section["items"]]:
                 label = _label(template, entry["id"], names)
                 note = template["unverified_mark"] if entry["unverified"] else None
+                rule = [entry.get("clause"), entry.get("applies_to")]
                 if "value" in entry:
-                    sheet.append([label, entry["value"], entry["unit"], entry["text"], note])
-                    _as_text(sheet, (1, 3, 4, 5))
+                    row = [label, entry["value"], entry["unit"], entry["text"], note, *rule]
+                    sheet.append(row)
+                    _as_text(sheet, (1, 3, 4, 5, 6, 7))
                     cell = sheet.cell(row=sheet.max_row, column=2)
                     cell.number_format = CELL_FORMATS.get(str(entry["unit"]), "General")
                     cells[entry["id"]] = f"{title}!{cell.coordinate}"
                 else:
-                    sheet.append([label, None, None, entry["text"], note])
-                    _as_text(sheet, (1, 4, 5))
+                    sheet.append([label, None, None, entry["text"], note, *rule])
+                    _as_text(sheet, (1, 4, 5, 6, 7))
                     if entry["id"].endswith(".url") and _web_address(str(entry["text"])):
                         link = sheet.cell(row=sheet.max_row, column=4)
                         link.hyperlink = str(entry["text"])
         sheet.column_dimensions["A"].width = 44
         if not any(int(number) in TABLES for number in numbers):
             sheet.column_dimensions["D"].width = 28
+            sheet.column_dimensions["F"].width = 24
+            sheet.column_dimensions["G"].width = 44
     out = io.BytesIO()
     book.save(out)
     return _exact(out.getvalue(), list(template["sheets"]), cells, data), cells

@@ -7,6 +7,7 @@ cell. Nothing here computes a figure.
 import ast
 import io
 import json
+import re
 
 import pytest
 from api import documents
@@ -142,7 +143,7 @@ def test_v15_every_figure_names_the_core_and_sheet_versions():
     m = report.manifest
     assert m["format"] == 1
     # D-160 item 2: the architect's report, version 2 (was 1). D-161 item 4: with rooms, 3.
-    assert m["template"] == {"id": "feasibility-1", "version": "3"}
+    assert m["template"] == {"id": "feasibility-1", "version": "4"}
     for key in ("option", "sequence", "state_hash"):
         assert m[key] not in (None, ""), key
     for f in m["figures"]:
@@ -296,6 +297,34 @@ def test_review_read_back_passes_on_every_case_and_every_figure_has_one_identity
     ids = [f["id"] for f in report.manifest["figures"]]
     assert len(ids) == len(set(ids))
     assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_b020_v8_each_rule_value_has_its_clause_and_what_it_is_for():
+    """B0.20 V8: on an Uttar Pradesh site and on P1. The words are typed from § 3.2.2.1 and
+    § 3.2.4.1; no drawing names a clause or a source."""
+    built = dict(_cases())["site-1-regular"]
+    data, report = _make(built)
+    pdf = re.sub(r"\s+", " ", " ".join(_pages(report.pdf)))
+    assert "band" not in pdf
+    assert "first 150 m² of the plot" in pdf
+    assert "3.2.2.1 (S1)" in pdf and "3.2.4.1 (S1)" in pdf
+    assert "GO 1323/2025" in pdf
+    for case in (data, _make(p1())[0]):
+        rules = next(s for s in case["sections"] if s["number"] == 3)
+        values = [
+            e
+            for e in [*rules["figures"], *rules["items"]]
+            if not e["id"].startswith("rules.source.")
+        ]
+        assert values and all(e["clause"] for e in values), [e["id"] for e in values]
+    book = load_workbook(io.BytesIO(report.xlsx))
+    rows = {r[0]: r for r in book["Rules"].iter_rows(values_only=True)}
+    assert list(book["Rules"].iter_rows(values_only=True))[0][5:7] == ("Clause", "For")
+    assert rows["Setback from side 1"][5] == "3.2.4.1 (S1)"
+    # Every clause is on the rules' page: none is on a page with a drawing.
+    for number in (1, 3):
+        page = _pages(report.pdf)[number - 1]
+        assert "3.2." not in page and "(S1)" not in page, number
 
 
 def test_review_read_back_refuses_a_text_found_only_inside_another():

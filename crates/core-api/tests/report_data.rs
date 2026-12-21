@@ -467,7 +467,40 @@ fn review_d1_every_figure_has_its_own_identity_and_each_band_is_named() {
         let want = row["value"].as_f64().unwrap();
         value(&r, &format!("rules.value.far.base.band.{}", i + 1), want);
     }
+    // B0.20 R8: each band is named by the part of the plot it is for, typed from the table of
+    // § 3.2.2.1, with its clause; the plot is 1,200 m².
+    let of = |id: &str, field: &str| figure(&r, id)[field].as_str().unwrap_or("").to_string();
+    let parts: Vec<String> = (1..=rows.len())
+        .map(|i| of(&format!("rules.value.far.base.band.{i}"), "applies_to"))
+        .collect();
+    assert_eq!(parts, BANDS);
+    assert!(of("rules.value.far.base.band.1", "clause").ends_with("(S1)"));
+    assert!(of("rules.setback.1", "clause").starts_with("3.2.4.1"));
+    assert!(of("rules.setback.1", "applies_to").starts_with("plot "));
+    // A figure worked out from several values gives its clauses, and no condition.
+    assert!(!of("limit.built_up", "clause").is_empty());
+    assert_eq!(of("limit.built_up", "applies_to"), "");
+    assert_eq!(of("plot.area", "clause"), "");
+    // Only the sources the values rest on are listed.
+    let items = r["sections"][2]["items"].as_array().unwrap();
+    let titles: Vec<&str> = items
+        .iter()
+        .filter(|i| i["id"].as_str().unwrap().ends_with(".title"))
+        .map(|i| i["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles.len(), 1, "{titles:?}");
+    assert!(titles[0].ends_with(", GO 1323/2025"), "{titles:?}");
 }
+
+/// The bands of the base floor area ratio of a single house, § 3.2.2.1 of the bye-laws: the
+/// table's first row is for plots from 35 m², and its slice is the first 150 m².
+const BANDS: [&str; 5] = [
+    "first 150 m² of the plot",
+    "from 150 to 300 m² of the plot",
+    "from 300 to 500 m² of the plot",
+    "from 500 to 1,200 m² of the plot",
+    "the plot above 1,200 m²",
+];
 
 fn apply(p: &mut Project, command: Value, time: u64) {
     let a: Value = serde_json::from_str(&p.apply(

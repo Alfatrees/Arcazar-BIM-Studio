@@ -672,6 +672,31 @@ class Govern(TypedDict):
     sheet: NotRequired[Sheet | None]
 
 
+class GoverningAnswer(TypedDict):
+    """The answer of `rules.governing`."""
+
+    authority: str
+    element: str
+    instrument: str
+    rules: list[GoverningRule]
+    sheet: str
+    version: str
+
+
+class GoverningRule(TypedDict):
+    """One rule that governs an element."""
+
+    amended_by: NotRequired[str | None]
+    applies_to: NotRequired[str | None]
+    clause: NotRequired[str | None]
+    key: str
+    order: NotRequired[str | None]
+    reason: NotRequired[RuleError | None]
+    status: NotRequired[Status | None]
+    text: str
+    value: NotRequired[Amount | None]
+
+
 class GridAnswer(TypedDict):
     """The answer to `grid`: its lines and bays."""
 
@@ -1472,6 +1497,8 @@ class ReportData(TypedDict):
 class ReportFigure(TypedDict):
     """One figure of the report."""
 
+    applies_to: NotRequired[str | None]
+    clause: NotRequired[str | None]
     core_version: str
     id: str
     quantity: Quantity
@@ -1486,6 +1513,8 @@ class ReportFigure(TypedDict):
 class ReportItem(TypedDict):
     """A piece of text in a section, such as a name or a check's outcome in words."""
 
+    applies_to: NotRequired[str | None]
+    clause: NotRequired[str | None]
     id: str
     text: str
     unverified: bool
