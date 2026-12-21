@@ -20,6 +20,8 @@ from reports.report_kit import (
     F2,
     F2_EDGES,
     TEMPLATE,
+    ask,
+    block,
     build,
     inputs,
     p1,
@@ -70,8 +72,22 @@ def _named(project: Any) -> Any:
     return project
 
 
-def _cases() -> list[tuple[str, Any]]:
-    return [("P1", p1()), ("P3", p3()), *reference_sites()]
+def p4() -> Any:
+    """P4 of the specification: plot F2, sheet TEST-A, element A4 over its limits. A4 is
+    20 m × 24.5 m, 6 floors of 3 m: its footprint 490 m² is over the 480 m² coverage (40 % of
+    1,200 m²), its height 18 m over 15 m, and its 2,940 m² over the 1,800 m² of FAR 1.5; it
+    stands inside the envelope (24 m × 31 m)."""
+    return build(F2, F2_EDGES, sheet_named("TEST-A"), [block(0xA4, (15.0, 21.5), (20.0, 24.5), 6)])
+
+
+# P1 to P9 of the specification's cases, by name: F2 is P1, P2 and P4; F5 is P3.
+CASES = {
+    "P1": p1,
+    "P2": lambda: p1("TEST-C"),
+    "P3": p3,
+    "P4": p4,
+    **{f"P{n}": (lambda n=n: reference_sites()[n - 5][1]) for n in range(5, 10)},
+}
 
 
 @pytest.fixture
@@ -103,9 +119,10 @@ def test_v30_the_core_writes_the_pdf_and_reportlab_and_pillow_are_gone():
 # V32 ------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("make", [p1, p3], ids=["P1", "P3"])
-def test_v32_title_block_on_every_page(make):
-    data, drawings, report = _make(_named(make()))
+@pytest.mark.parametrize("case", ["P1", "P3"])
+def test_v32_title_block_on_every_page(case, written):
+    # P1 is plot F2 (review of module I, finding 4: the specification names P1 and F2).
+    data, drawings, report = _make(_named(CASES[case]()))
     template = _template()
     pages = _pages(report.pdf)
     project = _item(data, "project.name")
@@ -117,9 +134,19 @@ def test_v32_title_block_on_every_page(make):
         assert DATE in text, (n, text)
         assert f"sequence {data['sequence']}" in text, (n, text)
         assert data["state_hash"][:8] in text, (n, text)
+        assert f"Option {data['option'][:8]}" in text, (n, text)
     # The plan stands on page 1 and the axonometric view on page 3 (the template's page plan).
     assert f"Scale 1:{drawings['plan']['scale']}" in pages[0]
     assert f"Scale 1:{drawings['axonometric']['scale']}" in pages[2]
+    # The title block's own scale cell: the page's drawing scale, or the template's word.
+    scales = {
+        1: f"1:{drawings['plan']['scale']}",
+        2: "None",
+        3: f"1:{drawings['axonometric']['scale']}",
+    }
+    for n, page in enumerate(written[-1]["pages"], start=1):
+        cell = [t["text"] for t in _texts(page) if t["font"] == "bold" and t["text"] == scales[n]]
+        assert cell, (n, scales[n])
 
 
 # V33 ------------------------------------------------------------------------------------
@@ -129,8 +156,11 @@ def _texts(page: dict[str, Any]) -> list[dict[str, Any]]:
     return [i for i in page["items"] if i["kind"] == "text"]
 
 
-def test_v33_drawing_frame_north_point_scale_bar_and_names_in_capitals(written):
-    data, drawings, report = _make(p1())
+@pytest.mark.parametrize("case", ["P1", "P3"])
+def test_v33_drawing_frame_north_point_scale_bar_and_names_in_capitals(case, written):
+    # The north point's direction, the round length of the scale bar and each name below its
+    # item are checked in `crates/drawing/tests/labels.rs`; here, that the report prints them.
+    data, drawings, report = _make(CASES[case]())
     assert report.pdf
     first = written[-1]["pages"][0]
     frame_w, frame_h = _template()["drawing_frame_mm"]
@@ -188,6 +218,16 @@ def _box(label: dict[str, Any], widths: dict[str, float], line: float) -> list[f
     return [x0, x0 + w, y - 1.0 - (n - 1) * line, y - 1.0 + line]
 
 
+def _inside(x: float, y: float, ring: list[list[float]]) -> bool:
+    """Whether a point is inside a ring, by counting crossings of a ray to the right."""
+    hit = False
+    for k in range(len(ring)):
+        (x1, y1), (x2, y2) = ring[k][:2], ring[(k + 1) % len(ring)][:2]
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
+
+
 def _crosses(b: list[float], p: list[float], q: list[float]) -> bool:
     steps = 1000
     for i in range(steps + 1):
@@ -198,9 +238,9 @@ def _crosses(b: list[float], p: list[float], q: list[float]) -> bool:
     return False
 
 
-@pytest.mark.parametrize("case", range(7), ids=["P1", "P3", "P5", "P6", "P7", "P8", "P9"])
+@pytest.mark.parametrize("case", list(CASES))
 def test_v34_no_overlap_with_labels_measured_in_the_report_font(case):
-    name, project = _cases()[case]
+    name, project = case, CASES[case]()
     data, drawings = inputs(project)
     measures = documents.label_measures(data, _template())
     widths, line = measures["widths"], measures["line_mm"]
@@ -222,6 +262,11 @@ def test_v34_no_overlap_with_labels_measured_in_the_report_font(case):
                 edges += [(pts[k], pts[(k + 1) % len(pts)]) for k in range(len(pts))]
             for p, q in edges:
                 assert not _crosses(b, p, q), f"{where} crosses {p}-{q}"
+            # Covers no element: a label wholly inside a face crosses none of its edges
+            # (review of module I, finding 3), so its middle is tested against each face.
+            middle = ((b[0] + b[1]) / 2, (b[2] + b[3]) / 2)
+            for f in d["faces"]:
+                assert not _inside(*middle, f["points"]), f"{where} covers a face"
         markers = [lab["marker"] for lab in d["labels"] if lab.get("marker") is not None]
         assert markers == [k["marker"] for k in d["key"]], name
 
@@ -245,9 +290,9 @@ def test_v35_a_plot_with_no_element_keeps_the_table_and_says_no_items_yet():
 # V36 ------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("case", range(7), ids=["P1", "P3", "P5", "P6", "P7", "P8", "P9"])
+@pytest.mark.parametrize("case", list(CASES))
 def test_v36_terms_element_and_item_never_block(case):
-    name, project = _cases()[case]
+    name, project = case, CASES[case]()
     _, _, report = _make(project)
     for n, text in enumerate(_pages(report.pdf), start=1):
         assert not re.search(r"(?i)\bblocks?\b", text), (name, n, text)
@@ -258,3 +303,68 @@ def test_v36_terms_element_and_item_never_block(case):
             for value in row:
                 if isinstance(value, str):
                     assert not re.search(r"(?i)\bblocks?\b", value), (name, sheet.title, value)
+
+
+# Review of module I --------------------------------------------------------------------
+
+
+def _text_box(t: dict[str, Any], fonts: dict[str, bytes]) -> list[float]:
+    """A text's box on the page, mm: its measured width placed by its alignment; from a fifth
+    of its size below the baseline to three quarters above (1 pt = 25.4 / 72 mm)."""
+    w = core.text_width(fonts[t["font"]], t["size_pt"], t["text"])
+    x = t["at"][0]
+    x0 = {"start": x, "middle": x - w / 2, "end": x - w}[t.get("align", "start")]
+    size = t["size_pt"] * 25.4 / 72
+    return [x0, x0 + w, t["at"][1] - 0.2 * size, t["at"][1] + 0.75 * size]
+
+
+LONG = "Riverside Housing Phase Two Residential Towers and Shops"
+
+
+def test_review_i_long_names_never_run_into_the_next_text(written):
+    # Review of module I, finding 2: a long project name ran over the next cell of the title
+    # block, and a long element name over the next column. No two texts of a page share area.
+    project = build(
+        F2, F2_EDGES, sheet_named("TEST-A"), [block(0xA1, (15.0, 20.0), (10.0, 20.0), 4, LONG)]
+    )
+    args = {
+        "name": LONG,
+        "units": "m",
+        "number_format": {"decimals": 2, "grouping": "international"},
+    }
+    command = {"name": "project.set_info", "version": 1, "args": args}
+    assert "ok" in json.loads(
+        project.apply(json.dumps({"command": command, "author": KIT_AUTHOR, "time": 100}))
+    )
+    _, _, report = _make(project)
+    template = _template()
+    fonts = {w: template.font(w).read_bytes() for w in ("regular", "bold")}
+    for n, page in enumerate(written[-1]["pages"], start=1):
+        boxes = [(t["text"], _text_box(t, fonts)) for t in _texts(page)]
+        for i, (a, b) in enumerate(boxes):
+            for c_text, c in boxes[i + 1 :]:
+                apart = b[1] <= c[0] + 1e-6 or c[1] <= b[0] + 1e-6
+                apart = apart or b[3] <= c[2] + 1e-6 or c[3] <= b[2] + 1e-6
+                assert apart, (n, a, c_text)
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_review_i_a_letter_the_font_lacks_is_refused_in_plain_words():
+    # Review of module I, finding 1: the measuring and the layout refuse a letter the report's
+    # font has not as a document error with the writer's code, not an unexplained failure.
+    project = build(
+        F2, F2_EDGES, sheet_named("TEST-A"), [block(0xA1, (15.0, 20.0), (10.0, 20.0), 4, "आवास")]
+    )
+    data = ask(project, "report_data", {"option": "0193d000000070008000000000000002"})
+    with pytest.raises(documents.DocumentError) as raised:
+        documents.label_measures(data, _template())
+    assert raised.value.code == "core.interop.pdf_glyph"
+    assert "आ" in raised.value.message
+    assert raised.value.message.endswith("Your model is not affected.")
+    drawings = {
+        view: ask(project, "drawing", {"view": view, "frame_mm": [170.0, 105.0]})
+        for view in ("plan", "axonometric")
+    }
+    with pytest.raises(documents.DocumentError) as raised:
+        documents.build(data, drawings, _template(), author=AUTHOR, date=DATE)
+    assert raised.value.code == "core.interop.pdf_glyph"

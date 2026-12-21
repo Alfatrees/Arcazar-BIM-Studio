@@ -58,6 +58,16 @@ class Report:
     manifest: dict[str, Any]
 
 
+def _unprintable(error: core.CoreError) -> DocumentError:
+    """The core's refusal to measure or print a text, such as a letter the report's font does
+    not have, in plain words (review of module I, finding 1)."""
+    return DocumentError(
+        error.module or error.code,
+        f"The report could not be printed: {error.message} Use letters the report's font has. "
+        "Your model is not affected.",
+    )
+
+
 def _fonts(template: Template) -> dict[str, bytes]:
     """The template's two fonts, as the core's writer embeds them."""
     return {weight: template.font(weight).read_bytes() for weight in ("regular", "bold")}
@@ -146,7 +156,28 @@ class Layout:
 
     def wrap(self, words: str, kind: str, width: float, bold: bool = False) -> list[str]:
         font = self.fonts["bold" if bold else "regular"]
-        return core.wrap(font, self.size(kind), words, width)
+        try:
+            return core.wrap(font, self.size(kind), words, width) or [""]
+        except core.CoreError as error:
+            raise _unprintable(error) from None
+
+    def fit(self, words: str, kind: str, width: float, bold: bool = False) -> list[str]:
+        """The text wrapped to `width`, at most two lines; a third and later are left out, the
+        second ending in an ellipsis, so a long name keeps to its cell (review of module I,
+        finding 2)."""
+        lines = self.wrap(words, kind, width, bold)
+        if len(lines) <= 2:
+            return lines
+        rest = self.wrap(" ".join(lines[1:]), kind, width - self.measure("…", kind, bold), bold)
+        return [lines[0], rest[0].rstrip() + "…"]
+
+    def measure(self, words: str, kind: str, bold: bool = False) -> float:
+        try:
+            return core.text_width(
+                self.fonts["bold" if bold else "regular"], self.size(kind), words
+            )
+        except core.CoreError as error:
+            raise _unprintable(error) from None
 
     def wrapped(self, words: str, kind: str = "body", colour: Colour = INK) -> None:
         for part in self.wrap(words, kind, self.right - self.margin):
@@ -211,12 +242,15 @@ def label_measures(data: dict[str, Any], template: Template) -> dict[str, Any]:
     text in the small regular type, each name in capitals in the small bold type."""
     size = float(template["text_pt"]["small"])
     fonts = _fonts(template)
-    widths = {
-        key: core.text_width(fonts["regular"], size, text)
-        for key, text in _figure_texts(data).items()
-    }
-    for key, text in _name_texts(data, template).items():
-        widths[key] = core.text_width(fonts["bold"], size, text)
+    try:
+        widths = {
+            key: core.text_width(fonts["regular"], size, text)
+            for key, text in _figure_texts(data).items()
+        }
+        for key, text in _name_texts(data, template).items():
+            widths[key] = core.text_width(fonts["bold"], size, text)
+    except core.CoreError as error:
+        raise _unprintable(error) from None
     return {"line_mm": float(template["label_line_mm"]), "widths": widths}
 
 
@@ -262,9 +296,14 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
     for entry in [*section["figures"], *section["items"]]:
         label = _label(lay.template, entry["id"], names)
         text = str(entry["text"])
-        parts = lay.wrap(text, "body", (lay.right - label_x) * 0.55) or [""]
-        lay.room(lay.line * len(parts))
-        lay.text(label_x, label)
+        parts = lay.wrap(text, "body", (lay.right - label_x) * 0.55 - 18.0)
+        # The label keeps to the rest of the row, wrapped under itself when long.
+        labels = lay.wrap(label, "body", (lay.right - label_x) * 0.45 - 2.0)
+        lay.room(lay.line * max(len(parts), len(labels)))
+        top = lay.y
+        for k, part in enumerate(labels):
+            lay.text(label_x, part, y=top - k * lay.line)
+        label = labels[0]
         if entry["unverified"]:
             lay.text(lay.right, f"({mark})", "small", colour=WARNING, align="end")
             text_col = lay.right - 16.0
@@ -279,6 +318,7 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
             for part in parts:
                 lay.text(text_col, part, align="end")
                 lay.y -= lay.line
+        lay.y = min(lay.y, top - lay.line * len(labels))
         lay.rule(label_x, lay.right, lay.y + lay.line * 0.7)
     lay.y -= lay.line * 0.6
 
@@ -312,9 +352,14 @@ def _elements(lay: Layout, section: dict[str, Any]) -> None:
         lay.y -= lay.line
         lay.rule(x0, lay.right, lay.y + lay.line * 0.7)
     for key in keys:
-        lay.room(lay.line)
         row = [entries.get(f"block.{key}.{column}") for column in columns]
+        # The first column, the element's name, wraps within its column.
+        name = row[0]
+        first = lay.wrap(str(name["text"]), "body", span - 3.0) if name is not None else [""]
+        lay.room(lay.line * len(first))
         parts = [str(e["text"]) for e in row if e is not None]
+        if name is not None:
+            parts[0] = first[0]
         for i, entry in enumerate(row):
             if entry is None:
                 continue
@@ -323,8 +368,11 @@ def _elements(lay: Layout, section: dict[str, Any]) -> None:
                 at = [e["id"] for e in row if e is not None].index(entry["id"])
                 lay.lines[entry["id"]] = {"parts": parts, "at": at}
             x, align = place(i)
-            lay.text(x, str(entry["text"]), align=align)
-        lay.y -= lay.line
+            lay.text(x, first[0] if i == 0 else str(entry["text"]), align=align)
+        # The name's further lines come after the row's figures, so the row reads back whole.
+        for k, part in enumerate(first[1:], start=1):
+            lay.text(x0, part, y=lay.y - k * lay.line)
+        lay.y -= lay.line * len(first)
         lay.rule(x0, lay.right, lay.y + lay.line * 0.7)
     lay.y -= lay.line * 0.6
 
@@ -451,11 +499,14 @@ def _drawing(
             name = names.get(entry["name"]) if entry.get("name") else None
             what = name or figure_labels.get(entry["figure"], "")
             lay.text(lay.margin, str(entry["marker"]), "small", bold=True)
-            lay.text(lay.margin + 6.0, what, "small")
+            # The name wraps short of the figure's place (review of module I, finding 2).
+            whats = lay.fit(what, "small", 62.0)
+            for k, part in enumerate(whats):
+                lay.text(lay.margin + 6.0, part, "small", y=lay.y - k * lay.line * 0.9)
             figure = texts.get(entry["figure"])
             if figure is not None:
                 lay.text(lay.margin + 70.0, figure, "small")
-            lay.y -= lay.line * 0.9
+            lay.y -= lay.line * 0.9 * len(whats)
         lay.y -= lay.line * 0.5
 
 
@@ -533,10 +584,17 @@ def _title_block(
             page.append(
                 {"kind": "line", "from": [x, mid], "to": [x, top], "width_pt": 0.3, "colour": INK}
             )
-        for at_y, words_, font, size, colour in (
-            (top - 3.6, label, "regular", lay.size("small") - 1.0, MUTED),
-            (mid + 3.2, value, "bold", lay.size("body"), INK),
-        ):
+        # The value keeps to its cell, on two lines when long (review of module I, finding 2).
+        values_ = lay.fit(value, "body", w - 4.0, bold=True)
+        rows = [(top - 3.6, label, "regular", lay.size("small") - 1.0, MUTED)]
+        if len(values_) == 1:
+            rows.append((mid + 3.2, value, "bold", lay.size("body"), INK))
+        else:
+            rows += [
+                (mid + 6.3, values_[0], "bold", lay.size("body"), INK),
+                (mid + 2.4, values_[1], "bold", lay.size("body"), INK),
+            ]
+        for at_y, words_, font, size, colour in rows:
             page.append(
                 {
                     "kind": "text",
@@ -596,8 +654,9 @@ def _pdf(
             if part == "title":
                 lay.text(lay.margin, template["title"], "title", bold=True)
                 lay.y -= lay.line * 1.5
-                lay.text(lay.margin, str(project), "heading")
-                lay.y -= lay.line
+                for part in lay.wrap(str(project), "heading", lay.right - lay.margin):
+                    lay.text(lay.margin, part, "heading")
+                    lay.y -= lay.line
                 lay.text(lay.margin, template["author_line"].format(name=author), colour=MUTED)
                 lay.text(
                     lay.right, template["date_line"].format(date=date), colour=MUTED, align="end"
@@ -643,7 +702,7 @@ def _pdf(
     try:
         pdf = core.pdf_write(document, fonts)
     except core.CoreError as error:
-        raise DocumentError(error.module or error.code, error.message) from None
+        raise _unprintable(error) from None
     return pdf, lay.printed, lay.lines
 
 

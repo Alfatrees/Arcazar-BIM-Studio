@@ -414,3 +414,22 @@ def test_tryout_a_drawing_that_cannot_be_made_names_its_module_in_plain_words(pe
     assert failed["error"]["code"] == "core.drawings.too_large"
     assert failed["error"]["message"].startswith("The report stopped at the plot plan: ")
     assert failed["error"]["message"].endswith("Your model is not affected.")
+
+
+def test_review_i_a_name_the_font_cannot_print_fails_in_plain_words(person, server_env):
+    # Review of module I, finding 1: an element named in a script the report's font lacks
+    # (Devanagari) made the job fail with no code, from the label measuring before the drawing.
+    # It fails with the writer's own code and plain words, naming the letter.
+    named = copy.deepcopy(BLOCK)
+    named["args"]["name"] = "आवास"
+    a = person("report-font-letter")
+    project = create_project(a, "Font letters")
+    for command in (PLOT, attach(), named):
+        send(a, project, command)
+    start(a, project)
+    run(server_env.worker_settings())
+    [failed] = listed(a, project)
+    assert failed["state"] == "failed"
+    assert failed["error"]["code"] == "core.interop.pdf_glyph"
+    assert "आ" in failed["error"]["message"]
+    assert failed["error"]["message"].endswith("Your model is not affected.")

@@ -119,7 +119,12 @@ async def report_job(ctx: JobContext) -> str:
     failed = any(section.get("error") for section in data["sections"])
     # Each label's texts measured in the report's font, so the core places them clear of
     # each other (B0.8 revision 2, R34).
-    measures = None if failed else await asyncio.to_thread(documents.label_measures, data, template)
+    try:
+        measures = (
+            None if failed else await asyncio.to_thread(documents.label_measures, data, template)
+        )
+    except documents.DocumentError as error:
+        raise JobFault(error.code, error.message) from None
     for view in () if failed else FRAME_VIEWS:
         try:
             drawings[view] = await model.drawing(view, frame, measures)

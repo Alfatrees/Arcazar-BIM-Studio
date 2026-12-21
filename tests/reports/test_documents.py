@@ -205,6 +205,13 @@ def test_v21_the_pdf_crates_are_used_only_in_the_core_writer():
             continue
         text = path.read_text(encoding="utf-8")
         found += [f"{path}: {c}" for c in PDF_CRATES if f"{c}::" in text or f"use {c}" in text]
+    # Nor does another crate declare them (review of module I, finding 7); the workspace's
+    # own list pins their versions for `interop`.
+    for path in (ROOT / "crates").glob("*/Cargo.toml"):
+        if path.parent.name == "interop":
+            continue
+        text = path.read_text(encoding="utf-8")
+        found += [f"{path}: {c}" for c in PDF_CRATES if c.replace("_", "-") in text]
     assert found == []
 
 
