@@ -237,6 +237,13 @@ ALLOW: tuple[Exempt, ...] = (
         only=("storage.write arcazar.plant",),
     ),
     Exempt(
+        "unfinished-fault.spec.ts",
+        "V9: the plan failing while it holds corners leaves no record; the queue moves on",
+        "A planted fault (file not a try-out path, B0.19 V9): `arcazar.plant` makes the plan "
+        "throw while it holds corners, and is cleared after.",
+        only=("storage.write arcazar.plant",),
+    ),
+    Exempt(
         "open-failure.spec.ts",
         "a project that cannot be opened says so and opens on Try again",
         "A planted fault (file not a try-out path): the server's answer is damaged on its way.",
