@@ -13,7 +13,7 @@ core-graph = { path = "../core-graph" }
 core-rules = { path = "../core-rules" }
 drawing = { path = "../drawing" }
 geom2d = { path = "../geom2d" }
-interop = { path = "../interop" }
+interop = { path = "../interop", default-features = false }
 # The new model, under the name `model` (as in `tessellate`), so the interface reads as before.
 model = { package = "core-model", path = "../core-model" }
 tessellate = { path = "../tessellate" }

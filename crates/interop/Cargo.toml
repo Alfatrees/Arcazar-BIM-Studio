@@ -1,6 +1,6 @@
 [package]
 name = "interop"
-description = "Our own interface for reading drawing files (B0.5): closed outlines from DXF, read by our own narrow reader."
+description = "Our own interface for drawing files: closed outlines from DXF, read by our own narrow reader (B0.5); PDF written from pages of text, lines and shapes (B0.8, D-159)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,8 +9,21 @@ publish.workspace = true
 
 [dependencies]
 geom2d = { path = "../geom2d" }
+# The PDF writer (B0.8 revision 2, D-159): the `pdf` feature, on by default; `core-api`
+# takes this crate without it, so the browser's core does not carry it, and `core-py`
+# switches it on for the server.
+pdf-writer = { workspace = true, optional = true }
+subsetter = { workspace = true, optional = true }
+ttf-parser = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+
+[features]
+default = ["pdf"]
+pdf = ["dep:pdf-writer", "dep:subsetter", "dep:ttf-parser", "dep:serde"]
 
 [dev-dependencies]
+# The tests read a document from JSON and compute expected widths from the font's tables.
+serde_json = { workspace = true }
 # The seeded generator of the mutation test.
 geom2d = { path = "../geom2d", features = ["testkit"] }
 

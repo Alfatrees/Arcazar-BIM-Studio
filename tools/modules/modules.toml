@@ -105,7 +105,7 @@ cargo = ["-p core-model --test lod"]
 paths = ["crates/interop/"]
 depends_on = ["core.geometry"]
 cargo = ["-p interop"]
-pytest = ["tests/dxf"]
+pytest = ["tests/dxf", "tests/core_py/test_pdf_writer.py"]
 
 [modules."core.api"]
 # B0.12 (V16): one request file, run through Python and through WebAssembly in Node.
