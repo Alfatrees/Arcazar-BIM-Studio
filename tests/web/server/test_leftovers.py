@@ -72,3 +72,19 @@ def test_a_database_stopped_at_the_end_of_a_run_shuts_down_cleanly() -> None:
     assert "database system is shut down" in text, text[-1500:]
     assert "recovery" not in text.split("database system is ready")[-1]
     remove_folder(db.folder)
+
+
+def test_a_link_is_never_followed_or_removed(tmp_path: Path) -> None:
+    # Security review of this change: a folder in the shared temporary folder may be a link
+    # planted by someone else; removing it must not delete where it points.
+    target = tmp_path / "precious"
+    target.mkdir()
+    (target / "keep.txt").write_text("keep", encoding="utf-8")
+    link = tmp_path / "run-link"
+    if sys.platform == "win32":
+        # A junction: the folder link any Windows account may make.
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], check=True)
+    else:
+        os.symlink(target, link, target_is_directory=True)
+    remove_folder(link)
+    assert (target / "keep.txt").exists()

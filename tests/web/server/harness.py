@@ -28,6 +28,7 @@ import argparse
 import dataclasses
 import json
 import mimetypes
+import os
 import re
 import secrets
 import socket
@@ -469,7 +470,12 @@ def _remove_stale_folders() -> None:
     one's database, if it still runs, is shut down properly, then the folder is removed. A
     folder younger than ten minutes may be another run's and is left alone."""
     for old in Path(tempfile.gettempdir()).glob(FOLDER_PREFIX + "*"):
-        if old.is_dir() and time.time() - old.stat().st_mtime > 600:
+        # Only this person's own folders, never a link: the temporary folder may be shared.
+        if old.is_symlink() or os.path.isjunction(old) or not old.is_dir():
+            continue
+        if hasattr(os, "getuid") and old.lstat().st_uid != os.getuid():
+            continue
+        if time.time() - old.lstat().st_mtime > 600:
             stop_postgres(old / "data")
             remove_folder(old)
 

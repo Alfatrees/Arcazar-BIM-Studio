@@ -120,8 +120,11 @@ class Cluster:
 def remove_folder(folder: Path) -> None:
     """Removes a test run's folder whole, also where its paths run past Windows' 260
     characters (a report's stored path) or a file is read-only. What cannot be removed (a file
-    still open) is left, as before."""
-    path = str(folder.resolve())
+    still open) is left, as before. A link (or a Windows junction) is never followed nor
+    removed: in a shared temporary folder it may be someone else's."""
+    if os.path.islink(folder) or os.path.isjunction(folder):
+        return
+    path = os.path.abspath(folder)
     if sys.platform == "win32" and not path.startswith("\\\\?\\"):
         path = "\\\\?\\" + path
 
