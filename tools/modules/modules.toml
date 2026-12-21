@@ -160,9 +160,16 @@ paths = [
     "services/api/src/api/routes/library.py",
     "services/api/src/api/rule_sheets.py",
     "services/api/src/api/routes/rule_sheets.py",
+    # The bye-law that governs a project, from its place and use (B0.20 module B).
+    "services/api/src/api/governing.py",
 ]
-depends_on = ["server.app", "server.accounts", "server.approvals", "core.api", "infra.migrations"]
-pytest = ["tests/server/test_library.py", "tests/server/test_pin.py", "tests/server/test_rule_library.py"]
+depends_on = ["server.app", "server.accounts", "server.approvals", "core.api", "data.rule_sheets", "infra.migrations"]
+pytest = [
+    "tests/server/test_library.py",
+    "tests/server/test_pin.py",
+    "tests/server/test_rule_library.py",
+    "tests/server/test_governing.py",
+]
 
 [modules."server.projects"]
 group = "server"
@@ -171,6 +178,7 @@ paths = [
     "services/api/src/api/history/",
     "services/api/src/api/routes/projects.py",
     "services/api/src/api/routes/history.py",
+    "services/api/src/api/routes/governing.py",
 ]
 depends_on = ["server.app", "server.accounts", "server.register", "server.library"]
 pytest = [
@@ -180,6 +188,8 @@ pytest = [
     "tests/server/test_undo_target.py",
     "tests/server/test_register.py",
     "tests/server/test_authority_host.py",
+    # The governing bye-law, chosen through the history (B0.20 module B).
+    "tests/server/test_governing.py",
     # The attach route is served in routes/history.py (B0.6 module F; review finding 4).
     "tests/server/test_rule_library.py",
     # The rule results stored after each change (B0.6 module G).

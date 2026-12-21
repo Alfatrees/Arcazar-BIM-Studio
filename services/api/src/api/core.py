@@ -85,6 +85,14 @@ async def load_sheet(text: str) -> dict[str, Any]:
     return cast(dict[str, Any], _answer(answer))
 
 
+async def place(places: dict[str, Any], latitude: float, longitude: float) -> dict[str, Any]:
+    """The states of the places file the pin lies in or near, each with its authorities by
+    distance (B0.20, `rules.place`)."""
+    args = {"places": places, "latitude": latitude, "longitude": longitude}
+    request = json.dumps({"name": "rules.place", "args": args})
+    return cast(dict[str, Any], _answer(await asyncio.to_thread(core_py.rules, request)))
+
+
 def _pdf_call(call: Callable[[], Any]) -> Any:
     """A call of the core's PDF writer; its refusal as `CoreError` with the module's code."""
     try:
@@ -233,6 +241,18 @@ class Model:
         """The rule results of the open model (`rules.results`, B0.6): the sheet and version,
         envelope, permissible figures and check, computed by the core."""
         return cast(dict[str, Any], await self._query("rules.results"))
+
+    async def site(self) -> dict[str, Any]:
+        """The site's location and plot as stored."""
+        return cast(dict[str, Any], await self._query("site"))
+
+    async def project_info(self) -> dict[str, Any]:
+        """The project's own settings, its rules among them."""
+        return cast(dict[str, Any], await self._query("project"))
+
+    async def update_preview(self, sheet: dict[str, Any]) -> list[Any]:
+        """The values that change if the attached sheet moves to `sheet`, another version."""
+        return cast(list[Any], await self._query("rules.update_preview", {"sheet": sheet}))
 
     async def report_data(self, option: str) -> dict[str, Any]:
         """The feasibility report's sections and figures, each with its printed text (B0.8)."""

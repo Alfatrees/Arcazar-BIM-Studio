@@ -94,6 +94,9 @@ OPTION_ROUTES = {
     "POST /api/v1/projects/{project}/library/upgrade",
     # B0.6 module F: a library sheet attached to an option.
     "POST /api/v1/projects/{project}/rule-sheet",
+    # B0.20 module B: the governing bye-law of an option.
+    "GET /api/v1/projects/{project}/governing",
+    "POST /api/v1/projects/{project}/governing",
 }
 
 # Routes that name a sheet of the account's library (B0.6 module F), `sheet` in the identities:
@@ -138,6 +141,19 @@ CASES: dict[str, Case] = {
         "POST",
         f"/projects/{i['project']}/rule-sheet",
         json={"sheet": i.get("sheet", NO_SUCH), "version": 1, **_body(i)},
+    ),
+    # B0.20 module B: what governs a project, and a person's choice of authority and use.
+    "GET /api/v1/projects/{project}/governing": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/governing{_opt(i)}"
+    ),
+    "POST /api/v1/projects/{project}/governing": lambda c, i: c(
+        "POST",
+        f"/projects/{i['project']}/governing",
+        json={
+            "authority": "Lucknow Development Authority",
+            "use": "commercial-office",
+            **_body(i),
+        },
     ),
     # B0.6 module I: a research job for a place and building category.
     "POST /api/v1/projects/{project}/rules/research": lambda c, i: c(

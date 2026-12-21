@@ -33,9 +33,10 @@ pub const WITHOUT_PROJECT: &[&str] = &[
     "rules.check",
     "rules.evaluate",
     "rules.run_tests",
+    "rules.place",
 ];
 
-use crate::shapes::{LoadArgs, PackArgs, SheetArgs};
+use crate::shapes::{LoadArgs, PackArgs, PlaceArgs, SheetArgs};
 
 /// The arguments of a question that takes none: `{}`.
 #[derive(serde::Deserialize)]
@@ -106,6 +107,11 @@ pub(crate) fn answer(name: &str, a: &Value, project: Option<&Model>) -> Result<V
             } else {
                 to_json(&core_rules::language::run_tests(&pack))
             };
+        }
+        "rules.place" => {
+            let p: PlaceArgs = read_args(name, a)?;
+            let found = core_rules::place::place(&p.places, p.latitude, p.longitude);
+            return to_json(&found.map_err(|e| rule_error(&e))?);
         }
         "rules.results" => {
             let m = project.ok_or_else(|| missing(name, "an open project"))?;

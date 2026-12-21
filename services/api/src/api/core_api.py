@@ -102,6 +102,20 @@ class Author(TypedDict):
     person: Id
 
 
+class Authority(TypedDict):
+    """One authority."""
+
+    kind: AuthorityKind
+    latitude: NotRequired[float | None]
+    longitude: NotRequired[float | None]
+    name: str
+    source: NotRequired[str | None]
+
+
+# Which law an authority works under.
+type AuthorityKind = Literal["development"] | Literal["industrial"]
+
+
 # Which coordinate a typed text is.
 type Axis = Literal["latitude"] | Literal["longitude"]
 
@@ -971,6 +985,24 @@ class Moving(TypedDict):
     object: str
 
 
+class NearAuthority(TypedDict):
+    """An authority and how far its town is."""
+
+    distance: NotRequired[float | None]
+    kind: AuthorityKind
+    name: str
+
+
+class NearState(TypedDict):
+    """A state the pin lies in or near."""
+
+    ask: bool
+    authorities: list[NearAuthority]
+    name: str
+    other_regulations: str
+    regulatory_family: str
+
+
 class North(TypedDict):
     """The north point, in its own box of [`NORTH_BOX_MM`] from its lower left, set beside the drawing by the report."""
 
@@ -1141,6 +1173,34 @@ class Place(TypedDict):
 
     latitude: float
     longitude: float
+
+
+class PlaceAnswer(TypedDict):
+    """The answer of `rules.place`: the states the pin may lie in. None: no state held."""
+
+    states: list[NearState]
+
+
+class PlaceArgs(TypedDict):
+    """Arguments of `rules.place` (B0.20)."""
+
+    latitude: float
+    longitude: float
+    places: Places
+
+
+class PlaceSource(TypedDict):
+    """Where an outline comes from."""
+
+    title: str
+    url: str
+
+
+class Places(TypedDict):
+    """The states whose bye-laws are held."""
+
+    format: int
+    states: list[State]
 
 
 class Plot(TypedDict):
@@ -2033,6 +2093,19 @@ class StandardBundle(TypedDict):
 
     files: list[list[str]]
     fingerprint: str
+
+
+class State(TypedDict):
+    """One state."""
+
+    authorities: list[Authority]
+    country: str
+    edge_margin: float
+    name: str
+    other_regulations: str
+    outline: list[list[float]]
+    regulatory_family: str
+    source: PlaceSource
 
 
 # A value's status (plan § 4.3). Ordered from the weakest.

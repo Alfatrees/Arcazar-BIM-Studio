@@ -58,6 +58,18 @@ export type Attached = { authority?: string | null; corrections?: Correction[]; 
 /** Who made a change: a person, or an agent run started by a person. */
 export type Author = { agent_run?: Id | null; person: Id };
 
+/** One authority. */
+export type Authority = {
+  kind: AuthorityKind;
+  latitude?: number | null;
+  longitude?: number | null;
+  name: string;
+  source?: string | null;
+};
+
+/** Which law an authority works under. */
+export type AuthorityKind = "development" | "industrial";
+
 /** Which coordinate a typed text is. */
 export type Axis = "latitude" | "longitude";
 
@@ -631,6 +643,18 @@ export type Missing = {
 /** A counted object being dragged and the drag's preview transform. */
 export type Moving = { affine: Affine; object: string };
 
+/** An authority and how far its town is. */
+export type NearAuthority = { distance?: number | null; kind: AuthorityKind; name: string };
+
+/** A state the pin lies in or near. */
+export type NearState = {
+  ask: boolean;
+  authorities: NearAuthority[];
+  name: string;
+  other_regulations: string;
+  regulatory_family: string;
+};
+
 /** The north point, in its own box of [`NORTH_BOX_MM`] from its lower left, set beside the drawing by the report. */
 export type North = { letter_at: [number, number]; lines: Line[]; tip: [number, number] };
 
@@ -733,6 +757,18 @@ export type PinAnswer = {
 
 /** A place on the WGS84 ellipsoid, in degrees (B0.5). */
 export type Place = { latitude: number; longitude: number };
+
+/** The answer of `rules.place`: the states the pin may lie in. None: no state held. */
+export type PlaceAnswer = { states: NearState[] };
+
+/** Arguments of `rules.place` (B0.20). */
+export type PlaceArgs = { latitude: number; longitude: number; places: Places };
+
+/** Where an outline comes from. */
+export type PlaceSource = { title: string; url: string };
+
+/** The states whose bye-laws are held. */
+export type Places = { format: number; states: State[] };
 
 /** The plot: its outline and the data of each edge. */
 export type Plot = {
@@ -1291,6 +1327,18 @@ export type SpaceTypeInfo = { label: string; type: string };
 
 /** The shipped bundle, for the server to store under its fingerprint (`standard_bundle`). */
 export type StandardBundle = { files: string[][]; fingerprint: string };
+
+/** One state. */
+export type State = {
+  authorities: Authority[];
+  country: string;
+  edge_margin: number;
+  name: string;
+  other_regulations: string;
+  outline: [number, number][];
+  regulatory_family: string;
+  source: PlaceSource;
+};
 
 /** A value's status (plan § 4.3). Ordered from the weakest. */
 export type Status = "unverified" | "community" | "confirmed" | "verified";

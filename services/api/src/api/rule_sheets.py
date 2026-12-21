@@ -36,7 +36,7 @@ UNAVAILABLE_MESSAGE = (
 )
 
 
-def _problem(status: int, code: str, message: str) -> ApiError:
+def problem(status: int, code: str, message: str) -> ApiError:
     """A structured problem naming this module (R26)."""
     error = Invalid(code, message, MODULE)
     error.status = status
@@ -44,15 +44,15 @@ def _problem(status: int, code: str, message: str) -> ApiError:
 
 
 def not_found() -> ApiError:
-    return _problem(404, NOT_FOUND, NOT_FOUND_MESSAGE)
+    return problem(404, NOT_FOUND, NOT_FOUND_MESSAGE)
 
 
 def unavailable() -> ApiError:
-    return _problem(503, UNAVAILABLE, UNAVAILABLE_MESSAGE)
+    return problem(503, UNAVAILABLE, UNAVAILABLE_MESSAGE)
 
 
 def invalid(fault: str) -> ApiError:
-    return _problem(422, INVALID, f"This rule sheet has a fault: {fault}")
+    return problem(422, INVALID, f"This rule sheet has a fault: {fault}")
 
 
 def _json(value: Any) -> Any:
@@ -60,7 +60,7 @@ def _json(value: Any) -> Any:
     return json.loads(value) if isinstance(value, str) else value
 
 
-async def _guarded(settings: Settings, c: Conn, work: Any) -> Any:
+async def guarded(settings: Settings, c: Conn, work: Any) -> Any:
     """Runs `work(c)` inside a savepoint. Switched off, or a database fault in it, answers
     `server.library.unavailable`; the request's own refusals pass through unchanged."""
     if settings.library_off:
@@ -97,7 +97,7 @@ async def listing(c: Conn, settings: Settings) -> list[dict[str, Any]]:
             sheet.update(authority=r["authority"], use_type=r["use_type"], test_only=r["test_only"])
         return list(sheets.values())
 
-    found: list[dict[str, Any]] = await _guarded(settings, c, work)
+    found: list[dict[str, Any]] = await guarded(settings, c, work)
     return found
 
 
@@ -168,7 +168,7 @@ async def store(c: Conn, settings: Settings, account: str, user: str, sheet: Any
         )
         return {"id": sheet_id, "version": int(version), "sheet_version": sheet_version}
 
-    found: dict[str, Any] = await _guarded(settings, c, work)
+    found: dict[str, Any] = await guarded(settings, c, work)
     return found
 
 
@@ -192,7 +192,7 @@ async def version_of(c: Conn, settings: Settings, sheet_id: str, version: int) -
             "sheet": _json(row["content"]),
         }
 
-    found: dict[str, Any] = await _guarded(settings, c, work)
+    found: dict[str, Any] = await guarded(settings, c, work)
     return found
 
 

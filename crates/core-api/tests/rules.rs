@@ -163,7 +163,7 @@ fn the_rules_questions_are_listed() {
     ] {
         assert!(core_api::QUERIES.contains(&q), "{q}");
     }
-    for q in ["rules.evaluate", "rules.run_tests"] {
+    for q in ["rules.evaluate", "rules.run_tests", "rules.place"] {
         assert!(core_api::RULES_QUESTIONS.contains(&q), "{q}");
     }
     // And the other way (review finding 4): every rule question a project routes is listed,
