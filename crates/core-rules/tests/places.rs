@@ -24,7 +24,8 @@ fn square() -> Places {
     outline.extend((0..10).map(|i| [1.0, t(i)]));
     outline.extend((0..10).map(|i| [t(10 - i), 1.0]));
     outline.extend((0..10).map(|i| [0.0, t(10 - i)]));
-    p.states[0].outline = outline;
+    p.states[0].outlines = vec![outline];
+    p.states[0].edge_margin = 6000.0;
     p
 }
 
@@ -57,10 +58,36 @@ fn a_pin_in_lucknow_is_sure_of_its_state_and_near_its_authority() {
 #[test]
 fn a_pin_in_noida_is_nearest_an_industrial_authority() {
     let s = at(28.57, 77.33);
-    assert_eq!(s[0].authorities[0].name, "Noida Authority");
+    assert_eq!(
+        s[0].authorities[0].name,
+        "New Okhla Industrial Development Authority"
+    );
     assert_eq!(s[0].authorities[0].kind, AuthorityKind::Industrial);
     // Noida lies on the border with Delhi: the state is asked.
     assert!(s[0].ask);
+}
+
+/// Pins near the border whose state other maps settle (review of module B): the former outline
+/// was up to 23 km off and got all five wrong, three of them without asking.
+#[test]
+fn review_pins_near_the_border_are_in_their_own_state_or_asked() {
+    for (name, lat, lon, inside) in [
+        ("Laksar, Uttarakhand", 29.583, 77.963, false),
+        ("east of Laksar, Uttarakhand", 29.603, 77.983, false),
+        ("Datia, Madhya Pradesh", 25.123, 78.443, false),
+        ("Mauranipur, Uttar Pradesh", 25.343, 78.843, true),
+        ("west of Mauranipur, Uttar Pradesh", 25.303, 78.803, true),
+        ("Haridwar, Uttarakhand", 29.9457, 78.1642, false),
+    ] {
+        let s = at(lat, lon);
+        assert!(
+            s.iter().all(|s| s.ask) || (inside && s.len() == 1),
+            "{name}: {s:?}"
+        );
+        assert!(!inside || s.len() == 1, "{name} is not offered its state");
+    }
+    // A part of the state apart from the rest, inside Madhya Pradesh (34.8 km2).
+    assert_eq!(at(25.088, 79.383).len(), 1);
 }
 
 #[test]
@@ -103,10 +130,10 @@ fn a_fault_in_the_file_or_the_pin_is_refused_with_words() {
     p.format = 2;
     assert!(refused(&p, 0.5, 0.5).contains("format 2"));
     let mut p = good.clone();
-    p.states[0].outline = vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]];
+    p.states[0].outlines = vec![vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]]];
     assert!(refused(&p, 0.5, 0.5).contains("too long"));
     let mut p = good.clone();
-    p.states[0].outline.truncate(2);
+    p.states[0].outlines[0].truncate(2);
     refused(&p, 0.5, 0.5);
     let mut p = good.clone();
     p.states[0].authorities[0].latitude = None;

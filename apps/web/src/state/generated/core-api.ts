@@ -60,6 +60,7 @@ export type Author = { agent_run?: Id | null; person: Id };
 
 /** One authority. */
 export type Authority = {
+  aliases?: string[];
   kind: AuthorityKind;
   latitude?: number | null;
   longitude?: number | null;
@@ -68,7 +69,7 @@ export type Authority = {
 };
 
 /** Which law an authority works under. */
-export type AuthorityKind = "development" | "industrial";
+export type AuthorityKind = "development" | "industrial" | "special_area";
 
 /** Which coordinate a typed text is. */
 export type Axis = "latitude" | "longitude";
@@ -439,6 +440,9 @@ export type Given = {
 /** How a property value was given (D-088 item 3). */
 export type GivenBy = "person" | "agent" | "import";
 
+/** `rules.govern`: a person names another authority, or another sheet, for the bye-law that governs the project (B0.20). One step, so one undo brings the former one back. */
+export type Govern = { authority: string; sheet?: Sheet | null };
+
 /** The answer to `grid`: its lines and bays. */
 export type GridAnswer = { across: number[]; along: number[]; lines: GridLine[] };
 
@@ -644,7 +648,12 @@ export type Missing = {
 export type Moving = { affine: Affine; object: string };
 
 /** An authority and how far its town is. */
-export type NearAuthority = { distance?: number | null; kind: AuthorityKind; name: string };
+export type NearAuthority = {
+  aliases: string[];
+  distance?: number | null;
+  kind: AuthorityKind;
+  name: string;
+};
 
 /** A state the pin lies in or near. */
 export type NearState = {
@@ -1335,7 +1344,7 @@ export type State = {
   edge_margin: number;
   name: string;
   other_regulations: string;
-  outline: [number, number][];
+  outlines: [number, number][][];
   regulatory_family: string;
   source: PlaceSource;
 };
@@ -1534,6 +1543,7 @@ export interface CommandArgs {
   "rules.confirm": ConfirmValue;
   "rules.correct": Correct;
   "rules.detach": Detach;
+  "rules.govern": Govern;
   "rules.set_facts": SetFacts;
   "rules.update": Update;
   "site.set_edge": SetEdge;

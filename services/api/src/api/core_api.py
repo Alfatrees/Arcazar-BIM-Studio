@@ -105,6 +105,7 @@ class Author(TypedDict):
 class Authority(TypedDict):
     """One authority."""
 
+    aliases: NotRequired[list[str]]
     kind: AuthorityKind
     latitude: NotRequired[float | None]
     longitude: NotRequired[float | None]
@@ -113,7 +114,7 @@ class Authority(TypedDict):
 
 
 # Which law an authority works under.
-type AuthorityKind = Literal["development"] | Literal["industrial"]
+type AuthorityKind = Literal["development"] | Literal["industrial"] | Literal["special_area"]
 
 
 # Which coordinate a typed text is.
@@ -664,6 +665,13 @@ class Given(TypedDict):
 type GivenBy = Literal["person"] | Literal["agent"] | Literal["import"]
 
 
+class Govern(TypedDict):
+    """`rules.govern`: a person names another authority, or another sheet, for the bye-law that governs the project (B0.20). One step, so one undo brings the former one back."""
+
+    authority: str
+    sheet: NotRequired[Sheet | None]
+
+
 class GridAnswer(TypedDict):
     """The answer to `grid`: its lines and bays."""
 
@@ -988,6 +996,7 @@ class Moving(TypedDict):
 class NearAuthority(TypedDict):
     """An authority and how far its town is."""
 
+    aliases: list[str]
     distance: NotRequired[float | None]
     kind: AuthorityKind
     name: str
@@ -2103,7 +2112,7 @@ class State(TypedDict):
     edge_margin: float
     name: str
     other_regulations: str
-    outline: list[list[float]]
+    outlines: list[list[list[float]]]
     regulatory_family: str
     source: PlaceSource
 
@@ -2389,6 +2398,7 @@ CommandArgs = TypedDict(
         "rules.confirm": "ConfirmValue",
         "rules.correct": "Correct",
         "rules.detach": "Detach",
+        "rules.govern": "Govern",
         "rules.set_facts": "SetFacts",
         "rules.update": "Update",
         "site.set_edge": "SetEdge",
@@ -2429,6 +2439,7 @@ type CommandName = Literal[
     "rules.confirm",
     "rules.correct",
     "rules.detach",
+    "rules.govern",
     "rules.set_facts",
     "rules.update",
     "site.set_edge",

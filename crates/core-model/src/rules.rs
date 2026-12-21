@@ -1,7 +1,7 @@
 //! The project's rules (B0.6, `core.model`): the rule sheet attached to the project, the
 //! site facts the rules need beyond the plot's edges, and the commands that change them:
 //! `rules.attach`, `rules.set_facts`, `rules.confirm`, `rules.correct`, `rules.update` and
-//! `rules.detach`. The sheet is validated and every figure computed by `core.rules` (D-147
+//! `rules.detach`, and `rules.govern` (B0.20). The sheet is validated and every figure computed by `core.rules` (D-147
 //! item 8); this module keeps the record and derives the results from the model on request,
 //! so no stored result can go stale.
 //!
@@ -192,6 +192,19 @@ pub struct Update {
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Detach {}
+
+/// `rules.govern`: a person names another authority, or another sheet, for the bye-law that
+/// governs the project (B0.20). One step, so one undo brings the former one back.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Govern {
+    /// The other sheet, whole; none when only the authority changes, which keeps the sheet
+    /// with the project's confirmations and corrections.
+    pub sheet: Option<Sheet>,
+    /// The authority.
+    pub authority: String,
+}
 
 /// The longest name of a person who confirms or corrects, in characters.
 pub const NAME_MAX: usize = 80;
@@ -598,6 +611,31 @@ pub(crate) fn plan_update(m: &Model, a: &Update, author: &Author) -> Result<Chan
         authority: at.authority,
         corrections: Vec::new(),
     });
+    Ok(change_rules(m, r))
+}
+
+pub(crate) fn plan_govern(m: &Model, a: &Govern, author: &Author) -> Result<Change, ModelError> {
+    person(author, "choose the authority")?;
+    let (mut r, mut at) = attached(m)?;
+    let sheet = a.sheet.as_ref().unwrap_or(&at.sheet);
+    let Some(authority) = authority_ok(sheet, Some(&a.authority))? else {
+        return Err(invalid("name the authority"));
+    };
+    if let Some(sheet) = &a.sheet {
+        if sheet.header.id == at.sheet.header.id {
+            return Err(nothing(format!(
+                "{} governs already: use rules.update for another version of it",
+                sheet.header.id
+            )));
+        }
+        sound(sheet)?;
+        at.sheet = sheet.clone();
+        at.corrections = Vec::new();
+    } else if at.authority.as_ref() == Some(&authority) {
+        return Err(nothing(format!("{authority} is the authority already")));
+    }
+    at.authority = Some(authority);
+    r.attached = Some(at);
     Ok(change_rules(m, r))
 }
 

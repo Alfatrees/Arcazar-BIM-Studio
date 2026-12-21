@@ -97,8 +97,9 @@ fn the_engine_names_its_version_and_every_command_version_it_writes() {
             )
         })
         .collect();
-    // 28 to B0.14, and the six rule commands of B0.6 (`rules.attach` to `rules.detach`).
-    assert_eq!(given.len(), 34, "{e}");
+    // 28 to B0.14, and the six rule commands of B0.6 (`rules.attach` to `rules.detach`),
+    // and `rules.govern` of B0.20.
+    assert_eq!(given.len(), 35, "{e}");
     assert_eq!(given["block.add"], 2);
     assert_eq!(given["sketch.promote"], 2);
     assert_eq!(given, recorded);

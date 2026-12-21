@@ -1,10 +1,10 @@
 """The bye-law that governs a project (B0.20 module B, `server.library`; R4, R5, R6, R9).
 
 The core finds the state from the site's pin and lists its authorities by distance; a person
-confirms the authority and names the building's use. The governing sheet is then the newest
-version held for that use: the one shipped with the application, or a newer one the account has
-added to its library. The choice is kept nowhere but in the project's history, as the
-`rules.attach` or `rules.update` command it leads to.
+confirms the authority and names the building's use. The governing sheet is then the one shipped
+for that use, at the newest version held: the shipped one, or a newer one the account has added
+to its library under the same identifier. The choice is kept nowhere but in the project's
+history, as the one `rules.attach`, `rules.govern` or `rules.update` command it leads to.
 """
 
 import json
@@ -16,7 +16,8 @@ from typing import Any
 from api import core
 from api.config import Settings
 from api.db import Conn
-from api.rule_sheets import _json, guarded, problem
+from api.errors import ApiError
+from api.rule_sheets import UNAVAILABLE, _json, guarded, problem
 
 log = logging.getLogger("api.governing")
 
@@ -26,6 +27,7 @@ PLACE_UNKNOWN = "server.library.place_unknown"
 NO_RULES = "server.library.no_rules"
 GOVERNS_ALREADY = "server.library.governs_already"
 VERSION_MOVED = "server.library.version_moved"
+DROPS_WORK = "server.library.drops_confirmations"
 UNPLACED = "Set the site's pin first: the bye-law follows from the place."
 UNKNOWN = "The site's place is not in the bye-law database."
 
@@ -54,17 +56,21 @@ def shipped() -> tuple[J, ...]:
 
 
 def newer(a: str, b: str) -> bool:
-    """Whether sheet version `a` comes after `b`: by their numbers, part by part. A version that
-    is not made of numbers comes after none and before none."""
+    """Whether sheet version `a` comes after `b`: by their numbers, part by part, so "2.0" is
+    "2". A version that is not made of numbers comes after none and before none."""
     parts = [v.split(".") for v in (a, b)]
     if not all(p.isdecimal() for v in parts for p in v):
         return False
     first, second = ([int(p) for p in v] for v in parts)
+    for v in (first, second):
+        while v and v[-1] == 0:
+            v.pop()
     return first > second
 
 
 async def held(c: Conn, settings: Settings, family: str) -> dict[str, J]:
-    """The newest sheet held of a state's family, by building use."""
+    """The newest version held of each sheet of a state's family, by the sheet's identifier: the
+    shipped ones first, then those only the account's library holds."""
 
     async def work(c: Conn) -> list[J]:
         rows = await c.fetch(
@@ -82,10 +88,19 @@ async def held(c: Conn, settings: Settings, family: str) -> dict[str, J]:
     own = await guarded(settings, c, work)
     found: dict[str, J] = {}
     for sheet in (*(s for s in shipped() if s["header"]["regulatory_family"] == family), *own):
-        use = sheet["header"]["use_type"]
-        have = found.get(use)
+        key = sheet["header"]["id"]
+        have = found.get(key)
         if have is None or newer(sheet["header"]["version"], have["header"]["version"]):
-            found[use] = sheet
+            found[key] = sheet
+    return found
+
+
+def by_use(sheets: dict[str, J]) -> dict[str, J]:
+    """The sheet offered for each building use. The shipped one goes before another sheet in the
+    account's library for the same use, which never replaces it in silence."""
+    found: dict[str, J] = {}
+    for sheet in sheets.values():
+        found.setdefault(sheet["header"]["use_type"], sheet)
     return found
 
 
@@ -105,71 +120,108 @@ async def attached(model: core.Model) -> J | None:
     return found
 
 
+def authority_of(now: J) -> str:
+    """The authority an attached sheet is applied for: the one named, else the sheet's own."""
+    name: str = now.get("authority") or now["sheet"]["header"]["authority"]
+    return name
+
+
+def confirmed(now: J) -> list[str]:
+    """The keys of the values a person confirmed or corrected in this project's sheet."""
+    return [v["key"] for v in now["sheet"]["values"] if v.get("confirmed_by")]
+
+
 async def answer(c: Conn, settings: Settings, model: core.Model) -> J:
     """What governs the project, or what a person must say first."""
-    pin, states = await near(model)
     now = await attached(model)
-    shown = []
-    sheets: dict[str, J] = {}
-    for state in states:
-        family = await held(c, settings, state["regulatory_family"])
-        sheets.update({s["header"]["id"]: s for s in family.values()})
-        uses = [
-            {"use": use, "category": s["header"].get("building_category", "")}
-            for use, s in family.items()
-        ]
-        shown.append({**state, "uses": uses})
-    proposed = None
-    if shown and shown[0]["authorities"]:
-        # Only proposed: nothing follows from it until a person confirms it (R5).
-        proposed = {"state": shown[0]["name"], **shown[0]["authorities"][0]}
-    governing, update = None, None
+    governing = None
     if now is not None:
         h = now["sheet"]["header"]
         governing = {
-            "authority": now.get("authority") or h["authority"],
+            "authority": authority_of(now),
             "sheet": h["id"],
             "use": h["use_type"],
             "version": h["version"],
+            "confirmed": confirmed(now),
         }
+    found: J = {
+        "pin": False,
+        "states": [],
+        "proposed": None,
+        "governing": governing,
+        "update": None,
+        "problem": None,
+    }
+    try:
+        await _choices(c, settings, model, now, found)
+    except (ApiError, core.CoreError) as error:
+        # A library or places file that fails leaves what governs the project in use and shown.
+        log.error("the bye-law choices failed (%s)", error.code)
+        found["problem"] = {"code": UNAVAILABLE, "message": "The bye-law database is unavailable."}
+    return found
+
+
+async def _choices(c: Conn, settings: Settings, model: core.Model, now: J | None, to: J) -> None:
+    """Fills in the states with their authorities and uses, the authority proposed, and a newer
+    version of the sheet in force."""
+    to["pin"], states = await near(model)
+    sheets: dict[str, J] = {}
+    for state in states:
+        family = await held(c, settings, state["regulatory_family"])
+        sheets.update(family)
+        uses = [
+            {"use": use, "category": s["header"].get("building_category", "")}
+            for use, s in by_use(family).items()
+        ]
+        to["states"].append({**state, "uses": uses})
+    if states and states[0]["authorities"]:
+        # Only proposed: nothing follows from it until a person confirms it (R5).
+        to["proposed"] = {"state": states[0]["name"], **states[0]["authorities"][0]}
+    if now is not None:
+        h = now["sheet"]["header"]
         best = sheets.get(h["id"])
         if best is not None and newer(best["header"]["version"], h["version"]):
-            update = {
+            to["update"] = {
                 "version": best["header"]["version"],
                 "changes": await model.update_preview(best),
             }
-    return {
-        "pin": pin,
-        "states": shown,
-        "proposed": proposed,
-        "governing": governing,
-        "update": update,
-    }
 
 
 def _authority(states: list[J], name: str, state: str | None, unlisted: bool) -> tuple[J, str]:
     """The state and the authority's name for a person's choice; refused when its bye-laws are
     not held."""
-    for s in states:
-        for a in s["authorities"]:
-            if a["name"].casefold() == name.casefold():
-                if a["kind"] != "development":
-                    raise problem(
-                        422,
-                        NO_RULES,
-                        f"No bye-laws are held yet for {a['name']}. It follows"
-                        f" {s['other_regulations']}, not the state's bye-laws.",
-                    )
-                return s, a["name"]
-    # A person may name a development authority the places file does not list: the state's
-    # bye-laws bind them all. They say so; it is never taken from the name.
     chosen = [s for s in states if state is None or s["name"] == state]
-    if not unlisted or len(chosen) != 1:
+    for s in chosen:
+        for a in s["authorities"]:
+            if name.casefold() in (n.casefold() for n in (a["name"], *a["aliases"])):
+                why = {
+                    "industrial": f"It follows {s['other_regulations']}, not the state's bye-laws.",
+                    "special_area": "It works under an Act of its own, and whether the state's"
+                    " bye-laws bind it is not settled.",
+                }.get(a["kind"])
+                if why is not None:
+                    raise problem(422, NO_RULES, f"No bye-laws are held yet for {a['name']}. {why}")
+                return _said(s, state), a["name"]
+    # A person may name a development authority the places file does not list: the state's
+    # bye-laws bind them all. They say so; it is never taken from the name, and a name that says
+    # it is an industrial one is refused.
+    if not unlisted or len(chosen) != 1 or "industrial" in name.casefold():
         raise problem(422, NO_RULES, f"No bye-laws are held yet for {name}.")
-    return chosen[0], name
+    return _said(chosen[0], state), name
 
 
-async def commands(
+def _said(found: J, state: str | None) -> J:
+    """Near the state's edge the person must have named the state (R4)."""
+    if found["ask"] and state is None:
+        raise problem(
+            422,
+            PLACE_UNKNOWN,
+            f"The site is near the edge of {found['name']}. Say which state it is in.",
+        )
+    return found
+
+
+async def command(
     c: Conn,
     settings: Settings,
     model: core.Model,
@@ -179,40 +231,54 @@ async def commands(
     state: str | None,
     unlisted: bool,
     version: str | None,
-) -> list[J]:
-    """The commands that make a person's choice govern the project. `version` is the newer
-    version whose changes the person has seen and approves; without it a sheet already attached
-    is never moved to another version (R9)."""
+    drop_confirmed: bool,
+) -> J:
+    """The one command that makes a person's choice govern the project. `version` is the newer
+    version whose changes the person has seen and approves; without it the sheet in force is
+    never moved to another version or replaced by another sheet for the same use (R9)."""
     pin, states = await near(model)
     if not states:
         raise problem(422, PLACE_UNKNOWN, UNKNOWN if pin else UNPLACED)
     chosen, name = _authority(states, authority.strip(), state, unlisted)
-    sheets = await held(c, settings, chosen["regulatory_family"])
-    sheet = sheets.get(use)
-    if sheet is None:
-        raise problem(422, NO_RULES, f"No bye-laws are held yet for the use {use} in {name}.")
+    family = chosen["regulatory_family"]
+    sheets = await held(c, settings, family)
     now = await attached(model)
-    same_sheet = now is not None and now["sheet"]["header"]["id"] == sheet["header"]["id"]
+    header = None if now is None else now["sheet"]["header"]
+    same = (
+        header is not None
+        and header["use_type"] == use
+        and header.get("regulatory_family") == family
+    )
+    sheet = sheets.get(header["id"]) if same and header else by_use(sheets).get(use)
+    if sheet is None and not same:
+        raise problem(422, NO_RULES, f"No bye-laws are held yet for the use {use} in {name}.")
     if version is not None:
-        if now is None or not same_sheet or now.get("authority") != name:
+        if now is None or header is None or not same or authority_of(now) != name:
             raise problem(
                 409, VERSION_MOVED, "This bye-law does not govern the project now. Look again."
             )
-        if version != sheet["header"]["version"]:
+        have = header["version"] if sheet is None else sheet["header"]["version"]
+        if version != have:
             raise problem(
                 409,
                 VERSION_MOVED,
-                f"Version {sheet['header']['version']} is held now, not {version}. See what it"
-                " changes first.",
+                f"Version {have} is held now, not {version}. See what it changes first.",
             )
-        if not newer(version, now["sheet"]["header"]["version"]):
+        if not newer(version, header["version"]):
             raise problem(409, GOVERNS_ALREADY, f"Version {version} governs the project already.")
-        return [{"name": "rules.update", "version": 2, "args": {"sheet": sheet}}]
-    if now is not None and same_sheet:
-        if now.get("authority") == name:
-            raise problem(409, GOVERNS_ALREADY, "This bye-law governs the project already.")
-        sheet = now["sheet"]
-    attach = {"name": "rules.attach", "version": 2, "args": {"sheet": sheet, "authority": name}}
+        return {"name": "rules.update", "version": 2, "args": {"sheet": sheet}}
     if now is None:
-        return [attach]
-    return [{"name": "rules.detach", "version": 1, "args": {}}, attach]
+        return {"name": "rules.attach", "version": 2, "args": {"sheet": sheet, "authority": name}}
+    if same:
+        if authority_of(now) == name:
+            raise problem(409, GOVERNS_ALREADY, "This bye-law governs the project already.")
+        # Only the authority: the sheet stays, with the person's confirmations and corrections.
+        sheet = None
+    elif confirmed(now) and not drop_confirmed:
+        raise problem(
+            409,
+            DROPS_WORK,
+            f"Values confirmed or corrected in this project: {len(confirmed(now))}. Another use"
+            " has its own values, so these would go. Confirm that first.",
+        )
+    return {"name": "rules.govern", "version": 1, "args": {"sheet": sheet, "authority": name}}

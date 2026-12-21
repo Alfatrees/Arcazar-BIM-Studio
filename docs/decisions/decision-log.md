@@ -3363,3 +3363,16 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 8. The commands `rules.attach` and `rules.update` go to version 2: the sheet they carry has three more optional fields. Version 1 is read as it is, with no upgrade entry, so a saved project replays to the state it recorded.
 **Alternatives considered.** Keep version 1 and note the orders (leaves wrong answers for offices and halls). Use the district map (no gain).
 **Consequences.** A project keeps the version it holds until a person approves the change (D-147). The regulations of the industrial authorities are a later package.
+
+## D-163: B0.20: a better outline and the full list of authorities; one command changes what governs
+
+**Date.** 2026-12-22. **Package.** B0.20. **Decided** on the owner's standing instruction, after the fresh review of module B. Adds to D-162, items 5 and 6.
+**Context.** The review showed that the state outline first chosen was up to 23 km off, so a pin in Uttarakhand or Madhya Pradesh was taken as Uttar Pradesh without a question. The list held 14 of the development authorities. A change of authority was two commands, so one undo left the project without a bye-law, and it lost the record of corrections.
+**Decision.**
+1. The outline is that of geoBoundaries (CC BY 2.5 IN). Measured both ways against the maps of OpenStreetMap and the Survey of India it is at most 3.3 km off, so within 3.5 km of the edge the person says which state it is, and the server insists on it. OpenStreetMap's outline is a little nearer, but its licence asks that data made from it stay open; the question near the edge makes the two equal in use.
+2. Known gap: a piece of Madhya Pradesh of 3.4 km² inside Uttar Pradesh (near 25.17, 78.50) is on one official map and not on ours. A pin there is taken as Uttar Pradesh. The person still confirms the authority.
+3. The list is the housing department's: 29 development authorities. The Housing and Development Board is added, since the bye-laws name it in their definition of an authority. The four special area authorities work under an Act of 1986 that the definition does not name: they are listed, and nothing is applied until this is settled.
+4. A new command, `rules.govern`, names another authority or another sheet in one step. Only a person may give it. Another authority keeps the sheet, its confirmations and corrections; another use has other values, so the person is told what goes and says yes.
+5. The shipped sheet goes before another sheet of the same use in the account's library. A different sheet, or a newer version, never takes over unseen.
+**Alternatives considered.** A wider margin on the first outline (over 14 km: Noida, Agra and Jhansi would always be asked). The Survey of India's own map (its site allows no copying without written permission).
+**Consequences.** The owner may settle item 3 with an authority.

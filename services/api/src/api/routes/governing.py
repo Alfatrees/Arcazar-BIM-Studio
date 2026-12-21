@@ -11,6 +11,7 @@ from api import governing, library, register
 from api.errors import identity
 from api.history.store import append, open_model, option_row, saved_and_after
 from api.routes import Signed
+from api.rule_sheets import problem
 from api.web import services
 
 router = APIRouter()
@@ -27,6 +28,10 @@ class ChoiceBody(BaseModel):
     state: str | None = Field(None, max_length=200)
     # The newer version whose changes the person has seen and approves.
     version: str | None = Field(None, min_length=1, max_length=100)
+    # The sequence of the project the person was looking at: a later change is looked at first.
+    sequence: int | None = Field(None, ge=0)
+    # The person accepts that values confirmed or corrected for the former use are dropped.
+    drop_confirmed: bool = False
     option: str | None = None
 
 
@@ -45,7 +50,8 @@ async def governs(
             c, svc.storage, row["option_id"], row["last_sequence"]
         )
         model = await library.open_pinned(c, svc.storage, project, row["option_id"], state, entries)
-        return {"option": row["option_id"], **await governing.answer(c, svc.settings, model)}
+        seen = await governing.answer(c, svc.settings, model)
+        return {"option": row["option_id"], "sequence": row["last_sequence"], **seen}
 
 
 @router.post("/projects/{project}/governing")
@@ -53,7 +59,7 @@ async def choose(
     request: Request, account: Signed, project: str, body: ChoiceBody
 ) -> dict[str, Any]:
     """Records a person's choice of authority and use, or their approval of a newer version, as
-    commands in their name. A change of bye-law is two commands, both stored or neither."""
+    one command in their name."""
     project = identity(project)
     named = None if body.option is None else identity(body.option, "option")
     svc = services(request)
@@ -64,7 +70,11 @@ async def choose(
             model, _ = await open_model(
                 c, svc.storage, account.account, project, option, row["last_sequence"]
             )
-            todo = await governing.commands(
+            if body.sequence is not None and body.sequence != row["last_sequence"]:
+                raise problem(
+                    409, governing.VERSION_MOVED, "The project has changed since. Look again."
+                )
+            command = await governing.command(
                 c,
                 svc.settings,
                 model,
@@ -73,19 +83,21 @@ async def choose(
                 state=body.state,
                 unlisted=body.unlisted,
                 version=body.version,
+                drop_confirmed=body.drop_confirmed,
             )
-            for command in todo:
-                answer, model = await append(
-                    c,
-                    svc.storage,
-                    svc.models,
-                    account.account,
-                    project,
-                    option,
-                    account.user,
-                    "apply",
-                    command,
-                )
-                await register.write(c, svc.settings, account.account, option, answer, model)
+            answer, model = await append(
+                c,
+                svc.storage,
+                svc.models,
+                account.account,
+                project,
+                option,
+                account.user,
+                "apply",
+                command,
+            )
+            await register.write(c, svc.settings, account.account, option, answer, model)
         svc.models.put((account.account, project, option), model, answer["sequence"])
-    return {"option": option, "sequence": answer["sequence"], "state_hash": answer["state_hash"]}
+    answer.pop("rows")
+    answer.pop("removed")
+    return {"option": option, **answer}

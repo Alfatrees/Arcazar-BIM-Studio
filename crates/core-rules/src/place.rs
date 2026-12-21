@@ -42,8 +42,9 @@ pub struct State {
     pub other_regulations: String,
     /// Its authorities.
     pub authorities: Vec<Authority>,
-    /// The outline as [longitude, latitude] corners in degrees, not repeated at the end.
-    pub outline: Vec<[f64; 2]>,
+    /// Its outlines, one for each separate part, each as [longitude, latitude] corners in
+    /// degrees, not repeated at the end.
+    pub outlines: Vec<Vec<[f64; 2]>>,
 }
 
 /// Where an outline comes from.
@@ -66,6 +67,9 @@ pub enum AuthorityKind {
     Development,
     /// An industrial development authority: its own regulations govern.
     Industrial,
+    /// A special area development authority, under an Act of its own: whether the state's
+    /// bye-laws bind it is not settled, so none are applied.
+    SpecialArea,
 }
 
 /// One authority.
@@ -75,6 +79,9 @@ pub enum AuthorityKind {
 pub struct Authority {
     /// Its name.
     pub name: String,
+    /// Its other names, such as its name in law.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aliases: Vec<String>,
     /// Which law it works under.
     pub kind: AuthorityKind,
     /// Its town's latitude, degrees; none when it has no one town.
@@ -116,6 +123,8 @@ pub struct NearState {
 pub struct NearAuthority {
     /// Its name.
     pub name: String,
+    /// Its other names.
+    pub aliases: Vec<String>,
     /// Which law it works under.
     pub kind: AuthorityKind,
     /// From the pin to its town, metres; none when it has no one town.
@@ -126,40 +135,37 @@ fn bad(fault: impl std::fmt::Display) -> RuleError {
     RuleError::place_invalid(&fault.to_string())
 }
 
-/// The distance in metres from the pin to the outline's nearest edge, when an edge comes within
-/// `margin` of it. An edge with an end further off than the site grid reaches is left out: no
-/// edge of an outline is long enough to come near from there ([`check_state`]).
-fn near_edge(state: &State, frame: &LocalFrame) -> bool {
+/// Whether an edge of the outline comes within `margin` metres of the pin. An edge with an end further off
+/// than the site grid reaches is left out: no edge of an outline is long enough to come near
+/// from there ([`shape`]).
+fn near_edge(outline: &[[f64; 2]], margin: f64, frame: &LocalFrame) -> bool {
     let local = |p: &[f64; 2]| frame.to_local(GeoPoint::new(p[1], p[0])).ok();
-    let n = state.outline.len();
+    let n = outline.len();
     (0..n).any(|i| {
-        let (a, b) = (&state.outline[i], &state.outline[(i + 1) % n]);
+        let (a, b) = (&outline[i], &outline[(i + 1) % n]);
         match (local(a), local(b)) {
-            (Some(a), Some(b)) => {
-                Edge::new(a, b, 0.0).distance(Point2::new(0.0, 0.0)) <= state.edge_margin
-            }
+            (Some(a), Some(b)) => Edge::new(a, b, 0.0).distance(Point2::new(0.0, 0.0)) <= margin,
             _ => false,
         }
     })
 }
 
-/// The outline as a shape in degrees, for inside or outside only, after the state's checks.
-fn check_state(state: &State) -> Result<Shape, RuleError> {
+/// One of the state's outlines as a shape in degrees, for inside or outside only, checked.
+fn shape(state: &State, outline: &[[f64; 2]]) -> Result<Shape, RuleError> {
     let at = |e: &dyn std::fmt::Display| bad(format!("{}: {e}", state.name));
-    let n = state.outline.len();
+    let n = outline.len();
     if !(state.edge_margin.is_finite() && state.edge_margin >= 0.0) {
         return Err(at(&"the edge margin is not a length"));
     }
     for i in 0..n {
-        let (a, b) = (state.outline[i], state.outline[(i + 1) % n]);
+        let (a, b) = (outline[i], outline[(i + 1) % n]);
         let long = straight_distance(GeoPoint::new(a[1], a[0]), GeoPoint::new(b[1], b[0]))
             .map_err(|e| at(&e.message))?;
         if long + state.edge_margin > MAX_LOCAL_DISTANCE {
             return Err(at(&format!("the outline's edge {i} is too long")));
         }
     }
-    let corners = state
-        .outline
+    let corners = outline
         .iter()
         .map(|p| Vertex::new(p[0], p[1], 0.0))
         .collect();
@@ -182,10 +188,16 @@ pub fn place(places: &Places, latitude: f64, longitude: f64) -> Result<PlaceAnsw
     let frame = LocalFrame::new(pin).map_err(|e| bad(e.message))?;
     let mut states = Vec::new();
     for state in &places.states {
-        let shape = check_state(state)?;
-        let inside =
-            contains_point(&shape, Point2::new(longitude, latitude)) != Containment::Outside;
-        let ask = near_edge(state, &frame);
+        if state.outlines.is_empty() {
+            return Err(bad(format!("{}: no outline", state.name)));
+        }
+        let (mut inside, mut ask) = (false, false);
+        for outline in &state.outlines {
+            let part = shape(state, outline)?;
+            inside |=
+                contains_point(&part, Point2::new(longitude, latitude)) != Containment::Outside;
+            ask |= near_edge(outline, state.edge_margin, &frame);
+        }
         if !inside && !ask {
             continue;
         }
@@ -201,6 +213,7 @@ pub fn place(places: &Places, latitude: f64, longitude: f64) -> Result<PlaceAnsw
             };
             authorities.push(NearAuthority {
                 name: a.name.clone(),
+                aliases: a.aliases.clone(),
                 kind: a.kind,
                 distance,
             });

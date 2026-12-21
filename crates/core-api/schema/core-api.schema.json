@@ -406,6 +406,13 @@
       "additionalProperties": false,
       "description": "One authority.",
       "properties": {
+        "aliases": {
+          "description": "Its other names, such as its name in law.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "kind": {
           "$ref": "#/$defs/AuthorityKind",
           "description": "Which law it works under."
@@ -455,6 +462,11 @@
         {
           "const": "industrial",
           "description": "An industrial development authority: its own regulations govern.",
+          "type": "string"
+        },
+        {
+          "const": "special_area",
+          "description": "A special area development authority, under an Act of its own: whether the state's\nbye-laws bind it is not settled, so none are applied.",
           "type": "string"
         }
       ]
@@ -2694,6 +2706,31 @@
         }
       ]
     },
+    "Govern": {
+      "additionalProperties": false,
+      "description": "`rules.govern`: a person names another authority, or another sheet, for the bye-law that\ngoverns the project (B0.20). One step, so one undo brings the former one back.",
+      "properties": {
+        "authority": {
+          "description": "The authority.",
+          "type": "string"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sheet"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The other sheet, whole; none when only the authority changes, which keeps the sheet\nwith the project's confirmations and corrections."
+        }
+      },
+      "required": [
+        "authority"
+      ],
+      "type": "object"
+    },
     "GridAnswer": {
       "description": "The answer to `grid`: its lines and bays.",
       "properties": {
@@ -3932,6 +3969,13 @@
     "NearAuthority": {
       "description": "An authority and how far its town is.",
       "properties": {
+        "aliases": {
+          "description": "Its other names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "distance": {
           "description": "From the pin to its town, metres; none when it has no one town.",
           "format": "double",
@@ -3951,6 +3995,7 @@
       },
       "required": [
         "name",
+        "aliases",
         "kind"
       ],
       "type": "object"
@@ -8097,15 +8142,18 @@
           "description": "The regulations its industrial authorities follow instead, in words.",
           "type": "string"
         },
-        "outline": {
-          "description": "The outline as [longitude, latitude] corners in degrees, not repeated at the end.",
+        "outlines": {
+          "description": "Its outlines, one for each separate part, each as [longitude, latitude] corners in\ndegrees, not repeated at the end.",
           "items": {
             "items": {
-              "format": "double",
-              "type": "number"
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
             },
-            "maxItems": 2,
-            "minItems": 2,
             "type": "array"
           },
           "type": "array"
@@ -8127,7 +8175,7 @@
         "source",
         "other_regulations",
         "authorities",
-        "outline"
+        "outlines"
       ],
       "type": "object"
     },
@@ -9149,6 +9197,9 @@
     },
     "rules.detach": {
       "$ref": "#/$defs/Detach"
+    },
+    "rules.govern": {
+      "$ref": "#/$defs/Govern"
     },
     "rules.set_facts": {
       "$ref": "#/$defs/SetFacts"
