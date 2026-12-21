@@ -14,8 +14,8 @@ outside the repository, D-111):
 5. each source's archived SHA-256 is the archived file's own;
    A quotation from an order of 2025 or 2026 (scans without usable text) is looked for in the
    transcription kept beside that order's archived file, and counted apart (B0.20);
-6. a row an order amended has that order's own quotation in the quotations file;
-7. no quotation of 20 characters or more appears in any sheet file (quotations by hash only).
+6. a row an order amended has that order's own quotation, for or naming the row's clause;
+7. no quotation of 20 characters or more appears in any file of the repository (D-111).
 
 With `--fetch`, each source link is fetched once and its SHA-256 compared with the archive's.
 It runs locally only: the archive is not in the repository. Exit code 0 means every check held.
@@ -25,6 +25,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -78,6 +79,26 @@ def read_pages(path: Path) -> dict[int, str]:
     }
 
 
+def quoted_in_repository(quotes: set[str]) -> list[str]:
+    """The tracked text files holding a quotation, as written or as a string of JSON or Python,
+    also one split over lines."""
+    listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True)
+    forms = [(q, {q, json.dumps(q)[1:-1], json.dumps(q, ensure_ascii=False)[1:-1]}) for q in quotes]
+    found = []
+    for name in listed.stdout.decode("utf-8").split("\0"):
+        path = ROOT / name
+        if not name or not path.is_file():
+            continue
+        try:
+            text = collapse(path.read_text(encoding="utf-8")).replace('" "', "")
+        except UnicodeDecodeError:
+            continue
+        for q, written in forms:
+            if any(w in text for w in written):
+                found.append(f"{name}: holds a quotation's text: {q[:40]}...")
+    return found
+
+
 def main() -> int:
     cast(Any, sys.stdout).reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
@@ -92,6 +113,7 @@ def main() -> int:
     fails: list[str] = []
     counts = {"sheets": 0, "values": 0, "rows": 0, "quotations": 0, "transcribed": 0}
     links: dict[str, str] = {}
+    kept: set[str] = set()
     for path in sorted(SHEETS.glob("*.json")):
         counts["sheets"] += 1
         text = path.read_text(encoding="utf-8")
@@ -116,8 +138,8 @@ def main() -> int:
                 fails.append(f"{path.name}: a kept text does not match its hash")
             if q["text"] not in texts[q.get("source", "S1")].get(q["pdf_page"], ""):
                 fails.append(f"{path.name}: not on its page: {q['text'][:60]}")
-            if len(q["text"]) >= 20 and q["text"] in text:
-                fails.append(f"{path.name}: holds a quotation's text: {q['text'][:40]}...")
+            if len(q["text"]) >= 20:
+                kept.add(q["text"])
 
         def check(
             where: str,
@@ -165,9 +187,13 @@ def main() -> int:
                         r.get("source", v["source"]),
                     )
                     by = r.get("amended_by")
-                    if by and not any(q.get("source") == by for q in quotes.values()):
+                    clause = r.get("clause", v["clause"])
+                    if by and not any(
+                        q.get("source") == by and (q["clause"] == clause or clause in q["text"])
+                        for q in quotes.values()
+                    ):
                         fails.append(
-                            f"{where} row {i + 1}: no quotation from {by}, which amended it"
+                            f"{where} row {i + 1}: no quotation from {by} on clause {clause}"
                         )
             else:
                 check(
@@ -180,6 +206,7 @@ def main() -> int:
                     v.get("quote_sha256"),
                     v["source"],
                 )
+    fails += quoted_in_repository(kept)
     if a.fetch:
         for url, sid in sorted(links.items()):
             req = urllib.request.Request(url, headers={"User-Agent": "rule-sources-check"})

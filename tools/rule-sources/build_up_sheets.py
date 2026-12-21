@@ -36,6 +36,11 @@ READ = "2026-12-20"
 RECHECK = "2027-06-20"
 PAGE_OFFSET = 3  # printed page = PDF page - 3
 
+# The bye-laws' own words the builder looks for, and the working notes' words put plainly for the
+# sheet. Kept with the archive, never in the repository (D-111).
+WORDING: J = json.loads((DATA / "extract" / "up-wording.json").read_text(encoding="utf-8"))
+QUOTE: dict[str, str] = WORDING["quotes"]
+
 # The orders after the byelaws (B0.20). Each is archived with the byelaws; the provisions quoted
 # from a scan are transcribed from its page images in a `.read.txt` file beside it.
 AMENDED = "2026-12-22"
@@ -74,6 +79,14 @@ OTHER_COMMERCIAL = {
     "commercial-fruit-vegetable-market",
     "commercial-office",
     "commercial-other",
+}
+# § 3.2.1 group D, other community facilities: note 2 to § 3.2.4.7 as amended. A weigh-bridge,
+# also in that group, has setbacks of its own in note 1.
+OTHER_COMMUNITY = {
+    "community-religious",
+    "community-guest-house-hostel",
+    "community-utilities",
+    "community-other",
 }
 
 PLOTTED = {"residential-plotted-single-unit", "residential-plotted-multi-unit"}
@@ -130,11 +143,6 @@ P_LAND_USE = {
     "commercial-office": "Office Buildings / Institutional",
     "mixed-use": "Mixed Use",
 }
-ROAD_9 = "Purchasable FAR shall be allowed on minimum 9-m for residential plotted development"
-ROAD_12 = (
-    "Purchasable and premium purchasable FAR shall be allowed only on roads with ROW 12m and above"
-)
-HIGH_RISE = "a building exceeding 15 meters or more in height (without stilt) and 17.5 meters (including stilt)"
 
 # Which unclear points of the extract concern which sheets (by index in `unclear`).
 UNCLEAR_TO = {
@@ -142,7 +150,7 @@ UNCLEAR_TO = {
     2: {"commercial-retail-shop", "commercial-convenience-shopping", "commercial-complex"},
     3: {"commercial-bazaar-street"},
     4: {"community-health-non-bedded"},
-    5: {"commercial-petrol-pump-without-service", "commercial-petrol-pump-with-service"},
+    5: {"commercial-petrol-pump-with-service"},  # the other sheet's note is in `amend`
     6: {"commercial-lpg-gas-godown"},
     7: {"agriculture-dairy-farm"},
     8: PLOTTED,
@@ -165,7 +173,6 @@ UNCLEAR_TO = {
     28: RESIDENTIAL,
     29: PLOTTED,
     30: {"residential-group-housing", "residential-affordable-group-housing"},
-    14: {"commercial-complex"},  # mapped to § 3.2.4.3 by inference; the rest is the generated note
     15: {
         "commercial-service-apartment",
         "commercial-cold-storage",
@@ -478,11 +485,24 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
     )
     b.cite_order(
         AMENDMENT,
-        "Note 2: For built up areas, if road width less than 4 meters is available then Building permit can be sanctioned if the front of the plot is 2 meters from road centre line.",
+        QUOTE["built_up_front"],
         "3.2.1 Note 2",
     )
+    note(
+        {
+            "clause": "Sources",
+            "text": "The amendment I/1150135/2025 and the clarification I/1368225/2026 are scans. What this sheet takes from them was compared with a transcription made from the page images, not with the documents' own text.",
+        }
+    )
+    if cid in {"agriculture-farmhouse", "agriculture-dairy-farm"}:
+        note(
+            {
+                "clause": "3.2.2.7",
+                "text": "Notification I/1327629/2026 extends these rows from agriculture to the highway facility zone as well. No figure changes.",
+            }
+        )
     if cid == "commercial-office":
-        b.cite_order(CLARIFICATION, '"(≥12 से <24मी)" पढ़ा जाये', "3.2.2.3")
+        b.cite_order(CLARIFICATION, QUOTE["office_road"], "3.2.2.3")
         changed = 0
         for e in by_key["far.base"] + by_key["far.max"]:
             if e["when"]["road_width_m"] == [18, 24]:
@@ -498,7 +518,7 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
             }
         )
     if cid == "community-marriage-hall":
-        q = "≥750 to 1000 6 3 3 0"
+        q = QUOTE["marriage_hall"]
         for key, val in zip(SETBACKS, (6, 3, 3, 0), strict=True):
             by_key[key].insert(
                 0,
@@ -515,13 +535,13 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
         note(
             {
                 "clause": "3.2.4.7",
-                "text": "Amendment I/1150135/2025 adds setbacks for plots from 750 m². Its row reads '750 to 1000' and the next begins at 1000, so a plot of exactly 1000 m² takes the next row. The § 3.2.1 row mixes plot size and road; read with § 6.3.2 and § 6.3.3 the least plot is 750 m² in built-up areas and 1000 m² elsewhere, on a road of 12 m, or 24 m above 3000 m².",
+                "text": "Amendment I/1150135/2025 adds setbacks for plots from 750 m². Its English table does not say which row a plot of exactly 1000 m² takes; its Hindi table ends the row below 1000, so that plot takes the next row. The § 3.2.1 row mixes plot size and road; read with § 6.3.2 and § 6.3.3 the least plot is 750 m² in built-up areas and 1000 m² elsewhere, on a road of 12 m, or 24 m above 3000 m².",
             }
         )
     if cid in OTHER_COMMERCIAL:
         b.cite_order(
             AMENDMENT,
-            "Note 3: Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3.",
+            QUOTE["other_commercial"],
             "3.2.4.7 Note 3",
         )
         shop = next(c for c in extract["categories"] if c["id"] == "commercial-retail-shop")
@@ -534,9 +554,16 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
         note(
             {
                 "clause": "3.2.4.7 Note 3, 3.2.4.3",
-                "text": "Amendment I/1150135/2025 gives other commercial buildings not specified elsewhere the setbacks of § 3.2.4.3. The byelaws list this use under Commercial / Office Buildings and give it no table of its own, so the sheet reads the note as reaching it.",
+                "text": "Amendment I/1150135/2025 gives other commercial buildings not specified elsewhere the setbacks of § 3.2.4.3. The byelaws treat this use as commercial (§ 3.2.2.3) and give it no table of its own, so the sheet reads the note as reaching it.",
             }
         )
+        if cid in {"commercial-warehousing", "commercial-cold-storage"}:
+            note(
+                {
+                    "clause": "15.2.3, 15.3.2 row 3.3, 3.2.4.8",
+                    "text": "Doubtful: the zoning chapter defines this use under industry, and the industrial setbacks of § 3.2.4.8 are smaller on some plots. The sheet keeps the commercial setbacks, because the tables of plot size and FAR list the use as commercial. Ask the authority before relying on them.",
+                }
+            )
         for n in shop["notes"]:
             if n["clause"].startswith("3.2.4.3"):
                 h["not_expressed"].append(
@@ -545,7 +572,7 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
     if cid == "commercial-petrol-pump-without-service":
         b.cite_order(
             AMENDMENT,
-            "8(b) Petrol Filling Station w/o service station (Non Built up) 10% ≥18m 0.15 -",
+            QUOTE["petrol_pump_road"],
             "3.2.2.3",
         )
         rows = [
@@ -556,12 +583,19 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
         rows[0].update(
             value=18,
             source=AMENDMENT,
-            quote="8(b) Petrol Filling Station w/o service station (Non Built up) 10% ≥18m 0.15 -",
+            quote=QUOTE["petrol_pump_road"],
         )
         note(
             {
                 "clause": "3.2.2.3 row 8(b)",
-                "text": "Amendment I/1150135/2025 lowers the road outside built-up areas from 24 m to 18 m in § 3.2.2.3, as § 5.5.3 already said; the § 3.2.1 table still prints 24 m.",
+                "text": "Amendment I/1150135/2025 lowers the road outside built-up areas from 24 m to 18 m in § 3.2.2.3, as § 5.5.3 already said; the § 3.2.1 table still prints 24 m. § 5.5.3 alone allows 9 m for a station serving two- and three-wheelers only. The maximum FAR cell of § 3.2.2.3 is empty.",
+            }
+        )
+    if cid == "commercial-complex":
+        note(
+            {
+                "clause": "3.2.4.3",
+                "text": "The table is headed shops and commercial units; the sheet reads it as covering a commercial complex too.",
             }
         )
     if cid == "community-health-non-bedded":
@@ -578,11 +612,11 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
                 "text": "Amendment I/1150135/2025: outside built-up areas every residential plot within a layout takes the setbacks of this table, whether or not its layout prescribes others.",
             }
         )
-    if cid == "community-guest-house-hostel" or cid == "community-other":
+    if cid in OTHER_COMMUNITY:
         h["not_expressed"].append(
             {
                 "clause": "3.2.4.7, 3.2.4.4",
-                "text": "Setbacks up to 15 m: Note 2 to § 3.2.4.7 (amendment I/1150135/2025) sends clubs, guest houses, hostels and other community facilities to table 3.2.4.4, whose rows are cinemas, malls, filling stations and gas godowns. None fits, so no value is applied; ask the authority which row it uses.",
+                "text": "Setbacks up to 15 m: Note 2 to § 3.2.4.7 (amendment I/1150135/2025) sends other community facilities, such as clubs, guest houses and hostels, to table 3.2.4.4, whose rows are cinemas, malls, filling stations and gas godowns. None fits, so no value is applied; ask the authority which row it uses.",
             }
         )
 
@@ -723,16 +757,20 @@ def add_purchasable(b: Builder, cid: str, sheet: J, extract: J) -> None:
     v["note"] = f"Factor P for {land}; the charge is C = Le × Rc × P (§ 9.2.5)."
     sheet["values"].append(v)
     if land == "Residential (Plotted)":
-        r = base_value("far.purchasable.min_road", "m", b.cite(ROAD_9, "9.2.1(ii)"), "9.2.1(ii)")
+        r = base_value(
+            "far.purchasable.min_road", "m", b.cite(QUOTE["road_9"], "9.2.1(ii)"), "9.2.1(ii)"
+        )
         r["value"] = 9
     elif land == "Residential (Group Housing)":
         r = base_value("far.purchasable.min_road", "m", {}, "9.2.1(ii)")
         r["rows"] = [
-            {"area_class": "built_up", **b.cite(ROAD_9, "9.2.1(ii)"), "value": 9},
-            {"area_class": "non_built_up", **b.cite(ROAD_12, "9.2.1(ii)"), "value": 12},
+            {"area_class": "built_up", **b.cite(QUOTE["road_9"], "9.2.1(ii)"), "value": 9},
+            {"area_class": "non_built_up", **b.cite(QUOTE["road_12"], "9.2.1(ii)"), "value": 12},
         ]
     else:
-        r = base_value("far.purchasable.min_road", "m", b.cite(ROAD_12, "9.2.1(ii)"), "9.2.1(ii)")
+        r = base_value(
+            "far.purchasable.min_road", "m", b.cite(QUOTE["road_12"], "9.2.1(ii)"), "9.2.1(ii)"
+        )
         r["value"] = 12
     sheet["values"].append(r)
     if not any(v["key"] == "far.max" for v in sheet["values"]):
@@ -751,7 +789,9 @@ def add_purchasable(b: Builder, cid: str, sheet: J, extract: J) -> None:
 
 
 def add_high_rise(b: Builder, sheet: J) -> None:
-    v = base_value("high_rise.threshold", "m", b.cite(HIGH_RISE, "1.2(m)"), "1.2(m); 10.1.3(a)")
+    v = base_value(
+        "high_rise.threshold", "m", b.cite(QUOTE["high_rise"], "1.2(m)"), "1.2(m); 10.1.3(a)"
+    )
     v["value"] = 15
     v["guidance"] = {
         "source": "NBCS 2026 (SP 7:2026)",
@@ -791,34 +831,8 @@ def add_rooms(b: Builder, sheet: J, extract: J) -> None:
             )
 
 
-# Words of the extract's own working notes, put in plain words for the sheet.
-PLAIN = [
-    (" (entry all-occupancies-height-above-15m)", ""),
-    (" - see unclear", ""),
-    (
-        "JSON stores plot band + 'condition' typology.",
-        "The sheet takes each row by its plot-area band.",
-    ),
-    (
-        "9.2.3 Note-1 says chapter figures prevail. JSON values carry 3.2.2.3 figures.",
-        "§ 9.2.3 Note-1 settles differences with the § 9.2.3 table, not between two chapters, so neither figure is applied.",
-    ),
-    (" (flag 'applied_by_inference')", ""),
-    ("Both values recorded.", "Both are shown; neither is applied."),
-    ("stored as [null,2000] and [2000,null]", "the sheet reads them as below 2000 and from 2000"),
-    (
-        "(750 BU; '1000 - 3000 (Non-built up area) 12'; '>3000 24')",
-        "(750 m² built-up; 1000 to 3000 m² non-built-up with a 12 m road; above 3000 m² with 24 m)",
-    ),
-    (
-        "'7.5 (plots on one side) / 9 (both sides)'",
-        "7.5 m for plots on one side and 9 m for both sides",
-    ),
-]
-
-
 def plain(text: str) -> str:
-    for a, b in PLAIN:
+    for a, b in WORDING["plain"]:
         text = text.replace(a, b)
     return text
 

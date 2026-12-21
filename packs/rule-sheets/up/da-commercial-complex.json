@@ -54,6 +54,14 @@
     "text": "Amendment I/1150135/2025: in a built-up area where the road is under 4 m, a permit may be given if the plot's front is 2 m from the road's centre line. Shown, not applied."
    },
    {
+    "clause": "Sources",
+    "text": "The amendment I/1150135/2025 and the clarification I/1368225/2026 are scans. What this sheet takes from them was compared with a transcription made from the page images, not with the documents' own text."
+   },
+   {
+    "clause": "3.2.4.3",
+    "text": "The table is headed shops and commercial units; the sheet reads it as covering a commercial complex too."
+   },
+   {
     "clause": "3.2.4.3",
     "text": "setback.rear: the table prints '-' for plot to below 100, height to below 15; no value is given, and the sheet finds no rule there rather than guessing one."
    },
@@ -88,10 +96,6 @@
    {
     "clause": "3.2.2.3 vs 5.2.5",
     "text": "Commercial units (<=100 and >100 sqm), built-up, road >=24 to <45 m: 3.2.2.3 max FAR 5.00, Chapter-5 table 5.25 (PFAR 1.50 + PPFAR 2.25 + base 1.50). § 9.2.3 Note-1 settles differences with the § 9.2.3 table, not between two chapters, so neither figure is applied."
-   },
-   {
-    "clause": "3.2.4.3/3.2.4.4",
-    "text": "No up-to-15 m setback table names: service apartment, cold storage, warehousing, wholesale, fruit & vegetable market, office buildings, other commercial, religious, guest house/hostel, utilities, other community facilities, stadium, amusement park, memorial, bus terminal, transport hub. These carry no setback values (3.2.4.9 applies only above 15 m). 3.2.4.4 is titled 'Other Commercial' but lists only cinema/miniplex, multiplex/malls, petrol, LPG; its first column header says 'Building Height (m)' though rows are use names. Commercial complex mapped to 3.2.4.3 (shops/commercial units) by inference."
    },
    {
     "clause": "3.2.4.9, 1.2(m), 10.1.3",

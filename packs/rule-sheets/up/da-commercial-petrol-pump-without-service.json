@@ -54,8 +54,12 @@
     "text": "Amendment I/1150135/2025: in a built-up area where the road is under 4 m, a permit may be given if the plot's front is 2 m from the road's centre line. Shown, not applied."
    },
    {
+    "clause": "Sources",
+    "text": "The amendment I/1150135/2025 and the clarification I/1368225/2026 are scans. What this sheet takes from them was compared with a transcription made from the page images, not with the documents' own text."
+   },
+   {
     "clause": "3.2.2.3 row 8(b)",
-    "text": "Amendment I/1150135/2025 lowers the road outside built-up areas from 24 m to 18 m in § 3.2.2.3, as § 5.5.3 already said; the § 3.2.1 table still prints 24 m."
+    "text": "Amendment I/1150135/2025 lowers the road outside built-up areas from 24 m to 18 m in § 3.2.2.3, as § 5.5.3 already said; the § 3.2.1 table still prints 24 m. § 5.5.3 alone allows 9 m for a station serving two- and three-wheelers only. The maximum FAR cell of § 3.2.2.3 is empty."
    },
    {
     "clause": "3.2.2.3",
@@ -84,10 +88,6 @@
    {
     "clause": "9.2.3",
     "text": "The § 9.2.3 table prints its maximum FAR column as a share of B1 in every row; read with its own columns it would be a share of B2 and B3. The sheet does not use that table: the chapter figures prevail (§ 9.2.3 Note-1)."
-   },
-   {
-    "clause": "3.2.1 vs 5.5.3",
-    "text": "Petrol pump non-built-up road: 24 m in 3.2.1 and 3.2.2.3 (8(b),8(d) '≥24m'), 18 m in 5.5.3; 9 m for 2w/3w-only only in 5.5.3. 3.2.2.3 max-FAR cell is '-' for 8(a)/8(c) and blank for 8(b)/8(d)."
    },
    {
     "clause": "3.2.4.9, 1.2(m), 10.1.3",

@@ -547,15 +547,26 @@ fn b020_v1_other_commercial_takes_the_commercial_setbacks() {
 }
 
 #[test]
-fn b020_v3_guest_houses_have_no_low_setback_and_the_sheet_says_why() {
-    // Note 2 to § 3.2.4.7 sends clubs, guest houses and hostels to table 3.2.4.4, which has no
-    // row for them: no value, and both clauses named.
-    let s = "community-guest-house-hostel";
-    let site = at(20.0, 25.0, Some(12.0), BU, Some(12.0));
-    assert!(value(s, &site, "setback.front").is_none());
-    assert!(up(s).header.not_expressed.iter().any(|x| {
-        x.clause.contains("3.2.4.4") && x.clause.contains("3.2.4.7") && x.text.contains("Note 2")
-    }));
+fn b020_v3_other_community_uses_have_no_low_setback_and_the_sheet_says_why() {
+    // Note 2 to § 3.2.4.7 sends the other community facilities (§ 3.2.1 group D) to table
+    // 3.2.4.4, which has no row for them: no value, and both clauses named.
+    for s in [
+        "community-religious",
+        "community-guest-house-hostel",
+        "community-utilities",
+        "community-other",
+    ] {
+        let site = at(20.0, 25.0, Some(12.0), BU, Some(12.0));
+        assert!(value(s, &site, "setback.front").is_none(), "{s}");
+        assert!(
+            up(s).header.not_expressed.iter().any(|x| {
+                x.clause.contains("3.2.4.4")
+                    && x.clause.contains("3.2.4.7")
+                    && x.text.contains("Note 2")
+            }),
+            "{s}"
+        );
+    }
 }
 
 #[test]
