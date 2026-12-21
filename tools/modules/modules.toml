@@ -293,7 +293,7 @@ e2e = [
     "tests/screens/smoke.spec.ts",
     "tests/screens/project-number.spec.ts",
     "tests/tools/two-projects.spec.ts",
-    "tests/walks/report-v14.spec.ts",
+    "tests/tools/report-v14.spec.ts",
     "tests/walks/tryout-a.spec.ts",
     "tests/walks/tryout-b.spec.ts",
     "tests/walks/tryout-c.spec.ts",
