@@ -262,9 +262,16 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         svc.settings = dataclasses.replace(svc.settings, register_off_accounts=off)
         return JSONResponse({"register": "off"})
 
+    # The modules a test may switch off for its own account: B0.6's Rules, B0.8's Reports.
+    switchable = ("web.rules", "web.reports")
+
     async def _switch_pair(request: Request) -> str | Response:
-        """This signed-in account's `account:web.rules` pair, or the refusal to send."""
+        """This signed-in account's `account:<module>` pair, or the refusal to send. The module
+        is the query's `module`, `web.rules` when not given."""
         svc = api.state.services
+        module = request.query_params.get("module", "web.rules")
+        if module not in switchable:
+            return refusal(404, "no_module", f'No module "{module}" can be switched here.')
         scheme, _, token = request.headers.get("authorization", "").partition(" ")
         try:
             if scheme.lower() != "bearer":
@@ -273,7 +280,7 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         except TokenError:
             return refusal(401, "not_signed_in", "Sign in to use this.")
         account = await sign_in(svc.db, claims)
-        return f"{account.account.replace('-', '').lower()}:web.rules"
+        return f"{account.account.replace('-', '').lower()}:{module}"
 
     @dev.post("/dev/modules-off")
     async def modules_off(request: Request) -> Response:
@@ -287,7 +294,7 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         svc.settings = dataclasses.replace(
             svc.settings, modules_off_accounts=svc.settings.modules_off_accounts + (pair,)
         )
-        return JSONResponse({"off": "web.rules"})
+        return JSONResponse({"off": pair.partition(":")[2]})
 
     @dev.post("/dev/modules-on")
     async def modules_on(request: Request) -> Response:
@@ -458,6 +465,24 @@ def _remove_stale_folders() -> None:
             shutil.rmtree(old, ignore_errors=True)
 
 
+def run_jobs(settings: Any, pause_s: float = 1.0) -> None:
+    """Runs waiting jobs, then looks again after `pause_s`, until the program ends. A failure
+    of one round is logged by type and the next round goes on: a job's own fault is already
+    recorded on the job by the worker."""
+    import asyncio
+    import logging
+
+    from api.jobs.worker import run_pending
+
+    log = logging.getLogger("harness.jobs")
+    while True:
+        try:
+            asyncio.run(run_pending(settings))
+        except Exception as error:
+            log.warning("jobs round failed type=%s", type(error).__name__)
+        time.sleep(pause_s)
+
+
 def open_when_ready(
     url: str, port: int, opener: Callable[[str], object], timeout_s: float = 120
 ) -> None:
@@ -520,8 +545,21 @@ def main() -> int:
         return 2
     database = None if options.local else Database()
     try:
-        settings = database.settings() if database else open_local(_localdb().Local())
+        # B0.8 module E: the jobs (reports, research) run here, as the worker's own login, as
+        # the worker runs beside the server in a deployment (D-037).
+        if database is not None:
+            settings = database.settings()
+            worker_url = database.cluster.dsn(database.name, "arcazar_worker")
+        else:
+            local = _localdb().Local()
+            settings = open_local(local)
+            worker_url = local.dsn("arcazar_worker")
         app = build(settings, LocalIssuer(ISSUER, AUDIENCE), options.web)
+        threading.Thread(
+            target=run_jobs,
+            args=(dataclasses.replace(settings, database_url=worker_url),),
+            daemon=True,
+        ).start()
         print(f"harness: http://127.0.0.1:{options.port}", flush=True)
         if options.open:
             url = f"http://localhost:{options.port}"

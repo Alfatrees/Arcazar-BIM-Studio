@@ -199,6 +199,8 @@ const EFFECTS: Record<string, (page: Page) => Promise<void>> = {
   // B0.6 module J: Rule sheet and Rule check open the Rules panel; Edges opens it too.
   "panel.rules": panelShown("rules"),
   "rules.edges": panelShown("rules"),
+  // B0.8 module E: Report and Feasibility report open the Reports panel.
+  "panel.reports": panelShown("reports"),
   // The limits under the figures, shown at first, are hidden.
   "figures.limits": async (p) => {
     await expect(
@@ -764,6 +766,8 @@ const NOW: Record<string, Check> = {
   },
   "analyze.analyze.figures": screenCheck(EFFECTS["panel.figures"] as Effect),
   "analyze.analyze.rule-check": screenCheck(EFFECTS["panel.rules"] as Effect),
+  "analyze.analyze.report": screenCheck(EFFECTS["panel.reports"] as Effect),
+  "file.export.feasibility-report": screenCheck(EFFECTS["panel.reports"] as Effect),
   "site.edges.edge-roles-and-road-widths": screenCheck(EFFECTS["rules.edges"] as Effect),
   "site.rules.rule-sheet": screenCheck(EFFECTS["panel.rules"] as Effect),
   "site.rules.envelope": screenCheck(EFFECTS["rules.envelope"] as Effect),

@@ -15,6 +15,7 @@
  * queued and sent like any other, and what they show is asked of the worker.
  */
 import { setServerOff } from "../shell/switches.js";
+import { ReportsProvider, type ReportsServer } from "../reports/reportsContext.js";
 import { RulesProvider, type RulesServer } from "../rules/rulesContext.js";
 import { useRules } from "../rules/store.js";
 import { useEffect, useMemo, useState } from "react";
@@ -111,6 +112,15 @@ export function ProjectScreen(props: ProjectScreenProps) {
       report: (job) => server.researchReport(project, job),
     }),
     [server, project, check, who],
+  );
+  // B0.8 module E: the report routes of this project.
+  const reportsServer = useMemo<ReportsServer>(
+    () => ({
+      start: () => server.startReport(project),
+      list: () => server.reports(project),
+      file: (report, kind) => server.reportFile(project, report, kind),
+    }),
+    [server, project],
   );
   const register = useMemo<Register>(
     () => ({
@@ -389,14 +399,16 @@ export function ProjectScreen(props: ProjectScreenProps) {
     <ModelProvider tools={screen.model}>
       <RegisterProvider value={register}>
         <RulesProvider value={rulesServer}>
-          <SiteProvider core={screen.plot} search={SEARCH}>
-            <Workspace
-              slots={{ plan: <PlanView />, "3d": <View3D /> }}
-              panels={<SitePanel />}
-              actionLog={screen.log}
-              onSettings={onSettings}
-            />
-          </SiteProvider>
+          <ReportsProvider value={reportsServer}>
+            <SiteProvider core={screen.plot} search={SEARCH}>
+              <Workspace
+                slots={{ plan: <PlanView />, "3d": <View3D /> }}
+                panels={<SitePanel />}
+                actionLog={screen.log}
+                onSettings={onSettings}
+              />
+            </SiteProvider>
+          </ReportsProvider>
         </RulesProvider>
       </RegisterProvider>
     </ModelProvider>

@@ -45,6 +45,8 @@ export const SCREEN_ACTIONS = [
   "rules.edges",
   "rules.envelope",
   "figures.limits",
+  // B0.8 module E: the Reports panel.
+  "panel.reports",
   "settings.appearance",
   "settings.units",
   "settings.account",
