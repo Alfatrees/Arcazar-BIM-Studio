@@ -96,7 +96,7 @@ pub enum Align {
 /// The room a label's text is given on paper, mm: this wide, centred on its place, and this
 /// high, from 1 mm below its baseline. Wide enough for "12,34,567.89 m²" in the report's small
 /// type.
-pub const LABEL_ROOM_MM: [f64; 2] = [20.0, 4.0];
+pub const LABEL_ROOM_MM: [f64; 2] = [22.0, 4.0];
 
 /// A place for a figure's printed text: the label names a report-data figure, never a number.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -207,14 +207,7 @@ struct Paper {
 }
 
 impl Paper {
-    /// Fits `all` into `frame` at the largest scale that leaves `margin` mm free on each side
-    /// for labels, or failing that at the largest that fits the frame, and centres it in the
-    /// whole frame.
-    fn fit(
-        all: &[[f64; 2]],
-        frame: [f64; 2],
-        margin: [f64; 2],
-    ) -> Result<(Self, u32), DrawingError> {
+    fn fit(all: &[[f64; 2]], frame: [f64; 2]) -> Result<(Self, u32), DrawingError> {
         let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
         for p in all {
             for i in 0..2 {
@@ -222,11 +215,7 @@ impl Paper {
                 hi[i] = hi[i].max(p[i]);
             }
         }
-        let inner = [frame[0] - 2.0 * margin[0], frame[1] - 2.0 * margin[1]];
-        // With room for labels when it fits at some scale; otherwise without, so a plot that
-        // fits the frame is never refused for its labels (they are then kept inside the frame).
-        let size = [hi[0] - lo[0], hi[1] - lo[1]];
-        let scale = scale_for(size, inner).or_else(|_| scale_for(size, frame))?;
+        let scale = scale_for([hi[0] - lo[0], hi[1] - lo[1]], frame)?;
         let k = 1000.0 / f64::from(scale);
         let offset = [
             (frame[0] - (hi[0] - lo[0]) * k) / 2.0 - lo[0] * k,
@@ -255,9 +244,10 @@ fn ring(lines: &mut Vec<Line>, pts: &[[f64; 2]], layer: Layer) {
 }
 
 /// The plot plan, with the envelope and the blocks, in `frame_mm`: the largest of
-/// [`SCALES`] at which it fits with room beside it for the side lengths, centred. A block
-/// whose footprint cannot be drawn is left out and named in `skipped`; its height is not
-/// needed here. Each side is labelled with its length outside it; the first envelope outline
+/// [`SCALES`] at which it fits, centred. A block whose footprint cannot be drawn is left out
+/// and named in `skipped`; its height is not needed here. Each side is labelled with its
+/// length outside it, or just inside it where the frame leaves no room; the first envelope
+/// outline
 /// with its area where the text has room clear of the blocks, or at its middle when blocks
 /// leave no room.
 ///
@@ -282,10 +272,7 @@ pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> 
         .chain(blocks.iter().flatten())
         .copied()
         .collect();
-    // Room beside the plot for the side lengths: the gap and a label's width across, its
-    // height up and down (review of the label fix: a side's text ran past the frame).
-    let margin = [SIDE_GAP + LABEL_ROOM_MM[0], SIDE_GAP + LABEL_ROOM_MM[1]];
-    let (paper, scale) = Paper::fit(&all, frame_mm, margin)?;
+    let (paper, scale) = Paper::fit(&all, frame_mm)?;
     let on = |pts: &[[f64; 2]]| pts.iter().map(|p| paper.at(*p)).collect::<Vec<_>>();
     let mut lines = Vec::new();
     ring(&mut lines, &on(&plot), Layer::Plot);
@@ -299,7 +286,7 @@ pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> 
     // facing east or west has its text start or end there, others are centred (try-out of
     // 2026-12-21: a west side's length ran over the line). It sits SIDE_GAP out, or further
     // when a corner of its text's room would come nearer than CLEAR to the side's line (a
-    // slanted side, review of the label fix), and is kept inside the frame. The envelope's
+    // slanted side, review of the label fix), inside the frame. The envelope's
     // area at the nearest place to the mean of its corners where its text has room clear of
     // every block.
     let mut labels = Vec::new();
@@ -312,26 +299,16 @@ pub fn plan(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, DrawingError> 
         let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
         let len = dx.hypot(dy).max(f64::MIN_POSITIVE);
         let normal = [out * dy / len, -out * dx / len];
-        // East or west when the outward normal points more than a quarter across.
-        let align = if normal[0] > ACROSS {
-            Align::Start
-        } else if normal[0] < -ACROSS {
-            Align::End
-        } else {
-            Align::Middle
-        };
-        let [x0, x1, y0, y1] = room_box([0.0, 0.0], align);
-        let nearest = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]
-            .iter()
-            .map(|c| c[0] * normal[0] + c[1] * normal[1])
-            .fold(f64::INFINITY, f64::min);
-        let gap = SIDE_GAP.max(CLEAR - nearest);
         let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
-        let at = inside_frame(
-            [mid[0] + gap * normal[0], mid[1] + gap * normal[1]],
-            align,
-            frame_mm,
-        );
+        // Outside the side; where its text has no room there (the plot fills the frame), just
+        // inside it, reading inward (second review: room kept for labels shrank the scale).
+        let outside = side_place(mid, normal);
+        let (at, align) = if fits_frame(outside, frame_mm) {
+            outside
+        } else {
+            side_place(mid, [-normal[0], -normal[1]])
+        };
+        let at = inside_frame(at, align, frame_mm);
         labels.push(Label {
             at,
             align,
@@ -379,6 +356,33 @@ fn room_box(at: [f64; 2], align: Align) -> [f64; 4] {
         Align::End => at[0] - w,
     };
     [x0, x0 + w, at[1] - 1.0, at[1] - 1.0 + h]
+}
+
+/// A side length's place and alignment, on the side of its line that `normal` (unit, on paper)
+/// points to: start or end aligned when `normal` points more than [`ACROSS`] east or west,
+/// centred otherwise; [`SIDE_GAP`] from the side's middle `mid`, or further, until every corner
+/// of its text's room is [`CLEAR`] from the side's line.
+fn side_place(mid: [f64; 2], normal: [f64; 2]) -> ([f64; 2], Align) {
+    let align = if normal[0] > ACROSS {
+        Align::Start
+    } else if normal[0] < -ACROSS {
+        Align::End
+    } else {
+        Align::Middle
+    };
+    let [x0, x1, y0, y1] = room_box([0.0, 0.0], align);
+    let nearest = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]
+        .iter()
+        .map(|c| c[0] * normal[0] + c[1] * normal[1])
+        .fold(f64::INFINITY, f64::min);
+    let gap = SIDE_GAP.max(CLEAR - nearest);
+    ([mid[0] + gap * normal[0], mid[1] + gap * normal[1]], align)
+}
+
+/// True when a label's room lies inside the frame.
+fn fits_frame((at, align): ([f64; 2], Align), frame: [f64; 2]) -> bool {
+    let [x0, x1, y0, y1] = room_box(at, align);
+    x0 >= 0.0 && x1 <= frame[0] && y0 >= 0.0 && y1 <= frame[1]
 }
 
 /// `at` moved the least so that its label's room lies inside the frame.
@@ -627,7 +631,7 @@ pub fn axonometric(scene: &Scene, frame_mm: [f64; 2]) -> Result<Drawing, Drawing
             all.push(project(*p, s.top));
         }
     }
-    let (paper, scale) = Paper::fit(&all, frame_mm, [0.0, 0.0])?;
+    let (paper, scale) = Paper::fit(&all, frame_mm)?;
     let at = |p: [f64; 2], z: f64| paper.at(project(p, z));
     let mut lines = Vec::new();
     ring(

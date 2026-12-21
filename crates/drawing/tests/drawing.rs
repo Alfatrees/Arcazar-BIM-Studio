@@ -500,11 +500,49 @@ fn review_a_plot_that_fills_the_frame_keeps_every_length_on_the_paper() {
         blocks: vec![],
     };
     let d = plan(&scene, FRAME).expect("a plan");
+    // The largest scale at which it fits stays (specification: 1:500, 170 × 40 mm, x 0 to 170,
+    // y from (120 − 40) / 2 = 40 to 80).
+    assert_eq!(d.scale, 500);
     for l in &d.labels {
         let [x0, x1, y0, y1] = room(l);
         assert!(
             x0 >= 0.0 && x1 <= FRAME[0] && y0 >= 0.0 && y1 <= FRAME[1],
             "{l:?} leaves the frame"
+        );
+    }
+    // With no room outside, the east and west lengths read inward, just inside their sides:
+    // the west one (side 4, x = 0) starts at least 1 mm right of x 0, the east one (side 2,
+    // x = 170) ends at least 1 mm left of x 170, neither crossing its side's line.
+    let side = |n: u32| {
+        room(
+            d.labels
+                .iter()
+                .find(|l| l.figure == format!("plot.edge.{n}.length"))
+                .expect("label"),
+        )
+    };
+    assert!(side(4)[0] >= 1.0 - 1e-9, "{:?}", side(4));
+    assert!(side(2)[1] <= 169.0 + 1e-9, "{:?}", side(2));
+}
+
+#[test]
+fn review_a_plot_is_drawn_at_the_largest_scale_at_which_it_fits() {
+    // Second review: room kept for labels had sent a 30 × 22 m plot from 1:200 to 1:500. At
+    // 1:200 it is 150 × 110 mm, inside 170 × 120 mm: the specification's largest fitting scale.
+    let scene = Scene {
+        plot: rect(0.0, 0.0, 30.0, 22.0),
+        envelope: vec![],
+        blocks: vec![],
+    };
+    let d = plan(&scene, FRAME).expect("a plan");
+    assert_eq!(d.scale, 200);
+    // Each length's text is in the frame and clear of its own side's line by 1 mm: x 10 to
+    // 160, y 5 to 115 on paper.
+    for l in &d.labels {
+        let [x0, x1, y0, y1] = room(l);
+        assert!(
+            x0 >= 0.0 && x1 <= FRAME[0] && y0 >= 0.0 && y1 <= FRAME[1],
+            "{l:?}"
         );
     }
 }
