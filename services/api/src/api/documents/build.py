@@ -1,29 +1,26 @@
 """The report's PDF, spreadsheet and manifest, from the core's report-data answer and its two
 drawings, and the read-back that checks the files against the manifest.
 
-The layout runs in two passes: the pages are laid out as lists of drawing steps, so the page
-count is known, then each page is drawn with its header and footer. Every figure is printed as
-one text run, its text exactly as the core made it, so the read-back finds it whole.
+The PDF is an architect's report (B0.8 revision 2, D-159): every page carries a title block,
+sections are numbered and ruled, the drawings stand in frames with a north point and a scale
+bar, and every item on a drawing is named in capitals above its figure. The pages are laid out
+here as text, lines and shapes in millimetres; the core's writer makes the PDF from them. The
+layout runs in two passes: the pages are laid out first, so the page count is known, then each
+page gets its header and title block. Every figure is printed as one text run, its text exactly
+as the core made it, so the read-back finds it whole.
 """
 
-import hashlib
 import io
 import re
 import zipfile
 from collections import Counter
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
 
 from openpyxl import Workbook, load_workbook
-from reportlab.lib.colors import Color, white
-from reportlab.lib.units import mm
-from reportlab.lib.utils import simpleSplit
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.pdfgen.canvas import Canvas
 
+from api import core
 from api.documents.errors import DocumentError
 from api.documents.reader import pdf_pages
 from api.documents.template import Template
@@ -32,9 +29,12 @@ MANIFEST_FORMAT = 1
 SECTION_FAILED = "server.reports.section_failed"
 READBACK_MISMATCH = "server.reports.readback_mismatch"
 
-INK = Color(0.1, 0.1, 0.1)
-MUTED = Color(0.42, 0.42, 0.42)
-WARNING = Color(0.72, 0.36, 0.0)
+Colour = list[float]
+INK: Colour = [0.1, 0.1, 0.1]
+MUTED: Colour = [0.42, 0.42, 0.42]
+RULE: Colour = [0.78, 0.78, 0.78]
+WARNING: Colour = [0.72, 0.36, 0.0]
+WHITE: Colour = [1.0, 1.0, 1.0]
 
 # The spreadsheet's number format for each unit; the value stays at full precision.
 CELL_FORMATS = {
@@ -44,6 +44,9 @@ CELL_FORMATS = {
     "fraction": "0.0%",
     "INR": "₹#,##0.00",
 }
+
+# How much of a drawing's header band the north point takes: its box drawn at this size.
+NORTH_SCALE = 0.7
 
 
 @dataclass
@@ -55,18 +58,27 @@ class Report:
     manifest: dict[str, Any]
 
 
-# Layout ----------------------------------------------------------------------------------
+def _fonts(template: Template) -> dict[str, bytes]:
+    """The template's two fonts, as the core's writer embeds them."""
+    return {weight: template.font(weight).read_bytes() for weight in ("regular", "bold")}
 
-Step = Callable[[Canvas], None]
+
+# Layout ----------------------------------------------------------------------------------
 
 
 @dataclass
 class Layout:
-    """Pages as drawing steps, and the page each figure is printed on."""
+    """Pages as lists of items for the core's writer, the scale of each page's drawing, and
+    the page each figure is printed on."""
 
     template: Template
-    fonts: tuple[str, str]
-    pages: list[list[Step]] = field(default_factory=list)
+    fonts: dict[str, bytes]
+    pages: list[list[dict[str, Any]]] = field(default_factory=list)
+    scales: list[int | None] = field(default_factory=list)
+    # Each page's sheet title, by its place in the template's page plan: a page the content
+    # ran over to keeps the title of the sheet it continues.
+    titles: list[int] = field(default_factory=list)
+    sheet: int = 0
     printed: dict[str, int] = field(default_factory=dict)
     # Each figure's printed row: its parts in order, and which part is the figure's own text.
     lines: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -81,6 +93,10 @@ class Layout:
         return float(self.template["page"]["margin_mm"])
 
     @property
+    def right(self) -> float:
+        return self.width - self.margin
+
+    @property
     def line(self) -> float:
         return float(self.template["line_mm"])
 
@@ -89,11 +105,13 @@ class Layout:
 
     def new_page(self) -> None:
         self.pages.append([])
+        self.scales.append(None)
+        self.titles.append(self.sheet)
         page = self.template["page"]
         self.y = float(page["size_mm"][1]) - self.margin - float(page["header_mm"])
 
     def room(self, needed: float) -> None:
-        bottom = self.margin + float(self.template["page"]["footer_mm"])
+        bottom = self.margin + float(self.template["page"]["footer_mm"]) + 2.0
         if self.y - needed < bottom:
             self.new_page()
 
@@ -103,25 +121,35 @@ class Layout:
         words: str,
         kind: str = "body",
         bold: bool = False,
-        colour: Color = INK,
-        right: bool = False,
+        colour: Colour = INK,
+        align: str = "start",
+        y: float | None = None,
     ) -> None:
-        font = self.fonts[1] if bold else self.fonts[0]
-        size, y = self.size(kind), self.y
+        self.pages[-1].append(
+            {
+                "kind": "text",
+                "at": [x, self.y if y is None else y],
+                "text": words,
+                "font": "bold" if bold else "regular",
+                "size_pt": self.size(kind),
+                "align": align,
+                "colour": colour,
+            }
+        )
 
-        def step(c: Canvas) -> None:
-            c.setFont(font, size)
-            c.setFillColor(colour)
-            if right:
-                c.drawRightString(x * mm, y * mm, words)
-            else:
-                c.drawString(x * mm, y * mm, words)
+    def rule(
+        self, x0: float, x1: float, y: float, colour: Colour = RULE, width: float = 0.3
+    ) -> None:
+        self.pages[-1].append(
+            {"kind": "line", "from": [x0, y], "to": [x1, y], "width_pt": width, "colour": colour}
+        )
 
-        self.pages[-1].append(step)
+    def wrap(self, words: str, kind: str, width: float, bold: bool = False) -> list[str]:
+        font = self.fonts["bold" if bold else "regular"]
+        return core.wrap(font, self.size(kind), words, width)
 
-    def wrapped(self, words: str, kind: str = "body", colour: Color = INK) -> None:
-        width = (self.width - 2 * self.margin) * mm
-        for part in simpleSplit(words, self.fonts[0], self.size(kind), width):
+    def wrapped(self, words: str, kind: str = "body", colour: Colour = INK) -> None:
+        for part in self.wrap(words, kind, self.right - self.margin):
             self.room(self.line)
             self.text(self.margin, part, kind, colour=colour)
             self.y -= self.line
@@ -154,7 +182,7 @@ def _label(template: Template, item_id: str, names: dict[str, str]) -> str:
 
 
 def _block_names(data: dict[str, Any]) -> dict[str, str]:
-    """Each block's identity and its name, from section 6, to name blocks in checks."""
+    """Each element's identity and its name, from section 6, to name elements in checks."""
     out = {}
     for section in data["sections"]:
         for item in section["items"]:
@@ -162,6 +190,34 @@ def _block_names(data: dict[str, Any]) -> dict[str, str]:
             if found:
                 out[found.group(1)] = item["text"]
     return out
+
+
+def _figure_texts(data: dict[str, Any]) -> dict[str, str]:
+    return {f["id"]: str(f["text"]) for s in data["sections"] for f in s["figures"]}
+
+
+def _name_texts(data: dict[str, Any], template: Template) -> dict[str, str]:
+    """The words that name each item on a drawing, as printed: in capitals."""
+    words: dict[str, str] = template["drawing_words"]
+    out = {key: words[key].upper() for key in ("drawing.plot", "drawing.envelope")}
+    for key, name in _block_names(data).items():
+        out[f"block.{key}.name"] = str(name).upper()
+    return out
+
+
+def label_measures(data: dict[str, Any], template: Template) -> dict[str, Any]:
+    """The widths of every text a drawing may print, measured in the report's font by the
+    core, for the drawing query to place labels clear of each other (R34): each figure's
+    text in the small regular type, each name in capitals in the small bold type."""
+    size = float(template["text_pt"]["small"])
+    fonts = _fonts(template)
+    widths = {
+        key: core.text_width(fonts["regular"], size, text)
+        for key, text in _figure_texts(data).items()
+    }
+    for key, text in _name_texts(data, template).items():
+        widths[key] = core.text_width(fonts["bold"], size, text)
+    return {"line_mm": float(template["label_line_mm"]), "widths": widths}
 
 
 # Sections --------------------------------------------------------------------------------
@@ -188,38 +244,49 @@ def _any_unverified(data: dict[str, Any]) -> bool:
     )
 
 
+def _heading(lay: Layout, section: dict[str, Any], needed: float) -> None:
+    """A section's number and name, ruled beneath in ink."""
+    lay.room(needed)
+    lay.text(lay.margin, str(section["number"]), "heading", bold=True)
+    lay.text(lay.margin + 8.0, section["name"], "heading", bold=True)
+    lay.y -= lay.line * 0.5
+    lay.rule(lay.margin, lay.right, lay.y, INK, 0.6)
+    lay.y -= lay.line
+
+
 def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str) -> None:
-    """A section's figures and items, one row each: label, then the text as printed."""
-    col = lay.width - lay.margin
-    lay.room(2 * lay.line)
-    lay.text(lay.margin, section["name"], "heading", bold=True)
-    lay.y -= lay.line * 1.2
+    """A section's figures and items, one ruled row each: label, then the text as printed,
+    set to the right."""
+    _heading(lay, section, 3 * lay.line)
+    label_x = lay.margin + 8.0
     for entry in [*section["figures"], *section["items"]]:
         label = _label(lay.template, entry["id"], names)
         text = str(entry["text"])
-        width = (col - lay.margin) * mm * 0.55
-        parts = simpleSplit(text, lay.fonts[0], lay.size("body"), width) or [""]
+        parts = lay.wrap(text, "body", (lay.right - label_x) * 0.55) or [""]
         lay.room(lay.line * len(parts))
-        lay.text(lay.margin, label)
+        lay.text(label_x, label)
         if entry["unverified"]:
-            lay.text(col - 0.0, f"({mark})", "small", colour=WARNING, right=True)
-            text_col = col - 16.0
+            lay.text(lay.right, f"({mark})", "small", colour=WARNING, align="end")
+            text_col = lay.right - 16.0
         else:
-            text_col = col
+            text_col = lay.right
         if "value" in entry:
             lay.printed[entry["id"]] = len(lay.pages)
             lay.lines[entry["id"]] = {"parts": [label, text], "at": 1}
-            lay.text(text_col, text, right=True)
+            lay.text(text_col, text, align="end")
             lay.y -= lay.line
         else:
             for part in parts:
-                lay.text(text_col, part, right=True)
+                lay.text(text_col, part, align="end")
                 lay.y -= lay.line
-    lay.y -= lay.line * 0.5
+        lay.rule(label_x, lay.right, lay.y + lay.line * 0.7)
+    lay.y -= lay.line * 0.6
 
 
-def _blocks(lay: Layout, section: dict[str, Any]) -> None:
-    """Section 6 as a table: one row per block, the columns the template names."""
+def _elements(lay: Layout, section: dict[str, Any]) -> None:
+    """Section 6 as a ruled table: one row per element, the columns the template names, the
+    name set from the left and each figure to the right of its column. With no element the
+    table keeps its columns and says so (owner, 2026-12-21)."""
     columns: list[str] = lay.template["block_columns"]
     entries = {e["id"]: e for e in [*section["figures"], *section["items"]]}
     keys = []
@@ -227,14 +294,23 @@ def _blocks(lay: Layout, section: dict[str, Any]) -> None:
         found = re.match(r"^block\.(.+)\.name$", e["id"])
         if found:
             keys.append(found.group(1))
-    lay.room(3 * lay.line)
-    lay.text(lay.margin, section["name"], "heading", bold=True)
-    lay.y -= lay.line * 1.2
-    span = (lay.width - 2 * lay.margin) / len(columns)
+    _heading(lay, section, 4 * lay.line)
+    x0 = lay.margin + 8.0
+    span = (lay.right - x0) / len(columns)
+
+    def place(i: int) -> tuple[float, str]:
+        return (x0, "start") if i == 0 else (x0 + span * (i + 1), "end")
+
     for i, column in enumerate(columns):
+        x, align = place(i)
         label = _label(lay.template, f"block.k.{column}", {})
-        lay.text(lay.margin + span * (i + 1), label, "small", colour=MUTED, right=True)
-    lay.y -= lay.line
+        lay.text(x, label, "small", colour=MUTED, align=align)
+    lay.rule(x0, lay.right, lay.y - lay.line * 0.3, INK, 0.4)
+    lay.y -= lay.line * 1.3
+    if not keys:
+        lay.text(x0, lay.template["no_items"], colour=MUTED)
+        lay.y -= lay.line
+        lay.rule(x0, lay.right, lay.y + lay.line * 0.7)
     for key in keys:
         lay.room(lay.line)
         row = [entries.get(f"block.{key}.{column}") for column in columns]
@@ -246,78 +322,253 @@ def _blocks(lay: Layout, section: dict[str, Any]) -> None:
                 lay.printed[entry["id"]] = len(lay.pages)
                 at = [e["id"] for e in row if e is not None].index(entry["id"])
                 lay.lines[entry["id"]] = {"parts": parts, "at": at}
-            lay.text(lay.margin + span * (i + 1), str(entry["text"]), right=True)
+            x, align = place(i)
+            lay.text(x, str(entry["text"]), align=align)
         lay.y -= lay.line
+        lay.rule(x0, lay.right, lay.y + lay.line * 0.7)
+    lay.y -= lay.line * 0.6
 
 
-def _drawing(lay: Layout, view: str, drawing: dict[str, Any], texts: dict[str, str]) -> None:
-    """A drawing in the template's frame: its title and scale, lines, faces back to front, and
-    each label printed with its figure's text."""
-    frame_w, frame_h = (float(v) for v in lay.template["drawing_frame_mm"])
-    lay.room(frame_h + 2 * lay.line)
-    lay.text(lay.margin, lay.template["drawing_titles"][view], "heading", bold=True)
+# Drawings --------------------------------------------------------------------------------
+
+LINE_STYLE = {
+    "plot": (0.8, INK, []),
+    "envelope": (0.5, MUTED, [1.2, 0.8]),
+    "block": (0.5, INK, []),
+    "symbol": (0.4, INK, []),
+}
+
+
+def _line(x0: float, y0: float, ln: dict[str, Any], k: float = 1.0) -> dict[str, Any]:
+    width, colour, dash = LINE_STYLE.get(ln["layer"], LINE_STYLE["block"])
+    return {
+        "kind": "line",
+        "from": [x0 + ln["from"][0] * k, y0 + ln["from"][1] * k],
+        "to": [x0 + ln["to"][0] * k, y0 + ln["to"][1] * k],
+        "width_pt": width,
+        "dash_mm": dash,
+        "colour": colour,
+    }
+
+
+def _drawing(
+    lay: Layout,
+    view: str,
+    drawing: dict[str, Any],
+    texts: dict[str, str],
+    names: dict[str, str],
+    figure_labels: dict[str, str],
+) -> None:
+    """A drawing: a header band with its title and scale, the north point and the scale bar;
+    the frame with the lines, faces back to front and labels (each name in capitals above its
+    figure, or the label's number); the key beneath when a label had no room."""
+    t = lay.template
+    frame_w, frame_h = (float(v) for v in t["drawing_frame_mm"])
+    band = 13.0
+    key = drawing.get("key", [])
+    lay.room(band + frame_h + lay.line * (len(key) + 1.5))
+    lay.scales[-1] = int(drawing["scale"])
+    top = lay.y + lay.line * 0.8
+    lay.text(lay.margin, t["drawing_titles"][view], "heading", bold=True)
     lay.text(
-        lay.width - lay.margin,
-        lay.template["scale_line"].format(scale=drawing["scale"]),
+        lay.margin,
+        t["scale_line"].format(scale=drawing["scale"]),
         "small",
         colour=MUTED,
-        right=True,
+        y=lay.y - lay.line,
     )
-    lay.y -= lay.line * 0.5
-    x0, y0 = lay.margin + (lay.width - 2 * lay.margin - frame_w) / 2, lay.y - frame_h
-    lines, faces = drawing["lines"], drawing["faces"]
-    labels = [
-        (lab["at"], lab["align"], texts[lab["figure"]])
-        for lab in drawing["labels"]
-        if lab["figure"] in texts
-    ]
-    font, size = lay.fonts[0], lay.size("small")
-
-    def step(c: Canvas) -> None:
-        for ln in lines:
-            c.setStrokeColor(INK if ln["layer"] != "envelope" else MUTED)
-            c.setLineWidth(0.8 if ln["layer"] == "plot" else 0.5)
-            c.setDash([2, 1.5] if ln["layer"] == "envelope" else [])
-            c.line(
-                (x0 + ln["from"][0]) * mm,
-                (y0 + ln["from"][1]) * mm,
-                (x0 + ln["to"][0]) * mm,
-                (y0 + ln["to"][1]) * mm,
-            )
-        c.setDash([])
-        c.setStrokeColor(INK)
-        c.setFillColor(white)
-        c.setLineWidth(0.5)
-        for face in faces:
-            path = c.beginPath()
-            first, *rest = face["points"]
-            path.moveTo((x0 + first[0]) * mm, (y0 + first[1]) * mm)
-            for p in rest:
-                path.lineTo((x0 + p[0]) * mm, (y0 + p[1]) * mm)
-            path.close()
-            c.drawPath(path, stroke=1, fill=1)
-        c.setFillColor(INK)
-        c.setFont(font, size)
-        # Each text set from its place as the core says: starting, centred or ending there.
-        draw = {"start": c.drawString, "end": c.drawRightString}
-        for at, align, words in labels:
-            draw.get(align, c.drawCentredString)((x0 + at[0]) * mm, (y0 + at[1]) * mm, words)
-
-    lay.pages[-1].append(step)
+    page = lay.pages[-1]
+    bottom = top - band
+    north = drawing.get("north")
+    bar_right = lay.right
+    if north:
+        nx = lay.right - 12.0 * NORTH_SCALE
+        page.extend(_line(nx, bottom, ln, NORTH_SCALE) for ln in north["lines"])
+        at = north["letter_at"]
+        lay.text(
+            nx + at[0] * NORTH_SCALE,
+            t["drawing_words"]["north"],
+            "small",
+            bold=True,
+            align="middle",
+            y=bottom + at[1] * NORTH_SCALE - 1.0,
+        )
+        bar_right = nx - 6.0
+    bar = drawing.get("scale_bar")
+    if bar:
+        bx = bar_right - float(bar["width_mm"])
+        page.extend(_line(bx, bottom + 2.0, ln) for ln in bar["lines"])
+        small = "small"
+        lay.text(bx, "0", small, colour=MUTED, align="middle", y=bottom + 5.0)
+        length = drawing.get("texts", {}).get("drawing.scale_bar.length", "")
+        lay.text(bar_right, length, small, colour=MUTED, align="middle", y=bottom + 5.0)
+    x0 = lay.margin + (lay.right - lay.margin - frame_w) / 2
+    y0 = bottom - 1.0 - frame_h
+    page.append(
+        {
+            "kind": "shape",
+            "points": [
+                [x0, y0],
+                [x0 + frame_w, y0],
+                [x0 + frame_w, y0 + frame_h],
+                [x0, y0 + frame_h],
+            ],
+            "stroke": MUTED,
+            "width_pt": 0.4,
+        }
+    )
+    page.extend(_line(x0, y0, ln) for ln in drawing["lines"])
+    for face in drawing["faces"]:
+        page.append(
+            {
+                "kind": "shape",
+                "points": [[x0 + p[0], y0 + p[1]] for p in face["points"]],
+                "fill": WHITE,
+                "stroke": INK,
+                "width_pt": 0.5,
+            }
+        )
+    label_line = float(t["label_line_mm"])
+    for lab in drawing["labels"]:
+        x, y = x0 + lab["at"][0], y0 + lab["at"][1]
+        if lab.get("marker") is not None:
+            lay.text(x, str(lab["marker"]), "small", bold=True, align=lab["align"], y=y)
+            continue
+        figure = texts.get(lab["figure"])
+        if lab.get("name"):
+            name = names.get(lab["name"])
+            if name:
+                lay.text(x, name, "small", bold=True, align=lab["align"], y=y)
+            if figure is not None:
+                lay.text(x, figure, "small", align=lab["align"], y=y - label_line)
+        elif figure is not None:
+            lay.text(x, figure, "small", align=lab["align"], y=y)
     lay.y = y0 - lay.line
+    if key:
+        lay.text(lay.margin, t["drawing_words"]["key"], "small", bold=True)
+        lay.y -= lay.line * 0.9
+        for entry in key:
+            name = names.get(entry["name"]) if entry.get("name") else None
+            what = name or figure_labels.get(entry["figure"], "")
+            lay.text(lay.margin, str(entry["marker"]), "small", bold=True)
+            lay.text(lay.margin + 6.0, what, "small")
+            figure = texts.get(entry["figure"])
+            if figure is not None:
+                lay.text(lay.margin + 70.0, figure, "small")
+            lay.y -= lay.line * 0.9
+        lay.y -= lay.line * 0.5
 
 
-def _fonts(template: Template) -> tuple[str, str]:
-    names = []
-    for weight in ("regular", "bold"):
-        path = template.font(weight)
-        # One name per template version and font file, so a new version prints with its own.
-        tag = hashlib.sha256(f"{template['version']}|{path.resolve()}".encode()).hexdigest()[:12]
-        name = f"report-{template['id']}-{weight}-{tag}"
-        if name not in pdfmetrics.getRegisteredFontNames():
-            pdfmetrics.registerFont(TTFont(name, str(path)))
-        names.append(name)
-    return names[0], names[1]
+# Header and title block ------------------------------------------------------------------
+
+
+def _header(lay: Layout, page: list[dict[str, Any]], banner: str | None) -> None:
+    t = lay.template
+    height = float(t["page"]["size_mm"][1])
+    y = height - lay.margin
+    page.append(
+        {
+            "kind": "text",
+            "at": [lay.margin, y],
+            "text": t["title"],
+            "font": "bold",
+            "size_pt": lay.size("small"),
+            "colour": MUTED,
+        }
+    )
+    if banner:
+        page.append(
+            {
+                "kind": "text",
+                "at": [lay.right, y],
+                "text": banner,
+                "font": "regular",
+                "size_pt": lay.size("small"),
+                "align": "end",
+                "colour": WARNING,
+            }
+        )
+
+
+def _title_block(
+    lay: Layout,
+    page: list[dict[str, Any]],
+    number: int,
+    count: int,
+    values: dict[str, str],
+) -> None:
+    """The ruled title block across the foot of the page: project, sheet title, date, scale
+    and sheet number in cells, and beneath them the option, sequence and state the report was
+    made from."""
+    t = lay.template
+    words = t["title_block"]
+    x0, x1 = lay.margin, lay.right
+    y0 = lay.margin
+    record_h = 5.5
+    top = y0 + float(t["page"]["footer_mm"])
+    mid = y0 + record_h
+    page.append(
+        {
+            "kind": "shape",
+            "points": [[x0, y0], [x1, y0], [x1, top], [x0, top]],
+            "stroke": INK,
+            "width_pt": 0.6,
+        }
+    )
+    page.append(
+        {"kind": "line", "from": [x0, mid], "to": [x1, mid], "width_pt": 0.3, "colour": INK}
+    )
+    scale = lay.scales[number - 1]
+    cells = [
+        (0.31, words["project"], values["project"]),
+        (0.23, words["sheet"], t["page_titles"][lay.titles[number - 1]]),
+        (0.20, words["date"], values["date"]),
+        (0.11, words["scale"], f"1:{scale}" if scale else words["no_scale"]),
+        (0.15, words["number"], t["page_label"].format(page=number, pages=count)),
+    ]
+    x = x0
+    for share, label, value in cells:
+        w = (x1 - x0) * share
+        if x > x0:
+            page.append(
+                {"kind": "line", "from": [x, mid], "to": [x, top], "width_pt": 0.3, "colour": INK}
+            )
+        for at_y, words_, font, size, colour in (
+            (top - 3.6, label, "regular", lay.size("small") - 1.0, MUTED),
+            (mid + 3.2, value, "bold", lay.size("body"), INK),
+        ):
+            page.append(
+                {
+                    "kind": "text",
+                    "at": [x + 2.0, at_y],
+                    "text": words_,
+                    "font": font,
+                    "size_pt": size,
+                    "colour": colour,
+                }
+            )
+        x += w
+    page.append(
+        {
+            "kind": "text",
+            "at": [x0 + 2.0, y0 + 1.8],
+            "text": values["record"],
+            "font": "regular",
+            "size_pt": lay.size("small") - 1.0,
+            "colour": MUTED,
+        }
+    )
+    page.append(
+        {
+            "kind": "text",
+            "at": [x1 - 2.0, y0 + 1.8],
+            "text": values["author"],
+            "font": "regular",
+            "size_pt": lay.size("small") - 1.0,
+            "align": "end",
+            "colour": MUTED,
+        }
+    )
 
 
 def _pdf(
@@ -327,65 +578,73 @@ def _pdf(
     author: str,
     date: str,
 ) -> tuple[bytes, dict[str, int], dict[str, dict[str, Any]]]:
-    lay = Layout(template, _fonts(template))
+    fonts = _fonts(template)
+    lay = Layout(template, fonts)
     names = _block_names(data)
     sections = {s["number"]: s for s in data["sections"]}
-    texts = {f["id"]: str(f["text"]) for s in data["sections"] for f in s["figures"]}
+    texts = _figure_texts(data)
+    drawn_names = _name_texts(data, template)
+    figure_labels = {key: _label(template, key, names) for key in texts}
     mark = str(template["unverified_mark"])
-    for blocks in template["pages"]:
+    project = next(
+        (i["text"] for s in data["sections"] for i in s["items"] if i["id"] == "project.name"), ""
+    )
+    for sheet, parts in enumerate(template["pages"]):
+        lay.sheet = sheet
         lay.new_page()
-        for part in blocks:
+        for part in parts:
             if part == "title":
                 lay.text(lay.margin, template["title"], "title", bold=True)
-                lay.y -= lay.line * 1.4
+                lay.y -= lay.line * 1.5
+                lay.text(lay.margin, str(project), "heading")
+                lay.y -= lay.line
                 lay.text(lay.margin, template["author_line"].format(name=author), colour=MUTED)
                 lay.text(
-                    lay.width - lay.margin,
-                    template["date_line"].format(date=date),
-                    colour=MUTED,
-                    right=True,
+                    lay.right, template["date_line"].format(date=date), colour=MUTED, align="end"
                 )
                 lay.y -= lay.line * 1.6
             elif part in ("plan", "axonometric"):
-                _drawing(lay, part, drawings[part], texts)
+                _drawing(lay, part, drawings[part], texts, drawn_names, figure_labels)
             elif part == "notice":
                 lay.y -= lay.line * 0.5
                 lay.wrapped(template["notice"], "small", MUTED)
             elif part == 6:
-                _blocks(lay, sections[6])
+                _elements(lay, sections[6])
             else:
                 _rows(lay, sections[int(part)], names, mark)
-    project = next(
-        (i["text"] for s in data["sections"] for i in s["items"] if i["id"] == "project.name"), ""
-    )
     banner = template["unverified_banner"] if _any_unverified(data) else None
-    out = io.BytesIO()
-    c = Canvas(out, pagesize=tuple(v * mm for v in template["page"]["size_mm"]), invariant=1)
-    c.setTitle(f"{template['title']} {project}".strip())
-    c.setAuthor(template["author_line"].format(name=author))
-    width, height = (float(v) for v in template["page"]["size_mm"])
-    margin = float(template["page"]["margin_mm"])
+    record = template["title_block"]["record"].format(
+        option=str(data["option"])[:8],
+        sequence=data["sequence"],
+        state=str(data["state_hash"])[:8],
+        template=template["id"],
+        version=template["version"],
+    )
+    values = {
+        "project": str(project),
+        "date": date,
+        "record": record,
+        "author": template["author_line"].format(name=author),
+    }
     count = len(lay.pages)
-    for number, steps in enumerate(lay.pages, start=1):
-        c.setFont(lay.fonts[1], lay.size("small"))
-        c.setFillColor(MUTED)
-        c.drawString(margin * mm, (height - margin) * mm, f"{template['title']} {project}".strip())
-        if banner:
-            c.setFillColor(WARNING)
-            c.drawString(margin * mm, (height - margin - 5) * mm, banner)
-        for step in steps:
-            step(c)
-        c.setFont(lay.fonts[0], lay.size("small"))
-        c.setFillColor(MUTED)
-        c.drawRightString(
-            (width - margin) * mm,
-            margin * mm,
-            template["page_label"].format(page=number, pages=count),
-        )
-        c.drawString(margin * mm, margin * mm, f"{template['id']} v{template['version']}")
-        c.showPage()
-    c.save()
-    return out.getvalue(), lay.printed, lay.lines
+    pages = []
+    size = [float(v) for v in template["page"]["size_mm"]]
+    for number, items in enumerate(lay.pages, start=1):
+        page: list[dict[str, Any]] = []
+        _header(lay, page, banner)
+        page.extend(items)
+        _title_block(lay, page, number, count, values)
+        pages.append({"size_mm": size, "items": page})
+    document = {
+        "title": f"{template['title']} {project}".strip(),
+        "author": template["author_line"].format(name=author),
+        "pages": pages,
+    }
+    try:
+        pdf = core.pdf_write(document, fonts)
+    except core.CoreError as error:
+        raise DocumentError(error.module or error.code, error.message) from None
+    return pdf, lay.printed, lay.lines
 
 
 # Spreadsheet -----------------------------------------------------------------------------
@@ -495,11 +754,9 @@ def builders() -> dict[str, bool]:
     (R23, the health check)."""
     status = {}
     try:
-        out = io.BytesIO()
-        c = Canvas(out, invariant=1)
-        c.drawString(10, 10, "check")
-        c.save()
-        status["pdf"] = out.getvalue().startswith(b"%PDF")
+        page = {"size_mm": [10, 10], "items": [{"kind": "line", "from": [1, 1], "to": [9, 9]}]}
+        made = core.pdf_write({"title": "check", "author": "check", "pages": [page]}, {})
+        status["pdf"] = made.startswith(b"%PDF")
     except Exception:
         status["pdf"] = False
     try:

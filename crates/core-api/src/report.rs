@@ -168,7 +168,7 @@ const SECTIONS: [(u32, &str, Provider); 6] = [
     (3, "Rule values applied", rules_applied),
     (4, "Permissible", permissible),
     (5, "Achieved and checked", achieved),
-    (6, "Blocks", blocks),
+    (6, "Elements", blocks),
 ];
 
 /// What the providers read: the session, its units and the rule results once.

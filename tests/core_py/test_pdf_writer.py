@@ -28,7 +28,11 @@ def _text(at, text, font="regular", align="start"):
 
 
 def _write(pages) -> bytes:
-    doc = {"title": "Feasibility study", "author": "Prepared with Arcazar BIM Studio", "pages": pages}
+    doc = {
+        "title": "Feasibility study",
+        "author": "Prepared with Arcazar BIM Studio",
+        "pages": pages,
+    }
     return core_py.pdf_write(json.dumps(doc), _fonts())
 
 

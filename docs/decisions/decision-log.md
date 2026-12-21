@@ -3322,3 +3322,14 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. **Tests changed by this record.** `tests/reports/test_documents.py`: R21's check (V21) names pypdf and openpyxl inside the documents interface and pdf-writer, ttf-parser and subsetter inside `interop`, in place of ReportLab; the try-out test of side lengths reads the alignment from the page the server hands the core, in place of ReportLab's drawing calls; the check that a new template version prints with its own fonts reads the fonts embedded in the PDF. Every expected figure, page and text is unchanged except where a word changes from block to element.
 **Alternatives considered.** Keep ReportLab and redesign only the look (Pillow stays; drawing sheets would need a second writer). Write the PDF in Python by hand (calculation of glyph widths outside the core).
 **Consequences.** B0.8 returns to in progress for revision 2 (its specification, section 12); V14 waits for it. The bye-law database (D-156) follows.
+
+## D-160: B0.8 revision 2: two more expected values change with the architect's report
+
+**Date.** 2026-12-22. **Package.** B0.8. **Decided** on the owner's standing instruction, under his rule of 2026-12-21 that the report uses architectural terms (elements and items, never blocks) and D-159.
+**Context.** D-159 item 5 listed the tests the core's writer changes. Building module I showed two more expected values that follow from D-159 and the owner's rule, not from a fault: the template changed, and so did a word the spreadsheet prints.
+**Decision.**
+1. `tests/reports/test_documents.py::test_v2_xlsx_every_value_is_a_number_at_full_precision`: the sheet names are Summary, Plot, Rules and **Elements** (was Blocks). The core's section 6 is named Elements, and the template's labels say Element.
+2. `tests/reports/test_documents.py::test_v15_every_figure_names_the_core_and_sheet_versions`: the manifest names template `feasibility-1` version **2** (was 1). The template's layout, page sizes and labels changed, so its version does, as the manifest's purpose requires (R15).
+3. The two tests D-159 item 5 names are changed as it says: V21 checks openpyxl and pypdf inside the documents interface and pdf-writer, ttf-parser and subsetter inside `interop`'s `pdf` module; the side-length try-out test reads each text's alignment from the pages the server hands the core; the font test reads the fonts embedded in the PDF.
+**Alternatives considered.** Keep the old words and version (against the owner's rule, and a manifest that names the wrong template).
+**Consequences.** No figure, page, cell or tolerance changes; every other check stands as it was.

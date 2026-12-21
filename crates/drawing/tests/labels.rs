@@ -123,7 +123,8 @@ fn assert_clear(d: &Drawing, o: &Options, what: &str) {
         );
         for (j, c) in boxes.iter().enumerate().skip(i + 1) {
             assert!(
-                !overlap(*b, *c),
+                // At least 1.5 mm apart, so each label reads as its own.
+                !overlap([b[0] - 1.5, b[1] + 1.5, b[2] - 1.5, b[3] + 1.5], *c),
                 "{what}: {:?} and {:?} overlap",
                 d.labels[i],
                 d.labels[j]

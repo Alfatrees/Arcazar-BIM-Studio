@@ -2,15 +2,17 @@
 spreadsheet, the manifest beside them, and the read-back that checks them against it.
 
 Every figure comes from the core's report-data answer with its printed text; this package
-lays out pages and copies values and texts. It does no arithmetic on a figure (V10). ReportLab,
-openpyxl and pypdf are imported only inside this package (R21).
+lays out pages and copies values and texts. It does no arithmetic on a figure (V10). The core
+writes the PDF from the pages laid out here (D-159); openpyxl and pypdf are imported only inside
+this package (R21).
 """
 
-from api.documents.build import Report, build, builders, read_back
+from api.documents.build import Report, build, builders, label_measures, read_back
 from api.documents.errors import DocumentError
 from api.documents.template import Template, Templates, load_template
 
 __all__ = [
+    "label_measures",
     "DocumentError",
     "Report",
     "Template",

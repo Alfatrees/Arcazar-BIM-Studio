@@ -85,6 +85,32 @@ async def load_sheet(text: str) -> dict[str, Any]:
     return cast(dict[str, Any], _answer(answer))
 
 
+def _pdf_call(call: Callable[[], Any]) -> Any:
+    """A call of the core's PDF writer; its refusal as `CoreError` with the module's code."""
+    try:
+        return call()
+    except ValueError as error:
+        found = json.loads(str(error))
+        raise CoreError(found["code"], found["message"], found["code"]) from None
+
+
+def pdf_write(document: dict[str, Any], fonts: dict[str, bytes]) -> bytes:
+    """The PDF of `document`, pages of text, lines and shapes in mm, written by the core with
+    each named font's TrueType bytes (B0.8 revision 2, D-159). Called from a worker thread:
+    the report job builds its documents in one."""
+    return cast(bytes, _pdf_call(lambda: core_py.pdf_write(json.dumps(document), fonts)))
+
+
+def text_width(font: bytes, size_pt: float, text: str) -> float:
+    """The width in mm of `text` set in `font` at `size_pt`, measured by the core."""
+    return float(_pdf_call(lambda: core_py.pdf_text_width(font, size_pt, text)))
+
+
+def wrap(font: bytes, size_pt: float, text: str, width_mm: float) -> list[str]:
+    """`text` broken at spaces into lines no wider than `width_mm`, by the core."""
+    return list(_pdf_call(lambda: core_py.pdf_wrap(font, size_pt, text, width_mm)))
+
+
 async def engine_version() -> str:
     """The core's version, as `core_api::engine` gives it (B0.14 R18)."""
     return str(_answer(await asyncio.to_thread(core_py.engine))["engine"])
@@ -212,9 +238,14 @@ class Model:
         """The feasibility report's sections and figures, each with its printed text (B0.8)."""
         return cast(dict[str, Any], await self._query("report_data", {"option": option}))
 
-    async def drawing(self, view: str, frame_mm: list[float]) -> dict[str, Any]:
-        """The plan or the axonometric view as line data in a frame on paper, mm (B0.8)."""
-        args = {"view": view, "frame_mm": frame_mm}
+    async def drawing(
+        self, view: str, frame_mm: list[float], labels: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """The plan or the axonometric view as line data in a frame on paper, mm (B0.8), with
+        its labels placed by their widths measured in the report's font (revision 2)."""
+        args: dict[str, Any] = {"view": view, "frame_mm": frame_mm}
+        if labels is not None:
+            args["labels"] = labels
         return cast(dict[str, Any], await self._query("drawing", args))
 
     async def elements(self) -> list[Any]:

@@ -98,9 +98,13 @@ def ask(project: Any, name: str, args: dict[str, Any]) -> dict[str, Any]:
 
 def inputs(project: Any) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     """The report data and the two drawings, as the job asks for them."""
+    from api import documents
+
     data = ask(project, "report_data", {"option": OPTION})
+    # The labels measured in the report's font, as the job measures them (revision 2).
+    labels = documents.label_measures(data, documents.load_template(TEMPLATE))
     drawings = {
-        view: ask(project, "drawing", {"view": view, "frame_mm": FRAME})
+        view: ask(project, "drawing", {"view": view, "frame_mm": FRAME, "labels": labels})
         for view in ("plan", "axonometric")
     }
     return data, drawings

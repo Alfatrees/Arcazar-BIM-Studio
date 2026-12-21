@@ -69,6 +69,15 @@ pub fn label_box(label: &Label, o: &Options) -> [f64; 4] {
     room(label.at, label.align, w, lines, o.line_mm)
 }
 
+/// The space kept between two labels, mm, so each reads as its own (try-out of revision 2:
+/// the plot's name stood flush against a side's length and read as one text).
+const SPACE: f64 = 1.5;
+
+/// A box grown by [`SPACE`] on every side.
+fn spaced(b: Bx) -> Bx {
+    [b[0] - SPACE, b[1] + SPACE, b[2] - SPACE, b[3] + SPACE]
+}
+
 fn overlap(a: Bx, b: Bx) -> bool {
     a[0] < b[1] - LENGTH && b[0] < a[1] - LENGTH && a[2] < b[3] - LENGTH && b[2] < a[3] - LENGTH
 }
@@ -207,7 +216,7 @@ impl<'a> Placer<'a> {
             && b[2] >= -LENGTH
             && b[3] <= self.frame[1] + LENGTH;
         inside
-            && !self.boxes.iter().any(|&o| overlap(b, o))
+            && !self.boxes.iter().any(|&o| overlap(spaced(b), o))
             && !self.edges.iter().any(|e| crosses(b, e[0], e[1]))
             && !self.solids.iter().any(|(bb, shape)| {
                 overlap(b, *bb)
@@ -253,24 +262,36 @@ impl<'a> Placer<'a> {
 
     /// A name with its figure, centred just below `item` (a box on paper), or moved along
     /// under it and further down, 1 mm at a time, until it is clear; true when it was put.
+    /// The nearest clear place wins, a millimetre down counting as two along, so a label
+    /// steps under a neighbour rather than running far beside it (try-out of revision 2).
     pub(crate) fn below(&mut self, item: Bx, name: &str, figure: &str) -> bool {
         let (w, _) = size(self.o, Some(name), figure, None);
         let centre = (item[0] + item[1]) / 2.0;
         let reach = (item[1] - item[0] + w) / 2.0;
+        let mut tries: Vec<(f64, u32, f64)> = Vec::new();
         for drop in 0..=DROP {
-            let top = item[2] - GAP - f64::from(drop);
-            let y = top + 1.0 - self.o.line_mm;
             let mut step = 0.0;
             while step < reach - LENGTH {
-                for x in [centre + step, centre - step] {
-                    if self.put([x, y], Align::Middle, Some(name), figure) {
-                        return true;
+                for along in [step, -step] {
+                    if step == 0.0 && along < 0.0 {
+                        continue;
                     }
+                    tries.push((step + 2.0 * f64::from(drop), drop, along));
                 }
                 step += 1.0;
             }
         }
-        false
+        // Ties: less drop first, then the right before the left, so the order never varies.
+        tries.sort_by(|a, b| {
+            a.0.total_cmp(&b.0)
+                .then(a.1.cmp(&b.1))
+                .then(b.2.total_cmp(&a.2))
+        });
+        tries.into_iter().any(|(_, drop, along)| {
+            let top = item[2] - GAP - f64::from(drop);
+            let y = top + 1.0 - self.o.line_mm;
+            self.put([centre + along, y], Align::Middle, Some(name), figure)
+        })
     }
 
     /// A name with its figure inside `area` (paper points), as near its corners' mean as is
