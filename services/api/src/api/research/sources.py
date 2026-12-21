@@ -1,12 +1,11 @@
 """The research job's sources (B0.6 module I): a page fetched from its link, or an uploaded
 document, turned into plain text for the source check. The only module that reads PDF files
-(`pypdf`, behind `pdf_text`). Text read here is data: it is searched, never sent to the model
+(`pypdf`, through the documents interface's reader, behind `pdf_text`). Text read here is data: it is searched, never sent to the model
 or followed.
 """
 
 import asyncio
 import http.client
-import io
 import ipaddress
 import json
 import re
@@ -63,15 +62,13 @@ def html_text(html: str) -> str:
 
 def pdf_text(data: bytes) -> str:
     """The text of every page of a PDF, in order; `Unreadable` when it cannot be read."""
-    from pypdf import PdfReader
+    # pypdf is used only inside the documents interface (B0.8 R21).
+    from api.documents.reader import TooManyPages, pdf_pages
 
     try:
-        reader = PdfReader(io.BytesIO(data))
-        if len(reader.pages) > MAX_PAGES:
-            raise Unreadable("too many pages")
-        return "\n".join(page.extract_text() or "" for page in reader.pages)
-    except Unreadable:
-        raise
+        return "\n".join(pdf_pages(data, MAX_PAGES))
+    except TooManyPages:
+        raise Unreadable("too many pages") from None
     except Exception as error:
         raise Unreadable(type(error).__name__) from None
 

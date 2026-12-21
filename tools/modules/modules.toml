@@ -237,12 +237,20 @@ paths = ["services/api/src/api/gateway/"]
 depends_on = ["server.app", "server.accounts", "infra.migrations"]
 pytest = ["tests/server/test_gateway.py"]
 
+[modules."server.reports"]
+group = "server"
+# The feasibility report: the documents interface (PDF, spreadsheet, manifest, read-back) and,
+# from module D2, the report job and its routes (B0.8).
+paths = ["services/api/src/api/documents/", "packs/report-templates/", "tests/reports/"]
+depends_on = ["core.api"]
+pytest = ["tests/reports/"]
+
 [modules."server.research"]
 group = "server"
 # Rule sheet research through the gateway, every value checked against its source (B0.6
 # module I).
 paths = ["services/api/src/api/research/", "services/api/src/api/routes/research.py"]
-depends_on = ["server.gateway", "server.jobs", "server.files", "core.api"]
+depends_on = ["server.gateway", "server.jobs", "server.files", "core.api", "server.reports"]
 pytest = ["tests/server/test_research.py", "tests/server/test_research_links.py", "tests/server/test_research_checks.py"]
 
 # Web -----------------------------------------------------------------------------------
