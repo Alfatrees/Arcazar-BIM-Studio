@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PACK = ROOT / "packs" / "rule-sheets"
 OFFICE = json.loads((PACK / "up" / "da-commercial-office.json").read_text("utf-8"))
 PLACES = json.loads((PACK / "places.json").read_text("utf-8"))
+# The version this application ships.
+SHIPPED = OFFICE["header"]["version"]
 LUCKNOW = (26.85, 80.95)
 NOIDA = (28.57, 77.33)
 LDA = "Lucknow Development Authority"
@@ -60,7 +62,7 @@ def entries(caller, project):
 
 def newer_office(front=9):
     sheet = copy.deepcopy(OFFICE)
-    sheet["header"]["version"] = "10"  # after "2" as a number, before it as text
+    sheet["header"]["version"] = "10"  # after the shipped one as a number, before it as text
     row = next(v for v in sheet["values"] if v["key"] == "setback.front")["rows"][0]
     row["value"] = front
     return sheet
@@ -120,7 +122,7 @@ def test_v5_lucknow_is_proposed_and_governs_only_once_confirmed(person):
         "authority": LDA,
         "sheet": "IN-UP-DA-2025-commercial-office",
         "use": "commercial-office",
-        "version": "2",
+        "version": SHIPPED,
         "confirmed": [],
     }
     assert seen["update"] is None
@@ -260,19 +262,19 @@ def test_review_a_sheet_attached_without_an_authority_is_updated_not_replaced(pe
     command = {"name": "rules.attach", "version": 2, "args": {"sheet": first, "authority": None}}
     a.ok("POST", f"/projects/{project}/commands", json={"command": command})
     second = copy.deepcopy(first)
-    second["header"]["version"] = "3"
+    second["header"]["version"] = "10"
     a.ok("POST", "/rule-sheets", json={"sheet": second})
     seen = look(a, project)
-    assert (seen["governing"]["authority"], seen["update"]["version"]) == (LDA, "3")
+    assert (seen["governing"]["authority"], seen["update"]["version"]) == (LDA, "10")
     refused(choose(a, project), 409, "server.library.governs_already")
     # A change since the person looked is looked at first.
     refused(
-        choose(a, project, version="3", sequence=seen["sequence"] - 1),
+        choose(a, project, version="10", sequence=seen["sequence"] - 1),
         409,
         "server.library.version_moved",
     )
-    assert choose(a, project, version="3", sequence=seen["sequence"]).status_code == 200
-    assert look(a, project)["governing"]["version"] == "3"
+    assert choose(a, project, version="10", sequence=seen["sequence"]).status_code == 200
+    assert look(a, project)["governing"]["version"] == "10"
 
 
 def test_review_an_industrial_authority_is_known_by_its_other_names(person):
@@ -322,21 +324,23 @@ def test_v9_a_newer_version_waits_for_the_person_who_saw_its_changes(person):
     a.ok("POST", "/rule-sheets", json={"sheet": newer_office()})
     before = len(entries(a, project))
     seen = look(a, project)
-    assert seen["governing"]["version"] == "2"
+    assert seen["governing"]["version"] == SHIPPED
     assert seen["update"]["version"] == "10"
     assert [c["key"] for c in seen["update"]["changes"]] == ["setback.front"]
+    # What the version in use has wrong, in the newer sheet's own words (B0.22 R7).
+    assert seen["update"]["corrects"] == OFFICE["header"]["corrects"] != []
     assert len(entries(a, project)) == before
     # Naming the authority and use again does not move it, nor does a version not held.
     refused(choose(a, project), 409, "server.library.governs_already")
     refused(choose(a, project, version="9"), 409, "server.library.version_moved")
     refused(
-        choose(a, project, use="commercial-other", version="2"),
+        choose(a, project, use="commercial-other", version=SHIPPED),
         409,
         "server.library.version_moved",
     )
     # Another authority keeps the version in use.
     choose(a, project, authority="Agra Development Authority")
-    assert look(a, project)["governing"]["version"] == "2"
+    assert look(a, project)["governing"]["version"] == SHIPPED
     done = choose(a, project, authority="Agra Development Authority", version="10")
     assert done.status_code == 200, done.text
     seen = look(a, project)
@@ -346,7 +350,7 @@ def test_v9_a_newer_version_waits_for_the_person_who_saw_its_changes(person):
     other = project_at(b, LUCKNOW)
     choose(b, other)
     seen = look(b, other)
-    assert seen["governing"]["version"] == "2" and seen["update"] is None
+    assert seen["governing"]["version"] == SHIPPED and seen["update"] is None
 
 
 @pytest.mark.parametrize(
@@ -369,10 +373,10 @@ def test_review_d_an_update_is_approved_whatever_name_the_project_carries(person
     a.ok("POST", f"/projects/{project}/commands", json={"command": command})
     seen = look(a, project)
     assert seen["update"]["version"] == OFFICE["header"]["version"]
-    done = choose(a, project, authority, version="2", sequence=seen["sequence"])
+    done = choose(a, project, authority, version=SHIPPED, sequence=seen["sequence"])
     assert done.status_code == 200, done.text
     now = look(a, project)["governing"]
-    assert (now["version"], now["authority"]) == ("2", authority)
+    assert (now["version"], now["authority"]) == (SHIPPED, authority)
 
 
 def test_review_d_the_shipped_sheet_takes_the_place_of_ones_own_when_asked(person):
@@ -411,7 +415,7 @@ def test_the_database_is_looked_up_without_a_project_and_each_account_sees_its_o
         assert one["header"]["version"] == listed
         return listed
 
-    assert (version(a), version(b)) == ("10", "2")
+    assert (version(a), version(b)) == ("10", SHIPPED)
     far = next(r for r in b.ok("GET", f"/bye-laws/{key}")["rules"] if r["key"] == "far.base")
     assert far["applies_to"] == "road from 12 to below 24 m, built-up area"
     refused(b("GET", "/bye-laws/MY-office"), 404, "server.library.sheet_not_found")

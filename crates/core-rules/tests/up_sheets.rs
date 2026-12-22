@@ -212,7 +212,13 @@ fn up_sheets_plotted_residential_bands() {
         n("residential-plotted-single-unit", &on, "height.max"),
         15.0
     );
-    assert_eq!(n("residential-plotted-multi-unit", &on, "height.max"), 17.5);
+    // § 3.2.4.1 (B0.22 R6, D-173): 15 m below 300 m², also for multi units; 17.5 m from there.
+    assert_eq!(n("residential-plotted-multi-unit", &on, "height.max"), 15.0);
+    let at_300 = at(15.0, 20.0, Some(9.0), None, None);
+    assert_eq!(
+        n("residential-plotted-multi-unit", &at_300, "height.max"),
+        17.5
+    );
     // The plotted sheets take no § 3.2.4.9 rows: no building height is needed for setbacks.
     assert!(value("residential-plotted-single-unit", &on, "setback.front").is_some());
     let sheet = up("residential-plotted-single-unit");
@@ -255,13 +261,17 @@ fn up_sheets_setbacks_by_height_band() {
     assert_eq!(n(s, &h(17.5), "setback.rear"), 6.0);
     assert_eq!(n(s, &h(51.0), "setback.front"), 15.0);
     assert_eq!(n(s, &h(51.0), "setback.side_1"), 12.0);
-    // Without the building's height the setback names the fact it needs.
+    // With nothing built yet the setback is that of a low building, 5 m, and says so (D-173).
     let r = core_rules::resolve(
         &up(s),
         &at(40.0, 40.0, Some(12.0), BU, None),
         "setback.front",
     );
-    assert!(r.reason.unwrap().message.contains("building height"));
+    assert_eq!(r.value, Some(Amount::Number(5.0)));
+    assert_eq!(
+        r.trace.used[0].condition.as_deref(),
+        Some("for a building below 15 m; a taller one may need more")
+    );
 }
 
 #[test]
@@ -274,11 +284,16 @@ fn up_sheets_commercial_shop_setbacks_and_dash() {
     assert_eq!(n(s, &site(10.0, 10.0), "setback.front"), 3.0);
     assert_eq!(n(s, &site(10.0, 30.0), "setback.front"), 4.5);
     assert_eq!(n(s, &site(10.0, 30.0), "setback.rear"), 3.0);
-    // A printed '-' gives no rule for that band: shown, never guessed.
-    assert!(value(s, &site(10.0, 20.0), "setback.rear").is_none());
-    let sheet = up(s);
+    // A printed '-' is no setback, on the condition of Note-1, named with it (B0.22 R4, D-172).
+    let r = core_rules::resolve(&up(s), &site(10.0, 20.0), "setback.rear");
+    assert_eq!(r.value, Some(Amount::Number(0.0)));
+    assert!(r.trace.used[0].condition.is_some());
+    // In every other table a printed '-' still gives no rule: shown, never guessed.
+    let nursery = up("community-education-nursery");
+    let side = core_rules::resolve(&nursery, &site(20.0, 30.0), "setback.side_2");
+    assert!(side.value.is_none());
     assert!(
-        sheet
+        nursery
             .header
             .instrument_notes
             .iter()
@@ -352,9 +367,16 @@ fn up_sheets_overlapping_values_are_not_expressed() {
             .iter()
             .any(|x| x.text.starts_with("far.max"))
     );
-    // Sub-types told apart only in words (row housing, semi-detached, detached) stay notes.
+    // Sub-types told apart only in words (row housing, semi-detached, detached): the least
+    // plot is the smallest kind's, and a note names the others (B0.22 R7, D-173).
     let single = up("residential-plotted-single-unit");
-    assert!(single.values.iter().all(|v| v.key != "plot.min_area"));
+    let site = at(5.0, 8.0, Some(9.0), NBU, None);
+    assert_eq!(
+        core_rules::resolve(&single, &site, "plot.min_area").value,
+        Some(Amount::Number(35.0))
+    );
+    let notes = &single.header.instrument_notes;
+    assert!(notes.iter().any(|x| x.text.contains("semi-detached")));
 }
 
 #[test]
@@ -439,7 +461,7 @@ fn up_sheets_review_every_row_is_reached_at_its_lower_bound() {
             _ => open,
         })
     };
-    let mut rows = 0;
+    let (mut rows, mut larger) = (0, 0);
     for (name, text) in up_files() {
         let sheet = core_rules::load(&text).unwrap();
         for v in &sheet.values {
@@ -456,6 +478,16 @@ fn up_sheets_review_every_row_is_reached_at_its_lower_bound() {
                 site.area_class = r.area_class.or(BU);
                 let got = core_rules::resolve(&sheet, &site, &v.key);
                 let row = got.trace.used.first().and_then(|u| u.row);
+                if v.method == Some(core_rules::Method::Largest) && row != Some(i) {
+                    // Another row that holds here asks for as much or more (B0.22 R5).
+                    let (Some(Amount::Number(x)), Amount::Number(own)) = (&got.value, &r.value)
+                    else {
+                        panic!("{name} {} row {}: {:?}", v.key, i + 1, got.reason);
+                    };
+                    assert!(x >= own, "{name} {} row {}", v.key, i + 1);
+                    larger += 1;
+                    continue;
+                }
                 assert_eq!(
                     row,
                     Some(i),
@@ -468,7 +500,7 @@ fn up_sheets_review_every_row_is_reached_at_its_lower_bound() {
             }
         }
     }
-    assert!(rows > 2000, "{rows} rows");
+    assert!(rows > 2000, "{rows} rows, {larger} under a larger one");
 }
 
 #[test]
@@ -570,10 +602,11 @@ fn b020_v3_other_community_uses_have_no_low_setback_and_the_sheet_says_why() {
 }
 
 #[test]
-fn b020_v1_every_sheet_is_version_2_and_names_its_orders() {
+fn b020_v1_every_sheet_is_version_3_and_names_its_orders() {
     for (name, text) in up_files() {
         let h = core_rules::load(&text).unwrap().header;
-        assert_eq!(h.version, "2", "{name}");
+        assert_eq!(h.version, "3", "{name}");
+        assert!(!h.corrects.is_empty(), "{name}: what version 2 had wrong");
         let orders: Vec<_> = h
             .sources
             .iter()

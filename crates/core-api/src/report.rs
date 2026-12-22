@@ -307,6 +307,13 @@ fn project(r: &Reader<'_>) -> Result<Filled, String> {
         items.push(item("rules.instrument", h.instrument.clone()));
         let authority = at.authority.clone().unwrap_or_else(|| h.authority.clone());
         items.push(item("rules.authority", authority));
+        // First of all, whether the use is permitted here (B0.22 R3). Its clause stands with
+        // the others in section 3: none is on a page with a drawing (B0.20 V8).
+        if let Ok(res) = &r.results {
+            let mut said = item("permission", res.permission.clone());
+            said.unverified = res.check.permission.trace.unverified;
+            items.push(said);
+        }
     }
     Ok(Filled {
         figures: Vec::new(),
@@ -355,7 +362,12 @@ fn envelope(res: &model::rules::RuleResults) -> Result<&core_rules::Envelope, St
 
 fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
     let res = r.rules()?;
-    let env = envelope(res)?;
+    // With no rule for one of the setbacks there is no envelope: the sides that have one are
+    // still given, and the others are named as gaps (B0.22 R8). Any other fault stops here.
+    let gap = no_rule(res.check.envelope_reason.as_ref());
+    if !gap {
+        envelope(res)?;
+    }
     // Each side by its own value, so only a side whose value is unverified is marked (review
     // of module C, finding 2); the envelope keeps the trace of all of them.
     let sheet = &r
@@ -367,21 +379,23 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
         .and_then(|x| x.attached.as_ref())
         .ok_or("no rule sheet is attached")?
         .sheet;
-    let mut figures: Vec<ReportFigure> = env
-        .setbacks
-        .iter()
-        .zip(&res.site.edges)
-        .enumerate()
-        .map(|(i, (d, edge))| {
-            let own = core_rules::resolve(sheet, &res.site, core_rules::setback_key(edge));
-            r.ruled(
-                &format!("rules.setback.{}", i + 1),
-                *d,
-                Quantity::Length,
-                &own.trace,
-            )
-        })
-        .collect();
+    let mut figures = Vec::new();
+    let mut items = Vec::new();
+    let permission = &res.check.permission.trace;
+    if !permission.used.is_empty() {
+        items.push(r.ruled_item("permission.clause", "Said in section 1".into(), permission));
+    }
+    for (i, edge) in res.site.edges.iter().enumerate() {
+        let own = core_rules::edge_setback(sheet, &res.site, edge);
+        let id = format!("rules.setback.{}", i + 1);
+        match (&own.value, &own.reason) {
+            (Some(core_rules::Amount::Number(d)), _) => {
+                figures.push(r.ruled(&id, *d, Quantity::Length, &own.trace));
+            }
+            (_, Some(e)) if !no_rule(Some(e)) => return Err(e.message.clone()),
+            _ => items.push(item(id, NO_RULE)),
+        }
+    }
     // Every other value used, once, in the order first used.
     let units: std::collections::BTreeMap<&str, &str> = r
         .session
@@ -415,7 +429,6 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
         }
     }
     let mut seen = std::collections::BTreeSet::new();
-    let mut items = Vec::new();
     for used in traces.iter().flat_map(|t| &t.used) {
         if used.key.starts_with("setback.") || !seen.insert((used.key.clone(), used.row)) {
             continue;
@@ -478,6 +491,9 @@ fn number(f: &core_rules::Figure, what: &str) -> Result<Option<f64>, String> {
 /// missing fact is another matter: the person can enter it, so the section stops and names it.
 const NO_RULE: &str = "No rule in this bye-law for this site";
 
+/// What the report says of the buildable envelope when a setback has no rule.
+const NO_ENVELOPE: &str = "Not worked out: a setback has no rule in this bye-law";
+
 fn no_rule(reason: Option<&core_rules::RuleError>) -> bool {
     reason.is_some_and(|e| e.code == "core.rules.no_rule")
 }
@@ -485,22 +501,33 @@ fn no_rule(reason: Option<&core_rules::RuleError>) -> bool {
 fn permissible(r: &Reader<'_>) -> Result<Filled, String> {
     let res = r.rules()?;
     let plot_area = r.plot_area()?;
-    let env = envelope(res)?;
     let p = &res.permissible;
     let mut out = Filled::default();
-    out.figures
-        .push(r.ruled("envelope.area", env.area, Quantity::Area, &env.trace));
-    let base = number(&p.base_floor_area, "the permissible built-up area")?
-        .ok_or("the permissible built-up area is not a number")?;
-    out.figures.push(r.ruled(
-        "limit.built_up",
-        base,
-        Quantity::Area,
-        &p.base_floor_area.trace,
-    ));
+    if no_rule(res.check.envelope_reason.as_ref()) {
+        // Never an envelope from some of the setbacks.
+        out.items.push(item("envelope.area", NO_ENVELOPE));
+    } else {
+        let env = envelope(res)?;
+        out.figures
+            .push(r.ruled("envelope.area", env.area, Quantity::Area, &env.trace));
+    }
+    let base = if no_rule(p.base_floor_area.reason.as_ref()) {
+        out.items.push(item("limit.built_up", NO_RULE));
+        None
+    } else {
+        let base = number(&p.base_floor_area, "the permissible built-up area")?
+            .ok_or("the permissible built-up area is not a number")?;
+        out.figures.push(r.ruled(
+            "limit.built_up",
+            base,
+            Quantity::Area,
+            &p.base_floor_area.trace,
+        ));
+        Some(base)
+    };
     // The most with purchase is optional: a sheet without it gives no such figure.
     if let Ok(Some(max)) = number(&p.max_floor_area, "the most built-up area with purchase")
-        && (max - base).abs() > geom2d::tolerance::AREA
+        && base.is_none_or(|b| (max - b).abs() > geom2d::tolerance::AREA)
     {
         out.figures.push(r.ruled(
             "limit.built_up_max",
@@ -559,6 +586,7 @@ fn outcome(o: core_rules::Outcome, reason: Option<&core_rules::RuleError>) -> St
 }
 
 fn achieved(r: &Reader<'_>) -> Result<Filled, String> {
+    use core_rules::Outcome as O;
     let plot_area = r.plot_area()?;
     let built = r.site("built_up_area").unwrap_or(0.0);
     let coverage = r.site("ground_coverage").unwrap_or(0.0);
@@ -602,6 +630,8 @@ fn achieved(r: &Reader<'_>) -> Result<Filled, String> {
         ] {
             out.items.push(r.ruled_item(id, outcome(o, reason), t));
         }
+        out.items
+            .push(item("check.none", res.not_checked.join(", ")));
         // Each element in the order of section 6.
         for (id, _) in &elements(r.session.model()) {
             let at = res.blocks.iter().position(|x| x == id);
@@ -634,6 +664,9 @@ fn achieved(r: &Reader<'_>) -> Result<Filled, String> {
                     Quantity::Rupees,
                     &c.far.trace,
                 ));
+            } else if let (O::PassWithConditions, Some(e)) = (c.far.outcome, &c.far.reason) {
+                out.items
+                    .push(r.ruled_item("purchasable.charge", e.message.clone(), &c.far.trace));
             }
         }
     }

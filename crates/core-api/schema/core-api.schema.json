@@ -3218,6 +3218,13 @@
           "description": "The building category, for example `Residential`.",
           "type": "string"
         },
+        "corrects": {
+          "description": "What an older version of this sheet had wrong, in plain words: told to a project that\nstill keeps it (B0.22).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "country": {
           "description": "Country code, for example `IN`.",
           "type": "string"
@@ -4354,6 +4361,11 @@
           "const": "telescopic",
           "description": "The plot is cut into slices at the rows' upper bounds, from zero; each slice is\nmultiplied by its row's value and the products summed (UP bye-laws 2025 § 3.2.2).",
           "type": "string"
+        },
+        {
+          "const": "largest",
+          "description": "Every row whose conditions hold is read and the largest value is taken: a setback by\nthe use's own table and by the building's height (UP bye-laws 2025 § 3.2.4.9 Note-5).",
+          "type": "string"
         }
       ]
     },
@@ -4500,6 +4512,67 @@
         "other_regulations",
         "ask",
         "authorities"
+      ],
+      "type": "object"
+    },
+    "Need": {
+      "description": "One need of the use: the least or the greatest plot, or the least road.",
+      "properties": {
+        "actual": {
+          "description": "The plot's area or the road's width.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "clause": {
+          "description": "Its clause.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "condition": {
+          "description": "What it is met on, in plain words, which the application cannot see.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "key": {
+          "description": "`plot.min_area`, `plot.max_area` or `road.min_width`.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "The limit, m² or m; none where the bye-law sets none, or it is not known.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "met": {
+          "description": "Whether it is met; none when that cannot be said.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it is not known."
+        }
+      },
+      "required": [
+        "key"
       ],
       "type": "object"
     },
@@ -5044,6 +5117,52 @@
         "height"
       ],
       "type": "object"
+    },
+    "Permission": {
+      "description": "Whether the use is permitted here, with each need.",
+      "properties": {
+        "needs": {
+          "description": "The needs it rests on, in a fixed order.",
+          "items": {
+            "$ref": "#/$defs/Need"
+          },
+          "type": "array"
+        },
+        "outcome": {
+          "$ref": "#/$defs/Permitted",
+          "description": "The answer."
+        },
+        "trace": {
+          "$ref": "#/$defs/Trace",
+          "description": "The values used."
+        }
+      },
+      "required": [
+        "outcome",
+        "needs",
+        "trace"
+      ],
+      "type": "object"
+    },
+    "Permitted": {
+      "description": "Whether the bye-law lets the use stand on this plot and road (B0.22 R3).",
+      "oneOf": [
+        {
+          "const": "permitted",
+          "description": "The plot and the road meet every need the sheet holds.",
+          "type": "string"
+        },
+        {
+          "const": "not_permitted",
+          "description": "The plot or the road does not meet one.",
+          "type": "string"
+        },
+        {
+          "const": "not_known",
+          "description": "A fact or a rule is missing, or the need is met only on a condition.",
+          "type": "string"
+        }
+      ]
     },
     "PinAnswer": {
       "description": "The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135).",
@@ -6888,6 +7007,13 @@
             "null"
           ]
         },
+        "condition": {
+          "description": "What the figure depends on that the application cannot see, in plain words, such as\nlight and air for the rooms (B0.22).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "height": {
           "anyOf": [
             {
@@ -7244,9 +7370,20 @@
           ],
           "description": "The envelope, or none with the reason in `check.envelope_reason`."
         },
+        "not_checked": {
+          "description": "The subjects no rule is held for yet, in plain words (B0.22 R9).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "permissible": {
           "$ref": "#/$defs/Permissible",
           "description": "The permissible figures."
+        },
+        "permission": {
+          "description": "`check.permission` in plain words and the project's units: the one wording that the\nscreen, the report and the agents give (B0.22 R3).",
+          "type": "string"
         },
         "proposed_roles": {
           "description": "The edges whose role would change if the person accepts the proposal (B0.22 R2).",
@@ -7275,7 +7412,9 @@
         "permissible",
         "check",
         "blocks",
-        "proposed_roles"
+        "proposed_roles",
+        "permission",
+        "not_checked"
       ],
       "type": "object"
     },
@@ -8159,9 +8298,14 @@
         "height": {
           "$ref": "#/$defs/LimitCheck",
           "description": "Height, m."
+        },
+        "permission": {
+          "$ref": "#/$defs/Permission",
+          "description": "Whether the use is permitted on this plot and road."
         }
       },
       "required": [
+        "permission",
         "blocks",
         "coverage",
         "far",
@@ -9642,6 +9786,13 @@
         "clause": {
           "description": "Its clause.",
           "type": "string"
+        },
+        "condition": {
+          "description": "What the figure depends on that the application cannot see (B0.22).",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "guidance": {
           "anyOf": [

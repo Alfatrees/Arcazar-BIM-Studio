@@ -9,7 +9,7 @@ import { useState } from "react";
 import "./rules.css";
 import { SegmentedControl } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
-import type { AreaClass, Facts } from "../state/generated/core-api.js";
+import type { AreaClass, Facts, RuleResults, Trace } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
 import { useUnits } from "../state/units.js";
 import { shellStore } from "../shell/useShell.js";
@@ -20,13 +20,14 @@ import { Governing } from "./Governing.js";
 import { showFigure } from "./shown.js";
 import { useRules, useShownResults } from "./store.js";
 import { ValueList } from "./ValueList.js";
-import { limitRows, OUTCOME, outsideBlocks } from "./view.js";
+import { because, conditions, limitRows, OUTCOME, outsideBlocks } from "./view.js";
 
 const say = (e: unknown) => {
   shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
 };
 
 const NO_FACTS: Facts = {};
+const NOTHING_USED: Trace = { used: [], unverified: false, notes: [] };
 
 function SiteFacts() {
   const tools = useModelTools();
@@ -81,6 +82,19 @@ function SiteFacts() {
   );
 }
 
+/** Whether the use may stand here at all, before any figure (B0.22 R3). The words are the core's. */
+function Permission({ results }: { results: RuleResults }) {
+  const { outcome, trace } = results.check.permission;
+  const clauses = [...new Set(trace.used.map((u) => u.clause))].join(", ");
+  return (
+    <p className={`rules-permission is-${outcome}`} role="status" data-permission={outcome}>
+      <strong>{results.permission}.</strong>
+      {clauses !== "" && ` Clause ${clauses}.`}
+      {trace.unverified && <span className="rules-mark"> unverified</span>}
+    </p>
+  );
+}
+
 function Results() {
   const results = useShownResults();
   const none = useRules((s) => s.none);
@@ -105,6 +119,7 @@ function Results() {
   return (
     <section className="rules-section" aria-label="Results">
       <h3>Results</h3>
+      <Permission results={results} />
       {envelope != null ? (
         <p data-envelope-area={envelope.area}>
           Buildable area inside the setbacks: {showFigure(envelope.area, "area", units)}
@@ -112,9 +127,14 @@ function Results() {
         </p>
       ) : (
         <p className="panel-note" data-rules-none="envelope">
-          The envelope is not drawn. {results.check.envelope_reason?.message ?? ""}
+          The envelope is not drawn. {because(results.check.envelope_reason).reason}
         </p>
       )}
+      {conditions(envelope?.trace ?? NOTHING_USED, results.permissible.height.trace).map((c) => (
+        <p key={c.text} className="panel-note" data-condition={c.clause}>
+          On a condition: {c.text}. Clause {c.clause}.
+        </p>
+      ))}
       <ul className="rules-limits">
         {limitRows(results).map((l) => (
           <li key={l.name} data-limit={l.name} data-outcome={l.outcome}>
@@ -129,6 +149,9 @@ function Results() {
           </li>
         ))}
       </ul>
+      <p className="panel-note" data-not-checked>
+        Not checked by this application: {results.not_checked.join(", ").toLowerCase()}.
+      </p>
       {outside.map((o, i) => (
         <p key={i} className="rules-warning" data-outside={o.area}>
           An element reaches outside the envelope by {showFigure(o.area, "area", units)}. It is kept
@@ -138,8 +161,8 @@ function Results() {
       {far.outcome === "pass_with_conditions" && (
         <div className="rules-conditions" aria-label="Conditions">
           <p>
-            Within the limit by buying floor area: {showFigure(far.purchasable, "area", units)} to
-            buy
+            Within the limit only by buying the floor area above the base:{" "}
+            {showFigure(far.purchasable, "area", units)}
             {far.charge != null && `, charge ₹${formatNumber(far.charge, 2)}`}.
           </p>
           <ul>

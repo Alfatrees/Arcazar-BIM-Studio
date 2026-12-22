@@ -89,6 +89,16 @@ OTHER_COMMUNITY = {
     "community-other",
 }
 
+# The uses whose setbacks are those of § 3.2.4.3, for any plot below 300 m².
+SHOP_TABLE = OTHER_COMMERCIAL | {
+    "commercial-retail-shop",
+    "commercial-convenience-shopping",
+    "commercial-complex",
+    "commercial-hotel-up-to-20-rooms",
+    "commercial-hotel-over-20-rooms",
+    "mixed-use",
+}
+
 PLOTTED = {"residential-plotted-single-unit", "residential-plotted-multi-unit"}
 RESIDENTIAL = PLOTTED | {"residential-group-housing", "residential-affordable-group-housing"}
 HEIGHT_TABLE = "all-occupancies-height-above-15m"
@@ -102,7 +112,19 @@ APPLIED = {
     "coverage.max",
     "height.max",
 }
-RECORDED = {"plot.min_area", "road.min_width"}
+RECORDED = {"plot.min_area", "plot.max_area", "road.min_width"}
+# The plot at which a use ends and the next begins, in the plot column of § 3.2.1 (B0.22 R7).
+# A band the bye-law writes "up to" or "above" holds its own bound, while a sheet's range leaves
+# its upper bound out. Such a bound is written a hundredth of a square metre higher, the least
+# area shown, and read back as "up to" (`core.api`, `range`).
+UP_TO_2000, UP_TO_3000 = 2000.01, 3000.01
+MOST_PLOT = {
+    "commercial-retail-shop": 100,
+    "commercial-convenience-shopping": 300,
+    "commercial-complex": 3000,
+}
+# What Note-1 to § 3.2.4.3 asks where the table prints "-" (B0.22 R4, D-172).
+LIGHT_AND_AIR = "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
 WORDS = {
     "coverage.max": {"after_setbacks"},
     "far.max": {"no_restriction"},
@@ -378,7 +400,15 @@ def build_key(b: Builder, key: str, entries: list[J], sheet: J, report: list[str
         if isinstance(val, str) and val not in WORDS.get(key, {"no_restriction"}):
             words.append((cond, val, e["clause"]))
             continue
-        rows.append({"cond": cond, "value": val, "cite": cite, "label": e.get("condition")})
+        rows.append(
+            {
+                "cond": cond,
+                "value": val,
+                "cite": cite,
+                "label": e.get("condition"),
+                "requires": e.get("requires"),
+            }
+        )
     for uses, ckey, ccond, text, extra_clauses in CLAUSE_CONFLICTS:
         if ckey == key and sheet["header"]["use_type"] in uses:
             withheld = [r for r in rows if ccond is None or r["cond"] == ccond]
@@ -406,7 +436,14 @@ def build_key(b: Builder, key: str, entries: list[J], sheet: J, report: list[str
     # Entries whose conditions can hold together cannot be told apart by the engine (item 4).
     kept: list[J] = []
     for r in rows:
-        clash = [k for k in kept if overlap(k["cond"], r["cond"])]
+        # A setback by the use's own table and by the height table hold together on purpose: the
+        # larger is taken (§ 3.2.4.9 Note-5).
+        clash = [
+            k
+            for k in kept
+            if overlap(k["cond"], r["cond"])
+            and not (key in SETBACKS and ("height" in k["cond"]) != ("height" in r["cond"]))
+        ]
         if not clash:
             kept.append(r)
             continue
@@ -427,7 +464,7 @@ def build_key(b: Builder, key: str, entries: list[J], sheet: J, report: list[str
         return
     if not kept:
         return
-    if len(kept) == 1 and not kept[0]["cond"]:
+    if len(kept) == 1 and not kept[0]["cond"] and not kept[0]["requires"]:
         r = kept[0]
         v = base_value(key, unit, r["cite"], r["cite"]["clause"])
         v["value"] = r["value"]
@@ -439,7 +476,17 @@ def build_key(b: Builder, key: str, entries: list[J], sheet: J, report: list[str
             if r["cite"]["clause"] not in clauses:
                 clauses.append(r["cite"]["clause"])
         v = base_value(key, unit, {}, "; ".join(clauses))
-        v["rows"] = [{**r["cond"], **r["cite"], "value": r["value"]} for r in kept]
+        v["rows"] = [
+            {
+                **r["cond"],
+                **r["cite"],
+                **({"condition": r["requires"]} if r["requires"] else {}),
+                "value": r["value"],
+            }
+            for r in kept
+        ]
+        if key in SETBACKS and len({"height" in r["cond"] for r in kept}) == 2:
+            v["method"] = "largest"
         labels = [r["label"] for r in kept if r["label"]]
         if labels:
             v["note"] = (
@@ -621,6 +668,307 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
         )
 
 
+def corrects(cid: str) -> list[str]:
+    """What version 2 had wrong for this use, told to the projects that keep it (B0.22 R11)."""
+    out = [
+        "Version 2 gave figures without saying whether the use is permitted on the plot and road."
+    ]
+    if cid in PLOTTED:
+        out.append("It gave no floor area for a plot below 35 m².")
+    if cid == "residential-plotted-multi-unit":
+        out.append("It allowed 17.5 m of height on plots below 300 m², where the limit is 15 m.")
+    if cid not in PLOTTED:
+        out.append(
+            "From 15 m of height it could take the smaller of two setbacks, so the buildable area could be too large."
+        )
+    if cid in SHOP_TABLE:
+        out.append("It gave no rear or side setback on plots below 300 m².")
+    if cid in PLOTTED or cid in SHOP_TABLE:
+        out.append("It did not ask for the front's setback along the second road of a corner plot.")
+    if cid not in PLOTTED and (cid in P_LAND_USE or cid.startswith(("commercial-", "industrial-"))):
+        out.append(
+            "It charged all extra floor area at the lower rate, premium floor area included."
+        )
+    return out
+
+
+def minimums(b: Builder, cid: str, by_key: dict[str, list[J]], h: J) -> None:
+    """The least and greatest plot and the least road of § 3.2.1, where the extract's entries
+    differ by a kind of the use or by a second clause that no fact of the site tells apart
+    (B0.22 R7). The lower figure is then given on a condition, so the answer is "not known"
+    between the two and never a guess."""
+    plot, road = by_key.get("plot.min_area", []), by_key.get("road.min_width", [])
+
+    def one(entries: list[J], value: Any, clause: str, area_class: str | None = None) -> J:
+        found = [
+            e
+            for e in entries
+            if (e["value"], e["clause"]) == (value, clause)
+            and area_class in (None, e["when"]["area_class"])
+        ]
+        if not found:
+            sys.exit(f"{cid}: no entry {value} of clause {clause}")
+        return found[0]
+
+    def row(
+        e: J,
+        requires: str | None = None,
+        plot: list[Any] | None = None,
+        road: list[Any] | None = None,
+        area_class: str | None = None,
+    ) -> J:
+        when = {"plot_area_m2": plot, "road_width_m": road, "height_m": None}
+        out = {**e, "condition": None, "when": {**when, "area_class": area_class}}
+        return {**out, "requires": requires} if requires else out
+
+    def quoted(key: str, value: Any, name: str, clause: str) -> J:
+        quote = QUOTE[name]
+        return {
+            "key": key,
+            "unit": "m2" if key.startswith("plot") else "m",
+            "value": value,
+            "clause": clause,
+            "quote": quote,
+            "pdf_page": b.pages.find(quote),
+        }
+
+    bu, nbu = "built_up", "non_built_up"
+    least_plot: list[J] | None = None
+    least_road: list[J] | None = None
+    if cid in PLOTTED:
+        h["instrument_notes"].append(
+            {
+                "clause": "3.2.1",
+                "text": "The least plot is that of row housing, the smallest kind. A semi-detached house needs 500 m² and a detached house 1200 m². The sheet does not know which kind is drawn.",
+            }
+        )
+        # § 4.1.6 Note-2: a plot below 35 m² takes the base ratio of the first row.
+        b.cite(QUOTE["below_35"], "4.1.6 Note-2")
+        first = next(e for e in by_key["far.base"] if e["when"]["plot_area_m2"] == [35, 150])
+        first["when"] = {**first["when"], "plot_area_m2": [None, 150]}
+        h["instrument_notes"].append(
+            {
+                "clause": "4.1.6 Note-2",
+                "text": "A plot below 35 m² in a built-up area takes the base floor area ratio of 2.0. No maximum is printed for it, so none can be bought.",
+            }
+        )
+    if cid == "residential-plotted-single-unit":
+        least_plot = [
+            row(one(plot, "no_restriction", "3.2.1"), area_class=bu),
+            row(one(plot, 35, "3.2.1"), area_class=nbu),
+        ]
+        least_road = [
+            row(
+                {
+                    **quoted("road.min_width", "no_restriction", "one_side_road", "3.2.1 Note 2"),
+                    "source": AMENDMENT,
+                    "quote": QUOTE["built_up_front"],
+                },
+                "only if the front of the plot stands 2 m from the centre line of the road (3.2.1 Note 2, as amended)",
+                road=[None, 4],
+                area_class=bu,
+            ),
+            row(one(road, 4.0, "3.2.1"), road=[4, None], area_class=bu),
+            row(
+                quoted("road.min_width", 6, "one_side_road", "4.1.3"),
+                "only where plots stand on one side of the road or it runs beside a park or open space: 6 m for a road up to 150 m long, 7.5 m up to 300 m; elsewhere 9 m",
+                road=[None, 9],
+                area_class=nbu,
+            ),
+            row(one(road, 9, "4.1.3"), road=[9, None], area_class=nbu),
+        ]
+    if cid == "residential-plotted-multi-unit":
+        least_plot = [row(one(plot, 150, "4.1.2"))]
+        least_road = [row(one(road, 9, "4.1.3"))]
+    if cid in PLOTTED:
+        single = cid == "residential-plotted-single-unit"
+        floors = [
+            quoted("height.max", 15, "three_floors", "3.2.4.1"),
+            quoted("height.max", 17.5, "four_storeys", "3.2.4.1"),
+        ]
+        tall = by_key["height.max"][0] if single else floors[1]
+        by_key["height.max"] = [
+            row(floors[0], "three floors at most, with stilts", plot=[None, 300]),
+            row(
+                tall,
+                "three storeys at most (clause 4.1.1; clause 3.2.4.1 allows four), with stilts"
+                if single
+                else "four storeys at most, with stilts",
+                plot=[300, None],
+            ),
+        ]
+    if cid == "residential-affordable-group-housing":
+        least_plot = [
+            row(quoted("plot.min_area", 1000, "affordable_scheme", "4.4.1"), area_class=bu),
+            row(quoted("plot.min_area", 1500, "affordable_scheme", "4.4.1"), area_class=nbu),
+        ]
+    higher = (
+        "only if the plot also meets the least plot of the highest use mixed in it (8.1.3 Note 2)"
+    )
+    if cid == "commercial-bazaar-street":
+        least_plot = [row(quoted("plot.min_area", "no_restriction", "mixed_plot", "8.1.3"), higher)]
+    if cid == "mixed-use":
+        least_plot = [row(one(plot, "no_restriction", "8.1.3"), higher)]
+        zone = "only on a plot in a mixed-use zone of the Master Plan; elsewhere 18 m, or 24 m in a city of more than ten lakh people"
+        least_road = [
+            row(
+                quoted("road.min_width", 9, "mixed_road", "8.1.3"),
+                zone,
+                plot=[None, 100],
+                road=[None, 24],
+            ),
+            row(
+                quoted("road.min_width", 12, "mixed_road", "8.1.3"),
+                zone,
+                plot=[100, None],
+                road=[None, 24],
+            ),
+            row(one(road, 24, "3.2.1"), road=[24, None]),
+        ]
+    if cid == "commercial-hotel-up-to-20-rooms":
+        six = one(road, 6, "3.2.1")
+        upto: list[Any] = [None, UP_TO_2000]
+        above: list[Any] = [UP_TO_2000, None]
+        homes = "only outside residential areas; in them clause 5.3.3 asks for 9 m"
+        doubt = "only if the authority takes the 6 m of clause 3.2.1 for a plot above 2,000 m², where its next lines and clause 5.3.3 ask for 12 m"
+        least_road = [
+            row(six, homes, plot=upto, road=[None, 9], area_class=bu),
+            row(six, plot=upto, road=[9, None], area_class=bu),
+            row(six, doubt, plot=above, road=[None, 12], area_class=bu),
+            row(six, plot=above, road=[12, None], area_class=bu),
+            row(one(road, 9, "3.2.1"), plot=upto, area_class=nbu),
+            row(one(road, 12, "3.2.1"), plot=above, area_class=nbu),
+        ]
+        h["instrument_notes"].append(
+            {
+                "clause": "3.2.1, 5.3.3",
+                "text": "§ 3.2.1 allows a road of 6 m in built-up areas for a hotel of up to 20 rooms; § 5.3.3 asks 9 m in residential areas for every hotel, and 12 m above 2000 m². Between the two the sheet says that it is not known.",
+            }
+        )
+    if cid == "commercial-hotel-over-20-rooms":
+        # § 5.3.3 gives the smaller road for plots "up to" 2000 m².
+        least_road = [
+            row(one(road, 9, "3.2.1"), plot=[None, UP_TO_2000]),
+            row(one(road, 12, "3.2.1"), plot=[UP_TO_2000, None]),
+        ]
+    if cid == "commercial-petrol-pump-without-service":
+        two = "only for a station that serves two- and three-wheelers alone; for all vehicles "
+        least_plot = [
+            row(one(plot, 224, "3.2.1"), two + "510 m²", plot=[None, 510]),
+            row(one(plot, 510, "3.2.1"), plot=[510, None]),
+        ]
+        nine = one(road, 9, "5.5.3")
+        least_road = [
+            row(nine, two + "12 m", road=[None, 12], area_class=bu),
+            row(one(road, 12, "3.2.1"), road=[12, None], area_class=bu),
+            row(nine, two + "18 m", road=[None, 18], area_class=nbu),
+            row(
+                one(road, 18, "5.5.3"),
+                "only if the authority follows clause 5.5.3; clause 3.2.1 asks for 24 m",
+                road=[18, 24],
+                area_class=nbu,
+            ),
+            row(one(road, 24, "3.2.1"), road=[24, None], area_class=nbu),
+        ]
+    if cid == "commercial-petrol-pump-with-service":
+        least_road = [
+            row(one(road, 12, "3.2.1"), area_class=bu),
+            row(
+                one(road, 18, "5.5.3"),
+                "only if the authority follows clause 5.5.3; clauses 3.2.1 and 3.2.2.3 ask for 24 m",
+                road=[None, 24],
+                area_class=nbu,
+            ),
+            row(one(road, 24, "3.2.1"), road=[24, None], area_class=nbu),
+        ]
+    if cid == "community-marriage-hall":
+        least_road = [
+            row(one(road, 12, "3.2.1"), plot=[None, UP_TO_3000]),
+            row(one(road, 24, "3.2.1"), plot=[UP_TO_3000, None]),
+        ]
+    if cid == "community-auditorium":
+        small, large = one(plot, 1500, "3.2.1"), one(plot, 2000, "3.2.1")
+        least_plot = [
+            row(small, road=[None, 24]),
+            row(
+                small,
+                "only if the authority accepts on a road of 24 m the plot it asks for on a road of 18 m; § 6.4.3 prints 2000 m² for 24 m",
+                plot=[None, 2000],
+                road=[24, None],
+            ),
+            row(large, plot=[2000, None], road=[24, None]),
+        ]
+        least_road = [
+            row(one(road, 18, "6.4.2"), area_class=bu),
+            row(
+                {**one(road, 18, "6.4.2"), "clause": "3.2.1", **printed(plot, 1500)},
+                "only if the authority follows § 3.2.1; § 6.4.2 asks for 24 m outside built-up areas",
+                road=[None, 24],
+                area_class=nbu,
+            ),
+            row(one(road, 24, "6.4.2"), road=[24, None], area_class=nbu),
+        ]
+    if cid == "community-weigh-bridge":
+        least_road = [
+            row(
+                one(road, 18, "3.2.1"),
+                "only in a city of up to ten lakh people; in a larger one 24 m",
+                road=[None, 24],
+            ),
+            row(one(road, 24, "3.2.1"), road=[24, None]),
+        ]
+    if cid == "agriculture-dairy-farm":
+        least_plot = [
+            row(
+                one(plot, 1000, "7.3.2"),
+                "only if the authority follows § 7.3.2; § 3.2.1 asks for 2000 m²",
+                plot=[None, 2000],
+            ),
+            row(one(plot, 2000, "3.2.1"), plot=[2000, None]),
+        ]
+    if cid in {"industrial-general", "industrial-msme"}:
+        seven = one(road, 7, "3.2.1" if cid == "industrial-general" else "7.1.3")
+        least_road = [
+            row(seven, "only in an agriculture use zone; elsewhere 9 m", road=[None, 9]),
+            row(one(road, 9, "3.2.1"), road=[9, None]),
+        ]
+    if cid in {"recreational-stadium", "recreational-amusement-park"}:
+        least_road = [
+            row(
+                one(road, 12, "3.2.2.7"),
+                "only if the authority follows § 3.2.2.7; § 3.2.1 asks for 18 m",
+                road=[None, 18],
+            ),
+            row(one(road, 18, "3.2.1"), road=[18, None]),
+        ]
+    if cid == "transport-multi-level-parking":
+        least_plot = [
+            row(
+                one(plot, 750, "3.3.4.12"),
+                "only if the authority follows § 3.3.4.12; § 3.2.1 asks for 800 m²",
+                plot=[None, 800],
+                area_class=bu,
+            ),
+            row(one(plot, 800, "3.2.1"), plot=[800, None], area_class=bu),
+            row(one(plot, 1000, "3.2.1"), area_class=nbu),
+        ]
+    if least_plot is not None:
+        by_key["plot.min_area"] = least_plot
+    if least_road is not None:
+        by_key["road.min_width"] = least_road
+    if least := by_key.get("plot.min_area"):
+        # Said on every sheet, so that a sheet without it is one that never looked (B0.22 R3).
+        most = MOST_PLOT.get(cid, "no_restriction")
+        at = row(plot[0] if plot else least[0])
+        by_key["plot.max_area"] = [{**at, "key": "plot.max_area", "value": most}]
+
+
+def printed(entries: list[J], value: Any) -> J:
+    """The quotation and page of one entry, for a second figure on the same printed line."""
+    e = next(e for e in entries if e["value"] == value)
+    return {"quote": e["quote"], "pdf_page": e["pdf_page"]}
+
+
 def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
     cid = cat["id"]
     src = extract["source"]
@@ -629,7 +977,7 @@ def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
         "format": 1,
         "header": {
             "id": f"IN-UP-DA-2025-{cid}",
-            "version": "2",
+            "version": "3",
             "country": "IN",
             "state": "Uttar Pradesh",
             "regulatory_family": "IN-UP:DA-2025",
@@ -652,6 +1000,7 @@ def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
                 },
                 *b.order_sources,
             ],
+            "corrects": corrects(cid),
             "instrument_notes": [],
             "not_expressed": [],
         },
@@ -664,6 +1013,7 @@ def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
 
     # Setbacks (decision 5): the use type's own table up to 15 m, then the § 3.2.4.9 rows.
     amend(b, cid, by_key, extract, h)
+    minimums(b, cid, by_key, h)
     has_own = bool(by_key.get("setback.front"))
     height_rows: dict[str, list[J]] = {}
     if cid not in PLOTTED:
@@ -673,8 +1023,10 @@ def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
         own = by_key.get(key, [])
         if cid not in PLOTTED:
             for e in own:
-                if not (e["when"].get("height_m") or [None, None])[1]:
-                    e["when"] = {**e["when"], "height_m": [None, 15]}
+                # The table stands beside § 3.2.4.9 at every height, and the larger is taken.
+                e["when"] = {**e["when"], "height_m": None}
+                if e["value"] == "-" and e["clause"] == "3.2.4.3":
+                    e["value"], e["requires"] = 0, LIGHT_AND_AIR
             by_key[key] = own + height_rows.get(key, [])
     if cid not in PLOTTED and not has_own:
         h["not_expressed"].append(
@@ -712,6 +1064,7 @@ def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
             )
 
     add_purchasable(b, cid, sheet, extract)
+    add_second_road(b, cid, sheet)
     add_high_rise(b, sheet)
     if cid in RESIDENTIAL:
         add_rooms(b, sheet, extract)
@@ -727,7 +1080,7 @@ def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
         h["instrument_notes"].append(
             {
                 "clause": "3.2.4.9, 1.2(m), 10.1.3",
-                "text": "The § 3.2.4.9 bands read 'from 15 to below 17.5' and so on, as the sheet reads ranges; the definition and § 10.1.3 say 'more than 15 m'. The use type's own table is applied below 15 m and § 3.2.4.9 from 15 m. The larger plot-area values are not carried above 15 m, since the text gives § 3.2.4.9 alone there (its Note-5 is shown, not applied).",
+                "text": "The § 3.2.4.9 bands read 'from 15 to below 17.5' and so on, as the sheet reads ranges; the definition and § 10.1.3 say 'more than 15 m'. From 15 m the use type's own table and § 3.2.4.9 are both read and the larger setback is taken (its Note-5).",
             }
         )
     return sheet
@@ -756,6 +1109,26 @@ def add_purchasable(b: Builder, cid: str, sheet: J, extract: J) -> None:
     v["value"] = row["P"]
     v["note"] = f"Factor P for {land}; the charge is C = Le × Rc × P (§ 9.2.5)."
     sheet["values"].append(v)
+    if row["Pp"] != "-":
+        # Above this share the floor area is premium, at the rate Pp, which the sheet does not
+        # work out (B0.22 R10).
+        share = base_value("far.purchasable.share", "fraction", {}, "9.2.3")
+        share["rows"] = []
+        for r in pf["computation_table"]:
+            part = int(re.sub(r"\D", "", r["pfar"].split("%")[0])) / 100
+            cite = b.cite(r["quote"], "9.2.3", r["pdf_page"])
+            share["rows"].append({"road_width": r["road_width_m"], **cite, "value": part})
+        sheet["values"].append(share)
+    else:
+        share = base_value(
+            "far.purchasable.share",
+            "fraction",
+            b.cite(row["quote"], "9.2.5", row["pdf_page"]),
+            "9.2.5",
+        )
+        share["value"] = "no_restriction"
+        share["note"] = f"The table prints no premium rate for {land}: P is the only one."
+        sheet["values"].append(share)
     if land == "Residential (Plotted)":
         r = base_value(
             "far.purchasable.min_road", "m", b.cite(QUOTE["road_9"], "9.2.1(ii)"), "9.2.1(ii)"
@@ -783,9 +1156,25 @@ def add_purchasable(b: Builder, cid: str, sheet: J, extract: J) -> None:
     h["instrument_notes"].append(
         {
             "clause": "9.2.3",
-            "text": "The § 9.2.3 table prints its maximum FAR column as a share of B1 in every row; read with its own columns it would be a share of B2 and B3. The sheet does not use that table: the chapter figures prevail (§ 9.2.3 Note-1).",
+            "text": "The § 9.2.3 table prints its maximum FAR column as a share of B1 in every row; read with its own columns it would be a share of B2 and B3. The sheet takes from that table only the share that is purchasable; for the maximum the chapter figures prevail (§ 9.2.3 Note-1).",
         }
     )
+
+
+def add_second_road(b: Builder, cid: str, sheet: J) -> None:
+    """A corner plot's side takes the front's setback (B0.22 R4): said by two tables only."""
+    if cid in PLOTTED:
+        clause, page = "3.2.4.1 Note 2", 64
+    elif cid in SHOP_TABLE:
+        clause, page = "3.2.4.3 Note 4", 65
+    else:
+        return
+    v = base_value("setback.second_road", "m", b.cite(QUOTE["corner_side"], clause, page), clause)
+    v["value"] = "front"
+    v["note"] = (
+        "For new layouts. In a layout already approved that prescribes no setback, the note allows a side of 1.5 m on a corner plot up to 500 m², and the side of the table above that. The sheet keeps the front's, the larger."
+    )
+    sheet["values"].append(v)
 
 
 def add_high_rise(b: Builder, sheet: J) -> None:
@@ -851,7 +1240,7 @@ def add_notes(cat: J, extract: J, sheet: J) -> None:
         if n["clause"] == "6.1.4 Note-2":
             continue  # deleted by the amendment of 21 November 2025
         if n["clause"] == "3.2.4.9" and cid not in PLOTTED:
-            continue  # applied; the sheet's own note on § 3.2.4.9 names Note-5
+            continue  # applied; the sheet's own note on § 3.2.4.9 says how
         h["not_expressed"].append(
             {"clause": n["clause"], "text": "Not checked: " + plain(n["summary"])}
         )

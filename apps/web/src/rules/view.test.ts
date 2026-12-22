@@ -150,7 +150,10 @@ test("every key of the Uttar Pradesh sheets has a name in words, never its key",
   }
   expect(keyLabel("setback.side_1")).toBe("Side setback, first side");
   expect(keyLabel("far.purchasable.factor")).toBe(
-    "Purchasable floor area ratio, share of the base",
+    "Purchasable floor area ratio, factor of its charge",
+  );
+  expect(keyLabel("far.purchasable.share")).toBe(
+    "Purchasable floor area ratio, greatest share of the base",
   );
   expect(keyLabel("room.min.kitchen.height")).toBe("Kitchen, least height");
   expect(keyLabel("room.min.ews_lig_first_room.area")).toBe("EWS and LIG first room, least area");

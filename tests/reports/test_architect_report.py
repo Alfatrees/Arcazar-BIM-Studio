@@ -335,14 +335,17 @@ def _none_overlap(document: dict[str, Any], what: str = "") -> None:
                 assert apart, (what, n, a, c_text)
 
 
+NO_RULE = "No rule in this bye-law for this site"
+
+
 def test_b020_v11_the_report_of_every_building_use_is_legible(written):
     # Claude's try-out of 2026-12-22: on an office's report the address of the amendment was
     # printed over its label. Every Uttar Pradesh sheet, on a plot of 30 x 40 m, on a road of
-    # 24 m, with every fact known. A sheet with no floor area ratio or no setback for such a
-    # plot gives no report, and says so in words, not by the name of a key.
+    # 24 m, with every fact known. Every one has a report: a sheet with no floor area ratio or no
+    # setback for such a plot names the gap (B0.22 R8, D-172).
     edges = [dict(e) for e in F2_EDGES]
     edges[0]["road_width"] = 24.0
-    stopped = {}
+    gaps = {}
     for path in sorted((ROOT / "packs/rule-sheets/up").glob("da-*.json")):
         use = path.stem.removeprefix("da-")
         sheet = json.loads(path.read_text(encoding="utf-8"))
@@ -352,11 +355,14 @@ def test_b020_v11_the_report_of_every_building_use_is_legible(written):
         command = {"name": "rules.set_facts", "version": 1, "args": facts}
         answer = project.apply(json.dumps({"command": command, "author": KIT_AUTHOR, "time": 9}))
         assert "ok" in json.loads(answer)
-        try:
-            _make(project)
-        except documents.DocumentError as error:
-            stopped[use] = re.sub(r"^.*applies to | for this site.*$", "", error.message)
-            continue
+        data, _, _ = _make(project)
+        said = {i["id"]: i["text"] for s in data["sections"] for i in s["items"]}
+        for key, name in (("rules.setback.1", "front"), ("rules.setback.2", "side")):
+            if said.get(key) == NO_RULE:
+                gaps.setdefault(use, name)
+                assert said["envelope.area"].startswith("Not worked out")
+        if said.get("limit.built_up") == NO_RULE:
+            gaps.setdefault(use, "ratio")
         _none_overlap(written[-1], use)
     side = {"commercial-bazaar-street", "commercial-petrol-pump-with-service"}
     side |= {"commercial-petrol-pump-without-service"}
@@ -365,10 +371,10 @@ def test_b020_v11_the_report_of_every_building_use_is_legible(written):
     front |= {"community-religious", "community-utilities", "parks-open-spaces"}
     front |= {"recreational-amusement-park", "recreational-memorial", "recreational-stadium"}
     front |= {"transport-bus-terminal", "transport-hub", "transport-multi-level-parking"}
-    assert stopped == {
-        **dict.fromkeys(side, "the side setback, first side,"),
-        **dict.fromkeys(ratio, "the floor area ratio"),
-        **dict.fromkeys(front, "the front setback"),
+    assert gaps == {
+        **dict.fromkeys(side, "side"),
+        **dict.fromkeys(ratio, "ratio"),
+        **dict.fromkeys(front, "front"),
     }
 
 

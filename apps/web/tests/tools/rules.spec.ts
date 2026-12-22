@@ -43,6 +43,10 @@ const TEST_C = fileURLToPath(
 const UP_OFFICE = fileURLToPath(
   new URL("../../../../packs/rule-sheets/up/da-commercial-office.json", import.meta.url),
 );
+/** The version of the office sheet that ships, as the bye-laws page lists it. */
+const SHIPPED = (JSON.parse(readFileSync(UP_OFFICE, "utf8")) as { header: { version: string } })
+  .header.version;
+const OFFICE_LISTED = `Commercial office, version ${SHIPPED}`;
 const LUCKNOW = ["26.85", "80.95"] as const;
 const LDA = "Lucknow Development Authority";
 const TOLERANCE = 0.01;
@@ -226,6 +230,55 @@ test("B0.22 V1 and V2: no buildable area until a road edge is marked; the rest i
   await expect.poll(() => envelope(page)).toBeCloseTo(744, 2);
 });
 
+test("B0.22 V3, V4 and V9: permitted or not comes first, with the condition and what is not checked", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  await openRules(page);
+  await govern(page, "Commercial retail shop");
+  await setEdges(page);
+  const said = panel(page).locator("[data-permission]");
+  // Clause 3.2.1 asks for a road of 6 m in a built-up area and 9 m outside it, and a plot below
+  // 100 m² in both. The plot is 1,200 m².
+  await expect(said).toHaveAttribute("data-permission", "not_permitted");
+  await expect(said).toContainText(
+    "Not permitted here: the plot is 1,200.00 m² and must be below 100.00 m². Clause 3.2.1.",
+  );
+  // The other figures stay, and so does the list of what nobody checked.
+  await expect(panel(page).locator("[data-envelope-area]")).toBeVisible();
+  await expect(panel(page).locator("[data-not-checked]")).toHaveText(
+    "Not checked by this application: parking, basement, distance between buildings, fire safety certificate.",
+  );
+  // Nothing is built: the setbacks are those of a low building, and the panel says so.
+  await expect(panel(page).locator("[data-condition]").first()).toContainText(
+    "for a building below 15 m",
+  );
+  await page.screenshot({ path: "test-results/b022-not-permitted.png" });
+  // An office needs a road of 12 m, which this plot has, and no least plot.
+  await panel(page).getByRole("button", { name: "Change authority or use" }).click();
+  await govern(page, "Commercial office");
+  await expect(said).toHaveAttribute("data-permission", "permitted");
+  await expect(said).toContainText("Permitted on this plot and road.");
+  await page.screenshot({ path: "test-results/b022-permitted.png" });
+});
+
+test("B0.22 V11: a newer sheet says what the one in use has wrong, and waits", async ({ page }) => {
+  await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  await openRules(page);
+  await govern(page, "Commercial office");
+  const newer = office("10", 7);
+  await store(page, newer);
+  await page.reload();
+  await openRules(page);
+  const wrong = panel(page).locator('[data-corrects="10"]');
+  await expect(wrong).toContainText(`This project keeps version ${SHIPPED} until you apply`);
+  await expect(wrong.getByRole("listitem")).toHaveCount(newer.header.corrects.length);
+  await expect(panel(page).locator(".rules-sheet")).toContainText(`Version ${SHIPPED}.`);
+  await page.screenshot({ path: "test-results/b022-corrects.png" });
+});
+
 test("V9: a value confirmed and a value corrected in the panel, each in the history and undone", async ({
   page,
 }) => {
@@ -374,7 +427,7 @@ test("B0.20 V6 and V9: from a new project to the envelope with no attach, then a
   await panel(page).getByRole("button", { name: "Open the bye-law database" }).click();
   const database = page.locator('[data-page="byelaws"]');
   await expect(database.getByLabel("State")).toHaveValue("Uttar Pradesh");
-  await database.getByLabel("Building use").selectOption({ label: "Commercial office, version 2" });
+  await database.getByLabel("Building use").selectOption({ label: OFFICE_LISTED });
   await expect(database.locator('[data-rule="far.base"]')).toContainText(
     "road from 12 to below 24 m, built-up area",
   );
@@ -409,9 +462,7 @@ test("B0.20 V6 and V9: from a new project to the envelope with no attach, then a
   await panel(page).getByRole("button", { name: "See the update to version 10" }).click();
   const changes = panel(page).getByRole("region", { name: "What the update changes" });
   await expect(changes.locator("[data-change]")).toHaveCount(1);
-  await expect(changes).toContainText(
-    "plot from 1,000 to below 3,000 m², building height below 15 m: 6.00 m to 9.00 m",
-  );
+  await expect(changes).toContainText("plot from 1,000 to below 3,000 m²: 6.00 m to 9.00 m");
   await expect.poll(() => envelope(page)).toBeCloseTo(744, 2);
   await panel(page).screenshot({ path: "test-results/b020-v9-update.png" });
   await changes.getByRole("button", { name: "Apply the update" }).click();
@@ -422,7 +473,7 @@ test("B0.20 V6 and V9: from a new project to the envelope with no attach, then a
 /** The shipped office sheet as version `version`, its front setback for this plot `front`, m. */
 function office(version: string, front: number) {
   const sheet = JSON.parse(readFileSync(UP_OFFICE, "utf8")) as {
-    header: { id: string; version: string };
+    header: { id: string; version: string; corrects: string[] };
     values: { key: string; rows?: { value: number }[] }[];
   };
   sheet.header.version = version;
@@ -481,7 +532,7 @@ test("review of B0.20 module D: only the version shown is applied, and only for 
   await store(page, office("12", 1));
   await apply.click();
   await expect(page.locator('[data-bar="status"]')).toContainText("Version 12 is held now, not 11");
-  await expect(inForce).toContainText("Version 2.");
+  await expect(inForce).toContainText(`Version ${SHIPPED}.`);
   await expect(road.locator(".rules-status")).toHaveText("Confirmed");
   await panel(page).getByRole("button", { name: "See the update to version 12" }).click();
   await expect(changes).toContainText("6.00 m to 1.00 m");
@@ -585,10 +636,10 @@ test("review of B0.20 module D: the bye-laws page says what became of a file", a
   await add.setInputFiles(file("note.json", "not a sheet"));
   await expect(said).toBeVisible();
   // The sentence goes once the person does something else.
-  await database.getByLabel("Building use").selectOption({ label: "Commercial office, version 2" });
+  await database.getByLabel("Building use").selectOption({ label: OFFICE_LISTED });
   await expect(said).toHaveCount(0);
   await add.setInputFiles(file("office-1.json", office("1", 5)));
-  await expect(said).toContainText("version 2 is newer and stays in use");
+  await expect(said).toContainText(`version ${SHIPPED} is newer and stays in use`);
   await add.setInputFiles(TEST_C);
   await expect(said).toContainText("kept with your own sheets");
 });

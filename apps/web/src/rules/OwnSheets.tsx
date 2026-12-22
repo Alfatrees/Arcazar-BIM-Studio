@@ -100,7 +100,7 @@ export function OwnSheets({
         // whole state names none, and the core then asks for it.
         const own = /^every /i.test(s.authority.trim()) ? "" : s.authority;
         const args = { sheet, authority: named ?? now.authority ?? own };
-        await tools.apply({ name: "rules.govern", version: 1, args });
+        await tools.apply({ name: "rules.govern", version: 2, args });
       }
       setAsking(null);
       shellStore.getState().setStatus(`${s.sheet} governs this project now.`);

@@ -97,7 +97,7 @@ fn v7_a_house_names_its_setbacks_coverage_ratio_and_height() {
     let p = project("residential-plotted-single-unit", 10.0, 20.0, 9.0);
     let a = ask(&p, HOUSE);
     assert_eq!(a["ok"]["authority"], "Lucknow Development Authority");
-    assert_eq!(a["ok"]["version"], "2");
+    assert_eq!(a["ok"]["version"], "3");
     let got = lines(&a);
     for want in [
         "setback.front | 3.00 m | plot from 150 to below 300 m² | 3.2.4.1 | GO 1323/2025",
@@ -105,7 +105,7 @@ fn v7_a_house_names_its_setbacks_coverage_ratio_and_height() {
         "far.base | 2.00 | first 150 m² of the plot | 3.2.2.1 | GO 1323/2025",
         "far.base | 1.80 | from 150 to 300 m² of the plot | 3.2.2.1 | GO 1323/2025",
         "far.max | 2.50 | plot from 150 to below 300 m² | 3.2.2.1 | GO 1323/2025",
-        "height.max | 15.00 m | - | 3.2.3 | GO 1323/2025",
+        "height.max | 15.00 m | plot below 300 m²; three floors at most, with stilts | 3.2.4.1 | GO 1323/2025",
     ] {
         assert!(got.iter().any(|l| l == want), "{want}\n{got:#?}");
     }
@@ -114,7 +114,12 @@ fn v7_a_house_names_its_setbacks_coverage_ratio_and_height() {
     assert_eq!((count("setback."), count("far.base")), (3, 2));
     // No value is confirmed yet, and each says so.
     let rules = a["ok"]["rules"].as_array().unwrap();
-    assert!(rules.iter().all(|r| r["status"] == "unverified"), "{a}");
+    // The least plot and road wait for the area class, and say so (B0.22 R7).
+    let (waits, held): (Vec<_>, Vec<_>) = rules.iter().partition(|r| r["value"].is_null());
+    assert!(held.iter().all(|r| r["status"] == "unverified"), "{a}");
+    assert_eq!(waits.len(), 2, "{a}");
+    let fact = |r: &&serde_json::Value| r["reason"]["code"] == "core.rules.fact_needed";
+    assert!(waits.iter().all(fact), "{a}");
     // What else the sheet holds for the building, § 9.2.5 among it.
     let factor = |l: &&String| l.starts_with("far.purchasable.factor |");
     assert_eq!(got.iter().filter(factor).count(), 1, "{got:#?}");
@@ -147,10 +152,7 @@ fn v7_an_amended_row_names_both_orders() {
     // Note 3 of the amendment sends offices to the shops' setbacks.
     let front = rule("setback.front");
     assert_eq!(front["text"], "4.50 m");
-    assert_eq!(
-        front["applies_to"],
-        "plot from 300 to below 1,000 m², building height below 15 m"
-    );
+    assert_eq!(front["applies_to"], "plot from 300 to below 1,000 m²");
     assert_eq!(front["amended_by"], "I/1150135/2025");
 }
 
@@ -288,7 +290,7 @@ fn an_update_of_one_row_of_a_table_is_shown_with_what_the_row_is_for() {
     assert_eq!(
         a["ok"],
         json!([{"key": "setback.front", "loses_confirmation": false, "lines": [{
-            "applies_to": "plot from 1,000 to below 3,000 m², building height below 15 m",
+            "applies_to": "plot from 1,000 to below 3,000 m²",
             "before": "6.00 m", "after": "9.00 m"}]}])
     );
 }

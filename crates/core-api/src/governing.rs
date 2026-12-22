@@ -77,6 +77,20 @@ fn bound(x: f64, q: Quantity) -> (String, String) {
 }
 
 fn range(r: Range, q: Quantity) -> Option<String> {
+    // "Up to 2,000 m²" is written 2000.01 in a sheet, whose ranges leave their upper bound out.
+    let whole = |x: f64| (x - 0.01).round();
+    let inclusive = |x: f64| q == Quantity::Area && (x - whole(x) - 0.01).abs() < 1e-9;
+    match (r.0, r.1) {
+        (None, Some(b)) if inclusive(b) => {
+            let (b, unit) = bound(whole(b), q);
+            return Some(format!("up to {b} {unit}"));
+        }
+        (Some(a), None) if inclusive(a) => {
+            let (a, unit) = bound(whole(a), q);
+            return Some(format!("above {a} {unit}"));
+        }
+        _ => {}
+    }
     match (r.0.filter(|x| *x > 0.0), r.1) {
         (Some(a), Some(b)) => {
             let (b, unit) = bound(b, q);
@@ -158,7 +172,12 @@ pub(crate) fn applies_to(sheet: &Sheet, used: &Used, area: Option<f64>) -> Optio
     {
         words.push("no part of this plot".into());
     }
-    (!words.is_empty()).then(|| words.join(", "))
+    let said: Vec<String> = (!words.is_empty())
+        .then(|| words.join(", "))
+        .into_iter()
+        .chain(used.condition.clone())
+        .collect();
+    (!said.is_empty()).then(|| said.join("; "))
 }
 
 /// The clauses a result rests on, each once, then the sources by their identifiers in the
@@ -193,6 +212,7 @@ pub(crate) fn words(w: &str) -> String {
     match w {
         "after_setbacks" => "Limited only by the setbacks".into(),
         "no_restriction" => "No limit".into(),
+        "front" => "The same as the front".into(),
         other => other.replace('_', " "),
     }
 }
@@ -240,10 +260,12 @@ fn none(key: &str, reason: Option<RuleError>) -> GoverningRule {
 }
 
 /// The other values a sheet may hold for the plot or the building, named when it holds them.
-const ALSO: [&str; 5] = [
+const ALSO: [&str; 7] = [
     "far.purchasable.factor",
+    "far.purchasable.share",
     "far.purchasable.min_road",
     "plot.min_area",
+    "plot.max_area",
     "road.min_width",
     "high_rise.threshold",
 ];
@@ -261,7 +283,10 @@ fn building(sheet: &Sheet, session: &Session) -> Result<Vec<GoverningRule>, Rule
     let mut out: Vec<GoverningRule> = Vec::new();
     let mut add = |key: &str, trace: &Trace, reason: Option<RuleError>| {
         if trace.used.is_empty() {
-            out.push(none(key, reason));
+            let missing = none(key, reason);
+            if !out.contains(&missing) {
+                out.push(missing);
+            }
         }
         // A value may stand under a shorter key, such as `setback.side` for both sides.
         for u in &trace.used {
@@ -271,13 +296,14 @@ fn building(sheet: &Sheet, session: &Session) -> Result<Vec<GoverningRule>, Rule
             }
         }
     };
-    let mut sides: Vec<_> = site.edges.iter().map(core_rules::setback_key).collect();
-    sides.sort_unstable();
-    sides.dedup();
-    for key in sides.into_iter().chain(["coverage.max"]) {
-        let r = core_rules::resolve(sheet, &site, key);
-        add(key, &r.trace, r.reason);
+    let mut sides: Vec<_> = site.edges.iter().collect();
+    sides.sort_by_key(|e| core_rules::setback_key(e));
+    for e in sides {
+        let r = core_rules::edge_setback(sheet, &site, e);
+        add(core_rules::setback_key(e), &r.trace, r.reason);
     }
+    let r = core_rules::resolve(sheet, &site, "coverage.max");
+    add("coverage.max", &r.trace, r.reason);
     // The base ratio of a telescopic table is several rows, so its trace is the figure's.
     let base = core_rules::permissible(sheet, &site).base_floor_area;
     add("far.base", &base.trace, base.reason);

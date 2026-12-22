@@ -227,6 +227,8 @@ async def _choices(c: Conn, settings: Settings, model: core.Model, now: J | None
         if best is not None and newer(best["header"]["version"], h["version"]):
             to["update"] = {
                 "version": best["header"]["version"],
+                # What the version in force has wrong, in the words of the newer sheet.
+                "corrects": best["header"].get("corrects", []),
                 "changes": await model.update_preview(best),
             }
 
@@ -286,7 +288,7 @@ async def approval(c: Conn, settings: Settings, model: core.Model, use: str, ver
         )
     if not newer(version, header["version"]):
         raise problem(409, GOVERNS_ALREADY, f"Version {version} governs the project already.")
-    return {"name": "rules.update", "version": 2, "args": {"sheet": sheet}}
+    return {"name": "rules.update", "version": 3, "args": {"sheet": sheet}}
 
 
 async def command(
@@ -322,7 +324,7 @@ async def command(
     if sheet is None and not same:
         raise problem(422, NO_RULES, f"No bye-laws are held yet for the use {use} in {name}.")
     if now is None:
-        return {"name": "rules.attach", "version": 2, "args": {"sheet": sheet, "authority": name}}
+        return {"name": "rules.attach", "version": 3, "args": {"sheet": sheet, "authority": name}}
     if same:
         if authority_of(now) == name:
             raise problem(409, GOVERNS_ALREADY, "This bye-law governs the project already.")
@@ -335,4 +337,4 @@ async def command(
             f"Values confirmed or corrected in this project: {len(confirmed(now))}. Another"
             f" {'sheet' if header and header['use_type'] == use else 'use'} has its own values, so these would go. Confirm that first.",
         )
-    return {"name": "rules.govern", "version": 1, "args": {"sheet": sheet, "authority": name}}
+    return {"name": "rules.govern", "version": 2, "args": {"sheet": sheet, "authority": name}}

@@ -16,6 +16,8 @@ RULES = {
     "far": "Floor area ratio",
     "height": "Height",
 }
+# The finding that no design can put right: the plot or the road is too small for the use.
+PERMISSION = "permission"
 # Ordinary states of a project before the rules can be checked.
 NOT_YET = ("core.rules.no_sheet", "core.rules.plot_invalid")
 
@@ -30,6 +32,7 @@ UNCHECKED: dict[str, Any] = {
     "passed": False,
     "findings": [],
     "unchecked": ["The design has not been checked."],
+    "notes": [],
     "unverified": False,
     "figures": None,
 }
@@ -37,7 +40,8 @@ UNCHECKED: dict[str, Any] = {
 
 async def verify(model: Model) -> dict[str, Any]:
     """The rules the model breaks, each with its clause, limit and value, and those that could
-    not be checked. `passed` only when none is broken and every one could be checked."""
+    not be checked. `passed` only when none is broken and every one could be checked. A note says
+    something a person should know that fails no design (B0.22)."""
     try:
         results = await model.rule_results()
     except CoreError as error:
@@ -45,12 +49,29 @@ async def verify(model: Model) -> dict[str, Any]:
             "passed": False,
             "findings": [] if error.module in NOT_YET else [{"text": error.message}],
             "unchecked": [error.message],
+            "notes": [],
             "unverified": False,
         }
     check, envelope = results["check"], results["envelope"]
     findings: list[dict[str, Any]] = []
     unchecked: list[str] = []
     traces = []
+    notes: list[str] = []
+    permission = check["permission"]
+    if permission["outcome"] == "not_permitted":
+        need = next(n for n in permission["needs"] if n["met"] is False)
+        findings.append(
+            {
+                "rule": PERMISSION,
+                "clause": need["clause"],
+                "limit": need["limit"],
+                "value": need["actual"],
+                "text": results["permission"],
+            }
+        )
+        traces.append(permission["trace"])
+    elif permission["outcome"] == "not_known":
+        notes.append(results["permission"])
     for name, label in RULES.items():
         rule = check[name]
         traces.append(rule["trace"])
@@ -84,10 +105,21 @@ async def verify(model: Model) -> dict[str, Any]:
         unchecked.append(f"Setbacks: {check['envelope_reason']['message']}")
     if envelope is not None:
         traces.append(envelope["trace"])
+    far = check["far"]
+    if far["outcome"] == "pass_with_conditions" and far.get("reason"):
+        notes.append(far["reason"]["message"])
+    # What the figures depend on that the core cannot see, each once (R4).
+    height = results["permissible"]["height"]["trace"]
+    used = [*(envelope["trace"]["used"] if envelope else []), *height["used"]]
+    said = dict.fromkeys(
+        f"{u['condition']} (clause {u['clause']})" for u in used if u.get("condition")
+    )
+    notes += [f"On a condition: {s}" for s in said]
     return {
         "passed": not findings and not unchecked,
         "findings": findings,
         "unchecked": unchecked,
+        "notes": notes,
         "unverified": any(t["unverified"] for t in traces),
         "sheet": results["sheet"],
         "sheet_version": results["version"],

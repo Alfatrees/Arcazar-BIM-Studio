@@ -9,7 +9,7 @@ use crate::error::{ErrorCode, ModelError, invalid};
 use crate::id::ObjectId;
 
 /// Every command of B0, each at format version 1 (B0.12's five included), except those
-/// of [`WITH_LEVELS`] and [`WITH_SHEET_ORDERS`], at version 2.
+/// of [`WITH_LEVELS`] and `rules.govern`, at version 2, and [`WITH_SHEET_ORDERS`], at version 3.
 pub const COMMANDS: &[&str] = &[
     "project.set_info",
     "project.set_stage",
@@ -85,11 +85,17 @@ pub const WITH_LEVELS: &[&str] = &["block.add", "sketch.promote"];
 /// The commands whose version 2 carries a rule sheet with more optional fields (B0.20, D-162):
 /// a row's source and amending order, a source's order number. A version 1 command says
 /// nothing of them, so it is read as it is, with no upgrade step and no `upgrade` entry.
+/// Version 3 adds, in the same way, a row's condition, a table that takes its largest row and
+/// what the sheet corrects (B0.22, D-173).
 pub const WITH_SHEET_ORDERS: &[&str] = &["rules.attach", "rules.update"];
 
-/// Whether version 1 of a command is read as it is under version 2.
-fn reads_version_1(name: &str) -> bool {
-    WITH_LEVELS.contains(&name) || WITH_SHEET_ORDERS.contains(&name)
+/// `rules.govern` (B0.20) carries a sheet too; its version 2 adds what version 3 of
+/// [`WITH_SHEET_ORDERS`] does.
+const GOVERN: &str = "rules.govern";
+
+/// Whether an older version of a command is read as it is under the current one.
+fn reads_older(name: &str) -> bool {
+    WITH_LEVELS.contains(&name) || WITH_SHEET_ORDERS.contains(&name) || name == GOVERN
 }
 
 /// The test command of check V5 at version 1: `label` was renamed `text` in version 2.
@@ -125,7 +131,9 @@ impl Registry {
     /// The current format version of a command, or `None` if it is not known.
     #[must_use]
     pub fn current_version(&self, name: &str) -> Option<u32> {
-        if reads_version_1(name) {
+        if WITH_SHEET_ORDERS.contains(&name) {
+            Some(3)
+        } else if WITH_LEVELS.contains(&name) || name == GOVERN {
             Some(2)
         } else if COMMANDS.contains(&name) {
             Some(1)
@@ -169,7 +177,7 @@ impl Registry {
             ));
         }
         let mut a = raw.args.clone();
-        let same_arguments = reads_version_1(&raw.name);
+        let same_arguments = reads_older(&raw.name);
         if !same_arguments {
             for from in raw.version..current {
                 a = upgrade(&raw.name, from, a)?;

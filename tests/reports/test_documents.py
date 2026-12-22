@@ -146,7 +146,8 @@ def test_v15_every_figure_names_the_core_and_sheet_versions():
     m = report.manifest
     assert m["format"] == 1
     # D-160 item 2: the architect's report, version 2 (was 1). D-161 item 4: with rooms, 3.
-    assert m["template"] == {"id": "feasibility-1", "version": "4"}
+    # D-173: with the permission and what is not checked, 5.
+    assert m["template"] == {"id": "feasibility-1", "version": "5"}
     for key in ("option", "sequence", "state_hash"):
         assert m[key] not in (None, ""), key
     for f in m["figures"]:
@@ -229,6 +230,48 @@ def test_b020_v11_a_bye_law_without_a_height_or_a_coverage_rule_still_gives_a_re
     assert pdf.count("Not checked: no rule in this bye-law for this site") == len(without)
     # No name of the program's own.
     assert "height.max" not in pdf and "coverage.max" not in pdf
+
+
+def test_b022_v3_v9_the_report_says_if_the_use_is_permitted_and_what_is_not_checked():
+    """A retail shop in a built-up area on 1,200 m²: clause 3.2.1 wants a plot below 100 m²."""
+    sheet = up_sheet("commercial-retail-shop")
+    project = build(F2, F2_EDGES, sheet, [block(1, (15.0, 20.0), (10.0, 10.0), 2)], "Lucknow")
+    facts = {"facts": {"area_class": "built_up"}}
+    command = {"name": "rules.set_facts", "version": 1, "args": facts}
+    author = {"person": "0193d000000070008000000000000003"}
+    applied = {"command": command, "author": author, "time": 9}
+    assert "ok" in json.loads(project.apply(json.dumps(applied)))
+    data, report = _make(project)
+    said = {i["id"]: i for s in data["sections"] for i in s["items"]}
+    words = "Not permitted here: the plot is 1,200.00 m² and must be below 100.00 m²"
+    assert said["permission"]["text"] == words
+    # Its clause stands with the others, on the page of the rules (B0.20 V8).
+    assert said["permission.clause"]["clause"] == "3.2.1 (S1)"
+    pdf = re.sub(r"\s+", " ", " ".join(_pages(report.pdf)))
+    assert "This use on this plot (unverified)Not permitted here" in pdf
+    subjects = "Parking, Basement, Distance between buildings, Fire safety certificate"
+    assert f"Not checked by this application {subjects}" in pdf
+
+
+def test_b022_v10_premium_floor_area_has_its_reason_and_no_charge():
+    """An office on 1,200 m² (12 m road, base 2.0 = 2,400 m²), six floors of 780 m²: 4,680 m²,
+    2,280 above the base. Clause 9.2.3 lets half the base, 1,200 m², be bought at the lower rate."""
+    sheet = up_sheet("commercial-office")
+    project = build(F2, F2_EDGES, sheet, [block(1, (15.0, 20.0), (26.0, 30.0), 6)], "Lucknow")
+    facts = {"facts": {"area_class": "built_up", "circle_rate": 50000.0}}
+    command = {"name": "rules.set_facts", "version": 1, "args": facts}
+    author = {"person": "0193d000000070008000000000000003"}
+    applied = {"command": command, "author": author, "time": 9}
+    assert "ok" in json.loads(project.apply(json.dumps(applied)))
+    data, report = _make(project)
+    pdf = re.sub(r"\s+", " ", " ".join(_pages(report.pdf)))
+    assert "only 1200.00 m² of it can be bought at the purchasable rate" in pdf
+    assert "Floor area above the base, to be bought" in pdf
+    figures = {f["id"]: f for s in data["sections"] for f in s["figures"]}
+    assert figures["purchasable.area"]["text"] == "2,280.00 m²"
+    assert "purchasable.charge" not in figures and "₹" not in pdf
+    # Every value has a name for people.
+    assert "far.purchasable" not in pdf
 
 
 DOCS = ROOT / "services/api/src/api/documents"

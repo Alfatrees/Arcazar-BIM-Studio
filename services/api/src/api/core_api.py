@@ -779,6 +779,7 @@ class Header(TypedDict):
 
     authority: str
     building_category: str
+    corrects: NotRequired[list[str]]
     country: str
     edition: str
     edition_date: str
@@ -1073,7 +1074,7 @@ class MetArgs(TypedDict):
 
 
 # How a table is applied.
-type Method = Literal["telescopic"]
+type Method = Literal["telescopic"] | Literal["largest"]
 
 
 class MisclosureAnswer(TypedDict):
@@ -1118,6 +1119,18 @@ class NearState(TypedDict):
     name: str
     other_regulations: str
     regulatory_family: str
+
+
+class Need(TypedDict):
+    """One need of the use: the least or the greatest plot, or the least road."""
+
+    actual: NotRequired[float | None]
+    clause: NotRequired[str | None]
+    condition: NotRequired[str | None]
+    key: str
+    limit: NotRequired[float | None]
+    met: NotRequired[bool | None]
+    reason: NotRequired[RuleError | None]
 
 
 class North(TypedDict):
@@ -1273,6 +1286,18 @@ class Permissible(TypedDict):
     coverage_area: Figure
     height: Figure
     max_floor_area: Figure
+
+
+class Permission(TypedDict):
+    """Whether the use is permitted here, with each need."""
+
+    needs: list[Need]
+    outcome: Permitted
+    trace: Trace
+
+
+# Whether the bye-law lets the use stand on this plot and road (B0.22 R3).
+type Permitted = Literal["permitted"] | Literal["not_permitted"] | Literal["not_known"]
 
 
 class PinAnswer(TypedDict):
@@ -1748,6 +1773,7 @@ class Row3(TypedDict):
     amended_by: NotRequired[str | None]
     area_class: NotRequired[AreaClass | None]
     clause: NotRequired[str | None]
+    condition: NotRequired[str | None]
     height: NotRequired[Range | None]
     page: NotRequired[str | None]
     plot_area: NotRequired[Range | None]
@@ -1834,7 +1860,9 @@ class RuleResults(TypedDict):
     blocks: list[Id]
     check: SiteCheck
     envelope: NotRequired[Envelope | None]
+    not_checked: list[str]
     permissible: Permissible
+    permission: str
     proposed_roles: list[ProposedRole]
     sheet: str
     site: Site
@@ -2088,6 +2116,7 @@ class SiteCheck(TypedDict):
     envelope_reason: NotRequired[RuleError | None]
     far: FarCheck
     height: LimitCheck
+    permission: Permission
 
 
 class SizeArea(TypedDict):
@@ -2474,6 +2503,7 @@ class Used(TypedDict):
     amended_by: NotRequired[str | None]
     assurance: Assurance
     clause: str
+    condition: NotRequired[str | None]
     guidance: NotRequired[Guidance | None]
     key: str
     row: NotRequired[int | None]

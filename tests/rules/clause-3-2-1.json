@@ -1,0 +1,641 @@
+{
+ "about": "The least plots (m2) and roads (m) of clause 3.2.1 of the UP Byelaws 2025, typed from the printed table by hand and not taken from the rule sheets. 'below' is the plot at which the use ends. 'plot_low' and 'road_low' are lower figures another chapter, or a kind of the use the sheets cannot tell apart, allows (3.2.1 Note 2 as amended, 4.1.3, 5.3.3, 5.5.2, 5.5.3, 6.4.2, 6.4.3, 7.1.3, 7.3.2, 8.1.3, 3.2.2.7, 3.3.4.12): between the low figure and the full one the answer is 'not known'. A list gives the road by the plot from which it holds. '2000.01' is a bound the text writes 'up to 2000' (5.3.3) or 'above 3000'. These are readings of the other chapters, made again by hand: the check proves that the sheets follow them, not that the readings are the authority's. null: the clause gives no figure for the use. A plot of null: the clause refers to another body's norms, so a wide enough road leaves the answer 'not known'.",
+ "uses": {
+  "residential-plotted-single-unit": {
+   "built_up": {
+    "plot": 0,
+    "road": 4,
+    "road_low": 0
+   },
+   "non_built_up": {
+    "plot": 35,
+    "road": 9,
+    "road_low": 6
+   }
+  },
+  "residential-plotted-multi-unit": {
+   "built_up": {
+    "plot": 150,
+    "road": 9
+   },
+   "non_built_up": {
+    "plot": 150,
+    "road": 9
+   }
+  },
+  "residential-group-housing": {
+   "built_up": {
+    "plot": 1000,
+    "road": 9
+   },
+   "non_built_up": {
+    "plot": 1500,
+    "road": 12
+   }
+  },
+  "residential-affordable-group-housing": {
+   "built_up": {
+    "plot": 1000,
+    "road": 9
+   },
+   "non_built_up": {
+    "plot": 1500,
+    "road": 12
+   }
+  },
+  "commercial-retail-shop": {
+   "built_up": {
+    "plot": 10,
+    "road": 6,
+    "below": 100
+   },
+   "non_built_up": {
+    "plot": 10,
+    "road": 9,
+    "below": 100
+   }
+  },
+  "commercial-convenience-shopping": {
+   "built_up": {
+    "plot": 100,
+    "road": 12,
+    "below": 300
+   },
+   "non_built_up": {
+    "plot": 100,
+    "road": 12,
+    "below": 300
+   }
+  },
+  "commercial-complex": {
+   "built_up": {
+    "plot": 300,
+    "road": 12,
+    "below": 3000
+   },
+   "non_built_up": {
+    "plot": 300,
+    "road": 12,
+    "below": 3000
+   }
+  },
+  "commercial-shopping-mall": {
+   "built_up": {
+    "plot": 3000,
+    "road": 18
+   },
+   "non_built_up": {
+    "plot": 3000,
+    "road": 18
+   }
+  },
+  "commercial-bazaar-street": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "commercial-hotel-up-to-20-rooms": {
+   "built_up": {
+    "plot": 0,
+    "road": [
+     [
+      0,
+      9
+     ],
+     [
+      2000.01,
+      12
+     ]
+    ],
+    "road_low": 6
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": [
+     [
+      0,
+      9
+     ],
+     [
+      2000.01,
+      12
+     ]
+    ]
+   }
+  },
+  "commercial-hotel-over-20-rooms": {
+   "built_up": {
+    "plot": 500,
+    "road": [
+     [
+      0,
+      9
+     ],
+     [
+      2000.01,
+      12
+     ]
+    ]
+   },
+   "non_built_up": {
+    "plot": 500,
+    "road": [
+     [
+      0,
+      9
+     ],
+     [
+      2000.01,
+      12
+     ]
+    ]
+   }
+  },
+  "commercial-single-screen-cinema": {
+   "built_up": {
+    "plot": 500,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 500,
+    "road": 12
+   }
+  },
+  "commercial-miniplex": {
+   "built_up": {
+    "plot": 700,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 700,
+    "road": 12
+   }
+  },
+  "commercial-multiplex": {
+   "built_up": {
+    "plot": 3000,
+    "road": 18
+   },
+   "non_built_up": {
+    "plot": 3000,
+    "road": 18
+   }
+  },
+  "commercial-petrol-pump-without-service": {
+   "built_up": {
+    "plot": 510,
+    "road": 12,
+    "plot_low": 224,
+    "road_low": 9
+   },
+   "non_built_up": {
+    "plot": 510,
+    "road": 24,
+    "plot_low": 224,
+    "road_low": 9
+   }
+  },
+  "commercial-petrol-pump-with-service": {
+   "built_up": {
+    "plot": 1080,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 1080,
+    "road": 24,
+    "road_low": 18
+   }
+  },
+  "commercial-lpg-gas-godown": {
+   "built_up": {
+    "plot": 520,
+    "road": 18
+   },
+   "non_built_up": {
+    "plot": 520,
+    "road": 18
+   }
+  },
+  "commercial-service-apartment": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "commercial-cold-storage": {
+   "built_up": {
+    "plot": 1000,
+    "road": 18
+   },
+   "non_built_up": {
+    "plot": 1000,
+    "road": 18
+   }
+  },
+  "commercial-warehousing": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "commercial-wholesale-market": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "commercial-fruit-vegetable-market": null,
+  "commercial-office": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "commercial-other": {
+   "built_up": {
+    "plot": 0,
+    "road": 9
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "community-health-non-bedded": {
+   "built_up": {
+    "plot": 100,
+    "road": 9
+   },
+   "non_built_up": {
+    "plot": 100,
+    "road": 9
+   }
+  },
+  "community-health-up-to-50-beds": {
+   "built_up": {
+    "plot": 300,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 300,
+    "road": 12
+   }
+  },
+  "community-health-hospital-over-50-beds": {
+   "built_up": {
+    "plot": 3000,
+    "road": 18
+   },
+   "non_built_up": {
+    "plot": 3000,
+    "road": 18
+   }
+  },
+  "community-health-nursing-institute": {
+   "built_up": {
+    "plot": 2000,
+    "road": 18
+   },
+   "non_built_up": {
+    "plot": 2000,
+    "road": 18
+   }
+  },
+  "community-health-medical-college": {
+   "built_up": {
+    "plot": null,
+    "road": 24
+   },
+   "non_built_up": {
+    "plot": null,
+    "road": 24
+   }
+  },
+  "community-education-nursery": {
+   "built_up": {
+    "plot": 500,
+    "road": 9
+   },
+   "non_built_up": {
+    "plot": 500,
+    "road": 9
+   }
+  },
+  "community-education-primary": {
+   "built_up": {
+    "plot": 1000,
+    "road": 9
+   },
+   "non_built_up": {
+    "plot": 1000,
+    "road": 12
+   }
+  },
+  "community-education-secondary": {
+   "built_up": {
+    "plot": 2000,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 2000,
+    "road": 12
+   }
+  },
+  "community-education-degree-college": {
+   "built_up": {
+    "plot": 5000,
+    "road": 18
+   },
+   "non_built_up": {
+    "plot": 5000,
+    "road": 18
+   }
+  },
+  "community-education-university": {
+   "built_up": {
+    "plot": 20000,
+    "road": 24
+   },
+   "non_built_up": {
+    "plot": 20000,
+    "road": 24
+   }
+  },
+  "community-marriage-hall": {
+   "built_up": {
+    "plot": 750,
+    "road": [
+     [
+      0,
+      12
+     ],
+     [
+      3000.01,
+      24
+     ]
+    ]
+   },
+   "non_built_up": {
+    "plot": 1000,
+    "road": [
+     [
+      0,
+      12
+     ],
+     [
+      3000.01,
+      24
+     ]
+    ]
+   }
+  },
+  "community-auditorium": {
+   "built_up": {
+    "plot": 2000,
+    "road": 18,
+    "plot_low": 1500
+   },
+   "non_built_up": {
+    "plot": 2000,
+    "road": 24,
+    "plot_low": 1500,
+    "road_low": 18
+   }
+  },
+  "community-religious": {
+   "built_up": {
+    "plot": 0,
+    "road": 0
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 0
+   }
+  },
+  "community-guest-house-hostel": {
+   "built_up": {
+    "plot": 400,
+    "road": 9
+   },
+   "non_built_up": {
+    "plot": 400,
+    "road": 9
+   }
+  },
+  "community-utilities": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "community-weigh-bridge": {
+   "built_up": {
+    "plot": 525,
+    "road": 24,
+    "road_low": 18
+   },
+   "non_built_up": {
+    "plot": 525,
+    "road": 24,
+    "road_low": 18
+   }
+  },
+  "community-other": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "agriculture-farmhouse": {
+   "built_up": {
+    "plot": 4000,
+    "road": 7
+   },
+   "non_built_up": {
+    "plot": 4000,
+    "road": 7
+   }
+  },
+  "agriculture-dairy-farm": {
+   "built_up": {
+    "plot": 2000,
+    "road": 7,
+    "plot_low": 1000
+   },
+   "non_built_up": {
+    "plot": 2000,
+    "road": 7,
+    "plot_low": 1000
+   }
+  },
+  "industrial-general": {
+   "built_up": {
+    "plot": 0,
+    "road": 9,
+    "road_low": 7
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 9,
+    "road_low": 7
+   }
+  },
+  "industrial-flatted-factory": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "industrial-data-center": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "industrial-msme": {
+   "built_up": {
+    "plot": 0,
+    "road": 9,
+    "road_low": 7
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 9,
+    "road_low": 7
+   }
+  },
+  "mixed-use": {
+   "built_up": {
+    "plot": 0,
+    "road": 24,
+    "road_low": [
+     [
+      0,
+      9
+     ],
+     [
+      100,
+      12
+     ]
+    ]
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 24,
+    "road_low": [
+     [
+      0,
+      9
+     ],
+     [
+      100,
+      12
+     ]
+    ]
+   }
+  },
+  "recreational-stadium": {
+   "built_up": {
+    "plot": 0,
+    "road": 18,
+    "road_low": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 18,
+    "road_low": 12
+   }
+  },
+  "recreational-amusement-park": {
+   "built_up": {
+    "plot": 0,
+    "road": 18,
+    "road_low": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 18,
+    "road_low": 12
+   }
+  },
+  "recreational-memorial": {
+   "built_up": {
+    "plot": 0,
+    "road": 9
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 9
+   }
+  },
+  "transport-multi-level-parking": {
+   "built_up": {
+    "plot": 800,
+    "road": 9,
+    "plot_low": 750
+   },
+   "non_built_up": {
+    "plot": 1000,
+    "road": 12
+   }
+  },
+  "transport-bus-terminal": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "transport-hub": {
+   "built_up": {
+    "plot": 0,
+    "road": 12
+   },
+   "non_built_up": {
+    "plot": 0,
+    "road": 12
+   }
+  },
+  "parks-open-spaces": null
+ }
+}
