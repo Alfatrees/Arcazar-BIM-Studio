@@ -3421,3 +3421,11 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 11. The core gains `massing.propose`: the agent chooses how many elements, how many floors and what share of the floor area; the core works out places and sizes. Without a gap or floor height it uses 6 m and 3 m and says that they are starting values, not rules.
 **Alternatives considered.** DBOS with our own tables beside it (two records of one run, one of them outside the isolation rule). A model as checker (costs more, and is less sure than the core).
 **Consequences.** With the test model this package proves order, limits, restart, trace and isolation, not how well an agent designs.
+
+## D-167: B0.21: the messages on the plan say "element", not "block"
+
+**Date.** 2026-12-22. **Package.** B0.21, try-out. **Decided** on the owner's rule of 2026-12-21 on architectural terms.
+**Context.** The envelope's warning said "A block reaches outside", and two messages of the room tools asked for a level on "a block". Two browser tests of B0.6 expect the first wording.
+**Decision.** The three messages say "element". The two tests expect "An element reaches outside". What they check, and their figures, stand. The command "Promote to block" keeps its name, which the approved plan gives it, until the owner changes the plan.
+**Alternatives considered.** Rename the command too (it is in the plan's list of controls, section 9.9).
+**Consequences.** None for saved projects.

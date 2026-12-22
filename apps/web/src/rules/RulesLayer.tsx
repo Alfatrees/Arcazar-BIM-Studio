@@ -95,7 +95,7 @@ export function RulesLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Mo
           <text x={label[0]} y={label[1]} dy="-6" data-envelope-label>
             {[
               unverified.length > 0 ? `Unverified: ${unverified.join(", ")}` : null,
-              outside ? "A block reaches outside" : null,
+              outside ? "An element reaches outside" : null,
             ]
               .filter((t) => t !== null)
               .join(". ")}

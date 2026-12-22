@@ -62,7 +62,7 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
       </>
     );
 
-  if (levels.length === 0) return <p className="panel-note">Add a level to a block first.</p>;
+  if (levels.length === 0) return <p className="panel-note">Add a level to an element first.</p>;
   return (
     <>
       {tool === "room" && (

@@ -264,6 +264,9 @@
   left: var(--dock-gap);
   bottom: var(--dock-gap);
   display: flex;
+  /* In a narrow window it stands in two lines, so that no control is cut off. */
+  flex-wrap: wrap;
+  max-width: calc(100% - var(--dock-gap) * 2);
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-2);
@@ -273,6 +276,7 @@
 }
 .workspace[data-screen="open"] .window.is-first .window-bar {
   left: calc(var(--panel-width) + var(--dock-gap) * 2);
+  max-width: calc(100% - var(--panel-width) - var(--dock-gap) * 3);
 }
 .workspace[data-screen="viewOnly"] .window-bar {
   display: none;
