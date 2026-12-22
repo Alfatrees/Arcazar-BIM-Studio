@@ -351,3 +351,20 @@ def test_the_panel_reads_the_model_the_limits_and_a_picture_of_an_option(agents,
     none = dataclasses.replace(services.settings, ai_provider="")
     monkeypatch.setattr(services, "settings", none)
     assert agents.a.ok("GET", "/ai-model")["kind"] == "none"
+
+
+def test_when_the_person_chose_the_tasks_the_supervisor_gives_out_no_more(agents):
+    """D-168 item 2: it only recommends. A run with no chosen task is planned as before."""
+    agents.site()
+    more = says(call("team.assign", tasks=[task(title="One more")]))
+    agents.script(
+        {
+            "supervisor": [more, says(call("team.finish", recommended=1, summary="Take it."))],
+            "massing-designer": massing(1, 4),
+        }
+    )
+    run = agents.run(task(title="A"), task(title="B"))
+    assert [t["title"] for t in run["tasks"][1:]] == ["A", "B"]
+    log = agents.log("supervisor")
+    assert log[0]["error"]["code"] == "agents.runtime.tool_not_allowed"
+    assert (run["state"], run["summary"]) == ("waiting", "Take it.")

@@ -396,7 +396,9 @@
 .dock-properties > .tabs {
   margin-bottom: var(--space-4);
 }
+/* It grows upwards with its work, to half the screen, and then scrolls (plan 9.2). */
 .dock-ai {
+  max-height: 50%;
   right: var(--dock-gap);
   bottom: calc(var(--status-space) + var(--dock-gap));
 }

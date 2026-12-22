@@ -123,8 +123,8 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
       <IconButton
         icon="ai"
         label="Arcazar AI"
-        later={later("arcazar-ai")}
         control={c("arcazar-ai").id}
+        onClick={use("arcazar-ai")}
       />
       <button
         type="button"

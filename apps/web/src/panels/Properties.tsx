@@ -22,11 +22,13 @@ interface PropertiesProps {
   object?: string;
   values?: PropertyValue[];
   onCommit?: (label: string, text: string) => void;
+  /** Opens Arcazar AI with the chosen object named in its box (B0.7). */
+  onAskAi?: (name: string | undefined) => void;
   /** More of the panel under the values: the levels and questions (B0.11 D1). */
   children?: ReactNode;
 }
 
-export function Properties({ object, values, onCommit, children }: PropertiesProps) {
+export function Properties({ object, values, onCommit, onAskAi, children }: PropertiesProps) {
   const later = (id: string) => control(`panels.properties.${id}`);
   const composition = later("composition-and-quantities");
   const ai = later("change-with-ai");
@@ -57,7 +59,12 @@ export function Properties({ object, values, onCommit, children }: PropertiesPro
         <Button later={composition.phase} control={composition.id}>
           {composition.label}
         </Button>
-        <Button later={ai.phase} control={ai.id}>
+        <Button
+          control={ai.id}
+          onClick={() => {
+            onAskAi?.(values?.find((v) => v.label === "Name")?.value);
+          }}
+        >
           {ai.label}
         </Button>
       </div>

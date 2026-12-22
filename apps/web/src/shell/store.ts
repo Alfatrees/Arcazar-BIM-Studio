@@ -633,6 +633,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "panel.commandLine":
                 s.pressPanelButton(action.slice(6) as PanelButton);
                 return;
+              case "ai.ask":
+              case "ai.change":
+                // The words for the chosen element are written by the control that asks.
+                setPanel("ai", { open: true, minimised: false });
+                return;
               case "panel.statusbar":
                 set({ showStatusBar: !s.showStatusBar });
                 return;
@@ -682,6 +687,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 return;
               case "settings.appearance":
               case "settings.units":
+              case "settings.model":
+              case "settings.limits":
               case "settings.account":
                 set({ focusRequest: action });
                 return;

@@ -1,0 +1,94 @@
+{
+  "id": "E6",
+  "request": "One element of four floors, as large as allowed.",
+  "site": "F2",
+  "sheet": "TEST-A",
+  "put": [],
+  "tasks": [
+    {
+      "agent": "massing-designer",
+      "title": "Four floors",
+      "text": "One element of four floors, as large as allowed.",
+      "asked": {
+        "blocks": 1,
+        "floors": 4,
+        "least_share": 0.95
+      }
+    }
+  ],
+  "want": {
+    "blocks": 1,
+    "floors": 4,
+    "least_share": 0.95
+  },
+  "makes": "option",
+  "script": {
+    "massing-designer": [
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "rules.permissible",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "massing.propose",
+            "arguments": {
+              "blocks": 1,
+              "floors": 4,
+              "share": 1.0
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "massing.apply",
+            "arguments": {
+              "candidate": {
+                "$from": [
+                  "massing.propose",
+                  "candidates",
+                  0,
+                  "number"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "option.check",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "task.finish",
+            "arguments": {
+              "summary": "One element of 4 floors."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

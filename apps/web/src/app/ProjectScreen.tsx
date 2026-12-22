@@ -19,6 +19,8 @@ import { setServerOff } from "../shell/switches.js";
 import { ReportsProvider, type ReportsServer } from "../reports/reportsContext.js";
 import { RulesProvider, type RulesServer } from "../rules/rulesContext.js";
 import { useRules } from "../rules/store.js";
+import { AgentsProvider, type AgentsServer } from "../agents/agentsContext.js";
+import { useAi } from "../agents/store.js";
 import { useEffect, useMemo, useState } from "react";
 import type { Session } from "../auth/signIn.js";
 import { setGrouping } from "../format.js";
@@ -48,6 +50,8 @@ interface ProjectScreenProps {
   server: ServerClient;
   session: Session;
   go: (path: string) => void;
+  /** Opens this project afresh: another option is its current one now. */
+  reopen: () => void;
   onSignedOut: () => void;
   onSettings: () => void;
 }
@@ -84,7 +88,7 @@ async function whoAmI(server: ServerClient, session: Session): Promise<Me> {
 const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function ProjectScreen(props: ProjectScreenProps) {
-  const { project, server, session, go, onSignedOut, onSettings } = props;
+  const { project, server, session, go, reopen, onSignedOut, onSettings } = props;
   const [screen, setScreen] = useState<Screen>({ state: "opening" });
   const check = screen.state === "open" ? screen.check : null;
   /** The signed-in person's name, written on a rule value's confirmation (B0.6 module J). */
@@ -128,6 +132,26 @@ export function ProjectScreen(props: ProjectScreenProps) {
       file: (report, kind) => server.reportFile(project, report, kind),
     }),
     [server, project],
+  );
+  // B0.7 module D: the agents' routes of this project.
+  const agentsServer = useMemo<AgentsServer>(
+    () => ({
+      model: () => server.aiModel(),
+      team: () => server.agentTeam(project),
+      write: (agent, body) => server.writeAgent(project, agent, body),
+      log: (agent) => server.agentLog(project, agent),
+      runs: () => server.agentRuns(project),
+      run: (run) => server.agentRun(project, run),
+      start: (request, tasks) => server.startAgents(project, request, tasks),
+      stop: (run) => server.endAgents(project, run, "stop"),
+      discard: (run) => server.endAgents(project, run, "discard"),
+      picture: (run, task) => server.agentPicture(project, run, task),
+      keep: async (run, task, confirm) => {
+        await server.keepOption(project, run, task, confirm);
+        reopen();
+      },
+    }),
+    [server, project, reopen],
   );
   const register = useMemo<Register>(
     () => ({
@@ -337,6 +361,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       // for it, stays for the next one.
       setServerOff([]);
       useRules.getState().clear();
+      useAi.getState().clear();
     };
   }, [project, server, session]);
 
@@ -407,27 +432,29 @@ export function ProjectScreen(props: ProjectScreenProps) {
       <RegisterProvider value={register}>
         <RulesProvider value={rulesServer}>
           <ReportsProvider value={reportsServer}>
-            <SiteProvider core={screen.plot} search={SEARCH}>
-              <Workspace
-                slots={{
-                  // The plan in its own boundary: if it fails, the rest of the screen goes on and
-                  // the work it held leaves no record behind (B0.19 R11).
-                  plan: (
-                    <PanelBoundary
-                      code="web.canvas.failed"
-                      message="The plan stopped working."
-                      showError
-                    >
-                      <PlanView />
-                    </PanelBoundary>
-                  ),
-                  "3d": <View3D />,
-                }}
-                panels={<SitePanel />}
-                actionLog={screen.log}
-                onSettings={onSettings}
-              />
-            </SiteProvider>
+            <AgentsProvider value={agentsServer}>
+              <SiteProvider core={screen.plot} search={SEARCH}>
+                <Workspace
+                  slots={{
+                    // The plan in its own boundary: if it fails, the rest of the screen goes on and
+                    // the work it held leaves no record behind (B0.19 R11).
+                    plan: (
+                      <PanelBoundary
+                        code="web.canvas.failed"
+                        message="The plan stopped working."
+                        showError
+                      >
+                        <PlanView />
+                      </PanelBoundary>
+                    ),
+                    "3d": <View3D />,
+                  }}
+                  panels={<SitePanel />}
+                  actionLog={screen.log}
+                  onSettings={onSettings}
+                />
+              </SiteProvider>
+            </AgentsProvider>
           </ReportsProvider>
         </RulesProvider>
       </RegisterProvider>

@@ -4,6 +4,7 @@ together are counted one after the other, and nothing depends on a process stayi
 
 import json
 import uuid
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from api.agents import ROUNDS, TASKS, AgentError, checks, limit_reached, not_found, profiles
@@ -127,6 +128,9 @@ async def start(
         supervisor = next((a for a in team.values() if a.role == profiles.SUPERVISOR), None)
         if supervisor is None:
             raise profiles.unknown(SUPERVISOR)
+        if tasks:
+            # The person has chosen the tasks: it only compares them (D-168 item 2).
+            supervisor = replace(supervisor, without="team.assign")
         workers = [
             {"id": a.id, "name": a.name, "does": a.purpose}
             for a in team.values()

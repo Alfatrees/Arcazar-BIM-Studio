@@ -6,19 +6,23 @@
 import { useEffect, useState } from "react";
 import { AnnotationSettings } from "../annotations/AnnotationSettings.js";
 import { ANNOTATION_SETTINGS } from "../annotations/AnnotationSwitch.js";
+import { ModelSettings } from "../agents/ModelSettings.js";
+import type { ServerClient } from "../state/server.js";
 import type { Session } from "../auth/signIn.js";
 import { Brand, SegmentedControl } from "../design/controls.js";
 import { greyed, TooltipLayer } from "../design/Tooltip.js";
 import { controls, laterOf, type Control } from "./commands.js";
 import { shellStore, useShell } from "./useShell.js";
 
-type Section = "appearance" | "units" | "account";
+type Section = "appearance" | "units" | "account" | "model" | "limits";
 
 const SECTION_OF: Record<string, Section> = {
   "settings.appearance": "appearance",
   [ANNOTATION_SETTINGS]: "appearance",
   "settings.units": "units",
   "settings.account": "account",
+  "settings.model": "model",
+  "settings.limits": "limits",
 };
 
 /** The signed-in account, for the Account section, and how to sign out. */
@@ -27,7 +31,15 @@ export interface AccountInfo {
   onSignOut: () => void;
 }
 
-export function Settings({ onBack, account }: { onBack: () => void; account?: AccountInfo }) {
+export function Settings({
+  onBack,
+  account,
+  server,
+}: {
+  onBack: () => void;
+  account?: AccountInfo;
+  server?: ServerClient;
+}) {
   const focusRequest = useShell((s) => s.focusRequest);
   const [section, setSection] = useState<Section>("appearance");
   useEffect(() => {
@@ -88,6 +100,9 @@ export function Settings({ onBack, account }: { onBack: () => void; account?: Ac
         {section === "appearance" && <Appearance />}
         {section === "units" && <Units />}
         {section === "account" && <Account account={account} />}
+        {(section === "model" || section === "limits") && (
+          <ModelSettings part={section} server={server} />
+        )}
       </main>
       <TooltipLayer />
     </div>

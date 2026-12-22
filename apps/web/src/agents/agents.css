@@ -1,0 +1,171 @@
+/* B0.7 module D: the Arcazar AI panel. Tokens only. */
+.ai-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  font-size: var(--font-sm);
+  line-height: var(--line-body);
+}
+.ai-panel h2,
+.ai-panel h3 {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-strong);
+}
+.ai-panel .tabs {
+  margin-bottom: var(--space-1);
+}
+.ai-quiet {
+  color: var(--muted);
+}
+.ai-warn {
+  color: var(--warn);
+}
+.ai-ask {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--field);
+}
+.ai-ask textarea {
+  flex: 1;
+  min-width: var(--none);
+}
+.ai-panel textarea {
+  resize: none;
+  border: var(--none);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+.ai-actions,
+.ai-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.ai-ticks label,
+.ai-tool {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row);
+}
+.ai-tool {
+  flex-wrap: wrap;
+}
+.ai-tool .ai-quiet {
+  flex-basis: 100%;
+}
+.ai-job,
+.ai-run,
+.ai-card,
+.ai-about,
+.ai-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ai-job fieldset {
+  min-width: var(--none);
+  margin: var(--none);
+  padding: var(--none);
+  border: var(--none);
+}
+.ai-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--muted);
+}
+.ai-field input,
+.ai-field select {
+  height: var(--control-height);
+}
+.ai-field input,
+.ai-field select,
+.ai-field textarea {
+  padding: var(--none) var(--space-4);
+  border: var(--none);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+}
+.ai-list,
+.ai-tasks,
+.ai-options,
+.ai-confirm ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--none);
+  padding: var(--none);
+  list-style: none;
+}
+.ai-options {
+  gap: var(--space-9);
+}
+.ai-row,
+.ai-item,
+.ai-entry,
+.ai-tasks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-5);
+  min-height: var(--row);
+}
+.ai-item {
+  width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+.ai-item:hover {
+  background: var(--chip);
+}
+.ai-about {
+  padding: var(--space-2) var(--space-3) var(--space-5);
+}
+.ai-mark {
+  padding: var(--none) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--sel-soft);
+}
+.ai-picture {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: var(--field);
+}
+.ai-picture line,
+.ai-picture polygon {
+  stroke: var(--text);
+  stroke-width: var(--hairline);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ai-picture polygon {
+  fill: var(--block);
+}
+.ai-picture line {
+  stroke: var(--muted);
+}
+.ai-figures {
+  display: flex;
+  flex-direction: column;
+  margin: var(--none);
+}
+.ai-figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+.ai-figures dt {
+  color: var(--muted);
+}
+.ai-figures dd {
+  margin: var(--none);
+}

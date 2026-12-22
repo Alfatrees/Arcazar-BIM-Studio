@@ -21,7 +21,9 @@ import type {
 import type { DrawnObject } from "../state/modelView.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { useUnits } from "../state/units.js";
+import { control } from "../shell/commands.js";
 import { shellStore, useShell } from "../shell/useShell.js";
+import { useAi } from "../agents/store.js";
 import { RoomProperties } from "./RoomProperties.js";
 import { Properties, type PropertyValue } from "./Properties.js";
 import { ElementQuestions } from "./ElementQuestions.js";
@@ -58,6 +60,12 @@ const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const tell = (e: unknown) => {
   shellStore.getState().setStatus(failure(e));
 };
+
+/** Change with AI: the box of Arcazar AI, with the chosen object named in it (B0.7). */
+function askAi(name: string | undefined): void {
+  useAi.getState().setAsk(name === undefined ? "" : `Change "${name}": `);
+  shellStore.getState().use(control("panels.properties.change-with-ai"));
+}
 
 export function SelectionProperties() {
   const snapshot = useSnapshot();
@@ -105,7 +113,8 @@ export function SelectionProperties() {
 
   // A room is not drawn by the model: its own panel reads it from the core (B0.18 R48).
   if (o === undefined && selection !== null) return <RoomProperties id={selection} />;
-  if (o === undefined || o.answer === undefined || shape === null) return <Properties />;
+  if (o === undefined || o.answer === undefined || shape === null)
+    return <Properties onAskAi={askAi} />;
   const fresh = texts !== null && texts.of === measured;
   const labels = Object.keys(asked);
   /** The core's text for a length or an area of `label`: the latest answer for this object,
@@ -218,7 +227,7 @@ export function SelectionProperties() {
   };
 
   return (
-    <Properties object={o.id} values={values} onCommit={commit}>
+    <Properties object={o.id} values={values} onCommit={commit} onAskAi={askAi}>
       <PanelBoundary key={o.id} code="web.properties.failed">
         <ElementQuestions element={o.id} />
       </PanelBoundary>

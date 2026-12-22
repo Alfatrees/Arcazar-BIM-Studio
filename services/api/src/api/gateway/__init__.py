@@ -156,6 +156,9 @@ class FakeProvider:
         replies = agents.get(f"{turn.agent}#{turn.number}") or agents.get(turn.agent)
         if not replies:
             raise ProviderDown("the fake model has no reply for this agent")
+        # A reply that names a tool the agent does not have now is not in the script for it.
+        has = {t["name"] for t in turn.tools}
+        replies = [r for r in replies if r.get("with") in (None, *has)]
         found: dict[str, Any] = replies[min(turn.step, len(replies)) - 1]
         return found
 
