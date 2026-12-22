@@ -23,6 +23,9 @@ export interface RulesState {
   none: NoResults | null;
   /** The core's check of a block while it is dragged (R13), until the drag ends. */
   live: SiteCheck | null;
+  /** The panel lists the plot's edges, so the plan shows their numbers (B0.22). */
+  edgesListed: boolean;
+  listEdges: (listed: boolean) => void;
   show: (found: {
     rules: Rules;
     plot: Plot | null;
@@ -40,6 +43,10 @@ export const useRules = create<RulesState>((set) => ({
   results: null,
   none: null,
   live: null,
+  edgesListed: false,
+  listEdges: (edgesListed) => {
+    set({ edgesListed });
+  },
   show: (found) => {
     set({ ...found, live: null });
   },

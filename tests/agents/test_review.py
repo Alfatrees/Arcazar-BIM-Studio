@@ -61,6 +61,25 @@ def test_without_a_bye_law_nothing_is_called_passed_and_keeping_asks(agents):
     assert agents.act(run["id"], "keep", task=1, confirm=True).status_code == 200
 
 
+def test_b022_v1_without_an_edge_that_faces_the_road_nothing_is_designed_or_passed(agents):
+    words = "Mark the edge that faces the road"
+    agents.site()
+    side = {"index": 0, "role": "side", "road_width": None}
+    agents.command({"name": "site.set_edge", "version": 1, "args": side})
+    agents.script({"massing-designer": massing(1, 2)})
+    run = agents.run(task())
+    assert not [e for e in agents.state(agents.current())["entries"] if "block.add" in str(e)]
+    refused = [e for e in agents.log("massing-designer") if words in json.dumps(e)]
+    assert refused, "the refusal is in the agent's log, in the core's words"
+    assert run["tasks"][0]["option"] is None
+    # An element drawn by hand: the check says why it cannot be passed.
+    _put(agents)
+    agents.script({"rule-adviser": [READ, finish("All rules are kept.")]})
+    result = agents.run(task(agent="rule-adviser"))["tasks"][0]["result"]
+    assert result["passed"] is False
+    assert any(words in u for u in result["unchecked"]), result
+
+
 def test_a_task_that_changed_nothing_shows_what_the_option_breaks(agents):
     """40 floors of 3 m are 120 m, over the 15 m allowed."""
     agents.site()

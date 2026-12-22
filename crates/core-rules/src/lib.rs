@@ -13,6 +13,7 @@ pub mod language;
 mod load;
 pub mod place;
 pub mod results;
+mod roles;
 pub mod site;
 
 pub use error::RuleError;
@@ -24,6 +25,7 @@ pub use results::{
     BlockCheck, Envelope, FarCheck, Figure, LimitCheck, Obligation, ObligationKind, Outcome,
     Permissible, Resolved, RoomMinimum, SiteCheck, Trace, Used,
 };
+pub use roles::propose_roles;
 pub use site::{Block, EdgeFacts, Role, Site};
 
 pub use geom2d::tolerance::same_area;

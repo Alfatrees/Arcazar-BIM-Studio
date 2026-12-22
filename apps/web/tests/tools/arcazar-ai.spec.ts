@@ -2,8 +2,8 @@
  * B0.7 check V12 (R11, R12, R29): the Arcazar AI panel, through the screen alone, on the scripted
  * test model of the harness (`tests/web/server/model.json`), which the panel names as such.
  *
- * Set-up: the prepared plot F2 (30 by 40 m, front on a 12 m road) with TEST-A attached in the
- * Rules panel. TEST-A allows a floor area ratio of 1.5: 1.5 x 1,200 m2 = 1,800 m2.
+ * Set-up: the prepared plot F2 (30 by 40 m) with TEST-A attached and edge 1 marked as the front, on
+ * a 12 m road, in the Rules panel. TEST-A allows a floor area ratio of 1.5: 1.5 x 1,200 m2 = 1,800 m2.
  */
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
@@ -24,6 +24,13 @@ async function attachSheet(page: Page): Promise<void> {
   await rules.getByLabel("Add a sheet from a file").setInputFiles(SHEET);
   await rules.getByRole("button", { name: "Use TEST-A" }).click();
   await expect(rules.locator('.rules-sheet[data-sheet="TEST-A"]')).toHaveCount(1);
+  // B0.22 R1: no agent designs before an edge is marked as facing the road.
+  const road = rules.getByLabel("Edge 1: road width");
+  await road.fill("12");
+  await road.press("Enter");
+  await expect(road).toHaveValue(/12/);
+  await rules.locator('[data-edge="0"]').getByRole("radio", { name: "Front" }).click();
+  await expect(rules.locator("[data-envelope-area]")).toBeVisible();
   await inStep(page);
 }
 

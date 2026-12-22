@@ -4,7 +4,7 @@ title: "Decision index"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-22
+updated: 2026-12-23
 summary: "One line per decision record, generated from the decision log by `just decision-index`. Read this first; open a record in the log only when it bears on the work."
 ---
 # Decision index
@@ -37,11 +37,11 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-037 | 2026-12-09 | Google Cloud replaces AWS for hosting and sign-in |  |
 | D-038 | 2026-12-09 | The test deployment waits until there is a screen to use; B0.5 starts with B0.4 in review |  |
 | D-039 | 2026-12-09 | The browser plan is confirmed after review; four additions; strict rules for reusing the earlier desktop project |  |
-| D-040 | 2026-12-10 | The approved workspace layout replaces the floating dock |  |
+| D-040 | 2026-12-10 | The approved workspace layout replaces the floating dock | D-172 |
 | D-041 | 2026-12-10 | Building services move to the end of the web application; structure stays in B4 |  |
 | D-042 | 2026-12-10 | Every tool on the approved screen has a phase; the command register becomes plan section 9.9 |  |
 | D-043 | 2026-12-10 | B0.5 specification changes: paths, layer tree, DXF survey, command count, local coordinates |  |
-| D-044 | 2026-12-10 | B0.5 libraries and services: React with our own components, Zustand, idb, MapLibre, Three.js, Photon address search |  |
+| D-044 | 2026-12-10 | B0.5 libraries and services: React with our own components, Zustand, idb, MapLibre, Three.js, Photon address search | D-172 |
 | D-045 | 2026-12-10 | Every control is an AI tool; a command line shows every action |  |
 | D-046 | 2026-12-10 | Outside assistants connect from B1, through the user's own subscription |  |
 | D-047 | 2026-12-10 | Renders come from image models guided by our own 3D view; the heavy renderers leave the plan |  |
@@ -118,7 +118,7 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-118 | 2026-12-12 | The plan is the application core build plan, phased; a phase ends only after a period of real use |  |
 | D-119 | 2026-12-12 | Faults found by walking the try-out scripts; the space-planning blocker is repaired first in B0.13; screen tests use only what a person can do |  |
 | D-120 | 2026-12-12 | B0.13 is split: isolation and project data first, then the try-out repairs and the owner's sitting as B0.18 |  |
-| D-121 | 2026-12-13 | Claude may run a package's try-out in the browser; no cap on packages waiting; usual floor-to-floor height 3 m; Properties in the left dock, a smaller view cube, Figures on demand |  |
+| D-121 | 2026-12-13 | Claude may run a package's try-out in the browser; no cap on packages waiting; usual floor-to-floor height 3 m; Properties in the left dock, a smaller view cube, Figures on demand | D-172 |
 | D-122 | 2026-12-13 | B0.13 plan approved with four corrections; units chosen once; rooms drawn by hand; 3D pan; component records only when made; saving in the background; development freedom |  |
 | D-123 | 2026-12-13 | B0.13 module A: one test's set-up follows R6; leftover layer rows of deleted projects removed by the forcing migration |  |
 | D-124 | 2026-12-14 | B0.13 closed: the specification describes what was built |  |
@@ -169,3 +169,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-169 | 2026-12-22 | B0.7: what the server's review changed |  |
 | D-170 | 2026-12-22 | B0.7: how a person's own assistant is connected |  |
 | D-171 | 2026-12-22 | The page is always whole and still, and a project opens on the plan alone |  |
+| D-172 | 2026-12-23 | Repairs before new parts: bye-law accuracy, the agents, then the screen foundation |  |

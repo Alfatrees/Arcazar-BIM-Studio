@@ -237,6 +237,9 @@ pub fn setback_key(e: &crate::site::EdgeFacts) -> &'static str {
 }
 
 fn envelope_with(sheet: &Sheet, site: &Site, f: &Facts) -> Result<(Envelope, Shape), RuleError> {
+    if !site.edges.iter().any(|e| e.role == Role::Front) {
+        return Err(RuleError::front_needed());
+    }
     let mut trace = Trace::default();
     let mut setbacks = Vec::with_capacity(site.edges.len());
     for e in &site.edges {
@@ -273,7 +276,7 @@ fn envelope_with(sheet: &Sheet, site: &Site, f: &Facts) -> Result<(Envelope, Sha
 ///
 /// # Errors
 ///
-/// `core.rules.no_rule`, `road_width_needed` or `fact_needed` for a setback that cannot be
+/// `core.rules.front_needed` when no edge is a front; `no_rule`, `road_width_needed` or `fact_needed` for a setback that cannot be
 /// resolved; `plot_invalid` for a faulty plot.
 pub fn envelope(sheet: &Sheet, site: &Site) -> Result<Envelope, RuleError> {
     let (_, area) = plot(site)?;

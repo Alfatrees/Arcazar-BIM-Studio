@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-22
+updated: 2026-12-23
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -3483,3 +3483,20 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 2. **A project opens in one window, on the plan.** The 3D view waits in its tab in the views bar: choosing the tab shows it full screen. "Two windows side by side" shows both. The choice holds until the page is loaded again.
 **Changes to checks.** Tests that need both windows now choose "Two windows side by side" first, as a person does. What they assert is unchanged. The one test of the opening arrangement asserts the new one. The timing checks V10 of B0.5, V14 of B0.6 and V19 run with both windows, as when their thresholds were set; no threshold changed. The plan alone has twice the pixels, and GitHub's machines draw without a graphics card: there the drag of V14 fell to 89.8% of frames in time, under its 95%. With a graphics card the plan alone holds 100% in V10 and V14 (measured 2026-12-22, `PLAN_ALONE=1`). On a computer without one, a large plan drags less smoothly than before.
 **Alternatives considered.** Closing the 3D view's tab at the start (one more step to find it).
+
+## D-172: Repairs before new parts: bye-law accuracy, the agents, then the screen foundation
+
+**Date.** 2026-12-23. **Package.** B0.22, B0.7, B0.23. **Decided** by Prakash, who approved the repair plan with its recommendations ("Start the plan").
+**Context.** Two reviews of the whole application on 22 December 2026 found that on small plots the bye-law figures are often missing or too generous, that the agents hide failures and cannot be undone past Keep, and that the screens were built without drawings or a shared set of parts.
+**Decision.**
+1. **Order of B0:** B0.22 bye-law accuracy, with the quick screen repairs of B0.23 beside it; B0.7 repaired and closed; B0.23 screen foundation; B0.15; B0.9; B0.16 beside the others, with a short wall trial; B0.17. Two packages are new; no number changes.
+2. **Small shops.** "–" for the rear and side setbacks in table 3.2.4.3 is read as 0 m below 300 m², on the condition of its Note-1, which is always shown. This holds also for the seven commercial uses sent to that table by amendment I/1150135/2025.
+3. **A plot of exactly 300 m²** stays in the band the sheets have now, which gives the smaller envelope, until the authority answers.
+4. **The values are confirmed by a person** use by use: plotted houses first, then small shops.
+5. **Rules and Reports stand on the right,** above Arcazar AI, and the side panels may be a little wider. Supersedes D-121 item 4 in part, when B0.23 builds the layout.
+6. **Tools not built yet are hidden** behind "Show planned tools". Supersedes D-040 in part, when B0.23 builds it.
+7. **Base UI (MIT)** may serve dialogs, pop-ups, search lists and messages, inside `web.design` only, after its licences are checked in full. Supersedes D-044 in part.
+8. **A floor lower than 2.75 m** is a note on an agent's design, never a refusal (D-100).
+**Changes to checks, approved with the plan.** The test that "–" gives no rule, and the tests fixed to sheet version 2; the report test that expects 16 uses to stop; the test plots with no front edge, which get one where the test needs an envelope; the panel-width test and the "Discard all" test; the tests of greyed tools. Each change is made in the step that needs it, and every other expected value stands.
+**Alternatives considered.** Going on with B0.15 and repairing later (more would rest on wrong figures). Withholding every sheet until a person has read it (plotted houses already agree with hand calculation).
+**Consequences.** B0.9 and B0.15 start later. Projects on version 2 of a sheet keep it until a person approves the update, and are told so.

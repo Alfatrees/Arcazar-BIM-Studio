@@ -753,6 +753,36 @@ pub struct RuleResults {
     pub check: core_rules::SiteCheck,
     /// The objects checked, in identity order.
     pub blocks: Vec<ObjectId>,
+    /// The edges whose role would change if the person accepts the proposal (B0.22 R2).
+    pub proposed_roles: Vec<ProposedRole>,
+}
+
+/// A role proposed for one edge of the plot; the person accepts it with `site.set_edge`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ProposedRole {
+    /// The edge, counted from 0.
+    pub index: usize,
+    /// The role proposed.
+    pub role: crate::object::Role,
+}
+
+/// The edges whose role differs from the one proposed for them.
+fn proposed_roles(site: &core_rules::Site) -> Vec<ProposedRole> {
+    core_rules::propose_roles(site)
+        .into_iter()
+        .zip(&site.edges)
+        .enumerate()
+        .filter(|(_, (new, e))| *new != e.role)
+        .map(|(index, (new, _))| ProposedRole {
+            index,
+            role: match new {
+                core_rules::Role::Front => crate::object::Role::Front,
+                core_rules::Role::Rear => crate::object::Role::Rear,
+                core_rules::Role::Side => crate::object::Role::Side,
+            },
+        })
+        .collect()
 }
 
 /// The site as the rules read it: the plot's outline and edges, with the facts.
@@ -946,6 +976,7 @@ pub fn results(m: &Model) -> Result<RuleResults, RuleError> {
         permissible: core_rules::permissible(sheet, &site),
         check: core_rules::check(sheet, &site, &blocks),
         blocks: ids,
+        proposed_roles: proposed_roles(&site),
         site,
     })
 }

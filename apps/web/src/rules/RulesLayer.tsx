@@ -6,6 +6,7 @@
  * A block outside the envelope is advice: it is kept as drawn (R5).
  */
 import { useEffect, useRef } from "react";
+import { EdgeNumbers } from "./EdgeNumbers.js";
 import { layerShown } from "../shell/layers.js";
 import { useShell } from "../shell/useShell.js";
 import type { Moving, SiteCheck } from "../state/generated/core-api.js";
@@ -62,7 +63,24 @@ function useLiveCheck(moving: Moving | null) {
   }, [tools, moving]);
 }
 
-export function RulesLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Moving | null }) {
+export function RulesLayer({
+  selecting,
+  ...p
+}: {
+  sp: (p: Point) => Point;
+  moving: Moving | null;
+  /** Select is the tool: a press on the plan is not a drawing tool's. */
+  selecting: boolean;
+}) {
+  return (
+    <>
+      <EnvelopeLayer {...p} />
+      <EdgeNumbers sp={p.sp} selecting={selecting} />
+    </>
+  );
+}
+
+function EnvelopeLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Moving | null }) {
   const results = useShownResults();
   const shown = useShell((s) => layerShown(s.layers, "envelope"));
   useLiveCheck(results === null ? null : moving);

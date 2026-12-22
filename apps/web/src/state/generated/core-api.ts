@@ -1014,6 +1014,9 @@ export type ProposeArgs = {
   wall?: number;
 };
 
+/** A role proposed for one edge of the plot; the person accepts it with `site.set_edge`. */
+export type ProposedRole = { index: number; role: Role };
+
 /** What a value is. */
 export type Quantity = "length" | "area" | "plot_area" | "ratio" | "percent" | "rupees";
 
@@ -1233,6 +1236,7 @@ export type RuleResults = {
   check: SiteCheck;
   envelope?: Envelope | null;
   permissible: Permissible;
+  proposed_roles: ProposedRole[];
   sheet: string;
   site: Site;
   version: string;

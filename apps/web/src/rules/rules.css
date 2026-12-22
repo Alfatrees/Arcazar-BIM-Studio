@@ -243,3 +243,89 @@
 .rules-preview li li::first-letter {
   text-transform: uppercase;
 }
+
+/* B0.22: the plot's edges, numbered on the plan and listed in the panel. */
+.rules-edges {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.rules-edge {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+.rules-panel .rules-edge label {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.rules-ask {
+  margin: var(--none);
+  font-weight: var(--weight-medium);
+}
+.rules-proposal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-sm);
+  background: var(--sel-soft);
+}
+.rules-proposal p {
+  margin: var(--none);
+}
+.rules-edge-numbers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rules-edge-numbers > * {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.rules-edge-numbers > button,
+.rules-edge-numbers > span {
+  display: grid;
+  place-items: center;
+  min-width: var(--control-small);
+  height: var(--control-small);
+  padding: var(--none) var(--space-2);
+  border: var(--hairline) solid var(--hair-2);
+  border-radius: var(--radius-round);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-medium);
+}
+.rules-edge-numbers > button {
+  border-color: var(--sel);
+  background: var(--sel);
+  color: var(--sel-ink);
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* The press reaches past the number, to a finger's size or half-way to the next number. */
+.rules-edge-numbers > button::after {
+  position: absolute;
+  inset: calc((var(--control-small) - var(--press, var(--touch))) / 2);
+  border-radius: var(--radius-round);
+  content: "";
+}
+.rules-edge-numbers > button:focus-visible {
+  outline: var(--focus-width) solid var(--text);
+}
+.rules-edge-numbers > p {
+  margin: var(--none);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-sm);
+  background: var(--menu);
+  color: var(--text);
+  font-size: var(--font-sm);
+  white-space: nowrap;
+}
