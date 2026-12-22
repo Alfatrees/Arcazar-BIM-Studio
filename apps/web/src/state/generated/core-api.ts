@@ -443,6 +443,29 @@ export type GivenBy = "person" | "agent" | "import";
 /** `rules.govern`: a person names another authority, or another sheet, for the bye-law that governs the project (B0.20). One step, so one undo brings the former one back. */
 export type Govern = { authority: string; sheet?: Sheet | null };
 
+/** The answer of `rules.governing`. */
+export type GoverningAnswer = {
+  authority: string;
+  element: string;
+  instrument: string;
+  rules: GoverningRule[];
+  sheet: string;
+  version: string;
+};
+
+/** One rule that governs an element. */
+export type GoverningRule = {
+  amended_by?: string | null;
+  applies_to?: string | null;
+  clause?: string | null;
+  key: string;
+  order?: string | null;
+  reason?: RuleError | null;
+  status?: Status | null;
+  text: string;
+  value?: Amount | null;
+};
+
 /** The answer to `grid`: its lines and bays. */
 export type GridAnswer = { across: number[]; along: number[]; lines: GridLine[] };
 
@@ -940,6 +963,8 @@ export type ReportData = {
 
 /** One figure of the report. */
 export type ReportFigure = {
+  applies_to?: string | null;
+  clause?: string | null;
   core_version: string;
   id: string;
   quantity: Quantity;
@@ -952,7 +977,13 @@ export type ReportFigure = {
 };
 
 /** A piece of text in a section, such as a name or a check's outcome in words. */
-export type ReportItem = { id: string; text: string; unverified: boolean };
+export type ReportItem = {
+  applies_to?: string | null;
+  clause?: string | null;
+  id: string;
+  text: string;
+  unverified: boolean;
+};
 
 /** One section: its figures and items, or its error. */
 export type ReportSection = {
@@ -1605,4 +1636,5 @@ export type QueryName =
   | "rules.room_minimum"
   | "rules.check"
   | "rules.results"
-  | "rules.update_preview";
+  | "rules.update_preview"
+  | "rules.governing";

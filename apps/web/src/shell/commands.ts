@@ -71,6 +71,7 @@ const QUERY_SET: Record<QueryName, true> = {
   "rules.check": true,
   "rules.results": true,
   "rules.update_preview": true,
+  "rules.governing": true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 

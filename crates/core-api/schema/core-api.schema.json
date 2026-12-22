@@ -2731,6 +2731,126 @@
       ],
       "type": "object"
     },
+    "GoverningAnswer": {
+      "description": "The answer of `rules.governing`.",
+      "properties": {
+        "authority": {
+          "description": "The authority.",
+          "type": "string"
+        },
+        "element": {
+          "description": "The element asked about.",
+          "type": "string"
+        },
+        "instrument": {
+          "description": "The instrument, such as the bye-laws' title.",
+          "type": "string"
+        },
+        "rules": {
+          "description": "The rules, in a fixed order; none for an element no rule of the sheet is about.",
+          "items": {
+            "$ref": "#/$defs/GoverningRule"
+          },
+          "type": "array"
+        },
+        "sheet": {
+          "description": "The sheet's identifier.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Its version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "element",
+        "sheet",
+        "version",
+        "instrument",
+        "authority",
+        "rules"
+      ],
+      "type": "object"
+    },
+    "GoverningRule": {
+      "description": "One rule that governs an element.",
+      "properties": {
+        "amended_by": {
+          "description": "The later order that changed when or where it applies.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "applies_to": {
+          "description": "The part of the plot, the road or the building it is for; none when it always holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "clause": {
+          "description": "Its clause.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "key": {
+          "description": "The value's key, such as `setback.front`.",
+          "type": "string"
+        },
+        "order": {
+          "description": "The order that gives it force, or the source's title where no order is named.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuleError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why there is no value."
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Status"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its status."
+        },
+        "text": {
+          "description": "The value as shown, in the project's units; empty when there is none.",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The value, or none with the reason."
+        }
+      },
+      "required": [
+        "key",
+        "text"
+      ],
+      "type": "object"
+    },
     "GridAnswer": {
       "description": "The answer to `grid`: its lines and bays.",
       "properties": {
@@ -5660,6 +5780,20 @@
     "ReportFigure": {
       "description": "One figure of the report.",
       "properties": {
+        "applies_to": {
+          "description": "For a rule value, the part of the plot, the road or the building it is for (B0.20).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "clause": {
+          "description": "The clauses it rests on and their sources in the sheet, `3.2.2.3 (S1, S4)` (B0.20).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "core_version": {
           "description": "The core's version that produced it.",
           "type": "string"
@@ -5723,6 +5857,20 @@
     "ReportItem": {
       "description": "A piece of text in a section, such as a name or a check's outcome in words.",
       "properties": {
+        "applies_to": {
+          "description": "What a rule value is for, as a figure's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "clause": {
+          "description": "The clauses it rests on and their sources, as a figure's.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "id": {
           "description": "Its dotted identifier.",
           "type": "string"
@@ -9331,7 +9479,8 @@
     "rules.room_minimum",
     "rules.check",
     "rules.results",
-    "rules.update_preview"
+    "rules.update_preview",
+    "rules.governing"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -9417,6 +9566,9 @@
     },
     "FromTemplateArgs": {
       "$ref": "#/$defs/FromTemplateArgs"
+    },
+    "GoverningAnswer": {
+      "$ref": "#/$defs/GoverningAnswer"
     },
     "GridAnswer": {
       "$ref": "#/$defs/GridAnswer"

@@ -160,6 +160,7 @@ fn the_rules_questions_are_listed() {
         "rules.check",
         "rules.results",
         "rules.update_preview",
+        "rules.governing",
     ] {
         assert!(core_api::QUERIES.contains(&q), "{q}");
     }
