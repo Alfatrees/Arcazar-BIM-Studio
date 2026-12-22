@@ -11,6 +11,7 @@ pub mod bridge;
 pub mod canvas;
 pub mod coordinate;
 mod governing;
+mod massing;
 pub mod plot;
 pub mod quantity;
 pub mod register;
@@ -94,6 +95,8 @@ pub const QUERIES: &[&str] = &[
     "rules.table",
     // B0.21: the plan's labels (`annotations`).
     "annotations.plan",
+    // B0.7: equal elements inside the buildable shape (`massing`).
+    "massing.propose",
 ];
 
 /// The rule questions among [`QUERIES`], as the project routes them (B0.6 module D); a test
@@ -889,6 +892,10 @@ impl Project {
                 "annotations.plan" => {
                     let a: annotations::PlanLabelsArgs = read_args("annotations.plan", &args)?;
                     to(serde_json::to_value(annotations::plan(&self.session, &a)?))
+                }
+                "massing.propose" => {
+                    let a: massing::MassingArgs = read_args("massing.propose", &args)?;
+                    to(serde_json::to_value(massing::propose(&self.session, &a)?))
                 }
                 "rules.governing" => {
                     let id = parse(&args)?.id;

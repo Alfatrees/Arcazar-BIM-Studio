@@ -300,6 +300,8 @@ fn plot_query_names_are_all_answered() {
             "rules.table",
             // B0.21: the plan's labels.
             "annotations.plan",
+            // B0.7: the massing proposed.
+            "massing.propose",
         ]
     );
     for name in QUERIES {

@@ -163,3 +163,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-163 | 2026-12-22 | B0.20: a better outline and the full list of authorities; one command changes what governs |  |
 | D-164 | 2026-12-22 | B0.20: the bye-law database has a page of its own, and no control attaches or detaches a sheet |  |
 | D-165 | 2026-12-22 | B0.21: labels on the plan are annotations, off until switched on; older tests switch them on |  |
+| D-166 | 2026-12-22 | B0.7 is a supervised team of agents on our own queue; the plan's engine passed its trial and stays the way back |  |

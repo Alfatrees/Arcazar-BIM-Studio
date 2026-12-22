@@ -938,6 +938,10 @@ class LimitCheck(TypedDict):
     used: float
 
 
+# What kept a candidate below the share asked for.
+type LimitedBy = Literal["coverage"] | Literal["space"]
+
+
 # A straight line on paper, mm, origin at the frame's lower left.
 Line = TypedDict(
     "Line",
@@ -982,6 +986,57 @@ class LocationAnswer(TypedDict):
     longitude: float
     north_angle: float
     north_angle_deg: float
+
+
+class MassingAnswer(TypedDict):
+    """`massing.propose`'s answer."""
+
+    candidates: list[MassingCandidate]
+    notes: list[str]
+    permitted_floor_area: float
+    unverified: bool
+
+
+class MassingArgs(TypedDict):
+    """`massing.propose`'s arguments."""
+
+    blocks: int
+    floor_height: NotRequired[float | None]
+    floors: int
+    gap: NotRequired[float | None]
+    share: float
+
+
+class MassingCandidate(TypedDict):
+    """One proposed massing."""
+
+    arrangement: str
+    elements: list[MassingElement]
+    floor_area: float
+    footprint_area: float
+    limited_by: NotRequired[LimitedBy | None]
+    number: int
+    outcomes: MassingOutcomes
+    share: float
+
+
+class MassingElement(TypedDict):
+    """An element as `block.add` takes it, without its identity and parent."""
+
+    base_level: float
+    floor_height: float
+    floors: int
+    footprint: FootprintArg
+    name: str
+
+
+class MassingOutcomes(TypedDict):
+    """The rule check of a candidate, by the same rules as the model's."""
+
+    coverage: Outcome
+    envelope: Outcome
+    floor_area_ratio: Outcome
+    height: Outcome
 
 
 class MeasureAnswer(TypedDict):
