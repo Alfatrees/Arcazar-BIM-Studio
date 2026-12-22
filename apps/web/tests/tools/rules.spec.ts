@@ -7,8 +7,8 @@
  * (30, 0), (30, 40), (0, 40), edge 1 along y = 0) is the prepared model `plot`, typed on screen
  * by `record-fixtures.ts`; the block is Concept > Box clicked at (15, 20), 10 by 10 m, Floors 4,
  * promoted to a block with 3 m floors (`blockOnScreen`): x 10 to 20, y 15 to 25, 12 m high.
- * The sheet is `tests/rules/sheets/TEST-C.json`, added with "Add a sheet from a file" and
- * attached in the panel. TEST-C (specification 8.1) is TEST-A with its coverage value
+ * The sheet is `tests/rules/sheets/TEST-C.json`, a sheet of the person's own, added with "Add a
+ * sheet from a file" and used in the panel (the plot has no pin; B0.20 module D). TEST-C (specification 8.1) is TEST-A with its coverage value
  * unverified: front setback 6 m, rear 3 m, sides 3 m, floor area ratio 1.5, coverage 0.4,
  * height 15 m.
  *
@@ -22,10 +22,13 @@
  * Dragged with Select from (15, 20) to (15, 8), the block runs y 3 to 13: 10 × 3 = 30 m² lie
  * below y 6, outside the envelope. It is kept as drawn (R5).
  */
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
 import { ask, blockOnScreen, drag, openPrepared, property, screenOf, useTool } from "../canvas.js";
+import { inStep } from "../session.js";
+import { typePin } from "../site.js";
 
 const UP_SINGLE_UNIT = fileURLToPath(
   new URL(
@@ -36,7 +39,19 @@ const UP_SINGLE_UNIT = fileURLToPath(
 const TEST_C = fileURLToPath(
   new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url),
 );
+const UP_OFFICE = fileURLToPath(
+  new URL("../../../../packs/rule-sheets/up/da-commercial-office.json", import.meta.url),
+);
+const LUCKNOW = ["26.85", "80.95"] as const;
+const LDA = "Lucknow Development Authority";
 const TOLERANCE = 0.01;
+
+/** A sheet as a file to choose. */
+const file = (name: string, sheet: unknown) => ({
+  name,
+  mimeType: "application/json",
+  buffer: Buffer.from(JSON.stringify(sheet)),
+});
 
 const panel = (page: Page) => page.locator('[data-panel="rules"]');
 
@@ -48,12 +63,24 @@ async function openRules(page: Page): Promise<void> {
   await expect(panel(page)).toBeVisible();
 }
 
-/** Adds TEST-C from its file, attaches it, and sets edge 1 front (road 12 m) and edge 3 rear. */
-async function attachTestC(page: Page): Promise<void> {
-  await openRules(page);
-  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(TEST_C);
-  await panel(page).getByRole("button", { name: "Attach TEST-C" }).click();
-  await expect(panel(page).locator('[data-sheet="TEST-C"]')).toBeVisible();
+/** The panel's choices, once they are of the project as it now is. */
+const settled = async (page: Page) => {
+  await expect(panel(page).getByRole("region", { name: "Choose the bye-law" })).toHaveAttribute(
+    "aria-busy",
+    "false",
+  );
+};
+
+/** Applies the bye-laws of a building use, with the authority proposed. */
+async function govern(page: Page, use: string): Promise<void> {
+  await settled(page);
+  await panel(page).getByLabel("Building use").selectOption({ label: use });
+  await panel(page).getByRole("button", { name: "Apply these bye-laws" }).click();
+  await expect(panel(page).locator(".rules-sheet")).toContainText(use);
+}
+
+/** Edge 1 front on a road of 12 m, edge 3 rear. */
+async function setEdges(page: Page): Promise<void> {
   const edge = (i: number) => panel(page).locator(`[data-edge="${String(i)}"]`);
   await edge(0).getByRole("radio", { name: "Front" }).click();
   await expect(edge(0).getByRole("radio", { name: "Front" })).toBeChecked();
@@ -63,11 +90,20 @@ async function attachTestC(page: Page): Promise<void> {
   await expect(road).toHaveValue(/12/);
   await edge(2).getByRole("radio", { name: "Rear" }).click();
   await expect(edge(2).getByRole("radio", { name: "Rear" })).toBeChecked();
-  await expect
-    .poll(async () =>
-      Number(await panel(page).locator("[data-envelope-area]").getAttribute("data-envelope-area")),
-    )
-    .toBeCloseTo(744, 2);
+}
+
+/** The envelope's area as the panel gives it. */
+const envelope = async (page: Page) =>
+  Number(await panel(page).locator("[data-envelope-area]").getAttribute("data-envelope-area"));
+
+/** Adds TEST-C from its file, uses it, and sets edge 1 front (road 12 m) and edge 3 rear. */
+async function useTestC(page: Page): Promise<void> {
+  await openRules(page);
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(TEST_C);
+  await panel(page).getByRole("button", { name: "Use TEST-C" }).click();
+  await expect(panel(page).locator('[data-sheet="TEST-C"]')).toBeVisible();
+  await setEdges(page);
+  await expect.poll(() => envelope(page)).toBeCloseTo(744, 2);
 }
 
 test("V16: the sheet attached, the edges set, the marks on the plan, the panel and the figures card", async ({
@@ -75,7 +111,7 @@ test("V16: the sheet attached, the edges set, the marks on the plan, the panel a
 }) => {
   await openPrepared(page, "plot");
   await blockOnScreen(page, [15, 20], 4);
-  await attachTestC(page);
+  await useTestC(page);
 
   // The limits in the panel, as the core gave them (hand values above).
   const limit = (name: string) => panel(page).locator(`[data-limit="${name}"]`);
@@ -142,7 +178,7 @@ test("V9: a value confirmed and a value corrected in the panel, each in the hist
 }) => {
   await openPrepared(page, "plot");
   await blockOnScreen(page, [15, 20], 4);
-  await attachTestC(page);
+  await useTestC(page);
   const today = new Date().toISOString().slice(0, 10);
   const names = async () =>
     (await ask<Entry[]>(page, "history", { from: 1, limit: 1000 }))
@@ -178,25 +214,26 @@ test("V9: a value confirmed and a value corrected in the panel, each in the hist
   await expect(coverage).toHaveAttribute("data-unverified", "true");
 });
 
-test("a state-wide sheet asks for the project's development authority, and attaches for it", async ({
+test("a state-wide sheet of one's own asks for the project's development authority, and is used for it", async ({
   page,
 }) => {
-  // Found in Claude's try-out of B0.6 (T14): the Uttar Pradesh sheets are written for "every
-  // development authority", and the core refuses to attach one without the project's authority.
+  // Found in Claude's try-out of B0.6 (T14): a sheet written for "every development authority"
+  // is refused by the core without the project's authority. The shipped sheets no longer go this
+  // way (B0.20), so the sheet here is a copy under a name of the person's own.
+  const own = JSON.parse(readFileSync(UP_SINGLE_UNIT, "utf8")) as { header: { id: string } };
+  own.header.id = "MY-HOUSE";
   await openPrepared(page, "plot");
   await openRules(page);
-  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(UP_SINGLE_UNIT);
-  await panel(page)
-    .getByRole("button", { name: "Attach IN-UP-DA-2025-residential-plotted-single-unit" })
-    .click();
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(file("my-house.json", own));
+  await panel(page).getByRole("button", { name: "Use MY-HOUSE" }).click();
   const authority = panel(page).getByLabel("The project's development authority");
-  await authority.fill("Lucknow Development Authority");
-  await panel(page).getByRole("button", { name: "Attach for this authority" }).click();
-  await expect(panel(page).locator(".rules-sheet")).toContainText("Lucknow Development Authority");
-  // The refusal that asked for the authority does not stay in the status bar once attached.
+  await authority.fill(LDA);
+  await panel(page).getByRole("button", { name: "Use for this authority" }).click();
+  await expect(panel(page).locator(".rules-sheet")).toContainText(LDA);
+  // The refusal that asked for the authority does not stay in the status bar once it governs.
   const status = page.locator('[data-bar="status"]');
   await expect(status).not.toContainText("name the project's authority");
-  await expect(status).toContainText("Attached");
+  await expect(status).toContainText("governs this project now");
 });
 
 test("what the sheet does not check, and where the bye-law disagrees with itself, are shown", async ({
@@ -205,22 +242,338 @@ test("what the sheet does not check, and where the bye-law disagrees with itself
   // Found in Claude's try-out of B0.6 (T14, step 9): the sheet's "not expressed" notes (shown as
   // "not checked", D-147 item 5) and its notes on the instrument were not shown anywhere.
   await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
   await openRules(page);
-  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(UP_SINGLE_UNIT);
-  await panel(page)
-    .getByRole("button", { name: "Attach IN-UP-DA-2025-residential-plotted-single-unit" })
-    .click();
-  await panel(page)
-    .getByLabel("The project's development authority")
-    .fill("Lucknow Development Authority");
-  await panel(page).getByRole("button", { name: "Attach for this authority" }).click();
+  await govern(page, "Residential plotted single unit");
   const unchecked = panel(page).getByRole("region", { name: "Not checked by this sheet" });
-  await expect(unchecked).toContainText("3.2.4.1 Note-2");
-  await expect(unchecked).toContainText("Corner plot side setback");
+  await unchecked.getByText("Not checked by this sheet").click();
+  await expect(unchecked.getByText("3.2.4.1 Note-2")).toBeVisible();
+  await expect(unchecked.getByText("Corner plot side setback").first()).toBeVisible();
   const notes = panel(page).getByRole("region", {
     name: "Where the bye-law disagrees with itself",
   });
-  await expect(notes).toContainText("9.2.3 Note-3");
+  await notes.getByText("Where the bye-law disagrees with itself").click();
+  await expect(notes.getByText("9.2.3 Note-3").first()).toBeVisible();
+});
+
+test("B0.20 V5: Lucknow is proposed and applies only once confirmed; for Noida nothing is held", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await openRules(page);
+  await expect(panel(page).locator('[data-place="unset"]')).toContainText(
+    "Set the site's pin first",
+  );
+  await typePin(page, ...LUCKNOW);
+  const authority = panel(page).getByRole("combobox", { name: "Authority", exact: true });
+  await expect(authority.locator("option:checked")).toHaveText(`${LDA} (nearest)`);
+  await expect(panel(page)).toContainText("Proposed from the site's pin. Check that it is yours.");
+  // Only proposed: no limit and no envelope yet.
+  await expect(panel(page).locator("[data-limit], [data-envelope-area]")).toHaveCount(0);
+  // Without a use nothing is applied, and the panel says what is missing.
+  await panel(page).getByRole("button", { name: "Apply these bye-laws" }).click();
+  await expect(page.locator('[data-bar="status"]')).toContainText("Choose the building use first");
+  await expect(panel(page).locator(".rules-sheet")).toHaveCount(0);
+  // Noida, by its pin.
+  await typePin(page, "28.57", "77.33");
+  await expect(page.locator("[data-site-location]")).toHaveAttribute("data-latitude", "28.57");
+  await settled(page);
+  // The pin is near the state's edge, so the person is first asked for the state; the question is
+  // reached and answered by the keyboard (review of module D, finding 5).
+  const state = panel(page).getByRole("radio", { name: "Uttar Pradesh" });
+  await expect(state).toHaveAttribute("tabindex", "0");
+  await expect(authority).toHaveCount(0);
+  await state.focus();
+  await page.keyboard.press("Space");
+  await expect(authority.locator("option:checked")).toContainText("(nearest)");
+  await expect(panel(page).locator("[data-no-rules]")).toContainText(
+    "No bye-laws are held yet for",
+  );
+  await expect(panel(page).getByRole("button", { name: "Apply these bye-laws" })).toHaveCount(0);
+  await expect(panel(page).locator("[data-limit], [data-envelope-area]")).toHaveCount(0);
+  await panel(page).screenshot({ path: "test-results/b020-v5-noida.png" });
+});
+
+test("B0.20 V6 and V9: from a new project to the envelope with no attach, then an update seen before it applies", async ({
+  page,
+}) => {
+  // A new project, its plot typed (30 by 40 m), its pin, and an office of 4 floors of 3 m.
+  await openPrepared(page, "plot");
+  await blockOnScreen(page, [15, 20], 4);
+  await typePin(page, ...LUCKNOW);
+  await openRules(page);
+  await govern(page, "Commercial office");
+  await setEdges(page);
+  // By hand, § 3.2.4.3 as the orders send offices to it, plots of 1,000 to 3,000 m²: front 6,
+  // rear 3, sides 3 m, so the envelope is (30 - 6) × (40 - 9) = 744 m².
+  await expect.poll(() => envelope(page)).toBeCloseTo(744, 2);
+  await expect(panel(page).getByRole("button", { name: /attach/i })).toHaveCount(0);
+  // The rules of the chosen element, or the plot, each with its clause and order.
+  const front = panel(page).getByRole("region", { name: "Rules that govern" });
+  await expect(front.locator('[data-rule="setback.front"]')).toContainText("6.00 m");
+  await expect(front.locator('[data-rule="setback.front"]')).toContainText(
+    "plot from 1,000 to below 3,000 m²",
+  );
+  await expect(front.locator('[data-rule="setback.front"]')).toContainText("I/1150135/2025");
+  await page.screenshot({ path: "test-results/b020-v6-envelope.png" });
+
+  // The library page, its own page: the state, the use, the values with clauses, the orders.
+  await panel(page).getByRole("button", { name: "Open the bye-law database" }).click();
+  const database = page.locator('[data-page="byelaws"]');
+  await expect(database.getByLabel("State")).toHaveValue("Uttar Pradesh");
+  await database.getByLabel("Building use").selectOption({ label: "Commercial office, version 2" });
+  await expect(database.locator('[data-rule="far.base"]')).toContainText(
+    "road from 12 to below 24 m, built-up area",
+  );
+  await expect(database.locator('[data-rule="far.base"]')).toContainText(
+    "amended by I/1368225/2026",
+  );
+  await expect(
+    database.getByRole("region", { name: "Orders and sources" }).getByRole("link").first(),
+  ).toHaveAttribute("href", /^https?:/);
+  await expect(database).toContainText("Noida");
+  await page.screenshot({ path: "test-results/b020-library.png", fullPage: true });
+  // A newer version from a file: the front setback of this plot's row 6 m becomes 9 m, a test
+  // value.
+  const next = JSON.parse(readFileSync(UP_OFFICE, "utf8")) as {
+    header: { version: string };
+    values: { key: string; rows?: { value: number }[] }[];
+  };
+  next.header.version = "10";
+  const row = next.values.find((v) => v.key === "setback.front")?.rows?.[3];
+  expect(row?.value).toBe(6);
+  if (row !== undefined) row.value = 9;
+  await database
+    .getByLabel("Add a newer version from a file")
+    .setInputFiles(file("office-10.json", next));
+  await expect(database.getByRole("status")).toContainText("is offered the update");
+  await database.getByRole("link", { name: "Back" }).click();
+  await page.locator("[data-plan][data-ready]").waitFor();
+  if ((await panel(page).count()) === 0) await openRules(page);
+
+  // Nothing changed yet; the change is shown first, then approved: 24 × (40 - 12) = 672 m².
+  await expect.poll(() => envelope(page)).toBeCloseTo(744, 2);
+  await panel(page).getByRole("button", { name: "See the update to version 10" }).click();
+  const changes = panel(page).getByRole("region", { name: "What the update changes" });
+  await expect(changes.locator("[data-change]")).toHaveCount(1);
+  await expect(changes).toContainText(
+    "plot from 1,000 to below 3,000 m², building height below 15 m: 6.00 m to 9.00 m",
+  );
+  await expect.poll(() => envelope(page)).toBeCloseTo(744, 2);
+  await panel(page).screenshot({ path: "test-results/b020-v9-update.png" });
+  await changes.getByRole("button", { name: "Apply the update" }).click();
+  await expect(panel(page).locator(".rules-sheet")).toContainText("Version 10.");
+  await expect.poll(() => envelope(page)).toBeCloseTo(672, 2);
+});
+
+/** The shipped office sheet as version `version`, its front setback for this plot `front`, m. */
+function office(version: string, front: number) {
+  const sheet = JSON.parse(readFileSync(UP_OFFICE, "utf8")) as {
+    header: { id: string; version: string };
+    values: { key: string; rows?: { value: number }[] }[];
+  };
+  sheet.header.version = version;
+  const row = sheet.values.find((v) => v.key === "setback.front")?.rows?.[3];
+  if (row === undefined) throw new Error("no row 4 of setback.front");
+  row.value = front;
+  return sheet;
+}
+
+/** Adds a sheet to the person's bye-law database in a second tab, and closes it. */
+async function store(page: Page, sheet: unknown): Promise<void> {
+  const tab = await page.context().newPage();
+  await tab.goto("/bye-laws");
+  const database = tab.locator('[data-page="byelaws"]');
+  await database
+    .getByLabel("Add a newer version from a file")
+    .setInputFiles(file("sheet.json", sheet));
+  await expect(database.getByRole("status")).toContainText(/is in your database|is kept with/);
+  await tab.close();
+}
+
+/** Loads the page again and opens the panel, so it reads what the library now holds. */
+async function again(page: Page): Promise<void> {
+  await page.reload();
+  await page.locator("[data-plan][data-ready]").waitFor();
+  await inStep(page);
+  if ((await panel(page).count()) === 0) await openRules(page);
+}
+
+test("review of B0.20 module D: only the version shown is applied, and only for the project as shown", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  await openRules(page);
+  await govern(page, "Commercial office");
+  await store(page, office("11", 9.5));
+  await again(page);
+  const see = panel(page).getByRole("button", { name: "See the update to version 11" });
+  const changes = panel(page).getByRole("region", { name: "What the update changes" });
+  const apply = changes.getByRole("button", { name: "Apply the update" });
+  const inForce = panel(page).locator(".rules-sheet");
+  await see.click();
+  await expect(changes).toContainText("6.00 m to 9.50 m");
+  // A value confirmed while the update is shown: what is shown no longer says all that would go,
+  // so it is taken away, and shown again with the confirmation that is lost.
+  const road = panel(page).locator('[data-value="road.min_width"]');
+  await road.locator(".rules-value-head").click();
+  await road.getByRole("button", { name: "Confirm as read in the source" }).click();
+  await expect(road.locator(".rules-status")).toHaveText("Confirmed");
+  await expect(changes).toHaveCount(0);
+  await expect(panel(page)).toContainText("has changed since you saw the update");
+  await see.click();
+  await expect(changes).toContainText("your confirmation is lost");
+  // Version 12 is stored elsewhere while version 11 is shown: neither is applied.
+  await store(page, office("12", 1));
+  await apply.click();
+  await expect(page.locator('[data-bar="status"]')).toContainText("Version 12 is held now, not 11");
+  await expect(inForce).toContainText("Version 2.");
+  await expect(road.locator(".rules-status")).toHaveText("Confirmed");
+  await panel(page).getByRole("button", { name: "See the update to version 12" }).click();
+  await expect(changes).toContainText("6.00 m to 1.00 m");
+  await apply.click();
+  await expect(inForce).toContainText("Version 12.");
+});
+
+test("review of B0.20 module D: an authority not in the list stays the project's through an update and another use", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  await openRules(page);
+  await settled(page);
+  const authority = panel(page).getByRole("combobox", { name: "Authority", exact: true });
+  await authority.selectOption("other");
+  await panel(page)
+    .getByLabel("Name of the development authority")
+    .fill("Sitapur Development Authority");
+  await govern(page, "Commercial office");
+  await store(page, office("10", 9));
+  await again(page);
+  await panel(page).getByRole("button", { name: "See the update to version 10" }).click();
+  await panel(page).getByRole("button", { name: "Apply the update" }).click();
+  const inForce = panel(page).locator(".rules-sheet");
+  await expect(inForce).toContainText("Version 10.");
+  await expect(inForce).toContainText("Sitapur Development Authority");
+  // Another use: the authority is not touched, so it is not changed.
+  await panel(page).getByRole("button", { name: "Change authority or use" }).click();
+  await settled(page);
+  await expect(authority.locator("option:checked")).toHaveText("Another development authority");
+  await govern(page, "Residential plotted single unit");
+  await expect(inForce).toContainText("Sitapur Development Authority");
+});
+
+test("review of B0.20 module D: a sheet of one's own keeps the project's authority, and the state's comes back", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  const own = office("2", 7);
+  own.header.id = "MY-OFFICE";
+  await store(page, own);
+  await openRules(page);
+  await govern(page, "Commercial office");
+  const change = panel(page).getByRole("button", { name: "Change authority or use" });
+  await change.click();
+  await panel(page).getByText("Use a sheet of your own").click();
+  await panel(page).getByRole("button", { name: "Use MY-OFFICE" }).click();
+  const inForce = panel(page).locator(".rules-sheet");
+  await expect(inForce).toHaveAttribute("data-sheet", "MY-OFFICE");
+  await expect(inForce).toContainText(LDA);
+  await expect(inForce).not.toContainText(/every development authority/i);
+  await inStep(page);
+  await change.click();
+  await settled(page);
+  await panel(page).getByLabel("Use the state's own bye-law in place of your sheet").check();
+  await panel(page).getByRole("button", { name: "Apply these bye-laws" }).click();
+  await expect(inForce).toHaveAttribute("data-sheet", /commercial-office/i);
+  await expect(inForce).toContainText(LDA);
+});
+
+test("review of B0.20 module D: a state-wide sheet in place of one with no authority asks for the name", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await useTestC(page);
+  const own = office("2", 7);
+  own.header.id = "MY-OFFICE";
+  await panel(page).getByRole("button", { name: "Change authority or use" }).click();
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(file("own.json", own));
+  await panel(page).getByRole("button", { name: "Use MY-OFFICE" }).click();
+  await panel(page).getByLabel("The project's development authority").fill(LDA);
+  await panel(page).getByRole("button", { name: "Use for this authority" }).click();
+  await expect(panel(page).locator('.rules-sheet[data-sheet="MY-OFFICE"]')).toContainText(LDA);
+});
+
+test("review of B0.20 module D: a read that fails is tried again from the panel", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  await inStep(page);
+  await page.route("**/governing*", (r) => r.abort());
+  await openRules(page);
+  const retry = panel(page).getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  await page.unroute("**/governing*");
+  await retry.click();
+  await settled(page);
+  await expect(retry).toHaveCount(0);
+  await expect(panel(page).getByLabel("Building use")).toBeVisible();
+});
+
+test("review of B0.20 module D: the bye-laws page says what became of a file", async ({ page }) => {
+  await openPrepared(page, "plot");
+  await page.goto("/bye-laws");
+  const database = page.locator('[data-page="byelaws"]');
+  const add = database.getByLabel("Add a newer version from a file");
+  const said = database.getByRole("status");
+  await add.setInputFiles(file("note.json", "not a sheet"));
+  await expect(said).toBeVisible();
+  // The sentence goes once the person does something else.
+  await database.getByLabel("Building use").selectOption({ label: "Commercial office, version 2" });
+  await expect(said).toHaveCount(0);
+  await add.setInputFiles(file("office-1.json", office("1", 5)));
+  await expect(said).toContainText("version 2 is newer and stays in use");
+  await add.setInputFiles(TEST_C);
+  await expect(said).toContainText("kept with your own sheets");
+});
+
+test("B0.20: another use asks before it drops a confirmed value; another authority keeps it", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  await openRules(page);
+  await govern(page, "Commercial office");
+  const road = panel(page).locator('[data-value="road.min_width"]');
+  await road.locator(".rules-value-head").click();
+  await road.getByRole("button", { name: "Confirm as read in the source" }).click();
+  await expect(road.locator(".rules-status")).toHaveText("Confirmed");
+  const change = panel(page).getByRole("button", { name: "Change authority or use" });
+  // Another authority: the sheet and the confirmation stay.
+  await change.click();
+  await settled(page);
+  await panel(page)
+    .getByRole("combobox", { name: "Authority", exact: true })
+    .selectOption("Kanpur Development Authority");
+  await panel(page).getByRole("button", { name: "Apply these bye-laws" }).click();
+  await expect(panel(page).locator(".rules-sheet")).toContainText("Kanpur Development Authority");
+  await expect(road.locator(".rules-status")).toHaveText("Confirmed");
+  // Another use: told what goes, and only then.
+  await change.click();
+  await settled(page);
+  await panel(page)
+    .getByLabel("Building use")
+    .selectOption({ label: "Residential plotted single unit" });
+  await panel(page).getByRole("button", { name: "Apply these bye-laws" }).click();
+  await expect(panel(page).getByRole("alert")).toContainText("so these would go");
+  await expect(panel(page).locator(".rules-sheet")).toContainText("Commercial office");
+  await panel(page).getByRole("button", { name: "Drop them and apply" }).click();
+  await expect(panel(page).locator(".rules-sheet")).toContainText(
+    "Residential plotted single unit",
+  );
 });
 
 test("with Sides and angles open in a small window, the Rules panel stays usable", async ({
@@ -230,7 +583,7 @@ test("with Sides and angles open in a small window, the Rules panel stays usable
   // title below Sides and angles, and its controls could not be reached.
   await openPrepared(page, "plot");
   await page.setViewportSize({ width: 987, height: 686 });
-  await attachTestC(page);
+  await useTestC(page);
   await page.locator('[data-bar="tools"] [data-control="site.plot.sides-and-angles"]').click();
   await expect(page.getByRole("region", { name: "Sides and angles" })).toBeVisible();
   // Usable: at least five rows of the panel's 32 px row height, 5 × 32 = 160 px, for the Rules
@@ -258,7 +611,7 @@ test("R5 and R13: a block dragged outside the envelope is marked and kept as dra
 }) => {
   await openPrepared(page, "plot");
   const block = await blockOnScreen(page, [15, 20], 4);
-  await attachTestC(page);
+  await useTestC(page);
   await useTool(page, "Select");
   await drag(page, await screenOf(page, [15, 20]), await screenOf(page, [15, 8]));
   await expect(page.locator("[data-plan] [data-envelope-label]")).toContainText(
@@ -280,7 +633,7 @@ test("R13: while the block is held, the plan and the panel follow it; let go, th
 }) => {
   await openPrepared(page, "plot");
   await blockOnScreen(page, [15, 20], 4);
-  await attachTestC(page);
+  await useTestC(page);
   await useTool(page, "Select");
   // Held at (15, 8): 30 m² outside (10 × 3 below y 6), before the mouse is let go.
   const from = await screenOf(page, [15, 20]);
@@ -311,7 +664,7 @@ test("a road width typed and then a role chosen keeps both", async ({ page }) =>
   await openPrepared(page, "plot");
   await openRules(page);
   await panel(page).getByLabel("Add a sheet from a file").setInputFiles(TEST_C);
-  await panel(page).getByRole("button", { name: "Attach TEST-C" }).click();
+  await panel(page).getByRole("button", { name: "Use TEST-C" }).click();
   const edge = panel(page).locator('[data-edge="0"]');
   // Typed without Enter, then Front clicked: the click leaves the box, which sends the width.
   await panel(page).getByLabel("Edge 1: road width").fill("12");
@@ -335,7 +688,7 @@ test("a road width the core refuses does not block choosing a role afterwards", 
   await openPrepared(page, "plot");
   await openRules(page);
   await panel(page).getByLabel("Add a sheet from a file").setInputFiles(TEST_C);
-  await panel(page).getByRole("button", { name: "Attach TEST-C" }).click();
+  await panel(page).getByRole("button", { name: "Use TEST-C" }).click();
   const edge = panel(page).locator('[data-edge="0"]');
   const road = panel(page).getByLabel("Edge 1: road width");
   // A width below zero is refused by the core; the box shows the drawn width again.
@@ -356,7 +709,7 @@ test("switching project leaves nothing of the first project's rules on screen", 
 }) => {
   await openPrepared(page, "plot");
   await blockOnScreen(page, [15, 20], 4);
-  await attachTestC(page);
+  await useTestC(page);
   await expect(page.locator("[data-plan] [data-envelope]")).toHaveCount(1);
   // Switch project > All projects, then a new project, as a person does.
   await page.getByRole("button", { name: "Switch project" }).click();
@@ -400,7 +753,7 @@ test("V30: Rules switched off for the session, and on again", async ({ page }) =
   });
   await openPrepared(page, "plot");
   await blockOnScreen(page, [15, 20], 4);
-  await attachTestC(page);
+  await useTestC(page);
   const envelope = page.locator("[data-plan] [data-envelope]");
   await expect(envelope).toHaveCount(1);
   const control = page.locator('[data-control="site.rules.rule-sheet"]');

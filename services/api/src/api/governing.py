@@ -17,7 +17,7 @@ from api import core
 from api.config import Settings
 from api.db import Conn
 from api.errors import ApiError
-from api.rule_sheets import UNAVAILABLE, _json, guarded, problem
+from api.rule_sheets import UNAVAILABLE, _json, guarded, not_found, problem
 
 log = logging.getLogger("api.governing")
 
@@ -104,6 +104,44 @@ def by_use(sheets: dict[str, J]) -> dict[str, J]:
     return found
 
 
+async def library(c: Conn, settings: Settings) -> J:
+    """The bye-law database as a person looks it up, with no project: each state held, its
+    authorities, and its sheets at the newest version the account holds."""
+    states = []
+    ours = {s["header"]["id"] for s in shipped()}
+    for state in places()["states"]:
+        family = await held(c, settings, state["regulatory_family"])
+        sheets = [
+            {
+                "id": s["header"]["id"],
+                "use": s["header"]["use_type"],
+                "category": s["header"].get("building_category", ""),
+                "version": s["header"]["version"],
+                "shipped": s["header"]["id"] in ours,
+            }
+            for s in family.values()
+        ]
+        authorities = [{k: a[k] for k in ("name", "kind")} for a in state["authorities"]]
+        states.append(
+            {
+                "name": state["name"],
+                "other_regulations": state["other_regulations"],
+                "authorities": authorities,
+                "sheets": sheets,
+            }
+        )
+    return {"states": states}
+
+
+async def library_sheet(c: Conn, settings: Settings, sheet_id: str) -> J:
+    """One sheet of the database: its header, and every value row by row in words."""
+    for state in places()["states"]:
+        sheet = (await held(c, settings, state["regulatory_family"])).get(sheet_id)
+        if sheet is not None:
+            return {"header": sheet["header"], "rules": await core.sheet_table(sheet)}
+    raise not_found()
+
+
 async def near(model: core.Model) -> tuple[bool, list[J]]:
     """Whether the site has a pin, and the states held that it lies in or near."""
     location = (await model.site()).get("location")
@@ -131,6 +169,10 @@ def confirmed(now: J) -> list[str]:
     return [v["key"] for v in now["sheet"]["values"] if v.get("confirmed_by")]
 
 
+def _own(header: J) -> bool:
+    return header["id"] not in {s["header"]["id"] for s in shipped()}
+
+
 async def answer(c: Conn, settings: Settings, model: core.Model) -> J:
     """What governs the project, or what a person must say first."""
     now = await attached(model)
@@ -149,6 +191,8 @@ async def answer(c: Conn, settings: Settings, model: core.Model) -> J:
         "states": [],
         "proposed": None,
         "governing": governing,
+        # A sheet of the person's own governs, in place of the one shipped for its use.
+        "own": now is not None and _own(now["sheet"]["header"]),
         "update": None,
         "problem": None,
     }
@@ -221,6 +265,30 @@ def _said(found: J, state: str | None) -> J:
     return found
 
 
+async def approval(c: Conn, settings: Settings, model: core.Model, use: str, version: str) -> J:
+    """The command that moves the sheet in force to the newer version whose changes the person
+    has seen (R9). The authority and the use stay as they are, whoever's name the project
+    carries, so neither is checked against the places again."""
+    now = await attached(model)
+    header = None if now is None else now["sheet"]["header"]
+    if header is None or header["use_type"] != use:
+        raise problem(
+            409, VERSION_MOVED, "This bye-law does not govern the project now. Look again."
+        )
+    family = await held(c, settings, header.get("regulatory_family") or "")
+    sheet = family.get(header["id"])
+    have = header["version"] if sheet is None else sheet["header"]["version"]
+    if version != have:
+        raise problem(
+            409,
+            VERSION_MOVED,
+            f"Version {have} is held now, not {version}. See what it changes first.",
+        )
+    if not newer(version, header["version"]):
+        raise problem(409, GOVERNS_ALREADY, f"Version {version} governs the project already.")
+    return {"name": "rules.update", "version": 2, "args": {"sheet": sheet}}
+
+
 async def command(
     c: Conn,
     settings: Settings,
@@ -230,12 +298,12 @@ async def command(
     use: str,
     state: str | None,
     unlisted: bool,
-    version: str | None,
     drop_confirmed: bool,
+    replace_own: bool,
 ) -> J:
-    """The one command that makes a person's choice govern the project. `version` is the newer
-    version whose changes the person has seen and approves; without it the sheet in force is
-    never moved to another version or replaced by another sheet for the same use (R9)."""
+    """The one command that makes a person's choice govern the project. The sheet in force is
+    never moved to another version (R9: that is `approval`), and a sheet of the person's own is
+    replaced by the shipped one for the same use only when they say so (`replace_own`)."""
     pin, states = await near(model)
     if not states:
         raise problem(422, PLACE_UNKNOWN, UNKNOWN if pin else UNPLACED)
@@ -248,25 +316,11 @@ async def command(
         header is not None
         and header["use_type"] == use
         and header.get("regulatory_family") == family
+        and not (replace_own and _own(header))
     )
     sheet = sheets.get(header["id"]) if same and header else by_use(sheets).get(use)
     if sheet is None and not same:
         raise problem(422, NO_RULES, f"No bye-laws are held yet for the use {use} in {name}.")
-    if version is not None:
-        if now is None or header is None or not same or authority_of(now) != name:
-            raise problem(
-                409, VERSION_MOVED, "This bye-law does not govern the project now. Look again."
-            )
-        have = header["version"] if sheet is None else sheet["header"]["version"]
-        if version != have:
-            raise problem(
-                409,
-                VERSION_MOVED,
-                f"Version {have} is held now, not {version}. See what it changes first.",
-            )
-        if not newer(version, header["version"]):
-            raise problem(409, GOVERNS_ALREADY, f"Version {version} governs the project already.")
-        return {"name": "rules.update", "version": 2, "args": {"sheet": sheet}}
     if now is None:
         return {"name": "rules.attach", "version": 2, "args": {"sheet": sheet, "authority": name}}
     if same:
@@ -278,7 +332,7 @@ async def command(
         raise problem(
             409,
             DROPS_WORK,
-            f"Values confirmed or corrected in this project: {len(confirmed(now))}. Another use"
-            " has its own values, so these would go. Confirm that first.",
+            f"Values confirmed or corrected in this project: {len(confirmed(now))}. Another"
+            f" {'sheet' if header and header['use_type'] == use else 'use'} has its own values, so these would go. Confirm that first.",
         )
     return {"name": "rules.govern", "version": 1, "args": {"sheet": sheet, "authority": name}}

@@ -67,7 +67,7 @@ impl RuleError {
     pub fn no_sheet() -> Self {
         Self::new(
             "no_sheet",
-            "No rule sheet is attached to this project".to_string(),
+            "No bye-law governs this project yet".to_string(),
         )
     }
 

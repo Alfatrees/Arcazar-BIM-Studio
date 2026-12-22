@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Path, Request
 from pydantic import BaseModel, ConfigDict
 
-from api import rule_sheets
+from api import governing, rule_sheets
 from api.errors import ApiError, identity
 from api.routes import Signed
 from api.web import services
@@ -46,3 +46,21 @@ async def version(
     svc = services(request)
     async with svc.db.tx(account.account) as c:
         return await rule_sheets.version_of(c, svc.settings, sheet, version)
+
+
+@router.get("/bye-laws")
+async def bye_laws(request: Request, account: Signed) -> dict[str, Any]:
+    """The bye-law database (B0.20): the states held, their authorities and sheets."""
+    svc = services(request)
+    async with svc.db.tx(account.account) as c:
+        return await governing.library(c, svc.settings)
+
+
+@router.get("/bye-laws/{sheet}")
+async def bye_law(
+    request: Request, account: Signed, sheet: str = Path(max_length=rule_sheets.KEY_MAX)
+) -> dict[str, Any]:
+    """One sheet of the database with its values in words."""
+    svc = services(request)
+    async with svc.db.tx(account.account) as c:
+        return await governing.library_sheet(c, svc.settings, sheet)

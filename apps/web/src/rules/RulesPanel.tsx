@@ -1,8 +1,9 @@
 /**
- * B0.6 module J: the Rules panel. Which sheet the project uses; the site facts the rules need;
- * the core's results (the envelope, the limits, the blocks outside, and any conditions); and the
- * sheet's values with their marks. Every number is the core's. Each action is a published command
- * or a server route, so an agent can do the same (R23). Advice only: nothing is refused (R5).
+ * B0.6 module J, B0.20 module D: the Rules panel. The bye-law that governs; the site facts the
+ * rules need; the core's results (the envelope, the limits, the blocks outside, and any
+ * conditions); the rules that govern the chosen element; and the sheet's values with their marks.
+ * Every number is the core's. Each action is a published command or a server route, so an agent
+ * can do the same (R23). Advice only: nothing is refused (R5).
  */
 import { useState } from "react";
 import "./rules.css";
@@ -14,7 +15,8 @@ import { useUnits } from "../state/units.js";
 import { shellStore } from "../shell/useShell.js";
 import { formatNumber } from "../format.js";
 import { EdgeRoles } from "./EdgeRoles.js";
-import { SheetChooser } from "./SheetChooser.js";
+import { ElementRules } from "./ElementRules.js";
+import { Governing } from "./Governing.js";
 import { showFigure } from "./shown.js";
 import { useRules, useShownResults } from "./store.js";
 import { ValueList } from "./ValueList.js";
@@ -123,6 +125,7 @@ function Results() {
             </span>
             <span className={`rules-outcome is-${l.outcome}`}>{OUTCOME[l.outcome]}</span>
             {l.marked && <span className="rules-mark">unverified</span>}
+            {l.reason !== undefined && <span className="rules-reason">{l.reason}</span>}
           </li>
         ))}
       </ul>
@@ -156,7 +159,7 @@ export function RulesPanel() {
   if (planted("web.rules.panel")) throw new Error("A fault planted by a test.");
   return (
     <div className="rules-panel">
-      <SheetChooser />
+      <Governing />
       <Results />
       <SiteFactsIfAttached />
       <ValueList />
@@ -170,6 +173,7 @@ function SiteFactsIfAttached() {
     <>
       <EdgeRoles />
       <SiteFacts />
+      <ElementRules />
     </>
   ) : null;
 }

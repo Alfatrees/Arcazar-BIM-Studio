@@ -3,7 +3,16 @@
  * token. A refusal arrives as a `ServerError` with the server's own code and plain message; a
  * request that never reached the server is a `ServerError` with status 0.
  */
-import type { Base, Entry, ErrorCode, RawCommand, Row } from "./generated/core-api.js";
+import type {
+  Base,
+  Entry,
+  ErrorCode,
+  GoverningRule,
+  Header,
+  RawCommand,
+  Row,
+  SheetChange,
+} from "./generated/core-api.js";
 
 /** The core's error codes: the server answers a change the core refuses with one of them. A
  * record, so the type check fails if the core gains a code and this list does not. */
@@ -117,6 +126,66 @@ export interface LibrarySheet {
   use_type: string;
   test_only: boolean;
   versions: { version: number; sheet_version: string }[];
+}
+
+/** An authority of a state held, nearest first, with its distance from the pin in metres. */
+export interface NearAuthority {
+  name: string;
+  aliases: string[];
+  kind: "development" | "industrial" | "special_area";
+  distance: number | null;
+}
+
+/** What governs a project and what a person may choose (B0.20, `GET .../governing`). */
+export interface Governing {
+  sequence: number;
+  pin: boolean;
+  states: {
+    name: string;
+    other_regulations: string;
+    /** The pin is so near the edge that the person says which state it is in. */
+    ask: boolean;
+    authorities: NearAuthority[];
+    uses: { use: string; category: string }[];
+  }[];
+  proposed: { state: string; name: string; kind: NearAuthority["kind"] } | null;
+  governing: {
+    authority: string;
+    sheet: string;
+    use: string;
+    version: string;
+    confirmed: string[];
+  } | null;
+  /** A sheet of the person's own governs, in place of the one shipped for its use. */
+  own: boolean;
+  update: { version: string; changes: SheetChange[] } | null;
+  problem: { code: string; message: string } | null;
+}
+
+/** A person's choice of what governs. */
+export interface GoverningChoice {
+  authority: string;
+  use: string;
+  state?: string;
+  unlisted?: boolean;
+  version?: string;
+  sequence?: number;
+  drop_confirmed?: boolean;
+  replace_own?: boolean;
+}
+
+/** The bye-law database (B0.20, `GET /bye-laws`). */
+export interface ByeLawState {
+  name: string;
+  other_regulations: string;
+  authorities: { name: string; kind: NearAuthority["kind"] }[];
+  sheets: { id: string; use: string; category: string; version: string; shipped: boolean }[];
+}
+
+/** One sheet of the database, its values row by row in words. */
+export interface ByeLawSheet {
+  header: Header;
+  rules: GoverningRule[];
 }
 
 /** What a person asks research for (B0.6 module I). */
@@ -309,6 +378,25 @@ export class ServerClient implements ProjectServer {
     body: { sheet: string; version: number; update?: boolean; authority?: string },
   ): Promise<ServerChange> {
     return this.call("POST", `/projects/${project}/rule-sheet`, body);
+  }
+
+  /** What governs the project, and what a person may choose (B0.20). */
+  governing(project: string): Promise<Governing> {
+    return this.call("GET", `/projects/${project}/governing`);
+  }
+
+  /** Records the person's choice of authority and use, or their approval of a version. */
+  govern(project: string, choice: GoverningChoice): Promise<ServerChange> {
+    return this.call("POST", `/projects/${project}/governing`, choice);
+  }
+
+  /** The bye-law database: the states held, their authorities and sheets (B0.20). */
+  async byeLaws(): Promise<ByeLawState[]> {
+    return (await this.call<{ states: ByeLawState[] }>("GET", "/bye-laws")).states;
+  }
+
+  byeLaw(sheet: string): Promise<ByeLawSheet> {
+    return this.call("GET", `/bye-laws/${encodeURIComponent(sheet)}`);
   }
 
   /** Starts a research job (B0.6 module I). */

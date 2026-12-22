@@ -7,7 +7,9 @@ import type {
   Amount,
   Assurance,
   Correction,
+  GoverningRule,
   Outcome,
+  RuleError,
   RuleResults,
   Rules,
   Status,
@@ -130,6 +132,18 @@ export interface LimitRow {
   limit: number | null;
   outcome: Outcome;
   marked: boolean;
+  /** Why the core could not compute it, in words. */
+  reason?: string;
+}
+
+/** The core's reason with a value's key written as its name. */
+export function because(reason: RuleError | null | undefined): { reason?: string } {
+  if (reason == null) return {};
+  const named = reason.message.replace(/\b[a-z_]+(?:\.[a-z_0-9]+)+\b/g, (key) => {
+    const label = keyLabel(key);
+    return `${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+  });
+  return { reason: named };
 }
 
 /** The site's figures beside their limits, as the core's site check gave them. */
@@ -144,6 +158,7 @@ export function limitRows(results: RuleResults): LimitRow[] {
       limit: coverage.limit ?? null,
       outcome: coverage.outcome,
       marked: coverage.trace.unverified,
+      ...because(coverage.reason),
     },
     {
       name: "far",
@@ -153,6 +168,7 @@ export function limitRows(results: RuleResults): LimitRow[] {
       limit: far.base ?? null,
       outcome: far.outcome,
       marked: far.trace.unverified,
+      ...because(far.reason),
     },
     {
       name: "height",
@@ -162,6 +178,7 @@ export function limitRows(results: RuleResults): LimitRow[] {
       limit: height.limit ?? null,
       outcome: height.outcome,
       marked: height.trace.unverified,
+      ...because(height.reason),
     },
   ];
 }
@@ -171,4 +188,31 @@ export function outsideBlocks(results: RuleResults): { block: string; area: numb
   return results.check.blocks
     .filter((b) => b.area_outside > 0)
     .map((b) => ({ block: results.blocks[b.index] ?? "", area: b.area_outside }));
+}
+
+/** A building use as the sheets name it, in words: `commercial-office` is "Commercial office". */
+export function buildingUse(use: string): string {
+  const words = use.replace(/-/g, " ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+/** Building uses under their categories, both in the order given. */
+export function byCategory<T extends { category: string }>(uses: T[]): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const u of uses) groups.set(u.category, [...(groups.get(u.category) ?? []), u]);
+  return [...groups];
+}
+
+/** Rules in a row that share a key, together, so a table reads as one value. */
+export function byKey(rules: GoverningRule[]): [string, GoverningRule[]][] {
+  const groups = new Map<string, GoverningRule[]>();
+  for (const r of rules) groups.set(r.key, [...(groups.get(r.key) ?? []), r]);
+  return [...groups];
+}
+
+/** Where a rule stands: its clause, its order, and the later order that amended it. */
+export function reference(r: GoverningRule): string {
+  const parts = [r.clause == null ? "" : `Clause ${r.clause}`, r.order ?? ""];
+  if (r.amended_by != null) parts.push(`amended by ${r.amended_by}`);
+  return parts.filter((p) => p !== "").join(", ");
 }

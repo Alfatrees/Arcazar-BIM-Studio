@@ -3872,6 +3872,33 @@
       ],
       "type": "object"
     },
+    "LineChange": {
+      "description": "One line of a sheet that another version changes, as shown.",
+      "properties": {
+        "after": {
+          "description": "The value in the other version; none when the line goes.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "applies_to": {
+          "description": "The part of the plot, the road or the building it is for; none when it always holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "before": {
+          "description": "The value now, in the project's units; none when the line is new.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "LineRef": {
       "additionalProperties": false,
       "description": "One grid line: its grid, its set and its place in the set, from 0.",
@@ -7204,6 +7231,39 @@
       },
       "type": "object"
     },
+    "SheetChange": {
+      "description": "One value another version of the sheet changes (`rules.update_preview`), line by line, so a\nchange in one row of a table is seen (B0.20 R9).",
+      "properties": {
+        "also": {
+          "description": "What else differs, in words: `its unit`, `how it is worked out`, `its clause or order`,\n`its status`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "key": {
+          "description": "The value's key.",
+          "type": "string"
+        },
+        "lines": {
+          "description": "The lines whose figure differs.",
+          "items": {
+            "$ref": "#/$defs/LineChange"
+          },
+          "type": "array"
+        },
+        "loses_confirmation": {
+          "description": "True when the project confirmed or corrected it, which the update drops.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "lines",
+        "loses_confirmation"
+      ],
+      "type": "object"
+    },
     "SheetRef": {
       "description": "The rule sheet a figure came from.",
       "properties": {
@@ -9182,46 +9242,6 @@
       ],
       "type": "object"
     },
-    "ValueChange": {
-      "description": "One value an update would change.",
-      "properties": {
-        "after": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Amount"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Its single value in the other version, or none."
-        },
-        "before": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Amount"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Its single value now, or none (a table, or no such value)."
-        },
-        "key": {
-          "description": "The value's key.",
-          "type": "string"
-        },
-        "loses_confirmation": {
-          "description": "True when the project confirmed or corrected it, which the update drops.",
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "key",
-        "loses_confirmation"
-      ],
-      "type": "object"
-    },
     "VersionedLayer": {
       "additionalProperties": false,
       "description": "A layer at a version, for a preview (B0.14, D-135).",
@@ -9480,7 +9500,8 @@
     "rules.check",
     "rules.results",
     "rules.update_preview",
-    "rules.governing"
+    "rules.governing",
+    "rules.table"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -9708,6 +9729,9 @@
     "SheetArgs": {
       "$ref": "#/$defs/SheetArgs"
     },
+    "SheetChange": {
+      "$ref": "#/$defs/SheetChange"
+    },
     "ShowAnswer": {
       "$ref": "#/$defs/ShowAnswer"
     },
@@ -9788,9 +9812,6 @@
     },
     "ValueAnswer": {
       "$ref": "#/$defs/ValueAnswer"
-    },
-    "ValueChange": {
-      "$ref": "#/$defs/ValueChange"
     }
   },
   "title": "core-api"

@@ -1,9 +1,9 @@
 /**
  * B0.6 check V31 (R23): each rule action done once by hand in the Rules panel, and once through
  * the core's command-line script (`core-cli run-script`, the command interface the agents use),
- * on copies of one project: the prepared plot F2. The panel's actions: attach TEST-C, edge roles
+ * on copies of one project: the prepared plot F2. The panel's actions: use TEST-C, edge roles
  * and a road width, the site facts (area class, circle rate), confirm, correct, update to
- * version 2 and detach. The page's history is then given, command by command, to the
+ * version 2, and another sheet in its place. The page's history is then given, command by command, to the
  * command-line script on an empty model: the two model states hash equal, and both hold the
  * same commands. Starting research is a server job, not a model command (R23's "start
  * research" stores nothing in the model; `tests/server/test_research.py`).
@@ -38,9 +38,9 @@ test("V31: the rule actions by hand in the panel and through the command-line sc
   await openPrepared(page, "plot");
   await openRules(page);
 
-  // Attach.
+  // The first sheet.
   await panel(page).getByLabel("Add a sheet from a file").setInputFiles(TEST_C);
-  await panel(page).getByRole("button", { name: "Attach TEST-C" }).click();
+  await panel(page).getByRole("button", { name: "Use TEST-C" }).click();
   await expect(panel(page).locator('.rules-sheet[data-sheet="TEST-C"]')).toHaveCount(1);
   // Edge roles and a road width (the plot's edges).
   const edge = (i: number) => panel(page).locator(`[data-edge="${String(i)}"]`);
@@ -87,7 +87,7 @@ test("V31: the rule actions by hand in the panel and through the command-line sc
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(v2)),
     });
-  await expect(panel(page).getByRole("button", { name: "Attach TEST-C" })).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: "Use TEST-C" })).toBeVisible();
   await page.getByRole("button", { name: "Switch project" }).click();
   // Back to the first project by its name, "Plot F2" (openPrepared's plot project).
   await page.getByRole("menuitem", { name: /Plot F2/ }).click();
@@ -96,9 +96,13 @@ test("V31: the rule actions by hand in the panel and through the command-line sc
   await panel(page).getByRole("button", { name: "See the update to version 2" }).click();
   await panel(page).getByRole("button", { name: "Apply the update" }).click();
   await expect(panel(page).locator(".rules-sheet")).toContainText("Version 2.");
-  // Detach.
-  await panel(page).getByRole("button", { name: "Detach the sheet" }).click();
-  await expect(panel(page).locator(".rules-sheet")).toHaveCount(0);
+  // Another sheet in its place (B0.20: no control detaches a sheet, D-164).
+  await panel(page).getByRole("button", { name: "Change authority or use" }).click();
+  await panel(page)
+    .getByLabel("Add a sheet from a file")
+    .setInputFiles(`${ROOT}tests/rules/sheets/TEST-A.json`);
+  await panel(page).getByRole("button", { name: "Use TEST-A" }).click();
+  await expect(panel(page).locator('.rules-sheet[data-sheet="TEST-A"]')).toHaveCount(1);
 
   // The page's state and history.
   const history = await ask<Entry[]>(page, "history", { from: 1, limit: 1000 });
@@ -111,7 +115,7 @@ test("V31: the rule actions by hand in the panel and through the command-line sc
     "rules.confirm",
     "rules.correct",
     "rules.update",
-    "rules.detach",
+    "rules.govern",
   ]) {
     expect(names, name).toContain(name);
   }

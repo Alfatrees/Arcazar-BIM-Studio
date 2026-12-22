@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { RuleResults, Rules, Sheet, Trace } from "../state/generated/core-api.js";
-import { ASSURANCE, keyLabel, limitRows, outsideBlocks, valueRows } from "./view.js";
+import { ASSURANCE, keyLabel, limitRows, outsideBlocks, reference, valueRows } from "./view.js";
 
 const sheet = JSON.parse(
   readFileSync(new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url), "utf8"),
@@ -154,4 +154,23 @@ test("every key of the Uttar Pradesh sheets has a name in words, never its key",
   );
   expect(keyLabel("room.min.kitchen.height")).toBe("Kitchen, least height");
   expect(keyLabel("room.min.ews_lig_first_room.area")).toBe("EWS and LIG first room, least area");
+});
+
+test("a limit the core could not compute says why, with the value's name", () => {
+  const none = { limit: null, outcome: "not_computable", used: 1, trace: trace(false) };
+  const message = "Enter the area class to apply far.base";
+  const reason = { code: "core.rules.fact_needed", message };
+  const check = { coverage: none, far: { ...none, reason }, height: none, blocks: [] };
+  const rows = limitRows({ check, blocks: [] } as unknown as RuleResults);
+  expect(rows.map((r) => r.reason)).toEqual([
+    undefined,
+    "Enter the area class to apply floor area ratio",
+    undefined,
+  ]);
+});
+
+test("a rule's reference names its clause, its order and the order that amended it", () => {
+  const rule = { key: "far.base", text: "2.00", clause: "3.2.2.3", order: "GO 1" };
+  expect(reference(rule)).toBe("Clause 3.2.2.3, GO 1");
+  expect(reference({ ...rule, amended_by: "I/2" })).toBe("Clause 3.2.2.3, GO 1, amended by I/2");
 });

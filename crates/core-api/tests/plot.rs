@@ -297,6 +297,7 @@ fn plot_query_names_are_all_answered() {
             "rules.results",
             "rules.update_preview",
             "rules.governing",
+            "rules.table",
         ]
     );
     for name in QUERIES {

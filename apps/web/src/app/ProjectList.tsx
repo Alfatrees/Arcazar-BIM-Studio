@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "../auth/signIn.js";
 import { Brand } from "../design/controls.js";
 import { systemOf, UnitSystemFields } from "../plot-entry/unitSystem.js";
+import { openByeLaws } from "../rules/byeLawsPage.js";
 import { ServerError, type ProjectRecord, type ServerClient } from "../state/server.js";
 import type { ShownLength } from "../state/units.js";
 
@@ -93,6 +94,9 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
         <div className="entry-head">
           <Brand />
           <span className="entry-person">{session.person}</span>
+          <button type="button" className="button tone-quiet" onClick={openByeLaws}>
+            Bye-laws
+          </button>
           <button type="button" className="button tone-quiet" onClick={onSignOut}>
             Sign out
           </button>

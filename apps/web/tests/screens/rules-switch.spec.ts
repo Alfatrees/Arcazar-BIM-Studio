@@ -22,12 +22,12 @@ const TEST_C = fileURLToPath(
 );
 const panel = (page: Page) => page.locator('[data-panel="rules"]');
 
-async function attachTestC(page: Page): Promise<void> {
+async function useTestC(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Site", exact: true }).click();
   await page.locator('[data-bar="tools"] [data-control="site.rules.rule-sheet"]').click();
   await panel(page).getByLabel("Add a sheet from a file").setInputFiles(TEST_C);
-  await panel(page).getByRole("button", { name: "Attach TEST-C" }).click();
+  await panel(page).getByRole("button", { name: "Use TEST-C" }).click();
   const edge = (i: number) => panel(page).locator(`[data-edge="${String(i)}"]`);
   await edge(0).getByRole("radio", { name: "Front" }).click();
   await expect(edge(0).getByRole("radio", { name: "Front" })).toBeChecked();
@@ -48,7 +48,7 @@ async function reopen(page: Page): Promise<void> {
 test("V30: Rules switched off for the account by the operator, and on again", async ({ page }) => {
   const who = await openPrepared(page, "plot");
   const block = await blockOnScreen(page, [15, 20], 4);
-  await attachTestC(page);
+  await useTestC(page);
   const envelope = page.locator("[data-plan] [data-envelope]");
   const control = page.locator('[data-control="site.rules.rule-sheet"]');
 

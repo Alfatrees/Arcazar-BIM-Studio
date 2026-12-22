@@ -89,6 +89,8 @@ pub const QUERIES: &[&str] = &[
     "rules.update_preview",
     // B0.20 module C: the rules that govern an element.
     "rules.governing",
+    // B0.20 module D: every value of the attached sheet, row by row.
+    "rules.table",
 ];
 
 /// The rule questions among [`QUERIES`], as the project routes them (B0.6 module D); a test
@@ -890,6 +892,14 @@ impl Project {
                         ));
                     }
                     let found = governing::governing(&self.session, &id);
+                    to(serde_json::to_value(
+                        found.map_err(|e| model::rules::model_error(&e))?,
+                    ))
+                }
+                "rules.update_preview" => rule_questions::update_preview(&self.session, &args),
+                "rules.table" => {
+                    let _: rule_questions::NoArgs = read_args("rules.table", &args)?;
+                    let found = governing::attached_table(&self.session);
                     to(serde_json::to_value(
                         found.map_err(|e| model::rules::model_error(&e))?,
                     ))

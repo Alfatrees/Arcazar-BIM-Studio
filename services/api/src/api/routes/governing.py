@@ -32,6 +32,8 @@ class ChoiceBody(BaseModel):
     sequence: int | None = Field(None, ge=0)
     # The person accepts that values confirmed or corrected for the former use are dropped.
     drop_confirmed: bool = False
+    # The person asks for the shipped sheet in place of one of their own for the same use.
+    replace_own: bool = False
     option: str | None = None
 
 
@@ -74,17 +76,20 @@ async def choose(
                 raise problem(
                     409, governing.VERSION_MOVED, "The project has changed since. Look again."
                 )
-            command = await governing.command(
-                c,
-                svc.settings,
-                model,
-                authority=body.authority,
-                use=body.use,
-                state=body.state,
-                unlisted=body.unlisted,
-                version=body.version,
-                drop_confirmed=body.drop_confirmed,
-            )
+            if body.version is not None:
+                command = await governing.approval(c, svc.settings, model, body.use, body.version)
+            else:
+                command = await governing.command(
+                    c,
+                    svc.settings,
+                    model,
+                    authority=body.authority,
+                    use=body.use,
+                    state=body.state,
+                    unlisted=body.unlisted,
+                    drop_confirmed=body.drop_confirmed,
+                    replace_own=body.replace_own,
+                )
             answer, model = await append(
                 c,
                 svc.storage,

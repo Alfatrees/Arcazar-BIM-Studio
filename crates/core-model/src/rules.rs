@@ -683,7 +683,7 @@ pub struct ValueChange {
 }
 
 /// What `rules.update` to `new` would change, key by key in key order: values added,
-/// removed or changed (value, table, unit or status), and those the project confirmed or
+/// removed or changed (value, table, unit, status, method, clause or source), and those the project confirmed or
 /// corrected, whose confirmation the update drops (R9: shown before the update).
 ///
 /// # Errors
@@ -713,7 +713,8 @@ pub fn update_preview(m: &Model, new: &Sheet) -> Result<Vec<ValueChange>, RuleEr
             corrected.contains(k.as_str()) || o.is_some_and(|v| v.status == Status::Confirmed);
         let same = match (o, n) {
             (Some(o), Some(n)) => {
-                o.value == n.value && o.rows == n.rows && o.unit == n.unit && o.status == n.status
+                (&o.value, &o.rows, &o.unit, &o.status) == (&n.value, &n.rows, &n.unit, &n.status)
+                    && (&o.method, &o.clause, &o.source) == (&n.method, &n.clause, &n.source)
             }
             _ => false,
         };

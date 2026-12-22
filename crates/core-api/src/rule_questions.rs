@@ -19,9 +19,10 @@ pub const ON_PROJECT: &[&str] = &[
     "rules.room_minimum",
     "rules.check",
     "rules.results",
+    // Answered in `lib.rs`: they need the session's catalogue and units (B0.20).
     "rules.update_preview",
-    // Answered in `lib.rs`: it needs the session's catalogue and units (B0.20).
     "rules.governing",
+    "rules.table",
 ];
 
 /// The questions [`crate::rules`] answers without a project: the sheet questions, with the
@@ -36,6 +37,7 @@ pub const WITHOUT_PROJECT: &[&str] = &[
     "rules.evaluate",
     "rules.run_tests",
     "rules.place",
+    "rules.table",
 ];
 
 use crate::shapes::{LoadArgs, PackArgs, PlaceArgs, SheetArgs};
@@ -43,7 +45,7 @@ use crate::shapes::{LoadArgs, PackArgs, PlaceArgs, SheetArgs};
 /// The arguments of a question that takes none: `{}`.
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-struct NoArgs {}
+pub(crate) struct NoArgs {}
 
 fn rule_error(e: &core_rules::RuleError) -> ModelError {
     model::rules::model_error(e)
@@ -78,6 +80,17 @@ fn to_json<T: serde::Serialize>(v: &T) -> Result<Value, ModelError> {
 /// A sheet given as JSON, loaded and checked by `core.rules` like a sheet's text.
 fn given_sheet(v: &Value) -> Result<core_rules::Sheet, ModelError> {
     core_rules::load(&v.to_string()).map_err(|f| faults_error(&f))
+}
+
+/// `rules.update_preview`: what the sheet given would change, in the project's units.
+pub(crate) fn update_preview(session: &model::Session, a: &Value) -> Result<Value, ModelError> {
+    let name = "rules.update_preview";
+    let s: SheetArgs = read_args(name, a)?;
+    let new = given_sheet(
+        &s.sheet
+            .ok_or_else(|| missing(name, "the other version's sheet"))?,
+    )?;
+    to_json(&crate::governing::changes(session, &new).map_err(|e| rule_error(&e))?)
 }
 
 /// Answers one rule question. `project` is the open project's model, or none.
@@ -121,15 +134,6 @@ pub(crate) fn answer(name: &str, a: &Value, project: Option<&Model>) -> Result<V
             let _: NoArgs = read_args(name, a)?;
             return to_json(&model::rules::results(m).map_err(|e| rule_error(&e))?);
         }
-        "rules.update_preview" => {
-            let m = project.ok_or_else(|| missing(name, "an open project"))?;
-            let s: SheetArgs = read_args(name, a)?;
-            let new = given_sheet(
-                &s.sheet
-                    .ok_or_else(|| missing(name, "the other version's sheet"))?,
-            )?;
-            return to_json(&model::rules::update_preview(m, &new).map_err(|e| rule_error(&e))?);
-        }
         _ => {}
     }
     let s: SheetArgs = read_args(name, a)?;
@@ -145,6 +149,9 @@ pub(crate) fn answer(name: &str, a: &Value, project: Option<&Model>) -> Result<V
         None if project.is_some() => attached()?,
         None => return Err(missing(name, "the sheet")),
     };
+    if name == "rules.table" {
+        return to_json(&crate::governing::table(&sheet, &crate::governing::LAW));
+    }
     if name == "rules.room_minimum" {
         let id = s
             .minimum

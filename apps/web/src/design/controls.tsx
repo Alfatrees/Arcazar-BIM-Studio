@@ -218,10 +218,13 @@ interface SegmentedProps<T extends string> {
 export function SegmentedControl<T extends string>(p: SegmentedProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const open = p.segments.filter((s) => s.later === undefined);
+  // One stop for the Tab key: the chosen segment, or the first when none is chosen yet.
+  const stop = open.find((s) => s.value === p.value) ?? open[0];
   const move = (e: KeyboardEvent, step: number) => {
     e.preventDefault();
     const at = open.findIndex((s) => s.value === p.value);
-    const next = open[(at + step + open.length) % open.length];
+    // With nothing chosen the focus is on the first: the arrows start there.
+    const next = open[(Math.max(at, 0) + step + open.length) % open.length];
     if (next === undefined) return;
     p.onChange(next.value);
     refs.current[p.segments.indexOf(next)]?.focus();
@@ -237,7 +240,7 @@ export function SegmentedControl<T extends string>(p: SegmentedProps<T>) {
           type="button"
           role="radio"
           aria-checked={s.value === p.value}
-          tabIndex={s.value === p.value ? 0 : -1}
+          tabIndex={s === stop ? 0 : -1}
           className="segment"
           {...(s.later === undefined ? {} : greyed(s.label, s.later))}
           onClick={

@@ -1,6 +1,6 @@
 /**
  * V14 of B0.8, run by Claude for the owner (D-161): a person signs in, makes a project, types a
- * plot of 30 x 40 m, sets its pin, attaches the Uttar Pradesh sheet for a plotted house, draws
+ * plot of 30 x 40 m, sets its pin, confirms the authority and use its bye-laws follow from, draws
  * two elements, a grid and four rooms, then makes the report and downloads both files. Screen
  * controls only. The pages themselves are read by eye (log of B0.8).
  *
@@ -11,17 +11,10 @@
  * bays is (8 - 0.23) x (5 - 0.23) = 37.0629 m2, every other room (4 - 0.23) x (5 - 0.23) =
  * 17.9829 m2.
  */
-import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { ask, blockOnScreen, clickAt, typeF2, drawn, selected } from "../canvas.js";
 import { inStep, linkReady, newPerson, signInByScreen } from "../session.js";
 import { keepInside, typePin } from "../site.js";
-const UP = fileURLToPath(
-  new URL(
-    "../../../../packs/rule-sheets/up/da-residential-plotted-single-unit.json",
-    import.meta.url,
-  ),
-);
 const OUT = "test-results/v14/";
 const rules = (p: Page) => p.locator('[data-panel="rules"]');
 const reports = (p: Page) => p.locator('[data-panel="reports"]');
@@ -52,14 +45,11 @@ test("V14: a house on a plot, its report made and downloaded", async ({ page }) 
   await typePin(page, "26.8508", "80.9993");
   await page.screenshot({ path: OUT + "1-pin.png" });
   await tool(page, "Site", "site.rules.rule-sheet", "Rules");
-  await rules(page).getByLabel("Add a sheet from a file").setInputFiles(UP);
   await rules(page)
-    .getByRole("button", { name: /^Attach / })
-    .first()
-    .click();
-  const auth = rules(page).getByLabel(/development authority/);
-  await auth.fill("Lucknow Development Authority");
-  await rules(page).getByRole("button", { name: "Attach for this authority" }).click();
+    .getByLabel("Building use")
+    .selectOption({ label: "Residential plotted single unit" });
+  await rules(page).getByRole("button", { name: "Apply these bye-laws" }).click();
+  await expect(rules(page).locator(".rules-sheet")).toContainText("Lucknow Development Authority");
   const edge = (i: number) => rules(page).locator(`[data-edge="${String(i)}"]`);
   await edge(0).getByRole("radio", { name: "Front" }).click();
   await expect(edge(0).getByRole("radio", { name: "Front" })).toBeChecked();

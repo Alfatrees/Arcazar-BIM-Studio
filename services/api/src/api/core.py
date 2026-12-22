@@ -93,6 +93,13 @@ async def place(places: dict[str, Any], latitude: float, longitude: float) -> di
     return cast(dict[str, Any], _answer(await asyncio.to_thread(core_py.rules, request)))
 
 
+async def sheet_table(sheet: dict[str, Any]) -> list[Any]:
+    """Every value of a sheet, row by row, with what each is for in words (B0.20,
+    `rules.table`)."""
+    request = json.dumps({"name": "rules.table", "args": {"sheet": sheet}})
+    return cast(list[Any], _answer(await asyncio.to_thread(core_py.rules, request)))
+
+
 def _pdf_call(call: Callable[[], Any]) -> Any:
     """A call of the core's PDF writer; its refusal as `CoreError` with the module's code."""
     try:

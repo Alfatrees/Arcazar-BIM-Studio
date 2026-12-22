@@ -161,6 +161,7 @@ fn the_rules_questions_are_listed() {
         "rules.results",
         "rules.update_preview",
         "rules.governing",
+        "rules.table",
     ] {
         assert!(core_api::QUERIES.contains(&q), "{q}");
     }
@@ -270,6 +271,10 @@ fn update_preview_lists_what_an_update_would_change_first() {
     let list = a["ok"].as_array().unwrap_or_else(|| panic!("{a}"));
     assert_eq!(list.len(), 1, "{a}");
     assert_eq!(list[0]["key"], "setback.rear", "{a}");
+    assert_eq!(
+        list[0]["lines"],
+        json!([{"applies_to": null, "before": "3.00 m", "after": "4.00 m"}])
+    );
 }
 
 #[test]
