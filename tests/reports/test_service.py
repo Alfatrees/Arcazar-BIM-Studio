@@ -191,6 +191,19 @@ def test_v19_a_failed_section_fails_the_job_and_editing_and_other_jobs_go_on(per
     assert gone.json()["error"]["code"] == "server.reports.not_found"
 
 
+def test_b022_v1_no_report_without_an_edge_that_faces_the_road(person, server_env):
+    a = person("report-front")
+    project = ruled_project(a)
+    side = {"index": 0, "role": "side", "road_width": None}
+    send(a, project, {"name": "site.set_edge", "version": 1, "args": side})
+    start(a, project)
+    run(server_env.worker_settings())
+    [failed] = listed(a, project)
+    assert failed["state"] == "failed"
+    assert failed["error"]["code"] == "server.reports.section_failed"
+    assert "Mark the edge that faces the road" in failed["error"]["message"]
+
+
 def test_a_report_of_another_project_or_none_is_not_found(person, server_env):
     a = person("report-nf")
     project = ruled_project(a)

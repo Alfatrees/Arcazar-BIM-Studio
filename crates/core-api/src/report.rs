@@ -343,14 +343,19 @@ fn plot(r: &Reader<'_>) -> Result<Filled, String> {
     })
 }
 
-fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
-    let res = r.rules()?;
-    let env = res.envelope.as_ref().ok_or_else(|| {
+/// The envelope, or why there is none, in the core's words.
+fn envelope(res: &model::rules::RuleResults) -> Result<&core_rules::Envelope, String> {
+    res.envelope.as_ref().ok_or_else(|| {
         res.check.envelope_reason.as_ref().map_or_else(
             || "the setbacks could not be worked out".to_string(),
             |e| e.message.clone(),
         )
-    })?;
+    })
+}
+
+fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
+    let res = r.rules()?;
+    let env = envelope(res)?;
     // Each side by its own value, so only a side whose value is unverified is marked (review
     // of module C, finding 2); the envelope keeps the trace of all of them.
     let sheet = &r
@@ -480,7 +485,7 @@ fn no_rule(reason: Option<&core_rules::RuleError>) -> bool {
 fn permissible(r: &Reader<'_>) -> Result<Filled, String> {
     let res = r.rules()?;
     let plot_area = r.plot_area()?;
-    let env = res.envelope.as_ref().ok_or("there is no envelope")?;
+    let env = envelope(res)?;
     let p = &res.permissible;
     let mut out = Filled::default();
     out.figures

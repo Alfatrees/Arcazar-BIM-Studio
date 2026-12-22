@@ -5966,6 +5966,26 @@
       ],
       "type": "object"
     },
+    "ProposedRole": {
+      "description": "A role proposed for one edge of the plot; the person accepts it with `site.set_edge`.",
+      "properties": {
+        "index": {
+          "description": "The edge, counted from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "role": {
+          "$ref": "#/$defs/Role",
+          "description": "The role proposed."
+        }
+      },
+      "required": [
+        "index",
+        "role"
+      ],
+      "type": "object"
+    },
     "Quantity": {
       "description": "What a value is.",
       "oneOf": [
@@ -7228,6 +7248,13 @@
           "$ref": "#/$defs/Permissible",
           "description": "The permissible figures."
         },
+        "proposed_roles": {
+          "description": "The edges whose role would change if the person accepts the proposal (B0.22 R2).",
+          "items": {
+            "$ref": "#/$defs/ProposedRole"
+          },
+          "type": "array"
+        },
         "sheet": {
           "description": "The sheet's identifier.",
           "type": "string"
@@ -7247,7 +7274,8 @@
         "site",
         "permissible",
         "check",
-        "blocks"
+        "blocks",
+        "proposed_roles"
       ],
       "type": "object"
     },

@@ -4,11 +4,12 @@
  * the published command `site.set_edge`, so it can be undone and an agent can do the same.
  */
 import { useEffect, useRef, useState } from "react";
-import { SegmentedControl } from "../design/controls.js";
-import type { EdgeData, Role } from "../state/generated/core-api.js";
+import type { EdgeData, Plot, ProposedRole, Role } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
 import { parseQuantity, useUnits } from "../state/units.js";
 import { shellStore } from "../shell/useShell.js";
+import { Button, SegmentedControl } from "../design/controls.js";
+import { frontMissing, ROLE_WORDS, setRoles } from "./edges.js";
 import { showAmount } from "./shown.js";
 import { useRules } from "./store.js";
 
@@ -88,13 +89,62 @@ function Edge({ edge, index }: { edge: EdgeData; index: number }) {
   );
 }
 
+/** The roles the core proposes, until the person accepts them or marks the edges otherwise. */
+function Proposal({ plot, proposed }: { plot: Plot; proposed: ProposedRole[] }) {
+  const tools = useModelTools();
+  const busy = useRef(false);
+  return (
+    <div className="rules-proposal" role="group" aria-label="Proposed roles">
+      <p>
+        {proposed
+          .map(
+            ({ index, role }) =>
+              `Edge ${String(index + 1)} looks like the ${ROLE_WORDS[role]}${
+                role === "front" ? ", since it has a road" : ""
+              }.`,
+          )
+          .join(" ")}
+      </p>
+      <Button
+        onClick={() => {
+          if (tools === null || busy.current) return;
+          busy.current = true;
+          setRoles(tools, plot, proposed)
+            .catch(say)
+            .finally(() => {
+              busy.current = false;
+            });
+        }}
+      >
+        Use these roles
+      </Button>
+    </div>
+  );
+}
+
 export function EdgeRoles() {
   const plot = useRules((s) => s.plot);
+  const proposed = useRules((s) => s.results?.proposed_roles) ?? [];
+  const listEdges = useRules((s) => s.listEdges);
+  useEffect(() => {
+    listEdges(true);
+    return () => {
+      listEdges(false);
+    };
+  }, [listEdges]);
   if (plot === null) return null;
   return (
     <section className="rules-section" aria-label="Plot edges">
       <h3>Plot edges</h3>
-      <p className="panel-note">Edge 1 runs from the plot&apos;s first corner to its second.</p>
+      {frontMissing(plot.edges) ? (
+        <p className="rules-ask">
+          Which edge faces the road? Choose its number on the plan, or Front below. A corner plot
+          can have two.
+        </p>
+      ) : (
+        <p className="panel-note">The edges are numbered on the plan.</p>
+      )}
+      {proposed.length > 0 && <Proposal plot={plot} proposed={proposed} />}
       <ul className="rules-edges">
         {plot.edges.map((e, i) => (
           <Edge key={i} edge={e} index={i} />

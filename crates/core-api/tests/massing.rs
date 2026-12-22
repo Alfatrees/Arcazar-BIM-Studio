@@ -616,3 +616,37 @@ fn met_says_what_was_asked_and_what_is_there() {
     assert_eq!(a["ok"]["met"], false);
     assert_eq!(a["ok"]["share"], Value::Null);
 }
+
+#[test]
+fn b022_v1_no_front_no_massing_and_the_results_propose_the_roles() {
+    let mut p = f2();
+    let set = |i: usize, role: &str, road: Value| {
+        json!({"name": "site.set_edge", "version": 1,
+        "args": {"index": i, "role": role, "road_width": road}})
+    };
+    apply(&mut p, &set(0, "side", json!(null)));
+    let ask = |p: &Project, name: &str, args: Value| -> Value {
+        serde_json::from_str(&p.query(&json!({"name": name, "args": args}).to_string())).unwrap()
+    };
+    let a = ask(
+        &p,
+        "massing.propose",
+        json!({"blocks": 1, "floors": 2, "floor_height": 3.0, "share": 0.5}),
+    );
+    assert_eq!(a["error"]["module"], "core.api.no_massing", "{a}");
+    let words = "Mark the edge that faces the road";
+    assert!(
+        a["error"]["message"].as_str().unwrap().contains(words),
+        "{a}"
+    );
+    let r = ask(&p, "rules.results", json!({}));
+    assert_eq!(r["ok"]["envelope"], json!(null), "{r}");
+    assert_eq!(r["ok"]["proposed_roles"], json!([]));
+    // A road on edge 1 alone: it is the front, and edge 3 the rear.
+    apply(&mut p, &set(1, "side", json!(9.0)));
+    let r = ask(&p, "rules.results", json!({}));
+    assert_eq!(
+        r["ok"]["proposed_roles"],
+        json!([{"index": 1, "role": "front"}, {"index": 3, "role": "rear"}])
+    );
+}

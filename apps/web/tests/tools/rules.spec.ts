@@ -175,6 +175,57 @@ test("V16: the sheet attached, the edges set, the marks on the plan, the panel a
   await expect(label).toContainText("Unverified: Ground coverage");
 });
 
+test("B0.22 V1 and V2: no buildable area until a road edge is marked; the rest is proposed and accepted", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await openRules(page);
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(TEST_C);
+  await panel(page).getByRole("button", { name: "Use TEST-C" }).click();
+  const plan = page.locator("[data-plan]");
+  // Every edge is a side: no figure, and the plan asks.
+  await expect(panel(page).locator('[data-rules-none="envelope"]')).toContainText(
+    "Mark the edge that faces the road",
+  );
+  await expect(panel(page).locator("[data-envelope-area]")).toHaveCount(0);
+  await expect(plan.locator("[data-envelope]")).toHaveCount(0);
+  await expect(plan).toContainText("Which edge faces the road?");
+  await page.screenshot({ path: "test-results/b022-which-edge.png" });
+  // With a drawing tool the numbers take no press; with Select they do.
+  await useTool(page, "Box");
+  await expect(plan.getByRole("button", { name: "Edge 1 faces the road" })).toHaveCount(0);
+  await useTool(page, "Select");
+  // A road width typed and the number pressed at once: the width is kept.
+  const first = panel(page).getByLabel("Edge 1: road width");
+  await first.fill("12");
+  // One press on the plan marks the front. The envelope then has front 6 and 3 m elsewhere;
+  // TEST-C has rear 3, so it is 24 × 31 = 744 m² already.
+  await plan.getByRole("button", { name: "Edge 1 faces the road" }).click();
+  await expect.poll(() => envelope(page)).toBeCloseTo(744, 2);
+  await expect(first).toHaveValue(/12/);
+  await expect(plan).not.toContainText("Which edge faces the road?");
+  // The opposite edge is proposed as the rear, and nothing changes until it is accepted.
+  const proposal = panel(page).getByRole("group", { name: "Proposed roles" });
+  await expect(proposal).toContainText("Edge 3 looks like the rear.");
+  const edge = (i: number) => panel(page).locator(`[data-edge="${String(i)}"]`);
+  await expect(edge(2).getByRole("radio", { name: "Side" })).toBeChecked();
+  await page.screenshot({ path: "test-results/b022-proposal.png" });
+  await proposal.getByRole("button", { name: "Use these roles" }).click();
+  await expect(edge(2).getByRole("radio", { name: "Rear" })).toBeChecked();
+  await expect(proposal).toHaveCount(0);
+  // A corner plot: a road width on edge 2 proposes it as a front, 27 - 6 = 21 m wide.
+  const road = panel(page).getByLabel("Edge 2: road width");
+  await road.fill("9");
+  await road.press("Enter");
+  await expect(proposal).toContainText("Edge 2 looks like the front, since it has a road.");
+  await proposal.getByRole("button", { name: "Use these roles" }).click();
+  await expect(edge(1).getByRole("radio", { name: "Front" })).toBeChecked();
+  await expect.poll(() => envelope(page)).toBeCloseTo(21 * 31, 2);
+  // One step of undo gives the side back.
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(() => envelope(page)).toBeCloseTo(744, 2);
+});
+
 test("V9: a value confirmed and a value corrected in the panel, each in the history and undone", async ({
   page,
 }) => {

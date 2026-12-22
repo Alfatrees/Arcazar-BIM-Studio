@@ -1511,6 +1511,13 @@ class ProposeArgs(TypedDict):
     wall: NotRequired[float]
 
 
+class ProposedRole(TypedDict):
+    """A role proposed for one edge of the plot; the person accepts it with `site.set_edge`."""
+
+    index: int
+    role: Role
+
+
 # What a value is.
 type Quantity = (
     Literal["length"]
@@ -1828,6 +1835,7 @@ class RuleResults(TypedDict):
     check: SiteCheck
     envelope: NotRequired[Envelope | None]
     permissible: Permissible
+    proposed_roles: list[ProposedRole]
     sheet: str
     site: Site
     version: str

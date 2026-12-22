@@ -56,6 +56,16 @@ impl RuleError {
         )
     }
 
+    /// No edge of the plot is marked as facing the road, so no setback can be measured (B0.22).
+    #[must_use]
+    pub fn front_needed() -> Self {
+        Self::new(
+            "front_needed",
+            "Mark the edge that faces the road, then the buildable area can be worked out"
+                .to_string(),
+        )
+    }
+
     /// Another site fact is needed to apply a key.
     #[must_use]
     pub fn fact_needed(fact: &str, key: &str) -> Self {

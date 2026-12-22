@@ -1156,7 +1156,7 @@ export function PlanView() {
       )}
       {!rulesOff && (
         <PanelBoundary code="web.rules.failed" message="The envelope stopped working." showError>
-          <RulesLayer sp={sp} moving={moving} />
+          <RulesLayer sp={sp} moving={moving} selecting={tool === "select"} />
         </PanelBoundary>
       )}
       <svg className="plan-overlay" aria-hidden="true">
