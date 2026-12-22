@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
 import { ask, blockOnScreen, drag, openPrepared, property, screenOf, useTool } from "../canvas.js";
+import { inStep, type Person } from "../session.js";
 import { typePin } from "../site.js";
 
 const UP_SINGLE_UNIT = fileURLToPath(
@@ -277,10 +278,13 @@ test("B0.20 V5: Lucknow is proposed and applies only once confirmed; for Noida n
   await typePin(page, "28.57", "77.33");
   await expect(page.locator("[data-site-location]")).toHaveAttribute("data-latitude", "28.57");
   await settled(page);
-  // The pin is 6 km from the edge at most, so the person may first be asked for the state.
+  // The pin is near the state's edge, so the person is first asked for the state; the question is
+  // reached and answered by the keyboard (review of module D, finding 5).
   const state = panel(page).getByRole("radio", { name: "Uttar Pradesh" });
-  await expect(authority.or(state).first()).toBeVisible();
-  if ((await state.count()) > 0) await state.click();
+  await expect(state).toHaveAttribute("tabindex", "0");
+  await expect(authority).toHaveCount(0);
+  await state.focus();
+  await page.keyboard.press("Space");
   await expect(authority.locator("option:checked")).toContainText("(nearest)");
   await expect(panel(page).locator("[data-no-rules]")).toContainText(
     "No bye-laws are held yet for",
@@ -360,6 +364,162 @@ test("B0.20 V6 and V9: from a new project to the envelope with no attach, then a
   await changes.getByRole("button", { name: "Apply the update" }).click();
   await expect(panel(page).locator(".rules-sheet")).toContainText("Version 10.");
   await expect.poll(() => envelope(page)).toBeCloseTo(672, 2);
+});
+
+/** The shipped office sheet as version `version`, its front setback for this plot `front`, m. */
+function office(version: string, front: number) {
+  const sheet = JSON.parse(readFileSync(UP_OFFICE, "utf8")) as {
+    header: { id: string; version: string };
+    values: { key: string; rows?: { value: number }[] }[];
+  };
+  sheet.header.version = version;
+  const row = sheet.values.find((v) => v.key === "setback.front")?.rows?.[3];
+  if (row === undefined) throw new Error("no row 4 of setback.front");
+  row.value = front;
+  return sheet;
+}
+
+/** Puts a sheet in the account's library, as another tab or another person would. */
+async function store(page: Page, who: Person, sheet: unknown): Promise<void> {
+  const r = await page.request.post("/api/v1/rule-sheets", {
+    headers: who.headers,
+    data: { sheet },
+  });
+  expect(r.ok(), await r.text()).toBe(true);
+}
+
+/** Loads the page again and opens the panel, so it reads what the library now holds. */
+async function again(page: Page): Promise<void> {
+  await page.reload();
+  await page.locator("[data-plan][data-ready]").waitFor();
+  await inStep(page);
+  if ((await panel(page).count()) === 0) await openRules(page);
+}
+
+test("review of B0.20 module D: only the version shown is applied, and only for the project as shown", async ({
+  page,
+}) => {
+  const who = await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  await openRules(page);
+  await govern(page, "Commercial office");
+  await store(page, who, office("11", 9.5));
+  await again(page);
+  const see = panel(page).getByRole("button", { name: "See the update to version 11" });
+  const changes = panel(page).getByRole("region", { name: "What the update changes" });
+  const apply = changes.getByRole("button", { name: "Apply the update" });
+  const inForce = panel(page).locator(".rules-sheet");
+  await see.click();
+  await expect(changes).toContainText("6.00 m to 9.50 m");
+  // A value confirmed while the update is shown: what is shown no longer says all that would go,
+  // so it is taken away, and shown again with the confirmation that is lost.
+  const road = panel(page).locator('[data-value="road.min_width"]');
+  await road.locator(".rules-value-head").click();
+  await road.getByRole("button", { name: "Confirm as read in the source" }).click();
+  await expect(road.locator(".rules-status")).toHaveText("Confirmed");
+  await expect(changes).toHaveCount(0);
+  await expect(panel(page)).toContainText("has changed since you saw the update");
+  await see.click();
+  await expect(changes).toContainText("your confirmation is lost");
+  // Version 12 is stored elsewhere while version 11 is shown: neither is applied.
+  await store(page, who, office("12", 1));
+  await apply.click();
+  await expect(page.locator('[data-bar="status"]')).toContainText("Version 12 is held now, not 11");
+  await expect(inForce).toContainText("Version 2.");
+  await expect(road.locator(".rules-status")).toHaveText("Confirmed");
+  await panel(page).getByRole("button", { name: "See the update to version 12" }).click();
+  await expect(changes).toContainText("6.00 m to 1.00 m");
+  await apply.click();
+  await expect(inForce).toContainText("Version 12.");
+});
+
+test("review of B0.20 module D: an authority not in the list stays the project's through an update and another use", async ({
+  page,
+}) => {
+  const who = await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  await openRules(page);
+  await settled(page);
+  const authority = panel(page).getByRole("combobox", { name: "Authority", exact: true });
+  await authority.selectOption("other");
+  await panel(page)
+    .getByLabel("Name of the development authority")
+    .fill("Sitapur Development Authority");
+  await govern(page, "Commercial office");
+  await store(page, who, office("10", 9));
+  await again(page);
+  await panel(page).getByRole("button", { name: "See the update to version 10" }).click();
+  await panel(page).getByRole("button", { name: "Apply the update" }).click();
+  const inForce = panel(page).locator(".rules-sheet");
+  await expect(inForce).toContainText("Version 10.");
+  await expect(inForce).toContainText("Sitapur Development Authority");
+  // Another use: the authority is not touched, so it is not changed.
+  await panel(page).getByRole("button", { name: "Change authority or use" }).click();
+  await settled(page);
+  await expect(authority.locator("option:checked")).toHaveText("Another development authority");
+  await govern(page, "Residential plotted single unit");
+  await expect(inForce).toContainText("Sitapur Development Authority");
+});
+
+test("review of B0.20 module D: a sheet of one's own keeps the project's authority, and the state's comes back", async ({
+  page,
+}) => {
+  const who = await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  const own = office("2", 7);
+  own.header.id = "MY-OFFICE";
+  await store(page, who, own);
+  await openRules(page);
+  await govern(page, "Commercial office");
+  const change = panel(page).getByRole("button", { name: "Change authority or use" });
+  await change.click();
+  await panel(page).getByText("Use a sheet of your own").click();
+  await panel(page).getByRole("button", { name: "Use MY-OFFICE" }).click();
+  const inForce = panel(page).locator(".rules-sheet");
+  await expect(inForce).toHaveAttribute("data-sheet", "MY-OFFICE");
+  await expect(inForce).toContainText(LDA);
+  await expect(inForce).not.toContainText(/every development authority/i);
+  await inStep(page);
+  await change.click();
+  await settled(page);
+  await panel(page).getByLabel("Use the state's own bye-law in place of your sheet").check();
+  await panel(page).getByRole("button", { name: "Apply these bye-laws" }).click();
+  await expect(inForce).toHaveAttribute("data-sheet", /commercial-office/i);
+  await expect(inForce).toContainText(LDA);
+});
+
+test("review of B0.20 module D: a read that fails is tried again from the panel", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await typePin(page, ...LUCKNOW);
+  await inStep(page);
+  await page.route("**/governing*", (r) => r.abort());
+  await openRules(page);
+  const retry = panel(page).getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+  await page.unroute("**/governing*");
+  await retry.click();
+  await settled(page);
+  await expect(retry).toHaveCount(0);
+  await expect(panel(page).getByLabel("Building use")).toBeVisible();
+});
+
+test("review of B0.20 module D: the bye-laws page says what became of a file", async ({ page }) => {
+  await openPrepared(page, "plot");
+  await page.goto("/bye-laws");
+  const database = page.locator('[data-page="byelaws"]');
+  const add = database.getByLabel("Add a newer version from a file");
+  const said = database.getByRole("status");
+  await add.setInputFiles(file("note.json", "not a sheet"));
+  await expect(said).toBeVisible();
+  // The sentence goes once the person does something else.
+  await database.getByLabel("Building use").selectOption({ label: "Commercial office, version 2" });
+  await expect(said).toHaveCount(0);
+  await add.setInputFiles(file("office-1.json", office("1", 5)));
+  await expect(said).toContainText("version 2 is newer and stays in use");
+  await add.setInputFiles(TEST_C);
+  await expect(said).toContainText("kept with your own sheets");
 });
 
 test("B0.20: another use asks before it drops a confirmed value; another authority keeps it", async ({

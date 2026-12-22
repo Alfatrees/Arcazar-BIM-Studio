@@ -30,13 +30,19 @@ const DROPS = "server.library.drops_confirmations";
 
 /** What the server says governs, asked again once each change of this page is saved there, so the
  * answer is never of an older pin or an older version of the project. `busy` until then. */
-function useGoverning(): { found: Found | null; fault: string | null; busy: boolean } {
+function useGoverning(): {
+  found: Found | null;
+  fault: string | null;
+  busy: boolean;
+  again: () => void;
+} {
   const server = useRulesServer();
   const hash = useSnapshot()?.hash;
   const saved = useShell((s) => s.link.unsent === 0);
   const [found, setFound] = useState<Found | null>(null);
   const [fault, setFault] = useState<string | null>(null);
   const [of, setOf] = useState<string | null>(null);
+  const [asks, setAsks] = useState(0);
   useEffect(() => {
     if (server === null || hash === undefined || !saved) return;
     let live = true;
@@ -54,8 +60,12 @@ function useGoverning(): { found: Found | null; fault: string | null; busy: bool
     return () => {
       live = false;
     };
-  }, [server, hash, saved]);
-  return { found, fault, busy: !saved || of !== hash };
+  }, [server, hash, saved, asks]);
+  const again = useCallback(() => {
+    setFault(null);
+    setAsks((n) => n + 1);
+  }, []);
+  return { found, fault, busy: !saved || of !== hash, again };
 }
 
 const OTHER = "other";
@@ -65,14 +75,24 @@ function Choice({ found, busy, done }: { found: Found; busy: boolean; done: () =
   const server = useRulesServer();
   const [there, setThere] = useState<string | null>(null);
   const [authority, setAuthority] = useState<string | null>(null);
-  const [named, setNamed] = useState("");
-  const [use, setUse] = useState(found.governing?.use ?? "");
+  const now = found.governing;
+  const [use, setUse] = useState(now?.use ?? "");
+  const [replace, setReplace] = useState(false);
   const [drops, setDrops] = useState<string | null>(null);
   const mustSay = found.states.some((s) => s.ask) || found.states.length > 1;
   const state = mustSay ? found.states.find((s) => s.name === there) : found.states[0];
-  const known = state?.authorities.find((a) => a.name === found.governing?.authority);
-  const chosen = authority ?? (known ?? state?.authorities[0])?.name ?? OTHER;
+  // The authority in force stays chosen, by any of its names; one the list does not hold stays
+  // as the person named it. Only a project with none is offered the nearest.
+  const current = now?.authority.toLowerCase();
+  const known = state?.authorities.find((a) =>
+    [a.name, ...a.aliases].some((n) => n.toLowerCase() === current),
+  );
+  const first = now === null ? state?.authorities[0] : known;
+  const chosen = authority ?? first?.name ?? OTHER;
+  const [named, setNamed] = useState(now?.authority ?? "");
   const one = state?.authorities.find((a) => a.name === chosen);
+  const mayReplace = found.own && use === now?.use;
+  const replacing = mayReplace && replace;
   const apply = (drop: boolean) => {
     if (server === null || state === undefined) return;
     const choice: GoverningChoice = {
@@ -82,6 +102,7 @@ function Choice({ found, busy, done }: { found: Found; busy: boolean; done: () =
       unlisted: one === undefined,
       sequence: found.sequence,
       drop_confirmed: drop,
+      replace_own: replacing,
     };
     server.govern(choice).then(done, (e: unknown) => {
       if (e instanceof ServerError && e.code === DROPS) setDrops(e.message);
@@ -137,7 +158,7 @@ function Choice({ found, busy, done }: { found: Found; busy: boolean; done: () =
             </label>
           ) : (
             one.kind === "development" &&
-            found.governing === null && (
+            now === null && (
               <p className="panel-note">
                 Proposed from the site&apos;s pin. Check that it is yours.
               </p>
@@ -173,6 +194,19 @@ function Choice({ found, busy, done }: { found: Found; busy: boolean; done: () =
                   ))}
                 </select>
               </label>
+              {mayReplace && (
+                <label className="settings-check">
+                  <input
+                    type="checkbox"
+                    checked={replace}
+                    onChange={(e) => {
+                      setReplace(e.target.checked);
+                      setDrops(null);
+                    }}
+                  />
+                  Use the state&apos;s own bye-law in place of your sheet
+                </label>
+              )}
               {drops !== null && (
                 <p className="rules-warning" role="alert">
                   {drops}
@@ -218,7 +252,7 @@ function Changes({
           {changes.map((c) => (
             <li key={c.key} data-change={c.key}>
               {keyLabel(c.key)}
-              {c.lines.length === 0 && ": the same figures, another status or clause"}
+              {c.also !== undefined && `. Also changed: ${c.also.join(", ")}`}
               {c.loses_confirmation && " (your confirmation is lost)"}
               <ul>
                 {c.lines.map((l, i) => (
@@ -244,8 +278,10 @@ function Changes({
   );
 }
 
-/** A newer version of the sheet in force, and how it is approved. */
+/** A newer version of the sheet in force, and how it is approved. `of` is the state of the project
+ * and the two versions it was read for. */
 interface Newer {
+  of: string;
   version: string;
   changes: () => Promise<SheetChange[]>;
   approve: () => Promise<void>;
@@ -255,26 +291,35 @@ function InForce({
   rules,
   found,
   own,
+  busy,
+  again,
   change,
 }: {
   rules: Rules;
   found: Found | null;
+  /** The answer in `found` is not of the project as it now is. */
+  busy: boolean;
+  again: () => void;
   own: LibrarySheet[] | null;
   change: (() => void) | null;
 }) {
   const server = useRulesServer();
   const tools = useModelTools();
-  const [preview, setPreview] = useState<SheetChange[] | null>(null);
+  const hash = useSnapshot()?.hash ?? "";
+  // What the person is shown, kept whole: approving it sends that version and no other (R9).
+  const [preview, setPreview] = useState<{ newer: Newer; changes: SheetChange[] } | null>(null);
   const attached = rules.attached;
   if (attached == null) return null;
   const h = attached.sheet.header;
   const authority = attached.authority ?? h.authority;
   const newer = ((): Newer | null => {
     if (server === null || tools === null) return null;
-    const update = found?.governing?.version === h.version ? found.update : null;
+    const update = !busy && found?.governing?.version === h.version ? found.update : null;
+    const of = (version: string) => [hash, h.id, h.version, version].join(" ");
     if (update != null) {
       const state = found?.states[0]?.name;
       return {
+        of: of(update.version),
         version: update.version,
         changes: () => Promise.resolve(update.changes),
         approve: () =>
@@ -292,6 +337,7 @@ function InForce({
     const last = entry === undefined ? undefined : latest(entry);
     if (entry === undefined || last === undefined || last.sheet_version === h.version) return null;
     return {
+      of: of(last.sheet_version),
       version: last.sheet_version,
       changes: async () =>
         tools.query<SheetChange[]>("rules.update_preview", {
@@ -300,19 +346,34 @@ function InForce({
       approve: () => server.attach(entry.id, last.version, true),
     };
   })();
+  // A change of the project or of the newest version since then: it is read again first.
+  const stale = preview !== null && preview.newer.of !== newer?.of;
   return (
     <section className="rules-section" aria-label="Bye-law in force">
       <p className="rules-sheet" data-sheet={h.id}>
         <strong>{h.instrument}</strong>, {h.edition}. {authority}. {buildingUse(h.use_type)}.
         Version {h.version}.
       </p>
-      {newer !== null && preview !== null ? (
+      {stale && !busy && (
+        <p className="panel-note" role="status">
+          The project or the bye-law has changed since you saw the update. See it again.
+        </p>
+      )}
+      {preview !== null && !stale ? (
         <Changes
-          changes={preview}
+          changes={preview.changes}
           approve={() => {
-            newer.approve().then(() => {
-              setPreview(null);
-            }, say);
+            preview.newer.approve().then(
+              () => {
+                setPreview(null);
+              },
+              (e: unknown) => {
+                // Such as a version newer than the one shown: nothing was changed.
+                setPreview(null);
+                say(e);
+                again();
+              },
+            );
           }}
           keep={() => {
             setPreview(null);
@@ -323,7 +384,9 @@ function InForce({
           {newer !== null && (
             <Button
               onClick={() => {
-                newer.changes().then(setPreview, say);
+                newer.changes().then((changes) => {
+                  setPreview({ newer, changes });
+                }, say);
               }}
             >
               See the update to version {newer.version}
@@ -355,7 +418,7 @@ function InForce({
 
 export function Governing() {
   const rules = useRules((s) => s.rules);
-  const { found, fault, busy } = useGoverning();
+  const { found, fault, busy, again } = useGoverning();
   const [own, ownFault, refresh] = useOwnSheets();
   const [changing, setChanging] = useState(false);
   const done = useCallback(() => {
@@ -371,11 +434,25 @@ export function Governing() {
           {said}
         </p>
       )}
+      {(fault ?? found?.problem ?? ownFault) != null && (
+        <div className="rules-actions">
+          <Button
+            onClick={() => {
+              again();
+              refresh();
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
       {governed && (
         <InForce
           rules={rules}
           found={found}
           own={own}
+          busy={busy}
+          again={again}
           change={
             changing
               ? null
@@ -395,7 +472,17 @@ export function Governing() {
             </p>
           )}
           {held && (
-            <Choice key={found.governing?.sheet ?? ""} found={found} busy={busy} done={done} />
+            <Choice
+              // Chosen afresh for another bye-law, authority or place.
+              key={[
+                found.governing?.sheet,
+                found.governing?.authority,
+                ...found.states.map((s) => s.name),
+              ].join("|")}
+              found={found}
+              busy={busy}
+              done={done}
+            />
           )}
           {own !== null && (
             <details className="rules-own" open={!held}>

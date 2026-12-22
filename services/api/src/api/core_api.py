@@ -1870,6 +1870,7 @@ class SheetArgs(TypedDict):
 class SheetChange(TypedDict):
     """One value another version of the sheet changes (`rules.update_preview`), line by line, so a change in one row of a table is seen (B0.20 R9)."""
 
+    also: NotRequired[list[str]]
     key: str
     lines: list[LineChange]
     loses_confirmation: bool

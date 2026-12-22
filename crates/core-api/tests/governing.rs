@@ -292,3 +292,81 @@ fn an_update_of_one_row_of_a_table_is_shown_with_what_the_row_is_for() {
             "before": "6.00 m", "after": "9.00 m"}]}])
     );
 }
+
+/// What `rules.update_preview` says of a sheet after `change`.
+fn preview(of: &str, change: impl Fn(&mut Value)) -> Value {
+    let p = project(of, 30.0, 40.0, 12.0);
+    let mut next = sheet(of);
+    next["header"]["version"] = json!("10");
+    change(&mut next);
+    let q = json!({"name": "rules.update_preview", "args": {"sheet": next}});
+    let a: Value = serde_json::from_str(&p.query(&q.to_string())).unwrap();
+    a["ok"].clone()
+}
+
+fn value<'a>(sheet: &'a mut Value, key: &str) -> &'a mut Value {
+    let values = sheet["values"].as_array_mut().unwrap();
+    values.iter_mut().find(|v| v["key"] == key).unwrap()
+}
+
+#[test]
+fn review_d_a_change_too_small_for_two_decimals_is_shown_in_full() {
+    // Finding 6: 6 m to 6.004 m is a change, and "6.00 m to 6.00 m" would not say it.
+    let a = preview("commercial-office", |s| {
+        value(s, "setback.front")["rows"][3]["value"] = json!(6.004)
+    });
+    let line = &a[0]["lines"][0];
+    assert_eq!(line["before"], "6 m", "{a}");
+    assert_eq!(line["after"], "6.004 m", "{a}");
+}
+
+#[test]
+fn review_d_a_new_way_of_working_out_a_value_and_a_new_clause_are_said() {
+    // Finding 6: neither changes a figure of the table, and both were passed over.
+    // A house's base ratio is worked out slice by slice; here by its row alone.
+    let a = preview("residential-plotted-single-unit", |s| {
+        value(s, "far.base")
+            .as_object_mut()
+            .unwrap()
+            .remove("method")
+            .unwrap();
+    });
+    let far = a
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["key"] == "far.base");
+    assert_eq!(far.unwrap()["also"], json!(["how it is worked out"]), "{a}");
+    let a = preview("commercial-office", |s| {
+        let v = value(s, "coverage.max");
+        let at = if v["rows"].is_array() {
+            &mut v["rows"][0]
+        } else {
+            v
+        };
+        at["clause"] = json!("9.9.9");
+    });
+    assert_eq!(a.as_array().unwrap().len(), 1, "{a}");
+    assert_eq!(a[0]["key"], "coverage.max");
+    assert_eq!(
+        (&a[0]["also"], &a[0]["lines"]),
+        (&json!(["its clause or order"]), &json!([]))
+    );
+}
+
+#[test]
+fn review_d_two_rows_that_read_the_same_are_compared_in_their_order() {
+    // Finding 6: a second row with the first one's words was matched with the first and lost.
+    let a = preview("commercial-office", |s| {
+        let rows = value(s, "setback.front")["rows"].as_array_mut().unwrap();
+        let mut again = rows[3].clone();
+        again["value"] = json!(7);
+        rows.push(again);
+    });
+    let lines = a[0]["lines"].as_array().unwrap();
+    assert_eq!(lines.len(), 1, "{a}");
+    assert_eq!(
+        (&lines[0]["before"], &lines[0]["after"]),
+        (&json!(null), &json!("7.00 m"))
+    );
+}

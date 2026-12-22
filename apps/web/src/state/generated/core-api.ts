@@ -1204,7 +1204,12 @@ export type SheetArgs = {
 };
 
 /** One value another version of the sheet changes (`rules.update_preview`), line by line, so a change in one row of a table is seen (B0.20 R9). */
-export type SheetChange = { key: string; lines: LineChange[]; loses_confirmation: boolean };
+export type SheetChange = {
+  also?: string[];
+  key: string;
+  lines: LineChange[];
+  loses_confirmation: boolean;
+};
 
 /** The rule sheet a figure came from. */
 export type SheetRef = { id: string; version: string };

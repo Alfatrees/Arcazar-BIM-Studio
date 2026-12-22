@@ -113,6 +113,7 @@ export function App() {
         onBack={() => {
           go(byeLawsFrom());
         }}
+        onSignedOut={ended}
       />
     );
   }

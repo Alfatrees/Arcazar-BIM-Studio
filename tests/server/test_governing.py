@@ -349,6 +349,53 @@ def test_v9_a_newer_version_waits_for_the_person_who_saw_its_changes(person):
     assert seen["governing"]["version"] == "2" and seen["update"] is None
 
 
+@pytest.mark.parametrize(
+    "authority",
+    [
+        "Sitapur Development Authority",  # in the state, not in the list
+        "Lucknow",  # as typed before the list was held (B0.6)
+        "lucknow development authority",
+        "Awas Vikas Parishad",  # another name of a listed one
+    ],
+)
+def test_review_d_an_update_is_approved_whatever_name_the_project_carries(person, authority):
+    # Review of module D, finding 2: the approval was refused unless the name was the list's own.
+    a = person("govern-d")
+    project = project_at(a, LUCKNOW)
+    old = copy.deepcopy(OFFICE)
+    old["header"]["version"] = "1"
+    attach = {"sheet": old, "authority": authority}
+    command = {"name": "rules.attach", "version": 2, "args": attach}
+    a.ok("POST", f"/projects/{project}/commands", json={"command": command})
+    seen = look(a, project)
+    assert seen["update"]["version"] == OFFICE["header"]["version"]
+    done = choose(a, project, authority, version="2", sequence=seen["sequence"])
+    assert done.status_code == 200, done.text
+    now = look(a, project)["governing"]
+    assert (now["version"], now["authority"]) == ("2", authority)
+
+
+def test_review_d_the_shipped_sheet_takes_the_place_of_ones_own_when_asked(person):
+    # Review of module D, finding 7: there was no way back from one's own sheet but undo.
+    a = person("govern-e")
+    project = project_at(a, LUCKNOW)
+    own = copy.deepcopy(OFFICE)
+    own["header"]["id"] = "MY-OFFICE"
+    command = {"name": "rules.attach", "version": 2, "args": {"sheet": own, "authority": LDA}}
+    a.ok("POST", f"/projects/{project}/commands", json={"command": command})
+    correct(a, project)
+    assert look(a, project)["own"] is True
+    refused(choose(a, project), 409, "server.library.governs_already")
+    # A corrected value is not dropped in silence here either.
+    message = refused(
+        choose(a, project, replace_own=True), 409, "server.library.drops_confirmations"
+    )
+    assert "Another sheet has its own values" in message
+    assert choose(a, project, replace_own=True, drop_confirmed=True).status_code == 200
+    seen = look(a, project)
+    assert (seen["governing"]["sheet"], seen["own"]) == (OFFICE["header"]["id"], False)
+
+
 def test_the_database_is_looked_up_without_a_project_and_each_account_sees_its_own(person):
     a, b = person("govern-e"), person("govern-b")
     [state] = a.ok("GET", "/bye-laws")["states"]

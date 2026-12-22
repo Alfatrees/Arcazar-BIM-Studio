@@ -7234,12 +7234,19 @@
     "SheetChange": {
       "description": "One value another version of the sheet changes (`rules.update_preview`), line by line, so a\nchange in one row of a table is seen (B0.20 R9).",
       "properties": {
+        "also": {
+          "description": "What else differs, in words: `its unit`, `how it is worked out`, `its clause or order`,\n`its status`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "key": {
           "description": "The value's key.",
           "type": "string"
         },
         "lines": {
-          "description": "The lines whose figure differs; empty when only the status or a clause does.",
+          "description": "The lines whose figure differs.",
           "items": {
             "$ref": "#/$defs/LineChange"
           },

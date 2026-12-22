@@ -7,7 +7,12 @@
 import { useCallback, useEffect, useState } from "react";
 import "./rules.css";
 import { Brand } from "../design/controls.js";
-import type { ByeLawSheet, ByeLawState, ServerClient } from "../state/server.js";
+import {
+  ServerError,
+  type ByeLawSheet,
+  type ByeLawState,
+  type ServerClient,
+} from "../state/server.js";
 import { Notes } from "./Notes.js";
 import { RuleRows } from "./RuleRows.js";
 import { buildingUse, byCategory } from "./view.js";
@@ -69,16 +74,41 @@ function Sheet({ sheet }: { sheet: ByeLawSheet }) {
   );
 }
 
-export function ByeLaws({ server, onBack }: { server: ServerClient; onBack: () => void }) {
+/** What became of a sheet added from a file, read from the database as it then is. */
+function added(was: ByeLawState[] | null, now: ByeLawState[], id: string, version: string): string {
+  const held = (states: ByeLawState[] | null) =>
+    states?.flatMap((s) => s.sheets).find((s) => s.id === id)?.version;
+  const best = held(now);
+  if (best === undefined)
+    return "The sheet is kept with your own sheets. It is not one of a state held here, so no project is offered it.";
+  if (best !== version)
+    return `Version ${version} is kept, but version ${best} is newer and stays in use. Nothing changes.`;
+  if (held(was) === version) return `Version ${version} is held already. Nothing changes.`;
+  return `Version ${version} is in your database. Each project that uses it is offered the update.`;
+}
+
+export function ByeLaws({
+  server,
+  onBack,
+  onSignedOut,
+}: {
+  server: ServerClient;
+  onBack: () => void;
+  onSignedOut: () => void;
+}) {
   const [states, setStates] = useState<ByeLawState[] | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [chosen, setChosen] = useState("");
   const [sheet, setSheet] = useState<ByeLawSheet | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
-  const say = useCallback((e: unknown) => {
-    setSaid(words(e));
-  }, []);
+  const say = useCallback(
+    (e: unknown) => {
+      if (e instanceof ServerError && e.signedOut) onSignedOut();
+      else setSaid(words(e));
+    },
+    [onSignedOut],
+  );
   useEffect(() => {
     let live = true;
     server.byeLaws().then((s) => {
@@ -99,25 +129,18 @@ export function ByeLaws({ server, onBack }: { server: ServerClient; onBack: () =
     };
   }, [server, chosen, tick, say]);
   const state = states?.find((s) => s.name === name) ?? states?.[0];
-  const add = (file: File) => {
-    file
-      .text()
-      .then((text) => server.storeRuleSheet(JSON.parse(text) as unknown))
-      .then(
-        () => {
-          setSaid(
-            "The version is in your database. Each project that uses it is offered the update.",
-          );
-          setTick((n) => n + 1);
-        },
-        (e: unknown) => {
-          setSaid(
-            e instanceof SyntaxError
-              ? "That file is not a bye-law sheet: it is not JSON."
-              : words(e),
-          );
-        },
-      );
+  const store = async (file: File) => {
+    setSaid(null);
+    try {
+      const sheet = JSON.parse(await file.text()) as { header?: { id?: string } } | null;
+      const kept = await server.storeRuleSheet(sheet);
+      const now = await server.byeLaws();
+      setSaid(added(states, now, sheet?.header?.id ?? "", kept.sheet_version));
+      setTick((n) => n + 1);
+    } catch (e) {
+      if (e instanceof SyntaxError) setSaid("That file is not a bye-law sheet: it is not JSON.");
+      else say(e);
+    }
   };
   return (
     <div className="settings" data-page="byelaws">
@@ -164,6 +187,7 @@ export function ByeLaws({ server, onBack }: { server: ServerClient; onBack: () =
               onChange={(e) => {
                 setChosen(e.target.value);
                 setSheet(null);
+                setSaid(null);
               }}
             >
               <option value="">Choose the building use</option>
@@ -185,7 +209,7 @@ export function ByeLaws({ server, onBack }: { server: ServerClient; onBack: () =
               accept="application/json,.json"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file !== undefined) add(file);
+                if (file !== undefined) void store(file);
                 e.target.value = "";
               }}
             />

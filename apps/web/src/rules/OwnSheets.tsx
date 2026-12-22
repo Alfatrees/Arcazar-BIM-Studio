@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import { useModelTools } from "../state/modelContext.js";
 import { ServerError, type LibrarySheet } from "../state/server.js";
+import { CoreRefusal } from "../state/worker/client.js";
 import { shellStore } from "../shell/useShell.js";
 import { Research } from "./Research.js";
 import { useRulesServer } from "./rulesContext.js";
@@ -30,12 +31,18 @@ export function useOwnSheets(): [LibrarySheet[] | null, string | null, () => voi
   useEffect(() => {
     if (server === null) return;
     let live = true;
-    Promise.all([server.sheets(), server.byeLaws()]).then(
+    // A bye-law database that cannot be read does not hide the person's own sheets.
+    let missed: string | null = null;
+    const states = server.byeLaws().catch((e: unknown) => {
+      missed = e instanceof Error ? e.message : String(e);
+      return [];
+    });
+    Promise.all([server.sheets(), states]).then(
       ([all, states]) => {
         if (!live) return;
         const shipped = states.flatMap((s) => s.sheets.filter((x) => x.shipped).map((x) => x.id));
         setSheets(all.filter((s) => shownSheet(s) && !shipped.includes(s.sheet)));
-        setFault(null);
+        setFault(missed);
       },
       (e: unknown) => {
         if (live) setFault(e instanceof Error ? e.message : String(e));
@@ -89,14 +96,17 @@ export function OwnSheets({
       if (now == null) await server.attach(s.id, version, false, named);
       else {
         const sheet = await server.version(s.id, version);
-        const args = { sheet, authority: named ?? s.authority };
+        // The project keeps its authority; the core asks for one where a sheet for the whole
+        // state is used without it.
+        const args = { sheet, authority: named ?? now.authority ?? null };
         await tools.apply({ name: "rules.govern", version: 1, args });
       }
       setAsking(null);
       shellStore.getState().setStatus(`${s.sheet} governs this project now.`);
       done();
     } catch (e) {
-      if (e instanceof ServerError && e.module === AUTHORITY_NEEDED) {
+      const refused = e instanceof ServerError || e instanceof CoreRefusal;
+      if (refused && e.module === AUTHORITY_NEEDED) {
         // A name typed for another sheet is not carried over (closing review of B0.6).
         if (asking !== s.id) setAuthority("");
         setAsking(s.id);

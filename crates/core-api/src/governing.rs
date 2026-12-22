@@ -361,8 +361,12 @@ pub struct LineChange {
 pub struct SheetChange {
     /// The value's key.
     pub key: String,
-    /// The lines whose figure differs; empty when only the status or a clause does.
+    /// The lines whose figure differs.
     pub lines: Vec<LineChange>,
+    /// What else differs, in words: `its unit`, `how it is worked out`, `its clause or order`,
+    /// `its status`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<&'static str>,
     /// True when the project confirmed or corrected it, which the update drops.
     pub loses_confirmation: bool,
 }
@@ -374,34 +378,78 @@ pub struct SheetChange {
 /// `core.rules.no_sheet` when no bye-law governs the project yet.
 pub(crate) fn changes(session: &Session, new: &Sheet) -> Result<Vec<SheetChange>, RuleError> {
     let (now, next) = (attached_table(session)?, table(new, &session.unit_choice()));
-    let same =
-        |a: &GoverningRule, b: &GoverningRule| a.key == b.key && a.applies_to == b.applies_to;
     let found = model::rules::update_preview(session.model(), new)?;
+    let old = session.model().project.rules.as_ref();
+    let old = old.and_then(|r| r.attached.as_ref()).map(|at| &at.sheet);
+    let unit = |s: &Sheet, key: &str| {
+        let v = s.values.iter().find(|v| v.key == key);
+        quantity_of(v.map_or("", |v| v.unit.as_str()))
+    };
     Ok(found
         .into_iter()
         .map(|c| {
+            let of = |rules: &[GoverningRule]| -> Vec<GoverningRule> {
+                rules.iter().filter(|r| r.key == c.key).cloned().collect()
+            };
+            let (now, mut next) = (of(&now), of(&next));
             let mut lines = Vec::new();
-            for old in now.iter().filter(|r| r.key == c.key) {
-                let after = next.iter().find(|r| same(r, old)).map(|r| r.text.clone());
-                if after.as_ref() != Some(&old.text) {
-                    lines.push(LineChange {
-                        applies_to: old.applies_to.clone(),
-                        before: Some(old.text.clone()),
-                        after,
-                    });
+            let mut cited = false;
+            // Rows that read the same are taken in their order, so none stands for another.
+            for a in now {
+                let at = next.iter().position(|r| r.applies_to == a.applies_to);
+                let b = at.map(|i| next.remove(i));
+                if let Some(b) = &b {
+                    let by = |r: &GoverningRule| {
+                        (r.clause.clone(), r.order.clone(), r.amended_by.clone())
+                    };
+                    cited |= by(&a) != by(b);
+                    if (&a.value, &a.text) == (&b.value, &b.text) {
+                        continue;
+                    }
                 }
-            }
-            let added = next.iter().filter(|r| r.key == c.key);
-            for r in added.filter(|r| !now.iter().any(|o| same(o, r))) {
+                let (mut before, mut after) = (a.text.clone(), b.as_ref().map(|r| r.text.clone()));
+                if after.as_ref() == Some(&before) {
+                    // The figures differ by less than is shown: both in full, as the bye-law
+                    // measures them.
+                    let full = |r: &GoverningRule, s: &Sheet| match &r.value {
+                        Some(core_rules::Amount::Number(x)) => {
+                            let (n, unit) = bound(*x, unit(s, &r.key));
+                            format!("{n} {unit}").trim().to_string()
+                        }
+                        _ => r.text.clone(),
+                    };
+                    before = old.map_or(before, |s| full(&a, s));
+                    after = b.as_ref().map(|r| full(r, new));
+                }
                 lines.push(LineChange {
-                    applies_to: r.applies_to.clone(),
-                    before: None,
-                    after: Some(r.text.clone()),
+                    applies_to: a.applies_to,
+                    before: Some(before),
+                    after,
                 });
+            }
+            lines.extend(next.into_iter().map(|r| LineChange {
+                applies_to: r.applies_to,
+                before: None,
+                after: Some(r.text),
+            }));
+            let value = |s: &Sheet| s.values.iter().find(|v| v.key == c.key).cloned();
+            let mut also = Vec::new();
+            if let (Some(a), Some(b)) = (old.and_then(value), value(new)) {
+                also.extend(
+                    [
+                        (a.unit != b.unit, "its unit"),
+                        (a.method != b.method, "how it is worked out"),
+                        (cited, "its clause or order"),
+                        (a.status != b.status, "its status"),
+                    ]
+                    .into_iter()
+                    .filter_map(|(differs, words)| differs.then_some(words)),
+                );
             }
             SheetChange {
                 key: c.key,
                 lines,
+                also,
                 loses_confirmation: c.loses_confirmation,
             }
         })

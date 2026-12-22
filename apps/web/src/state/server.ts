@@ -156,6 +156,8 @@ export interface Governing {
     version: string;
     confirmed: string[];
   } | null;
+  /** A sheet of the person's own governs, in place of the one shipped for its use. */
+  own: boolean;
   update: { version: string; changes: SheetChange[] } | null;
   problem: { code: string; message: string } | null;
 }
@@ -169,6 +171,7 @@ export interface GoverningChoice {
   version?: string;
   sequence?: number;
   drop_confirmed?: boolean;
+  replace_own?: boolean;
 }
 
 /** The bye-law database (B0.20, `GET /bye-laws`). */
