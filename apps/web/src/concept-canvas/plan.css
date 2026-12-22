@@ -120,10 +120,6 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* B0.18 T22, fault F9: a block's area label, left out while its rooms are drawn. */
-.plan-label.is-hidden {
-  visibility: hidden;
-}
 .plan-label.is-measure {
   background: var(--sel);
   color: var(--sel-ink);

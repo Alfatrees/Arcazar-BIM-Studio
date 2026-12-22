@@ -18,6 +18,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry, SpaceInfo } from "../../src/state/generated/core-api.js";
 import {
+  annotate,
   ask,
   blockOnScreen,
   clickAt,
@@ -251,6 +252,7 @@ async function readable(page: Page, id: string): Promise<string[]> {
  */
 test("F9: a room's labels never overlap and stay inside it, or are left out", async ({ page }) => {
   await openPlan(page, false);
+  await annotate(page);
   const block = await blockOnScreen(page, [15, 20], 1, { width: "12", depth: "15" });
   await page
     .getByRole("toolbar", { name: "Plan view controls" })
@@ -297,6 +299,8 @@ test("F9: a room's labels never overlap and stay inside it, or are left out", as
   await useTool(page, "Select");
   await clickAt(page, [22.5, 14]);
   await expect.poll(() => page.evaluate(() => window.arcazar?.selection() ?? null)).toBeNull();
+  await page.screenshot({ path: `${SCREENS}/b0-18-f9-rest.png` });
+  await expect(page.locator(`[data-plan] [data-space-label="${living}"]`)).toBeVisible();
   expect((await readable(page, living)).join(" ")).toMatch(/17\.98 m²/);
   await readable(page, toilet);
   await page.screenshot({ path: `${SCREENS}/b0-18-f9-labels.png` });
@@ -325,6 +329,7 @@ test("F9: a room's labels never overlap and stay inside it, or are left out", as
  */
 test("F24: a small selected room's grips stay clear of its area label", async ({ page }) => {
   await openPlan(page, false);
+  await annotate(page);
   const block = await blockOnScreen(page, [15, 20], 1, { width: "12", depth: "15" });
   await page
     .getByRole("toolbar", { name: "Plan view controls" })

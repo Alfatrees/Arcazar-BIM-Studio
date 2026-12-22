@@ -376,10 +376,11 @@ pytest = ["tests/web/test_derive_misclosure.py"]
 e2e = ["tests/tools/plot-typed.spec.ts", "tests/tools/plot-trace.spec.ts", "tests/tools/plot-dxf.spec.ts"]
 
 [modules."web.canvas"]
-paths = ["apps/web/src/concept-canvas/"]
+paths = ["apps/web/src/concept-canvas/", "apps/web/src/annotations/", "apps/web/tests/screens/annotations.spec.ts"]
+# The plan, and its annotations in their own error boundary (B0.21).
 depends_on = ["web.design", "web.state", "web.planning", "web.rules"]
-vitest = ["src/concept-canvas"]
-e2e = ["tests/tools/plan.spec.ts", "tests/tools/sketch.spec.ts", "tests/screens/canvas-screens.spec.ts", "tests/screens/smooth.spec.ts"]
+vitest = ["src/concept-canvas", "src/annotations"]
+e2e = ["tests/tools/plan.spec.ts", "tests/tools/sketch.spec.ts", "tests/screens/canvas-screens.spec.ts", "tests/screens/smooth.spec.ts", "tests/screens/annotations.spec.ts"]
 
 [modules."web.view3d"]
 paths = ["apps/web/src/viewport3d/"]

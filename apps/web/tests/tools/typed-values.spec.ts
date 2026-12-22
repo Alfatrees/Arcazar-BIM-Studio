@@ -8,6 +8,8 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import {
+  annotate,
+  pixelsPerMetre,
   ask,
   clickAt,
   commandCount,
@@ -33,6 +35,7 @@ test("a typed length or area is read as the field shows it, and Enter alone send
   page,
 }) => {
   await openPrepared(page, "plot");
+  await annotate(page);
   await showProperties(page);
   await useTool(page, "Box");
   await clickAt(page, [15, 20]);
@@ -50,6 +53,14 @@ test("a typed length or area is read as the field shows it, and Enter alone send
   // "1,500" is fifteen hundred metres, not 1. 12.5 × 1500 = 18,750 m².
   await typeInto(page, property(page, "Depth"), "1,500");
   await expect(property(page, "Depth")).toHaveValue("1,500.000 m");
+  // Its label stands just below it (B0.21), 730 m south of the plot: zoomed out to see it.
+  await page.mouse.move(500, 400);
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, 500);
+      return pixelsPerMetre(page);
+    })
+    .toBeLessThan(0.35);
   await expect(label(page, box)).toHaveText("18,750.00 m²");
   // Commas out of place are refused in words; nothing changes.
   await typeInto(page, property(page, "Depth"), "1,5");
@@ -60,6 +71,7 @@ test("a typed length or area is read as the field shows it, and Enter alone send
 
 test("a bubble's area typed as shown is read whole", async ({ page }) => {
   await openPrepared(page, "plot");
+  await annotate(page);
   await showProperties(page);
   await useTool(page, "Bubble");
   await clickAt(page, [15, 20]);
@@ -124,6 +136,7 @@ test("tool options show formatted values, read typed ones in the core, refuse no
   page,
 }) => {
   await openPrepared(page, "plot");
+  await annotate(page);
   await useTool(page, "Box");
   await expect(option(page, "Width")).toHaveValue("10.000 m");
   await expect(option(page, "Floor height")).toHaveValue("3.000 m");

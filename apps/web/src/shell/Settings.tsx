@@ -4,6 +4,8 @@
  * phase.
  */
 import { useEffect, useState } from "react";
+import { AnnotationSettings } from "../annotations/AnnotationSettings.js";
+import { ANNOTATION_SETTINGS } from "../annotations/AnnotationSwitch.js";
 import type { Session } from "../auth/signIn.js";
 import { Brand, SegmentedControl } from "../design/controls.js";
 import { greyed, TooltipLayer } from "../design/Tooltip.js";
@@ -14,6 +16,7 @@ type Section = "appearance" | "units" | "account";
 
 const SECTION_OF: Record<string, Section> = {
   "settings.appearance": "appearance",
+  [ANNOTATION_SETTINGS]: "appearance",
   "settings.units": "units",
   "settings.account": "account",
 };
@@ -31,6 +34,8 @@ export function Settings({ onBack, account }: { onBack: () => void; account?: Ac
     const wanted = focusRequest === null ? undefined : SECTION_OF[focusRequest];
     if (wanted !== undefined) {
       setSection(wanted);
+      if (focusRequest === ANNOTATION_SETTINGS)
+        requestAnimationFrame(() => document.getElementById("h-annotations")?.focus());
       shellStore.getState().clearFocusRequest();
     }
   }, [focusRequest]);
@@ -136,6 +141,7 @@ function Appearance() {
           Reduce motion
         </label>
       </section>
+      <AnnotationSettings />
     </>
   );
 }

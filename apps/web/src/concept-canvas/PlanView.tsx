@@ -75,7 +75,7 @@ import { PanelBoundary, planted } from "../panels/PanelBoundary.js";
 import { PlanningData } from "../planning/PlanningData.js";
 import { PlanningLayer } from "../planning/PlanningLayer.js";
 import { PlanningOptions } from "../planning/PlanningOptions.js";
-import { usePlanning, type Carry } from "../planning/store.js";
+import { shownRooms, usePlanning, type Carry } from "../planning/store.js";
 import {
   gridCommand,
   missing,
@@ -85,6 +85,8 @@ import {
   roomCommand,
 } from "../planning/tools.js";
 import { isOff } from "../shell/switches.js";
+import { AnnotationLayer } from "../annotations/AnnotationLayer.js";
+import { useAnnotations } from "../annotations/store.js";
 import { gridStep, snapPoint, type Point, type SnapTargets } from "./snap.js";
 import {
   addBox,
@@ -142,14 +144,6 @@ const labelOf = (o: DrawnObject | undefined): string => {
   return p?.label ?? p?.name ?? "object";
 };
 
-/** Where an object's label sits: the box's or bubble's centre, the middle of a free outline. */
-function labelAt(shape: Shape): Point {
-  if (shape.type !== "free") return shape.centre;
-  const xs = shape.outline.map((v) => v[0]);
-  const ys = shape.outline.map((v) => v[1]);
-  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-}
-
 /** The corners of a shape's outline as drawn on screen, for the selection and the preview. */
 function outlineOf(shape: Shape, ppm: number): Point[] {
   if (shape.type === "free") return shape.outline.map((v): Point => [v[0], v[1]]);
@@ -205,42 +199,11 @@ export function PlanView() {
   const [roomStart, setRoomStart] = useState<Point | null>(null);
   const focus = usePlanning((p) => p.focus);
   const roomShape = usePlanning((p) => p.choice.shape);
-  // B0.18 T22, fault F9 (D-130): a block's area label is left out where it would overlap a
-  // room's label drawn on the plan; its area stays in Properties and the figures. Measured on
-  // the screen after each drawing of the plan, and again whenever the room labels change: the
-  // planning layer draws, moves and leaves out its labels on its own, without the plan.
-  const [covered, setCovered] = useState<string[]>([]);
-  const measureCovered = useCallback(() => {
-    const el = root.current;
-    if (el === null) return;
-    const rooms = [...el.querySelectorAll<HTMLElement>("[data-space-label]")]
-      .filter((r) => getComputedStyle(r).visibility !== "hidden")
-      .map((r) => r.getBoundingClientRect());
-    const now = [...el.querySelectorAll<HTMLElement>(".plan-labels [data-label-for]")]
-      .filter((b) => {
-        const a = b.getBoundingClientRect();
-        return rooms.some(
-          (r) => a.left < r.right && r.left < a.right && a.top < r.bottom && r.top < a.bottom,
-        );
-      })
-      .map((b) => b.dataset.labelFor ?? "");
-    setCovered((was) => (was.join() === now.join() ? was : now));
-  }, []);
-  useLayoutEffect(measureCovered);
-  useEffect(() => {
-    const el = root.current;
-    if (el === null) return;
-    const watch = new MutationObserver(measureCovered);
-    watch.observe(el, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["class", "style"],
-    });
-    return () => {
-      watch.disconnect();
-    };
-  }, [measureCovered]);
+  // B0.21: annotations, off until the person switches them on.
+  const annotated = useAnnotations((a) => a.on);
+  const levels = usePlanning((p) => p.levels);
+  const spaces = usePlanning((p) => p.spaces);
+  const level = usePlanning((p) => p.choice.level);
   const s = shellStore.getState;
   /** The plan's last refusal, as the status bar shows it: the next change that succeeds puts
    * the status bar back to Ready while it still shows those words (B0.18 R38). */
@@ -1094,6 +1057,20 @@ export function PlanView() {
   const grid = (step ?? gridStep(ppm)) * ppm;
   const marker = camera3d === null ? null : { at: eye(camera3d), target: camera3d.target };
 
+  // What the annotations name: the elements shown and the rooms of their level, but not one
+  // being dragged, nor the selected room, which shows its own.
+  const elements = objects.filter(
+    (o) =>
+      o.kind !== "plot" &&
+      o.answer !== undefined &&
+      shapeOf(o.answer.parameters) !== null &&
+      shown(o.kind) &&
+      o.id !== preview?.object,
+  );
+  const rooms = (planningOff || carry !== null ? [] : shownRooms({ levels, spaces }, level)).filter(
+    (r) => r.id !== selection,
+  );
+
   return (
     <div
       ref={root}
@@ -1225,28 +1202,23 @@ export function PlanView() {
           </g>
         )}
       </svg>
+      {annotated && snapshot !== null && (
+        <PanelBoundary
+          code="web.canvas.annotations_failed"
+          message="The annotations stopped working."
+          showError
+        >
+          <AnnotationLayer
+            camera={{ ...c }}
+            hash={snapshot.hash}
+            elements={elements.map((o) => o.id)}
+            rooms={rooms.map((r) => r.id)}
+            plot={shown("plot")}
+            envelope={!rulesOff && layerShown(layers, "envelope")}
+          />
+        </PanelBoundary>
+      )}
       <div className="plan-labels">
-        {objects.map((o) => {
-          if (o.answer === undefined || !shown(o.kind)) return null;
-          const shape = shapeOf(o.answer.parameters);
-          const area = o.answer.values.area ?? o.answer.values.footprint_area;
-          if (shape === null || area === undefined || units === null) return null;
-          const at =
-            preview?.object === o.id && preview.outline !== undefined
-              ? labelAt({ type: "free", outline: preview.outline.map(([x, y]) => [x, y, 0]) })
-              : through(o.id, labelAt(shape));
-          const [x, y] = sp(at);
-          return (
-            <span
-              key={o.id}
-              className={`plan-label${covered.includes(o.id) ? " is-hidden" : ""}`}
-              data-label-for={o.id}
-              style={{ left: x, top: y }}
-            >
-              {formatQuantity(area, "area", units)}
-            </span>
-          );
-        })}
         {measure.total !== undefined && measure.points.length === 2 && units !== null && (
           <span
             className="plan-label is-measure"

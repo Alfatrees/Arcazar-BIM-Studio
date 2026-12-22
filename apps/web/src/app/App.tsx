@@ -4,6 +4,7 @@
  * `/bye-laws`. Every page but sign-in needs a session; without one the person is sent to sign in.
  */
 import { useEffect, useMemo, useState } from "react";
+import { useAnnotations } from "../annotations/store.js";
 import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
 import { ServerClient } from "../state/server.js";
 import { ByeLaws } from "../rules/ByeLaws.js";
@@ -48,6 +49,10 @@ export function App() {
     setNotice(why);
     go("/sign-in");
   };
+  // Each person's own annotations (B0.21).
+  useEffect(() => {
+    if (session !== null) useAnnotations.getState().signedIn(session.person);
+  }, [session]);
   useEffect(() => {
     if (asking) {
       void keeper.handOver().then((handed) => {

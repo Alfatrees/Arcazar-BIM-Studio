@@ -1,0 +1,96 @@
+/* B0.21: the plan's annotations. Each box is the core's; the text is centred in it. */
+.annotations {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--text);
+  font-size: var(--font-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-tight);
+}
+.annotations.is-small {
+  font-size: var(--font-xs);
+}
+.annotations.is-large {
+  font-size: var(--font-lg);
+}
+.annotations-moved {
+  position: absolute;
+  inset: 0;
+}
+.annotation {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  background: var(--glass);
+  white-space: nowrap;
+}
+.annotation.is-probe {
+  align-items: flex-start;
+  visibility: hidden;
+}
+.annotation-name {
+  padding: 0 var(--space-1);
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+}
+.annotation-figure {
+  padding: 0 var(--space-1);
+}
+.annotation.is-marker,
+.annotation-number {
+  font-weight: var(--weight-strong);
+}
+/* The key: numbers that stand for labels with no room. Its place is kept clear of labels. */
+.annotation-key-place {
+  position: absolute;
+  z-index: 2;
+  right: var(--space-7);
+  bottom: calc(var(--dock-gap) * 2 + var(--space-12));
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  width: calc(var(--panel-width) * 0.85);
+  height: 40%;
+}
+.annotation-key {
+  overflow: auto;
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  pointer-events: auto;
+}
+.annotation-key ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.annotation-key li {
+  display: grid;
+  grid-template-columns: var(--space-10) 1fr;
+}
+.annotation-key p {
+  margin: var(--space-3) 0 0;
+}
+.annotation-key:focus-visible {
+  outline: var(--focus-width) solid var(--sel);
+}
+.annotation-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.annotation-choices legend {
+  margin-bottom: var(--space-4);
+}

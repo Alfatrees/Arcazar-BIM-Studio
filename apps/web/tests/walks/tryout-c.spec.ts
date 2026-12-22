@@ -39,7 +39,16 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import type { Entry, SpaceInfo } from "../../src/state/generated/core-api.js";
-import { ask, blockOnScreen, clickAt, drag, screenOf, selected, useTool } from "../canvas.js";
+import {
+  annotate,
+  ask,
+  blockOnScreen,
+  clickAt,
+  drag,
+  screenOf,
+  selected,
+  useTool,
+} from "../canvas.js";
 import { inStep, linkReady, newPerson, signInByScreen } from "../session.js";
 import { SCREENS } from "../workspace.js";
 
@@ -268,13 +277,19 @@ test("script C: space planning on the grid, walked on screen", async ({ page }) 
   });
 
   await test.step("C7: what an architect would see of the plan: every room named with its area, nothing stopped", async () => {
+    await annotate(page);
     // Read on screen: each room drawn carries its name and area on the plan, and no panel stopped.
     for (const [id, words] of [
       [living, /Living room[\s\S]*37\.06 m²/],
       // 3.77 × 4.77 = 17.9829, shown 17.98 m², R7 wall on line 13, D-130 (was 19.08 m²).
       [study, /Study[\s\S]*17\.98 m²/],
     ] as const)
-      await expect(page.locator(`[data-plan] [data-space-label="${id}"]`)).toHaveText(words);
+      await expect(
+        page.locator(
+          `[data-plan] [data-space-label="${id}"], [data-plan] [data-annotation-key="${id}"]`,
+        ),
+      ).toHaveText(words);
+    await page.screenshot({ path: `${SCREENS}/tryout-c7-annotated.png` });
     await expect(page.locator("[data-fault]")).toHaveCount(0);
     expect(crashes).toEqual([]);
     await inStep(page);

@@ -23,6 +23,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Entry, GridAnswer, SpaceInfo } from "../../src/state/generated/core-api.js";
 import {
+  annotate,
+  screenOf,
   ask,
   blockOnScreen,
   clickAt,
@@ -250,8 +252,9 @@ async function planReady(page: Page): Promise<void> {
 
 const options = (page: Page) => page.locator("[data-plan] .plan-options");
 const programme = (page: Page) => page.locator('[data-panel="programme"]');
+/** A room's label in it, or in the key when the room is too small for it (B0.21). */
 const roomLabel = (page: Page, id: string) =>
-  page.locator(`[data-plan] [data-space-label="${id}"]`);
+  page.locator(`[data-plan] [data-space-label="${id}"], [data-plan] [data-annotation-key="${id}"]`);
 const roomSides = (page: Page, id: string) =>
   page.locator(`[data-plan] [data-room-side^="${id}:"]`);
 
@@ -347,6 +350,7 @@ test("V11 (box tool, block label, grid, room and Programme): every place in the 
   test.setTimeout(180_000);
   await newProject(page, "Units on screens", "Imperial");
   await planReady(page);
+  await annotate(page);
 
   // The box tool: 20 by 30 ft typed in feet; the core holds 6.096 by 9.144 m.
   const block = await blockOnScreen(page, [15, 20], 1, { width: "20'", depth: "30'" });
@@ -419,6 +423,10 @@ test("V11 (box tool, block label, grid, room and Programme): every place in the 
   await expect(label(page, block)).toHaveText("55.74 m²");
   expect((await boxFields(page)).slice(0, 2)).toEqual(["6.096 m", "9.144 m"]);
   expect(await bayFields(page)).toEqual(["3.048 m, 3.048 m", "3.048 m, 3.048 m, 3.048 m"]);
+  // Zoomed in on it, so that a room of 3 m has space for its label and the marker of its check.
+  const at = await screenOf(page, [x0 + 3, y0 + 3]);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.wheel(0, -500);
   await expect(roomLabel(page, room)).toContainText("9.29 m²");
   await useTool(page, "Select");
   await clickAt(page, [x0 + 3, y0 + 3]);
@@ -440,6 +448,7 @@ test("V37 (room): a 10 by 12 ft room shows 10′-0″, 12′-0″ and 120.00 ft�
   test.setTimeout(120_000);
   await newProject(page, "Room in feet", "Imperial");
   await planReady(page);
+  await annotate(page);
   const block = await blockOnScreen(page, [15, 20], 1, { width: "10'", depth: "12'" });
   const room = await drawRoom(page, [13.476, 18.1712], [16.524, 21.8288], block);
   const space = await ask<SpaceInfo>(page, "space", { id: room });
