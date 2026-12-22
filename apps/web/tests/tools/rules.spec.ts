@@ -29,6 +29,7 @@ import type { Entry } from "../../src/state/generated/core-api.js";
 import { ask, blockOnScreen, drag, openPrepared, property, screenOf, useTool } from "../canvas.js";
 import { inStep } from "../session.js";
 import { typePin } from "../site.js";
+import { bothWindows } from "../workspace.js";
 
 const UP_SINGLE_UNIT = fileURLToPath(
   new URL(
@@ -110,6 +111,7 @@ test("V16: the sheet attached, the edges set, the marks on the plan, the panel a
   page,
 }) => {
   await openPrepared(page, "plot");
+  await bothWindows(page);
   await blockOnScreen(page, [15, 20], 4);
   await useTestC(page);
 
@@ -752,6 +754,7 @@ test("V30: Rules switched off for the session, and on again", async ({ page }) =
     if (sessionStorage.getItem("arcazar.off") === null) sessionStorage.setItem("arcazar.off", "");
   });
   await openPrepared(page, "plot");
+  await bothWindows(page);
   await blockOnScreen(page, [15, 20], 4);
   await useTestC(page);
   const envelope = page.locator("[data-plan] [data-envelope]");
@@ -763,6 +766,7 @@ test("V30: Rules switched off for the session, and on again", async ({ page }) =
   });
   await page.reload();
   await page.locator("[data-plan][data-ready]").waitFor();
+  await bothWindows(page);
   await page.getByRole("tab", { name: "Site", exact: true }).click();
   await expect(control).toHaveCount(0);
   await expect(panel(page)).toHaveCount(0);

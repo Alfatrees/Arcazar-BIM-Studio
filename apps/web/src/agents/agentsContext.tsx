@@ -10,6 +10,7 @@ import type {
   AgentRun,
   AgentTaskAsk,
   AgentTeam,
+  Connected,
   ModelInfo,
   Picture,
 } from "../state/server.js";
@@ -26,6 +27,8 @@ export interface AgentsServer {
   /** Makes a task's option the current one, and opens it on the screen. */
   keep(run: string, task: number, confirm: boolean): Promise<void>;
   discard(run: string): Promise<AgentRun>;
+  /** Connects the person's own assistant to this project (R22). */
+  connect(label: string): Promise<Connected>;
   picture(run: string, task: number): Promise<Picture>;
 }
 

@@ -315,7 +315,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           propertiesTab: "values",
           programmeTab: "schedule",
           screen: "open",
-          windows: "two",
+          // The plan fills the screen; the 3D view waits in its tab (D-171).
+          windows: "one",
           views: ["plan-ground", "3d-south-east"],
           activeView: "plan-ground",
           beforeProgramme: null,
@@ -604,7 +605,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "windows.one":
                 s.setWindows("one");
                 return;
-              case "windows.two":
+              case "windows.two": {
+                const { activeView } = get();
                 s.setWindows("two");
                 s.openView("plan-ground");
                 // With the Programme open it stays beside the plan, in the 3D view's window.
@@ -612,7 +614,10 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 else if (!get().views.includes("3d-south-east")) {
                   set({ views: [...get().views, "3d-south-east"] });
                 }
+                // The view a person was in stays the chosen one, so One window goes back to it.
+                if (activeView === "plan-ground") set({ activeView });
                 return;
+              }
               case "view.plan":
                 s.openView("plan-ground");
                 return;

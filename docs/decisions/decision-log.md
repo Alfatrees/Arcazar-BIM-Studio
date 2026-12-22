@@ -3458,3 +3458,28 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 6. **"Four tasks side by side" is the limit of one worker program.** Two worker programs could run eight. The cap in tokens and money holds for the whole run, however many programs work on it.
 **Alternatives considered.** Calling an unchecked design passed with a note (it was not read by the supervisor, and not asked about). A count of running tasks shared by all workers (it makes tasks wait for each other, and protects nothing that the cap does not).
 **Consequences.** On a plot without a bye-law every option is "not checked", and keeping one asks for a second click.
+
+## D-170: B0.7: how a person's own assistant is connected
+
+**Date.** 2026-12-22. **Package.** B0.7, module C. **Decided** on the owner's standing instruction. Every item can be reversed by a later record.
+**Context.** The owner wants the agents' tools to be usable from his own assistant, on his own subscription (memory of 2026-12-20, D-148). R22 asks for one project, one connection, ended at once.
+**Decision.**
+1. **A connection is a run with one task.** Its changes go to an option of its own, by the same door, with the same log and trace as our agents, and wait to be kept. Ending it is stopping that run.
+2. **The token opens one address**, `/api/v1/mcp`, and no other. A worker's token does not open it. It is shown once, only its hash is stored, and it ends when the person ends it, or after 30 days.
+3. **Limits.** Five connections of one project at once, and 2,000 calls of one connection. No tokens or rupees are counted: the thinking is paid by the person's own subscription.
+4. **Tool names** have an underscore where ours have a full stop, since some assistants refuse a full stop.
+5. **No web page may call the address**: a call that carries a page's origin is refused, and so is one sent to a host name the server does not know (setting `ARCAZAR_HOSTS`; this computer when it is empty).
+6. **The library `mcp`** (MIT), behind `api/agents/tool_server.py` alone. On Windows it brings pywin32, one unused part of which is LGPL-2.1. It is a listed exception of the licence check: it stands on the developer's computer only and is never in the server's image.
+7. **The panel shows earlier and waiting work also when no AI model is set up**, because an outside assistant needs none.
+**Alternatives considered.** Sign-in by OAuth (go-live). A token that never ends (forgotten tokens would stay open).
+**Consequences.** Until go-live the address is reached from this computer only. An assistant on the web cannot reach it yet.
+
+## D-171: The page is always whole and still, and a project opens on the plan alone
+
+**Date.** 2026-12-22. **Package.** B0.7 (its try-out; module `web.shell`). **Decided** by Prakash, who watched the try-out: "the ui does not move … and should always be full page"; "by default it should always be the full plan view for the full screen".
+**Context.** The tab row was wider than windows under about 1,150 px. When a control came into sight, the browser slid the whole workspace sideways, 126 px at 1024 and 350 px at 800, and left an empty strip. A project opened with the plan and the 3D view side by side (B0.5).
+**Decision.**
+1. **The workspace fills the window and cannot slide.** Only a panel's own list, or the strip of ribbon tabs, moves inside its own frame. The panel buttons are always in sight. A browser test holds this at 1920, 1366, 1024 and 800 px. It holds for the later mobile application too.
+2. **A project opens in one window, on the plan.** The 3D view waits in its tab in the views bar: choosing the tab shows it full screen. "Two windows side by side" shows both. The choice holds until the page is loaded again.
+**Changes to checks.** Tests that need both windows now choose "Two windows side by side" first, as a person does. What they assert is unchanged. The one test of the opening arrangement asserts the new one.
+**Alternatives considered.** Closing the 3D view's tab at the start (one more step to find it).

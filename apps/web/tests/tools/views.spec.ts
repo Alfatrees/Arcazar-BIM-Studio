@@ -21,7 +21,7 @@ import {
   useTool,
 } from "../canvas.js";
 import { inStep } from "../session.js";
-import { SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS } from "../workspace.js";
 
 /** Types a value into a field of the tool options and confirms it. */
 async function option(page: Page, name: string, value: string) {
@@ -34,6 +34,7 @@ test("V23: a view opened from the browser and its tab appear and disappear toget
   page,
 }) => {
   await openPrepared(page, "plot");
+  await bothWindows(page);
   const bar = page.locator('[data-bar="status"]');
   const tabs = bar.getByRole("tablist", { name: "Open views" });
   const browser = page.locator('[data-panel="left"]');
@@ -76,6 +77,7 @@ test("V23: a view opened from the browser and its tab appear and disappear toget
 
 test("T20: Layers show and hide what the plan and 3D draw; solo, set and all", async ({ page }) => {
   await openPrepared(page, "plot");
+  await bothWindows(page);
   await annotate(page);
   // A box 10 by 20 centred at (15, 20), placed on screen with Concept > Box, its size typed in
   // the tool options; its identity is read from the selection.
@@ -184,6 +186,7 @@ test("F18: the view cube's Top looks straight down with north up, like the plan"
   page,
 }) => {
   await openPlan(page, false);
+  await bothWindows(page);
   await blockOnScreen(page, [15, 20], 2, { width: "10", depth: "20" });
   await page.keyboard.press("Escape");
   await expect(page.locator('[data-window="3d"] [data-view3d][data-ready]')).toBeVisible();

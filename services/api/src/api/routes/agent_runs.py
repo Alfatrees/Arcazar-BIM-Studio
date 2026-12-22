@@ -4,13 +4,14 @@ token opens (R26). A person's sign-in does not open the door, and an agent's tok
 nothing else: the HTTP layer refuses it before any route is reached."""
 
 import json
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api import agents, gateway
-from api.agents import door, team
+from api.agents import connections, door, team
 from api.agents.tokens import AgentCaller
 from api.db import Conn
 from api.errors import ApiError, NotFound, identity
@@ -96,6 +97,10 @@ def _shown(r: dict[str, Any]) -> dict[str, Any]:
         "request": r["request"],
         "state": "stopping" if r["stopping"] and r["state"] == "running" else r["state"],
         "source": r["source"],
+        # A connection past its days opens nothing any more, and may still be ended.
+        "expired": r["source"] == "outside"
+        and r["state"] == "running"
+        and r["created_at"] < datetime.now(UTC) - timedelta(days=connections.DAYS),
         "round": r["round"],
         "summary": result.get("summary"),
         "proposal": result.get("proposal"),
@@ -105,7 +110,7 @@ def _shown(r: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def _whole(c: Conn, request: Request, project: str, run: str) -> dict[str, Any]:
+async def whole(c: Conn, request: Request, project: str, run: str) -> dict[str, Any]:
     """A run with its tasks, what each is doing now, and what it has cost."""
     row = await team.run_row(c, project, run)
     used = await gateway.run_usage(c, run)
@@ -185,21 +190,23 @@ async def start(request: Request, account: Signed, project: str, body: RunBody) 
         run = await team.start(
             c, svc.settings, account.account, project, account.user, body.request, tasks
         )
-        shown = await _whole(c, request, project, run)
+        shown = await whole(c, request, project, run)
     await svc.waker.wake()
     return {"run": shown}
 
 
 @router.get("/projects/{project}/agent-runs")
 async def listed(request: Request, account: Signed, project: str) -> dict[str, Any]:
-    """The project's runs, newest first, at most fifty."""
+    """The project's runs, newest first, at most fifty. The open connections of outside
+    assistants come before all others, so that each can always be ended."""
     on(request, account)
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
         rows = await c.fetch(
             "SELECT * FROM app.agent_runs WHERE project_id = $1::uuid"
-            " ORDER BY created_at DESC, run_id LIMIT 50",
+            " ORDER BY (source = 'outside' AND state = 'running') DESC, created_at DESC, run_id"
+            " LIMIT 50",
             project,
         )
     return {"runs": [_shown(r) for r in rows]}
@@ -211,7 +218,7 @@ async def shown(request: Request, account: Signed, project: str, run: str) -> di
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
-        return {"run": await _whole(c, request, project, _run(run))}
+        return {"run": await whole(c, request, project, _run(run))}
 
 
 @router.get("/projects/{project}/agent-runs/{run}/tasks/{number}/picture")
@@ -239,10 +246,17 @@ async def stop(request: Request, account: Signed, project: str, run: str) -> dic
     """Asks the agents to stop: each ends within its present step. Also while Arcazar AI is
     switched off: stopping is always allowed."""
     project = identity(project)
-    async with services(request).db.tx(account.account, project) as c:
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
         await one(c, project)
-        await team.stop(c, project, _run(run))
-        return {"run": await _whole(c, request, project, run)}
+        outside = (await team.run_row(c, project, _run(run)))["source"] == "outside"
+        if not outside:
+            await team.stop(c, project, run)
+            return {"run": await whole(c, request, project, run)}
+    # A connection is ended: what it made waits to be kept (R22).
+    await connections.end(svc, account.account, project, run)
+    async with svc.db.tx(account.account, project) as c:
+        return {"run": await whole(c, request, project, run)}
 
 
 @router.post("/projects/{project}/agent-runs/{run}/keep")
@@ -257,7 +271,7 @@ async def keep(
         await one(c, project)
     option = await team.keep(svc, account.account, project, _run(run), body.task, body.confirm)
     async with svc.db.tx(account.account, project) as c:
-        return {"option": option, "run": await _whole(c, request, project, run)}
+        return {"option": option, "run": await whole(c, request, project, run)}
 
 
 @router.post("/projects/{project}/agent-runs/{run}/discard")
@@ -268,7 +282,7 @@ async def discard(request: Request, account: Signed, project: str, run: str) -> 
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
         await team.discard(c, project, _run(run))
-        return {"run": await _whole(c, request, project, run)}
+        return {"run": await whole(c, request, project, run)}
 
 
 @router.get("/projects/{project}/agents/{agent}/log")
@@ -285,7 +299,10 @@ async def log(
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
         rows = await c.fetch(
-            "SELECT k.step, k.call, k.tool, k.state, k.arguments, k.result, k.sequences,"
+            "SELECT k.step, k.call, k.tool, k.state, k.sequences,"
+            # Long ones stay in the database: a page of them could be many megabytes.
+            " CASE WHEN length(k.arguments::text) <= 4000 THEN k.arguments END AS arguments,"
+            " CASE WHEN k.state = 'refused' THEN k.result END AS result,"
             " k.option_id, k.created_at, k.done_at, t.number, t.title, t.run_id, t.agent_version,"
             " s.model FROM app.agent_calls k"
             " JOIN app.agent_tasks t USING (account_id, project_id, task_id)"

@@ -38,7 +38,9 @@ if TYPE_CHECKING:
     from api.web import Services
 
 STALE = "core.authority.stale_base"
+REPORT_WAIT = 40  # seconds an outside call waits for a report
 TOO_LONG = 200_000  # characters of one stored result
+MOST_SENT = 64 * 1024  # characters of an outside call's arguments
 # The commands whose current form is the second.
 SECOND = ("block.add", "sketch.promote")
 SEED = uuid.UUID("5a0c1f0e-6c1b-4b1a-9d0f-0b7a6e7f2d13")
@@ -47,7 +49,8 @@ _locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictio
 
 
 def refused(code: str, message: str) -> dict[str, Any]:
-    return {"state": "refused", "result": {"error": {"code": code, "message": message}}}
+    # A refusal may repeat what was sent, which may be long.
+    return {"state": "refused", "result": {"error": {"code": code, "message": message[:500]}}}
 
 
 def _made_from(*place: Any) -> str:
@@ -136,6 +139,7 @@ class Call:
                 _option_name(self.task, self.run),
                 new,
                 head=head,
+                also=self._take,
             )
             if made_now is None:
                 raise _moved()
@@ -143,16 +147,34 @@ class Call:
             self.svc.models.lock(who.account, who.project),
             self.svc.db.tx(who.account, who.project) as c,
         ):
-            await c.execute(
-                "UPDATE app.agent_tasks SET option_id = $2::uuid WHERE task_id = $1::uuid",
-                who.task,
-                new,
-            )
+            if made:
+                await self._take(c)
             self.task["option_id"] = new
             model, last = await self.model(c, new)
             if self.task["seen_sequence"] is None or last == 0:
                 await self.seen(c, model.epoch, last)
         return new
+
+    async def _take(self, c: Conn) -> None:
+        """The option becomes the task's, in the transaction that makes it."""
+        await self.going_on(c)
+        await c.execute(
+            "UPDATE app.agent_tasks SET option_id = $2::uuid WHERE task_id = $1::uuid",
+            self.who.task,
+            _made_from(self.who.task, "option"),
+        )
+
+    async def going_on(self, c: Conn) -> None:
+        """An outside connection may be ended while its call is on the way: then nothing of the
+        call is stored. The task's row is held, so the end comes before this or after."""
+        if not self.who.outside:
+            return
+        state = await c.fetchval(
+            "SELECT state FROM app.agent_tasks WHERE task_id = $1::uuid FOR NO KEY UPDATE",
+            self.who.task,
+        )
+        if state != "running":
+            raise AgentError(409, "agents.runtime.stopped", "This work has ended.")
 
     async def command(self, name: str, args: dict[str, Any], part: int = 0) -> dict[str, Any]:
         """One command on the task's option, made on the state the agent last read."""
@@ -198,6 +220,7 @@ class Call:
     async def _trace(self, c: Conn, answer: dict[str, Any]) -> None:
         """Writes the change's place in the history down with the call, in the change's own
         transaction, so no change is ever without its trace (R27)."""
+        await self.going_on(c)
         await c.execute(
             "UPDATE app.agent_calls SET option_id = $4::uuid,"
             " sequences = array_append(sequences, $5::bigint)"
@@ -236,6 +259,7 @@ class Call:
 
     async def own(self, c: Conn, name: str, args: dict[str, Any]) -> tuple[str, Any, str | None]:
         """A step of the work itself, in the transaction that writes the call down."""
+        await self.going_on(c)
         if name == "report.generate":
             option = self.option = self.reads
             job = await c.fetchval(
@@ -257,7 +281,15 @@ class Call:
                     )
                 )["id"]
                 return "waiting", None, job
-            return await team.report_answer(c, job)
+            state, result, job = await team.report_answer(c, job)
+            if state == "done":
+                head = (await option_row(c, self.who.project, option, lock=False))["last_sequence"]
+                if result["sequence"] != head:
+                    result["note"] = (
+                        "The model has changed since this report. Ask again for a report of the"
+                        " model as it is now."
+                    )
+            return state, result, job
         if name == "team.assign":
             made = await team.assign(
                 c, self.svc.settings, self.who.account, self.run, args["tasks"], ROUNDS, TASKS
@@ -289,15 +321,23 @@ def _option_name(task: dict[str, Any], run: dict[str, Any]) -> str:
 
 
 async def use(
-    svc: Services, who: AgentCaller, step: int, number: int, name: str, arguments: dict[str, Any]
+    svc: Services,
+    who: AgentCaller,
+    step: int | None,
+    number: int,
+    name: str,
+    arguments: dict[str, Any],
 ) -> dict[str, Any]:
     """Carries out call `number` of `step`, or gives its stored answer: `{state: done | refused
-    | waiting, result}`. Two calls of one task never run at once (D-151)."""
+    | waiting, result}`. Two calls of one task never run at once (D-151). Without a step, as from
+    outside, the call is the task's next, or the one like it that still waits for its report."""
     lock = _locks.setdefault(who.task, asyncio.Lock())
     async with lock:
-        call = Call(svc, who, step, number)
+        call = Call(svc, who, step or 0, number)
         async with svc.db.tx(who.account, who.project) as c:
             await call.load(c)
+            if step is None:
+                step = call.step = await _next_step(c, who.task, name)
             stored = await c.fetchrow(
                 "SELECT state, result, tool, sequences FROM app.agent_calls"
                 " WHERE task_id = $1::uuid AND step = $2 AND call = $3",
@@ -310,6 +350,10 @@ async def use(
             if stored is None and call.ended:
                 # Nothing is added to the log of work that is over.
                 return refused("agents.runtime.stopped", "This work has ended.")
+            if stored is None and who.outside and step > call.agent.steps:
+                # Nor of a connection past its limit.
+                over = limit_reached(f"{call.agent.steps} calls of one connection")
+                return refused(over.code, over.message)
             if stored is None:
                 await c.execute(
                     "INSERT INTO app.agent_calls (account_id, project_id, task_id, step, call,"
@@ -335,6 +379,58 @@ async def use(
         async with svc.db.tx(who.account, who.project) as c:
             await _write_down(c, call, answer)
         return answer
+
+
+async def _next_step(c: Conn, task: str, name: str) -> int:
+    # The task's row is held, so two server processes never give out one number.
+    await c.fetchval("SELECT 1 FROM app.agent_tasks WHERE task_id = $1::uuid FOR UPDATE", task)
+    waits = await c.fetchval(
+        "SELECT max(step) FROM app.agent_calls WHERE task_id = $1::uuid AND tool = $2"
+        " AND state = 'waiting'",
+        task,
+        name,
+    )
+    if waits is not None:
+        return int(waits)
+    last = await c.fetchval(
+        "SELECT coalesce(max(step), 0) FROM app.agent_calls WHERE task_id = $1::uuid", task
+    )
+    return int(last) + 1
+
+
+async def use_outside(
+    svc: Services, who: AgentCaller, name: str, arguments: dict[str, Any]
+) -> dict[str, Any]:
+    """A call of an outside assistant. It has no worker that comes back when a report is ready,
+    so it is waited for here, and if it takes long the assistant is told to ask again."""
+    if (wrong := _unfit(name, arguments)) is not None:
+        return refused("agents.runtime.tool_refused", wrong)
+    answer = await use(svc, who, None, 1, name[:100], arguments)
+    for _ in range(REPORT_WAIT):
+        if answer["state"] != "waiting":
+            return answer
+        await asyncio.sleep(1)
+        answer = await use(svc, who, None, 1, name[:100], arguments)
+    if answer["state"] != "waiting":
+        return answer
+    return {
+        "state": "waiting",
+        "result": {"ready": False, "message": f"Not ready yet. Call {name} again to see it."},
+    }
+
+
+def _unfit(name: str, arguments: dict[str, Any]) -> str | None:
+    """What the database cannot store, or should not: said here, before anything is written."""
+    try:
+        text = json.dumps([name, arguments], allow_nan=False, ensure_ascii=False)
+        text.encode()
+    except ValueError:
+        return "The call holds a number or a character that is not valid."
+    if "\\u0000" in text:
+        return "The call holds a character that is not valid."
+    if len(text) > MOST_SENT:
+        return "The call is too long. Send less at once."
+    return None
 
 
 async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -404,4 +500,4 @@ async def offered(svc: Services, who: AgentCaller) -> list[dict[str, Any]]:
     return [t.shown() for t in call.agent.offered()]
 
 
-__all__ = ["limit_reached", "not_found", "offered", "use"]
+__all__ = ["limit_reached", "not_found", "offered", "use", "use_outside"]

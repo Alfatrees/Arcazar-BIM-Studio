@@ -16,6 +16,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { ask, blockOnScreen, levelsOf, openPrepared, property } from "../canvas.js";
+import { bothWindows } from "../workspace.js";
 
 const TEST_C = fileURLToPath(
   new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url),
@@ -47,6 +48,7 @@ async function reopen(page: Page): Promise<void> {
 
 test("V30: Rules switched off for the account by the operator, and on again", async ({ page }) => {
   const who = await openPrepared(page, "plot");
+  await bothWindows(page);
   const block = await blockOnScreen(page, [15, 20], 4);
   await useTestC(page);
   const envelope = page.locator("[data-plan] [data-envelope]");
@@ -55,6 +57,7 @@ test("V30: Rules switched off for the account by the operator, and on again", as
   const off = await page.request.post("/dev/modules-off", { headers: who.headers });
   expect(off.status(), await off.text()).toBe(200);
   await reopen(page);
+  await bothWindows(page);
   await expect(control).toHaveCount(0);
   await expect(panel(page)).toHaveCount(0);
   await expect(envelope).toHaveCount(0);
@@ -77,6 +80,7 @@ test("V30: Rules switched off for the account by the operator, and on again", as
   const on = await page.request.post("/dev/modules-on", { headers: who.headers });
   expect(on.status(), await on.text()).toBe(200);
   await reopen(page);
+  await bothWindows(page);
   await expect(control).toHaveCount(1);
   await expect(envelope).toHaveCount(1);
 });

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import type { AgentBody, AgentRecord, AgentTeam } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
+import { Connections } from "./Connections.js";
 import { ROLE } from "./words.js";
 
 const EMPTY: AgentBody = { name: "", purpose: "", method: "", tools: [], enabled: true };
@@ -200,6 +201,7 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
       >
         Add an agent
       </Button>
+      <Connections onFault={onFault} />
     </>
   );
 }

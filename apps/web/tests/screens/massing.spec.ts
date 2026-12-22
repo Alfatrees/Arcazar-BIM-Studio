@@ -24,7 +24,7 @@ import {
   useTool,
 } from "../canvas.js";
 import { inStep } from "../session.js";
-import { SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS } from "../workspace.js";
 
 const BOX = "0193b5000000700080000000000009b1";
 const FREE = "0193b5000000700080000000000009b2";
@@ -79,6 +79,7 @@ const zRange = (o: SceneObject) => {
 
 test("V9: the 3D boxes have the model's footprint, floors and height", async ({ page }) => {
   await openPlan(page);
+  await bothWindows(page);
   // A box 12 × 20 turned 30°, 4 floors of 3 m: footprint 240 m², height 12 m, 5 floor rings.
   await apply(
     page,
@@ -204,6 +205,7 @@ test("V9: the 3D view turns, zooms and goes to the view cube's faces; styles swi
   page,
 }) => {
   await openPlan(page);
+  await bothWindows(page);
   await apply(
     page,
     add(BOX, "Box", {

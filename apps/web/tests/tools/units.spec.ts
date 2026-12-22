@@ -36,7 +36,7 @@ import {
 } from "../canvas.js";
 import { linkReady, newPerson, signInByScreen } from "../session.js";
 import { keepInside } from "../site.js";
-import { SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS } from "../workspace.js";
 
 /** The code words a person must never see (V17). Case matters: "Metric" is a plain name. */
 const CODE_WORDS = /\b(imperial|metric|ft_in|m2|ft2|yd2)\b/;
@@ -350,6 +350,7 @@ test("V11 (box tool, block label, grid, room and Programme): every place in the 
   test.setTimeout(180_000);
   await newProject(page, "Units on screens", "Imperial");
   await planReady(page);
+  await bothWindows(page);
   await annotate(page);
 
   // The box tool: 20 by 30 ft typed in feet; the core holds 6.096 by 9.144 m.

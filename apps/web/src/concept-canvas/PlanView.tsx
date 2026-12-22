@@ -40,7 +40,7 @@ import { formatQuantity, parseQuantity, useUnits } from "../state/units.js";
 import type { DrawnObject } from "../state/modelView.js";
 import { CoreRefusal } from "../state/worker/client.js";
 import { control } from "../shell/commands.js";
-import { panelInsets, type Insets } from "../shell/insets.js";
+import { fitInsets, panelInsets, type Insets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
 import { RulesLayer } from "../rules/RulesLayer.js";
 import { READY } from "../shell/store.js";
@@ -111,6 +111,10 @@ const DRAG_PX = 3;
 
 /** Margin round a fitted drawing, px. */
 const FIT_MARGIN = 24;
+/** How far beside an element a click still counts as on it, in pixels. */
+const EDGE_REACH = 3;
+/** The free width from which the planning tools' options stand in one line, in pixels. */
+const OPTIONS_LINE = 760;
 /** How far an arrow key pans, px. */
 const KEY_PAN = 48;
 const WHEEL_STEP = 1.0015;
@@ -453,11 +457,13 @@ export function PlanView() {
     return Number.isFinite(b.minX) ? b : null;
   }, [snapshot]);
 
+  const lastFit = useRef<PlanCamera | null>(null);
   const fitView = useCallback(() => {
     const b = bounds();
     const el = root.current;
     if (b === null || el === null) return;
-    const target = fitTo(cam.current, b, panelInsets(el), FIT_MARGIN);
+    const target = fitTo(cam.current, b, fitInsets(el), FIT_MARGIN);
+    lastFit.current = target;
     if (!following) {
       setCamera(target);
       return;
@@ -488,6 +494,18 @@ export function PlanView() {
     fits.current = fitCount;
     fitView();
   }, [fitCount, fitView]);
+
+  // A plan still as it was fitted is fitted again when its window changes size, as from one
+  // window to two: else the plot slides behind a panel (D-171). One a person moved stays.
+  const windowWidth = cam.current.width;
+  useEffect(() => {
+    const was = lastFit.current;
+    const now = cam.current;
+    if (was === null || was.width === now.width) return;
+    const off = Math.hypot(now.cx - was.cx, now.cy - was.cy) * now.ppm;
+    if (off < 2 && Math.abs(now.ppm / was.ppm - 1) < 0.01) fitView();
+    else lastFit.current = null;
+  }, [windowWidth, fitView]);
 
   // The test hooks (D-045): where a point of the grid is on the page, and the camera.
   useEffect(
@@ -716,8 +734,19 @@ export function PlanView() {
       return;
     }
     const [sx, sy] = screenAt(e);
-    const hit = scene.current?.pick(sx, sy, cam.current.width, cam.current.height) ?? null;
-    const kind = objects.find((o) => o.id === hit)?.kind;
+    const pick = (x: number, y: number) =>
+      scene.current?.pick(x, y, cam.current.width, cam.current.height) ?? null;
+    const kindOf = (id: string | null) => objects.find((o) => o.id === id)?.kind;
+    let hit = pick(sx, sy);
+    if (planning === "grid" && kindOf(hit) !== "block") {
+      // A grid often starts on an element's corner, and a click there may fall just outside.
+      const near = [-EDGE_REACH, 0, EDGE_REACH];
+      hit =
+        near
+          .flatMap((dx) => near.map((dy) => pick(sx + dx, sy + dy)))
+          .find((id) => kindOf(id) === "block") ?? hit;
+    }
+    const kind = kindOf(hit);
     if (planning === "promote-room") {
       // The selected box or free shape, as Promote to Block takes it; else the one clicked.
       const sketch = (id: string | null) => {
@@ -1042,6 +1071,9 @@ export function PlanView() {
       now !== null && was !== null && now.left === was.left && now.right === was.right ? was : now,
     );
   }, [hasOptions, panels, screenState, c.width]);
+  // With room to spare the planning tools' options stand in one line above the drawing (D-171).
+  const optionsInLine =
+    freeInsets !== null && c.width - freeInsets.left - freeInsets.right >= OPTIONS_LINE;
   const freeStyle =
     freeInsets === null
       ? undefined
@@ -1271,7 +1303,7 @@ export function PlanView() {
       </div>
       {planning !== null && (
         <div
-          className="plan-options planning-options"
+          className={`plan-options planning-options${optionsInLine ? " is-line" : ""}`}
           style={freeStyle}
           data-tool-options
           role="group"

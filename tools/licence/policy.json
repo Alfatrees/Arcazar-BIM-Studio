@@ -85,6 +85,12 @@
       "name": "cffi",
       "licence": "MIT-0",
       "reason": "Decision D-034. MIT No Attribution, more permissive than MIT, in no group. Required by cryptography, which PyJWT needs to check sign-in tokens (B0.4)."
+    },
+    {
+      "ecosystem": "python",
+      "name": "pywin32",
+      "licence": "PSF; Python Software Foundation License",
+      "reason": "Decision D-170. PSF-2.0 and BSD, both allowed; one part of it, adodbapi, is LGPL-2.1: server side, unmodified, and used by nothing here. Required by mcp on Windows only, so it is on the developer's computer and never in the server's image, which runs Linux."
     }
   ]
 }

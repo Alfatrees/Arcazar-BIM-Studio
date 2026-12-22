@@ -130,11 +130,15 @@ export function RunView({ run, onRun, onFault }: Props) {
           Discard all
         </Button>
       )}
-      <p className="ai-quiet">
-        {run.test_model === true && "Test model. "}
-        {formatNumber(run.usage?.tokens ?? 0, 0)} of {formatNumber(run.usage?.most_tokens ?? 0, 0)}{" "}
-        tokens used.
-      </p>
+      {run.source === "outside" ? (
+        <p className="ai-quiet">Made by your own assistant.</p>
+      ) : (
+        <p className="ai-quiet">
+          {run.test_model === true && "Test model. "}
+          {formatNumber(run.usage?.tokens ?? 0, 0)} of{" "}
+          {formatNumber(run.usage?.most_tokens ?? 0, 0)} tokens used.
+        </p>
+      )}
     </section>
   );
 }

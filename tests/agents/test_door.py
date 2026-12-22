@@ -1,4 +1,4 @@
-"""B0.7, the agent door: V1 (its first two senders; MCP comes with module C), V2, V3, V17, V19,
+"""B0.7, the agent door: V1 (its first two senders; the third is in test_outside.py), V2, V3, V17, V19,
 V24, V25, V27, V28, V34 and V35 (R1, R2, R10, R16, R18, R23, R24, R26, R27, R30)."""
 
 import asyncio
@@ -213,7 +213,7 @@ def test_v3_the_door_of_another_project_and_the_routes_find_nothing(agents, plan
     b = agents.person("agents-b")
     a2_ids = {**planted["ids"], "project": agents.project}
     keys = [k for k in CASES if "/agent" in k or "/trace/" in k]
-    assert len(keys) == 14
+    assert len(keys) == 15
     for key in keys:
         for caller, ids in ((b, planted["ids"]), (agents.a, a2_ids)):
             answer = CASES[key](caller, ids)

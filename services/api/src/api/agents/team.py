@@ -64,7 +64,7 @@ async def queue_step(
     await enqueue(c, account, project, "agent.step", {"task": task, "step": step})
 
 
-async def _add_task(
+async def add_task(
     c: Conn,
     account: str,
     project: str,
@@ -139,7 +139,7 @@ async def start(
         asked = {"text": request, "workers": workers}
         title = "Plan and recommend"
         state = "waiting" if tasks else "running"
-        lead = await _add_task(c, account, project, run, 0, 0, supervisor, title, asked, state)
+        lead = await add_task(c, account, project, run, 0, 0, supervisor, title, asked, state)
         if not tasks:
             await queue_step(c, account, project, lead)
     if tasks:
@@ -174,7 +174,7 @@ async def assign(
     made = []
     for number, (t, agent) in enumerate(zip(wanted, agents, strict=True), last + 1):
         request = {"text": t["text"], "asked": t.get("asked") or {}}
-        task = await _add_task(
+        task = await add_task(
             c,
             account,
             project,

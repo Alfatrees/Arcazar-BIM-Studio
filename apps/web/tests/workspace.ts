@@ -2,7 +2,7 @@
  * Shared steps for the workspace browser tests (B0.5 module B).
  * Screenshots go to `test-results/screens/`, the folder the repository already ignores.
  */
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { createProject, signIn, signInPage } from "./session.js";
 
 export const SCREENS = "test-results/screens";
@@ -36,4 +36,12 @@ export async function heightOf(page: Page, selector: string): Promise<number> {
 export async function chooseTheme(page: Page, name: "Dark" | "Light" | "Wireframe") {
   await page.locator('[data-control="top-bar.top-bar.theme"]').click();
   await page.getByRole("menuitemradio", { name }).click();
+}
+
+/** Shows the plan and the 3D view side by side, by the button in the status bar. A project opens
+ * on the plan alone, and so does a page loaded again (D-171). */
+export async function bothWindows(page: Page): Promise<void> {
+  const button = page.getByRole("button", { name: "Two windows side by side" });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
 }

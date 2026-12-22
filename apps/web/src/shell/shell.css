@@ -7,7 +7,9 @@
   --status-space: var(--bar-status);
   position: fixed;
   inset: 0;
-  overflow: hidden;
+  /* Not `hidden`: a hidden overflow can still be slid by the browser when a control takes the
+   * keyboard or is brought into sight, and the whole page then moves. */
+  overflow: clip;
   background: var(--bg);
 }
 .workspace.no-status {
@@ -123,12 +125,23 @@
   padding: 0 var(--space-6);
   background: var(--bar);
 }
+/* In a narrow window the tabs move inside their own strip; the panel buttons stay in sight. */
+.tab-row > .tabs-ribbon {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab-row .tab {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .tab-row > .file-menu {
   top: var(--bar-tabs);
   left: var(--space-6);
 }
 .panel-buttons {
   display: flex;
+  flex-shrink: 0;
   gap: var(--space-1);
   align-self: center;
   margin-left: auto;
@@ -249,7 +262,7 @@
 .window {
   position: relative;
   flex: 1;
-  overflow: hidden;
+  overflow: clip;
   background: var(--win);
 }
 .window-three {

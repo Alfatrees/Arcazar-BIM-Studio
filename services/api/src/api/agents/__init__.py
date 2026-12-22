@@ -9,6 +9,9 @@ from api.errors import ApiError
 
 MODULE = "web.chat"  # the operator's switch for the agents, screen and server alike
 
+# The name an outside assistant's work is logged under. No agent of a project may take it.
+OUTSIDE = "outside-assistant"
+
 # The limits (R4). A person or an agent cannot raise them.
 STEPS = 20  # of one task
 REFUSALS = 3  # in a row, of one task

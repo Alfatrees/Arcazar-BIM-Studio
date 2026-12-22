@@ -47,7 +47,7 @@ import {
 } from "../canvas.js";
 import { inStep } from "../session.js";
 import { useSiteTool } from "../site.js";
-import { SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS } from "../workspace.js";
 
 async function commandNames(page: Page): Promise<string[]> {
   const history = await ask<Entry[]>(page, "history", { from: 1, limit: 1000 });
@@ -682,6 +682,7 @@ for (const [width, height] of [
   }) => {
     await openPlan(page, false);
     await page.setViewportSize({ width, height });
+    await bothWindows(page);
     await blockOnScreen(page, [15, 20], 2);
     // A room on the block's ground floor: the Planning checks panel opens with its findings.
     await architectureTool(page, "architecture.build.rooms-and-areas", "Build");
@@ -829,6 +830,7 @@ for (const [width, height] of [
   }) => {
     await openPlan(page, false);
     await page.setViewportSize({ width, height });
+    await bothWindows(page);
     await page.getByRole("tab", { name: "View", exact: true }).click();
     await page.locator('[data-control="view.panels.figures"]').first().click();
     const figures = page.locator('section[data-panel="figures"]');

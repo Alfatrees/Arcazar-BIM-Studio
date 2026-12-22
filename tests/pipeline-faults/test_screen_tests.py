@@ -170,6 +170,8 @@ NOT_TRYOUT = tuple(
         "annotations",
         # B0.7: Arcazar AI switched off, and a planted fault in its panel.
         "ai-switch",
+        # B0.7 V23: calls from another program.
+        "outside-assistant",
     )
 )
 
@@ -318,6 +320,13 @@ ALLOW: tuple[Exempt, ...] = (
         "V22: reports switched off for the account say so in place of the button, and on again",
         "The operator's switch for one account (B0.8 R22): a server setting no screen offers.",
         only=("request POST /dev/modules-off", "request POST /dev/modules-on"),
+    ),
+    Exempt(
+        "outside-assistant.spec.ts",
+        "V23: a person connects an assistant, and keeps what it made",
+        "The call of an outside assistant (B0.7 R22): it comes from another program, never from "
+        "the screen, and is the event under test.",
+        count=1,
     ),
     Exempt(
         "ai-switch.spec.ts",

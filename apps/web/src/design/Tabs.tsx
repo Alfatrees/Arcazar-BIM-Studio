@@ -2,7 +2,7 @@
  * Tabs: a row of tabs with one chosen. The arrow keys move between tabs, Enter or Space opens
  * one (manual activation), and only the chosen tab is in the Tab order.
  */
-import { useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { greyed } from "./Tooltip.js";
 
 export interface TabItem {
@@ -33,6 +33,15 @@ export function Tabs({ label, items, selected, onSelect, kind }: TabsProps) {
     else return;
     e.preventDefault();
   };
+  // A strip wider than its place shows the chosen tab: only the strip moves, never the page.
+  useEffect(() => {
+    const tab = refs.current[items.findIndex((t) => t.id === selected)];
+    const strip = tab?.parentElement;
+    if (!tab || !strip) return;
+    const [t, s] = [tab.getBoundingClientRect(), strip.getBoundingClientRect()];
+    if (t.left < s.left) strip.scrollLeft -= s.left - t.left;
+    else if (t.right > s.right) strip.scrollLeft += t.right - s.right;
+  }, [items, selected]);
   const tabbable = items.some((t) => t.id === selected) ? selected : items[0]?.id;
   return (
     <div role="tablist" aria-label={label} className={`tabs tabs-${kind}`}>

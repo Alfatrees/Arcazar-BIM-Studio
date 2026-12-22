@@ -10,6 +10,9 @@ import { toolWords } from "./words.js";
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "short", timeStyle: "medium" });
 
+/** The name the server logs the person's own assistants under. */
+const OUTSIDE = "outside-assistant";
+
 export function Log({ onFault }: { onFault: (e: unknown) => void }) {
   const server = useAgentsServer();
   const [agents, setAgents] = useState<AgentRecord[]>([]);
@@ -51,6 +54,7 @@ export function Log({ onFault }: { onFault: (e: unknown) => void }) {
               {a.name}
             </option>
           ))}
+          <option value={OUTSIDE}>Your own assistants</option>
         </select>
       </label>
       {log?.length === 0 && <p className="panel-note">Nothing done yet.</p>}

@@ -297,6 +297,18 @@ paths = [
 depends_on = ["agents.profiles", "server.gateway", "server.jobs", "server.projects", "server.reports", "server.accounts", "core.api"]
 pytest = ["tests/agents/"]
 
+[modules."agents.tool_server"]
+group = "server"
+# Outside assistants over MCP (B0.7 R22): the connections and the one address they call.
+paths = [
+    "services/api/src/api/agents/tool_server.py",
+    "services/api/src/api/agents/connections.py",
+    "services/api/src/api/routes/tool_server.py",
+    "tests/agents/test_outside.py",
+]
+depends_on = ["agents.runtime", "agents.profiles", "server.accounts"]
+pytest = ["tests/agents/test_outside.py"]
+
 [modules."agents.evals"]
 group = "server"
 # The scored tasks of the agents (B0.7, V10, V22): `just eval` keeps the record.
@@ -347,11 +359,11 @@ e2e = [
 ]
 
 [modules."web.chat"]
-paths = ["apps/web/src/agents/", "apps/web/tests/tools/arcazar-ai.spec.ts", "apps/web/tests/screens/ai-switch.spec.ts"]
+paths = ["apps/web/src/agents/", "apps/web/tests/tools/arcazar-ai.spec.ts", "apps/web/tests/screens/ai-switch.spec.ts", "apps/web/tests/screens/outside-assistant.spec.ts"]
 # The Arcazar AI panel (B0.7 module D): Work, Team and Log, and its two settings. In an error
 # boundary of its own, off with its switch.
-depends_on = ["web.design", "web.state", "agents.runtime"]
-e2e = ["tests/tools/arcazar-ai.spec.ts", "tests/screens/ai-switch.spec.ts"]
+depends_on = ["web.design", "web.state", "agents.runtime", "agents.tool_server"]
+e2e = ["tests/tools/arcazar-ai.spec.ts", "tests/screens/ai-switch.spec.ts", "tests/screens/outside-assistant.spec.ts"]
 
 [modules."web.programme"]
 paths = ["apps/web/src/programme/", "apps/web/tests/tools/programme.spec.ts"]

@@ -33,7 +33,7 @@ import {
   useTool,
 } from "../canvas.js";
 import { inStep } from "../session.js";
-import { SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS } from "../workspace.js";
 
 const AREA = 0.01;
 const LENGTH = 1e-3;
@@ -252,6 +252,7 @@ async function readable(page: Page, id: string): Promise<string[]> {
  */
 test("F9: a room's labels never overlap and stay inside it, or are left out", async ({ page }) => {
   await openPlan(page, false);
+  await bothWindows(page);
   await annotate(page);
   const block = await blockOnScreen(page, [15, 20], 1, { width: "12", depth: "15" });
   await page

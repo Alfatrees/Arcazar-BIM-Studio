@@ -20,7 +20,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
 import { ask, blockOnScreen, clickAt, openPlan, selected } from "../canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "../session.js";
-import { SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS } from "../workspace.js";
 
 const panel = (page: Page) => page.locator('[data-panel="programme"]');
 
@@ -436,6 +436,7 @@ for (const [width, height] of [
     test.setTimeout(90_000);
     await open(page, `Programme F7 ${String(width)}`);
     await page.setViewportSize({ width, height });
+    await bothWindows(page);
     const bar = page.locator('[data-bar="status"]');
     await expect(bar.getByRole("button", { name: "Two windows side by side" })).toHaveAttribute(
       "aria-pressed",

@@ -25,6 +25,16 @@ def _clause(trace: dict[str, Any]) -> str | None:
     return used[0]["clause"] if used else None
 
 
+# The result of a design that no check has read.
+UNCHECKED: dict[str, Any] = {
+    "passed": False,
+    "findings": [],
+    "unchecked": ["The design has not been checked."],
+    "unverified": False,
+    "figures": None,
+}
+
+
 async def verify(model: Model) -> dict[str, Any]:
     """The rules the model breaks, each with its clause, limit and value, and those that could
     not be checked. `passed` only when none is broken and every one could be checked."""

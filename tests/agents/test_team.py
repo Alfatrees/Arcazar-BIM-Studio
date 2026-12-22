@@ -368,3 +368,13 @@ def test_when_the_person_chose_the_tasks_the_supervisor_gives_out_no_more(agents
     log = agents.log("supervisor")
     assert log[0]["error"]["code"] == "agents.runtime.tool_not_allowed"
     assert (run["state"], run["summary"]) == ("waiting", "Take it.")
+
+
+def test_a_run_on_an_empty_project_says_what_is_missing(agents):
+    """Found in the try-out: "3 refused calls in a row" alone tells a person nothing."""
+    agents.script({"massing-designer": massing(1, 4)})
+    run = agents.run(task())
+    assert run["state"] == "failed"
+    told = agents.log("massing-designer")[0]["error"]["message"]
+    assert "plot" in told.lower() or "bye-law" in told.lower() or "sheet" in told.lower(), told
+    assert run["error"]["message"].endswith(f"It began with: {told}")

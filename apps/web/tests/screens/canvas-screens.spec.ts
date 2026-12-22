@@ -7,7 +7,7 @@
 import { expect, test } from "@playwright/test";
 import { apply, openPlan } from "../canvas.js";
 import { inStep } from "../session.js";
-import { chooseTheme, SCREENS } from "../workspace.js";
+import { bothWindows, chooseTheme, SCREENS } from "../workspace.js";
 
 const BOX = "0193b500000070008000000000000ab1";
 
@@ -20,6 +20,7 @@ const add = (id: string, label: string, shape: unknown) => ({
 for (const theme of ["Dark", "Light", "Wireframe"] as const) {
   test(`screens of the plan, the 3D view and the panels: ${theme}`, async ({ page }) => {
     await openPlan(page);
+    await bothWindows(page);
     await chooseTheme(page, theme);
     await apply(
       page,

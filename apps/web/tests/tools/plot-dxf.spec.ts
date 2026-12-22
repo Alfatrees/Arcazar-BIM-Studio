@@ -11,7 +11,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openSite, preview, storedPlot, typePin, useSiteTool } from "../site.js";
 import { commandCount } from "../canvas.js";
 import { inStep } from "../session.js";
-import { SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS } from "../workspace.js";
 
 const fixture = (name: string) =>
   fileURLToPath(new URL(`../../../../tests/dxf/${name}`, import.meta.url));
@@ -457,6 +457,7 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
+    await bothWindows(page);
     const bar = page.locator('[data-bar="status"]');
     await expect(bar.getByRole("button", { name: "Two windows side by side" })).toHaveAttribute(
       "aria-pressed",
