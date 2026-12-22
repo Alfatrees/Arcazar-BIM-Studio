@@ -14,8 +14,9 @@ test("a project that cannot be opened says so and opens on Try again", async ({
   const who = await signIn(request);
   const project = await createProject(request, who, "Damaged");
   await signInPage(page, who);
-  // The server's answer is damaged until the route is taken away.
-  const state = `**/api/v1/projects/${project}/state`;
+  // The server's answer is damaged until the route is taken away. Looking again, the page names
+  // the option it opened (B0.7).
+  const state = `**/api/v1/projects/${project}/state*`;
   let onTheirWay = 0;
   await page.route(state, async (route) => {
     onTheirWay++;
