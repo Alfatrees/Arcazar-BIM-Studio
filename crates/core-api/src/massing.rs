@@ -4,9 +4,12 @@
 //! position and size, and checks each candidate by the same rules as the model.
 
 use core_rules::{Amount, Block, Outcome, SiteCheck};
-use geom2d::{Outline, Point2, Region, Shape, Vertex, math, tolerance};
+use fit::{Frame, LEAST_SIDE, Rows};
+use geom2d::{Outline, Region, Shape, Vertex, math, tolerance};
 use model::{ErrorCode, ModelError, Session};
 use serde::{Deserialize, Serialize};
+
+mod fit;
 
 /// Nothing can be proposed: the message says why.
 pub const NO_MASSING: &str = "core.api.no_massing";
@@ -16,27 +19,6 @@ const FLOOR_HEIGHT: f64 = 3.0;
 const GAP: f64 = 6.0;
 /// Sides are cut down to this module, m, so that they read as round figures.
 const MODULE: f64 = 0.05;
-/// The shortest side worth proposing, m.
-const LEAST_SIDE: f64 = 3.0;
-/// Width over depth, tried from the squarest on.
-const RATIOS: [f64; 13] = [
-    1.0,
-    1.25,
-    0.8,
-    1.5,
-    2.0 / 3.0,
-    2.0,
-    0.5,
-    2.5,
-    0.4,
-    3.0,
-    1.0 / 3.0,
-    4.0,
-    0.25,
-];
-/// Positions tried along each side of the shape's extent.
-const STEPS: u32 = 8;
-
 /// `massing.propose`'s arguments.
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -123,7 +105,7 @@ pub struct MassingCandidate {
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct MassingAnswer {
-    /// The candidates, best first: fewest breaches, then most floor area. At most three.
+    /// The candidates, most floor area first. At most three.
     pub candidates: Vec<MassingCandidate>,
     /// The floor area allowed at the base ratio, m².
     pub permitted_floor_area: f64,
@@ -156,95 +138,19 @@ fn shape(outlines: &[Vec<[f64; 3]>]) -> Result<Shape, ModelError> {
     Shape::new(regions).map_err(|e| none(e.message))
 }
 
-/// The frame a row of elements lies in: across the longest side of the buildable shape.
-struct Frame {
-    turn: f64,
-    cos: f64,
-    sin: f64,
-}
-
-impl Frame {
-    fn of(shape: &Shape) -> Option<Self> {
-        let e = shape
-            .edges()
-            .max_by(|a, b| a.length().total_cmp(&b.length()))?;
-        let d = math::sub(e.end, e.start);
-        let quarter = math::PI / 2.0;
-        // The same rectangle turned by a quarter is one with its sides exchanged, which the
-        // ratios cover, so the turn is kept within an eighth either way.
-        let mut turn = math::atan2(d.y, d.x);
-        while turn > quarter / 2.0 {
-            turn -= quarter;
-        }
-        while turn <= -quarter / 2.0 {
-            turn += quarter;
-        }
-        Some(Self {
-            turn,
-            cos: math::cos(turn),
-            sin: math::sin(turn),
-        })
+/// How the elements stand, in words.
+fn arrangement(rows: Rows, f: &Frame) -> String {
+    let side = if f.longest {
+        "the longest side"
+    } else {
+        "another side"
+    };
+    match (rows.across, rows.along) {
+        (1, 1) => "One element".to_string(),
+        (_, 1) => format!("In a row along {side}"),
+        (1, _) => format!("In a row away from {side}"),
+        (_, n) => format!("In {n} rows along {side}"),
     }
-
-    fn out(&self, u: f64, v: f64) -> Point2 {
-        Point2::new(u * self.cos - v * self.sin, u * self.sin + v * self.cos)
-    }
-
-    fn into(&self, p: Point2) -> (f64, f64) {
-        (
-            p.x * self.cos + p.y * self.sin,
-            p.y * self.cos - p.x * self.sin,
-        )
-    }
-}
-
-/// How many elements stand across and along, and the space between them.
-#[derive(Clone, Copy)]
-struct Rows {
-    across: u32,
-    along: u32,
-    gap: f64,
-}
-
-/// A layout that fits: the middle of the whole and the size of each element.
-#[derive(Clone, Copy)]
-struct Fit {
-    middle: (f64, f64),
-    size: (f64, f64),
-}
-
-impl Rows {
-    /// The centre of each element in the frame.
-    fn centres(self, fit: &Fit) -> Vec<(f64, f64)> {
-        let place = |i: u32, n: u32, side: f64| {
-            (f64::from(i) - (f64::from(n) - 1.0) / 2.0) * (side + self.gap)
-        };
-        (0..self.along)
-            .flat_map(|j| (0..self.across).map(move |i| (i, j)))
-            .map(|(i, j)| {
-                (
-                    fit.middle.0 + place(i, self.across, fit.size.0),
-                    fit.middle.1 + place(j, self.along, fit.size.1),
-                )
-            })
-            .collect()
-    }
-}
-
-/// The corners of a rectangle of the frame, counter-clockwise.
-fn corners(f: &Frame, c: (f64, f64), size: (f64, f64)) -> [Point2; 4] {
-    let (w, d) = (size.0 / 2.0, size.1 / 2.0);
-    [(-w, -d), (w, -d), (w, d), (-w, d)].map(|(u, v)| f.out(c.0 + u, c.1 + v))
-}
-
-fn fits(shape: &Shape, f: &Frame, rows: Rows, fit: &Fit) -> bool {
-    rows.centres(fit).into_iter().all(|c| {
-        let v = corners(f, c, fit.size)
-            .map(|p| Vertex::new(p.x, p.y, 0.0))
-            .to_vec();
-        Shape::from_region(Region::new(Outline::new(v), Vec::new()))
-            .is_ok_and(|s| geom2d::contains_shape(shape, &s))
-    })
 }
 
 /// A side cut down to the module.
@@ -252,132 +158,19 @@ fn cut(side: f64) -> f64 {
     ((side + tolerance::LENGTH) / MODULE).floor() * MODULE
 }
 
-/// The largest layout of these rows whose elements are no larger than `area`, the squarest of
-/// those that reach it.
-fn largest(shape: &Shape, f: &Frame, rows: Rows, area: f64, middles: &[(f64, f64)]) -> Option<Fit> {
-    let sized = |ratio: f64, a: f64| {
-        let w = math::sqrt(a * ratio);
-        (w, a / w)
-    };
-    for ratio in RATIOS {
-        for middle in middles {
-            let fit = Fit {
-                middle: *middle,
-                size: sized(ratio, area),
-            };
-            if fits(shape, f, rows, &fit) {
-                return Some(fit);
-            }
-        }
-    }
-    let mut best: Option<(f64, Fit)> = None;
-    for ratio in RATIOS {
-        for middle in middles {
-            let at = |a: f64| Fit {
-                middle: *middle,
-                size: sized(ratio, a),
-            };
-            let mut low = best.as_ref().map_or(LEAST_SIDE * LEAST_SIDE, |b| b.0);
-            if !fits(shape, f, rows, &at(low)) {
-                continue;
-            }
-            let mut high = area;
-            for _ in 0..24 {
-                let half = f64::midpoint(low, high);
-                if fits(shape, f, rows, &at(half)) {
-                    low = half;
-                } else {
-                    high = half;
-                }
-            }
-            if best.as_ref().is_none_or(|b| low > b.0) {
-                best = Some((low, at(low)));
-            }
-        }
-    }
-    best.map(|(_, fit)| grown(shape, f, rows, area, fit))
-}
-
-/// A layout that no longer grows in proportion may still grow along one side.
-fn grown(shape: &Shape, f: &Frame, rows: Rows, area: f64, fit: Fit) -> Fit {
-    let mut now = fit;
-    for side in [0, 1, 0, 1] {
-        let with = |s: f64| Fit {
-            middle: now.middle,
-            size: if side == 0 {
-                (s, now.size.1)
-            } else {
-                (now.size.0, s)
-            },
-        };
-        let (own, other) = if side == 0 {
-            now.size
-        } else {
-            (now.size.1, now.size.0)
-        };
-        let (mut low, mut high) = (own, area / other);
-        if fits(shape, f, rows, &with(high)) {
-            low = high;
-        }
-        for _ in 0..24 {
-            let half = f64::midpoint(low, high);
-            if fits(shape, f, rows, &with(half)) {
-                low = half;
-            } else {
-                high = half;
-            }
-        }
-        now = with(low);
-    }
-    now
-}
-
-/// The middles tried: the shape's own, then a grid over its extent, nearest to it first.
-fn middles(shape: &Shape, f: &Frame) -> Vec<(f64, f64)> {
-    let ends: Vec<(f64, f64)> = shape.edges().map(|e| f.into(e.start)).collect();
-    let low = ends
-        .iter()
-        .fold((f64::MAX, f64::MAX), |a, p| (a.0.min(p.0), a.1.min(p.1)));
-    let high = ends
-        .iter()
-        .fold((f64::MIN, f64::MIN), |a, p| (a.0.max(p.0), a.1.max(p.1)));
-    let own = geom2d::centroid(shape).map_or((0.0, 0.0), |c| f.into(c));
-    let mut all = vec![
-        (f64::midpoint(low.0, high.0), f64::midpoint(low.1, high.1)),
-        own,
-    ];
-    for i in 1..STEPS {
-        for j in 1..STEPS {
-            let (s, t) = (
-                f64::from(i) / f64::from(STEPS),
-                f64::from(j) / f64::from(STEPS),
-            );
-            all.push((low.0 + (high.0 - low.0) * s, low.1 + (high.1 - low.1) * t));
-        }
-    }
-    let from = |p: &(f64, f64)| {
-        let (x, y) = (p.0 - own.0, p.1 - own.1);
-        x * x + y * y
-    };
-    all[2..].sort_by(|a, b| from(a).total_cmp(&from(b)));
-    all
-}
-
-fn arrangements(blocks: u32, gap: f64) -> Vec<(Rows, &'static str)> {
-    let rows = |across, along| Rows { across, along, gap };
-    match blocks {
-        1 => vec![(rows(1, 1), "One element")],
-        n => {
-            let mut all = vec![
-                (rows(n, 1), "In a row along the longest side"),
-                (rows(1, n), "In a row away from the longest side"),
-            ];
-            if n >= 4 && n.is_multiple_of(2) {
-                all.push((rows(n / 2, 2), "In two rows"));
-            }
-            all
-        }
-    }
+/// The corners of a box, counter-clockwise, as the rules read them.
+fn corners(b: &model::BoxArg) -> Vec<[f64; 3]> {
+    let (cos, sin) = (math::cos(b.rotation), math::sin(b.rotation));
+    let (w, d) = (b.width / 2.0, b.depth / 2.0);
+    [(-w, -d), (w, -d), (w, d), (-w, d)]
+        .map(|(u, v)| {
+            [
+                b.centre[0] + u * cos - v * sin,
+                b.centre[1] + u * sin + v * cos,
+                0.0,
+            ]
+        })
+        .to_vec()
 }
 
 fn outcomes(c: &SiteCheck) -> MassingOutcomes {
@@ -392,13 +185,6 @@ fn outcomes(c: &SiteCheck) -> MassingOutcomes {
         floor_area_ratio: c.far.outcome,
         height: c.height.outcome,
     }
-}
-
-fn breaches(o: &MassingOutcomes) -> usize {
-    [o.envelope, o.coverage, o.floor_area_ratio, o.height]
-        .iter()
-        .filter(|x| **x == Outcome::Fail)
-        .count()
 }
 
 fn validated(a: &MassingArgs) -> Result<(f64, f64), ModelError> {
@@ -461,28 +247,83 @@ pub(crate) fn propose(session: &Session, a: &MassingArgs) -> Result<MassingAnswe
             |r| r.message.clone(),
         ))
     })?;
-    let buildable = shape(&envelope.outlines)?;
-    let frame =
-        Frame::of(&buildable).ok_or_else(|| none("The setbacks leave nothing to build on"))?;
+    let frames = Frame::all(&shape(&envelope.outlines)?)?;
+    if frames.is_empty() {
+        return Err(none("The setbacks leave nothing to build on"));
+    }
     let n = f64::from(a.blocks);
-    let wanted = permitted * a.share / (n * f64::from(a.floors));
+    let floors = f64::from(a.floors);
+    let wanted = permitted * a.share / (n * floors);
     let covered = figure(&allowed.coverage_area).map(|c| c / n);
     let area = covered.map_or(wanted, |c| c.min(wanted));
-    let middles = middles(&buildable, &frame);
+    if area < LEAST_SIDE * LEAST_SIDE {
+        return Err(none(format!(
+            "Each element would have only {area:.2} m² a floor. Ask for fewer floors, fewer elements or a larger share"
+        )));
+    }
     let mut found = Vec::new();
-    for (rows, words) in arrangements(a.blocks, gap) {
-        let Some(fit) = largest(&buildable, &frame, rows, area, &middles) else {
+    let close = Rows::close(a.blocks, gap);
+    let simple = close.len();
+    let mut largest = 0.0_f64;
+    for (i, rows) in close
+        .into_iter()
+        .chain(Rows::loose(a.blocks, gap))
+        .enumerate()
+    {
+        // The looser arrangements only where no simple one gives what was asked.
+        if i >= simple && largest > area * 0.99 {
+            break;
+        }
+        // Along another side only where that gives clearly more than along the longest.
+        let mut best: Option<(&Frame, fit::Fit)> = None;
+        for f in &frames {
+            let reached = best.as_ref().map_or(0.0, |(_, b)| b.size.0 * b.size.1);
+            if reached > area * 0.99 {
+                break;
+            }
+            if let Some(fit) = rows.largest(f, area)
+                && fit.size.0 * fit.size.1 > reached * 1.01
+            {
+                best = Some((f, fit));
+            }
+        }
+        let Some((frame, fit)) = best else { continue };
+        largest = largest.max(fit.size.0 * fit.size.1);
+        let Some(places) = rows.places(frame, &fit) else {
             continue;
         };
         let mut size = (cut(fit.size.0), cut(fit.size.1));
+        // A side a hair below the module must not take the whole over what is allowed.
+        if size.0 * size.1 > area + tolerance::AREA / (n * floors) {
+            size.0 -= MODULE;
+        }
+        // The cut sides leave a little more space between the elements, never less.
+        let boxes = |size: (f64, f64)| -> Vec<model::BoxArg> {
+            // The same box is written with the least turn, its sides exchanged if need be.
+            let quarter = math::PI / 2.0;
+            let quarters = (frame.turn / quarter).round();
+            let odd = quarters.rem_euclid(2.0) > 0.5;
+            let (width, depth) = if odd { (size.1, size.0) } else { size };
+            places
+                .iter()
+                .map(|c| {
+                    let at = frame.out(*c);
+                    model::BoxArg {
+                        centre: [at.x, at.y],
+                        width,
+                        depth,
+                        rotation: frame.turn - quarters * quarter,
+                    }
+                })
+                .collect()
+        };
         let checked = |size: (f64, f64)| {
-            let blocks: Vec<Block> = rows
-                .centres(&fit)
-                .into_iter()
-                .map(|c| Block {
-                    footprint: corners(&frame, c, size).map(|p| [p.x, p.y, 0.0]).to_vec(),
+            let blocks: Vec<Block> = boxes(size)
+                .iter()
+                .map(|b| Block {
+                    footprint: corners(b),
                     height: total_height,
-                    floor_area: size.0 * size.1 * f64::from(a.floors),
+                    floor_area: size.0 * size.1 * floors,
                 })
                 .collect();
             outcomes(&core_rules::check(sheet, &site, &blocks))
@@ -497,31 +338,20 @@ pub(crate) fn propose(session: &Session, a: &MassingArgs) -> Result<MassingAnswe
         if outcomes.envelope == Outcome::Fail || size.0.min(size.1) < LEAST_SIDE {
             continue;
         }
-        // The cut sides leave a little more space between the elements, never less.
-        let elements: Vec<MassingElement> = rows
-            .centres(&fit)
+        let elements = boxes(size)
             .into_iter()
             .zip(1..)
-            .map(|(c, i)| {
-                let at = frame.out(c.0, c.1);
-                MassingElement {
-                    name: format!("Element {i}"),
-                    footprint: model::FootprintArg::Box(model::BoxArg {
-                        centre: [at.x, at.y],
-                        width: size.0,
-                        depth: size.1,
-                        rotation: frame.turn,
-                    }),
-                    floors: a.floors,
-                    floor_height: height,
-                    base_level: 0.0,
-                }
+            .map(|(b, i)| MassingElement {
+                name: format!("Element {i}"),
+                footprint: model::FootprintArg::Box(b),
+                floors: a.floors,
+                floor_height: height,
+                base_level: 0.0,
             })
             .collect();
         let each = size.0 * size.1;
-        let floor_area = each * n * f64::from(a.floors);
-        let reached = fit.size.0 * fit.size.1;
-        let limited_by = if !tolerance::same_area(reached, area) {
+        let floor_area = each * n * floors;
+        let limited_by = if !tolerance::same_area(fit.size.0 * fit.size.1, area) {
             Some(LimitedBy::Space)
         } else if !tolerance::same_area(area, wanted) {
             Some(LimitedBy::Coverage)
@@ -530,7 +360,7 @@ pub(crate) fn propose(session: &Session, a: &MassingArgs) -> Result<MassingAnswe
         };
         found.push(MassingCandidate {
             number: 0,
-            arrangement: words.to_string(),
+            arrangement: arrangement(rows, frame),
             elements,
             footprint_area: each,
             floor_area,
@@ -541,19 +371,16 @@ pub(crate) fn propose(session: &Session, a: &MassingArgs) -> Result<MassingAnswe
     }
     if found.is_empty() {
         return Err(none(format!(
-            "The buildable shape has no room for {} with {gap} m between them",
+            "The buildable shape has no room for {}",
             if a.blocks == 1 {
                 "an element".to_string()
             } else {
-                format!("{} elements", a.blocks)
+                format!("{} elements with {gap} m between them", a.blocks)
             }
         )));
     }
-    found.sort_by(|x, y| {
-        breaches(&x.outcomes)
-            .cmp(&breaches(&y.outcomes))
-            .then(y.floor_area.total_cmp(&x.floor_area))
-    });
+    found.sort_by(|x, y| y.floor_area.total_cmp(&x.floor_area));
+    found.truncate(3);
     for (c, i) in found.iter_mut().zip(1..) {
         c.number = i;
     }
@@ -564,10 +391,19 @@ pub(crate) fn propose(session: &Session, a: &MassingArgs) -> Result<MassingAnswe
     if a.gap.is_none() && a.blocks > 1 {
         notes.push("6 m between elements: a starting value, not a rule".to_string());
     }
+    if let Some(why) = &allowed.coverage_area.reason {
+        notes.push(format!(
+            "No limit of ground coverage was used: {}",
+            why.message
+        ));
+    }
     Ok(MassingAnswer {
         candidates: found,
         permitted_floor_area: permitted,
-        unverified: envelope.trace.unverified || allowed.base_floor_area.trace.unverified,
+        unverified: envelope.trace.unverified
+            || allowed.base_floor_area.trace.unverified
+            || allowed.coverage_area.trace.unverified
+            || allowed.height.trace.unverified,
         notes,
     })
 }

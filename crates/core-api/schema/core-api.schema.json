@@ -4000,7 +4000,7 @@
       "description": "`massing.propose`'s answer.",
       "properties": {
         "candidates": {
-          "description": "The candidates, best first: fewest breaches, then most floor area. At most three.",
+          "description": "The candidates, most floor area first. At most three.",
           "items": {
             "$ref": "#/$defs/MassingCandidate"
           },

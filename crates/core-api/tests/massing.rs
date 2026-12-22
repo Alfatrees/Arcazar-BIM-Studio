@@ -77,9 +77,31 @@ fn num(v: &Value) -> f64 {
     v.as_f64().unwrap_or_else(|| panic!("not a number: {v}"))
 }
 
+/// The elements of a candidate share one turn; in its axes each two are apart by `gap` or more.
+fn apart(c: &Value, gap: f64) {
+    let boxes: Vec<&Value> = c["elements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| &e["footprint"]["box"])
+        .collect();
+    for (i, a) in boxes.iter().enumerate() {
+        for b in &boxes[i + 1..] {
+            assert_eq!(a["rotation"], b["rotation"]);
+            let (sin, cos) = num(&a["rotation"]).sin_cos();
+            let dx = num(&a["centre"][0]) - num(&b["centre"][0]);
+            let dy = num(&a["centre"][1]) - num(&b["centre"][1]);
+            let (u, v) = ((dx * cos + dy * sin).abs(), (dy * cos - dx * sin).abs());
+            let space = f64::max(u - num(&a["width"]), v - num(&a["depth"]));
+            assert!(space >= gap - 1e-6, "{space} apart: {c}");
+        }
+    }
+}
+
 /// Puts a candidate's elements in the project as `block.add` takes them, and reads the core's
 /// own check of the model: every element inside, and the figures the candidate stated.
 fn placed(p: &mut Project, c: &Value) -> Value {
+    apart(c, 6.0);
     for (i, e) in c["elements"].as_array().unwrap().iter().enumerate() {
         let mut args = e.clone();
         args["id"] = json!(format!("0193d0000000700080000000000001{i:02x}"));
@@ -194,15 +216,8 @@ fn a_turned_and_a_five_sided_plot_hold_their_elements() {
     assert!((num(&c["footprint_area"]) - 449.44).abs() < 1e-6, "{c}");
     placed(&mut p, &c);
     // An L: 40 × 40 with a 20 × 20 corner taken out. Every candidate stays inside it.
-    let l = json!([
-        [0.0, 0.0, 0.0],
-        [40.0, 0.0, 0.0],
-        [40.0, 20.0, 0.0],
-        [20.0, 20.0, 0.0],
-        [20.0, 40.0, 0.0],
-        [0.0, 40.0, 0.0]
-    ]);
-    for blocks in 1..=4 {
+    let l = l_plot();
+    for blocks in 1..=6 {
         let args = json!({"blocks": blocks, "floors": 4, "share": 1.0});
         let n = ask(&project(&l, true), &args)["ok"]["candidates"]
             .as_array()
@@ -215,6 +230,128 @@ fn a_turned_and_a_five_sided_plot_hold_their_elements() {
             placed(&mut p, &c);
         }
     }
+}
+
+fn l_plot() -> Value {
+    json!([
+        [0.0, 0.0, 0.0],
+        [40.0, 0.0, 0.0],
+        [40.0, 20.0, 0.0],
+        [20.0, 20.0, 0.0],
+        [20.0, 40.0, 0.0],
+        [0.0, 40.0, 0.0]
+    ])
+}
+
+/// Review finding 1. The upright arm of the L is 17 − 3 = 14 m wide between its setbacks and
+/// 37 − 6 = 31 m long: 434 m². A trial on fixed positions gave 341.
+#[test]
+fn review_the_best_place_is_found_between_the_first_positions() {
+    let mut p = project(&l_plot(), true);
+    let c = best(&p, &json!({"blocks": 1, "floors": 4, "share": 1.0}));
+    let area = num(&c["footprint_area"]);
+    assert!((434.0 - 0.05 * 45.0..=434.0).contains(&area), "{area}");
+    placed(&mut p, &c);
+}
+
+/// Review findings 2 and 3. Six on F2, two from west to east and three from south to north:
+/// (24 − 6) ÷ 2 = 9 m by (31 − 12) ÷ 3 = 6.33 m, 57 m². The longest side runs from south to
+/// north, so they are two rows along it. Five stand in the same places with one left empty.
+#[test]
+fn review_five_and_six_elements_stand_two_by_three() {
+    for blocks in [5, 6] {
+        let mut p = f2();
+        let c = best(&p, &json!({"blocks": blocks, "floors": 4, "share": 1.0}));
+        let area = num(&c["footprint_area"]);
+        assert!((57.0 - 0.05 * 15.34..=57.0).contains(&area), "{area}");
+        assert_eq!(c["arrangement"], "In 2 rows along the longest side");
+        placed(&mut p, &c);
+    }
+}
+
+/// Review finding 4. The buildable shape of F2 is longest from south to north, so two elements
+/// one north of the other are in a row along that side.
+#[test]
+fn review_the_words_say_how_the_elements_stand() {
+    let a = ask(&f2(), &json!({"blocks": 2, "floors": 4, "share": 0.8}));
+    let mut seen = 0;
+    for c in a["ok"]["candidates"].as_array().unwrap() {
+        let at = |i: usize, k: usize| num(&c["elements"][i]["footprint"]["box"]["centre"][k]);
+        let north = (at(0, 1) - at(1, 1)).abs() > (at(0, 0) - at(1, 0)).abs();
+        let words = if north {
+            "In a row along the longest side"
+        } else {
+            "In a row away from the longest side"
+        };
+        assert_eq!(c["arrangement"], words);
+        seen += 1;
+    }
+    assert_eq!(seen, 2);
+}
+
+/// Review finding 5. 1,800 × 0.01 ÷ 4 floors = 4.50 m² a floor: the reason is the share, not
+/// the room on the site.
+#[test]
+fn review_a_share_too_small_says_so() {
+    let a = ask(&f2(), &json!({"blocks": 1, "floors": 4, "share": 0.01}));
+    let said = a["error"]["message"].as_str().unwrap();
+    assert_eq!(a["error"]["module"], "core.api.no_massing");
+    assert!(said.contains("4.50 m²") && said.contains("share"), "{said}");
+}
+
+fn with_value(key: &str, change: impl Fn(&mut Vec<Value>, usize)) -> Project {
+    let mut s = sheet();
+    let values = s["values"].as_array_mut().unwrap();
+    let at = values.iter().position(|v| v["key"] == key).unwrap();
+    change(values, at);
+    let mut p = project(
+        &json!([
+            [0.0, 0.0, 0.0],
+            [30.0, 0.0, 0.0],
+            [30.0, 40.0, 0.0],
+            [0.0, 40.0, 0.0]
+        ]),
+        false,
+    );
+    apply(
+        &mut p,
+        &json!({"name": "rules.attach", "version": 1, "args": {"sheet": s, "authority": null}}),
+    );
+    p
+}
+
+/// Review finding 6. Every value the answer rests on counts, the coverage and the height too.
+#[test]
+fn review_an_unverified_value_is_said_whichever_it_is() {
+    let args = json!({"blocks": 1, "floors": 3, "share": 1.0});
+    assert_eq!(ask(&f2(), &args)["ok"]["unverified"], false);
+    for key in ["setback.side", "far.base", "coverage.max", "height.max"] {
+        let p = with_value(key, |v, i| v[i]["status"] = json!("unverified"));
+        assert_eq!(ask(&p, &args)["ok"]["unverified"], true, "{key}");
+    }
+    let p = with_value("coverage.max", |v, i| {
+        v.remove(i);
+    });
+    let a = ask(&p, &args);
+    let notes = a["ok"]["notes"].to_string();
+    assert!(notes.contains("No limit of ground coverage"), "{a}");
+}
+
+/// Review finding 8. A side a hair below a round figure is not cut to more than is allowed.
+#[test]
+fn review_a_cut_side_never_passes_the_floor_area_allowed() {
+    let d = 39.950_218_830_222_29;
+    let p = project(
+        &json!([
+            [0.0, 0.0, 0.0],
+            [30.0, 0.0, 0.0],
+            [30.0, d, 0.0],
+            [0.0, d, 0.0]
+        ]),
+        true,
+    );
+    let c = best(&p, &json!({"blocks": 1, "floors": 4, "share": 1.0}));
+    assert_eq!(c["outcomes"]["floor_area_ratio"], "pass", "{c}");
 }
 
 #[test]
