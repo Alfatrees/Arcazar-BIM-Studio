@@ -65,6 +65,9 @@ pub fn schema() -> Result<String, String> {
     add::<crate::report::ReportData>(&mut g, &mut shapes);
     add::<crate::report::DrawingArgs>(&mut g, &mut shapes);
     add::<drawing::Drawing>(&mut g, &mut shapes);
+    // B0.21: the plan's labels.
+    add::<crate::annotations::PlanLabelsArgs>(&mut g, &mut shapes);
+    add::<crate::annotations::PlanLabels>(&mut g, &mut shapes);
     add::<core_rules::Envelope>(&mut g, &mut shapes);
     add::<core_rules::Permissible>(&mut g, &mut shapes);
     add::<core_rules::SiteCheck>(&mut g, &mut shapes);

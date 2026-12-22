@@ -31,5 +31,10 @@ model = { package = "core-model", path = "../core-model", features = ["testkit"]
 # JSON Schema of every request and answer (check V10). Used only by `core-cli schema`.
 schema = ["dep:schemars", "model/schema", "core-rules/schema", "drawing/schema"]
 
+[[bench]]
+# B0.21 check V9: the plan's labels. `just bench`.
+name = "speed"
+harness = false
+
 [lints]
 workspace = true

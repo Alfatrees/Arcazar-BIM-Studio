@@ -4874,6 +4874,250 @@
       ],
       "type": "object"
     },
+    "PlanLabel": {
+      "description": "A label of the plan.",
+      "properties": {
+        "box": {
+          "description": "Its room on the screen: left, top, right, bottom, px.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "figure": {
+          "description": "Its figures; may be empty.",
+          "type": "string"
+        },
+        "item": {
+          "description": "Whose it is: an element's or a room's identity, `plot`, `envelope`, `far`, `coverage`,\n`plot.edge.<n>` or `setback.<n>`.",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The number drawn in its place, when it had no room.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Its name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "item",
+        "figure",
+        "box"
+      ],
+      "type": "object"
+    },
+    "PlanLabelKey": {
+      "description": "A line of the key: a label that stands as a number.",
+      "properties": {
+        "figure": {
+          "description": "Its figures.",
+          "type": "string"
+        },
+        "item": {
+          "description": "Whose it is.",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The number on the plan.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "description": "Its name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "marker",
+        "item",
+        "figure"
+      ],
+      "type": "object"
+    },
+    "PlanLabels": {
+      "description": "`annotations.plan`'s answer.",
+      "properties": {
+        "key": {
+          "description": "The key to the numbers.",
+          "items": {
+            "$ref": "#/$defs/PlanLabelKey"
+          },
+          "type": "array"
+        },
+        "labels": {
+          "description": "The labels.",
+          "items": {
+            "$ref": "#/$defs/PlanLabel"
+          },
+          "type": "array"
+        },
+        "left_out": {
+          "description": "Items in view with no room even for a number at this scale.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unmeasured": {
+          "description": "The texts `widths` did not give. While there are any, no label is placed: measure\nthem and ask again.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "unmeasured",
+        "labels",
+        "key",
+        "left_out"
+      ],
+      "type": "object"
+    },
+    "PlanLabelsArgs": {
+      "additionalProperties": false,
+      "description": "`annotations.plan`'s arguments: the view on the screen, in pixels, and what to label.",
+      "properties": {
+        "centre": {
+          "description": "The point of the site in the view's middle, m.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "frame": {
+          "description": "The view's width and height, px.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "items": {
+          "description": "The elements and rooms on the screen that may be labelled.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "line": {
+          "description": "The height of a line of text, px.",
+          "format": "double",
+          "type": "number"
+        },
+        "px_per_m": {
+          "description": "The view's scale, px a metre.",
+          "format": "double",
+          "type": "number"
+        },
+        "show": {
+          "$ref": "#/$defs/PlanLabelsShown",
+          "description": "Which labels are wanted."
+        },
+        "taken": {
+          "description": "The boxes no label may cover: left, top, right, bottom, px.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "widths": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "The width of each text as drawn, px. A name is drawn in capitals and measured so, by\nits text in capitals.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "frame",
+        "centre",
+        "px_per_m",
+        "line",
+        "widths",
+        "taken",
+        "items",
+        "show"
+      ],
+      "type": "object"
+    },
+    "PlanLabelsShown": {
+      "additionalProperties": false,
+      "description": "Which labels a person wants.",
+      "properties": {
+        "areas": {
+          "description": "The areas of elements and rooms.",
+          "type": "boolean"
+        },
+        "envelope": {
+          "description": "The envelope's area.",
+          "type": "boolean"
+        },
+        "heights": {
+          "description": "The heights of elements.",
+          "type": "boolean"
+        },
+        "names": {
+          "description": "The names of elements and rooms.",
+          "type": "boolean"
+        },
+        "plot": {
+          "description": "The plot's area.",
+          "type": "boolean"
+        },
+        "ratios": {
+          "description": "The floor area ratio and the ground coverage.",
+          "type": "boolean"
+        },
+        "setbacks": {
+          "description": "The setback of each side.",
+          "type": "boolean"
+        },
+        "sides": {
+          "description": "The lengths of the plot's sides.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "names",
+        "areas",
+        "heights",
+        "sides",
+        "plot",
+        "envelope",
+        "setbacks",
+        "ratios"
+      ],
+      "type": "object"
+    },
     "Plot": {
       "description": "The plot: its outline and the data of each edge.",
       "properties": {
@@ -9501,7 +9745,8 @@
     "rules.results",
     "rules.update_preview",
     "rules.governing",
-    "rules.table"
+    "rules.table",
+    "annotations.plan"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -9659,6 +9904,12 @@
     },
     "PlaceArgs": {
       "$ref": "#/$defs/PlaceArgs"
+    },
+    "PlanLabels": {
+      "$ref": "#/$defs/PlanLabels"
+    },
+    "PlanLabelsArgs": {
+      "$ref": "#/$defs/PlanLabelsArgs"
     },
     "PreviewAnswer": {
       "$ref": "#/$defs/PreviewAnswer"

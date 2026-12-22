@@ -142,9 +142,9 @@ browsers: build-wasm
 large-gpu: build-wasm
     pnpm --dir apps/web run e2e-gpu
 
-# B0.2 check V15 and B0.3 check V12: the speed budgets, measured natively. Fails when one is exceeded.
+# B0.2 check V15, B0.3 check V12 and B0.21 check V9: the speed budgets, measured natively. Fails when one is exceeded.
 bench:
-    cargo bench --locked -p geom2d -p spatial -p core-model
+    cargo bench --locked -p geom2d -p spatial -p core-model -p core-api --bench speed
 
 # B0.2 check V12: the fixture set natively and in WebAssembly, compared byte for byte
 geometry-same:

@@ -684,7 +684,7 @@ fn by_number(name: &str) -> Vec<(String, usize, String)> {
 }
 
 /// A name as printed: "Unnamed" for one with nothing in it.
-fn said(name: &str) -> String {
+pub(crate) fn said(name: &str) -> String {
     let name = name.trim();
     if name.is_empty() { "Unnamed" } else { name }.into()
 }

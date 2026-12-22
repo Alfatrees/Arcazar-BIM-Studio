@@ -17,6 +17,9 @@ const DROP: u32 = 12;
 const NEAR: f64 = 6.0;
 /// The most points a placement search tries in one region, about.
 const GRID_POINTS: f64 = 40_000.0;
+/// The same for the plan on the screen, placed again each time the view rests (B0.21 R10): a
+/// large area is searched more coarsely, a room still at each millimetre.
+const SCREEN_POINTS: f64 = 4_000.0;
 
 /// The width of the text `key` names: measured by the caller (`Options::widths`), or
 /// [`LABEL_ROOM_MM`]'s width when it was not measured.
@@ -29,7 +32,8 @@ fn width(o: &Options, key: &str) -> f64 {
 }
 
 /// A label's width and lines: a number is 2 mm a digit and 1 mm more, on one line; a name
-/// stands above its figure, two lines as wide as the wider; a figure alone is one line.
+/// stands above its figure, two lines as wide as the wider; a figure alone, or a name with an
+/// empty figure, is one line.
 pub(crate) fn size(
     o: &Options,
     name: Option<&str>,
@@ -41,6 +45,7 @@ pub(crate) fn size(
             let digits = m.checked_ilog10().unwrap_or(0) + 1;
             (2.0 * f64::from(digits) + 1.0, 1.0)
         }
+        (None, Some(n)) if figure.is_empty() => (width(o, n), 1.0),
         (None, Some(n)) => (width(o, n).max(width(o, figure)), 2.0),
         (None, None) => (width(o, figure), 1.0),
     }
@@ -115,6 +120,32 @@ fn crosses(b: Bx, p: [f64; 2], q: [f64; 2]) -> bool {
     (hi - lo) * len > LENGTH
 }
 
+/// True when `b` keeps [`SPACE`] from each box and [`LINE_SPACE`] from each line.
+fn free(b: Bx, boxes: &[Bx], edges: &[[[f64; 2]; 2]]) -> bool {
+    !boxes.iter().any(|&o| overlap(grown(b, SPACE), o))
+        && !edges
+            .iter()
+            .any(|e| crosses(grown(b, LINE_SPACE), e[0], e[1]))
+}
+
+/// True when `b` lies inside the outline: no side passes through it, and its middle is in.
+fn holds(outline: &[[f64; 2]], b: Bx) -> bool {
+    let n = outline.len();
+    let sides = || (0..n).map(|i| (outline[i], outline[(i + 1) % n]));
+    if sides().any(|(p, q)| crosses(b, p, q)) {
+        return false;
+    }
+    let (x, y) = ((b[0] + b[1]) / 2.0, (b[2] + b[3]) / 2.0);
+    // Even and odd: the sides a ray from the middle to the right goes through.
+    sides()
+        .filter(|(p, q)| {
+            (p[1] > y) != (q[1] > y) && x < p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0])
+        })
+        .count()
+        % 2
+        == 1
+}
+
 /// A shape of paper points, for the area tests of `geom2d`.
 pub(crate) fn paper_shape(pts: &[[f64; 2]]) -> Option<geom2d::Shape> {
     let vertices = pts
@@ -151,31 +182,30 @@ fn box_shape(b: Bx) -> Option<geom2d::Shape> {
 
 /// Points of a 1 mm grid over `region`, nearest to `centre` first; on a tie, lower rows first,
 /// then left to right, so the order never varies.
-fn grid(region: Bx, centre: [f64; 2]) -> Vec<[f64; 2]> {
-    // At most about GRID_POINTS points: a region larger than that is searched on a coarser
+fn grid(region: Bx, centre: [f64; 2], most: f64) -> Vec<[f64; 2]> {
+    // At most about `most` points: a region larger than that is searched on a coarser
     // grid, so a large frame cannot make the search run long (review of revision 2).
     let area = (region[1] - region[0]) * (region[3] - region[2]);
     if !area.is_finite() {
         return Vec::new();
     }
-    let step = libm::sqrt(area / GRID_POINTS).max(1.0);
+    let step = libm::sqrt(area / most).max(1.0);
     let mut pts = Vec::new();
     let mut y = region[2].floor();
     while y <= region[3] {
         let mut x = region[0].floor();
         while x <= region[1] {
-            pts.push([x, y]);
+            pts.push((libm::hypot(x - centre[0], y - centre[1]), [x, y]));
             x += step;
         }
         y += step;
     }
-    pts.sort_by(|a, b| {
-        let d = |p: &[f64; 2]| libm::hypot(p[0] - centre[0], p[1] - centre[1]);
-        d(a).total_cmp(&d(b))
+    pts.sort_unstable_by(|(d, a), (e, b)| {
+        d.total_cmp(e)
             .then(a[1].total_cmp(&b[1]))
             .then(a[0].total_cmp(&b[0]))
     });
-    pts
+    pts.into_iter().map(|(_, p)| p).collect()
 }
 
 /// The labels of one drawing as they are placed, with what they must keep clear of.
@@ -215,25 +245,149 @@ impl<'a> Placer<'a> {
     /// True when a box stays in the frame, shares no area with a label or an element, and
     /// keeps [`LINE_SPACE`] from every line.
     pub(crate) fn clear(&self, b: Bx) -> bool {
-        let inside = b[0] >= -LENGTH
+        self.open(b) && self.off_elements(b)
+    }
+
+    /// True when the box shares no area with an element.
+    fn off_elements(&self, b: Bx) -> bool {
+        !self.solids.iter().any(|(bb, shape)| {
+            overlap(b, *bb)
+                && match (shape, box_shape(b)) {
+                    (Some(s), Some(r)) => {
+                        geom2d::intersection(&r, s).is_ok_and(|both| geom2d::area(&both) > AREA)
+                    }
+                    _ => true,
+                }
+        })
+    }
+
+    /// As [`Self::clear`], but the box may stand on an element, as a room's name does.
+    fn open(&self, b: Bx) -> bool {
+        self.framed(b) && free(b, &self.boxes, &self.edges)
+    }
+
+    fn framed(&self, b: Bx) -> bool {
+        b[0] >= -LENGTH
             && b[1] <= self.frame[0] + LENGTH
             && b[2] >= -LENGTH
-            && b[3] <= self.frame[1] + LENGTH;
-        inside
-            && !self.boxes.iter().any(|&o| overlap(grown(b, SPACE), o))
-            && !self
-                .edges
-                .iter()
-                .any(|e| crosses(grown(b, LINE_SPACE), e[0], e[1]))
-            && !self.solids.iter().any(|(bb, shape)| {
-                overlap(b, *bb)
-                    && match (shape, box_shape(b)) {
-                        (Some(s), Some(r)) => {
-                            geom2d::intersection(&r, s).is_ok_and(|both| geom2d::area(&both) > AREA)
-                        }
-                        _ => true,
-                    }
-            })
+            && b[3] <= self.frame[1] + LENGTH
+    }
+
+    /// Room something else on the drawing has taken: no label goes there.
+    pub(crate) fn taken(&mut self, b: Bx) {
+        self.boxes.push(b);
+    }
+
+    /// The last label put, with its box.
+    pub(crate) fn last(&self) -> Option<(&Label, Bx)> {
+        self.labels.last().zip(self.boxes.last().copied())
+    }
+
+    /// A name with its figure inside `area`, `on` an element or only clear of them all: as near
+    /// the area's middle as is clear; true when it was put.
+    pub(crate) fn within(
+        &mut self,
+        area: &[[f64; 2]],
+        on: bool,
+        name: Option<&str>,
+        figure: &str,
+    ) -> bool {
+        let (w, lines) = size(self.o, name, figure, None);
+        let Some(at) = self.place_within(area, on, w, lines) else {
+            return false;
+        };
+        let b = room(at, Align::Middle, w, lines, self.o.line_mm);
+        let (name, figure) = (name.map(str::to_string), figure.to_string());
+        self.keep(
+            b,
+            Label {
+                at,
+                align: Align::Middle,
+                figure,
+                name,
+                marker: None,
+            },
+        );
+        true
+    }
+
+    fn place_within(&self, area: &[[f64; 2]], on: bool, w: f64, lines: f64) -> Option<[f64; 2]> {
+        let line = self.o.line_mm;
+        let b = bounds(area);
+        if b[1] - b[0] < w - LENGTH || b[3] - b[2] < lines * line - LENGTH {
+            return None;
+        }
+        // The first baseline that puts the label's own middle at the area's middle.
+        let from = [
+            (b[0] + b[1]) / 2.0,
+            (b[2] + b[3]) / 2.0 + 1.0 + (lines / 2.0 - 1.0) * line,
+        ];
+        // Only what reaches into the area can be in the way: looked up once, not at each try.
+        let reach = grown(b, SPACE);
+        let boxes = self.boxes.iter().filter(|o| overlap(reach, **o));
+        let boxes: Vec<Bx> = boxes.copied().collect();
+        let edges = self.edges.iter().filter(|e| crosses(reach, e[0], e[1]));
+        let edges: Vec<[[f64; 2]; 2]> = edges.copied().collect();
+        let fits = |at: [f64; 2]| {
+            let b = room(at, Align::Middle, w, lines, line);
+            self.framed(b)
+                && free(b, &boxes, &edges)
+                && holds(area, b)
+                && (on || self.off_elements(b))
+        };
+        if fits(from) {
+            return Some(from);
+        }
+        // The baselines whose label stays within the area's own box.
+        let [dx0, dx1, dy0, dy1] = room([0.0, 0.0], Align::Middle, w, lines, line);
+        let region = [b[0] - dx0, b[1] - dx1, b[2] - dy0, b[3] - dy1];
+        grid(region, from, SCREEN_POINTS)
+            .into_iter()
+            .find(|&p| fits(p))
+    }
+
+    /// The label as a number, inside `area` for a room or near the item's box for the rest,
+    /// only where it is clear; false when there is no such place, and nothing is listed.
+    pub(crate) fn mark_clear(
+        &mut self,
+        item: &[[f64; 2]],
+        inside: bool,
+        name: Option<&str>,
+        figure: &str,
+    ) -> bool {
+        let marker = u32::try_from(self.key.len() + 1).unwrap_or(u32::MAX);
+        let (w, lines) = size(self.o, None, figure, Some(marker));
+        let line = self.o.line_mm;
+        let found = if inside {
+            self.place_within(item, true, w, lines)
+        } else {
+            let b = bounds(item);
+            let from = [(b[0] + b[1]) / 2.0, (b[2] + b[3]) / 2.0 + 1.0 - line / 2.0];
+            let near = [b[0] - NEAR, b[1] + NEAR, b[2] - NEAR, b[3] + NEAR];
+            grid(near, from, SCREEN_POINTS)
+                .into_iter()
+                .find(|&at| self.clear(room(at, Align::Middle, w, lines, line)))
+        };
+        let Some(at) = found else {
+            return false;
+        };
+        let (name, figure) = (name.map(str::to_string), figure.to_string());
+        self.key.push(KeyEntry {
+            marker,
+            name: name.clone(),
+            figure: figure.clone(),
+        });
+        self.keep(
+            room(at, Align::Middle, w, lines, line),
+            Label {
+                at,
+                align: Align::Middle,
+                figure,
+                name,
+                marker: Some(marker),
+            },
+        );
+        true
     }
 
     fn keep(&mut self, b: Bx, label: Label) {
@@ -271,8 +425,8 @@ impl<'a> Placer<'a> {
     /// under it and further down, 1 mm at a time, until it is clear; true when it was put.
     /// The nearest clear place wins, a millimetre down counting as two along, so a label
     /// steps under a neighbour rather than running far beside it (try-out of revision 2).
-    pub(crate) fn below(&mut self, item: Bx, name: &str, figure: &str) -> bool {
-        let (w, _) = size(self.o, Some(name), figure, None);
+    pub(crate) fn below(&mut self, item: Bx, name: Option<&str>, figure: &str) -> bool {
+        let (w, _) = size(self.o, name, figure, None);
         let centre = (item[0] + item[1]) / 2.0;
         let reach = (item[1] - item[0] + w) / 2.0;
         let mut tries: Vec<(f64, u32, f64)> = Vec::new();
@@ -297,13 +451,13 @@ impl<'a> Placer<'a> {
         tries.into_iter().any(|(_, drop, along)| {
             let top = item[2] - GAP - f64::from(drop);
             let y = top + 1.0 - self.o.line_mm;
-            self.put([centre + along, y], Align::Middle, Some(name), figure)
+            self.put([centre + along, y], Align::Middle, name, figure)
         })
     }
 
     /// A name with its figure inside `area` (paper points), as near its corners' mean as is
     /// clear; true when it was put.
-    pub(crate) fn inside(&mut self, area: &[[f64; 2]], name: &str, figure: &str) -> bool {
+    pub(crate) fn inside(&mut self, area: &[[f64; 2]], name: Option<&str>, figure: &str) -> bool {
         let Some(shape) = paper_shape(area) else {
             return false;
         };
@@ -313,7 +467,7 @@ impl<'a> Placer<'a> {
             area.iter().map(|p| p[0]).sum::<f64>() / count,
             area.iter().map(|p| p[1]).sum::<f64>() / count,
         ];
-        let (w, lines) = size(self.o, Some(name), figure, None);
+        let (w, lines) = size(self.o, name, figure, None);
         let line = self.o.line_mm;
         let fits = |at: [f64; 2]| {
             let b = room(at, Align::Middle, w, lines, line);
@@ -321,9 +475,11 @@ impl<'a> Placer<'a> {
         };
         let mut at = fits(mean).then_some(mean);
         if at.is_none() {
-            at = grid(bounds(area), mean).into_iter().find(|&p| fits(p));
+            at = grid(bounds(area), mean, GRID_POINTS)
+                .into_iter()
+                .find(|&p| fits(p));
         }
-        at.is_some_and(|at| self.put(at, Align::Middle, Some(name), figure))
+        at.is_some_and(|at| self.put(at, Align::Middle, name, figure))
     }
 
     /// The label as a number near `item` (a box on paper), listed in the key with its name
@@ -352,7 +508,7 @@ impl<'a> Placer<'a> {
         ];
         let whole = [0.0, self.frame[0], 0.0, self.frame[1]];
         for region in [near, whole] {
-            let found = grid(region, from)
+            let found = grid(region, from, GRID_POINTS)
                 .into_iter()
                 .map(|at| (at, room(at, Align::Middle, w, lines, line)))
                 .find(|&(_, b)| self.clear(b));

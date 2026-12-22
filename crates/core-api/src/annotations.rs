@@ -1,0 +1,505 @@
+//! The question `annotations.plan` (B0.21): the labels of the plan on the screen, each with
+//! its name, its figures in the project's units, and its place in the view, so that no label
+//! lies over another (`core.drawings`). The rule figures name no clause, sheet or source
+//! (D-156 item 5); an unverified one says that it is.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use drawing::{AnnotatedItem, Options, Place, annotate};
+use model::{Body, ModelError, ObjectId, Session, SketchShape};
+use serde::{Deserialize, Serialize};
+use units::{Context, Quantity, UnitChoice};
+
+use crate::report::said;
+
+/// Millimetres in a pixel of the screen, at 96 a inch: the placer works in millimetres.
+const MM: f64 = 25.4 / 96.0;
+/// The widest or highest view answered for, px.
+const MAX_VIEW: f64 = 20_000.0;
+
+/// Which labels a person wants.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+#[allow(clippy::struct_excessive_bools)]
+pub struct PlanLabelsShown {
+    /// The names of elements and rooms.
+    pub names: bool,
+    /// The areas of elements and rooms.
+    pub areas: bool,
+    /// The heights of elements.
+    pub heights: bool,
+    /// The lengths of the plot's sides.
+    pub sides: bool,
+    /// The plot's area.
+    pub plot: bool,
+    /// The envelope's area.
+    pub envelope: bool,
+    /// The setback of each side.
+    pub setbacks: bool,
+    /// The floor area ratio and the ground coverage.
+    pub ratios: bool,
+}
+
+/// `annotations.plan`'s arguments: the view on the screen, in pixels, and what to label.
+#[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct PlanLabelsArgs {
+    /// The view's width and height, px.
+    pub frame: [f64; 2],
+    /// The point of the site in the view's middle, m.
+    pub centre: [f64; 2],
+    /// The view's scale, px a metre.
+    pub px_per_m: f64,
+    /// The height of a line of text, px.
+    pub line: f64,
+    /// The width of each text as drawn, px. A name is drawn in capitals and measured so, by
+    /// its text in capitals.
+    pub widths: BTreeMap<String, f64>,
+    /// The boxes no label may cover: left, top, right, bottom, px.
+    pub taken: Vec<[f64; 4]>,
+    /// The elements and rooms on the screen that may be labelled.
+    pub items: Vec<ObjectId>,
+    /// Which labels are wanted.
+    pub show: PlanLabelsShown,
+}
+
+/// A label of the plan.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PlanLabel {
+    /// Whose it is: an element's or a room's identity, `plot`, `envelope`, `far`, `coverage`,
+    /// `plot.edge.<n>` or `setback.<n>`.
+    pub item: String,
+    /// Its name.
+    pub name: Option<String>,
+    /// Its figures; may be empty.
+    pub figure: String,
+    /// The number drawn in its place, when it had no room.
+    pub marker: Option<u32>,
+    /// Its room on the screen: left, top, right, bottom, px.
+    #[serde(rename = "box")]
+    pub room: [f64; 4],
+}
+
+/// A line of the key: a label that stands as a number.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PlanLabelKey {
+    /// The number on the plan.
+    pub marker: u32,
+    /// Whose it is.
+    pub item: String,
+    /// Its name.
+    pub name: Option<String>,
+    /// Its figures.
+    pub figure: String,
+}
+
+/// `annotations.plan`'s answer.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct PlanLabels {
+    /// The texts `widths` did not give. While there are any, no label is placed: measure
+    /// them and ask again.
+    pub unmeasured: Vec<String>,
+    /// The labels.
+    pub labels: Vec<PlanLabel>,
+    /// The key to the numbers.
+    pub key: Vec<PlanLabelKey>,
+    /// Items in view with no room even for a number at this scale.
+    pub left_out: u32,
+}
+
+/// An item before it is put on the drawing: metres.
+struct Item {
+    id: String,
+    place: Place,
+    outline: Vec<[f64; 2]>,
+    name: Option<&'static str>,
+    own_name: Option<String>,
+    figure: String,
+}
+
+struct Reader<'a> {
+    session: &'a Session,
+    units: UnitChoice,
+    show: PlanLabelsShown,
+}
+
+impl Reader<'_> {
+    fn text(&self, v: f64, q: Quantity) -> String {
+        units::format(v, q, &self.units, Context::Drawing).unwrap_or_else(|e| e.message)
+    }
+
+    fn value(&self, of: &str, key: &str) -> Option<f64> {
+        self.session
+            .values(of)
+            .into_iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v)
+    }
+
+    /// An element or a room: its name and figures.
+    fn object(&self, id: &ObjectId) -> Option<Item> {
+        let body = &self.session.model().objects.get(id)?.body;
+        let outline = match body {
+            Body::Sketch {
+                shape: SketchShape::Bubble { centre, area },
+                ..
+            } => circle(*centre, model::bubble_radius(*area)),
+            _ => drawing::flat_outline(&model::object_shape(body)?.ok()?)?,
+        };
+        let mut figures = Vec::new();
+        let (name, place) = match body {
+            Body::Space { name, .. } => {
+                if self.show.areas {
+                    let info = self.session.model().space_info(id).ok()?;
+                    figures.push(self.text(info.area, Quantity::Area));
+                }
+                (name, Place::Inside)
+            }
+            Body::Block { name, .. } | Body::Sketch { label: name, .. } => {
+                let area = self
+                    .value(id.as_str(), "area")
+                    .or_else(|| self.value(id.as_str(), "footprint_area"));
+                if self.show.areas
+                    && let Some(a) = area
+                {
+                    figures.push(self.text(a, Quantity::Area));
+                }
+                if self.show.heights
+                    && let Some(h) = self.value(id.as_str(), "height")
+                {
+                    figures.push(format!("height {}", self.text(h, Quantity::Length)));
+                }
+                (name, Place::Below)
+            }
+            _ => return None,
+        };
+        Some(Item {
+            id: id.as_str().to_string(),
+            place,
+            outline,
+            name: None,
+            own_name: self.show.names.then(|| said(name)),
+            figure: figures.join(", "),
+        })
+    }
+
+    /// The plot's sides and area, the envelope, the setbacks and the ratios.
+    fn site(&self) -> Vec<Item> {
+        let m = self.session.model();
+        let Some(plot) = m.site.plot.as_ref() else {
+            return Vec::new();
+        };
+        let Some((outline, inward)) = flat(&plot.outline).zip(inwards(&plot.outline)) else {
+            return Vec::new();
+        };
+        let rules = model::rules::results(m).ok();
+        let envelope = rules.as_ref().and_then(|r| r.envelope.as_ref());
+        let mut sides = Vec::new();
+        let mut strips = Vec::new();
+        let n = plot.outline.len();
+        for (i, way) in inward.iter().enumerate() {
+            let (v, w) = (plot.outline[i], plot.outline[(i + 1) % n]);
+            let (a, b) = ([v[0], v[1]], [w[0], w[1]]);
+            if self.show.sides {
+                let side = geom2d::Edge {
+                    start: geom2d::Point2 { x: v[0], y: v[1] },
+                    end: geom2d::Point2 { x: w[0], y: w[1] },
+                    bulge: v[2],
+                };
+                sides.push(Item {
+                    id: format!("plot.edge.{}", i + 1),
+                    place: Place::Side { inward: *way },
+                    outline: vec![a, b],
+                    name: None,
+                    own_name: None,
+                    figure: self.text(side.length(), Quantity::Length),
+                });
+            }
+            let setback = envelope.and_then(|e| e.setbacks.get(i)).copied();
+            if self.show.setbacks
+                && let (Some(d), Some(r)) = (setback, rules.as_ref())
+                && d > geom2d::tolerance::LENGTH
+            {
+                let far = |p: [f64; 2]| [p[0] + d * way[0], p[1] + d * way[1]];
+                let own = m
+                    .project
+                    .rules
+                    .as_ref()
+                    .and_then(|x| x.attached.as_ref())
+                    .map(|at| {
+                        let key = core_rules::setback_key(&r.site.edges[i]);
+                        core_rules::resolve(&at.sheet, &r.site, key)
+                    });
+                let unverified = own.is_none_or(|o| o.trace.unverified);
+                strips.push(Item {
+                    id: format!("setback.{}", i + 1),
+                    place: Place::Inside,
+                    outline: vec![a, b, far(b), far(a)],
+                    name: Some("Setback"),
+                    own_name: None,
+                    figure: marked(self.text(d, Quantity::Length), unverified),
+                });
+            }
+        }
+        sides.append(&mut strips);
+        if self.show.envelope
+            && let Some(e) = envelope
+            && let Some(o) = e.outlines.first().and_then(|o| flat(o))
+        {
+            sides.push(Item {
+                id: "envelope".into(),
+                place: Place::Clear,
+                outline: o,
+                name: Some("Envelope"),
+                own_name: None,
+                figure: marked(self.text(e.area, Quantity::Area), e.trace.unverified),
+            });
+        }
+        let area = self.value(model::SITE, "plot_area");
+        let mut under = |id: &str, name, figure| {
+            sides.push(Item {
+                id: id.into(),
+                place: Place::Under,
+                outline: outline.clone(),
+                name: Some(name),
+                own_name: None,
+                figure,
+            });
+        };
+        if self.show.plot
+            && let Some(a) = area
+        {
+            under("plot", "Plot", self.text(a, Quantity::PlotArea));
+        }
+        if self.show.ratios
+            && let Some(a) = area.filter(|a| *a > geom2d::tolerance::AREA)
+        {
+            for (id, name, key, q, limit) in [
+                (
+                    "far",
+                    "Floor area ratio",
+                    "far_achieved",
+                    Quantity::Ratio,
+                    rules
+                        .as_ref()
+                        .map(|r| (r.check.far.base, r.check.far.trace.unverified)),
+                ),
+                (
+                    "coverage",
+                    "Ground coverage",
+                    "ground_coverage",
+                    Quantity::Percent,
+                    rules
+                        .as_ref()
+                        .map(|r| (r.check.coverage.limit, r.check.coverage.trace.unverified)),
+                ),
+            ] {
+                let Some(now) = self.value(model::SITE, key) else {
+                    continue;
+                };
+                let now = self.text(now, q);
+                let figure = match limit {
+                    Some((Some(most), unverified)) => {
+                        marked(format!("{now} of {}", self.text(most / a, q)), unverified)
+                    }
+                    _ => now,
+                };
+                under(id, name, figure);
+            }
+        }
+        sides
+    }
+}
+
+fn marked(text: String, unverified: bool) -> String {
+    if unverified {
+        format!("{text}, unverified")
+    } else {
+        text
+    }
+}
+
+/// A circle as the outline of a bubble, for its label's place.
+fn circle(centre: [f64; 2], radius: f64) -> Vec<[f64; 2]> {
+    (0..32)
+        .map(|i| {
+            let a = f64::from(i) * geom2d::math::TAU / 32.0;
+            [
+                centre[0] + radius * geom2d::math::cos(a),
+                centre[1] + radius * geom2d::math::sin(a),
+            ]
+        })
+        .collect()
+}
+
+fn flat(outline: &[[f64; 3]]) -> Option<Vec<[f64; 2]>> {
+    drawing::flat_outline(&model::outline_shape(outline).ok()?)
+}
+
+/// The way into the plot from each side, of length 1: to the left of a side drawn
+/// counter-clockwise, to the right of one drawn clockwise.
+fn inwards(outline: &[[f64; 3]]) -> Option<Vec<[f64; 2]>> {
+    let n = outline.len();
+    let side = |i: usize| (outline[i], outline[(i + 1) % n]);
+    let o = outline.first()?;
+    let twice: f64 = (0..n)
+        .map(|i| {
+            let (a, b) = side(i);
+            (a[0] - o[0]) * (b[1] - o[1]) - (b[0] - o[0]) * (a[1] - o[1])
+        })
+        .sum();
+    let turn = if twice < 0.0 { -1.0 } else { 1.0 };
+    (0..n)
+        .map(|i| {
+            let (a, b) = side(i);
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let len = geom2d::math::norm(geom2d::Point2 { x: dx, y: dy });
+            (len > geom2d::tolerance::LENGTH).then(|| [-turn * dy / len, turn * dx / len])
+        })
+        .collect()
+}
+
+/// The labels of the view.
+///
+/// # Errors
+///
+/// `core.api.bad_request` when the view, its scale or the height of a line is not a size.
+pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabels, ModelError> {
+    let size = |v: f64, most: f64| v.is_finite() && v > 0.0 && v <= most;
+    let sane = args.frame.iter().all(|v| size(*v, MAX_VIEW))
+        && args.centre.iter().all(|v| v.is_finite())
+        && size(args.px_per_m, 1e6)
+        && size(args.line, 200.0);
+    if !sane {
+        return Err(ModelError::new(
+            model::ErrorCode::InvalidArgument,
+            "annotations.plan: the view's width, height, scale and line height must be sizes greater than 0",
+        )
+        .with_module_code(crate::BAD_REQUEST));
+    }
+    let r = Reader {
+        session,
+        units: session.unit_choice(),
+        show: args.show,
+    };
+    let ids: BTreeSet<&ObjectId> = args.items.iter().collect();
+    // Elements first, just below themselves; then the rooms; then the site's own figures.
+    let (mut items, rooms): (Vec<Item>, Vec<Item>) = ids
+        .into_iter()
+        .filter_map(|id| r.object(id))
+        .partition(|i| matches!(i.place, Place::Below));
+    // Rooms are drawn, so no label crosses their sides.
+    let walls: Vec<Vec<[f64; 2]>> = rooms.iter().map(|i| i.outline.clone()).collect();
+    items.extend(rooms);
+    let mut site = r.site();
+    // The sides' lengths have one place each, so they go before the elements.
+    let rest = site
+        .iter()
+        .position(|i| !matches!(i.place, Place::Side { .. }))
+        .unwrap_or(site.len());
+    let after = site.split_off(rest);
+    site.append(&mut items);
+    site.extend(after);
+
+    let k = args.px_per_m * MM;
+    let frame = args.frame.map(|v| v * MM);
+    let on = |p: &[f64; 2]| {
+        [
+            frame[0] / 2.0 + (p[0] - args.centre[0]) * k,
+            frame[1] / 2.0 + (p[1] - args.centre[1]) * k,
+        ]
+    };
+    let mut widths = BTreeMap::new();
+    let mut unmeasured = BTreeSet::new();
+    let items: Vec<AnnotatedItem> = site
+        .into_iter()
+        .map(|i| {
+            let name = i.own_name.or_else(|| i.name.map(str::to_string));
+            // A text is measured as it is drawn: a name in capitals, a figure as written.
+            let drawn = name.iter().map(|n| (n.clone(), n.to_uppercase()));
+            for (text, as_drawn) in drawn.chain([(i.figure.clone(), i.figure.clone())]) {
+                match args.widths.get(&as_drawn) {
+                    _ if text.is_empty() => {}
+                    Some(w) => {
+                        widths.insert(text, w * MM);
+                    }
+                    None => {
+                        unmeasured.insert(as_drawn);
+                    }
+                }
+            }
+            AnnotatedItem {
+                id: i.id,
+                place: i.place,
+                outline: i.outline.iter().map(on).collect(),
+                name,
+                figure: i.figure,
+            }
+        })
+        .collect();
+    if !unmeasured.is_empty() {
+        return Ok(PlanLabels {
+            unmeasured: unmeasured.into_iter().collect(),
+            labels: Vec::new(),
+            key: Vec::new(),
+            left_out: 0,
+        });
+    }
+    let taken: Vec<[f64; 4]> = args
+        .taken
+        .iter()
+        .filter(|t| t.iter().all(|v| v.is_finite()))
+        .map(|[l, t, r, b]| [l * MM, r * MM, frame[1] - b * MM, frame[1] - t * MM])
+        .collect();
+    let mut lines = Vec::new();
+    let m = session.model();
+    let site_lines = m.site.plot.iter().map(|p| p.outline.clone()).chain(
+        model::rules::results(m)
+            .ok()
+            .and_then(|r| r.envelope)
+            .into_iter()
+            .flat_map(|e| e.outlines),
+    );
+    for o in site_lines.filter_map(|o| flat(&o)).chain(walls) {
+        lines.extend((0..o.len()).map(|i| [on(&o[i]), on(&o[(i + 1) % o.len()])]));
+    }
+    let options = Options {
+        line_mm: args.line * MM,
+        widths,
+        ..Options::default()
+    };
+    let made = annotate(&items, &lines, &taken, frame, &options);
+    Ok(PlanLabels {
+        unmeasured: Vec::new(),
+        labels: made
+            .labels
+            .into_iter()
+            .map(|l| {
+                let [x0, x1, y0, y1] = l.room;
+                PlanLabel {
+                    item: l.item,
+                    name: l.name,
+                    figure: l.figure,
+                    marker: l.marker,
+                    room: [x0 / MM, (frame[1] - y1) / MM, x1 / MM, (frame[1] - y0) / MM],
+                }
+            })
+            .collect(),
+        key: made
+            .key
+            .into_iter()
+            .map(|k| PlanLabelKey {
+                marker: k.marker,
+                item: k.item,
+                name: k.name,
+                figure: k.figure,
+            })
+            .collect(),
+        left_out: made.left_out,
+    })
+}

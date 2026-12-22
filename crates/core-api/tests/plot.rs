@@ -298,6 +298,8 @@ fn plot_query_names_are_all_answered() {
             "rules.update_preview",
             "rules.governing",
             "rules.table",
+            // B0.21: the plan's labels.
+            "annotations.plan",
         ]
     );
     for name in QUERIES {

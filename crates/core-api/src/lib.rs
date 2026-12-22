@@ -6,7 +6,8 @@
 //! Nothing here reads a clock, a file or the network: callers supply the time and the
 //! saved state, and store what is returned.
 
-pub mod bridge;
+pub mod annotations;
+mod bridge;
 pub mod canvas;
 pub mod coordinate;
 mod governing;
@@ -91,6 +92,8 @@ pub const QUERIES: &[&str] = &[
     "rules.governing",
     // B0.20 module D: every value of the attached sheet, row by row.
     "rules.table",
+    // B0.21: the plan's labels (`annotations`).
+    "annotations.plan",
 ];
 
 /// The rule questions among [`QUERIES`], as the project routes them (B0.6 module D); a test
@@ -882,6 +885,10 @@ impl Project {
                 "drawing" => {
                     let a: report::DrawingArgs = read_args("drawing", &args)?;
                     to(serde_json::to_value(report::drawing(&self.session, &a)?))
+                }
+                "annotations.plan" => {
+                    let a: annotations::PlanLabelsArgs = read_args("annotations.plan", &args)?;
+                    to(serde_json::to_value(annotations::plan(&self.session, &a)?))
                 }
                 "rules.governing" => {
                     let id = parse(&args)?.id;
