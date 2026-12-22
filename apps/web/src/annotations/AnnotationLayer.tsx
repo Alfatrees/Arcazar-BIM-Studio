@@ -97,7 +97,7 @@ export function AnnotationLayer({
     const bar = document.querySelector('[data-window="plan"] .window-bar');
     if (bar !== null && key.current !== null)
       key.current.style.setProperty(
-        "--bar",
+        "--key-lift",
         `${String(Math.max(0, at.bottom - bar.getBoundingClientRect().top))}px`,
       );
     // The window's bar and the floating panels lie over the plan.

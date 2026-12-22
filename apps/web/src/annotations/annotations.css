@@ -50,7 +50,7 @@
   position: absolute;
   z-index: 2;
   right: var(--space-7);
-  bottom: calc(var(--bar, 0px) + var(--dock-gap));
+  bottom: calc(var(--key-lift, var(--dock-gap)) + var(--dock-gap));
   display: flex;
   justify-content: flex-end;
   align-items: flex-end;
