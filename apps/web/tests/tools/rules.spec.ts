@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
 import { ask, blockOnScreen, drag, openPrepared, property, screenOf, useTool } from "../canvas.js";
-import { inStep, type Person } from "../session.js";
+import { inStep } from "../session.js";
 import { typePin } from "../site.js";
 
 const UP_SINGLE_UNIT = fileURLToPath(
@@ -379,13 +379,16 @@ function office(version: string, front: number) {
   return sheet;
 }
 
-/** Puts a sheet in the account's library, as another tab or another person would. */
-async function store(page: Page, who: Person, sheet: unknown): Promise<void> {
-  const r = await page.request.post("/api/v1/rule-sheets", {
-    headers: who.headers,
-    data: { sheet },
-  });
-  expect(r.ok(), await r.text()).toBe(true);
+/** Adds a sheet to the person's bye-law database in a second tab, and closes it. */
+async function store(page: Page, sheet: unknown): Promise<void> {
+  const tab = await page.context().newPage();
+  await tab.goto("/bye-laws");
+  const database = tab.locator('[data-page="byelaws"]');
+  await database
+    .getByLabel("Add a newer version from a file")
+    .setInputFiles(file("sheet.json", sheet));
+  await expect(database.getByRole("status")).toContainText(/is in your database|is kept with/);
+  await tab.close();
 }
 
 /** Loads the page again and opens the panel, so it reads what the library now holds. */
@@ -399,11 +402,11 @@ async function again(page: Page): Promise<void> {
 test("review of B0.20 module D: only the version shown is applied, and only for the project as shown", async ({
   page,
 }) => {
-  const who = await openPrepared(page, "plot");
+  await openPrepared(page, "plot");
   await typePin(page, ...LUCKNOW);
   await openRules(page);
   await govern(page, "Commercial office");
-  await store(page, who, office("11", 9.5));
+  await store(page, office("11", 9.5));
   await again(page);
   const see = panel(page).getByRole("button", { name: "See the update to version 11" });
   const changes = panel(page).getByRole("region", { name: "What the update changes" });
@@ -422,7 +425,7 @@ test("review of B0.20 module D: only the version shown is applied, and only for 
   await see.click();
   await expect(changes).toContainText("your confirmation is lost");
   // Version 12 is stored elsewhere while version 11 is shown: neither is applied.
-  await store(page, who, office("12", 1));
+  await store(page, office("12", 1));
   await apply.click();
   await expect(page.locator('[data-bar="status"]')).toContainText("Version 12 is held now, not 11");
   await expect(inForce).toContainText("Version 2.");
@@ -436,7 +439,7 @@ test("review of B0.20 module D: only the version shown is applied, and only for 
 test("review of B0.20 module D: an authority not in the list stays the project's through an update and another use", async ({
   page,
 }) => {
-  const who = await openPrepared(page, "plot");
+  await openPrepared(page, "plot");
   await typePin(page, ...LUCKNOW);
   await openRules(page);
   await settled(page);
@@ -446,7 +449,7 @@ test("review of B0.20 module D: an authority not in the list stays the project's
     .getByLabel("Name of the development authority")
     .fill("Sitapur Development Authority");
   await govern(page, "Commercial office");
-  await store(page, who, office("10", 9));
+  await store(page, office("10", 9));
   await again(page);
   await panel(page).getByRole("button", { name: "See the update to version 10" }).click();
   await panel(page).getByRole("button", { name: "Apply the update" }).click();
@@ -464,11 +467,11 @@ test("review of B0.20 module D: an authority not in the list stays the project's
 test("review of B0.20 module D: a sheet of one's own keeps the project's authority, and the state's comes back", async ({
   page,
 }) => {
-  const who = await openPrepared(page, "plot");
+  await openPrepared(page, "plot");
   await typePin(page, ...LUCKNOW);
   const own = office("2", 7);
   own.header.id = "MY-OFFICE";
-  await store(page, who, own);
+  await store(page, own);
   await openRules(page);
   await govern(page, "Commercial office");
   const change = panel(page).getByRole("button", { name: "Change authority or use" });
@@ -486,6 +489,21 @@ test("review of B0.20 module D: a sheet of one's own keeps the project's authori
   await panel(page).getByRole("button", { name: "Apply these bye-laws" }).click();
   await expect(inForce).toHaveAttribute("data-sheet", /commercial-office/i);
   await expect(inForce).toContainText(LDA);
+});
+
+test("review of B0.20 module D: a state-wide sheet in place of one with no authority asks for the name", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await useTestC(page);
+  const own = office("2", 7);
+  own.header.id = "MY-OFFICE";
+  await panel(page).getByRole("button", { name: "Change authority or use" }).click();
+  await panel(page).getByLabel("Add a sheet from a file").setInputFiles(file("own.json", own));
+  await panel(page).getByRole("button", { name: "Use MY-OFFICE" }).click();
+  await panel(page).getByLabel("The project's development authority").fill(LDA);
+  await panel(page).getByRole("button", { name: "Use for this authority" }).click();
+  await expect(panel(page).locator('.rules-sheet[data-sheet="MY-OFFICE"]')).toContainText(LDA);
 });
 
 test("review of B0.20 module D: a read that fails is tried again from the panel", async ({

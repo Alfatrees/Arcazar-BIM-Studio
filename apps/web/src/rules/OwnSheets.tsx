@@ -96,9 +96,10 @@ export function OwnSheets({
       if (now == null) await server.attach(s.id, version, false, named);
       else {
         const sheet = await server.version(s.id, version);
-        // The project keeps its authority; the core asks for one where a sheet for the whole
-        // state is used without it.
-        const args = { sheet, authority: named ?? now.authority ?? null };
+        // The project keeps its authority. Without one the sheet's own is taken; a sheet for the
+        // whole state names none, and the core then asks for it.
+        const own = /^every /i.test(s.authority.trim()) ? "" : s.authority;
+        const args = { sheet, authority: named ?? now.authority ?? own };
         await tools.apply({ name: "rules.govern", version: 1, args });
       }
       setAsking(null);
