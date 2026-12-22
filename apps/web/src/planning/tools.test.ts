@@ -7,7 +7,8 @@ import { describe, expect, test } from "vitest";
 import { createShellStore } from "../shell/store.js";
 import type { ModelTools } from "../state/modelContext.js";
 import type { Vertex } from "./rooms.js";
-import { placeDragged } from "./tools.js";
+import { usePlanning } from "./store.js";
+import { placeDragged, roomCommand } from "./tools.js";
 
 function memoryStorage(): Storage {
   const m = new Map<string, string>();
@@ -123,5 +124,27 @@ describe("a dragged room waits for the core's snap (B0.18 T22)", () => {
       expect(shell.getState().status).toBe("Ready");
       expect(shell.getState().held?.owner).toBe("web.planning.drag.new");
     }
+  });
+});
+
+describe("a room drawn right after a grid lands (B0.20 try-out)", () => {
+  test("snaps to the grid the core has, though the screen's list has not caught up", async () => {
+    usePlanning.setState({
+      levels: [{ id: "l", block: "b", label: "Box, Ground", elevation: 0 }],
+      grids: [],
+      choice: { ...usePlanning.getState().choice, level: "l", type: "living_room" },
+    });
+    // A fake core: element b has grid g, and every edge snaps to 7 (carried, not worked out).
+    const asked: unknown[] = [];
+    const tools = {
+      query: (name: string, args: unknown) => {
+        if (name === "children") return Promise.resolve([{ id: "g", kind: "grid" }]);
+        asked.push((args as { grid: string }).grid);
+        return Promise.resolve({ at: 7 });
+      },
+    } as unknown as ModelTools;
+    const c = await roomCommand(tools, "r", [5.05, 10.05], [12.95, 14.95]);
+    expect(asked).toEqual(["g", "g", "g", "g"]);
+    expect((c.args as { outline: Vertex[] }).outline[0]).toEqual([7, 7, 0]);
   });
 });
