@@ -17,7 +17,7 @@ from api import core
 from api.config import Settings
 from api.db import Conn
 from api.errors import ApiError
-from api.rule_sheets import UNAVAILABLE, _json, guarded, problem
+from api.rule_sheets import UNAVAILABLE, _json, guarded, not_found, problem
 
 log = logging.getLogger("api.governing")
 
@@ -102,6 +102,44 @@ def by_use(sheets: dict[str, J]) -> dict[str, J]:
     for sheet in sheets.values():
         found.setdefault(sheet["header"]["use_type"], sheet)
     return found
+
+
+async def library(c: Conn, settings: Settings) -> J:
+    """The bye-law database as a person looks it up, with no project: each state held, its
+    authorities, and its sheets at the newest version the account holds."""
+    states = []
+    ours = {s["header"]["id"] for s in shipped()}
+    for state in places()["states"]:
+        family = await held(c, settings, state["regulatory_family"])
+        sheets = [
+            {
+                "id": s["header"]["id"],
+                "use": s["header"]["use_type"],
+                "category": s["header"].get("building_category", ""),
+                "version": s["header"]["version"],
+                "shipped": s["header"]["id"] in ours,
+            }
+            for s in family.values()
+        ]
+        authorities = [{k: a[k] for k in ("name", "kind")} for a in state["authorities"]]
+        states.append(
+            {
+                "name": state["name"],
+                "other_regulations": state["other_regulations"],
+                "authorities": authorities,
+                "sheets": sheets,
+            }
+        )
+    return {"states": states}
+
+
+async def library_sheet(c: Conn, settings: Settings, sheet_id: str) -> J:
+    """One sheet of the database: its header, and every value row by row in words."""
+    for state in places()["states"]:
+        sheet = (await held(c, settings, state["regulatory_family"])).get(sheet_id)
+        if sheet is not None:
+            return {"header": sheet["header"], "rules": await core.sheet_table(sheet)}
+    raise not_found()
 
 
 async def near(model: core.Model) -> tuple[bool, list[J]]:

@@ -53,7 +53,7 @@ pub struct GoverningAnswer {
 }
 
 /// The bye-law's own measures: metres and square metres.
-const LAW: UnitChoice = UnitChoice {
+pub(crate) const LAW: UnitChoice = UnitChoice {
     length: LengthUnit::M,
     area: AreaUnit::M2,
     plot_area: AreaUnit::M2,
@@ -313,8 +313,9 @@ fn room(sheet: &Sheet, session: &Session, kind: Option<&str>) -> Vec<GoverningRu
     found
 }
 
-/// Every value of a sheet in the sheet's order, each row of a table as a rule of its own.
-fn table(sheet: &Sheet, units: &UnitChoice) -> Vec<GoverningRule> {
+/// Every value of a sheet in the sheet's order, each row of a table as a rule of its own
+/// (`rules.table`): what the rules screens show (B0.20 module D).
+pub(crate) fn table(sheet: &Sheet, units: &UnitChoice) -> Vec<GoverningRule> {
     let mut out = Vec::new();
     for v in &sheet.values {
         if let Some(x) = &v.value {
@@ -326,6 +327,85 @@ fn table(sheet: &Sheet, units: &UnitChoice) -> Vec<GoverningRule> {
         }
     }
     out
+}
+
+/// The attached sheet's [`table`] in the project's units.
+///
+/// # Errors
+///
+/// `core.rules.no_sheet` when no bye-law governs the project yet.
+pub(crate) fn attached_table(session: &Session) -> Result<Vec<GoverningRule>, RuleError> {
+    let rules = session.model().project.rules.as_ref();
+    let at = rules
+        .and_then(|r| r.attached.as_ref())
+        .ok_or_else(RuleError::no_sheet)?;
+    Ok(table(&at.sheet, &session.unit_choice()))
+}
+
+/// One line of a sheet that another version changes, as shown.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct LineChange {
+    /// The part of the plot, the road or the building it is for; none when it always holds.
+    pub applies_to: Option<String>,
+    /// The value now, in the project's units; none when the line is new.
+    pub before: Option<String>,
+    /// The value in the other version; none when the line goes.
+    pub after: Option<String>,
+}
+
+/// One value another version of the sheet changes (`rules.update_preview`), line by line, so a
+/// change in one row of a table is seen (B0.20 R9).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct SheetChange {
+    /// The value's key.
+    pub key: String,
+    /// The lines whose figure differs; empty when only the status or a clause does.
+    pub lines: Vec<LineChange>,
+    /// True when the project confirmed or corrected it, which the update drops.
+    pub loses_confirmation: bool,
+}
+
+/// What another version of the attached sheet would change.
+///
+/// # Errors
+///
+/// `core.rules.no_sheet` when no bye-law governs the project yet.
+pub(crate) fn changes(session: &Session, new: &Sheet) -> Result<Vec<SheetChange>, RuleError> {
+    let (now, next) = (attached_table(session)?, table(new, &session.unit_choice()));
+    let same =
+        |a: &GoverningRule, b: &GoverningRule| a.key == b.key && a.applies_to == b.applies_to;
+    let found = model::rules::update_preview(session.model(), new)?;
+    Ok(found
+        .into_iter()
+        .map(|c| {
+            let mut lines = Vec::new();
+            for old in now.iter().filter(|r| r.key == c.key) {
+                let after = next.iter().find(|r| same(r, old)).map(|r| r.text.clone());
+                if after.as_ref() != Some(&old.text) {
+                    lines.push(LineChange {
+                        applies_to: old.applies_to.clone(),
+                        before: Some(old.text.clone()),
+                        after,
+                    });
+                }
+            }
+            let added = next.iter().filter(|r| r.key == c.key);
+            for r in added.filter(|r| !now.iter().any(|o| same(o, r))) {
+                lines.push(LineChange {
+                    applies_to: r.applies_to.clone(),
+                    before: None,
+                    after: Some(r.text.clone()),
+                });
+            }
+            SheetChange {
+                key: c.key,
+                lines,
+                loses_confirmation: c.loses_confirmation,
+            }
+        })
+        .collect())
 }
 
 /// The rules that govern `element`: a counted element or the site, those of the building; a

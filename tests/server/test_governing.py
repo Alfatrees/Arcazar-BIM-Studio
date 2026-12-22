@@ -347,3 +347,24 @@ def test_v9_a_newer_version_waits_for_the_person_who_saw_its_changes(person):
     choose(b, other)
     seen = look(b, other)
     assert seen["governing"]["version"] == "2" and seen["update"] is None
+
+
+def test_the_database_is_looked_up_without_a_project_and_each_account_sees_its_own(person):
+    a, b = person("govern-e"), person("govern-b")
+    [state] = a.ok("GET", "/bye-laws")["states"]
+    assert state["name"] == "Uttar Pradesh"
+    assert len(state["sheets"]) == len(list((PACK / "up").glob("*.json")))
+    a.ok("POST", "/rule-sheets", json={"sheet": newer_office()})
+    key = OFFICE["header"]["id"]
+
+    def version(caller):
+        sheets = caller.ok("GET", "/bye-laws")["states"][0]["sheets"]
+        one = caller.ok("GET", f"/bye-laws/{key}")
+        [listed] = [s["version"] for s in sheets if s["id"] == key]
+        assert one["header"]["version"] == listed
+        return listed
+
+    assert (version(a), version(b)) == ("10", "2")
+    far = next(r for r in b.ok("GET", f"/bye-laws/{key}")["rules"] if r["key"] == "far.base")
+    assert far["applies_to"] == "road from 12 to below 24 m, built-up area"
+    refused(b("GET", "/bye-laws/MY-office"), 404, "server.library.sheet_not_found")

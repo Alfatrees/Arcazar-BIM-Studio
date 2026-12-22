@@ -41,13 +41,16 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
-.rules-panel label {
+.rules-panel label,
+.rules-field,
+.rules-file {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   color: var(--muted);
 }
-.rules-panel input:not([type="file"]) {
+.rules-panel input:not([type="file"]),
+.rules-field select {
   height: var(--row-field);
   padding: var(--none) var(--space-3);
   border: var(--none);
@@ -166,4 +169,77 @@
   gap: var(--space-2);
   margin: var(--none);
   padding-left: var(--space-4);
+}
+
+/* B0.20 module D: rules in words, each with what it is for, its clause and its order. */
+.rules-field select {
+  width: 100%;
+}
+.rules-own summary,
+.rules-notes summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.rules-own[open] summary {
+  margin-bottom: var(--space-3);
+}
+.rules-governing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  margin: var(--none);
+}
+.rules-governing dt {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: var(--weight-medium);
+}
+.rules-governing dd {
+  margin: var(--none);
+}
+.rules-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--none);
+  padding: var(--none);
+  list-style: none;
+}
+.rules-rows li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--none) var(--space-4);
+}
+.rules-rows .rules-value-amount {
+  text-align: right;
+}
+.rules-reference {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.byelaws-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--none);
+  padding: var(--none);
+  list-style: none;
+}
+.byelaws-list .rules-reference {
+  display: block;
+}
+.rules-unverified-note {
+  color: var(--warn);
+}
+.rules-reason {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: var(--font-xs);
+}
+.rules-rows li > span:first-child::first-letter,
+.rules-preview li li::first-letter {
+  text-transform: uppercase;
 }

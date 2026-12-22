@@ -1,11 +1,13 @@
 /**
  * The application's pages (B0.5 T9): sign-in at `/sign-in`, the person's projects at `/`, a
- * project's workspace at `/projects/<id>`, and settings at `/settings`. Every page but sign-in
- * needs a session; without one the person is sent to sign in.
+ * project's workspace at `/projects/<id>`, settings at `/settings`, and the bye-law database at
+ * `/bye-laws`. Every page but sign-in needs a session; without one the person is sent to sign in.
  */
 import { useEffect, useMemo, useState } from "react";
 import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
 import { ServerClient } from "../state/server.js";
+import { ByeLaws } from "../rules/ByeLaws.js";
+import { BYE_LAWS, byeLawsFrom } from "../rules/byeLawsPage.js";
 import { Settings } from "../shell/Settings.js";
 import { UNITS_FAILED, unitsGate, useUnitsGate } from "../shell/unitsGate.js";
 import { useShell } from "../shell/useShell.js";
@@ -104,6 +106,16 @@ export function App() {
   const ended = () => {
     signOut("Your sign-in has ended. Sign in again.");
   };
+  if (path === BYE_LAWS) {
+    return (
+      <ByeLaws
+        server={server}
+        onBack={() => {
+          go(byeLawsFrom());
+        }}
+      />
+    );
+  }
   if (path === "/settings") {
     return (
       <Settings

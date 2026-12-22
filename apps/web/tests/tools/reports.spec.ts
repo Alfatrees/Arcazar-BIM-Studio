@@ -21,13 +21,13 @@ const TEST_C = fileURLToPath(
 const panel = (page: Page) => page.locator('[data-panel="reports"]');
 const rules = (page: Page) => page.locator('[data-panel="rules"]');
 
-/** Site > Rules > Rule sheet: adds TEST-C from its file, attaches it, sets the edges. */
-async function attachTestC(page: Page): Promise<void> {
+/** Site > Rules > Rule sheet: adds TEST-C from its file, uses it, sets the edges. */
+async function useTestC(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Site", exact: true }).click();
   await page.locator('[data-bar="tools"] [data-control="site.rules.rule-sheet"]').click();
   await rules(page).getByLabel("Add a sheet from a file").setInputFiles(TEST_C);
-  await rules(page).getByRole("button", { name: "Attach TEST-C" }).click();
+  await rules(page).getByRole("button", { name: "Use TEST-C" }).click();
   const edge = (i: number) => rules(page).locator(`[data-edge="${String(i)}"]`);
   await edge(0).getByRole("radio", { name: "Front" }).click();
   await expect(edge(0).getByRole("radio", { name: "Front" })).toBeChecked();
@@ -55,7 +55,7 @@ async function reopen(page: Page): Promise<void> {
 test("R8: Make report, follow it, download its PDF and spreadsheet", async ({ page }) => {
   await openPrepared(page, "plot");
   await blockOnScreen(page, [15, 20], 4);
-  await attachTestC(page);
+  await useTestC(page);
   await openReports(page);
   await expect(panel(page)).toContainText("No report yet");
 
@@ -99,7 +99,7 @@ test("R8: Make report, follow it, download its PDF and spreadsheet", async ({ pa
 });
 
 test("V24: a failed report shows its failed section in plain words", async ({ page }) => {
-  // No rule sheet is attached: the core refuses the report at its rule values section, and the
+  // No bye-law governs: the core refuses the report at its rule values section, and the
   // job fails with that reason (the job's side is `tests/reports/test_service.py`).
   await openPrepared(page, "plot");
   await blockOnScreen(page, [15, 20], 4);
@@ -109,8 +109,8 @@ test("V24: a failed report shows its failed section in plain words", async ({ pa
   await expect(report).toHaveAttribute("data-state", "failed", { timeout: 60_000 });
   await expect(report).toContainText("Failed");
   await expect(report.locator("[data-error]")).toHaveText(
-    "The report stopped at section 3, Rule values applied: No rule sheet is attached to this" +
-      " project. Your model is not affected.",
+    "The report stopped at section 3, Rule values applied: No bye-law governs this project" +
+      " yet. Your model is not affected.",
   );
   // A failed report has no files to download.
   await expect(report.getByRole("button", { name: "Download the PDF" })).toHaveCount(0);

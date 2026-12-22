@@ -4,11 +4,24 @@
  * project screen, which also re-reads the model after a change the server made.
  */
 import { createContext, useContext, type ReactNode } from "react";
-import type { JobRecord, LibrarySheet, ResearchAsk, ResearchReport } from "../state/server.js";
+import type {
+  ByeLawState,
+  Governing,
+  GoverningChoice,
+  JobRecord,
+  LibrarySheet,
+  ResearchAsk,
+  ResearchReport,
+} from "../state/server.js";
 
 export interface RulesServer {
   /** The signed-in person's name, written on a confirmation or a correction. */
   person: string;
+  /** What governs the project, and what a person may choose (B0.20). */
+  governing(): Promise<Governing>;
+  /** Records the person's choice, then re-reads the model. */
+  govern(choice: GoverningChoice): Promise<void>;
+  byeLaws(): Promise<ByeLawState[]>;
   sheets(): Promise<LibrarySheet[]>;
   store(sheet: unknown): Promise<{ id: string; version: number }>;
   version(sheet: string, version: number): Promise<unknown>;

@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-21
+updated: 2026-12-22
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -3376,3 +3376,16 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. The shipped sheet goes before another sheet of the same use in the account's library. A different sheet, or a newer version, never takes over unseen.
 **Alternatives considered.** A wider margin on the first outline (over 14 km: Noida, Agra and Jhansi would always be asked). The Survey of India's own map (its site allows no copying without written permission).
 **Consequences.** The owner may settle item 3 with an authority.
+
+## D-164: B0.20: the bye-law database has a page of its own, and no control attaches or detaches a sheet
+
+**Date.** 2026-12-22. **Package.** B0.20, module D. **Decided** on the owner's standing instruction, to carry out D-156.
+**Context.** D-156 asks for a set place to view and update the database, and for no attach step. The plan's list of Settings items (section 9.9) has no entry for it, and a test holds the screen to that list. Six browser tests used the controls that go.
+**Decision.**
+1. The database is a page of its own, `/bye-laws`, opened from the projects page and from the Rules panel. The plan's list and its test are left alone.
+2. A place the database does not hold, or a project with no pin, can still use a sheet of the person's own (from a file, or by research), under "Use a sheet of your own". Shipped sheets are not offered there.
+3. Tests changed in set-up and wording only: "Attach TEST-C" is "Use TEST-C"; the two tests that added a shipped sheet from its file now set the pin and choose the use, or use a copy under another name; V14 of B0.8 sets the pin and confirms the authority. V31 of B0.6 ends with another sheet in place of the first (`rules.govern`) instead of a detach, since no screen control detaches. Every figure and pass condition stands.
+4. The core's message for a project without rules reads "No bye-law governs this project yet" instead of "No rule sheet is attached to this project"; V24 of B0.8 expects the new words.
+5. An update is shown line by line, with what each line is for. Before, a change in one row of a table read "none to none", and nearly every bye-law value is a table.
+**Alternatives considered.** An item under Settings, Office (needs the approved plan changed). Keep a detach control for tests (against D-156 item 2).
+**Consequences.** `rules.attach` and `rules.detach` stay as commands for agents, saved projects and undo.

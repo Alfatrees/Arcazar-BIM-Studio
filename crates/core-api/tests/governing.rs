@@ -241,3 +241,54 @@ fn review_c_a_bound_is_never_rounded() {
             .any(|l| l.starts_with("far.base | 1.50 | road from 9.144 m |")),
     );
 }
+
+#[test]
+fn a_sheets_table_gives_every_row_in_words_with_the_order_that_amended_it() {
+    let s = sheet("commercial-office");
+    let count: usize = s["values"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v["rows"].as_array().map_or(1, Vec::len))
+        .sum();
+    let request = json!({"name": "rules.table", "args": {"sheet": s}});
+    let a: Value = serde_json::from_str(&core_api::rules(&request.to_string())).unwrap();
+    let rows = a["ok"].as_array().unwrap_or_else(|| panic!("{a}"));
+    assert_eq!(rows.len(), count);
+    // The first office row of § 3.2.2.3, corrected by the clarification of June 2026.
+    let far = rows.iter().find(|r| r["key"] == "far.base").unwrap();
+    assert_eq!(far["text"], "2.00");
+    assert_eq!(
+        far["applies_to"],
+        "road from 12 to below 24 m, built-up area"
+    );
+    assert_eq!(far["amended_by"], "I/1368225/2026");
+    // On a project, the same rows in its own units.
+    let p = project("commercial-office", 20.0, 25.0, 12.0);
+    let q = json!({"name": "rules.table", "args": {}}).to_string();
+    let own: Value = serde_json::from_str(&p.query(&q)).unwrap();
+    assert_eq!(own["ok"].as_array().unwrap().len(), count);
+}
+
+#[test]
+fn an_update_of_one_row_of_a_table_is_shown_with_what_the_row_is_for() {
+    // R9: the front setback of plots of 1,000 to 3,000 m² goes from 6 m to 9 m, a test value.
+    let p = project("commercial-office", 30.0, 40.0, 12.0);
+    let mut next = sheet("commercial-office");
+    next["header"]["version"] = json!("10");
+    let values = next["values"].as_array_mut().unwrap();
+    let front = values
+        .iter_mut()
+        .find(|v| v["key"] == "setback.front")
+        .unwrap();
+    assert_eq!(front["rows"][3]["plot_area"], json!([1000, 3000]));
+    front["rows"][3]["value"] = json!(9);
+    let q = json!({"name": "rules.update_preview", "args": {"sheet": next}});
+    let a: Value = serde_json::from_str(&p.query(&q.to_string())).unwrap();
+    assert_eq!(
+        a["ok"],
+        json!([{"key": "setback.front", "loses_confirmation": false, "lines": [{
+            "applies_to": "plot from 1,000 to below 3,000 m², building height below 15 m",
+            "before": "6.00 m", "after": "9.00 m"}]}])
+    );
+}

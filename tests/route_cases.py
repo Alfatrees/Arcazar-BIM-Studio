@@ -119,6 +119,9 @@ ACCOUNT_ROUTES = {
     # B0.6 module F: the account's own rule sheet library.
     "GET /api/v1/rule-sheets",
     "POST /api/v1/rule-sheets",
+    # B0.20 module D: the bye-law database, with the account's own newer versions.
+    "GET /api/v1/bye-laws",
+    "GET /api/v1/bye-laws/{sheet}",
     # B0.8 module D2: the reports' health check (template and builders).
     "GET /api/v1/health/reports",
 }
@@ -134,6 +137,10 @@ CASES: dict[str, Case] = {
     # B0.6 module F: the rule sheet library, a version of a sheet, and a version attached.
     "GET /api/v1/rule-sheets": lambda c, i: c("GET", "/rule-sheets"),
     "POST /api/v1/rule-sheets": lambda c, i: c("POST", "/rule-sheets", json={"sheet": _SHEET}),
+    "GET /api/v1/bye-laws": lambda c, i: c("GET", "/bye-laws"),
+    "GET /api/v1/bye-laws/{sheet}": lambda c, i: c(
+        "GET", "/bye-laws/IN-UP-DA-2025-commercial-office"
+    ),
     "GET /api/v1/rule-sheets/{sheet}/versions/{version}": lambda c, i: c(
         "GET", f"/rule-sheets/{i.get('sheet', NO_SUCH)}/versions/1"
     ),

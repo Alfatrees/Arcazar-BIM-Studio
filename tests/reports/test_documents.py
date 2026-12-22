@@ -11,6 +11,7 @@ import re
 
 import pytest
 from api import documents
+from api.documents.build import Layout
 from openpyxl import load_workbook
 from pypdf import PdfReader
 from reports.report_kit import (
@@ -348,13 +349,19 @@ def test_review_c_a_rate_printed_against_the_wrong_part_of_the_plot_is_caught():
     assert [f.message.split()[1] for f in faults] == ids
 
 
-def test_review_c_a_long_clause_keeps_to_its_column_and_its_heading_follows_the_page():
+def test_review_c_a_long_clause_keeps_to_its_column_and_its_heading_follows_the_page(monkeypatch):
     def lengthen(data):
         for f in _rules(data)["figures"]:
             if f.get("clause"):
                 f["clause"] = "9" * 400
 
+    asked = []
+    measure = Layout.measure
+    monkeypatch.setattr(Layout, "measure", lambda *a, **k: asked.append(1) or measure(*a, **k))
     _, report = _make(p1(), lengthen)
+    # Breaking a word costs its length, not its cube (security note on pull request 211): the
+    # first way measured some 2,400 times for each clause of 400 digits in lines of 29.
+    assert len(asked) < 3000
     assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
     pages = [p for p in _pages(report.pdf) if "9" * 20 in p]
     assert len(pages) > 1

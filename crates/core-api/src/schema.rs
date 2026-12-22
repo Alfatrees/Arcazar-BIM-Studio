@@ -72,7 +72,7 @@ pub fn schema() -> Result<String, String> {
     add::<core_rules::language::Evaluation>(&mut g, &mut shapes);
     add::<core_rules::language::TestRun>(&mut g, &mut shapes);
     add::<model::rules::RuleResults>(&mut g, &mut shapes);
-    add::<model::rules::ValueChange>(&mut g, &mut shapes);
+    add::<crate::governing::SheetChange>(&mut g, &mut shapes);
     add::<ScriptAnswer>(&mut g, &mut shapes);
     add::<ToLocalRequest>(&mut g, &mut shapes);
     add::<ToLocalAnswer>(&mut g, &mut shapes);

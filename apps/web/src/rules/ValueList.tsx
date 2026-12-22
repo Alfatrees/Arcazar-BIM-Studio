@@ -3,12 +3,14 @@
  * unverified mark; its details say where it came from and how sure it is. Confirming or
  * correcting a value is a command in the history, so it can be undone.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
-import { useModelTools } from "../state/modelContext.js";
+import type { GoverningRule } from "../state/generated/core-api.js";
+import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { parseQuantity, useUnits } from "../state/units.js";
 import { shellStore } from "../shell/useShell.js";
 import { useRulesServer } from "./rulesContext.js";
+import { Rows } from "./RuleRows.js";
 import { showAmount, today } from "./shown.js";
 import { useRules } from "./store.js";
 import { valueRows, type ValueRow } from "./view.js";
@@ -85,7 +87,7 @@ function Correct({ row, done }: { row: ValueRow; done: () => void }) {
   );
 }
 
-function Value({ row }: { row: ValueRow }) {
+function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
   const tools = useModelTools();
   const person = useRulesServer()?.person ?? "";
   const units = useUnits();
@@ -120,6 +122,7 @@ function Value({ row }: { row: ValueRow }) {
       </button>
       {open && (
         <div className="rules-value-detail">
+          {row.amount === null && <Rows rules={table} />}
           <dl>
             <dt>How sure</dt>
             <dd>{row.assurance}</dd>
@@ -192,8 +195,27 @@ function Value({ row }: { row: ValueRow }) {
   );
 }
 
+/** Every row of the sheet's tables, as the core words them (`rules.table`). */
+function useTable(governed: boolean): GoverningRule[] {
+  const tools = useModelTools();
+  const hash = useSnapshot()?.hash;
+  const [table, setTable] = useState<GoverningRule[]>([]);
+  useEffect(() => {
+    if (tools === null || hash === undefined || !governed) return;
+    let live = true;
+    tools.query<GoverningRule[]>("rules.table", {}).then((t) => {
+      if (live) setTable(t);
+    }, failed);
+    return () => {
+      live = false;
+    };
+  }, [tools, hash, governed]);
+  return table;
+}
+
 export function ValueList() {
   const rules = useRules((s) => s.rules);
+  const table = useTable(rules.attached != null);
   const rows = valueRows(rules);
   if (rows.length === 0) return null;
   const marked = rows.filter((r) => r.marked).length;
@@ -209,7 +231,7 @@ export function ValueList() {
       )}
       <ul className="rules-values">
         {rows.map((r) => (
-          <Value key={r.key} row={r} />
+          <Value key={r.key} row={r} table={table.filter((t) => t.key === r.key)} />
         ))}
       </ul>
     </section>

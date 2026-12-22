@@ -949,6 +949,14 @@ Line = TypedDict(
 )
 
 
+class LineChange(TypedDict):
+    """One line of a sheet that another version changes, as shown."""
+
+    after: NotRequired[str | None]
+    applies_to: NotRequired[str | None]
+    before: NotRequired[str | None]
+
+
 class LineRef(TypedDict):
     """One grid line: its grid, its set and its place in the set, from 0."""
 
@@ -1859,6 +1867,14 @@ class SheetArgs(TypedDict):
     site: NotRequired[Site | None]
 
 
+class SheetChange(TypedDict):
+    """One value another version of the sheet changes (`rules.update_preview`), line by line, so a change in one row of a table is seen (B0.20 R9)."""
+
+    key: str
+    lines: list[LineChange]
+    loses_confirmation: bool
+
+
 class SheetRef(TypedDict):
     """The rule sheet a figure came from."""
 
@@ -2355,15 +2371,6 @@ class ValueAnswer(TypedDict):
     """The answer to `read_property`: the value an `object.set_properties` line carries."""
 
     value: object
-
-
-class ValueChange(TypedDict):
-    """One value an update would change."""
-
-    after: NotRequired[Amount | None]
-    before: NotRequired[Amount | None]
-    key: str
-    loses_confirmation: bool
 
 
 class VersionedLayer(TypedDict):

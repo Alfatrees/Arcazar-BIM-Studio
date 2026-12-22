@@ -629,6 +629,13 @@ export type LimitCheck = {
 /** A straight line on paper, mm, origin at the frame's lower left. */
 export type Line = { from: [number, number]; layer: DrawingLayer; to: [number, number] };
 
+/** One line of a sheet that another version changes, as shown. */
+export type LineChange = {
+  after?: string | null;
+  applies_to?: string | null;
+  before?: string | null;
+};
+
 /** One grid line: its grid, its set and its place in the set, from 0. */
 export type LineRef = { axis: Axis2; grid: Id; index: number };
 
@@ -1196,6 +1203,9 @@ export type SheetArgs = {
   site?: Site | null;
 };
 
+/** One value another version of the sheet changes (`rules.update_preview`), line by line, so a change in one row of a table is seen (B0.20 R9). */
+export type SheetChange = { key: string; lines: LineChange[]; loses_confirmation: boolean };
+
 /** The rule sheet a figure came from. */
 export type SheetRef = { id: string; version: string };
 
@@ -1525,14 +1535,6 @@ export type Value = {
 /** The answer to `read_property`: the value an `object.set_properties` line carries. */
 export type ValueAnswer = { value: unknown };
 
-/** One value an update would change. */
-export type ValueChange = {
-  after?: Amount | null;
-  before?: Amount | null;
-  key: string;
-  loses_confirmation: boolean;
-};
-
 /** A layer at a version, for a preview (B0.14, D-135). */
 export type VersionedLayer = { file: string; text: string; version: number };
 
@@ -1637,4 +1639,5 @@ export type QueryName =
   | "rules.check"
   | "rules.results"
   | "rules.update_preview"
-  | "rules.governing";
+  | "rules.governing"
+  | "rules.table";

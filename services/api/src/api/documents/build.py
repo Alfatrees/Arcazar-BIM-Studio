@@ -174,14 +174,16 @@ class Layout:
     def broken(self, words: str, kind: str, width: float) -> list[str]:
         """The text wrapped to `width`, a word longer than that broken where it must be."""
         lines = []
+        widths = {letter: self.measure(letter, kind) for letter in set(words)}
         for line in self.wrap(words, kind, width):
-            while len(line) > 1 and self.measure(line, kind) > width:
-                cut = len(line) - 1
-                while cut > 1 and self.measure(line[:cut], kind) > width:
-                    cut -= 1
-                lines.append(line[:cut])
-                line = line[cut:]
-            lines.append(line)
+            start, used = 0, 0.0
+            # One pass over the letters, so a very long word costs no more than its length.
+            for i, letter in enumerate(line):
+                if i > start and used + widths[letter] > width:
+                    lines.append(line[start:i])
+                    start, used = i, 0.0
+                used += widths[letter]
+            lines.append(line[start:])
         return lines
 
     def measure(self, words: str, kind: str, bold: bool = False) -> float:

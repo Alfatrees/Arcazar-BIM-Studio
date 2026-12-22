@@ -96,6 +96,12 @@ export function ProjectScreen(props: ProjectScreenProps) {
   const rulesServer = useMemo<RulesServer>(
     () => ({
       person: who,
+      governing: () => server.governing(project),
+      govern: async (choice) => {
+        await server.govern(project, choice);
+        await check?.();
+      },
+      byeLaws: () => server.byeLaws(),
       sheets: () => server.ruleSheets(),
       store: (sheet) => server.storeRuleSheet(sheet),
       version: async (sheet, version) => (await server.ruleSheetVersion(sheet, version)).sheet,
