@@ -305,6 +305,7 @@ def reports(tasks: list[dict[str, Any]]) -> str:
                     "passed": result.get("passed"),
                     "findings": result.get("findings"),
                     "not_checked": result.get("unchecked"),
+                    "notes": result.get("notes"),
                     "figures": result.get("figures"),
                 }
             )

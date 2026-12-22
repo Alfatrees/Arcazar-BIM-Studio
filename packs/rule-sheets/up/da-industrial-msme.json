@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-industrial-msme",
-  "version": "2",
+  "version": "3",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -48,6 +48,11 @@
     "retrieved": "2026-12-22"
    }
   ],
+  "corrects": [
+   "Version 2 gave figures without saying whether the use is permitted on the plot and road.",
+   "From 15 m of height it could take the smaller of two setbacks, so the buildable area could be too large.",
+   "It charged all extra floor area at the lower rate, premium floor area included."
+  ],
   "instrument_notes": [
    {
     "clause": "3.2.1 Note 2",
@@ -63,18 +68,14 @@
    },
    {
     "clause": "9.2.3",
-    "text": "The § 9.2.3 table prints its maximum FAR column as a share of B1 in every row; read with its own columns it would be a share of B2 and B3. The sheet does not use that table: the chapter figures prevail (§ 9.2.3 Note-1)."
+    "text": "The § 9.2.3 table prints its maximum FAR column as a share of B1 in every row; read with its own columns it would be a share of B2 and B3. The sheet takes from that table only the share that is purchasable; for the maximum the chapter figures prevail (§ 9.2.3 Note-1)."
    },
    {
     "clause": "3.2.4.9, 1.2(m), 10.1.3",
-    "text": "The § 3.2.4.9 bands read 'from 15 to below 17.5' and so on, as the sheet reads ranges; the definition and § 10.1.3 say 'more than 15 m'. The use type's own table is applied below 15 m and § 3.2.4.9 from 15 m. The larger plot-area values are not carried above 15 m, since the text gives § 3.2.4.9 alone there (its Note-5 is shown, not applied)."
+    "text": "The § 3.2.4.9 bands read 'from 15 to below 17.5' and so on, as the sheet reads ranges; the definition and § 10.1.3 say 'more than 15 m'. From 15 m the use type's own table and § 3.2.4.9 are both read and the larger setback is taken (its Note-5)."
    }
   ],
   "not_expressed": [
-   {
-    "clause": "3.2.1, 7.1.3",
-    "text": "road.min_width has values the sheet cannot tell apart for the same site (sub-types in words, or clauses that disagree), so none is applied: 9 (every site, clause 3.2.1); 7 (agriculture use zone, clause 7.1.3)."
-   },
    {
     "clause": "3.2.2.x Note",
     "text": "Not checked: Max. FAR (MFAR) is computed per purchasable-FAR provisions of Chapter-9."
@@ -107,6 +108,40 @@
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "no_restriction"
+  },
+  {
+   "key": "road.min_width",
+   "unit": "m",
+   "clause": "7.1.3; 3.2.1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "road_width": [
+      null,
+      9
+     ],
+     "clause": "7.1.3",
+     "page": "106",
+     "quote_sha256": "233bcdbbf8509accd08b7dcc166d9c1314585707fb461c4533179251002f688b",
+     "condition": "only in an agriculture use zone; elsewhere 9 m",
+     "value": 7
+    },
+    {
+     "road_width": [
+      9,
+      null
+     ],
+     "clause": "3.2.1",
+     "page": "48",
+     "quote_sha256": "29323804002af4ba6486029778455659cbe945b0162056c19ba36aa053f3a634",
+     "value": 9
+    }
+   ]
   },
   {
    "key": "far.base",
@@ -258,10 +293,6 @@
       null,
       150
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "4d4280acbd7a33629e8d5bf80675fa8c0b583a7d0e59755b018c3ee824ee9e43",
@@ -271,10 +302,6 @@
      "plot_area": [
       150,
       300
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -286,10 +313,6 @@
       300,
       500
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "ba5b58d2b7e2fc84e23b74dda285e22cf6bb02a1da5bc9eb5dbb9dbaa15a27b8",
@@ -299,10 +322,6 @@
      "plot_area": [
       500,
       1000
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -314,10 +333,6 @@
       1000,
       2000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "723c26e2c827815f337a65fd3f2d238401445c37d9e9abfa13e110000b1a6414",
@@ -328,10 +343,6 @@
       2000,
       6000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "1544cbcaae7c9aff8af5f3b304e0f52be5bec3a2a1e43d194f297ed487e4003d",
@@ -341,10 +352,6 @@
      "plot_area": [
       6000,
       null
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -431,7 +438,8 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 15
     }
-   ]
+   ],
+   "method": "largest"
   },
   {
    "key": "setback.rear",
@@ -449,10 +457,6 @@
       null,
       150
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "4d4280acbd7a33629e8d5bf80675fa8c0b583a7d0e59755b018c3ee824ee9e43",
@@ -462,10 +466,6 @@
      "plot_area": [
       150,
       300
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -477,10 +477,6 @@
       300,
       500
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "ba5b58d2b7e2fc84e23b74dda285e22cf6bb02a1da5bc9eb5dbb9dbaa15a27b8",
@@ -490,10 +486,6 @@
      "plot_area": [
       500,
       1000
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -505,10 +497,6 @@
       1000,
       2000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "723c26e2c827815f337a65fd3f2d238401445c37d9e9abfa13e110000b1a6414",
@@ -519,10 +507,6 @@
       2000,
       6000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "1544cbcaae7c9aff8af5f3b304e0f52be5bec3a2a1e43d194f297ed487e4003d",
@@ -532,10 +516,6 @@
      "plot_area": [
       6000,
       null
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -622,7 +602,8 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 12
     }
-   ]
+   ],
+   "method": "largest"
   },
   {
    "key": "setback.side_1",
@@ -640,10 +621,6 @@
       null,
       150
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "4d4280acbd7a33629e8d5bf80675fa8c0b583a7d0e59755b018c3ee824ee9e43",
@@ -653,10 +630,6 @@
      "plot_area": [
       150,
       300
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -668,10 +641,6 @@
       300,
       500
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "ba5b58d2b7e2fc84e23b74dda285e22cf6bb02a1da5bc9eb5dbb9dbaa15a27b8",
@@ -681,10 +650,6 @@
      "plot_area": [
       500,
       1000
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -696,10 +661,6 @@
       1000,
       2000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "723c26e2c827815f337a65fd3f2d238401445c37d9e9abfa13e110000b1a6414",
@@ -710,10 +671,6 @@
       2000,
       6000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "1544cbcaae7c9aff8af5f3b304e0f52be5bec3a2a1e43d194f297ed487e4003d",
@@ -723,10 +680,6 @@
      "plot_area": [
       6000,
       null
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -813,7 +766,8 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 12
     }
-   ]
+   ],
+   "method": "largest"
   },
   {
    "key": "setback.side_2",
@@ -831,10 +785,6 @@
       null,
       150
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "4d4280acbd7a33629e8d5bf80675fa8c0b583a7d0e59755b018c3ee824ee9e43",
@@ -844,10 +794,6 @@
      "plot_area": [
       150,
       300
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -859,10 +805,6 @@
       300,
       500
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "ba5b58d2b7e2fc84e23b74dda285e22cf6bb02a1da5bc9eb5dbb9dbaa15a27b8",
@@ -872,10 +814,6 @@
      "plot_area": [
       500,
       1000
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -887,10 +825,6 @@
       1000,
       2000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "723c26e2c827815f337a65fd3f2d238401445c37d9e9abfa13e110000b1a6414",
@@ -901,10 +835,6 @@
       2000,
       6000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.8",
      "page": "63",
      "quote_sha256": "1544cbcaae7c9aff8af5f3b304e0f52be5bec3a2a1e43d194f297ed487e4003d",
@@ -914,10 +844,6 @@
      "plot_area": [
       6000,
       null
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.8",
      "page": "63",
@@ -1004,7 +930,22 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 12
     }
-   ]
+   ],
+   "method": "largest"
+  },
+  {
+   "key": "plot.max_area",
+   "unit": "m2",
+   "clause": "3.2.1",
+   "page": "48",
+   "quote_sha256": "29323804002af4ba6486029778455659cbe945b0162056c19ba36aa053f3a634",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": "no_restriction"
   },
   {
    "key": "far.purchasable.factor",
@@ -1020,6 +961,59 @@
    "recheck_due": "2027-06-20",
    "value": 0.4,
    "note": "Factor P for Industrial; the charge is C = Le × Rc × P (§ 9.2.5)."
+  },
+  {
+   "key": "far.purchasable.share",
+   "unit": "fraction",
+   "clause": "9.2.3",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "road_width": [
+      null,
+      12
+     ],
+     "clause": "9.2.3",
+     "page": "116",
+     "quote_sha256": "e113efb870f47973e1e35837bf42f3fd35cf0b107adc3a92d18e0a1dd15cc609",
+     "value": 0.2
+    },
+    {
+     "road_width": [
+      12,
+      24
+     ],
+     "clause": "9.2.3",
+     "page": "116",
+     "quote_sha256": "901cd7168c98ff86f7c0c657c9078cfcc2b6b7264242c30aec1f7fe444bf8b61",
+     "value": 0.5
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "clause": "9.2.3",
+     "page": "116",
+     "quote_sha256": "54fe36174e634b7f15cf9ee60f71080d73444b4c4094890cb0bfad76cca1528b",
+     "value": 1.0
+    },
+    {
+     "road_width": [
+      45,
+      null
+     ],
+     "clause": "9.2.3",
+     "page": "116",
+     "quote_sha256": "e4fe0a8c82606f467f91d2b9b347bad36e56d25390277f71c1a9571fe40564ac",
+     "value": 1.0
+    }
+   ]
   },
   {
    "key": "far.purchasable.min_road",

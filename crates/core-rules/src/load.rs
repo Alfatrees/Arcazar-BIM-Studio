@@ -16,6 +16,8 @@ const APPLIED: &[(&str, &str)] = &[
     ("far.max", "ratio"),
     ("far.purchasable.min_road", "m"),
     ("far.purchasable.factor", "ratio"),
+    ("far.purchasable.share", "fraction"),
+    ("setback.second_road", "m"),
     ("coverage.max", "fraction"),
     ("height.max", "m"),
 ];
@@ -32,6 +34,7 @@ const RECORDED: &[&str] = &[
     "height.special_zone_flag",
     "high_rise.threshold",
     "plot.min_area",
+    "plot.max_area",
     "road.min_width",
 ];
 
@@ -39,7 +42,8 @@ const RECORDED: &[&str] = &[
 fn words(key: &str) -> &'static [&'static str] {
     match key {
         "coverage.max" => &["after_setbacks"],
-        "height.max" | "far.max" => &["no_restriction"],
+        "height.max" | "far.max" | "far.purchasable.share" => &["no_restriction"],
+        "setback.second_road" => &["front"],
         _ => &[],
     }
 }
@@ -181,6 +185,9 @@ fn value_faults(v: &Value, sources: &HashSet<&str>, test_only: bool, fault: &mut
         }
         (Some(_), Some(_)) => fault("give a value or rows, not both"),
         _ => fault("a value or at least one row is required"),
+    }
+    if v.method == Some(Method::Largest) && !v.key.starts_with("setback.") {
+        fault("only a setback can take the largest of its rows");
     }
     if v.method == Some(Method::Telescopic) {
         let rows_ok = v

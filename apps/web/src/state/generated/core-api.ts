@@ -525,6 +525,7 @@ export type Guidance = { clause: string; source: string; value: number };
 export type Header = {
   authority: string;
   building_category: string;
+  corrects?: string[];
   country: string;
   edition: string;
   edition_date: string;
@@ -727,7 +728,7 @@ export type MetArgs = {
 };
 
 /** How a table is applied. */
-export type Method = "telescopic";
+export type Method = "telescopic" | "largest";
 
 /** How far a traverse ends from its start. */
 export type MisclosureAnswer = { dx: number; dy: number; length: number };
@@ -759,6 +760,17 @@ export type NearState = {
   name: string;
   other_regulations: string;
   regulatory_family: string;
+};
+
+/** One need of the use: the least or the greatest plot, or the least road. */
+export type Need = {
+  actual?: number | null;
+  clause?: string | null;
+  condition?: string | null;
+  key: string;
+  limit?: number | null;
+  met?: boolean | null;
+  reason?: RuleError | null;
 };
 
 /** The north point, in its own box of [`NORTH_BOX_MM`] from its lower left, set beside the drawing by the report. */
@@ -851,6 +863,12 @@ export type Permissible = {
   height: Figure;
   max_floor_area: Figure;
 };
+
+/** Whether the use is permitted here, with each need. */
+export type Permission = { needs: Need[]; outcome: Permitted; trace: Trace };
+
+/** Whether the bye-law lets the use stand on this plot and road (B0.22 R3). */
+export type Permitted = "permitted" | "not_permitted" | "not_known";
 
 /** The answer to `pin`: what the project's catalogue is pinned to (B0.14, R11, D-135). */
 export type PinAnswer = {
@@ -1176,6 +1194,7 @@ export type Row3 = {
   amended_by?: string | null;
   area_class?: AreaClass | null;
   clause?: string | null;
+  condition?: string | null;
   height?: Range | null;
   page?: string | null;
   plot_area?: Range | null;
@@ -1235,7 +1254,9 @@ export type RuleResults = {
   blocks: Id[];
   check: SiteCheck;
   envelope?: Envelope | null;
+  not_checked: string[];
   permissible: Permissible;
+  permission: string;
   proposed_roles: ProposedRole[];
   sheet: string;
   site: Site;
@@ -1378,6 +1399,7 @@ export type SiteCheck = {
   envelope_reason?: RuleError | null;
   far: FarCheck;
   height: LimitCheck;
+  permission: Permission;
 };
 
 /** A size: a preset of the space type (`S`, `M` or `L`), a clear width by depth in metres, or an area in square metres (B0.18). */
@@ -1622,6 +1644,7 @@ export type Used = {
   amended_by?: string | null;
   assurance: Assurance;
   clause: string;
+  condition?: string | null;
   guidance?: Guidance | null;
   key: string;
   row?: number | null;

@@ -167,9 +167,11 @@ def test_v7_a_report_is_made_listed_downloaded_and_marked_out_of_date(person, se
 
 
 def test_v19_a_failed_section_fails_the_job_and_editing_and_other_jobs_go_on(person, server_env):
-    # A sheet without a base floor area ratio: section 4, Permissible, cannot be prepared.
+    # A base floor area ratio that stands on the area class, which nobody entered: section 4,
+    # Permissible, cannot be prepared. (With no ratio at all the report names the gap, B0.22 R8.)
     sheet = copy.deepcopy(TEST_A)
-    sheet["values"] = [v for v in sheet["values"] if v["key"] != "far.base"]
+    base = next(v for v in sheet["values"] if v["key"] == "far.base")
+    base["rows"] = [{"area_class": "built_up", "value": base.pop("value")}]
     a = person("report-fail")
     project = ruled_project(a, sheet)
     report = start(a, project)

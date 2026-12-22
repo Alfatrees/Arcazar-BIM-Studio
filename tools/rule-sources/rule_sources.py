@@ -60,11 +60,24 @@ def numbers(text: str) -> set[float]:
 
 def found_in(value: Any, key: str, unit: str, quote: str) -> bool:
     if isinstance(value, str):
+        # The plot's column of § 3.2.1 prints an upper bound with "<" and otherwise has none.
+        if key == "plot.max_area":
+            plot = re.sub(r"(<|up to) *\d+ (rooms|beds)", "", quote, flags=re.IGNORECASE)
+            return "<" not in plot and "up to" not in plot.lower()
+        # A land use whose premium factor is printed as "-" has the one rate only (§ 9.2.5).
+        if key == "far.purchasable.share":
+            return quote.rstrip().endswith("-")
+        # Note 2 to § 3.2.1 lets a permit be given on a road below the least, on a condition.
+        if key == "road.min_width" and "permit can be sanctioned if" in quote:
+            return True
         # "UR" is the tables' short form of "Unrestricted".
         if value == "no_restriction" and re.search(r"\bUR\b", quote):
             return True
         return any(w in quote.lower() for w in WORD_EVIDENCE.get(value, (value,)))
     nums = numbers(quote)
+    # A setback the table prints as "-", read as none on the condition of its Note-1 (B0.22).
+    if value == 0 and key.startswith("setback.") and " -" in quote:
+        return True
     if float(value) in nums:
         return True
     # A fraction of the plot printed as a percentage.

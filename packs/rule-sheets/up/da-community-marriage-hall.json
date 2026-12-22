@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-community-marriage-hall",
-  "version": "2",
+  "version": "3",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -48,6 +48,10 @@
     "retrieved": "2026-12-22"
    }
   ],
+  "corrects": [
+   "Version 2 gave figures without saying whether the use is permitted on the plot and road.",
+   "From 15 m of height it could take the smaller of two setbacks, so the buildable area could be too large."
+  ],
   "instrument_notes": [
    {
     "clause": "3.2.1 Note 2",
@@ -67,14 +71,10 @@
    },
    {
     "clause": "3.2.4.9, 1.2(m), 10.1.3",
-    "text": "The § 3.2.4.9 bands read 'from 15 to below 17.5' and so on, as the sheet reads ranges; the definition and § 10.1.3 say 'more than 15 m'. The use type's own table is applied below 15 m and § 3.2.4.9 from 15 m. The larger plot-area values are not carried above 15 m, since the text gives § 3.2.4.9 alone there (its Note-5 is shown, not applied)."
+    "text": "The § 3.2.4.9 bands read 'from 15 to below 17.5' and so on, as the sheet reads ranges; the definition and § 10.1.3 say 'more than 15 m'. From 15 m the use type's own table and § 3.2.4.9 are both read and the larger setback is taken (its Note-5)."
    }
   ],
   "not_expressed": [
-   {
-    "clause": "3.2.1",
-    "text": "road.min_width has values the sheet cannot tell apart for the same site (sub-types in words, or clauses that disagree), so none is applied: 12 (built-up area, clause 3.2.1); 12 (plot from 1000 to below 3000, non-built-up area, clause 3.2.1); 24 (plot from 3000, clause 3.2.1)."
-   },
    {
     "clause": "9.2.5",
     "text": "Purchasable FAR: the § 9.2.5 table does not say which land use this type falls under (for community uses, 'Institutional' at 0.45 or 'Community Facilities and Infrastructure' at 0.20), so its factor is not on the sheet and purchasable FAR is not computed."
@@ -118,6 +118,39 @@
      "page": "47",
      "quote_sha256": "364c150baa48d4eeecb21c24185af9813b19c0c3e7b6ce07ab4c4e68f74fdd04",
      "value": 1000
+    }
+   ]
+  },
+  {
+   "key": "road.min_width",
+   "unit": "m",
+   "clause": "3.2.1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      3000.01
+     ],
+     "clause": "3.2.1",
+     "page": "47",
+     "quote_sha256": "7a6b9aac49efcc81801ebf849899fc8b2b97371111cf68788d3d6521267e68b6",
+     "value": 12
+    },
+    {
+     "plot_area": [
+      3000.01,
+      null
+     ],
+     "clause": "3.2.1",
+     "page": "47",
+     "quote_sha256": "dd7c28f40cb3eaf4c637afa0b314b36170067d820e131de2e6ed06c4f5bf1e49",
+     "value": 24
     }
    ]
   },
@@ -336,10 +369,6 @@
       750,
       1000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.7",
      "page": "9",
      "quote_sha256": "519b26245e3309e800189e6e4989f92666ee472aeb697c42d6fd28d16ece7555",
@@ -351,10 +380,6 @@
       1000,
       3000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.7",
      "page": "63",
      "quote_sha256": "6c0423417ed68b15a36b94b4d5754cc2c84dc3e907eb204e7adec8d9b26f5eda",
@@ -364,10 +389,6 @@
      "plot_area": [
       3000,
       null
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.7",
      "page": "63",
@@ -454,7 +475,8 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 15
     }
-   ]
+   ],
+   "method": "largest"
   },
   {
    "key": "setback.rear",
@@ -472,10 +494,6 @@
       750,
       1000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.7",
      "page": "9",
      "quote_sha256": "519b26245e3309e800189e6e4989f92666ee472aeb697c42d6fd28d16ece7555",
@@ -487,10 +505,6 @@
       1000,
       3000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.7",
      "page": "63",
      "quote_sha256": "6c0423417ed68b15a36b94b4d5754cc2c84dc3e907eb204e7adec8d9b26f5eda",
@@ -500,10 +514,6 @@
      "plot_area": [
       3000,
       null
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.7",
      "page": "63",
@@ -590,7 +600,8 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 12
     }
-   ]
+   ],
+   "method": "largest"
   },
   {
    "key": "setback.side_1",
@@ -608,10 +619,6 @@
       750,
       1000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.7",
      "page": "9",
      "quote_sha256": "519b26245e3309e800189e6e4989f92666ee472aeb697c42d6fd28d16ece7555",
@@ -623,10 +630,6 @@
       1000,
       3000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.7",
      "page": "63",
      "quote_sha256": "6c0423417ed68b15a36b94b4d5754cc2c84dc3e907eb204e7adec8d9b26f5eda",
@@ -636,10 +639,6 @@
      "plot_area": [
       3000,
       null
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.7",
      "page": "63",
@@ -726,7 +725,8 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 12
     }
-   ]
+   ],
+   "method": "largest"
   },
   {
    "key": "setback.side_2",
@@ -744,10 +744,6 @@
       750,
       1000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.7",
      "page": "9",
      "quote_sha256": "519b26245e3309e800189e6e4989f92666ee472aeb697c42d6fd28d16ece7555",
@@ -759,10 +755,6 @@
       1000,
       3000
      ],
-     "height": [
-      null,
-      15
-     ],
      "clause": "3.2.4.7",
      "page": "63",
      "quote_sha256": "6c0423417ed68b15a36b94b4d5754cc2c84dc3e907eb204e7adec8d9b26f5eda",
@@ -772,10 +764,6 @@
      "plot_area": [
       3000,
       null
-     ],
-     "height": [
-      null,
-      15
      ],
      "clause": "3.2.4.7",
      "page": "63",
@@ -862,7 +850,22 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 12
     }
-   ]
+   ],
+   "method": "largest"
+  },
+  {
+   "key": "plot.max_area",
+   "unit": "m2",
+   "clause": "3.2.1",
+   "page": "47",
+   "quote_sha256": "7a6b9aac49efcc81801ebf849899fc8b2b97371111cf68788d3d6521267e68b6",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": "no_restriction"
   },
   {
    "key": "high_rise.threshold",

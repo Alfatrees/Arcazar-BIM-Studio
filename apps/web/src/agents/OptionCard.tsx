@@ -100,6 +100,11 @@ export function OptionCard({ task, read, onKeep }: Props) {
         ))
       )}
       {unchecked.length > 0 && <p className="ai-quiet">Not checked. {unchecked.join(". ")}.</p>}
+      {(result?.notes ?? []).map((n) => (
+        <p key={n} className="ai-quiet">
+          {n}.
+        </p>
+      ))}
       {result?.unverified === true && (
         <p className="ai-quiet">Bye-law values used here are not verified yet.</p>
       )}

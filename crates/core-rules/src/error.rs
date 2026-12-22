@@ -56,6 +56,29 @@ impl RuleError {
         )
     }
 
+    /// The sheet does not say how much can be bought at the purchasable rate (B0.22 R10).
+    #[must_use]
+    pub fn share_not_stated() -> Self {
+        Self::new(
+            "share_not_stated",
+            "No charge is given: this rule sheet does not say how much of the floor area above \
+             the base can be bought at the purchasable rate"
+                .to_string(),
+        )
+    }
+
+    /// Part of the extra floor area is premium, whose charge is not worked out (B0.22 R10).
+    #[must_use]
+    pub fn premium_charge(most: f64) -> Self {
+        Self::new(
+            "premium_charge",
+            format!(
+                "No charge is given: only {most:.2} m² of it can be bought at the purchasable rate, and \
+                 the rest is premium floor area at a higher rate that is not worked out here"
+            ),
+        )
+    }
+
     /// No edge of the plot is marked as facing the road, so no setback can be measured (B0.22).
     #[must_use]
     pub fn front_needed() -> Self {

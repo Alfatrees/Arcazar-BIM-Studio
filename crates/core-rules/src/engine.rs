@@ -4,8 +4,8 @@
 use crate::error::RuleError;
 use crate::format::{Amount, Method, Range, Row, Sheet, Status, Value};
 use crate::results::{
-    BlockCheck, Envelope, FarCheck, Figure, LimitCheck, Obligation, ObligationKind, Outcome,
-    Permissible, Resolved, RoomMinimum, SiteCheck, Trace, Used,
+    BlockCheck, Envelope, FarCheck, Figure, LimitCheck, Need, Obligation, ObligationKind, Outcome,
+    Permissible, Permission, Permitted, Resolved, RoomMinimum, SiteCheck, Trace, Used,
 };
 use crate::site::{Block, Role, Site};
 use geom2d::tolerance::{same_area, same_length};
@@ -97,6 +97,7 @@ pub fn used(v: &Value, row: Option<usize>, value: &Amount) -> Used {
             .and_then(|r| r.source.clone())
             .unwrap_or_else(|| v.source.clone()),
         amended_by: at.and_then(|r| r.amended_by.clone()),
+        condition: at.and_then(|r| r.condition.clone()),
         status: v.status,
         assurance: v.assurance,
         guidance: v.guidance.clone(),
@@ -162,20 +163,45 @@ fn holds(row: &Row, f: &Facts, key: &str, skip_area: bool) -> Result<bool, RuleE
     Ok(true)
 }
 
-/// The row in force: the first whose conditions all hold.
+/// The row in force: the first whose conditions all hold, or for `largest` the one of them
+/// with the greatest value.
 fn pick(v: &Value, f: &Facts) -> Result<(Option<usize>, Amount), RuleError> {
     match (&v.value, &v.rows) {
         (Some(a), _) => Ok((None, a.clone())),
         (None, Some(rows)) => {
+            let mut found: Option<(usize, &Amount)> = None;
             for (i, row) in rows.iter().enumerate() {
-                if holds(row, f, &v.key, false)? {
+                if !holds(row, f, &v.key, false)? {
+                    continue;
+                }
+                if v.method != Some(Method::Largest) {
                     return Ok((Some(i), row.value.clone()));
                 }
+                let larger = match (&row.value, found) {
+                    (Amount::Number(x), Some((_, Amount::Number(y)))) => x > y,
+                    _ => found.is_none(),
+                };
+                if larger {
+                    found = Some((i, &row.value));
+                }
             }
-            Err(RuleError::no_rule(&v.key))
+            found
+                .map(|(i, a)| (Some(i), a.clone()))
+                .ok_or_else(|| RuleError::no_rule(&v.key))
         }
         (None, None) => Err(RuleError::no_rule(&v.key)),
     }
+}
+
+/// The height from which a setback may be larger. With nothing built yet no height is known, and
+/// the setback is that of a low building, with this height as its condition (B0.22): an empty
+/// plot shows what can be built on it.
+fn taller_from(v: &Value) -> Option<f64> {
+    if v.method != Some(Method::Largest) {
+        return None;
+    }
+    let rows = v.rows.iter().flatten();
+    rows.filter_map(|r| r.height?.0).reduce(f64::min)
 }
 
 /// The value in force for `key`, falling back from `setback.side_1`/`_2` to `setback.side`.
@@ -187,13 +213,28 @@ fn value_in_force(sheet: &Sheet, key: &str, f: &Facts) -> Resolved {
     let Some(v) = find(sheet, key).or_else(|| fallback.and_then(|k| find(sheet, k))) else {
         return no_value(key, RuleError::no_rule(key));
     };
-    match pick(v, f) {
-        Ok((row, a)) => Resolved {
-            key: key.to_string(),
-            value: Some(a.clone()),
-            reason: None,
-            trace: trace_of(vec![used(v, row, &a)]),
-        },
+    let taller = taller_from(v).filter(|_| f.height.is_none());
+    let low = Facts {
+        height: f.height.or(taller.map(|_| 0.0)),
+        ..*f
+    };
+    match pick(v, &low) {
+        Ok((row, a)) => {
+            let mut u = used(v, row, &a);
+            if let Some(h) = taller {
+                let low = format!("for a building below {h} m; a taller one may need more");
+                u.condition = Some(match u.condition {
+                    Some(c) => format!("{c}; {low}"),
+                    None => low,
+                });
+            }
+            Resolved {
+                key: key.to_string(),
+                value: Some(a),
+                reason: None,
+                trace: trace_of(vec![u]),
+            }
+        }
         Err(e) => no_value(key, e),
     }
 }
@@ -236,6 +277,38 @@ pub fn setback_key(e: &crate::site::EdgeFacts) -> &'static str {
     }
 }
 
+/// The setback of one edge: that of its role. Where the sheet says so (`setback.second_road`),
+/// a side on a road takes at least the front's, also before its proposed role is accepted
+/// (B0.22 R4). A rear on a road is one the person marked, and keeps its own, but never stands
+/// on the boundary.
+#[must_use]
+pub fn edge_setback(sheet: &Sheet, site: &Site, e: &crate::site::EdgeFacts) -> Resolved {
+    match plot(site) {
+        Ok((_, area)) => edge_value(sheet, e, &facts(site, area, site.building_height)),
+        Err(fault) => no_value(setback_key(e), fault),
+    }
+}
+
+fn edge_value(sheet: &Sheet, e: &crate::site::EdgeFacts, f: &Facts) -> Resolved {
+    let own = value_in_force(sheet, setback_key(e), f);
+    let Some(Amount::Number(x)) = own.value else {
+        return own;
+    };
+    if e.road_width.is_none() || !(e.role == Role::Side || same_length(x, 0.0)) {
+        return own;
+    }
+    let says = value_in_force(sheet, "setback.second_road", f);
+    if says.value.is_none() {
+        return own;
+    }
+    let mut front = value_in_force(sheet, "setback.front", f);
+    if matches!(front.value, Some(Amount::Number(y)) if y <= x) {
+        return own;
+    }
+    merge(&mut front.trace, says.trace);
+    front
+}
+
 fn envelope_with(sheet: &Sheet, site: &Site, f: &Facts) -> Result<(Envelope, Shape), RuleError> {
     if !site.edges.iter().any(|e| e.role == Role::Front) {
         return Err(RuleError::front_needed());
@@ -243,7 +316,7 @@ fn envelope_with(sheet: &Sheet, site: &Site, f: &Facts) -> Result<(Envelope, Sha
     let mut trace = Trace::default();
     let mut setbacks = Vec::with_capacity(site.edges.len());
     for e in &site.edges {
-        let r = value_in_force(sheet, setback_key(e), f);
+        let r = edge_value(sheet, e, f);
         setbacks.push(number(&r)?);
         if !trace.used.iter().any(|u| u.key == r.trace.used[0].key) {
             merge(&mut trace, r.trace);
@@ -467,7 +540,6 @@ fn far_check(sheet: &Sheet, f: &Facts, site: &Site, used: f64) -> FarCheck {
         check.trace = trace;
         return check;
     }
-    // Above the base: purchasable only where the sheet gives a maximum.
     // Above the base: purchasable only where the sheet gives a maximum. No row for this site
     // means none can be bought (fail); a missing fact means the answer is not known yet.
     if max.value.is_none() {
@@ -525,6 +597,38 @@ fn far_check(sheet: &Sheet, f: &Facts, site: &Site, used: f64) -> FarCheck {
         check.outcome = Outcome::Fail;
         return check;
     }
+    let approval = Obligation {
+        kind: ObligationKind::Approval,
+        text: "Purchasable FAR is not granted as of right; the authority's approval is needed"
+            .to_string(),
+        clause: factor_clause.clone(),
+        amount: None,
+        met: None,
+    };
+    // Above the purchasable share of the base (§ 9.2.3, rounded as its Note-2 asks) the floor
+    // area is premium, at another rate: no charge is better than one too low. A sheet that does
+    // not state the share, as those of Uttar Pradesh before version 3, gives none either.
+    let share = value_in_force(sheet, "far.purchasable.share", f);
+    let withheld = match (&share.value, share.reason) {
+        (Some(Amount::Number(part)), _) => {
+            let most = (nominal * part * 100.0).round() / 100.0 * f.area;
+            (extra > most && !same_area(extra, most)).then(|| RuleError::premium_charge(most))
+        }
+        (Some(_), _) => None,
+        (None, Some(e)) if e.code != "core.rules.no_rule" => {
+            check.outcome = Outcome::NotComputable;
+            check.reason = Some(e);
+            return check;
+        }
+        (None, _) => Some(RuleError::share_not_stated()),
+    };
+    if withheld.is_some() {
+        merge(&mut check.trace, share.trace);
+        check.reason = withheld;
+        check.obligations.push(approval);
+        check.outcome = Outcome::PassWithConditions;
+        return check;
+    }
     let Some(rate) = site.circle_rate.filter(|r| r.is_finite() && *r >= 0.0) else {
         check.outcome = Outcome::NotComputable;
         check.reason = Some(RuleError::fact_needed(
@@ -549,20 +653,107 @@ fn far_check(sheet: &Sheet, f: &Facts, site: &Site, used: f64) -> FarCheck {
         text: format!(
             "Charge for purchasable FAR: C = Le × Rc × P = ({extra:.2} ÷ {nominal}) × {rate} × {p}"
         ),
-        clause: factor_clause.clone(),
+        clause: factor_clause,
         amount: Some(charge),
         met: None,
     });
-    check.obligations.push(Obligation {
-        kind: ObligationKind::Approval,
-        text: "Purchasable FAR is not granted as of right; the authority's approval is needed"
-            .to_string(),
-        clause: factor_clause,
-        amount: None,
-        met: None,
-    });
+    check.obligations.push(approval);
     check.outcome = Outcome::PassWithConditions;
     check
+}
+
+/// One need against the site. A condition the application cannot see leaves a need that is met
+/// as not known; a need that is not met stays not met whatever the condition.
+fn need(sheet: &Sheet, key: &str, f: &Facts, front: bool, trace: &mut Trace) -> Need {
+    let r = value_in_force(sheet, key, f);
+    let used = r.trace.used.first().cloned();
+    let actual = if key == "road.min_width" {
+        f.road
+    } else {
+        Some(f.area)
+    };
+    let limit = match r.value {
+        Some(Amount::Number(n)) => Some(n),
+        _ => None,
+    };
+    let road_reason = || {
+        if front {
+            RuleError::road_width_needed(key)
+        } else {
+            RuleError::front_needed()
+        }
+    };
+    let (met, reason) = match (&r.value, limit, actual) {
+        (Some(Amount::Word(w)), _, _) if w == "no_restriction" => (Some(true), None),
+        (_, Some(_), None) => (None, Some(road_reason())),
+        (_, Some(l), Some(a)) => (
+            Some(match key {
+                "road.min_width" => a >= l || same_length(a, l),
+                "plot.max_area" => a < l && !same_area(a, l),
+                _ => a >= l || same_area(a, l),
+            }),
+            None,
+        ),
+        _ => (
+            None,
+            Some(match r.reason {
+                Some(e) if e.code == "core.rules.road_width_needed" => road_reason(),
+                Some(e) => e,
+                None => RuleError::no_rule(key),
+            }),
+        ),
+    };
+    let condition = used.as_ref().and_then(|u| u.condition.clone());
+    merge(trace, r.trace);
+    Need {
+        key: key.to_string(),
+        limit,
+        actual,
+        met: met.filter(|m| !m || condition.is_none()),
+        condition,
+        clause: used.map(|u| u.clause),
+        reason,
+    }
+}
+
+/// Whether the use is permitted on this plot and road. A sheet states `no_restriction` where
+/// the bye-law sets no limit, so a key it does not hold is a rule not known: also the greatest
+/// plot, which no Uttar Pradesh sheet before version 3 looked for.
+fn permission(sheet: &Sheet, site: &Site, f: &Facts) -> Permission {
+    let front = site.edges.iter().any(|e| e.role == Role::Front);
+    let mut trace = Trace::default();
+    let needs: Vec<Need> = ["plot.min_area", "plot.max_area", "road.min_width"]
+        .into_iter()
+        .map(|k| need(sheet, k, f, front, &mut trace))
+        .collect();
+    let outcome = if needs.iter().any(|n| n.met == Some(false)) {
+        Permitted::NotPermitted
+    } else if needs.iter().all(|n| n.met == Some(true)) {
+        Permitted::Permitted
+    } else {
+        Permitted::NotKnown
+    };
+    Permission {
+        outcome,
+        needs,
+        trace,
+    }
+}
+
+/// The subjects no sheet of this version is checked for, named so nobody takes silence for a
+/// pass (B0.22 R9). Their rules are B1.3.
+#[must_use]
+pub fn not_checked(sheet: &Sheet) -> Vec<&'static str> {
+    let mut out = vec![
+        "Parking",
+        "Basement",
+        "Distance between buildings",
+        "Fire safety certificate",
+    ];
+    if sheet.header.use_type.contains("group-housing") {
+        out.push("Open space of group housing");
+    }
+    out
 }
 
 /// Every check of the site and its blocks. Advice only: nothing is refused.
@@ -574,6 +765,11 @@ pub fn check(sheet: &Sheet, site: &Site, blocks: &[Block]) -> SiteCheck {
         Ok(p) => p,
         Err(e) => {
             return SiteCheck {
+                permission: Permission {
+                    outcome: Permitted::NotKnown,
+                    needs: vec![],
+                    trace: Trace::default(),
+                },
                 blocks: vec![],
                 envelope_reason: Some(e.clone()),
                 coverage: not_computable(e.clone()),
@@ -662,6 +858,7 @@ pub fn check(sheet: &Sheet, site: &Site, blocks: &[Block]) -> SiteCheck {
         (None, e) => limit(used_height, None, e.clone(), h.trace, same_length),
     };
     SiteCheck {
+        permission: permission(sheet, site, &f),
         blocks: block_checks,
         envelope_reason: env.as_ref().err().cloned(),
         coverage,

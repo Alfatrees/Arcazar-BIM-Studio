@@ -160,7 +160,8 @@ export interface Governing {
   } | null;
   /** A sheet of the person's own governs, in place of the one shipped for its use. */
   own: boolean;
-  update: { version: string; changes: SheetChange[] } | null;
+  /** `corrects`: what the version in force has wrong, in the newer sheet's words. */
+  update: { version: string; corrects: string[]; changes: SheetChange[] } | null;
   problem: { code: string; message: string } | null;
 }
 
@@ -326,6 +327,8 @@ export interface AgentTask {
     passed?: boolean;
     findings?: string[];
     unchecked?: string[];
+    /** What a person should know that fails no design. */
+    notes?: string[];
     unverified?: boolean;
     figures?: { elements: number; floor_area: number; share: number | null } | null;
   } | null;

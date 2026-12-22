@@ -63,6 +63,10 @@ pub struct Header {
     pub researched: String,
     /// The sources the values cite.
     pub sources: Vec<Source>,
+    /// What an older version of this sheet had wrong, in plain words: told to a project that
+    /// still keeps it (B0.22).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub corrects: Vec<String>,
     /// Places where the instrument is inconsistent, and which reading the sheet follows.
     #[serde(default)]
     pub instrument_notes: Vec<Note>,
@@ -179,6 +183,9 @@ pub enum Method {
     /// The plot is cut into slices at the rows' upper bounds, from zero; each slice is
     /// multiplied by its row's value and the products summed (UP bye-laws 2025 § 3.2.2).
     Telescopic,
+    /// Every row whose conditions hold is read and the largest value is taken: a setback by
+    /// the use's own table and by the building's height (UP bye-laws 2025 § 3.2.4.9 Note-5).
+    Largest,
 }
 
 /// A value: a number in the value's unit, or one of the words the format allows.
@@ -226,6 +233,10 @@ pub struct Row {
     /// (B0.20).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub amended_by: Option<String>,
+    /// What the figure depends on that the application cannot see, in plain words, such as
+    /// light and air for the rooms (B0.22).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<String>,
     /// The row's value.
     pub value: Amount,
 }

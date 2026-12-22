@@ -5,7 +5,7 @@ import dataclasses
 import json
 
 import pytest
-from agent_kit import F2, call, finish, massing, says, task
+from agent_kit import ATTACH, F2, SHEET, call, finish, massing, says, task
 
 pytestmark = pytest.mark.database
 
@@ -78,6 +78,48 @@ def test_b022_v1_without_an_edge_that_faces_the_road_nothing_is_designed_or_pass
     result = agents.run(task(agent="rule-adviser"))["tasks"][0]["result"]
     assert result["passed"] is False
     assert any(words in u for u in result["unchecked"]), result
+
+
+def test_b022_v3_a_use_not_permitted_on_the_plot_never_passes(agents):
+    """TEST-A with a least plot of 2,000 m2, for the plot of 1,200 m2. No agent can put that
+    right, so none is asked to try again."""
+    sheet = json.loads(json.dumps(SHEET))
+    value = next(v for v in sheet["values"] if v["key"] == "coverage.max")
+    least = {k: v for k, v in value.items() if k != "rows"}
+    sheet["values"].append({**least, "key": "plot.min_area", "unit": "m2", "value": 2000})
+    agents.command(F2)
+    agents.command({**ATTACH, "args": {"sheet": sheet}})
+    agents.script({"massing-designer": massing(1, 2)})
+    run = agents.run(task())
+    [t] = run["tasks"]
+    said = "Not permitted here: the plot is 1,200.00 m² and must be at least 2,000.00 m²"
+    assert (t["result"]["passed"], t["result"]["findings"], t["attempt"]) == (False, [said], 1)
+    asked = agents.act(run["id"], "keep", task=1)
+    assert asked.json()["error"]["details"]["reasons"] == [said]
+
+
+def test_b022_v3_what_is_not_known_is_a_note_and_fails_nothing(agents):
+    """TEST-A holds no least plot and no least road."""
+    agents.site()
+    agents.script({"massing-designer": massing(1, 2)})
+    result = agents.run(task())["tasks"][0]["result"]
+    assert result["passed"] is True
+    note = result["notes"][0]
+    assert note.startswith("Not known if it is permitted here: ")
+
+
+def test_b022_r4_a_design_on_a_condition_says_the_condition(agents):
+    """TEST-A whose rear setback stands on a condition the core cannot see."""
+    sheet = json.loads(json.dumps(SHEET))
+    rear = next(v for v in sheet["values"] if v["key"] == "setback.rear")
+    rear["rows"] = [{"value": rear.pop("value"), "condition": "only in an approved layout"}]
+    agents.command(F2)
+    agents.command({**ATTACH, "version": 3, "args": {"sheet": sheet}})
+    agents.script({"massing-designer": massing(1, 2)})
+    result = agents.run(task())["tasks"][0]["result"]
+    assert result["passed"] is True
+    said = "On a condition: only in an approved layout (clause T-setback.rear)"
+    assert result["notes"].count(said) == 1
 
 
 def test_a_task_that_changed_nothing_shows_what_the_option_breaks(agents):

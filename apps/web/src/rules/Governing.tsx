@@ -283,6 +283,8 @@ function Changes({
 interface Newer {
   of: string;
   version: string;
+  /** What the version in force has wrong. */
+  corrects: string[];
   changes: () => Promise<SheetChange[]>;
   approve: () => Promise<void>;
 }
@@ -321,6 +323,7 @@ function InForce({
       return {
         of: of(update.version),
         version: update.version,
+        corrects: update.corrects,
         changes: () => Promise.resolve(update.changes),
         approve: () =>
           server.govern({
@@ -339,6 +342,7 @@ function InForce({
     return {
       of: of(last.sheet_version),
       version: last.sheet_version,
+      corrects: [],
       changes: async () =>
         tools.query<SheetChange[]>("rules.update_preview", {
           sheet: await server.version(entry.id, last.version),
@@ -354,6 +358,19 @@ function InForce({
         <strong>{h.instrument}</strong>, {h.edition}. {authority}. {buildingUse(h.use_type)}.
         Version {h.version}.
       </p>
+      {newer !== null && newer.corrects.length > 0 && (
+        <div className="rules-warning" role="status" data-corrects={newer.version}>
+          <p>
+            Version {newer.version} corrects version {h.version}. This project keeps version{" "}
+            {h.version} until you apply the update.
+          </p>
+          <ul>
+            {newer.corrects.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {stale && !busy && (
         <p className="panel-note" role="status">
           The project or the bye-law has changed since you saw the update. See it again.

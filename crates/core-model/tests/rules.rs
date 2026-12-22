@@ -603,7 +603,7 @@ fn review_an_agent_cannot_attach_or_update_a_sheet_marked_checked() {
     s.apply(raw(&attach_up(&up_sheet())), &Context::new(agent(), 3))
         .unwrap();
     let mut v2 = forge("status", json!("confirmed"));
-    v2["header"]["version"] = json!("3");
+    v2["header"]["version"] = json!("4");
     let e = s
         .apply(
             raw(&json!({"name": "rules.update", "version": 1, "args": {"sheet": v2}})),
@@ -787,6 +787,7 @@ fn b020_a_sheet_saved_before_the_orders_is_read_as_it_was() {
         (s.state_hash(), s.history().len(), s.upgrades().len())
     };
     assert_eq!(run(1), run(2));
+    assert_eq!(run(2), run(3));
     assert_eq!((run(1).1, run(1).2), (3, 0));
     // Version 2 carries the new fields into the project's copy.
     let mut s = empty();
@@ -807,4 +808,44 @@ fn b020_a_sheet_saved_before_the_orders_is_read_as_it_was() {
         kept.sheet.header.sources[0].order.as_deref(),
         Some("Order 1")
     );
+}
+
+#[test]
+fn b022_the_newest_versions_carry_conditions_corrections_and_the_larger_setback() {
+    // B0.22: `rules.attach` and `rules.update` version 3, `rules.govern` version 2.
+    let path = format!(
+        "{}/../../packs/rule-sheets/up/da-commercial-office.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let office: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut newer = office.clone();
+    newer["header"]["version"] = json!("99");
+    let mut s = empty();
+    apply(&mut s, &plot_f2(), 1);
+    let attach = json!({"name": "rules.attach", "version": 3,
+        "args": {"sheet": office, "authority": "Lucknow"}});
+    apply(&mut s, &attach, 2);
+    apply(
+        &mut s,
+        &json!({"name": "rules.update", "version": 3, "args": {"sheet": newer}}),
+        3,
+    );
+    let shop = json!({"name": "rules.govern", "version": 2,
+        "args": {"sheet": sheet("TEST-B"), "authority": "Kanpur"}});
+    apply(&mut s, &shop, 4);
+    s.undo(&Context::new(author(), 5)).unwrap();
+    let kept = s.model().project.rules.clone().unwrap().attached.unwrap();
+    // Nothing the sheet says is lost on the way in.
+    assert_eq!(
+        serde_json::to_value(&kept.sheet).unwrap()["header"]["corrects"],
+        newer["header"]["corrects"]
+    );
+    let rear = kept
+        .sheet
+        .values
+        .iter()
+        .find(|v| v.key == "setback.rear")
+        .unwrap();
+    assert_eq!(rear.method, Some(core_rules::Method::Largest));
+    assert!(rear.rows.iter().flatten().any(|r| r.condition.is_some()));
 }

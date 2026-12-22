@@ -406,8 +406,10 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
         verdict, checked = await _checked(ctx, task, summary, sources, (task, step), "task")
         sources = [*sources, verdict]
     passed = verdict["passed"] and checked["passed"]
-    # A rule that could not be checked is no fault the agent can put right.
-    faulty = bool(checked["findings"] or (task["option_id"] and verdict["findings"]))
+    # A rule that could not be checked, or a use not permitted on the plot, is no fault the
+    # agent can put right.
+    broken = [f for f in verdict["findings"] if f.get("rule") != checks.PERMISSION]
+    faulty = bool(checked["findings"] or (task["option_id"] and broken))
     if faulty and task["attempt"] < ATTEMPTS and step < _steps(task):
         attempt = task["attempt"] + 1
         await c.execute(
@@ -425,6 +427,7 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
         "passed": passed,
         "findings": [f["text"] for f in verdict["findings"]] + checked["findings"],
         "unchecked": verdict["unchecked"],
+        "notes": verdict["notes"],
         "unverified": verdict.get("unverified", False),
         "figures": checked["figures"],
         "changes": await _changes(c, task["task_id"]),
@@ -480,6 +483,7 @@ async def close_job(ctx: JobContext) -> None:
             "passed": verdict["passed"] and checked["passed"],
             "findings": [f["text"] for f in verdict["findings"]] + checked["findings"],
             "unchecked": verdict["unchecked"],
+            "notes": verdict["notes"],
             "figures": checked["figures"],
             "unverified": verdict["unverified"],
         }

@@ -170,3 +170,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-170 | 2026-12-22 | B0.7: how a person's own assistant is connected |  |
 | D-171 | 2026-12-22 | The page is always whole and still, and a project opens on the plan alone |  |
 | D-172 | 2026-12-23 | Repairs before new parts: bye-law accuracy, the agents, then the screen foundation |  |
+| D-173 | 2026-12-23 | Uttar Pradesh sheets version 3, and whether a use is permitted |  |

@@ -121,6 +121,7 @@ fn faults_one_broken_key_leaves_the_others_computed() {
         quote_sha256: None,
         source: None,
         amended_by: None,
+        condition: None,
         value: Amount::Word("garbage".into()),
     }]);
     let site = f2(None);

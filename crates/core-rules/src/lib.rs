@@ -22,14 +22,17 @@ pub use format::{
     Sheet, Source, Status, Value,
 };
 pub use results::{
-    BlockCheck, Envelope, FarCheck, Figure, LimitCheck, Obligation, ObligationKind, Outcome,
-    Permissible, Resolved, RoomMinimum, SiteCheck, Trace, Used,
+    BlockCheck, Envelope, FarCheck, Figure, LimitCheck, Need, Obligation, ObligationKind, Outcome,
+    Permissible, Permission, Permitted, Resolved, RoomMinimum, SiteCheck, Trace, Used,
 };
 pub use roles::propose_roles;
 pub use site::{Block, EdgeFacts, Role, Site};
 
 pub use geom2d::tolerance::same_area;
 
-pub use engine::{check, envelope, permissible, resolve, room_minimum, setback_key, used};
+pub use engine::{
+    check, edge_setback, envelope, not_checked, permissible, resolve, room_minimum, setback_key,
+    used,
+};
 pub use load::{FileFault, SheetSet, faults, load, load_set};
 pub use place::{Authority, AuthorityKind, NearState, PlaceAnswer, Places};

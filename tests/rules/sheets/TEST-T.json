@@ -204,6 +204,18 @@
    "recheck_due": "2027-12-20"
   },
   {
+   "key": "far.purchasable.share",
+   "unit": "fraction",
+   "value": "no_restriction",
+   "clause": "T-far.purchasable.share",
+   "source": "T",
+   "adoption": "statutory",
+   "assurance": "A3",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-12-20"
+  },
+  {
    "key": "coverage.max",
    "unit": "fraction",
    "value": "after_setbacks",

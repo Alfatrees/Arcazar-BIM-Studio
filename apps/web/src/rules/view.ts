@@ -13,6 +13,7 @@ import type {
   RuleResults,
   Rules,
   Status,
+  Trace,
 } from "../state/generated/core-api.js";
 
 /** How sure a value is, in the words of plan § 4.3 (the core's `Assurance`). */
@@ -46,14 +47,17 @@ const KEY_LABELS: Record<string, string> = {
   "setback.side": "Side setback",
   "setback.side_1": "Side setback, first side",
   "setback.side_2": "Side setback, second side",
+  "setback.second_road": "Side setback on a second road",
   "far.base": "Floor area ratio",
   "far.max": "Maximum floor area ratio",
-  "far.purchasable.factor": "Purchasable floor area ratio, share of the base",
+  "far.purchasable.factor": "Purchasable floor area ratio, factor of its charge",
+  "far.purchasable.share": "Purchasable floor area ratio, greatest share of the base",
   "far.purchasable.min_road": "Purchasable floor area ratio, least road width",
   "coverage.max": "Ground coverage",
   "height.max": "Height",
   "high_rise.threshold": "High-rise from this height",
   "plot.min_area": "Least plot area",
+  "plot.max_area": "Greatest plot area",
   "road.min_width": "Least road width",
 };
 
@@ -181,6 +185,13 @@ export function limitRows(results: RuleResults): LimitRow[] {
       ...because(height.reason),
     },
   ];
+}
+
+/** What the figures of a result depend on that the core cannot see, each once (B0.22 R4). */
+export function conditions(...traces: Trace[]): { text: string; clause: string }[] {
+  const all = traces.flatMap((t) => t.used).filter((u) => u.condition != null);
+  const found = new Map(all.map((u) => [u.condition ?? "", u.clause]));
+  return [...found].map(([text, clause]) => ({ text, clause }));
 }
 
 /** The blocks that reach outside the envelope, with the area outside as the core gave it. */

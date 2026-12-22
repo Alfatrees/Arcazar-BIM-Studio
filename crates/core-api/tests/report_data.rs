@@ -217,11 +217,13 @@ fn v4_core_half_only_figures_that_use_an_unverified_value_are_marked() {
 
 #[test]
 fn v18_a_section_that_cannot_be_prepared_carries_its_code_and_the_others_are_whole() {
+    // The base ratio stands on the area class, a fact nobody has entered. (A sheet with no base
+    // ratio at all is a gap the report names, B0.22 R8.)
     let mut s = sheet("TEST-A");
-    s["values"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|v| v["key"] != "far.base");
+    let values = s["values"].as_array_mut().unwrap();
+    let base = values.iter_mut().find(|v| v["key"] == "far.base").unwrap();
+    base.as_object_mut().unwrap().remove("value");
+    base["rows"] = json!([{"area_class": "built_up", "value": 1.5}]);
     let r = report(&project(Some(s), true));
     let four = section(&r, 4);
     assert_eq!(four["error"]["code"], "core.api.report_section", "{four}");
@@ -262,6 +264,34 @@ fn v18_a_section_that_cannot_be_prepared_carries_its_code_and_the_others_are_who
     for n in [1, 2, 6] {
         assert!(section(&r, n)["error"].is_null(), "section {n}");
     }
+}
+
+#[test]
+fn b022_v8_a_value_with_no_rule_is_a_gap_and_never_an_envelope_from_the_rest() {
+    let mut s = sheet("TEST-A");
+    let values = s["values"].as_array_mut().unwrap();
+    values.retain(|v| v["key"] != "setback.rear" && v["key"] != "far.base");
+    let r = report(&project(Some(s), true));
+    let said = |n: u64, id: &str| {
+        let items = section(&r, n)["items"].as_array().unwrap().clone();
+        let found = items.iter().find(|i| i["id"] == id);
+        found.map(|i| i["text"].as_str().unwrap().to_string())
+    };
+    for n in 1..=6 {
+        assert!(section(&r, n)["error"].is_null(), "section {n}");
+    }
+    // Side 3 is the rear. The front, 6 m, and the sides, 3 m, are still given.
+    let gap = Some("No rule in this bye-law for this site".to_string());
+    assert_eq!(said(3, "rules.setback.3"), gap);
+    value(&r, "rules.setback.1", 6.0);
+    value(&r, "rules.setback.2", 3.0);
+    let none = said(4, "envelope.area").unwrap();
+    assert_eq!(
+        none,
+        "Not worked out: a setback has no rule in this bye-law"
+    );
+    assert_eq!(said(4, "limit.built_up"), gap);
+    value(&r, "limit.height", 15.0);
 }
 
 #[test]

@@ -755,6 +755,75 @@ pub struct RuleResults {
     pub blocks: Vec<ObjectId>,
     /// The edges whose role would change if the person accepts the proposal (B0.22 R2).
     pub proposed_roles: Vec<ProposedRole>,
+    /// `check.permission` in plain words and the project's units: the one wording that the
+    /// screen, the report and the agents give (B0.22 R3).
+    pub permission: String,
+    /// The subjects no rule is held for yet, in plain words (B0.22 R9).
+    pub not_checked: Vec<String>,
+}
+
+/// Whether the use is permitted, in words: what is not met, or else what is not known.
+fn permission_words(p: &core_rules::Permission, units: &units::UnitChoice) -> String {
+    use core_rules::Permitted as P;
+    use units::{Context, Quantity};
+    let said = |x: Option<f64>, q| {
+        x.and_then(|x| units::format(x, q, units, Context::Drawing).ok())
+            .unwrap_or_default()
+    };
+    let need = |n: &core_rules::Need| {
+        let q = if n.key == "road.min_width" {
+            Quantity::Length
+        } else {
+            Quantity::PlotArea
+        };
+        let (actual, limit) = (said(n.actual, q), said(n.limit, q));
+        if n.met == Some(false) {
+            return match n.key.as_str() {
+                "road.min_width" => {
+                    format!("the road is {actual} wide and must be at least {limit}")
+                }
+                "plot.max_area" => format!("the plot is {actual} and must be below {limit}"),
+                _ => format!("the plot is {actual} and must be at least {limit}"),
+            };
+        }
+        match (&n.reason, &n.condition) {
+            (Some(e), _) => e
+                .message
+                .trim_end_matches('.')
+                .replace(", then the buildable area can be worked out", "")
+                .replace("plot.min_area", "the least plot")
+                .replace("plot.max_area", "the greatest plot")
+                .replace("road.min_width", "the least road width"),
+            (None, c) => {
+                let what = if n.key == "road.min_width" {
+                    format!("a road {actual} wide")
+                } else {
+                    format!("a plot of {actual}")
+                };
+                format!("{what} is enough {}", c.as_deref().unwrap_or_default())
+            }
+        }
+    };
+    let list = |met: Option<bool>| {
+        // Two that wait for the same fact ask for it once.
+        let mut all: Vec<String> = Vec::new();
+        for said in p.needs.iter().filter(|n| n.met == met).map(need) {
+            let ask = said.split_once(" to apply ").map(|(ask, _)| ask);
+            match (ask, all.last_mut()) {
+                (Some(ask), Some(last)) if last.starts_with(ask) => {
+                    last.push_str(" and ");
+                    last.push_str(&said[ask.len() + " to apply ".len()..]);
+                }
+                _ => all.push(said),
+            }
+        }
+        all.join("; ")
+    };
+    match p.outcome {
+        P::Permitted => "Permitted on this plot and road".into(),
+        P::NotPermitted => format!("Not permitted here: {}", list(Some(false))),
+        P::NotKnown => format!("Not known if it is permitted here: {}", list(None)),
+    }
 }
 
 /// A role proposed for one edge of the plot; the person accepts it with `site.set_edge`.
@@ -968,15 +1037,21 @@ pub fn results(m: &Model) -> Result<RuleResults, RuleError> {
     let height = blocks.iter().map(|b| b.height).reduce(f64::max);
     let site = site_of(m, &facts, height)?;
     let sheet = &at.sheet;
+    let check = core_rules::check(sheet, &site, &blocks);
     Ok(RuleResults {
         sheet: sheet.header.id.clone(),
         version: sheet.header.version.clone(),
         authority: at.authority.clone(),
         envelope: core_rules::envelope(sheet, &site).ok(),
         permissible: core_rules::permissible(sheet, &site),
-        check: core_rules::check(sheet, &site, &blocks),
+        permission: permission_words(&check.permission, &crate::property::unit_choice(m)),
+        check,
         blocks: ids,
         proposed_roles: proposed_roles(&site),
+        not_checked: core_rules::not_checked(sheet)
+            .into_iter()
+            .map(String::from)
+            .collect(),
         site,
     })
 }

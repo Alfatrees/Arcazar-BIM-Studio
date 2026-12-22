@@ -234,6 +234,20 @@
 .rules-unverified-note {
   color: var(--warn);
 }
+.rules-warning ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  color: var(--muted);
+  list-style: disc;
+}
+.rules-permission {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.rules-permission.is-not_permitted strong {
+  color: var(--warn);
+}
 .rules-reason {
   flex-basis: 100%;
   color: var(--muted);

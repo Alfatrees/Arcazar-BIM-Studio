@@ -1,0 +1,517 @@
+{
+  "$defs": {
+    "Adoption": {
+      "oneOf": [
+        {
+          "const": "statutory",
+          "type": "string"
+        },
+        {
+          "const": "professional",
+          "type": "string"
+        }
+      ]
+    },
+    "Amount": {
+      "anyOf": [
+        {
+          "format": "double",
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "AreaClass": {
+      "oneOf": [
+        {
+          "const": "built_up",
+          "type": "string"
+        },
+        {
+          "const": "non_built_up",
+          "type": "string"
+        }
+      ]
+    },
+    "Assurance": {
+      "oneOf": [
+        {
+          "const": "A0",
+          "type": "string"
+        },
+        {
+          "const": "A1",
+          "type": "string"
+        },
+        {
+          "const": "A2",
+          "type": "string"
+        },
+        {
+          "const": "A3",
+          "type": "string"
+        }
+      ]
+    },
+    "Guidance": {
+      "additionalProperties": false,
+      "properties": {
+        "clause": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "value": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "source",
+        "value",
+        "clause"
+      ],
+      "type": "object"
+    },
+    "Header": {
+      "additionalProperties": false,
+      "properties": {
+        "authority": {
+          "type": "string"
+        },
+        "building_category": {
+          "type": "string"
+        },
+        "corrects": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "country": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "edition_date": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "instrument": {
+          "type": "string"
+        },
+        "instrument_notes": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "type": "array"
+        },
+        "land_use_zone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "not_expressed": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Note"
+          },
+          "type": "array"
+        },
+        "notification": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "regulatory_family": {
+          "type": "string"
+        },
+        "researched": {
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "state": {
+          "type": "string"
+        },
+        "test_only": {
+          "default": false,
+          "type": "boolean"
+        },
+        "use_type": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "country",
+        "state",
+        "regulatory_family",
+        "authority",
+        "use_type",
+        "building_category",
+        "instrument",
+        "edition",
+        "edition_date",
+        "researched",
+        "sources"
+      ],
+      "type": "object"
+    },
+    "Method": {
+      "oneOf": [
+        {
+          "const": "telescopic",
+          "type": "string"
+        },
+        {
+          "const": "largest",
+          "type": "string"
+        }
+      ]
+    },
+    "Note": {
+      "additionalProperties": false,
+      "properties": {
+        "clause": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "clause",
+        "text"
+      ],
+      "type": "object"
+    },
+    "Range": {
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "Row2": {
+      "additionalProperties": false,
+      "properties": {
+        "amended_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "area_class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaClass"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clause": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "condition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "page": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plot_area": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quote_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "road_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/Amount"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "Sheet": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "header": {
+          "$ref": "#/$defs/Header"
+        },
+        "values": {
+          "items": {
+            "$ref": "#/$defs/Value"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "format",
+        "header",
+        "values"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "archived_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "order": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "retrieved": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "url"
+      ],
+      "type": "object"
+    },
+    "Status": {
+      "oneOf": [
+        {
+          "const": "unverified",
+          "type": "string"
+        },
+        {
+          "const": "community",
+          "type": "string"
+        },
+        {
+          "const": "confirmed",
+          "type": "string"
+        },
+        {
+          "const": "verified",
+          "type": "string"
+        }
+      ]
+    },
+    "Update": {
+      "additionalProperties": false,
+      "properties": {
+        "sheet": {
+          "$ref": "#/$defs/Sheet"
+        }
+      },
+      "required": [
+        "sheet"
+      ],
+      "type": "object"
+    },
+    "Value": {
+      "additionalProperties": false,
+      "properties": {
+        "adoption": {
+          "$ref": "#/$defs/Adoption"
+        },
+        "assurance": {
+          "$ref": "#/$defs/Assurance"
+        },
+        "clause": {
+          "type": "string"
+        },
+        "confirmed_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confirmed_on": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guidance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Guidance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "key": {
+          "type": "string"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Method"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quote_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "read": {
+          "type": "string"
+        },
+        "recheck_due": {
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/Row2"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/Status"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "unit",
+        "clause",
+        "source",
+        "adoption",
+        "assurance",
+        "status",
+        "read",
+        "recheck_due"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/Update"
+  }
+}

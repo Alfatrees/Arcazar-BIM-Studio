@@ -43,6 +43,9 @@ pub struct Used {
     /// The source that changed when or where the row applies, if one did (B0.20).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub amended_by: Option<String>,
+    /// What the figure depends on that the application cannot see (B0.22).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<String>,
     /// Its status.
     pub status: Status,
     /// Its assurance.
@@ -199,10 +202,57 @@ pub struct BlockCheck {
     pub outcome: Outcome,
 }
 
+/// Whether the bye-law lets the use stand on this plot and road (B0.22 R3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum Permitted {
+    /// The plot and the road meet every need the sheet holds.
+    Permitted,
+    /// The plot or the road does not meet one.
+    NotPermitted,
+    /// A fact or a rule is missing, or the need is met only on a condition.
+    NotKnown,
+}
+
+/// One need of the use: the least or the greatest plot, or the least road.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct Need {
+    /// `plot.min_area`, `plot.max_area` or `road.min_width`.
+    pub key: String,
+    /// The limit, m² or m; none where the bye-law sets none, or it is not known.
+    pub limit: Option<f64>,
+    /// The plot's area or the road's width.
+    pub actual: Option<f64>,
+    /// Whether it is met; none when that cannot be said.
+    pub met: Option<bool>,
+    /// What it is met on, in plain words, which the application cannot see.
+    pub condition: Option<String>,
+    /// Its clause.
+    pub clause: Option<String>,
+    /// Why it is not known.
+    pub reason: Option<RuleError>,
+}
+
+/// Whether the use is permitted here, with each need.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct Permission {
+    /// The answer.
+    pub outcome: Permitted,
+    /// The needs it rests on, in a fixed order.
+    pub needs: Vec<Need>,
+    /// The values used.
+    pub trace: Trace,
+}
+
 /// Every check of the site and its blocks. Advice only: nothing is refused.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct SiteCheck {
+    /// Whether the use is permitted on this plot and road.
+    pub permission: Permission,
     /// Each block against the envelope.
     pub blocks: Vec<BlockCheck>,
     /// Why there is no envelope, where there is none.

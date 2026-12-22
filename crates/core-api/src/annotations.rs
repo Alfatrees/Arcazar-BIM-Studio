@@ -237,10 +237,7 @@ impl Reader<'_> {
                     .rules
                     .as_ref()
                     .and_then(|x| x.attached.as_ref())
-                    .map(|at| {
-                        let key = core_rules::setback_key(&r.site.edges[i]);
-                        core_rules::resolve(&at.sheet, &r.site, key)
-                    });
+                    .map(|at| core_rules::edge_setback(&at.sheet, &r.site, &r.site.edges[i]));
                 let unverified = own.is_none_or(|o| o.trace.unverified);
                 strips.push(Item {
                     id: format!("setback.{}", i + 1),
