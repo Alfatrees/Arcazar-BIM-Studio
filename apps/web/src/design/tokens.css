@@ -40,6 +40,8 @@
   --panel-width: 260px;
   --panel-left-height: 560px;
   --panel-ai-height: 120px;
+  /* The tallest the Arcazar AI panel grows with its work (plan 9.2). */
+  --panel-ai-most: 50vh;
   --panel-command-height: 180px;
   --dock-gap: 8px;
   --panel-head: 32px;

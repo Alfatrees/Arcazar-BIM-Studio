@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import { Panel, type GripCorner } from "../design/Panel.js";
 import { Tabs } from "../design/Tabs.js";
-import { AiPlace } from "../panels/AiPlace.js";
+import { ArcazarAi } from "../agents/ArcazarAi.js";
 import { CommandLine, type ActionLog } from "../panels/CommandLine.js";
 import { FigureLimits, Figures } from "../panels/Figures.js";
 import { Layers } from "../panels/Layers.js";
@@ -183,7 +183,13 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
       </div>
       {panels.ai.open && (
         <Panel {...frame("ai", TITLES.ai, "top-left")}>
-          <AiPlace />
+          <PanelBoundary
+            code="web.chat.panel_failed"
+            message="This panel stopped working."
+            showError
+          >
+            <ArcazarAi />
+          </PanelBoundary>
         </Panel>
       )}
       {panels.commandLine.open && (

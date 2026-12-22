@@ -3,7 +3,7 @@
  * project's workspace at `/projects/<id>`, settings at `/settings`, and the bye-law database at
  * `/bye-laws`. Every page but sign-in needs a session; without one the person is sent to sign in.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAnnotations } from "../annotations/store.js";
 import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
 import { ServerClient } from "../state/server.js";
@@ -33,6 +33,11 @@ export function App() {
   const [wanted, setWanted] = useState<string | null>(null);
   const focusRequest = useShell((s) => s.focusRequest);
   const units = useUnitsGate();
+  // Counted up to open the same project afresh, on another option (B0.7).
+  const [opening, setOpening] = useState(0);
+  const reopen = useCallback(() => {
+    setOpening((n) => n + 1);
+  }, []);
   const server = useMemo(
     () => (session === null ? null : new ServerClient(session.token)),
     [session],
@@ -125,6 +130,7 @@ export function App() {
   if (path === "/settings") {
     return (
       <Settings
+        server={server}
         account={{
           session,
           onSignOut: () => {
@@ -159,8 +165,9 @@ export function App() {
     }
     return (
       <ProjectScreen
-        key={project}
+        key={`${project}:${String(opening)}`}
         project={project}
+        reopen={reopen}
         server={server}
         session={session}
         go={go}

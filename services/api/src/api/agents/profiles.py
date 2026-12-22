@@ -47,6 +47,8 @@ class Agent:
     built_in: bool
     enabled: bool = True
     made_by: str = "person"
+    # A tool of its role that it does without in this run.
+    without: str | None = None
 
     def stored(self) -> dict[str, Any]:
         return asdict(self)
@@ -54,7 +56,9 @@ class Agent:
     def offered(self) -> list[toolbox.Tool]:
         """The tools it may use now: its own and its role's, in the order of its file."""
         found = toolbox.registry()
-        return [found[n] for n in (*self.tools, *OF_ROLE[self.role]) if n in found]
+        return [
+            found[n] for n in (*self.tools, *OF_ROLE[self.role]) if n in found and n != self.without
+        ]
 
 
 def restored(profile: dict[str, Any]) -> Agent:

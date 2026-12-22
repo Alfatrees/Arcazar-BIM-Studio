@@ -24,6 +24,8 @@ import {
   expectFiguresEqualCore,
   middleOf,
   openPlan,
+  openPrepared,
+  pickBlock,
   screenOf,
   showFigures,
   showProperties,
@@ -177,6 +179,13 @@ const EFFECTS: Record<string, (page: Page) => Promise<void>> = {
   "panel.properties": panelShown("properties"),
   "panel.figures": panelShown("figures"),
   "panel.ai": panelToggled("ai"),
+  // B0.7 module D: words sent from the box start a run; Change with AI names the element there.
+  "ai.ask": async (p) => {
+    await expect(p.locator('[data-panel="ai"] [data-run]')).toContainText("Show me two massings");
+  },
+  "ai.change": async (p) => {
+    await expect(p.getByLabel("Ask Arcazar AI", { exact: true })).toHaveValue(/^Change ".+": $/);
+  },
   "panel.statusbar": async (p) => {
     await expect(p.locator('[data-bar="status"]')).toHaveCount(0);
   },
@@ -793,6 +802,39 @@ const NOW: Record<string, Check> = {
   "view.panels.layers": screenCheck(EFFECTS["panel.layers"] as Effect),
   "view.panels.properties": screenCheck(EFFECTS["panel.properties"] as Effect),
   "view.panels.figures": screenCheck(EFFECTS["panel.figures"] as Effect),
+  // B0.7 module D: the same panel from the top bar; its box; the same box from Properties, with
+  // the chosen element named in it; and its two settings.
+  "top-bar.top-bar.arcazar-ai": screenCheck(EFFECTS["panel.ai"] as Effect),
+  "panels.arcazar-ai.chat-attach-voice": async (page, c) => {
+    await keepInside(page);
+    await openWorkspace(page);
+    const box = page.locator(`[data-control="${c.id}"]`);
+    await box.fill("Show me two massings");
+    await box.press("Enter");
+    await (EFFECTS["ai.ask"] as Effect)(page);
+  },
+  "panels.properties.change-with-ai": async (page, c) => {
+    await openPrepared(page, "block");
+    await pickBlock(page);
+    await page.locator(`[data-control="${c.id}"]`).click();
+    await (EFFECTS["ai.change"] as Effect)(page);
+  },
+  "settings.arcazar-ai.model-and-keys": async (page, c) => {
+    await keepInside(page);
+    await openWorkspace(page, "/settings");
+    await page.locator(`[data-control="${c.id}"]`).click();
+    await expect(page.locator('[data-ai-settings="model"]')).toContainText(
+      "The test model is set up.",
+    );
+  },
+  "settings.arcazar-ai.limits-and-usage": async (page, c) => {
+    await keepInside(page);
+    await openWorkspace(page, "/settings");
+    await page.locator(`[data-control="${c.id}"]`).click();
+    await expect(page.locator('[data-ai-settings="limits"]')).toContainText(
+      "One run: 150,000 tokens and ₹150",
+    );
+  },
   "view.panels.arcazar-ai": screenCheck(EFFECTS["panel.ai"] as Effect),
   "view.panels.status-bar": screenCheck(EFFECTS["panel.statusbar"] as Effect),
   "view.screen-state.open": screenCheck(EFFECTS["screen.open"] as Effect),

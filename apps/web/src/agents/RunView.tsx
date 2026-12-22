@@ -1,0 +1,140 @@
+/**
+ * B0.7 module D: one run: what each agent is doing, Stop; then the options, Keep and Discard.
+ */
+import { useCallback, useState } from "react";
+import { Button } from "../design/controls.js";
+import { formatNumber } from "../format.js";
+import { ServerError, type AgentRun } from "../state/server.js";
+import { useAgentsServer } from "./agentsContext.js";
+import { OptionCard } from "./OptionCard.js";
+import { isBusy, RUN_STATE, taskWords } from "./words.js";
+
+interface Props {
+  run: AgentRun;
+  onRun: (run: AgentRun) => void;
+  onFault: (e: unknown) => void;
+}
+
+export function RunView({ run, onRun, onFault }: Props) {
+  const server = useAgentsServer();
+  /** A Keep the server asks about once more, with its reasons. */
+  const [asked, setAsked] = useState<{ task: number; reasons: string[] } | null>(null);
+  const [keeping, setKeeping] = useState(false);
+  const picture = useCallback(
+    (task: number) =>
+      server === null ? Promise.reject(new Error("closed")) : server.picture(run.id, task),
+    [server, run.id],
+  );
+  if (server === null) return null;
+  const keep = (task: number, confirm: boolean) => {
+    setAsked(null);
+    setKeeping(true);
+    server
+      .keep(run.id, task, confirm)
+      .catch((e: unknown) => {
+        if (e instanceof ServerError && e.code === "agents.runtime.confirm_needed") {
+          const reasons = (e.details as { reasons?: string[] } | undefined)?.reasons;
+          setAsked({ task, reasons: reasons ?? [e.message] });
+        } else onFault(e);
+      })
+      .finally(() => {
+        setKeeping(false);
+      });
+  };
+  const tasks = run.tasks ?? [];
+  const options = tasks.filter((t) => t.number > 0 && t.option !== null && t.state === "done");
+  const waiting = run.state === "waiting";
+  return (
+    <section className="ai-run" data-run={run.id} data-state={run.state} aria-label="This work">
+      <div className="ai-row">
+        <h2>{RUN_STATE[run.state]}</h2>
+        {isBusy(run) && (
+          <Button
+            onClick={() => {
+              server.stop(run.id).then(onRun).catch(onFault);
+            }}
+          >
+            Stop
+          </Button>
+        )}
+      </div>
+      <p className="ai-quiet">{run.request}</p>
+      {run.summary !== null && <p>{run.summary}</p>}
+      {run.error !== null && (
+        <p role="alert" data-error={run.error.code}>
+          {run.error.message}
+        </p>
+      )}
+      {(isBusy(run) || options.length === 0) && (
+        <ul className="ai-tasks" aria-label="Tasks" aria-live="polite">
+          {tasks.map((t) => (
+            <li key={t.number} data-task={t.number} data-state={t.state}>
+              <span>{t.number === 0 ? t.agent_name : t.title}</span>
+              <span className="ai-quiet">{taskWords(t)}</span>
+              {!isBusy(run) && t.result?.summary != null && <p>{t.result.summary}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {options.length > 0 && (
+        <ul className="ai-options" aria-label="Options">
+          {options.map((t) => (
+            <OptionCard
+              key={t.number}
+              task={t}
+              read={picture}
+              {...(waiting && !keeping
+                ? {
+                    onKeep: (n: number) => {
+                      keep(n, false);
+                    },
+                  }
+                : {})}
+            />
+          ))}
+        </ul>
+      )}
+      {asked !== null && (
+        <div role="alertdialog" aria-label="Keep this option?" className="ai-confirm">
+          <p>Look at this before you keep it:</p>
+          <ul>
+            {asked.reasons.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+          <div className="ai-actions">
+            <Button
+              tone="accent"
+              onClick={() => {
+                keep(asked.task, true);
+              }}
+            >
+              Keep it all the same
+            </Button>
+            <Button
+              onClick={() => {
+                setAsked(null);
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+      {waiting && (
+        <Button
+          onClick={() => {
+            server.discard(run.id).then(onRun).catch(onFault);
+          }}
+        >
+          Discard all
+        </Button>
+      )}
+      <p className="ai-quiet">
+        {run.test_model === true && "Test model. "}
+        {formatNumber(run.usage?.tokens ?? 0, 0)} of {formatNumber(run.usage?.most_tokens ?? 0, 0)}{" "}
+        tokens used.
+      </p>
+    </section>
+  );
+}

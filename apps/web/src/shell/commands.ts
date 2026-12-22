@@ -204,7 +204,7 @@ export const controls: readonly Control[] = [
     ["help", "help", "now", screen("help.open")],
     ["account", "team", "now", screen("account.menu"), { label: "Account and settings" }],
     ["Issues", "issues", "B0.9"],
-    ["Arcazar AI", "ai", "B0.7"],
+    ["Arcazar AI", "ai", "B0.7", screen("panel.ai")],
     ["Command search", "search", "B2"],
     ["Share", "share", "B5.11"],
   ]),
@@ -732,7 +732,7 @@ export const controls: readonly Control[] = [
       { label: "Property values" },
     ],
     ["Composition and quantities", "quantities", "B2"],
-    ["Change with AI", "ai", "B0.7"],
+    ["Change with AI", "ai", "B0.7", screen("ai.change")],
   ]),
   ...group("Panels", "Figures", [
     [
@@ -745,7 +745,7 @@ export const controls: readonly Control[] = [
     ["Limits from the rule sheet", "ruleSheet", "B0.6", screen("figures.limits")],
   ]),
   ...group("Panels", "Arcazar AI", [
-    ["Chat, attach, voice", "ai", "B0.7", undefined, { label: "Ask Arcazar AI" }],
+    ["Chat, attach, voice", "ai", "B0.7", screen("ai.ask"), { label: "Ask Arcazar AI" }],
   ]),
   ...group("Panels", "Command line", [
     [
@@ -783,8 +783,8 @@ export const controls: readonly Control[] = [
     ["Languages other than English", "globe", "B5"],
   ]),
   ...group("Settings", "Arcazar AI", [
-    ["Model and keys", "ai", "B0.7"],
-    ["limits and usage", "figures", "B0.7"],
+    ["Model and keys", "ai", "B0.7", screen("settings.model")],
+    ["limits and usage", "figures", "B0.7", screen("settings.limits")],
     ["Payment by credits or own key", "cost", "B1"],
     ["Autonomy and agents", "agent", "B1"],
     ["Knowledge sources", "report", "B1"],
@@ -847,7 +847,7 @@ const PHASE_ORDER: Phase[] = [
  * plan 9.9 gives it, the phase it arrived in; once that phase is here it works like a "now"
  * control and needs a binding like one.
  */
-const ARRIVED: readonly Phase[] = ["now", "B0.6", "B0.8"];
+const ARRIVED: readonly Phase[] = ["now", "B0.6", "B0.7", "B0.8"];
 
 /** The phase a control is greyed until, or undefined when it works now. */
 export function laterOf(c: { phase: Phase }): Phase | undefined {

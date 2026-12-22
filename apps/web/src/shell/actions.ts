@@ -28,6 +28,9 @@ export const SCREEN_ACTIONS = [
   "panel.properties",
   "panel.figures",
   "panel.ai",
+  // B0.7 module D: the box of Arcazar AI, and the same with the chosen element named in it.
+  "ai.ask",
+  "ai.change",
   "panel.statusbar",
   "panel.commandLine",
   "screen.open",
@@ -49,6 +52,8 @@ export const SCREEN_ACTIONS = [
   "panel.reports",
   "settings.appearance",
   "settings.units",
+  "settings.model",
+  "settings.limits",
   "settings.account",
 ] as const;
 

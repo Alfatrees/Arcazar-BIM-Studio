@@ -38,6 +38,8 @@ export class ServerError extends Error {
     message: string,
     /** The core module's own code of a refusal, such as `core.model.rules_authority_needed`. */
     readonly module?: string,
+    /** What the server adds to its words, such as the reasons to look at before keeping. */
+    readonly details?: unknown,
   ) {
     super(message);
     this.name = "ServerError";
@@ -260,6 +262,109 @@ export interface ElementLine {
   changed_at: number;
 }
 
+/** Which AI model the server has: none, the scripted test model, or a real one (B0.7). */
+export interface ModelInfo {
+  kind: "none" | "test" | "real";
+  limits: {
+    run_tokens: number;
+    run_rupees: number;
+    tasks: number;
+    rounds: number;
+    side_by_side: number;
+    steps: number;
+  };
+}
+
+export interface AgentRecord {
+  id: string;
+  version: string;
+  role: "supervisor" | "worker" | "verifier" | "checker";
+  name: string;
+  purpose: string;
+  method: string;
+  tools: string[];
+  steps: number;
+  built_in: boolean;
+  enabled: boolean;
+  made_by: "person" | "agent" | null;
+}
+
+/** What a person writes of an agent; an empty method is the server's plain one. */
+export type AgentBody = Pick<AgentRecord, "name" | "purpose" | "method" | "tools" | "enabled">;
+
+export interface AgentTeam {
+  agents: AgentRecord[];
+  /** The tools a person may tick. */
+  tools: { name: string; description: string; writes: boolean }[];
+  faults: { code: string; file: string; message: string }[];
+}
+
+export interface AgentTaskAsk {
+  agent: string;
+  title: string;
+  text: string;
+  asked?: { blocks?: number; floors?: number; most_floors?: number; least_share?: number };
+}
+
+interface Fault {
+  code: string;
+  message: string;
+}
+
+export interface AgentTask {
+  number: number;
+  agent: string;
+  agent_name: string;
+  title: string;
+  state: "running" | "waiting" | "done" | "failed" | "stopped";
+  steps: number;
+  last: { step: number; tool: string; state: string } | null;
+  option: string | null;
+  recommended: boolean;
+  result: {
+    summary?: string | null;
+    passed?: boolean;
+    findings?: string[];
+    unchecked?: string[];
+    unverified?: boolean;
+    figures?: { elements: number; floor_area: number; share: number | null } | null;
+  } | null;
+  error: Fault | null;
+}
+
+/** A run; its tasks, usage and model only when read by itself. */
+export interface AgentRun {
+  id: string;
+  request: string;
+  state:
+    "running" | "stopping" | "waiting" | "kept" | "discarded" | "finished" | "stopped" | "failed";
+  summary: string | null;
+  error: Fault | null;
+  created_at: string;
+  tasks?: AgentTask[];
+  usage?: { calls: number; tokens: number; most_tokens: number };
+  test_model?: boolean;
+}
+
+export interface AgentCall {
+  run: string;
+  task: number;
+  title: string;
+  step: number;
+  call: number;
+  tool: string;
+  state: "running" | "waiting" | "done" | "refused";
+  error: Fault | null;
+  at: string;
+}
+
+/** The core's drawing of an option, in millimetres with y upwards. */
+export interface Picture {
+  frame_mm: [number, number];
+  lines: { layer: string; from: [number, number]; to: [number, number] }[];
+  faces: { layer: string; points: [number, number][] }[];
+}
+
 export interface ProjectServer {
   /** The first message of a project's link: the page's engine version, refused with
    * `core.api.engine_mismatch` when the server's core does not work with it (B0.14 R18). */
@@ -285,6 +390,16 @@ export class ServerClient implements ProjectServer {
     private readonly base = "/api/v1",
   ) {}
 
+  /** The option each project is open on, from the moment its state is read. Every later request
+   * of the page names it: the current option may be moved from another tab, or by keeping an
+   * agent's option, and an edit must never land on an option it was not made on (B0.7). */
+  private readonly options = new Map<string, string>();
+
+  private on(project: string): { option?: string } {
+    const option = this.options.get(project);
+    return option === undefined ? {} : { option };
+  }
+
   me(): Promise<Me> {
     return this.call("GET", "/me");
   }
@@ -302,7 +417,9 @@ export class ServerClient implements ProjectServer {
     return (await this.call<{ project: ProjectRecord }>("POST", "/projects", { name })).project;
   }
 
+  /** The project's record, asked for when it is opened: its current option is read afresh. */
   async project(id: string): Promise<ProjectRecord> {
+    this.options.delete(id);
     return (await this.call<{ project: ProjectRecord }>("GET", `/projects/${id}`)).project;
   }
 
@@ -310,8 +427,12 @@ export class ServerClient implements ProjectServer {
     return this.call("POST", `/projects/${project}/handshake`, { engine });
   }
 
-  state(project: string): Promise<ServerState> {
-    return this.call("GET", `/projects/${project}/state`);
+  async state(project: string): Promise<ServerState> {
+    const { option } = this.on(project);
+    const query = option === undefined ? "" : `?option=${option}`;
+    const state = await this.call<ServerState>("GET", `/projects/${project}/state${query}`);
+    this.options.set(project, state.option);
+    return state;
   }
 
   command(
@@ -324,15 +445,16 @@ export class ServerClient implements ProjectServer {
       command,
       client,
       ...(base === undefined ? {} : { base }),
+      ...this.on(project),
     });
   }
 
   undo(project: string, step: StepTarget): Promise<ServerChange> {
-    return this.call("POST", `/projects/${project}/undo`, step);
+    return this.call("POST", `/projects/${project}/undo`, { ...step, ...this.on(project) });
   }
 
   redo(project: string, step: StepTarget): Promise<ServerChange> {
-    return this.call("POST", `/projects/${project}/redo`, step);
+    return this.call("POST", `/projects/${project}/redo`, { ...step, ...this.on(project) });
   }
 
   async history(project: string, after: number): Promise<Entry[]> {
@@ -343,17 +465,21 @@ export class ServerClient implements ProjectServer {
   elements(project: string, needsInput = false): Promise<ElementsPage> {
     return this.call(
       "GET",
-      `/projects/${project}/elements${needsInput ? "?needs_input=true" : ""}`,
+      `/projects/${project}/elements?${new URLSearchParams({
+        ...(needsInput ? { needs_input: "true" } : {}),
+        ...this.on(project),
+      }).toString()}`,
     );
   }
 
   /** Lines as one `object.set_properties`, through the register's route (B0.11 D2). */
   editElements(project: string, lines: ElementLine[]): Promise<ServerChange> {
-    return this.call("PATCH", `/projects/${project}/elements`, { lines });
+    return this.call("PATCH", `/projects/${project}/elements`, { lines, ...this.on(project) });
   }
 
   stored(project: string, after: number): Promise<HistoryPage> {
-    return this.call("GET", `/projects/${project}/history?after=${String(after)}`);
+    const query = new URLSearchParams({ after: String(after), ...this.on(project) });
+    return this.call("GET", `/projects/${project}/history?${query.toString()}`);
   }
 
   /** The account's rule sheet library (B0.6 module F). */
@@ -377,7 +503,7 @@ export class ServerClient implements ProjectServer {
     project: string,
     body: { sheet: string; version: number; update?: boolean; authority?: string },
   ): Promise<ServerChange> {
-    return this.call("POST", `/projects/${project}/rule-sheet`, body);
+    return this.call("POST", `/projects/${project}/rule-sheet`, { ...body, ...this.on(project) });
   }
 
   /** What governs the project, and what a person may choose (B0.20). */
@@ -446,6 +572,67 @@ export class ServerClient implements ProjectServer {
     );
   }
 
+  /** The AI model the server has, and the limits of the agents (B0.7). */
+  aiModel(): Promise<ModelInfo> {
+    return this.call("GET", "/ai-model");
+  }
+
+  agentTeam(project: string): Promise<AgentTeam> {
+    return this.call("GET", `/projects/${project}/agents`);
+  }
+
+  /** Adds an agent, or writes a new version of `agent`. */
+  async writeAgent(project: string, agent: string | null, body: AgentBody): Promise<AgentRecord> {
+    const { name, purpose, method, tools, enabled } = body;
+    const sent = { name, purpose, tools, enabled, ...(method.trim() === "" ? {} : { method }) };
+    return (
+      await this.call<{ agent: AgentRecord }>(
+        agent === null ? "POST" : "PUT",
+        `/projects/${project}/agents${agent === null ? "" : `/${agent}`}`,
+        sent,
+      )
+    ).agent;
+  }
+
+  async agentLog(project: string, agent: string): Promise<AgentCall[]> {
+    return (
+      await this.call<{ log: AgentCall[] }>("GET", `/projects/${project}/agents/${agent}/log`)
+    ).log;
+  }
+
+  async agentRuns(project: string): Promise<AgentRun[]> {
+    return (await this.call<{ runs: AgentRun[] }>("GET", `/projects/${project}/agent-runs`)).runs;
+  }
+
+  async agentRun(project: string, run: string): Promise<AgentRun> {
+    return (await this.call<{ run: AgentRun }>("GET", `/projects/${project}/agent-runs/${run}`))
+      .run;
+  }
+
+  async startAgents(project: string, request: string, tasks: AgentTaskAsk[]): Promise<AgentRun> {
+    return (
+      await this.call<{ run: AgentRun }>("POST", `/projects/${project}/agent-runs`, {
+        request,
+        tasks,
+      })
+    ).run;
+  }
+
+  async endAgents(project: string, run: string, how: "stop" | "discard"): Promise<AgentRun> {
+    return (
+      await this.call<{ run: AgentRun }>("POST", `/projects/${project}/agent-runs/${run}/${how}`)
+    ).run;
+  }
+
+  /** Makes a task's option the project's current one. */
+  async keepOption(project: string, run: string, task: number, confirm: boolean): Promise<void> {
+    await this.call("POST", `/projects/${project}/agent-runs/${run}/keep`, { task, confirm });
+  }
+
+  agentPicture(project: string, run: string, task: number): Promise<Picture> {
+    return this.call("GET", `/projects/${project}/agent-runs/${run}/tasks/${String(task)}/picture`);
+  }
+
   /** A research job's report. */
   researchReport(project: string, job: string): Promise<ResearchReport> {
     return this.call("GET", `/projects/${project}/jobs/${job}/result`);
@@ -474,13 +661,16 @@ export class ServerClient implements ProjectServer {
     }
     if (!answer.ok) {
       const error = (
-        parsed as { error?: { code: string; message: string; module?: string } } | null
+        parsed as {
+          error?: { code: string; message: string; module?: string; details?: unknown };
+        } | null
       )?.error;
       throw new ServerError(
         answer.status,
         error?.code ?? "http_error",
         error?.message ?? "The server could not answer.",
         error?.module,
+        error?.details,
       );
     }
     return parsed as T;

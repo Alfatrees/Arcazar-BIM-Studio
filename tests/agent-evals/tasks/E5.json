@@ -1,0 +1,92 @@
+{
+  "id": "E5",
+  "request": "Two elements with space between them, using at least 80% of the floor area allowed.",
+  "site": "site-5",
+  "sheet": "TEST-A",
+  "put": [],
+  "tasks": [
+    {
+      "agent": "massing-designer",
+      "title": "Two elements",
+      "text": "Two elements with space between them, using at least 80% of the floor area allowed.",
+      "asked": {
+        "blocks": 2,
+        "least_share": 0.8
+      }
+    }
+  ],
+  "want": {
+    "blocks": 2,
+    "least_share": 0.8
+  },
+  "makes": "option",
+  "script": {
+    "massing-designer": [
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "rules.permissible",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "massing.propose",
+            "arguments": {
+              "blocks": 2,
+              "floors": 4,
+              "share": 1.0
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "massing.apply",
+            "arguments": {
+              "candidate": {
+                "$from": [
+                  "massing.propose",
+                  "candidates",
+                  0,
+                  "number"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "option.check",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "task.finish",
+            "arguments": {
+              "summary": "There are 2 elements of 4 floors."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

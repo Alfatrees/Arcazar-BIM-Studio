@@ -1,0 +1,92 @@
+{
+  "id": "E4",
+  "request": "The most floor area allowed, in one element.",
+  "site": "site-5",
+  "sheet": "TEST-A",
+  "put": [],
+  "tasks": [
+    {
+      "agent": "massing-designer",
+      "title": "One element",
+      "text": "The most floor area allowed, in one element.",
+      "asked": {
+        "blocks": 1,
+        "least_share": 0.95
+      }
+    }
+  ],
+  "want": {
+    "blocks": 1,
+    "least_share": 0.95
+  },
+  "makes": "option",
+  "script": {
+    "massing-designer": [
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "rules.permissible",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "massing.propose",
+            "arguments": {
+              "blocks": 1,
+              "floors": 4,
+              "share": 1.0
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "massing.apply",
+            "arguments": {
+              "candidate": {
+                "$from": [
+                  "massing.propose",
+                  "candidates",
+                  0,
+                  "number"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "option.check",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "task.finish",
+            "arguments": {
+              "summary": "One element of 4 floors stands on the site."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

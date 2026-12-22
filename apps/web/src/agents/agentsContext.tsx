@@ -1,0 +1,40 @@
+/**
+ * B0.7 module D: the server's agent routes for the open project, as the Arcazar AI panel uses
+ * them. Given by the project screen.
+ */
+import { createContext, useContext, type ReactNode } from "react";
+import type {
+  AgentBody,
+  AgentCall,
+  AgentRecord,
+  AgentRun,
+  AgentTaskAsk,
+  AgentTeam,
+  ModelInfo,
+  Picture,
+} from "../state/server.js";
+
+export interface AgentsServer {
+  model(): Promise<ModelInfo>;
+  team(): Promise<AgentTeam>;
+  write(agent: string | null, body: AgentBody): Promise<AgentRecord>;
+  log(agent: string): Promise<AgentCall[]>;
+  runs(): Promise<AgentRun[]>;
+  run(run: string): Promise<AgentRun>;
+  start(request: string, tasks: AgentTaskAsk[]): Promise<AgentRun>;
+  stop(run: string): Promise<AgentRun>;
+  /** Makes a task's option the current one, and opens it on the screen. */
+  keep(run: string, task: number, confirm: boolean): Promise<void>;
+  discard(run: string): Promise<AgentRun>;
+  picture(run: string, task: number): Promise<Picture>;
+}
+
+const AgentsContext = createContext<AgentsServer | null>(null);
+
+export function AgentsProvider({ value, children }: { value: AgentsServer; children: ReactNode }) {
+  return <AgentsContext.Provider value={value}>{children}</AgentsContext.Provider>;
+}
+
+export function useAgentsServer(): AgentsServer | null {
+  return useContext(AgentsContext);
+}

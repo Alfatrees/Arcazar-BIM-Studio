@@ -133,6 +133,8 @@ TRYOUT = tuple(
         "reports",
         "unfinished",
         "report-v14",
+        # B0.7: the Arcazar AI panel.
+        "arcazar-ai",
     )
 )
 NOT_TRYOUT = tuple(
@@ -166,6 +168,8 @@ NOT_TRYOUT = tuple(
         "unfinished-fault",
         # B0.21: labels measured on prepared plans, and a planted fault in their layer.
         "annotations",
+        # B0.7: Arcazar AI switched off, and a planted fault in its panel.
+        "ai-switch",
     )
 )
 
@@ -314,6 +318,19 @@ ALLOW: tuple[Exempt, ...] = (
         "V22: reports switched off for the account say so in place of the button, and on again",
         "The operator's switch for one account (B0.8 R22): a server setting no screen offers.",
         only=("request POST /dev/modules-off", "request POST /dev/modules-on"),
+    ),
+    Exempt(
+        "ai-switch.spec.ts",
+        "V21: Arcazar AI switched off for the account says so, and editing goes on",
+        "The operator's switch for one account (B0.7 R25): a server setting no screen offers.",
+        only=("request POST /dev/modules-off",),
+        count=1,
+    ),
+    Exempt(
+        "ai-switch.spec.ts",
+        "V21: a fault in the panel stays in the panel, and editing goes on",
+        "A planted fault in the panel (B0.7 R25): the event under test, set in session storage.",
+        count=1,
     ),
     Exempt(
         "rules-timing.spec.ts",

@@ -297,6 +297,13 @@ paths = [
 depends_on = ["agents.profiles", "server.gateway", "server.jobs", "server.projects", "server.reports", "server.accounts", "core.api"]
 pytest = ["tests/agents/"]
 
+[modules."agents.evals"]
+group = "server"
+# The scored tasks of the agents (B0.7, V10, V22): `just eval` keeps the record.
+paths = ["tests/agent-evals/"]
+depends_on = ["agents.runtime"]
+pytest = ["tests/agent-evals/"]
+
 # Web -----------------------------------------------------------------------------------
 
 [modules."web.design"]
@@ -318,7 +325,7 @@ e2e = ["tests/screens/offline.spec.ts", "tests/screens/worker.spec.ts", "tests/t
 
 [modules."web.shell"]
 paths = ["apps/web/src/main.tsx", "apps/web/src/app/", "apps/web/src/auth/", "apps/web/src/shell/", "apps/web/src/panels/"]
-depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d", "web.programme", "web.planning", "web.rules", "web.reports"]
+depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d", "web.programme", "web.planning", "web.rules", "web.reports", "web.chat"]
 vitest = ["src/shell", "src/auth"]
 e2e = [
     "tests/screens/layout.spec.ts",
@@ -338,6 +345,13 @@ e2e = [
     "tests/tools/unfinished.spec.ts",
     "tests/screens/unfinished-fault.spec.ts",
 ]
+
+[modules."web.chat"]
+paths = ["apps/web/src/agents/", "apps/web/tests/tools/arcazar-ai.spec.ts", "apps/web/tests/screens/ai-switch.spec.ts"]
+# The Arcazar AI panel (B0.7 module D): Work, Team and Log, and its two settings. In an error
+# boundary of its own, off with its switch.
+depends_on = ["web.design", "web.state", "agents.runtime"]
+e2e = ["tests/tools/arcazar-ai.spec.ts", "tests/screens/ai-switch.spec.ts"]
 
 [modules."web.programme"]
 paths = ["apps/web/src/programme/", "apps/web/tests/tools/programme.spec.ts"]

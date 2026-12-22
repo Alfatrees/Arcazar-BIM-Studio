@@ -1,0 +1,92 @@
+{
+  "id": "E7",
+  "request": "Three equal elements, three floors at most.",
+  "site": "F5",
+  "sheet": "TEST-A",
+  "put": [],
+  "tasks": [
+    {
+      "agent": "massing-designer",
+      "title": "Three elements",
+      "text": "Three equal elements, three floors at most.",
+      "asked": {
+        "blocks": 3,
+        "most_floors": 3
+      }
+    }
+  ],
+  "want": {
+    "blocks": 3,
+    "most_floors": 3
+  },
+  "makes": "option",
+  "script": {
+    "massing-designer": [
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "rules.permissible",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "massing.propose",
+            "arguments": {
+              "blocks": 3,
+              "floors": 3,
+              "share": 1.0
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "massing.apply",
+            "arguments": {
+              "candidate": {
+                "$from": [
+                  "massing.propose",
+                  "candidates",
+                  0,
+                  "number"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "option.check",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "task.finish",
+            "arguments": {
+              "summary": "There are 3 elements of 3 floors."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

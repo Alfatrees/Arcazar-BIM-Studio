@@ -1,0 +1,42 @@
+{
+  "id": "E10",
+  "request": "Make the feasibility report.",
+  "site": "F2",
+  "sheet": "TEST-A",
+  "put": [],
+  "tasks": [
+    {
+      "agent": "report-maker",
+      "title": "Report",
+      "text": "Make the feasibility report."
+    }
+  ],
+  "want": {},
+  "makes": "report",
+  "script": {
+    "report-maker": [
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "report.generate",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "task.finish",
+            "arguments": {
+              "summary": "The report is ready."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

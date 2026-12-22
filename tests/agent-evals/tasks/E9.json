@@ -1,0 +1,96 @@
+{
+  "id": "E9",
+  "request": "Explain the broken height rule and try one fix.",
+  "site": "F2",
+  "sheet": "TEST-A",
+  "put": [
+    {
+      "name": "block.add",
+      "version": 2,
+      "args": {
+        "id": "0193d0000000700080000000000000e9",
+        "parent": "site",
+        "name": "Tower",
+        "footprint": {
+          "box": {
+            "centre": [
+              15,
+              20
+            ],
+            "width": 12,
+            "depth": 10,
+            "rotation": 0
+          }
+        },
+        "floors": 6,
+        "floor_height": 3.0,
+        "base_level": 0.0
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "agent": "rule-adviser",
+      "title": "Broken height",
+      "text": "Explain the broken height rule and try one fix."
+    }
+  ],
+  "want": {},
+  "makes": "explanation",
+  "script": {
+    "rule-adviser": [
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "option.check",
+            "arguments": {}
+          },
+          {
+            "tool": "object",
+            "arguments": {
+              "id": "0193d0000000700080000000000000e9"
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "object.set_parameter",
+            "arguments": {
+              "id": "0193d0000000700080000000000000e9",
+              "name": "floors",
+              "value": 5
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "option.check",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "task.finish",
+            "arguments": {
+              "summary": "The element was over the height allowed. It has 5 floors now and is inside every limit."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

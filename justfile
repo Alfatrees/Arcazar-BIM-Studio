@@ -203,6 +203,10 @@ register:
 skipped:
     uv run python tools/skipped-tests/skipped_tests.py
 
+# The agents' scored tasks (B0.7), with the record kept in docs/records/B0/evidence/
+eval $ARCAZAR_EVAL_RECORD=("docs/records/B0/evidence/B0.7-eval-" + datetime("%Y-%m-%d") + ".json"):
+    uv run --no-sync pytest -q tests/agent-evals
+
 # Report the compressed size of the core's WebAssembly file
 size: build-wasm
     uv run python tools/size/size.py apps/web/src/wasm/core_wasm_bg.wasm

@@ -3,6 +3,7 @@
   "agents": {
     "supervisor": [
       {
+        "with": "team.assign",
         "text": "Two massings side by side.",
         "input_tokens": 600,
         "output_tokens": 200,
