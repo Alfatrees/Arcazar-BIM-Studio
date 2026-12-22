@@ -12,12 +12,12 @@ type Found = { of: string; answer: GoverningAnswer | null; fault: string | null 
 
 export function ElementRules() {
   const tools = useModelTools();
-  const hash = useSnapshot()?.hash;
+  const revision = useSnapshot()?.revision;
   const selection = useShell((s) => s.selection);
   const id = selection ?? "site";
   const [found, setFound] = useState<Found | null>(null);
   useEffect(() => {
-    if (tools === null || hash === undefined) return;
+    if (tools === null || revision === undefined) return;
     let live = true;
     tools.query<GoverningAnswer>("rules.governing", { id }).then(
       (answer) => {
@@ -31,7 +31,7 @@ export function ElementRules() {
     return () => {
       live = false;
     };
-  }, [tools, hash, id]);
+  }, [tools, revision, id]);
   const title = selection === null ? "Rules for this plot" : "Rules for the chosen element";
   return (
     <section className="rules-section" aria-label="Rules that govern">

@@ -198,10 +198,10 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
 /** Every row of the sheet's tables, as the core words them (`rules.table`). */
 function useTable(governed: boolean): GoverningRule[] {
   const tools = useModelTools();
-  const hash = useSnapshot()?.hash;
+  const revision = useSnapshot()?.revision;
   const [table, setTable] = useState<GoverningRule[]>([]);
   useEffect(() => {
-    if (tools === null || hash === undefined || !governed) return;
+    if (tools === null || revision === undefined || !governed) return;
     let live = true;
     tools.query<GoverningRule[]>("rules.table", {}).then((t) => {
       if (live) setTable(t);
@@ -209,7 +209,7 @@ function useTable(governed: boolean): GoverningRule[] {
     return () => {
       live = false;
     };
-  }, [tools, hash, governed]);
+  }, [tools, revision, governed]);
   return table;
 }
 

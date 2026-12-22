@@ -27,6 +27,10 @@ export interface DrawnObject extends DisplayObjectAnswer {
 
 export interface ModelSnapshot {
   hash: string;
+  /** This picture of the model, never used twice. A question asked of the core belongs to it, not
+   * to the hash: a change undone at once gives the old hash back, and an answer that came between
+   * the two would stay on the screen. */
+  revision: number;
   positions: Float32Array;
   indices: Uint32Array;
   lines: Float32Array;
@@ -63,6 +67,9 @@ export function linkedModelSource(link: ProjectLink): ModelSource {
 }
 
 const closed = (e: unknown) => e instanceof CoreRefusal && e.code === "WorkerClosed";
+
+/** Pictures made since the page opened, over every project: another project's is never the same. */
+let pictures = 0;
 
 export class ModelView {
   private snapshot: ModelSnapshot | null = null;
@@ -153,8 +160,10 @@ export class ModelView {
     const hasPlot = objects.some((o) => o.kind === "plot");
     const totals = hasPlot ? await this.source.query<Record<string, number>>("site_totals") : {};
     const saved = await this.source.query<ProjectInfo>("project");
+    pictures += 1;
     return {
       hash,
+      revision: pictures,
       positions: d.positions,
       indices: d.indices,
       lines: d.lines,

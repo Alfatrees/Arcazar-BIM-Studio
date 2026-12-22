@@ -19,6 +19,7 @@ import {
   type Frames,
 } from "../frames.js";
 import { inStep } from "../session.js";
+import { bothWindows } from "../workspace.js";
 
 const DRAG_MS = 5000;
 /** The box that is dragged: 6 by 6 m, centred at (15, 28) on the plot F2 (30 by 40 m). */
@@ -93,6 +94,9 @@ test("V10: dragging a box among 200 others stays smooth, unslowed and slowed fou
 }) => {
   test.setTimeout(240_000);
   await openPlan(page);
+  // Both windows, as when the threshold was set; PLAN_ALONE measures the full plan, which needs
+  // a graphics card (D-171).
+  if (process.env.PLAN_ALONE === undefined) await bothWindows(page);
   await page.evaluate(
     async (commands) => {
       const link = window.arcazar;

@@ -50,7 +50,7 @@ interface Read {
 }
 
 function useProgramme(tools: ModelTools | null): Read | null {
-  const hash = useSnapshot()?.hash;
+  const revision = useSnapshot()?.revision;
   const [read, setRead] = useState<Read | null>(null);
   useEffect(() => {
     if (tools === null) return;
@@ -74,7 +74,7 @@ function useProgramme(tools: ModelTools | null): Read | null {
     return () => {
       live = false;
     };
-  }, [tools, hash]);
+  }, [tools, revision]);
   return read;
 }
 

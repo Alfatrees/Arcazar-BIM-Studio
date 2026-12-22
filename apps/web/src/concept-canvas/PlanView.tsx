@@ -1242,7 +1242,7 @@ export function PlanView() {
         >
           <AnnotationLayer
             camera={{ ...c }}
-            hash={snapshot.hash}
+            revision={snapshot.revision}
             elements={elements.map((o) => o.id)}
             rooms={rooms.map((r) => r.id)}
             plot={shown("plot")}

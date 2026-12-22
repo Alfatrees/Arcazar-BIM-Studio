@@ -98,7 +98,7 @@ export function SelectionProperties() {
   /** The object and the names of its measures: texts of an earlier answer for the same stay
    * shown until the new answer arrives, so the panel never blanks (pipeline run 48690365237). */
   const measured = `${o?.id ?? ""}:${Object.keys(asked).join(",")}`;
-  const hash = snapshot?.hash;
+  const revision = snapshot?.revision;
   useEffect(() => {
     const items = JSON.parse(askedText) as ShowItem[];
     if (tools === null || items.length === 0) return;
@@ -109,7 +109,7 @@ export function SelectionProperties() {
     return () => {
       live = false;
     };
-  }, [askedText, hash, tools, measured]);
+  }, [askedText, revision, tools, measured]);
 
   // A room is not drawn by the model: its own panel reads it from the core (B0.18 R48).
   if (o === undefined && selection !== null) return <RoomProperties id={selection} />;
