@@ -75,6 +75,7 @@ const QUERY_SET: Record<QueryName, true> = {
   "rules.table": true,
   "annotations.plan": true,
   "massing.propose": true,
+  "massing.met": true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 

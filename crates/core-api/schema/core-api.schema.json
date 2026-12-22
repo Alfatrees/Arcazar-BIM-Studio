@@ -4251,6 +4251,102 @@
       ],
       "type": "object"
     },
+    "MetAnswer": {
+      "description": "`massing.met`'s answer.",
+      "properties": {
+        "elements": {
+          "description": "Elements on the site.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "floor_area": {
+          "description": "The floor area of all, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "met": {
+          "description": "Everything asked for is there.",
+          "type": "boolean"
+        },
+        "permitted_floor_area": {
+          "description": "The floor area allowed at the base ratio, m²; none when no rule gives it.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "share": {
+          "description": "The share of it used.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unmet": {
+          "description": "What is missing, in words.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "met",
+        "unmet",
+        "elements",
+        "floor_area"
+      ],
+      "type": "object"
+    },
+    "MetArgs": {
+      "additionalProperties": false,
+      "description": "`massing.met`'s arguments: what was asked for. What is not given is not judged.",
+      "properties": {
+        "blocks": {
+          "default": null,
+          "description": "How many elements.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "floors": {
+          "default": null,
+          "description": "Floors of each.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "least_share": {
+          "default": null,
+          "description": "The least share of the floor area allowed at the base ratio, 0 to 1.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "most_floors": {
+          "default": null,
+          "description": "The most floors any may have.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Method": {
       "description": "How a table is applied.",
       "oneOf": [
@@ -9971,7 +10067,8 @@
     "rules.governing",
     "rules.table",
     "annotations.plan",
-    "massing.propose"
+    "massing.propose",
+    "massing.met"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -10099,6 +10196,12 @@
     },
     "MeasureRequest": {
       "$ref": "#/$defs/MeasureRequest"
+    },
+    "MetAnswer": {
+      "$ref": "#/$defs/MetAnswer"
+    },
+    "MetArgs": {
+      "$ref": "#/$defs/MetArgs"
     },
     "NorthAngleAnswer": {
       "$ref": "#/$defs/NorthAngleAnswer"

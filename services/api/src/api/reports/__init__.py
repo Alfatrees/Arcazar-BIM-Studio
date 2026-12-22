@@ -9,6 +9,7 @@ and editing, saving and other jobs go on (R19).
 """
 
 import asyncio
+import datetime
 import json
 import re
 from pathlib import Path
@@ -17,8 +18,10 @@ from typing import Any
 from api import documents
 from api.config import Settings
 from api.core import CoreError
+from api.db import Conn
 from api.errors import ApiError
 from api.history.store import open_model, option_row
+from api.jobs.queue import enqueue
 from api.jobs.worker import JobContext, JobFault
 from api.storage import project_path
 
@@ -92,6 +95,36 @@ def health(settings: Settings) -> dict[str, str]:
     }
     healthy = all(v == "ok" for v in answer.values())
     return {"status": "ok" if healthy else "degraded", **answer}
+
+
+# The month in English whatever the server's language (review of D2, minor 8).
+MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
+async def begin(
+    c: Conn, settings: Settings, account: str, project: str, option: str, author: str
+) -> dict[str, Any]:
+    """Queues a report of the option as it stands, for a person or an agent (R19; B0.7). The
+    report's identity is its job's."""
+    if is_off(settings, account):
+        raise switched_off()
+    today = datetime.date.today()
+    date = f"{today.day} {MONTHS[today.month - 1]} {today.year}"
+    arguments = {"option": option, "author": author, "date": date}
+    return await enqueue(c, account, project, "report", arguments)
 
 
 async def report_job(ctx: JobContext) -> str:
@@ -209,6 +242,11 @@ def _error(text: str | None) -> dict[str, str] | None:
     if found:
         return {"code": found.group(1), "message": found.group(2)}
     return {"code": "server.jobs.failed", "message": text}
+
+
+def failure(text: str | None) -> dict[str, str]:
+    """A failed job's code and message."""
+    return _error(text) or {"code": "server.jobs.failed", "message": "The report failed."}
 
 
 def shown(row: dict[str, Any]) -> dict[str, Any]:

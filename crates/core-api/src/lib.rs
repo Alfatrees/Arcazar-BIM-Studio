@@ -97,6 +97,7 @@ pub const QUERIES: &[&str] = &[
     "annotations.plan",
     // B0.7: equal elements inside the buildable shape (`massing`).
     "massing.propose",
+    "massing.met",
 ];
 
 /// The rule questions among [`QUERIES`], as the project routes them (B0.6 module D); a test
@@ -892,6 +893,10 @@ impl Project {
                 "annotations.plan" => {
                     let a: annotations::PlanLabelsArgs = read_args("annotations.plan", &args)?;
                     to(serde_json::to_value(annotations::plan(&self.session, &a)?))
+                }
+                "massing.met" => {
+                    let a: massing::MetArgs = read_args("massing.met", &args)?;
+                    to(serde_json::to_value(massing::met(&self.session, &a)?))
                 }
                 "massing.propose" => {
                     let a: massing::MassingArgs = read_args("massing.propose", &args)?;

@@ -1,0 +1,405 @@
+"""The routes of the agents' runs (B0.7, `agents.runtime`): a person starts, watches, stops,
+keeps and discards; the trace of a change; and the agent door, the only two routes an agent's
+token opens (R26). A person's sign-in does not open the door, and an agent's token opens
+nothing else: the HTTP layer refuses it before any route is reached."""
+
+import json
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, ConfigDict, Field
+
+from api import agents, gateway
+from api.agents import door, team
+from api.agents.tokens import AgentCaller
+from api.db import Conn
+from api.errors import ApiError, NotFound, identity
+from api.history.store import option_row
+from api.projects import one
+from api.register import fresh
+from api.routes import Signed
+from api.web import services
+
+router = APIRouter()
+FRAME = [80.0, 60.0]  # the drawing of an option's card, mm
+
+
+class Asked(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    blocks: int | None = Field(None, ge=1, le=6)
+    floors: int | None = Field(None, ge=1, le=100)
+    most_floors: int | None = Field(None, ge=1, le=100)
+    least_share: float | None = Field(None, ge=0, le=1)
+
+
+class TaskBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    agent: str = Field(min_length=1, max_length=40)
+    title: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1, max_length=2000)
+    asked: Asked | None = None
+
+
+class RunBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # What is wanted, in words. Text with instructions in it is still only a request.
+    request: str = Field(min_length=1, max_length=4000)
+    # Tasks the person chose: then the supervisor makes no plan.
+    tasks: list[TaskBody] = Field(default_factory=list, max_length=agents.TASKS)
+
+
+class KeepBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # The task whose option is kept; the recommended one when none is named.
+    task: int | None = Field(None, ge=1)
+    confirm: bool = False
+
+
+class CallBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    step: int = Field(ge=1, le=1_000_000)
+    call: int = Field(ge=1, le=1_000)
+    tool: str = Field(min_length=1, max_length=100)
+    arguments: dict[str, Any]
+
+
+def on(request: Request, account: Signed) -> None:
+    if agents.is_off(services(request).settings, account.account):
+        raise agents.switched_off()
+
+
+def _run(value: str) -> str:
+    try:
+        return identity(value, "run")
+    except NotFound:
+        raise agents.not_found() from None
+
+
+def _when(value: Any) -> str | None:
+    return None if value is None else value.isoformat()
+
+
+def _json(value: Any) -> Any:
+    return None if value is None else json.loads(value)
+
+
+def _error(row: dict[str, Any]) -> dict[str, str] | None:
+    if row["error_code"] is None:
+        return None
+    return {"code": row["error_code"], "message": row["error_message"]}
+
+
+def _shown(r: dict[str, Any]) -> dict[str, Any]:
+    result = _json(r["result"]) or {}
+    return {
+        "id": r["run_id"],
+        "request": r["request"],
+        "state": "stopping" if r["stopping"] and r["state"] == "running" else r["state"],
+        "source": r["source"],
+        "round": r["round"],
+        "summary": result.get("summary"),
+        "proposal": result.get("proposal"),
+        "error": _error(r),
+        "created_at": _when(r["created_at"]),
+        "finished_at": _when(r["finished_at"]),
+    }
+
+
+async def _whole(c: Conn, request: Request, project: str, run: str) -> dict[str, Any]:
+    """A run with its tasks, what each is doing now, and what it has cost."""
+    row = await team.run_row(c, project, run)
+    used = await gateway.run_usage(c, run)
+    settings = services(request).settings
+    tasks = []
+    for t in await team.tasks_of(c, run):
+        last = await c.fetchrow(
+            "SELECT step, tool, state FROM app.agent_calls WHERE task_id = $1::uuid"
+            " ORDER BY step DESC, call DESC LIMIT 1",
+            t["task_id"],
+        )
+        steps = await c.fetchval(
+            "SELECT count(*) FROM app.agent_steps WHERE task_id = $1::uuid", t["task_id"]
+        )
+        tasks.append(
+            {
+                "number": t["number"],
+                "round": t["round"],
+                "agent": t["agent_id"],
+                "agent_name": json.loads(t["profile"])["name"],
+                "agent_version": t["agent_version"],
+                "title": t["title"],
+                "state": t["state"],
+                "attempt": t["attempt"],
+                "steps": steps,
+                "last": last,
+                "option": t["option_id"],
+                "recommended": t["task_id"] == row["recommended"],
+                "result": _json(t["result"]) if t["number"] else None,
+                "error": _error(t),
+            }
+        )
+    return {
+        **_shown(row),
+        "base_option": row["base_option"],
+        "tasks": tasks,
+        "usage": {
+            "calls": used["calls"],
+            "tokens": used["tokens"],
+            "most_tokens": settings.run_tokens,
+        },
+        "test_model": settings.ai_provider == "fake",
+    }
+
+
+@router.get("/ai-model")
+async def ai_model(request: Request, account: Signed) -> dict[str, Any]:
+    """Which AI model the server has, and the limits every run keeps (R4). Never its key."""
+    on(request, account)
+    settings = services(request).settings
+    return {
+        "kind": gateway.model_kind(settings),
+        "limits": {
+            "run_tokens": settings.run_tokens,
+            "run_rupees": settings.run_rupees,
+            "tasks": agents.TASKS,
+            "rounds": agents.ROUNDS,
+            "side_by_side": settings.job_lanes,
+            "steps": agents.STEPS,
+        },
+    }
+
+
+@router.post("/projects/{project}/agent-runs", status_code=202)
+async def start(request: Request, account: Signed, project: str, body: RunBody) -> dict[str, Any]:
+    """Starts a run on the project's current option (R6)."""
+    on(request, account)
+    project = identity(project)
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
+        await one(c, project)
+        try:
+            gateway.provider_for(svc.settings)
+        except gateway.GatewayError as error:
+            raise ApiError(503, error.code, error.message) from None
+        tasks = [t.model_dump(exclude_none=True) for t in body.tasks]
+        run = await team.start(
+            c, svc.settings, account.account, project, account.user, body.request, tasks
+        )
+        shown = await _whole(c, request, project, run)
+    await svc.waker.wake()
+    return {"run": shown}
+
+
+@router.get("/projects/{project}/agent-runs")
+async def listed(request: Request, account: Signed, project: str) -> dict[str, Any]:
+    """The project's runs, newest first, at most fifty."""
+    on(request, account)
+    project = identity(project)
+    async with services(request).db.tx(account.account, project) as c:
+        await one(c, project)
+        rows = await c.fetch(
+            "SELECT * FROM app.agent_runs WHERE project_id = $1::uuid"
+            " ORDER BY created_at DESC, run_id LIMIT 50",
+            project,
+        )
+    return {"runs": [_shown(r) for r in rows]}
+
+
+@router.get("/projects/{project}/agent-runs/{run}")
+async def shown(request: Request, account: Signed, project: str, run: str) -> dict[str, Any]:
+    on(request, account)
+    project = identity(project)
+    async with services(request).db.tx(account.account, project) as c:
+        await one(c, project)
+        return {"run": await _whole(c, request, project, _run(run))}
+
+
+@router.get("/projects/{project}/agent-runs/{run}/tasks/{number}/picture")
+async def picture(
+    request: Request, account: Signed, project: str, run: str, number: int
+) -> dict[str, Any]:
+    """The core's small drawing of a task's option, for its card (R11)."""
+    on(request, account)
+    project = identity(project)
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
+        await one(c, project)
+        await team.run_row(c, project, _run(run))
+        task = next((t for t in await team.tasks_of(c, run) if t["number"] == number), None)
+        if task is None or task["option_id"] is None:
+            raise agents.not_found()
+        option = await option_row(c, project, task["option_id"], lock=False)
+        model = await fresh(c, svc.storage, project, option["option_id"], option["last_sequence"])
+    drawn = await model.drawing("axonometric", FRAME)
+    return {"frame_mm": FRAME, "lines": drawn["lines"], "faces": drawn["faces"]}
+
+
+@router.post("/projects/{project}/agent-runs/{run}/stop")
+async def stop(request: Request, account: Signed, project: str, run: str) -> dict[str, Any]:
+    """Asks the agents to stop: each ends within its present step. Also while Arcazar AI is
+    switched off: stopping is always allowed."""
+    project = identity(project)
+    async with services(request).db.tx(account.account, project) as c:
+        await one(c, project)
+        await team.stop(c, project, _run(run))
+        return {"run": await _whole(c, request, project, run)}
+
+
+@router.post("/projects/{project}/agent-runs/{run}/keep")
+async def keep(
+    request: Request, account: Signed, project: str, run: str, body: KeepBody
+) -> dict[str, Any]:
+    """Makes a finished task's option the project's current one (R6)."""
+    on(request, account)
+    project = identity(project)
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
+        await one(c, project)
+    option = await team.keep(svc, account.account, project, _run(run), body.task, body.confirm)
+    async with svc.db.tx(account.account, project) as c:
+        return {"option": option, "run": await _whole(c, request, project, run)}
+
+
+@router.post("/projects/{project}/agent-runs/{run}/discard")
+async def discard(request: Request, account: Signed, project: str, run: str) -> dict[str, Any]:
+    """Leaves the current option as it is. The agents' options stay in the list of options."""
+    on(request, account)
+    project = identity(project)
+    async with services(request).db.tx(account.account, project) as c:
+        await one(c, project)
+        await team.discard(c, project, _run(run))
+        return {"run": await _whole(c, request, project, run)}
+
+
+@router.get("/projects/{project}/agents/{agent}/log")
+async def log(
+    request: Request,
+    account: Signed,
+    project: str,
+    agent: str,
+    limit: int = Query(100, ge=1, le=500),
+) -> dict[str, Any]:
+    """What one agent did in this project, newest first: each call, when, and in which run."""
+    on(request, account)
+    project = identity(project)
+    async with services(request).db.tx(account.account, project) as c:
+        await one(c, project)
+        rows = await c.fetch(
+            "SELECT k.step, k.call, k.tool, k.state, k.arguments, k.result, k.sequences,"
+            " k.option_id, k.created_at, k.done_at, t.number, t.title, t.run_id, t.agent_version,"
+            " s.model FROM app.agent_calls k"
+            " JOIN app.agent_tasks t USING (account_id, project_id, task_id)"
+            " LEFT JOIN app.agent_steps s USING (account_id, project_id, task_id, step)"
+            " WHERE k.project_id = $1::uuid AND k.agent_id = $2"
+            " ORDER BY k.created_at DESC, k.step DESC, k.call DESC LIMIT $3",
+            project,
+            agent,
+            limit,
+        )
+    return {
+        "agent": agent[:40],
+        "log": [
+            {
+                "run": r["run_id"],
+                "task": r["number"],
+                "title": r["title"],
+                "step": r["step"],
+                "call": r["call"],
+                "tool": r["tool"],
+                "state": r["state"],
+                "arguments": _json(r["arguments"]),
+                "error": (_json(r["result"]) or {}).get("error")
+                if r["state"] == "refused"
+                else None,
+                "option": r["option_id"],
+                "sequences": list(r["sequences"]),
+                "at": _when(r["created_at"]),
+                "ended_at": _when(r["done_at"]),
+            }
+            for r in rows
+        ],
+    }
+
+
+@router.get("/projects/{project}/trace/{sequence}")
+async def trace(
+    request: Request, account: Signed, project: str, sequence: int, option: str | None = None
+) -> dict[str, Any]:
+    """Who made a change: the person, and for an agent's change the agent, its version, the
+    step, the model and the time (R27)."""
+    on(request, account)
+    project = identity(project)
+    async with services(request).db.tx(account.account, project) as c:
+        row = await option_row(
+            c, project, None if option is None else identity(option, "option"), lock=False
+        )
+        found = await c.fetchrow(
+            "SELECT m.sequence, m.command, m.kind, m.time_ms, m.author_person, m.author_agent_run,"
+            " u.display_name, u.email, t.run_id, t.number, t.title, t.agent_id, t.agent_version,"
+            " t.profile, k.step, k.call, k.tool, s.model"
+            " FROM app.commands m"
+            " LEFT JOIN app.users u ON u.user_id = m.author_person"
+            " LEFT JOIN app.agent_tasks t ON t.task_id = m.author_agent_run"
+            " LEFT JOIN app.agent_calls k ON k.task_id = t.task_id"
+            "  AND k.option_id = m.option_id AND m.sequence = ANY (k.sequences)"
+            " LEFT JOIN app.agent_steps s ON s.task_id = k.task_id AND s.step = k.step"
+            " WHERE m.option_id = $1::uuid AND m.sequence = $2",
+            row["option_id"],
+            sequence,
+        )
+    if found is None:
+        raise agents.not_found()
+    agent = None
+    if found["agent_id"] is not None:
+        agent = {
+            "id": found["agent_id"],
+            "name": json.loads(found["profile"])["name"],
+            "version": found["agent_version"],
+            "run": found["run_id"],
+            "task": found["number"],
+            "title": found["title"],
+            "step": found["step"],
+            "call": found["call"],
+            "tool": found["tool"],
+            "model": found["model"],
+        }
+    return {
+        "option": row["option_id"],
+        "sequence": found["sequence"],
+        "command": found["command"] or found["kind"],
+        "time": found["time_ms"],
+        "person": {
+            "id": found["author_person"],
+            "name": found["display_name"] or found["email"],
+        },
+        "agent": agent,
+    }
+
+
+# The agent door --------------------------------------------------------------------------
+
+
+async def _agent(request: Request, project: str) -> AgentCaller:
+    """The agent whose token came with the request, for its own project only. Anyone else, a
+    signed-in person included, finds nothing here."""
+    found: AgentCaller | None = request.state.agent
+    if found is None or found.project != project:
+        raise NotFound()
+    if agents.is_off(services(request).settings, found.account):
+        raise agents.switched_off()
+    request.state.account = found.account
+    return found
+
+
+AtDoor = Annotated[AgentCaller, Depends(_agent)]
+
+
+@router.get("/projects/{project}/agent/tools")
+async def door_tools(request: Request, who: AtDoor) -> dict[str, Any]:
+    return {"tools": await door.offered(services(request), who)}
+
+
+@router.post("/projects/{project}/agent/tools")
+async def door_call(request: Request, who: AtDoor, body: CallBody) -> dict[str, Any]:
+    """One call of one tool. A refusal is an answer: the agent reads why (R19)."""
+    return await door.use(services(request), who, body.step, body.call, body.tool, body.arguments)

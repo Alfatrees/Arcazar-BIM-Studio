@@ -1,0 +1,6 @@
+{
+  "role": "supervisor",
+  "name": "Supervisor",
+  "purpose": "Splits a request into tasks, gives them to workers, reads their reports and recommends one result.",
+  "tools": []
+}

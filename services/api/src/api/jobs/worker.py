@@ -4,7 +4,7 @@
     python -m api.jobs.worker --once   runs until no job is waiting, then exits (the Cloud Run
                                        job, D-037)
 
-It claims one job at a time with `app.claim_job`, which takes the oldest waiting job, or one
+It claims each job with `app.claim_job`, which takes the oldest waiting job, or one
 whose lease ran out because its worker died, and returns its account and project. The worker
 then works inside that account and project only. A job that fails goes back to the queue until
 it reaches its attempt limit, and is then marked failed. A job is claimed by one worker at a
@@ -29,6 +29,7 @@ from api.db import Conn, Database, Row
 from api.storage import Storage, make_storage
 
 log = logging.getLogger("api.worker")
+LANE_FAULTS, LANE_PAUSE_S = 5, 0.5  # faults in a row before a lane gives up; the pause between
 
 
 @dataclass
@@ -71,37 +72,133 @@ Handler = Callable[[JobContext], Awaitable[str | None]]
 
 
 def default_handlers() -> dict[str, Handler]:
+    from api.agents.engine import close_job, step_job
     from api.export.archive import export_job
     from api.reports import report_job
     from api.research import research_job
 
-    return {"export": export_job, "rules.research": research_job, "report": report_job}
+    return {
+        "export": export_job,
+        "rules.research": research_job,
+        "report": report_job,
+        "agent.step": step_job,
+        "agent.close": close_job,
+    }
+
+
+@dataclass(frozen=True)
+class Ended:
+    """A job that is over: done, or failed with no attempt left."""
+
+    job: str
+    account: str
+    project: str
+    arguments: dict[str, Any]
+    failed: bool
+
+
+# Told that a job of its kind is over, in the transaction that records it (B0.7,
+# `server.jobs`), so the module a job belongs to never misses its end.
+Ending = Callable[[Conn, Ended], Awaitable[None]]
+
+
+def default_endings() -> dict[str, Ending]:
+    from api.agents.engine import close_ended, report_ended, step_ended
+
+    return {"agent.step": step_ended, "agent.close": close_ended, "report": report_ended}
+
+
+def _ended(row: Row, failed: bool) -> Ended:
+    arguments = row["arguments"]
+    return Ended(
+        row["job_id"],
+        row["account_id"],
+        row["project_id"],
+        json.loads(arguments) if isinstance(arguments, str) else arguments,
+        failed,
+    )
 
 
 async def run_pending(settings: Settings, handlers: dict[str, Handler] | None = None) -> int:
-    """Runs jobs until none is waiting. Returns the number of attempts made."""
+    """Runs jobs until none is waiting or running here, up to `job_lanes` side by side (B0.7
+    R28). Returns the number of attempts made."""
     handlers = default_handlers() if handlers is None else handlers
-    db = Database(settings.database_url)
+    endings = default_endings()
+    lanes = settings.job_lanes
+    # Each running job holds a connection, and may need a few more for a moment.
+    db = Database(settings.database_url, size=max(10, lanes * 4))
     await db.open()
     storage = make_storage(settings.storage, settings.s3_region)
-    attempts = 0
-    try:
+    attempts = busy = 0
+
+    async def lane() -> None:
+        nonlocal attempts, busy
+        faults = 0
         while True:
-            async with db.tx(None) as c:
-                await c.execute("SELECT app.expire_jobs()")
-                claimed = await c.fetchrow(
-                    "SELECT * FROM app.claim_job($1)", settings.lease_seconds
-                )
+            busy += 1
+            try:
+                claimed = await _claim(db, settings, endings)
+                if claimed is not None:
+                    attempts += 1
+                    await _attempt(db, storage, settings, handlers, endings, claimed)
+                faults = 0
+            except Exception as error:
+                # A fault while a job is claimed or its end is written down stops no other lane.
+                # The job's lease runs out, and it is taken up again.
+                faults += 1
+                log.warning("lane fault %s type=%s", faults, type(error).__name__)
+                if faults >= LANE_FAULTS:
+                    raise
+                await asyncio.sleep(LANE_PAUSE_S)
+                continue
+            finally:
+                busy -= 1
             if claimed is None:
-                return attempts
-            attempts += 1
-            await _attempt(db, storage, settings, handlers, claimed)
+                if busy == 0:
+                    return
+                # Another lane still works, and its job may bring new ones.
+                await asyncio.sleep(0.05)
+
+    try:
+        async with asyncio.TaskGroup() as group:
+            for _ in range(lanes):
+                group.create_task(lane())
+        return attempts
     finally:
         await db.close()
 
 
+async def _claim(db: Database, settings: Settings, endings: dict[str, Ending]) -> Row | None:
+    try:
+        # One job at a time, each in a transaction of its own, so one that cannot be ended keeps
+        # no other from ending.
+        while await _expire(db, endings):
+            pass
+    except Exception as error:
+        log.warning("a job past its lease was not ended type=%s", type(error).__name__)
+    async with db.tx(None) as c:
+        return await c.fetchrow("SELECT * FROM app.claim_job($1)", settings.lease_seconds)
+
+
+async def _expire(db: Database, endings: dict[str, Ending]) -> bool:
+    """Ends one job whose worker died on its last attempt. False when there is none."""
+    async with db.tx(None) as c:
+        row = await c.fetchrow("SELECT * FROM app.expire_jobs()")
+        if row is None:
+            return False
+        if row["kind"] in endings:
+            await c.set_context(row["account_id"], row["project_id"])
+            await endings[row["kind"]](c, _ended(row, True))
+        return True
+
+
 async def _attempt(
-    db: Database, storage: Storage, settings: Settings, handlers: dict[str, Handler], claimed: Row
+    db: Database,
+    storage: Storage,
+    settings: Settings,
+    handlers: dict[str, Handler],
+    endings: dict[str, Ending],
+    claimed: Row,
 ) -> None:
     job, account, project = claimed["job_id"], claimed["account_id"], claimed["project_id"]
     attempt = claimed["attempts"]
@@ -111,7 +208,8 @@ async def _attempt(
     try:
         try:
             await asyncio.wait_for(
-                _run_handler(db, storage, settings, handlers, claimed), settings.job_seconds
+                _run_handler(db, storage, settings, handlers, endings, claimed),
+                settings.job_seconds,
             )
         finally:
             keeper.cancel()
@@ -129,21 +227,28 @@ async def _attempt(
         # A job's own coded failure names its code and message; any other, only the attempt.
         coded = f"{error.code}: {error.message} " if isinstance(error, JobFault) else ""
         async with db.tx(account, project) as c:
-            await c.execute(
+            state = await c.fetchval(
                 "UPDATE app.jobs SET"
                 " state = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,"
                 " error = $3 || 'The job failed on attempt ' || attempts || ' of ' || max_attempts"
                 " || '.', lease_until = NULL,"
                 " finished_at = CASE WHEN attempts >= max_attempts THEN now() END"
-                " WHERE job_id = $1::uuid AND attempts = $2",
+                " WHERE job_id = $1::uuid AND attempts = $2 RETURNING state",
                 job,
                 attempt,
                 coded,
             )
+            if state == "failed" and claimed["kind"] in endings:
+                await endings[claimed["kind"]](c, _ended(claimed, True))
 
 
 async def _run_handler(
-    db: Database, storage: Storage, settings: Settings, handlers: dict[str, Handler], claimed: Row
+    db: Database,
+    storage: Storage,
+    settings: Settings,
+    handlers: dict[str, Handler],
+    endings: dict[str, Ending],
+    claimed: Row,
 ) -> None:
     job, account, project = claimed["job_id"], claimed["account_id"], claimed["project_id"]
     async with db.tx(account, project) as c:
@@ -175,6 +280,8 @@ async def _run_handler(
         if owned is None:
             # Another worker took the job over: undo this attempt's writes.
             raise JobLost()
+        if claimed["kind"] in endings:
+            await endings[claimed["kind"]](c, _ended(claimed, False))
 
 
 async def _keep_lease(
@@ -200,7 +307,11 @@ async def _keep_lease(
 
 async def run_forever(settings: Settings, pause_seconds: float = 2.0) -> None:
     while True:
-        await run_pending(settings)
+        try:
+            await run_pending(settings)
+        except Exception as error:
+            # The database may be away for a while: the worker waits and looks again.
+            log.warning("round of jobs failed type=%s", type(error).__name__)
         await asyncio.sleep(pause_seconds)
 
 

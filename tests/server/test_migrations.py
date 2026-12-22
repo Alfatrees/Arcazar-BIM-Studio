@@ -59,6 +59,13 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         "ai_usage",
         # B0.8 migration 0012: the feasibility reports.
         "reports",
+        # B0.7 migration 0013: the agents, their runs, tasks, steps, calls and tokens.
+        "agents",
+        "agent_runs",
+        "agent_tasks",
+        "agent_steps",
+        "agent_calls",
+        "agent_tokens",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 

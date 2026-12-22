@@ -11,7 +11,9 @@ with the owner's key (key checks, D-148) and B0.7 extends this module.
 import asyncio
 import json
 import logging
-from dataclasses import dataclass
+import math
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Protocol
@@ -59,6 +61,44 @@ class Reply:
     output_tokens: int
 
 
+@dataclass(frozen=True)
+class Turn:
+    """One step of one agent's task, as every provider is asked it (B0.7 D4)."""
+
+    run: str
+    task: str
+    # The agent and the task's number in its run: names for the record, and the fake model's key.
+    agent: str
+    number: int
+    step: int
+    # What the agent is and how it works; then the conversation, oldest first: `{role: "user",
+    # text}`, `{role: "agent", text, calls: [{tool, arguments}]}` and `{role: "results",
+    # results: [{tool, ok, content}]}`.
+    system: str
+    messages: list[dict[str, Any]]
+    tools: list[dict[str, Any]]
+    # The longest answer, in tokens. A provider never answers with more.
+    reply_tokens: int
+
+
+@dataclass(frozen=True)
+class Answer:
+    """A model's answer to a turn: words, the tools it calls in order, and its tokens."""
+
+    text: str
+    calls: list[dict[str, Any]] = field(default_factory=list)
+    model: str = ""
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+    def stored(self) -> dict[str, Any]:
+        return {"text": self.text, "calls": self.calls}
+
+
+class Declined(Exception):
+    """The model declined to answer."""
+
+
 class ProviderDown(Exception):
     """The provider could not be reached or answered with a fault."""
 
@@ -67,6 +107,15 @@ class Provider(Protocol):
     name: str
 
     async def complete(self, messages: list[str], call: int) -> Reply: ...
+
+    def most(self, turn: Turn) -> tuple[int, int]:
+        """The most tokens the turn can use, in and out."""
+        ...
+
+    async def converse(self, turn: Turn) -> Any:
+        """The answer to a turn, as `{text, calls, model, input_tokens, output_tokens}`. What
+        does not have that shape is refused by the gateway."""
+        ...
 
 
 # The prompts the fake model was sent, in order, so a test can see what reached the model.
@@ -80,7 +129,14 @@ def fake_prompts() -> list[str]:
 class FakeProvider:
     """The scripted model of the tests: `{"replies": [{text, input_tokens, output_tokens}],
     "fail": bool}`. Call n takes reply n, the last one again past the end; `fail` makes every
-    call fail as an unreachable model would."""
+    call fail as an unreachable model would.
+
+    For the agents (B0.7) the script has `agents`: for `<agent>#<task number>`, or `<agent>`, the
+    reply to each step, the last one again past the end: `{text, calls: [{tool, arguments}],
+    input_tokens, output_tokens}`. An argument `{"$from": [tool, key, …]}` is taken from the
+    newest result of that tool in the conversation, as a model would read it, and
+    `{"$asked": key, "else": value}` from what the task asks for. `fail`, `refuse`,
+    `nonsense` and `hang` in a reply make that call go wrong in that way."""
 
     name = "fake"
 
@@ -94,6 +150,68 @@ class FakeProvider:
         replies = self._script["replies"]
         r = replies[min(call, len(replies)) - 1]
         return Reply(str(r["text"]), "fake", int(r["input_tokens"]), int(r["output_tokens"]))
+
+    def _scripted(self, turn: Turn) -> dict[str, Any]:
+        agents = self._script.get("agents", {})
+        replies = agents.get(f"{turn.agent}#{turn.number}") or agents.get(turn.agent)
+        if not replies:
+            raise ProviderDown("the fake model has no reply for this agent")
+        found: dict[str, Any] = replies[min(turn.step, len(replies)) - 1]
+        return found
+
+    def most(self, turn: Turn) -> tuple[int, int]:
+        r = self._scripted(turn)
+        return int(r.get("input_tokens", 0)), int(r.get("output_tokens", 0))
+
+    async def converse(self, turn: Turn) -> Any:
+        _fake_prompts.append(json.dumps([turn.system, turn.messages, turn.tools]))
+        r = self._scripted(turn)
+        if self._script.get("fail") or r.get("fail"):
+            raise ProviderDown("the fake model is set to fail")
+        if r.get("refuse"):
+            raise Declined()
+        if r.get("nonsense"):
+            return {"calls": "all of them"}
+        if r.get("hang"):
+            await asyncio.sleep(3600)
+        return {
+            "text": str(r.get("text", "")),
+            "calls": _filled(r.get("calls", []), turn.messages),
+            "model": "fake",
+            "input_tokens": int(r.get("input_tokens", 0)),
+            "output_tokens": int(r.get("output_tokens", 0)),
+        }
+
+
+def _filled(value: Any, messages: list[dict[str, Any]]) -> Any:
+    """The script's value with each `$from` replaced by what the conversation holds, and each
+    `{"$asked": key, "else": value}` by what the task itself asks for."""
+    if isinstance(value, dict):
+        if set(value) == {"$asked", "else"}:
+            asked = json.loads(messages[0]["text"].partition("\n")[2]).get("asked") or {}
+            return asked.get(value["$asked"], value["else"])
+        if set(value) == {"$from"}:
+            tool, *keys = value["$from"]
+            for m in reversed(messages):
+                for r in reversed(m.get("results", [])):
+                    if r["tool"] == tool and r["ok"]:
+                        found = json.loads(r["content"])
+                        for key in keys:
+                            found = found[key]
+                        return found
+            return None
+        return {k: _filled(v, messages) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_filled(v, messages) for v in value]
+    return value
+
+
+def model_kind(settings: Settings) -> str:
+    """Which model is set up: `none`, `test` (it follows a script) or `real`."""
+    try:
+        return "test" if provider_for(settings).name == "fake" else "real"
+    except GatewayError:
+        return "none"
 
 
 def provider_for(settings: Settings) -> Provider:
@@ -153,6 +271,205 @@ async def call(
     return reply
 
 
+def run_budget_reached(what: str) -> GatewayError:
+    return GatewayError("server.gateway.budget_reached", f"This run reached its cap of {what}.")
+
+
+MOST_CALLS = 50  # tool calls in one answer
+
+
+def _storable(node: Any) -> None:
+    """Refuses what the database cannot hold: a NUL, half a character, a number that is none."""
+    if isinstance(node, str):
+        if "\0" in node:
+            raise ValueError
+        node.encode("utf-8")
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            _storable(key)
+            _storable(value)
+    elif isinstance(node, list):
+        for value in node:
+            _storable(value)
+    elif isinstance(node, float) and not math.isfinite(node):
+        raise ValueError
+
+
+def _answer(raw: Any) -> Answer:
+    """The provider's answer, checked before it is saved: text from a model is data (B0.7
+    R10), and one that could not be saved would be paid for again (R15)."""
+    try:
+        _storable(raw)
+        calls = raw.get("calls") or []
+        if not isinstance(raw.get("text", ""), str) or not isinstance(calls, list):
+            raise TypeError
+        if len(calls) > MOST_CALLS or min(raw["input_tokens"], raw["output_tokens"]) < 0:
+            raise ValueError
+        kept = []
+        for call in calls:
+            if (
+                not isinstance(call["tool"], str)
+                or not call["tool"]
+                or not isinstance(call["arguments"], dict)
+            ):
+                raise TypeError
+            kept.append({"tool": call["tool"][:100], "arguments": call["arguments"]})
+        return Answer(
+            raw.get("text", ""),
+            kept,
+            str(raw["model"])[:100],
+            int(raw["input_tokens"]),
+            int(raw["output_tokens"]),
+        )
+    except AttributeError, KeyError, TypeError, ValueError, OverflowError, RecursionError:
+        raise GatewayError(
+            "server.gateway.unreadable", "The AI model's answer could not be read."
+        ) from None
+
+
+async def converse(
+    db: Database,
+    settings: Settings,
+    account: str,
+    project: str,
+    job: str,
+    turn: Turn,
+    save: Callable[[Conn, Answer], Awaitable[None]],
+) -> Answer:
+    """One model call of a run (B0.7 R4, R13, R15, R28). The most it can use is set aside
+    first, under a lock on the run, so calls made side by side never pass the run's cap
+    together; `budget_reached` when it does not fit. The answer is given to `save` in the
+    transaction that settles its record, so an answer that was paid for is never asked for
+    again. A call whose answer was never saved, because its worker died, stays counted."""
+    provider = provider_for(settings)
+    try:
+        tokens_in, tokens_out = provider.most(turn)
+    except Exception:
+        raise unavailable() from None
+    async with db.tx(account, project) as c:
+        call = await _set_aside(
+            c, account, project, job, provider.name, turn, tokens_in, tokens_out, settings
+        )
+    try:
+        raw = await asyncio.wait_for(provider.converse(turn), settings.ai_seconds)
+        answer = _answer(raw)
+    except BaseException as error:
+        # A model that was not reached used nothing. After any other fault nobody knows what it
+        # used, and it may be charged for: the amount set aside stays counted.
+        used = (0, 0) if isinstance(error, ProviderDown) else (tokens_in, tokens_out)
+        await asyncio.shield(_settle(db, settings, account, project, job, call, None, used))
+        if isinstance(error, GatewayError | asyncio.CancelledError):
+            raise
+        if not isinstance(error, Exception):
+            raise
+        log.warning(
+            "model call failed job=%s provider=%s (%s)", job, provider.name, type(error).__name__
+        )
+        if isinstance(error, Declined):
+            raise GatewayError(
+                "server.gateway.declined", "The AI model declined this request."
+            ) from None
+        raise unavailable() from None
+    spent = (answer.input_tokens, answer.output_tokens)
+    await _settle(db, settings, account, project, job, call, answer, spent, save)
+    return answer
+
+
+async def _set_aside(
+    c: Conn,
+    account: str,
+    project: str,
+    job: str,
+    provider: str,
+    turn: Turn,
+    tokens_in: int,
+    tokens_out: int,
+    settings: Settings,
+) -> int:
+    """Records the call as reserved; its number. Refused when the run's cap has no room."""
+    await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 8))", turn.run)
+    # The same step asked again: its worker died before the answer was saved.
+    await c.execute(
+        "UPDATE app.ai_usage SET outcome = 'lost' WHERE task_id = $1::uuid AND step = $2"
+        " AND outcome = 'reserved'",
+        turn.task,
+        turn.step,
+    )
+    used = await run_usage(c, turn.run)
+    cost = _cost(settings, tokens_in, tokens_out)
+    if used["tokens"] + tokens_in + tokens_out > settings.run_tokens:
+        raise run_budget_reached(f"{settings.run_tokens:,} tokens")
+    if (used["cost"] + cost) * Decimal(str(settings.rupees_per_dollar)) > settings.run_rupees:
+        raise run_budget_reached(f"₹{settings.run_rupees:,}")
+    await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 7))", job)
+    call = await c.fetchval(
+        "INSERT INTO app.ai_usage (account_id, project_id, job_id, call, provider, model,"
+        " input_tokens, output_tokens, cost_usd, outcome, run_id, task_id, step)"
+        " SELECT $1::uuid, $2::uuid, $3::uuid, coalesce(max(call), 0) + 1, $4, $4, $5, $6, $7,"
+        " 'reserved', $8::uuid, $9::uuid, $10 FROM app.ai_usage WHERE job_id = $3::uuid"
+        " RETURNING call",
+        account,
+        project,
+        job,
+        provider,
+        tokens_in,
+        tokens_out,
+        cost,
+        turn.run,
+        turn.task,
+        turn.step,
+    )
+    return int(call)
+
+
+async def _settle(
+    db: Database,
+    settings: Settings,
+    account: str,
+    project: str,
+    job: str,
+    call: int,
+    answer: Answer | None,
+    used: tuple[int, int],
+    save: Callable[[Conn, Answer], Awaitable[None]] | None = None,
+) -> None:
+    async with db.tx(account, project) as c:
+        settled = await c.fetchval(
+            "UPDATE app.ai_usage SET outcome = $3, model = coalesce($4, model),"
+            " input_tokens = $5, output_tokens = $6, cost_usd = $7"
+            " WHERE job_id = $1::uuid AND call = $2 AND outcome = 'reserved' RETURNING call",
+            job,
+            call,
+            "failed" if answer is None else "ok",
+            None if answer is None else answer.model,
+            *used,
+            _cost(settings, *used),
+        )
+        # Not settled: another worker took the step over and counts this call as lost.
+        if settled is not None and answer is not None and save is not None:
+            await save(c, answer)
+
+
+async def run_usage(c: Conn, run: str) -> dict[str, Any]:
+    """A run's calls, tokens and cost, with what is set aside for calls being made."""
+    row = await c.fetchrow(
+        "SELECT count(*) AS calls, coalesce(sum(input_tokens + output_tokens), 0) AS tokens,"
+        " coalesce(sum(cost_usd), 0) AS cost FROM app.ai_usage WHERE run_id = $1::uuid",
+        run,
+    )
+    assert row is not None
+    return {"calls": int(row["calls"]), "tokens": int(row["tokens"]), "cost": row["cost"]}
+
+
+def _cost(settings: Settings, tokens_in: int, tokens_out: int) -> Decimal:
+    million = Decimal(1_000_000)
+    cost = (
+        Decimal(tokens_in) * Decimal(str(settings.ai_price_in))
+        + Decimal(tokens_out) * Decimal(str(settings.ai_price_out))
+    ) / million
+    return cost.quantize(Decimal("0.000001"))
+
+
 async def _failed(
     db: Database, settings: Settings, account: str, project: str, job: str, provider: str
 ) -> None:
@@ -188,11 +505,6 @@ async def _record(
     outcome: str,
     settings: Settings,
 ) -> None:
-    million = Decimal(1_000_000)
-    cost = (
-        Decimal(tokens_in) * Decimal(str(settings.ai_price_in))
-        + Decimal(tokens_out) * Decimal(str(settings.ai_price_out))
-    ) / million
     # The call's number is taken when it is recorded, under a lock on the job, so two runners
     # of one job never take the same number (review finding 7b).
     await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 7))", job)
@@ -208,6 +520,6 @@ async def _record(
         model,
         tokens_in,
         tokens_out,
-        cost.quantize(Decimal("0.000001")),
+        _cost(settings, tokens_in, tokens_out),
         outcome,
     )

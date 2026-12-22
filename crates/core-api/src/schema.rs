@@ -71,6 +71,8 @@ pub fn schema() -> Result<String, String> {
     // B0.7: the massing proposed.
     add::<crate::massing::MassingArgs>(&mut g, &mut shapes);
     add::<crate::massing::MassingAnswer>(&mut g, &mut shapes);
+    add::<crate::massing::MetArgs>(&mut g, &mut shapes);
+    add::<crate::massing::MetAnswer>(&mut g, &mut shapes);
     add::<core_rules::Envelope>(&mut g, &mut shapes);
     add::<core_rules::Permissible>(&mut g, &mut shapes);
     add::<core_rules::SiteCheck>(&mut g, &mut shapes);

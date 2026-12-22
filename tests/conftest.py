@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 # The B0.4 test kit: PostgreSQL, the server and the test issuer (tests/server_kit.py).
-pytest_plugins = ["server_kit"]
+# The B0.7 kit beside it: the agents, with the fake model (tests/agent_kit.py).
+pytest_plugins = ["server_kit", "agent_kit"]
 
 
 def pytest_configure(config: pytest.Config) -> None:

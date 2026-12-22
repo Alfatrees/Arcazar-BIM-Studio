@@ -1,22 +1,15 @@
 """History routes (D5): state, commands, undo, redo, history and options (R4, R5)."""
 
 import json
-import uuid
 from typing import Any
 
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api import approvals, library, projects, register, rule_sheets
-from api.core import CoreError
-from api.errors import ApiError, Invalid, NotFound, identity
-from api.history.store import (
-    append,
-    open_model,
-    option_row,
-    saved_and_after,
-    store_state,
-)
+from api.errors import ApiError, NotFound, identity
+from api.history.changes import make_change, make_option
+from api.history.store import append, option_row, saved_and_after
 from api.routes import Signed
 from api.web import services
 
@@ -73,30 +66,16 @@ async def change(
     command: Any = None,
     **named: Any,
 ) -> dict[str, Any]:
-    project = identity(project)
-    svc = services(request)
-    # One session and one lock per open project (B0.14 R20): held from reading the head to
-    # putting the session back after commit.
-    async with svc.models.lock(account.account, project):
-        async with svc.db.tx(account.account, project) as c:
-            answer, model = await append(
-                c,
-                svc.storage,
-                svc.models,
-                account.account,
-                project,
-                _option(option),
-                account.user,
-                op,
-                command,
-                **named,
-            )
-            # The rows of the change, in the same transaction (D-093 item 2, module C3).
-            await register.write(c, svc.settings, account.account, answer["option"], answer, model)
-        svc.models.put((account.account, project, answer["option"]), model, answer["sequence"])
-    answer.pop("rows")
-    answer.pop("removed")
-    return answer
+    return await make_change(
+        services(request),
+        account.account,
+        account.user,
+        identity(project),
+        _option(option),
+        op,
+        command,
+        **named,
+    )
 
 
 @router.post("/projects/{project}/commands")
@@ -332,36 +311,12 @@ async def branch(
     request: Request, account: Signed, project: str, body: NewOption
 ) -> dict[str, Any]:
     """A new option from the present state of the current option, or of `from_option`."""
-    project = identity(project)
-    svc = services(request)
-    new = uuid.uuid4().hex
-    async with svc.models.lock(account.account, project), svc.db.tx(account.account, project) as c:
-        row = await option_row(c, project, _option(body.from_option), lock=True)
-        key = (account.account, project, row["option_id"])
-        model = svc.models.get(key, row["last_sequence"])
-        if model is None:
-            model, _ = await open_model(
-                c, svc.storage, account.account, project, row["option_id"], row["last_sequence"]
-            )
-        try:
-            made = await model.branch(new, body.name)
-        except CoreError as error:
-            raise Invalid(error.code, error.message) from None
-        record = made["option"]
-        await c.execute(
-            "INSERT INTO app.options (account_id, project_id, option_id, name, parent_option,"
-            " branched_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::uuid, $6)",
-            account.account,
-            project,
-            new,
-            record["name"],
-            row["option_id"],
-            record["branched_at"],
-        )
-        opened = await library.open_pinned(c, svc.storage, project, new, made["saved_state"])
-        await store_state(
-            c, svc.storage, account.account, project, new, 0, opened, made["saved_state"]
-        )
-        await register.write_all(c, svc.settings, account.account, new, opened)
-        created = await option_row(c, project, new, lock=False)
+    created = await make_option(
+        services(request),
+        account.account,
+        identity(project),
+        _option(body.from_option),
+        body.name,
+    )
+    assert created is not None  # no state was named, so none can have moved on
     return {"option": _shown(created)}

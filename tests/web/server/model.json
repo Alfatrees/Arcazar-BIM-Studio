@@ -1,0 +1,126 @@
+{
+  "note": "The test model of the browser tests' server and of `just run` (B0.7 module D). It follows this script and understands no words. The figures and the rule checks it meets are the core's.",
+  "agents": {
+    "supervisor": [
+      {
+        "text": "Two massings side by side.",
+        "input_tokens": 600,
+        "output_tokens": 200,
+        "calls": [
+          {
+            "tool": "team.assign",
+            "arguments": {
+              "tasks": [
+                {
+                  "agent": "massing-designer",
+                  "title": "One element",
+                  "text": "Use as much of the floor area allowed as fits.",
+                  "asked": { "blocks": 1, "floors": 4 }
+                },
+                {
+                  "agent": "massing-designer",
+                  "title": "Two elements",
+                  "text": "Use as much of the floor area allowed as fits.",
+                  "asked": { "blocks": 2, "floors": 4 }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 900,
+        "output_tokens": 120,
+        "calls": [
+          {
+            "tool": "team.finish",
+            "arguments": {
+              "recommended": 1,
+              "summary": "Both options are ready. Compare them, and keep one."
+            }
+          }
+        ]
+      }
+    ],
+    "massing-designer": [
+      {
+        "input_tokens": 400,
+        "output_tokens": 60,
+        "calls": [{ "tool": "rules.permissible", "arguments": {} }]
+      },
+      {
+        "input_tokens": 700,
+        "output_tokens": 90,
+        "calls": [
+          {
+            "tool": "massing.propose",
+            "arguments": {
+              "blocks": { "$asked": "blocks", "else": 1 },
+              "floors": { "$asked": "floors", "else": 4 },
+              "share": 1.0
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 900,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "massing.apply",
+            "arguments": { "candidate": { "$from": ["massing.propose", "candidates", 0, "number"] } }
+          }
+        ]
+      },
+      {
+        "input_tokens": 1000,
+        "output_tokens": 40,
+        "calls": [{ "tool": "option.check", "arguments": {} }]
+      },
+      {
+        "input_tokens": 1100,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "task.finish",
+            "arguments": { "summary": "The best place the core found for what was asked." }
+          }
+        ]
+      }
+    ],
+    "rule-adviser": [
+      {
+        "input_tokens": 400,
+        "output_tokens": 40,
+        "calls": [{ "tool": "option.check", "arguments": {} }]
+      },
+      {
+        "input_tokens": 700,
+        "output_tokens": 60,
+        "calls": [
+          {
+            "tool": "task.finish",
+            "arguments": { "summary": "The rules were checked. What the design breaks is listed here." }
+          }
+        ]
+      }
+    ],
+    "report-maker": [
+      {
+        "input_tokens": 400,
+        "output_tokens": 40,
+        "calls": [{ "tool": "report.generate", "arguments": {} }]
+      },
+      {
+        "input_tokens": 500,
+        "output_tokens": 40,
+        "calls": [
+          {
+            "tool": "task.finish",
+            "arguments": { "summary": "The report is ready in the Reports panel." }
+          }
+        ]
+      }
+    ]
+  }
+}

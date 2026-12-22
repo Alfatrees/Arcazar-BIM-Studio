@@ -52,27 +52,34 @@ class Conn:
         return self._conn.transaction()
 
     async def set_context(
-        self, account: str | None, project: str | None, subject: str | None = None
+        self,
+        account: str | None,
+        project: str | None,
+        subject: str | None = None,
+        token_hash: str | None = None,
     ) -> None:
-        """Sets the account, project and sign-in subject for the rest of the transaction."""
+        """Sets the account, project, sign-in subject and the hash of an agent's token for the
+        rest of the transaction."""
         await self._conn.execute(
             "SELECT set_config('app.account', $1, true), set_config('app.project', $2, true),"
-            " set_config('app.subject', $3, true)",
+            " set_config('app.subject', $3, true), set_config('app.token_hash', $4, true)",
             account or "",
             project or "",
             subject or "",
+            token_hash or "",
         )
 
 
 class Database:
     """A pool of connections as the server's own role."""
 
-    def __init__(self, dsn: str) -> None:
+    def __init__(self, dsn: str, size: int = 10) -> None:
         self._dsn = dsn
+        self._size = size
         self._pool: Any = None
 
     async def open(self) -> None:
-        self._pool = await asyncpg.create_pool(self._dsn, min_size=1, max_size=10)
+        self._pool = await asyncpg.create_pool(self._dsn, min_size=1, max_size=self._size)
 
     async def close(self) -> None:
         if self._pool is not None:
@@ -81,12 +88,16 @@ class Database:
 
     @asynccontextmanager
     async def tx(
-        self, account: str | None, project: str | None = None, subject: str | None = None
+        self,
+        account: str | None,
+        project: str | None = None,
+        subject: str | None = None,
+        token_hash: str | None = None,
     ) -> AsyncIterator[Conn]:
         """A transaction with the account and project set. With neither, no row is visible."""
         async with self._pool.acquire() as raw, raw.transaction():
             conn = Conn(raw)
-            await conn.set_context(account, project, subject)
+            await conn.set_context(account, project, subject, token_hash)
             yield conn
 
 

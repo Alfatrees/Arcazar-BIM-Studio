@@ -80,6 +80,18 @@ class Settings:
     research_budget_tokens: int = 100_000
     ai_price_in: float = 0.0
     ai_price_out: float = 0.0
+    # The agents (B0.7): the longest a model may take to answer, the caps of one run, and the
+    # rupees one dollar is counted as for the second cap, set on the high side on purpose.
+    ai_seconds: float = 120.0
+    run_tokens: int = 150_000
+    run_rupees: int = 150
+    rupees_per_dollar: float = 100.0
+    # How many jobs one worker process runs side by side.
+    job_lanes: int = 4
+    # Where the job worker finds the server's agent door.
+    server_url: str = "http://127.0.0.1:8000"
+    # The folder of the built-in agents; empty, the shipped `packs/skills`.
+    skills: str = ""
 
     def __repr__(self) -> str:
         return f"Settings(issuer={self.issuer!r}, storage={self.storage!r})"
@@ -124,6 +136,8 @@ class Settings:
             ai_key=env.get("ARCAZAR_AI_KEY", ""),
             fake_model=env.get("ARCAZAR_FAKE_MODEL", ""),
             report_template=env.get("ARCAZAR_REPORT_TEMPLATE", ""),
+            server_url=_server_url(env),
+            skills=env.get("ARCAZAR_SKILLS", ""),
         )
 
 
@@ -169,6 +183,14 @@ def _ai_provider(env: Mapping[str, str]) -> str:
     value = env.get("ARCAZAR_AI", "")
     if value not in AI_PROVIDERS:
         raise ConfigError("the setting ARCAZAR_AI must be empty or fake")
+    return value
+
+
+def _server_url(env: Mapping[str, str]) -> str:
+    """`ARCAZAR_SERVER_URL`: the server's address, for the job worker's agents (B0.7)."""
+    value = env.get("ARCAZAR_SERVER_URL", "") or "http://127.0.0.1:8000"
+    if not re.fullmatch(r"https?://[^/\s]+", value):
+        raise ConfigError("the setting ARCAZAR_SERVER_URL must be as http://127.0.0.1:8000")
     return value
 
 

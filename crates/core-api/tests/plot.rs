@@ -302,6 +302,7 @@ fn plot_query_names_are_all_answered() {
             "annotations.plan",
             // B0.7: the massing proposed.
             "massing.propose",
+            "massing.met",
         ]
     );
     for name in QUERIES {

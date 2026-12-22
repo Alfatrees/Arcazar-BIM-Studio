@@ -708,6 +708,24 @@ export type MeasureAnswer = { lengths: number[]; total: number };
 /** `measure`: points clicked with the Measure tool (B0.5 T17). */
 export type MeasureRequest = { points: [number, number][] };
 
+/** `massing.met`'s answer. */
+export type MetAnswer = {
+  elements: number;
+  floor_area: number;
+  met: boolean;
+  permitted_floor_area?: number | null;
+  share?: number | null;
+  unmet: string[];
+};
+
+/** `massing.met`'s arguments: what was asked for. What is not given is not judged. */
+export type MetArgs = {
+  blocks?: number | null;
+  floors?: number | null;
+  least_share?: number | null;
+  most_floors?: number | null;
+};
+
 /** How a table is applied. */
 export type Method = "telescopic";
 
@@ -1740,4 +1758,5 @@ export type QueryName =
   | "rules.governing"
   | "rules.table"
   | "annotations.plan"
-  | "massing.propose";
+  | "massing.propose"
+  | "massing.met";

@@ -529,3 +529,90 @@ fn every_candidate_fits_on_the_reference_sites_and_on_random_plots() {
     println!("{proposed} candidates");
     assert!(proposed > 200, "{proposed}");
 }
+
+/// B0.7 R31: whether the model gives what was asked for. F2 allows 1,800 m². Two elements of
+/// 10 × 9 m and 5 floors are 2 × 450 = 900 m², exactly half of it.
+#[test]
+fn met_says_what_was_asked_and_what_is_there() {
+    let mut p = f2();
+    let met = |p: &Project, args: Value| -> Value {
+        serde_json::from_str(&p.query(&json!({"name": "massing.met", "args": args}).to_string()))
+            .unwrap()
+    };
+    let empty = met(&p, json!({"blocks": 2}));
+    assert_eq!(empty["ok"]["met"], false);
+    // Review of the server, finding 3: with no element, no floors are there either.
+    for ask in [json!({"floors": 4}), json!({"most_floors": 4})] {
+        let a = met(&p, ask);
+        assert_eq!(a["ok"]["met"], false, "{a}");
+        assert_eq!(
+            a["ok"]["unmet"],
+            json!(["4 floors were asked for; there is no element"])
+        );
+    }
+    for (i, y) in [12.0, 30.0].iter().enumerate() {
+        apply(
+            &mut p,
+            &json!({"name": "block.add", "version": 2, "args": {
+                "id": format!("0193d0000000700080000000000001{i:02x}"), "parent": "site",
+                "name": "E", "footprint": {"box": {"centre": [15.0, y], "width": 10.0, "depth": 9.0, "rotation": 0.0}},
+                "floors": 5, "floor_height": 3.0, "base_level": 0.0}}),
+        );
+    }
+    let all = met(
+        &p,
+        json!({"blocks": 2, "floors": 5, "most_floors": 5, "least_share": 0.5}),
+    );
+    assert_eq!(all["ok"]["met"], true, "{all}");
+    assert_eq!(all["ok"]["elements"], 2);
+    assert!((num(&all["ok"]["floor_area"]) - 900.0).abs() < 1e-6);
+    assert!((num(&all["ok"]["share"]) - 0.5).abs() < 1e-9);
+    for (ask, words) in [
+        (
+            json!({"blocks": 3}),
+            "3 elements were asked for; there are 2",
+        ),
+        (json!({"floors": 4}), "4 floors were asked for; there are 5"),
+        (
+            json!({"most_floors": 4}),
+            "At most 4 floors were asked for; there are 5",
+        ),
+        (
+            json!({"least_share": 0.8}),
+            "At least 80% of the permitted floor area was asked for; 50% is used",
+        ),
+    ] {
+        let a = met(&p, ask);
+        assert_eq!(a["ok"]["met"], false);
+        assert_eq!(a["ok"]["unmet"], json!([words]), "{a}");
+    }
+    // A sketch with floors counts as an element, as its floor area does: 5 by 4 m, 2 floors.
+    let mut s = f2();
+    apply(
+        &mut s,
+        &json!({"name": "sketch.add", "version": 1, "args": {
+            "id": "0193d000000070008000000000000201", "parent": "site", "label": "box", "target_area": null,
+            "shape": {"box": {"centre": [15.0, 20.0], "width": 5.0, "depth": 4.0,
+                "rotation": 0.0, "floors": 2, "floor_height": 3.0}}}}),
+    );
+    let sketch = met(&s, json!({"blocks": 1, "floors": 2}));
+    assert_eq!(sketch["ok"]["met"], true, "{sketch}");
+    assert!((num(&sketch["ok"]["floor_area"]) - 40.0).abs() < 1e-6);
+    let nothing = met(&p, json!({}));
+    assert_eq!(nothing["ok"]["met"], true);
+    let bad = met(&p, json!({"least_share": 1.5}));
+    assert_eq!(bad["error"]["module"], "core.api.bad_request");
+    // Without a bye-law there is no permitted floor area to compare with.
+    let bare = project(
+        &json!([
+            [0.0, 0.0, 0.0],
+            [30.0, 0.0, 0.0],
+            [30.0, 40.0, 0.0],
+            [0.0, 40.0, 0.0]
+        ]),
+        false,
+    );
+    let a = met(&bare, json!({"least_share": 0.5}));
+    assert_eq!(a["ok"]["met"], false);
+    assert_eq!(a["ok"]["share"], Value::Null);
+}

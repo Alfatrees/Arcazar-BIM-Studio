@@ -407,3 +407,126 @@ pub(crate) fn propose(session: &Session, a: &MassingArgs) -> Result<MassingAnswe
         notes,
     })
 }
+
+/// `massing.met`'s arguments: what was asked for. What is not given is not judged.
+#[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct MetArgs {
+    /// How many elements.
+    #[serde(default)]
+    pub blocks: Option<u32>,
+    /// Floors of each.
+    #[serde(default)]
+    pub floors: Option<u32>,
+    /// The most floors any may have.
+    #[serde(default)]
+    pub most_floors: Option<u32>,
+    /// The least share of the floor area allowed at the base ratio, 0 to 1.
+    #[serde(default)]
+    pub least_share: Option<f64>,
+}
+
+/// `massing.met`'s answer.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct MetAnswer {
+    /// Everything asked for is there.
+    pub met: bool,
+    /// What is missing, in words.
+    pub unmet: Vec<String>,
+    /// Elements on the site.
+    pub elements: u32,
+    /// The floor area of all, m².
+    pub floor_area: f64,
+    /// The floor area allowed at the base ratio, m²; none when no rule gives it.
+    pub permitted_floor_area: Option<f64>,
+    /// The share of it used.
+    pub share: Option<f64>,
+}
+
+/// Answers `massing.met`: the model compared with what was asked for.
+///
+/// # Errors
+///
+/// `core.api.bad_request` for a share outside 0 to 1.
+pub(crate) fn met(session: &Session, a: &MetArgs) -> Result<MetAnswer, ModelError> {
+    if a.least_share.is_some_and(|s| !(0.0..=1.0).contains(&s)) {
+        return Err(ModelError::new(
+            ErrorCode::InvalidArgument,
+            "massing.met: least_share must be 0 to 1",
+        )
+        .with_module_code(crate::BAD_REQUEST));
+    }
+    let m = session.model();
+    let floors: Vec<u32> = m
+        .objects
+        .values()
+        .filter_map(|o| match &o.body {
+            // The same objects the floor area counts: blocks, and sketches with floors.
+            model::Body::Block { floors, .. } => Some(*floors),
+            model::Body::Sketch {
+                shape:
+                    model::SketchShape::Box { floors, .. } | model::SketchShape::Free { floors, .. },
+                ..
+            } => *floors,
+            _ => None,
+        })
+        .collect();
+    let elements = u32::try_from(floors.len()).unwrap_or(u32::MAX);
+    let floor_area: f64 = model::rules::blocks(m).iter().map(|b| b.floor_area).sum();
+    let permitted_floor_area =
+        model::rules::results(m)
+            .ok()
+            .and_then(|r| match r.permissible.base_floor_area.value {
+                Some(Amount::Number(n)) if n > 0.0 => Some(n),
+                _ => None,
+            });
+    let share = permitted_floor_area.map(|p| floor_area / p);
+    let mut unmet = Vec::new();
+    if let Some(n) = a.blocks.filter(|n| *n != elements) {
+        unmet.push(format!("{n} elements were asked for; there are {elements}"));
+    }
+    if let Some(n) = a.floors.or(a.most_floors).filter(|_| floors.is_empty()) {
+        unmet.push(format!("{n} floors were asked for; there is no element"));
+    }
+    if let Some(n) = a.floors
+        && let Some(other) = floors.iter().find(|f| **f != n)
+    {
+        unmet.push(format!("{n} floors were asked for; there are {other}"));
+    }
+    if let Some(n) = a.most_floors
+        && let Some(most) = floors.iter().max().filter(|f| **f > n)
+    {
+        unmet.push(format!(
+            "At most {n} floors were asked for; there are {most}"
+        ));
+    }
+    if let Some(least) = a.least_share {
+        match (share, permitted_floor_area) {
+            (Some(s), Some(p)) if s * p + tolerance::AREA >= least * p => {}
+            (Some(s), _) => unmet.push(format!(
+                "At least {}% of the permitted floor area was asked for; {}% is used",
+                percent(least),
+                percent(s)
+            )),
+            (None, _) => unmet.push(
+                "A share of the permitted floor area was asked for; no rule gives that area"
+                    .to_string(),
+            ),
+        }
+    }
+    Ok(MetAnswer {
+        met: unmet.is_empty(),
+        unmet,
+        elements,
+        floor_area,
+        permitted_floor_area,
+        share,
+    })
+}
+
+/// A share in per cent, to one decimal where it has one.
+fn percent(share: f64) -> f64 {
+    (share * 1000.0).round() / 10.0
+}

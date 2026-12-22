@@ -355,6 +355,7 @@ async def append(
     target_client: str | None = None,
     approved_upgrade: bool = False,
     base: dict[str, int] | None = None,
+    agent_run: str | None = None,
 ) -> tuple[dict[str, Any], Model]:
     """Validates one change in the core and appends its entry: `op` is `apply`, `undo` or
     `redo`. The core's refusal is answered with its own code and message, and nothing is
@@ -369,6 +370,10 @@ async def append(
     applied only if that entry is the one it would act on now, otherwise refused as
     `undo_conflict` or `redo_conflict` (findings 3 and 10). The option's row is locked first,
     so both checks hold until the entry is stored.
+
+    `agent_run` is the task of the agent that made the command for the person (B0.7 R27). An
+    agent's command is never put on a state newer than the one it read, not even one the core
+    would take from a person's screen: it reads again first (B0.7 R30).
 
     The command `project.upgrade_catalogue` is refused here, `server.library.
     upgrade_not_approved`, unless `approved_upgrade` says the caller is the approved upgrade,
@@ -396,6 +401,10 @@ async def append(
         model, head = await open_model(c, storage, account, project, option_id, head)
     if named and (await model.steps())[op] != target:
         raise _conflict(op)
+    if agent_run is not None and base != {"epoch": model.epoch, "sequence": head}:
+        raise Invalid(
+            "InvalidArgument", "The model changed. Read it again.", "core.authority.stale_base"
+        )
     models.drop(key)  # put back only once the change is stored
     try:
         answer = (
@@ -404,6 +413,7 @@ async def append(
                 person,
                 now_ms(),
                 base=base or {"epoch": model.epoch, "sequence": head},
+                agent_run=agent_run,
             )
             if op == "apply"
             else await model.step(op, person, now_ms())

@@ -165,3 +165,5 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-165 | 2026-12-22 | B0.21: labels on the plan are annotations, off until switched on; older tests switch them on |  |
 | D-166 | 2026-12-22 | B0.7 is a supervised team of agents on our own queue; the plan's engine passed its trial and stays the way back |  |
 | D-167 | 2026-12-22 | B0.21: the messages on the plan say "element", not "block" |  |
+| D-168 | 2026-12-22 | B0.7: how the team of agents runs on the server, in what the specification left open |  |
+| D-169 | 2026-12-22 | B0.7: what the server's review changed |  |
