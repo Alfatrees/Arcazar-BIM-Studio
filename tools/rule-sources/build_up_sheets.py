@@ -613,9 +613,7 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
             )
         for n in shop["notes"]:
             if n["clause"].startswith("3.2.4.3"):
-                h["not_expressed"].append(
-                    {"clause": n["clause"], "text": "Not checked: " + plain(n["summary"])}
-                )
+                h["not_expressed"].append({"clause": n["clause"], "text": not_checked(n)})
     if cid == "commercial-petrol-pump-without-service":
         b.cite_order(
             AMENDMENT,
@@ -1226,6 +1224,18 @@ def plain(text: str) -> str:
     return text
 
 
+# What a note still leaves open now that its rule is applied (B0.22 R4).
+PARTLY_APPLIED = {
+    "3.2.4.3 Note-1": "light and ventilation. With them, a ground floor of up to 500 m² needs no rear or side setback below 300 m² of plot: the sheet applies this on that condition",
+    "3.2.4.3 Note-4": "whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot and the table's side above that",
+    "3.2.4.1 Note-2": "whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot",
+}
+
+
+def not_checked(note: J) -> str:
+    return "Not checked: " + PARTLY_APPLIED.get(note["clause"], plain(note["summary"]))
+
+
 def add_notes(cat: J, extract: J, sheet: J) -> None:
     h = sheet["header"]
     cid = cat["id"]
@@ -1241,9 +1251,7 @@ def add_notes(cat: J, extract: J, sheet: J) -> None:
             continue  # deleted by the amendment of 21 November 2025
         if n["clause"] == "3.2.4.9" and cid not in PLOTTED:
             continue  # applied; the sheet's own note on § 3.2.4.9 says how
-        h["not_expressed"].append(
-            {"clause": n["clause"], "text": "Not checked: " + plain(n["summary"])}
-        )
+        h["not_expressed"].append({"clause": n["clause"], "text": not_checked(n)})
     for i, u in enumerate(extract["unclear"]):
         targets = UNCLEAR_TO.get(i, set())
         if i == 1:

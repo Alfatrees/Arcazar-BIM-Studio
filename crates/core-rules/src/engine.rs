@@ -195,13 +195,17 @@ fn pick(v: &Value, f: &Facts) -> Result<(Option<usize>, Amount), RuleError> {
 
 /// The height from which a setback may be larger. With nothing built yet no height is known, and
 /// the setback is that of a low building, with this height as its condition (B0.22): an empty
-/// plot shows what can be built on it.
+/// plot shows what can be built on it. Where a use has setbacks for tall buildings only, a low
+/// one has no rule: that is said, not asked for as a height that no field takes.
 fn taller_from(v: &Value) -> Option<f64> {
-    if v.method != Some(Method::Largest) {
+    let rows = || v.rows.iter().flatten();
+    let tall_only = v.key.starts_with("setback.")
+        && rows().next().is_some()
+        && rows().all(|r| r.height.is_some_and(|h| h.0.is_some_and(|a| a > 0.0)));
+    if v.method != Some(Method::Largest) && !tall_only {
         return None;
     }
-    let rows = v.rows.iter().flatten();
-    rows.filter_map(|r| r.height?.0).reduce(f64::min)
+    rows().filter_map(|r| r.height?.0).reduce(f64::min)
 }
 
 /// The value in force for `key`, falling back from `setback.side_1`/`_2` to `setback.side`.
@@ -318,8 +322,12 @@ fn envelope_with(sheet: &Sheet, site: &Site, f: &Facts) -> Result<(Envelope, Sha
     for e in &site.edges {
         let r = edge_value(sheet, e, f);
         setbacks.push(number(&r)?);
-        if !trace.used.iter().any(|u| u.key == r.trace.used[0].key) {
-            merge(&mut trace, r.trace);
+        // Each value once: a corner side adds its own clause to the front's.
+        trace.unverified |= r.trace.unverified;
+        for u in r.trace.used {
+            if !trace.used.iter().any(|x| x.key == u.key) {
+                trace.used.push(u);
+            }
         }
     }
     let out = geom2d::offset_per_edge(&region(&site.outline), &setbacks)

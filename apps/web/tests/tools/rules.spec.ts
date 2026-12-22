@@ -195,6 +195,16 @@ test("B0.22 V1 and V2: no buildable area until a road edge is marked; the rest i
   await expect(plan.locator("[data-envelope]")).toHaveCount(0);
   await expect(plan).toContainText("Which edge faces the road?");
   await page.screenshot({ path: "test-results/b022-which-edge.png" });
+  // The question covers no number (try-out of B0.22: on 10 × 20 m it hid those of the sides).
+  const question = plan.getByText("Which edge faces the road?");
+  const asked = await question.boundingBox();
+  for (const i of [1, 2, 3, 4]) {
+    const number = plan.getByRole("button", { name: `Edge ${String(i)} faces the road` });
+    const box = await number.boundingBox();
+    if (asked === null || box === null) throw new Error("the question or a number is not shown");
+    const apart = asked.y + asked.height <= box.y || box.y + box.height <= asked.y;
+    expect(apart, `the question and number ${String(i)}`).toBe(true);
+  }
   // With a drawing tool the numbers take no press; with Select they do.
   await useTool(page, "Box");
   await expect(plan.getByRole("button", { name: "Edge 1 faces the road" })).toHaveCount(0);
@@ -255,6 +265,12 @@ test("B0.22 V3, V4 and V9: permitted or not comes first, with the condition and 
     "for a building below 15 m",
   );
   await page.screenshot({ path: "test-results/b022-not-permitted.png" });
+  // Group housing has a fifth subject.
+  await panel(page).getByRole("button", { name: "Change authority or use" }).click();
+  await govern(page, "Residential group housing");
+  await expect(panel(page).locator("[data-not-checked]")).toContainText(
+    "open space of group housing",
+  );
   // An office needs a road of 12 m, which this plot has, and no least plot.
   await panel(page).getByRole("button", { name: "Change authority or use" }).click();
   await govern(page, "Commercial office");

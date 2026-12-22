@@ -3525,3 +3525,13 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Changes to checks (approved in D-172).** The test sheet TEST-T now states that its one rate has no share, so its expected charges stay as they were. The name of the charge factor changed, and so did the test of that name. Five core tests of the sheets and the server's tests that named version 2 or the "–" of small shops. The server and browser tests now read the shipped version from the sheet itself, so the next version changes no test. One core test expected a setback without a height to be refused; it now expects the 5 m of a low building and the condition (item 11). Two tests of a report that stops took away the base ratio, which is now a gap; they now make it stand on a fact nobody entered, and expect the same stop (items 11 and 15, decided by Claude under the authority given on 2026-12-23).
 **Alternatives considered.** Expanding each table by hand to hold the larger setback (many more rows, and the clause of the larger is lost). Refusing a design where the permission is not known (D-100: notes, not blocks).
 **Consequences.** No value is confirmed yet: every one of version 3 is still marked unverified until a person confirms it (D-172 item 4).
+
+## D-174: Changed expectations of the core's rule list, left out of D-173
+
+**Date.** 2026-12-23. **Package.** B0.22, close. **Decided** by Claude on the owner's standing instruction, as part of the test changes that follow from D-172 and D-173. It adds to D-173 and changes none of its items.
+**Context.** The close review found three changed expectations in the core's tests (`crates/core-api/tests/governing.rs`) that the list in D-173 does not name.
+**Decision.** They stand, each because the sheets of version 3 say so:
+1. "Every rule is unverified" is now "every rule that has a value is unverified", beside exactly two rules that wait for a fact and so have no value yet.
+2. The clause of a plotted house's height is 3.2.4.1 in place of 3.2.3.
+3. "Building height below 15 m" is no longer part of a small setback's band, because the larger of two setbacks is taken (D-173 item 4). The browser test of the rules changed in the same way.
+**Consequences.** No expected figure changed.

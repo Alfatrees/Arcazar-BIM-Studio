@@ -232,15 +232,18 @@ def test_b020_v11_a_bye_law_without_a_height_or_a_coverage_rule_still_gives_a_re
     assert "height.max" not in pdf and "coverage.max" not in pdf
 
 
+def _facts(project, facts):
+    command = {"name": "rules.set_facts", "version": 1, "args": {"facts": facts}}
+    author = {"person": "0193d000000070008000000000000003"}
+    applied = {"command": command, "author": author, "time": 9}
+    assert "ok" in json.loads(project.apply(json.dumps(applied)))
+
+
 def test_b022_v3_v9_the_report_says_if_the_use_is_permitted_and_what_is_not_checked():
     """A retail shop in a built-up area on 1,200 m²: clause 3.2.1 wants a plot below 100 m²."""
     sheet = up_sheet("commercial-retail-shop")
     project = build(F2, F2_EDGES, sheet, [block(1, (15.0, 20.0), (10.0, 10.0), 2)], "Lucknow")
-    facts = {"facts": {"area_class": "built_up"}}
-    command = {"name": "rules.set_facts", "version": 1, "args": facts}
-    author = {"person": "0193d000000070008000000000000003"}
-    applied = {"command": command, "author": author, "time": 9}
-    assert "ok" in json.loads(project.apply(json.dumps(applied)))
+    _facts(project, {"area_class": "built_up"})
     data, report = _make(project)
     said = {i["id"]: i for s in data["sections"] for i in s["items"]}
     words = "Not permitted here: the plot is 1,200.00 m² and must be below 100.00 m²"
@@ -253,16 +256,21 @@ def test_b022_v3_v9_the_report_says_if_the_use_is_permitted_and_what_is_not_chec
     assert f"Not checked by this application {subjects}" in pdf
 
 
+def test_b022_v9_the_report_of_group_housing_names_its_open_space_as_not_checked():
+    sheet = up_sheet("residential-group-housing")
+    project = build(F2, F2_EDGES, sheet, [block(1, (15.0, 20.0), (10.0, 10.0), 2)], "Lucknow")
+    _facts(project, {"area_class": "built_up"})
+    _, report = _make(project)
+    pdf = re.sub(r"\s+", " ", " ".join(_pages(report.pdf)))
+    assert "Fire safety certificate, Open space of group housing" in pdf
+
+
 def test_b022_v10_premium_floor_area_has_its_reason_and_no_charge():
     """An office on 1,200 m² (12 m road, base 2.0 = 2,400 m²), six floors of 780 m²: 4,680 m²,
     2,280 above the base. Clause 9.2.3 lets half the base, 1,200 m², be bought at the lower rate."""
     sheet = up_sheet("commercial-office")
     project = build(F2, F2_EDGES, sheet, [block(1, (15.0, 20.0), (26.0, 30.0), 6)], "Lucknow")
-    facts = {"facts": {"area_class": "built_up", "circle_rate": 50000.0}}
-    command = {"name": "rules.set_facts", "version": 1, "args": facts}
-    author = {"person": "0193d000000070008000000000000003"}
-    applied = {"command": command, "author": author, "time": 9}
-    assert "ok" in json.loads(project.apply(json.dumps(applied)))
+    _facts(project, {"area_class": "built_up", "circle_rate": 50000.0})
     data, report = _make(project)
     pdf = re.sub(r"\s+", " ", " ".join(_pages(report.pdf)))
     assert "only 1200.00 m² of it can be bought at the purchasable rate" in pdf

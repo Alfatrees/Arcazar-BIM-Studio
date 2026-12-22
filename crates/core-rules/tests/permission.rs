@@ -175,6 +175,8 @@ fn b022_v4_a_corner_side_takes_the_fronts_setback_on_a_larger_plot_too() {
     site.edges[1].road_width = Some(9.0);
     let e = envelope(&up("commercial-office"), &site).unwrap();
     assert_eq!(e.setbacks, [4.5, 4.5, 3.0, 1.5]);
+    let clauses: Vec<_> = e.trace.used.iter().map(|u| u.clause.as_str()).collect();
+    assert!(clauses.contains(&"3.2.4.3 Note 4"), "{clauses:?}");
     close("envelope", 14.0 * 17.5, e.area, 1e-6);
 }
 
@@ -384,4 +386,26 @@ fn number(a: &Option<Amount>) -> Option<f64> {
         Some(Amount::Number(x)) => Some((x * 1e6).round() / 1e6),
         _ => None,
     }
+}
+
+#[test]
+fn b022_v8_an_empty_plot_whose_use_has_setbacks_for_tall_buildings_only_has_no_rule() {
+    // A religious building has setbacks from 15 m of height only (3.2.4.9). With nothing drawn
+    // the core asked for a height that no field takes, and the report stopped (try-out).
+    let site = at(10.0, 20.0, 12.0, AreaClass::BuiltUp, 9.0);
+    let empty = core_rules::Site {
+        building_height: None,
+        ..site
+    };
+    let e = envelope(&up("community-religious"), &empty).unwrap_err();
+    assert_eq!(e.code, "core.rules.no_rule", "{}", e.message);
+}
+
+#[test]
+fn b022_v9_group_housing_names_its_open_space_as_not_checked() {
+    let named = |id: &str| core_rules::not_checked(&up(id));
+    let fifth = "Open space of group housing";
+    assert_eq!(named("residential-group-housing").last(), Some(&fifth));
+    assert_eq!(named("residential-group-housing").len(), 5);
+    assert!(!named("commercial-office").contains(&fifth));
 }
