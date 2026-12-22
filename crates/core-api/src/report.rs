@@ -469,6 +469,14 @@ fn number(f: &core_rules::Figure, what: &str) -> Result<Option<f64>, String> {
     }
 }
 
+/// What the report says of a height or a coverage the bye-law does not limit by a rule. A
+/// missing fact is another matter: the person can enter it, so the section stops and names it.
+const NO_RULE: &str = "No rule in this bye-law for this site";
+
+fn no_rule(reason: Option<&core_rules::RuleError>) -> bool {
+    reason.is_some_and(|e| e.code == "core.rules.no_rule")
+}
+
 fn permissible(r: &Reader<'_>) -> Result<Filled, String> {
     let res = r.rules()?;
     let plot_area = r.plot_area()?;
@@ -497,20 +505,27 @@ fn permissible(r: &Reader<'_>) -> Result<Filled, String> {
         ));
     }
     let cov = &res.check.coverage;
-    let limit = cov.limit.ok_or_else(|| {
-        cov.reason.as_ref().map_or_else(
+    if let Some(limit) = cov.limit {
+        out.figures
+            .push(r.ruled("limit.coverage", limit, Quantity::Area, &cov.trace));
+        out.figures.push(r.ruled(
+            "limit.coverage_percent",
+            limit / plot_area,
+            Quantity::Percent,
+            &cov.trace,
+        ));
+    } else if no_rule(cov.reason.as_ref()) {
+        out.items.push(item("limit.coverage", NO_RULE));
+    } else {
+        return Err(cov.reason.as_ref().map_or_else(
             || "the coverage limit could not be worked out".to_string(),
             |e| format!("the coverage limit: {}", e.message),
-        )
-    })?;
-    out.figures
-        .push(r.ruled("limit.coverage", limit, Quantity::Area, &cov.trace));
-    out.figures.push(r.ruled(
-        "limit.coverage_percent",
-        limit / plot_area,
-        Quantity::Percent,
-        &cov.trace,
-    ));
+        ));
+    }
+    if no_rule(p.height.reason.as_ref()) {
+        out.items.push(item("limit.height", NO_RULE));
+        return Ok(out);
+    }
     match number(&p.height, "the height limit")? {
         Some(h) => out
             .figures
@@ -530,9 +545,10 @@ fn outcome(o: core_rules::Outcome, reason: Option<&core_rules::RuleError>) -> St
         O::Pass => "Within the limit".into(),
         O::PassWithConditions => "Allowed, with conditions".into(),
         O::Fail => "Over the limit".into(),
+        _ if no_rule(reason) => "Not checked: no rule in this bye-law for this site".into(),
         _ => format!(
             "Not checked: {}",
-            reason.map_or("an input is missing", |e| e.message.as_str())
+            reason.map_or("an input is missing".into(), |e| in_words(&e.message))
         ),
     }
 }
@@ -825,7 +841,10 @@ pub(crate) fn report_data(session: &Session, args: &ReportArgs) -> Result<Report
                 items: Vec::new(),
                 error: Some(SectionError {
                     code: REPORT_SECTION.into(),
-                    message: format!("Section {number} could not be prepared: {reason}."),
+                    message: format!(
+                        "Section {number} could not be prepared: {}.",
+                        in_words(&reason)
+                    ),
                 }),
             },
         })
@@ -836,6 +855,25 @@ pub(crate) fn report_data(session: &Session, args: &ReportArgs) -> Result<Report
         sequence: session.sequence(),
         state_hash: session.state_hash(),
         sections,
+    })
+}
+
+/// A reason as a person reads it: the names of the rules in place of the sheet's keys.
+fn in_words(reason: &str) -> String {
+    [
+        ("setback.front", "the front setback"),
+        ("setback.rear", "the rear setback"),
+        ("setback.side_1", "the side setback, first side,"),
+        ("setback.side_2", "the side setback, second side,"),
+        ("setback.side", "the side setback"),
+        ("far.base", "the floor area ratio"),
+        ("far.max", "the maximum floor area ratio"),
+        ("coverage.max", "the ground coverage"),
+        ("height.max", "the height"),
+    ]
+    .iter()
+    .fold(reason.to_string(), |said, (key, words)| {
+        said.replace(key, words)
     })
 }
 

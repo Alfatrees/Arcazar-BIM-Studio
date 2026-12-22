@@ -6,6 +6,7 @@
 import { planted } from "../panels/PanelBoundary.js";
 import type {
   Axis2,
+  ChildInfo,
   DragHandle,
   GridStart,
   Inside,
@@ -56,9 +57,11 @@ async function snap(
   at: number,
   room: RoomEdge,
 ): Promise<number> {
-  const { levels, grids } = usePlanning.getState();
-  const block = levels.find((l) => l.id === level)?.block;
-  const grid = grids.find((g) => g.block === block);
+  const block = usePlanning.getState().levels.find((l) => l.id === level)?.block;
+  if (block === undefined) return at;
+  // The core is asked, not the screen's list, which is read again a moment after a grid lands.
+  const children = await tools.query<ChildInfo[]>("children", { id: block });
+  const grid = children.find((c) => c.kind === "grid");
   if (grid === undefined) return at;
   const r = await tools.query<Snapped>("planning.snap", {
     layout: level,

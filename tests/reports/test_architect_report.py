@@ -19,6 +19,7 @@ from reports.report_kit import (
 from reports.report_kit import (
     F2,
     F2_EDGES,
+    ROOT,
     TEMPLATE,
     ask,
     block,
@@ -321,6 +322,56 @@ def _text_box(t: dict[str, Any], fonts: dict[str, bytes]) -> list[float]:
 LONG = "Riverside Housing Phase Two Residential Towers and Shops"
 
 
+def _none_overlap(document: dict[str, Any], what: str = "") -> None:
+    """No two texts of a page share area."""
+    template = _template()
+    fonts = {w: template.font(w).read_bytes() for w in ("regular", "bold")}
+    for n, page in enumerate(document["pages"], start=1):
+        boxes = [(t["text"], _text_box(t, fonts)) for t in _texts(page)]
+        for i, (a, b) in enumerate(boxes):
+            for c_text, c in boxes[i + 1 :]:
+                apart = b[1] <= c[0] + 1e-6 or c[1] <= b[0] + 1e-6
+                apart = apart or b[3] <= c[2] + 1e-6 or c[3] <= b[2] + 1e-6
+                assert apart, (what, n, a, c_text)
+
+
+def test_b020_v11_the_report_of_every_building_use_is_legible(written):
+    # Claude's try-out of 2026-12-22: on an office's report the address of the amendment was
+    # printed over its label. Every Uttar Pradesh sheet, on a plot of 30 x 40 m, on a road of
+    # 24 m, with every fact known. A sheet with no floor area ratio or no setback for such a
+    # plot gives no report, and says so in words, not by the name of a key.
+    edges = [dict(e) for e in F2_EDGES]
+    edges[0]["road_width"] = 24.0
+    stopped = {}
+    for path in sorted((ROOT / "packs/rule-sheets/up").glob("da-*.json")):
+        use = path.stem.removeprefix("da-")
+        sheet = json.loads(path.read_text(encoding="utf-8"))
+        elements = [block(1, (15.0, 20.0), (10.0, 10.0), 2)]
+        project = build(F2, edges, sheet, elements, "Lucknow")
+        facts = {"facts": {"area_class": "built_up"}}
+        command = {"name": "rules.set_facts", "version": 1, "args": facts}
+        answer = project.apply(json.dumps({"command": command, "author": KIT_AUTHOR, "time": 9}))
+        assert "ok" in json.loads(answer)
+        try:
+            _make(project)
+        except documents.DocumentError as error:
+            stopped[use] = re.sub(r"^.*applies to | for this site.*$", "", error.message)
+            continue
+        _none_overlap(written[-1], use)
+    side = {"commercial-bazaar-street", "commercial-petrol-pump-with-service"}
+    side |= {"commercial-petrol-pump-without-service"}
+    ratio = {"community-weigh-bridge"}
+    front = {"community-auditorium", "community-guest-house-hostel", "community-other"}
+    front |= {"community-religious", "community-utilities", "parks-open-spaces"}
+    front |= {"recreational-amusement-park", "recreational-memorial", "recreational-stadium"}
+    front |= {"transport-bus-terminal", "transport-hub", "transport-multi-level-parking"}
+    assert stopped == {
+        **dict.fromkeys(side, "the side setback, first side,"),
+        **dict.fromkeys(ratio, "the floor area ratio"),
+        **dict.fromkeys(front, "the front setback"),
+    }
+
+
 def test_review_i_long_names_never_run_into_the_next_text(written):
     # Review of module I, finding 2: a long project name ran over the next cell of the title
     # block, and a long element name over the next column. No two texts of a page share area.
@@ -337,15 +388,7 @@ def test_review_i_long_names_never_run_into_the_next_text(written):
         project.apply(json.dumps({"command": command, "author": KIT_AUTHOR, "time": 100}))
     )
     _, _, report = _make(project)
-    template = _template()
-    fonts = {w: template.font(w).read_bytes() for w in ("regular", "bold")}
-    for n, page in enumerate(written[-1]["pages"], start=1):
-        boxes = [(t["text"], _text_box(t, fonts)) for t in _texts(page)]
-        for i, (a, b) in enumerate(boxes):
-            for c_text, c in boxes[i + 1 :]:
-                apart = b[1] <= c[0] + 1e-6 or c[1] <= b[0] + 1e-6
-                apart = apart or b[3] <= c[2] + 1e-6 or c[3] <= b[2] + 1e-6
-                assert apart, (n, a, c_text)
+    _none_overlap(written[-1])
     assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
 
 

@@ -15,18 +15,33 @@ test("a project that cannot be opened says so and opens on Try again", async ({
   const project = await createProject(request, who, "Damaged");
   await signInPage(page, who);
   // The server's answer is damaged until the route is taken away.
-  await page.route(`**/api/v1/projects/${project}/state`, async (route) => {
+  const state = `**/api/v1/projects/${project}/state`;
+  let onTheirWay = 0;
+  await page.route(state, async (route) => {
+    onTheirWay++;
     const answer = await route.fetch();
     const body = (await answer.json()) as Record<string, unknown>;
     await route.fulfill({ response: answer, json: { ...body, saved_state: { damaged: true } } });
+    onTheirWay--;
   });
   await page.goto(`/projects/${project}`);
   const failed = page.locator('[data-page="failed"]');
   await expect(failed.getByRole("alert")).toContainText(/could not be opened/i);
   await page.screenshot({ path: "test-results/screens/review-open-failed.png" });
-  // Wait for any damaged answer still on its way before taking the route away.
-  await page.unrouteAll({ behavior: "wait" });
+  // From here the server's own answer, held until "Try again" is pressed: the page also looks
+  // again by itself, and would open the project before the click (seen on GitHub, 2026-12-22).
+  let press = () => {};
+  const pressed = new Promise<void>((done) => {
+    press = done;
+  });
+  await page.route(state, async (route) => {
+    await pressed;
+    await route.continue();
+  });
+  // Wait for any damaged answer still on its way.
+  await expect.poll(() => onTheirWay).toBe(0);
   await failed.getByRole("button", { name: "Try again" }).click();
+  press();
   await expect(failed).toHaveCount(0);
   await linkReady(page);
   await inStep(page);

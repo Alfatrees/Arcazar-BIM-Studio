@@ -326,7 +326,13 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
         text = str(entry["text"])
         clause = lay.broken(entry["clause"], "small", clause_w - 2.0) if entry.get("clause") else []
         beside = clause_w if clause else 0.0
-        parts = lay.wrap(text, "body", (lay.right - label_x) * 0.55 - 18.0 - beside)
+        column = (lay.right - label_x) * 0.55 - 18.0 - beside
+        parts = lay.wrap(text, "body", column)
+        if any(lay.measure(part, "body") > column for part in parts):
+            # A web address is one long word: it takes the row up to its label, and is broken
+            # there, never run over it.
+            free = lay.right - label_x - lay.measure(label, "body") - 4.0
+            parts = lay.broken(text, "body", max(free, column))
         # The label keeps to the rest of the row, wrapped under itself when long.
         labels = lay.wrap(label, "body", (lay.right - label_x) * 0.45 - 2.0)
         applies = (

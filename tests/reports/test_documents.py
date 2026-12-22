@@ -26,6 +26,7 @@ from reports.report_kit import (
     p1,
     p3,
     reference_sites,
+    up_sheet,
 )
 from reports.report_kit import (
     test_sheet as sheet_named,
@@ -191,6 +192,43 @@ def test_a_section_that_failed_stops_the_report_naming_it():
     assert e.value.code == "server.reports.section_failed"
     assert e.value.message.startswith("The report stopped at section 4, Permissible: ")
     assert e.value.message.endswith("Your model is not affected.")
+
+
+@pytest.mark.parametrize(
+    "use, without",
+    [
+        ("commercial-office", {"limit.height"}),
+        ("mixed-use", {"limit.coverage"}),
+    ],
+)
+def test_b020_v11_a_bye_law_without_a_height_or_a_coverage_rule_still_gives_a_report(use, without):
+    # Claude's try-out of 2026-12-22: no office could have a report, because its bye-law has no
+    # rule on height. The report now says that there is none, and gives every other figure.
+    sheet = up_sheet(use)
+    project = build(F2, F2_EDGES, sheet, [block(1, (15.0, 20.0), (10.0, 10.0), 2)], "Lucknow")
+    facts = {"facts": {"area_class": "built_up"}}
+    answer = json.loads(
+        project.apply(
+            json.dumps(
+                {
+                    "command": {"name": "rules.set_facts", "version": 1, "args": facts},
+                    "author": {"person": "0193d000000070008000000000000003"},
+                    "time": 9,
+                }
+            )
+        )
+    )
+    assert "ok" in answer, answer
+    data, report = _make(project)
+    section = next(s for s in data["sections"] if s["number"] == 4)
+    said = {i["id"]: i["text"] for i in section["items"]}
+    assert {k for k, v in said.items() if v == "No rule in this bye-law for this site"} == without
+    assert {f["id"] for f in section["figures"]}.isdisjoint(without)
+    pdf = re.sub(r"\s+", " ", " ".join(_pages(report.pdf)))
+    assert pdf.count("No rule in this bye-law for this site") == len(without)
+    assert pdf.count("Not checked: no rule in this bye-law for this site") == len(without)
+    # No name of the program's own.
+    assert "height.max" not in pdf and "coverage.max" not in pdf
 
 
 DOCS = ROOT / "services/api/src/api/documents"
