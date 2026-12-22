@@ -172,3 +172,43 @@ test("V20 (B0.14 R21): moving one box of 200 asks the core about that box only",
     await link.close();
   }
 }, 120_000);
+
+test("a model that went on and came back is a new picture: the screens ask again", async () => {
+  // Pull request 218: an area on the plan was asked for while a change landed, and the change was
+  // undone at once. The state was the one before, so the plan kept 125 m² for a box of 100 m².
+  let changed: string[] | null = null;
+  let tell = () => {};
+  const index = JSON.stringify({ ok: { objects: [] } });
+  const view = new ModelView({
+    stateHash: () => Promise.resolve("same"),
+    stateAndChanged: () => Promise.resolve({ hash: "same", changed }),
+    display: () =>
+      Promise.resolve({
+        index,
+        positions: new Float32Array(),
+        indices: new Uint32Array(),
+        lines: new Float32Array(),
+      }),
+    query: <T>() =>
+      Promise.resolve({
+        units: { length: "m", area: "m2" },
+        number_format: { grouping: "indian" },
+      } as T),
+    subscribe: (listener) => {
+      tell = listener;
+      return () => {};
+    },
+  });
+  const stop = view.start();
+  const first = await next(view, () => true);
+  changed = [BOX];
+  tell();
+  const second = await next(view, (s) => s !== first);
+  expect(second.hash).toBe(first.hash);
+  expect(second.revision).not.toBe(first.revision);
+  // Nothing changed: no new picture.
+  changed = [];
+  await view.refresh();
+  expect(view.current()).toBe(second);
+  stop();
+});

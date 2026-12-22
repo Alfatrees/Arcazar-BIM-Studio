@@ -4,7 +4,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { chooseTheme, openWorkspace, SCREENS } from "../workspace.js";
+import { bothWindows, chooseTheme, openWorkspace, SCREENS } from "../workspace.js";
 
 // Ground colours of the approved screens (docs/design/workspace-reference/, palettes dark,
 // light and wire): dark #1A1A1A, light #E3E3E0; wireframe keeps the dark interface.
@@ -46,6 +46,7 @@ test("each window's visual style switches between shaded and wireframe and is re
   page,
 }) => {
   await openWorkspace(page);
+  await bothWindows(page);
   const plan = page.locator('[data-window="plan"]');
   const threeD = page.locator('[data-window="3d"]');
   await expect(plan).toHaveAttribute("data-style", "shaded");
@@ -54,6 +55,7 @@ test("each window's visual style switches between shaded and wireframe and is re
   await expect(threeD).toHaveAttribute("data-style", "shaded");
   await page.reload();
   await page.locator("[data-shell-ready]").waitFor();
+  await bothWindows(page);
   await expect(page.locator('[data-window="plan"]')).toHaveAttribute("data-style", "wireframe");
   await expect(page.locator('[data-window="3d"]')).toHaveAttribute("data-style", "shaded");
 });

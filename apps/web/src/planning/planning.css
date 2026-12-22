@@ -64,6 +64,11 @@
   align-items: center;
   gap: var(--space-3) var(--space-5);
 }
+.plan-options.planning-options.is-line {
+  top: var(--space-7);
+  display: flex;
+  flex-wrap: nowrap;
+}
 .planning-options .planning-field {
   display: contents;
 }

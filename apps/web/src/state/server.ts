@@ -338,12 +338,24 @@ export interface AgentRun {
   request: string;
   state:
     "running" | "stopping" | "waiting" | "kept" | "discarded" | "finished" | "stopped" | "failed";
+  /** `outside`: the work of the person's own assistant (R22). */
+  source: "panel" | "outside";
+  /** A connection past its days: it opens nothing any more, and can still be ended. */
+  expired?: boolean;
   summary: string | null;
   error: Fault | null;
   created_at: string;
   tasks?: AgentTask[];
   usage?: { calls: number; tokens: number; most_tokens: number };
   test_model?: boolean;
+}
+
+/** A new connection of the person's own assistant. The token is in this answer only. */
+export interface Connected {
+  address: string;
+  token: string;
+  days: number;
+  run: AgentRun;
 }
 
 export interface AgentCall {
@@ -627,6 +639,15 @@ export class ServerClient implements ProjectServer {
   /** Makes a task's option the project's current one. */
   async keepOption(project: string, run: string, task: number, confirm: boolean): Promise<void> {
     await this.call("POST", `/projects/${project}/agent-runs/${run}/keep`, { task, confirm });
+  }
+
+  async connectAssistant(project: string, label: string): Promise<Connected> {
+    const { path, ...made } = await this.call<Omit<Connected, "address"> & { path: string }>(
+      "POST",
+      `/projects/${project}/agent-connections`,
+      { label },
+    );
+    return { ...made, address: new URL(path, location.href).href };
   }
 
   agentPicture(project: string, run: string, task: number): Promise<Picture> {

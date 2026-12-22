@@ -20,7 +20,7 @@ import {
 } from "../canvas.js";
 import { inStep, newPerson, signInByScreen } from "../session.js";
 import { typePin } from "../site.js";
-import { SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS } from "../workspace.js";
 
 /** Types a value into a field of the tool options and confirms it. */
 async function option(page: Page, name: string, value: string) {
@@ -501,6 +501,7 @@ test("F1: after One window and Two windows again, the plan's plot lies on the ma
   page,
 }) => {
   await openPrepared(page, "plot");
+  await bothWindows(page);
   await typePin(page, "26.8467", "80.9462");
   await page.keyboard.press("Escape");
   const pin = page.locator("[data-pin]");
@@ -786,4 +787,41 @@ test("O1: a block dragged or turned on screen carries its grid and its rooms", a
   near(await lineOne(), [35 - s, 10], "line 1 after the quarter turn");
   near(await roomBox(), [17.615, 22.385, 10.115, 17.885], "the room after the quarter turn");
   await inStep(page);
+});
+
+/** D-171: the plot stands clear of the panels and of the plan's own bars, in one window and in
+ * two, and a plan that a person has moved stays where they left it. F2 is x 0 to 30, y 0 to 40. */
+test("the fitted plan keeps the whole plot in sight when the windows change", async ({ page }) => {
+  await openPrepared(page, "plot");
+  const clear = async () => {
+    for (const p of [
+      [0, 0],
+      [30, 0],
+      [30, 40],
+      [0, 40],
+    ] as [number, number][]) {
+      const at = await screenOf(page, p);
+      const on = await page.evaluate(
+        ({ x, y }) => document.elementFromPoint(x, y)?.className ?? "",
+        at,
+      );
+      if (on !== "plan-canvas") return `${p.join(", ")} is under ${on}`;
+    }
+    return "clear";
+  };
+  await expect.poll(clear).toBe("clear");
+  await bothWindows(page);
+  await expect.poll(clear).toBe("clear");
+  await page.getByRole("button", { name: "One window" }).click();
+  await expect.poll(clear).toBe("clear");
+
+  const middle = await screenOf(page, [15, 20]);
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.wheel(0, -400);
+  const zoom = () => page.evaluate(() => window.arcazar?.plan?.camera().ppm ?? 0);
+  await expect.poll(zoom).toBeGreaterThan(16);
+  const mine = await zoom();
+  await bothWindows(page);
+  await drawn(page);
+  expect(await zoom()).toBe(mine);
 });

@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from api.agents import STEPS, AgentError
+from api.agents import OUTSIDE, STEPS, AgentError
 from api.agents import tools as toolbox
 from api.config import Settings
 from api.db import Conn
@@ -216,7 +216,7 @@ async def write(
             raise AgentError(
                 422, "agents.profiles.invalid", "This agent's name must begin with a letter."
             )
-        if agent in have:
+        if agent in have or agent == OUTSIDE:
             raise AgentError(
                 409, "agents.profiles.name_taken", "There is already an agent with this name."
             )

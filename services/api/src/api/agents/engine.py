@@ -288,13 +288,19 @@ async def _go_on(ctx: JobContext, task_id: str, agent: Agent, step: int) -> None
         await team.supervisor_waits(c, task)
         return
     in_a_row = next((i for i, r in enumerate(calls) if r["state"] != "refused"), len(calls))
-    limit = None
+    limit, why = None, ""
     if in_a_row >= REFUSALS:
+        # What began it is what a person can put right, such as a plot that is missing.
+        first = json.loads(calls[in_a_row - 1]["result"])["error"]["message"]
+        why = f" It began with: {first}"
         limit = f"{REFUSALS} refused calls in a row"
     elif step >= agent.steps:
         limit = f"{agent.steps} steps"
     if limit is not None:
-        code, words = "agents.runtime.limit_reached", f"The work stopped at its limit: {limit}."
+        code, words = (
+            "agents.runtime.limit_reached",
+            f"The work stopped at its limit: {limit}.{why}",
+        )
         result = {"changes": await _changes(c, task_id)}
         await team.end_task(c, task, "failed", result, code, words)
         return
@@ -453,14 +459,19 @@ async def close_job(ctx: JobContext) -> None:
     sources: list[Any] = []
     for t in workers:
         result = json.loads(t["result"]) if t["result"] else {}
-        sources += [t["number"], result.get("figures"), *await _sources(c, t)]
+        sources += [t["number"], result.get("figures")]
+        if summary:
+            sources += await _sources(c, t)
     if summary and checks.wrong_figures(summary, [*sources, {"tasks": len(workers)}]):
         summary = None
     proposal = None
     if chosen is not None and chosen["option_id"] is not None:
         logged = lead or chosen
         step = await c.fetchval(
-            "SELECT max(step) FROM app.agent_steps WHERE task_id = $1::uuid", logged["task_id"]
+            # A connection from outside has calls and no steps of its own.
+            "SELECT coalesce((SELECT max(step) FROM app.agent_steps WHERE task_id = $1::uuid),"
+            " (SELECT max(step) FROM app.agent_calls WHERE task_id = $1::uuid))",
+            logged["task_id"],
         )
         verdict, checked = await _checked(
             ctx, chosen, summary or "", sources, (logged, step), "proposal"
@@ -472,6 +483,14 @@ async def close_job(ctx: JobContext) -> None:
             "figures": checked["figures"],
             "unverified": verdict["unverified"],
         }
+        if run["source"] == "outside":
+            # Its one check: ending the connection waits for none.
+            if await _cut_short(c, chosen["task_id"]):
+                proposal["findings"].append("The last massing was cut short: elements are missing")
+                proposal["passed"] = False
+            await _outside_result(c, chosen["task_id"], proposal)
+            if not proposal["passed"]:
+                chosen = None  # It waits to be kept, and nobody recommends it.
     has_option = any(t["option_id"] is not None for t in done)
     state = "waiting" if has_option else "finished" if done else "failed"
     first = next((t for t in tasks if t["error_code"]), None) if state == "failed" else None
@@ -486,6 +505,24 @@ async def close_job(ctx: JobContext) -> None:
         json.dumps({"summary": summary, "proposal": proposal}),
         None if first is None else first["error_code"],
         None if first is None else first["error_message"],
+    )
+
+
+async def _cut_short(c: Conn, task: str) -> bool:
+    """Whether the last call that changed the model was a massing not put in whole."""
+    last = await c.fetchrow(
+        "SELECT tool, state FROM app.agent_calls WHERE task_id = $1::uuid"
+        " AND cardinality(sequences) > 0 ORDER BY step DESC, call DESC LIMIT 1",
+        task,
+    )
+    return last is not None and last["tool"] == "massing.apply" and last["state"] != "done"
+
+
+async def _outside_result(c: Conn, task: str, proposal: dict[str, Any]) -> None:
+    await c.execute(
+        "UPDATE app.agent_tasks SET result = $2::jsonb WHERE task_id = $1::uuid",
+        task,
+        json.dumps({"summary": None, **proposal}),
     )
 
 
@@ -506,6 +543,15 @@ async def step_ended(c: Conn, job: Ended) -> None:
 
 async def close_ended(c: Conn, job: Ended) -> None:
     if job.failed:
+        # What a person's own assistant made is not lost: it waits, and says it is not checked.
+        await c.execute(
+            "UPDATE app.agent_runs r SET state = 'waiting', result = $2::jsonb"
+            " WHERE run_id = $1::uuid AND state = 'running' AND source = 'outside' AND EXISTS"
+            " (SELECT 1 FROM app.agent_tasks t WHERE t.run_id = r.run_id"
+            " AND t.option_id IS NOT NULL)",
+            str(job.arguments["run"]),
+            json.dumps({"summary": None, "proposal": checks.UNCHECKED}),
+        )
         await c.execute(
             "UPDATE app.agent_runs SET state = 'failed', finished_at = now(),"
             " error_code = 'agents.runtime.step_failed',"
@@ -520,7 +566,11 @@ async def report_ended(c: Conn, job: Ended) -> None:
     from api.jobs.queue import enqueue
 
     row = await c.fetchrow(
-        "SELECT task_id, step FROM app.agent_calls WHERE wait_job = $1::uuid AND state = 'waiting'",
+        # An outside assistant asks again by itself.
+        "SELECT k.task_id, k.step FROM app.agent_calls k"
+        " JOIN app.agent_tasks t USING (account_id, project_id, task_id)"
+        " JOIN app.agent_runs r USING (account_id, project_id, run_id)"
+        " WHERE k.wait_job = $1::uuid AND k.state = 'waiting' AND r.source = 'panel'",
         job.job,
     )
     if row is not None:

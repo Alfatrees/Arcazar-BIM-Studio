@@ -52,7 +52,7 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
   if (planted("web.elements.table")) throw new Error("A fault planted by a test.");
   const tools = useModelTools();
   const register = useRegister();
-  const hash = useSnapshot()?.hash;
+  const revision = useSnapshot()?.revision;
   const units = useUnits();
   const [shown, setShown] = useState<Record<string, ShownProperty[]>>({});
   const [spaceTypes, setSpaceTypes] = useState<ChoiceOption[]>([]);
@@ -77,7 +77,7 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
     return () => {
       live = false;
     };
-  }, [tools, elements, hash]);
+  }, [tools, elements, revision]);
 
   useEffect(() => {
     if (tools === null) return;

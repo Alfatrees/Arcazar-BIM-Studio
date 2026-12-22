@@ -23,6 +23,7 @@ function drawn(
 // segment's six numbers are its number repeated.
 const SNAPSHOT: ModelSnapshot = {
   hash: "h",
+  revision: 1,
   positions: new Float32Array([0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0, 4, 0, 0, 5, 0, 0, 6, 0, 0]),
   indices: new Uint32Array([0, 1, 2, 3, 4, 5, 3, 5, 4, 6, 5, 4]),
   lines: new Float32Array([0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3]),

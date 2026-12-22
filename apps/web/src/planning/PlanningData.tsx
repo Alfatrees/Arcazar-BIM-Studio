@@ -99,10 +99,10 @@ async function read(tools: ModelTools) {
 
 export function PlanningData() {
   const tools = useModelTools();
-  const hash = useSnapshot()?.hash;
+  const revision = useSnapshot()?.revision;
   useEffect(() => {
     // Only once the project is open and drawn: before that the core has nothing to answer.
-    if (tools === null || hash === undefined) return;
+    if (tools === null || revision === undefined) return;
     let live = true;
     read(tools).then(
       (r) => {
@@ -115,6 +115,6 @@ export function PlanningData() {
     return () => {
       live = false;
     };
-  }, [tools, hash]);
+  }, [tools, revision]);
   return null;
 }

@@ -10,7 +10,7 @@
 import { expect, test } from "@playwright/test";
 import { keepInside } from "../site.js";
 import { newPerson } from "../session.js";
-import { SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS } from "../workspace.js";
 
 interface SceneObject {
   id: string;
@@ -41,6 +41,7 @@ test("V20: sign in, open a project, add a box, see it in 3D", async ({ page, bro
 
   // The 3D window, before the box: kept to compare with after.
   const view3d = page.locator("[data-view3d][data-ready]");
+  await bothWindows(page);
   await expect(view3d).toBeVisible();
   const before = await view3d.screenshot();
 

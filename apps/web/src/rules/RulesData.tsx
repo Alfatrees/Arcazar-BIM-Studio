@@ -33,9 +33,9 @@ async function read(tools: ModelTools) {
 
 export function RulesData() {
   const tools = useModelTools();
-  const hash = useSnapshot()?.hash;
+  const revision = useSnapshot()?.revision;
   useEffect(() => {
-    if (tools === null || hash === undefined) return;
+    if (tools === null || revision === undefined) return;
     let live = true;
     read(tools).then(
       (found) => {
@@ -58,6 +58,6 @@ export function RulesData() {
     return () => {
       live = false;
     };
-  }, [tools, hash]);
+  }, [tools, revision]);
   return null;
 }

@@ -149,10 +149,19 @@ describe("screen states, windows and views", () => {
     expect(store.getState().screen).toBe("open");
   });
 
-  test("the plan and the 3D view are open side by side at the start", () => {
-    const s = createShellStore(memoryStorage()).getState();
-    expect(s.views).toEqual(["plan-ground", "3d-south-east"]);
-    expect(s.windows).toBe("two");
+  test("the plan alone fills the screen at the start; 3D and side by side are chosen (D-171)", () => {
+    const store = createShellStore(memoryStorage());
+    expect(store.getState().views).toEqual(["plan-ground", "3d-south-east"]);
+    expect(shownViews(store.getState())).toEqual(["plan-ground"]);
+    store.getState().chooseView("3d-south-east");
+    expect(shownViews(store.getState())).toEqual(["3d-south-east"]);
+    store.getState().runScreenAction("windows.two");
+    expect(shownViews(store.getState())).toEqual(["plan-ground", "3d-south-east"]);
+    // Back to one window: the view the person was in, here the plan.
+    store.getState().chooseView("plan-ground");
+    store.getState().runScreenAction("windows.two");
+    store.getState().runScreenAction("windows.one");
+    expect(shownViews(store.getState())).toEqual(["plan-ground"]);
   });
 
   test("closing a view's tab closes it; opening brings it back", () => {
@@ -164,6 +173,13 @@ describe("screen states, windows and views", () => {
     expect(store.getState().activeView).toBe("3d-south-east");
   });
 });
+
+/** A store with the plan and the 3D view side by side, as a person chooses it (D-171). */
+function sideBySide() {
+  const store = createShellStore(memoryStorage());
+  store.getState().setWindows("two");
+  return store;
+}
 
 describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
   test("a Program tool opens it in the 3D window's place; closing it brings the 3D view back", () => {
@@ -188,13 +204,13 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
   const shown = (store: ReturnType<typeof createShellStore>) => shownViews(store.getState());
 
   test("plan then 3D: the Programme shows beside the plan, in the 3D view's window", () => {
-    const store = createShellStore(memoryStorage());
+    const store = sideBySide();
     store.getState().runScreenAction("programme.schedule");
     expect(shown(store)).toEqual(["plan-ground", "programme"]);
   });
 
   test("3D then plan: the Programme takes the 3D view's window, not the plan's", () => {
-    const store = createShellStore(memoryStorage());
+    const store = sideBySide();
     store.getState().closeView("plan-ground");
     store.getState().openView("plan-ground");
     expect(store.getState().views).toEqual(["3d-south-east", "plan-ground"]);
@@ -207,7 +223,7 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
   });
 
   test("with the 3D view closed, the Programme shows beside the plan", () => {
-    const store = createShellStore(memoryStorage());
+    const store = sideBySide();
     store.getState().closeView("3d-south-east");
     store.getState().runScreenAction("programme.schedule");
     expect(shown(store)).toEqual(["plan-ground", "programme"]);
@@ -231,7 +247,7 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
         st.getState().fitView("3d");
       },
     ]) {
-      const store = createShellStore(memoryStorage());
+      const store = sideBySide();
       store.getState().runScreenAction("programme.rooms");
       act(store);
       expect(store.getState().views).not.toContain("programme");
@@ -241,7 +257,7 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
 
   test("the ribbon's visual style, with the Programme chosen, closes it and styles the 3D view", () => {
     for (const style of ["wireframe", "shaded"] as const) {
-      const store = createShellStore(memoryStorage());
+      const store = sideBySide();
       if (style === "shaded") store.getState().setStyle("3d", "wireframe");
       store.getState().runScreenAction("programme.rooms");
       expect(store.getState().activeView).toBe("programme");
@@ -309,7 +325,7 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
   });
 
   test("a project switch closes the Programme", () => {
-    const store = createShellStore(memoryStorage());
+    const store = sideBySide();
     store.getState().setProject({ id: "a", name: "A" }, null);
     store.getState().runScreenAction("programme.rooms");
     store.getState().setProject({ id: "a", name: "A, renamed" }, null);

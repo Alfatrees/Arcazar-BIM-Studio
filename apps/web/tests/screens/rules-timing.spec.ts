@@ -28,6 +28,7 @@ import {
   type Frames,
 } from "../frames.js";
 import { inStep } from "../session.js";
+import { bothWindows } from "../workspace.js";
 
 const DRAG_MS = 5000;
 const DRAGGED = "0193d000000070008000000000020000";
@@ -94,6 +95,9 @@ test("V14: the envelope check follows a box dragged among 50 blocks within one f
 }) => {
   test.setTimeout(240_000);
   await openPlan(page);
+  // Both windows, as when the threshold was set; PLAN_ALONE measures the full plan, which needs
+  // a graphics card (D-171).
+  if (process.env.PLAN_ALONE === undefined) await bothWindows(page);
   await page.evaluate(async (commands) => {
     const link = window.arcazar;
     if (link === undefined) throw new Error("no open project");

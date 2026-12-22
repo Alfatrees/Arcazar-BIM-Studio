@@ -37,21 +37,21 @@ function useGoverning(): {
   again: () => void;
 } {
   const server = useRulesServer();
-  const hash = useSnapshot()?.hash;
+  const revision = useSnapshot()?.revision;
   const saved = useShell((s) => s.link.unsent === 0);
   const [found, setFound] = useState<Found | null>(null);
   const [fault, setFault] = useState<string | null>(null);
-  const [of, setOf] = useState<string | null>(null);
+  const [of, setOf] = useState<number | null>(null);
   const [asks, setAsks] = useState(0);
   useEffect(() => {
-    if (server === null || hash === undefined || !saved) return;
+    if (server === null || revision === undefined || !saved) return;
     let live = true;
     server.governing().then(
       (answer) => {
         if (!live) return;
         setFound(answer);
         setFault(null);
-        setOf(hash);
+        setOf(revision);
       },
       (e: unknown) => {
         if (live) setFault(e instanceof Error ? e.message : String(e));
@@ -60,12 +60,12 @@ function useGoverning(): {
     return () => {
       live = false;
     };
-  }, [server, hash, saved, asks]);
+  }, [server, revision, saved, asks]);
   const again = useCallback(() => {
     setFault(null);
     setAsks((n) => n + 1);
   }, []);
-  return { found, fault, busy: !saved || of !== hash, again };
+  return { found, fault, busy: !saved || of !== revision, again };
 }
 
 const OTHER = "other";
@@ -305,7 +305,7 @@ function InForce({
 }) {
   const server = useRulesServer();
   const tools = useModelTools();
-  const hash = useSnapshot()?.hash ?? "";
+  const revision = useSnapshot()?.revision ?? "";
   // What the person is shown, kept whole: approving it sends that version and no other (R9).
   const [preview, setPreview] = useState<{ newer: Newer; changes: SheetChange[] } | null>(null);
   const attached = rules.attached;
@@ -315,7 +315,7 @@ function InForce({
   const newer = ((): Newer | null => {
     if (server === null || tools === null) return null;
     const update = !busy && found?.governing?.version === h.version ? found.update : null;
-    const of = (version: string) => [hash, h.id, h.version, version].join(" ");
+    const of = (version: string) => [revision, h.id, h.version, version].join(" ");
     if (update != null) {
       const state = found?.states[0]?.name;
       return {

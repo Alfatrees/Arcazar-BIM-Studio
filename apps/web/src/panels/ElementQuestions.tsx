@@ -29,7 +29,7 @@ interface Found {
 export function ElementQuestions({ element }: { element: string }) {
   if (planted("web.properties.questions")) throw new Error("A fault planted by a test.");
   const tools = useModelTools();
-  const hash = useSnapshot()?.hash;
+  const revision = useSnapshot()?.revision;
   const [found, setFound] = useState<Found | null>(null);
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export function ElementQuestions({ element }: { element: string }) {
     return () => {
       live = false;
     };
-  }, [tools, element, hash]);
+  }, [tools, element, revision]);
 
   if (tools === null || found === null || !found.ready.assessed) return null;
   const { ready, shown } = found;

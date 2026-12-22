@@ -324,6 +324,13 @@ CASES: dict[str, Case] = {
     "GET /api/v1/projects/{project}/agent-runs/{run}/tasks/{number}/picture": lambda c, i: c(
         "GET", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/tasks/1/picture"
     ),
+    # The address of outside assistants: a person's sign-in finds nothing there (B0.7 V23).
+    "POST /api/v1/mcp": lambda c, i: c(
+        "POST", "/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    ),
+    "POST /api/v1/projects/{project}/agent-connections": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/agent-connections", json={"label": "Leak case"}
+    ),
     "POST /api/v1/projects/{project}/agent-runs/{run}/stop": lambda c, i: c(
         "POST", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/stop"
     ),

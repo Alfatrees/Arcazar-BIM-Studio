@@ -34,7 +34,7 @@ const TAKEN = [
 
 type Box = [number, number, number, number];
 interface Placed extends PlanLabels {
-  hash: string;
+  revision: number;
   ppm: number;
   centre: [number, number];
   /** The height kept clear for the key, px. */
@@ -46,7 +46,7 @@ const rowsOf = (a: PlanLabels) => a.key.length + (a.left_out > 0 ? 2 : 0);
 
 export function AnnotationLayer({
   camera,
-  hash,
+  revision,
   elements,
   rooms,
   plot,
@@ -54,7 +54,7 @@ export function AnnotationLayer({
 }: {
   camera: PlanCamera;
   /** The state of the model drawn. */
-  hash: string;
+  revision: number;
   /** The elements and the rooms to label. */
   elements: string[];
   rooms: string[];
@@ -115,7 +115,7 @@ export function AnnotationLayer({
       items,
       show,
     };
-    const question = JSON.stringify([hash, size, args]);
+    const question = JSON.stringify([revision, size, args]);
     if (question === asked.current) return;
     asked.current = question;
     const live = () => alive.current && asked.current === question;
@@ -146,7 +146,7 @@ export function AnnotationLayer({
       if (live())
         setPlaced({
           ...answer,
-          hash,
+          revision,
           ppm: camera.ppm,
           centre: [camera.cx, camera.cy],
           keyHeight: (rows + 1) * line * 1.3,
@@ -195,7 +195,7 @@ export function AnnotationLayer({
     widths.current = {};
   }, [size]);
 
-  const drawn = placed !== null && placed.hash === hash && placed.ppm === camera.ppm;
+  const drawn = placed !== null && placed.revision === revision && placed.ppm === camera.ppm;
   const [x, y] = placed === null ? [0, 0] : toScreen(camera, placed.centre);
   const by = [x - camera.width / 2, y - camera.height / 2];
   const here = new Set(items);

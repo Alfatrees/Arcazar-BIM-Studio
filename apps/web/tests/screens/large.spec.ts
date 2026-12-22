@@ -36,6 +36,7 @@ import {
   type Frames,
 } from "../frames.js";
 import { memoryFootprint } from "../memory.js";
+import { bothWindows } from "../workspace.js";
 
 const LEVELS = 20;
 const PER_LEVEL = 250;
@@ -193,6 +194,7 @@ test("V19: 5,000 boxes over 20 levels open, and the 3D view turns within the thr
   await page.goto(`/projects/${project}`);
   await linkReady(page);
   await inStep(page);
+  await bothWindows(page);
   // Every box is in the 3D scene.
   const three = page.locator("[data-view3d][data-ready]");
   await expect(three).toBeVisible({ timeout: 300_000 });

@@ -14,7 +14,7 @@ import {
   signInByScreen,
   signInPage,
 } from "../session.js";
-import { heightOf, openWorkspace, SCREENS } from "../workspace.js";
+import { bothWindows, heightOf, openWorkspace, SCREENS } from "../workspace.js";
 
 test.describe("B0.5 V21: the approved layout", () => {
   test.beforeEach(async ({ page }) => {
@@ -249,11 +249,21 @@ test.describe("B0.5 V21: the approved layout", () => {
     await expect(bar).toContainText("Metres");
     const views = bar.getByRole("tablist", { name: "Open views" });
     await expect(views.getByRole("tab")).toHaveText(["Plan: Ground", "3D: South-east"]);
-    await expect(bar.getByRole("button", { name: "One window" })).toBeVisible();
-    await expect(bar.getByRole("button", { name: "Two windows side by side" })).toHaveAttribute(
+    // The plan alone, from edge to edge; 3D from its tab; both side by side by the button (D-171).
+    const plan = page.locator('[data-window="plan"]');
+    const three = page.locator('[data-window="3d"]');
+    await expect(bar.getByRole("button", { name: "One window" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
+    await expect(three).toHaveCount(0);
+    expect(await plan.boundingBox()).toMatchObject({ x: 0, width: 1440 });
+    await views.getByRole("tab", { name: "3D: South-east" }).click();
+    await expect(plan).toHaveCount(0);
+    expect(await three.boundingBox()).toMatchObject({ x: 0, width: 1440 });
+    await bothWindows(page);
+    await expect(plan).toBeVisible();
+    await expect(three).toBeVisible();
     await expect(bar.getByRole("button", { name: "Four windows" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -276,6 +286,7 @@ test.describe("B0.5 V21: the approved layout", () => {
     page,
   }) => {
     const bar = page.locator('[data-bar="status"]');
+    await bothWindows(page);
     const plan = page.locator('[data-window="plan"]');
     const three = page.locator('[data-window="3d"]');
     const programme = page.locator('[data-window="programme"]');
@@ -303,6 +314,7 @@ test.describe("B0.5 V21: the approved layout", () => {
     page,
   }) => {
     const bar = page.locator('[data-bar="status"]');
+    await bothWindows(page);
     const plan = page.locator('[data-window="plan"]');
     const three = page.locator('[data-window="3d"]');
     const programme = page.locator('[data-window="programme"]');
@@ -328,6 +340,7 @@ test.describe("B0.5 V21: the approved layout", () => {
     page,
   }) => {
     const bar = page.locator('[data-bar="status"]');
+    await bothWindows(page);
     const three = page.locator('[data-window="3d"]');
     const programme = page.locator('[data-window="programme"]');
     await bar.getByRole("button", { name: "Open a view" }).click();
@@ -884,6 +897,7 @@ test("a project switch closes the Programme", async ({ page }) => {
   await signInPage(page, who);
   await page.goto(`/projects/${first}`);
   await linkReady(page);
+  await bothWindows(page);
   const bar = page.locator('[data-bar="status"]');
   await bar.getByRole("button", { name: "Open a view" }).click();
   await page.getByRole("menuitem", { name: "Programme" }).click();
@@ -911,4 +925,55 @@ test("Open a view does not offer the Programme while web.programme is switched o
   const menu = page.getByRole("menu", { name: "Open a view" });
   await expect(menu.getByRole("menuitem", { name: "Plan: Ground" })).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Programme" })).toHaveCount(0);
+});
+
+test.describe("The page is always whole and never moves (Prakash, 2026-12-22)", () => {
+  for (const [width, height] of [
+    [1920, 1080],
+    [1366, 768],
+    [1024, 700],
+    [800, 600],
+  ] as const) {
+    test(`at ${String(width)} by ${String(height)}`, async ({ page }) => {
+      await openWorkspace(page);
+      await page.setViewportSize({ width, height });
+      const frame = page.locator(".workspace");
+      const whole = { x: 0, y: 0, width, height };
+      await expect.poll(() => frame.boundingBox()).toEqual(whole);
+      // What the browser does when a control takes the keyboard, for every control there is.
+      const moved = await page.evaluate(() => {
+        for (const e of document.querySelectorAll<HTMLElement>(
+          "button, input, select, [tabindex]",
+        )) {
+          e.focus();
+          e.scrollIntoView({ block: "start", inline: "start" });
+        }
+        const strips = ".panel-body, .tabs-ribbon";
+        return [...document.querySelectorAll("*")]
+          .filter((e) => (e.scrollLeft !== 0 || e.scrollTop !== 0) && !e.matches(strips))
+          .map((e) => `${e.tagName}.${e.className} ${String(e.scrollLeft)},${String(e.scrollTop)}`);
+      });
+      expect(moved).toEqual([]);
+      expect(await frame.boundingBox()).toEqual(whole);
+      // The bars reach from edge to edge, and the panel buttons are inside the page.
+      for (const bar of ["top", "tabs", "tools", "status"]) {
+        const box = await page.locator(`[data-bar="${bar}"]`).boundingBox();
+        expect(box, bar).toMatchObject({ x: 0, width });
+      }
+      const buttons = page.getByRole("group", { name: "Panels" }).getByRole("button");
+      for (const b of await buttons.all()) {
+        const box = await b.boundingBox();
+        expect((box?.x ?? width) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+      }
+      // The last tab can be reached, and is then in sight.
+      const last = page.getByRole("tablist", { name: "Ribbon" }).getByRole("tab").last();
+      await last.click();
+      const [tab, group] = [
+        await last.boundingBox(),
+        await page.getByRole("group", { name: "Panels" }).boundingBox(),
+      ];
+      expect((tab?.x ?? width) + (tab?.width ?? 0)).toBeLessThanOrEqual((group?.x ?? 0) + 0.5);
+      await page.screenshot({ path: `${SCREENS}/whole-page-${String(width)}.png` });
+    });
+  }
 });

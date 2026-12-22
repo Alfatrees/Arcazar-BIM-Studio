@@ -90,6 +90,9 @@ class Settings:
     job_lanes: int = 4
     # Where the job worker finds the server's agent door.
     server_url: str = "http://127.0.0.1:8000"
+    # The names this server is reached by, for outside assistants (B0.7 R22): `host` or
+    # `host:*` for any port.
+    hosts: tuple[str, ...] = ("127.0.0.1:*", "localhost:*")
     # The folder of the built-in agents; empty, the shipped `packs/skills`.
     skills: str = ""
 
@@ -137,6 +140,7 @@ class Settings:
             fake_model=env.get("ARCAZAR_FAKE_MODEL", ""),
             report_template=env.get("ARCAZAR_REPORT_TEMPLATE", ""),
             server_url=_server_url(env),
+            hosts=_hosts(env),
             skills=env.get("ARCAZAR_SKILLS", ""),
         )
 
@@ -192,6 +196,14 @@ def _server_url(env: Mapping[str, str]) -> str:
     if not re.fullmatch(r"https?://[^/\s]+", value):
         raise ConfigError("the setting ARCAZAR_SERVER_URL must be as http://127.0.0.1:8000")
     return value
+
+
+def _hosts(env: Mapping[str, str]) -> tuple[str, ...]:
+    """`ARCAZAR_HOSTS`: names separated by commas; this computer when it is empty (B0.7)."""
+    names = tuple(h.strip() for h in env.get("ARCAZAR_HOSTS", "").split(",") if h.strip())
+    if not all(re.fullmatch(r"[A-Za-z0-9.-]+(:(\d+|\*))?", h) for h in names):
+        raise ConfigError("the setting ARCAZAR_HOSTS lists host names, as app.example.com")
+    return names or ("127.0.0.1:*", "localhost:*")
 
 
 def _present(secret: str) -> tuple[str, ...]:

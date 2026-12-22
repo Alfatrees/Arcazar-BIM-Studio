@@ -29,7 +29,7 @@ interface Room {
 
 export function RoomProperties({ id }: { id: string }) {
   const tools = useModelTools();
-  const hash = useSnapshot()?.hash;
+  const revision = useSnapshot()?.revision;
   const [room, setRoom] = useState<Room | null>(null);
 
   useEffect(() => {
@@ -59,7 +59,7 @@ export function RoomProperties({ id }: { id: string }) {
     return () => {
       live = false;
     };
-  }, [tools, id, hash]);
+  }, [tools, id, revision]);
 
   if (tools === null || room === null || room.id !== id) return <Properties />;
   const rename = (text: string) => {

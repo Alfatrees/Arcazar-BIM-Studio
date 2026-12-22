@@ -53,10 +53,12 @@ async def make_option(
     name: str,
     new: str | None = None,
     head: int | None = None,
+    also: Callable[[Conn], Awaitable[None]] | None = None,
 ) -> dict[str, Any] | None:
     """A new option from the present state of `from_option`, or of the current one; its row.
     Its identity is `new` when given. With `head`, only from that state: none is made, and
-    nothing is given back, when the option has moved on."""
+    nothing is given back, when the option has moved on. `also` writes in the same transaction,
+    and an error in it leaves no option."""
     new = new or uuid.uuid4().hex
     async with svc.models.lock(account, project), svc.db.tx(account, project) as c:
         row = await option_row(c, project, from_option, lock=True)
@@ -85,4 +87,6 @@ async def make_option(
         opened = await library.open_pinned(c, svc.storage, project, new, made["saved_state"])
         await store_state(c, svc.storage, account, project, new, 0, opened, made["saved_state"])
         await register.write_all(c, svc.settings, account, new, opened)
+        if also is not None:
+            await also(c)
         return await option_row(c, project, new, lock=False)

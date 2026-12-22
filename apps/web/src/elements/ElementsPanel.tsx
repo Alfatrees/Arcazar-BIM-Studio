@@ -16,7 +16,7 @@ type Read = { page: ElementsPage } | { off: string } | { failed: string } | null
 
 export function ElementsPanel() {
   const register = useRegister();
-  const hash = useSnapshot()?.hash;
+  const revision = useSnapshot()?.revision;
   const link = useShell((s) => s.link);
   const settled = link.connection === "online" && link.unsent === 0;
   const [needsInput, setNeedsInput] = useState(false);
@@ -39,7 +39,7 @@ export function ElementsPanel() {
     return () => {
       live = false;
     };
-  }, [register, hash, settled, needsInput]);
+  }, [register, revision, settled, needsInput]);
 
   if (register === null) return <p className="panel-note">Open a project to see its elements.</p>;
   if (read !== null && "off" in read)

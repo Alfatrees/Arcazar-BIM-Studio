@@ -9,13 +9,10 @@ import type { AgentRun, AgentTaskAsk, ModelInfo } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
 import { RunView } from "./RunView.js";
 import { useAi } from "./store.js";
-import { isBusy, RUN_STATE } from "./words.js";
+import { isBusy, RUN_STATE, when } from "./words.js";
 
 const WAIT_MS = 1000;
 const COUNTS = [1, 2, 3, 4, 5, 6];
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-
 const whole = (text: string): number | undefined =>
   /^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined;
 
@@ -98,7 +95,10 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
       .then((found) => {
         if (!live) return;
         setRuns(found);
-        const open = found.find((r) => isBusy(r) || r.state === "waiting");
+        const open = found.find(
+          // A connected assistant is at work until it is ended: it is shown in Team.
+          (r) => (isBusy(r) && r.source === "panel") || r.state === "waiting",
+        );
         if (useAi.getState().run === null && open !== undefined) setRun(open.id);
       })
       .catch(onFault);
@@ -158,13 +158,6 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
     server.runs().then(setRuns).catch(onFault);
   };
 
-  if (model.kind === "none") {
-    return (
-      <p className="panel-note" data-no-model>
-        No AI model is set up yet. The drawing, the rules and the reports work without one.
-      </p>
-    );
-  }
   if (run !== null) {
     return (
       <>
@@ -174,6 +167,40 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
             Ask for something else
           </Button>
         )}
+      </>
+    );
+  }
+  const earlier = runs.length > 0 && (
+    <>
+      <h2>Earlier work</h2>
+      <ul className="ai-list" aria-label="Earlier work">
+        {runs.map((r) => (
+          <li key={r.id}>
+            <button
+              type="button"
+              className="ai-item"
+              onClick={() => {
+                setRun(r.id);
+              }}
+            >
+              <span>{r.request}</span>
+              <span className="ai-quiet">
+                {RUN_STATE[r.state]}, {when(r.created_at)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+  if (model.kind === "none") {
+    return (
+      <>
+        <p className="panel-note" data-no-model>
+          No AI model is set up yet. The drawing, the rules and the reports work without one. You
+          can connect your own assistant in Team.
+        </p>
+        {earlier}
       </>
     );
   }
@@ -248,29 +275,7 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
         </p>
       )}
       {model.kind === "test" && <p className="ai-quiet">Test model. It follows a fixed script.</p>}
-      {runs.length > 0 && (
-        <>
-          <h2>Earlier work</h2>
-          <ul className="ai-list" aria-label="Earlier work">
-            {runs.map((r) => (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  className="ai-item"
-                  onClick={() => {
-                    setRun(r.id);
-                  }}
-                >
-                  <span>{r.request}</span>
-                  <span className="ai-quiet">
-                    {RUN_STATE[r.state]}, {when(r.created_at)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {earlier}
     </>
   );
 }

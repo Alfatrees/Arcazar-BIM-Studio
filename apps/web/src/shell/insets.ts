@@ -22,3 +22,11 @@ export function panelInsets(window: HTMLElement): Insets {
   }
   return insets;
 }
+
+/** The same for zoom-to-fit, which also keeps clear of the window's own bar at its foot, and of
+ * as much at its head, where a tool's options stand. */
+export function fitInsets(window: HTMLElement): Insets {
+  const bar = window.closest(".window")?.querySelector(".window-bar")?.getBoundingClientRect();
+  const foot = bar === undefined ? 0 : Math.max(0, window.getBoundingClientRect().bottom - bar.top);
+  return { ...panelInsets(window), top: foot, bottom: foot };
+}

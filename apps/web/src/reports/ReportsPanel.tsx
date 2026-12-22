@@ -66,7 +66,7 @@ export function ReportsPanel() {
 
   // Read on opening, and again each time a change to the model is saved: the server then
   // lists an earlier report as out of date (R8).
-  const model = useSnapshot()?.hash;
+  const model = useSnapshot()?.revision;
   const saved = useShell((s) => s.link.unsent === 0);
   useEffect(() => {
     if (saved) read().catch(fault);

@@ -167,3 +167,5 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-167 | 2026-12-22 | B0.21: the messages on the plan say "element", not "block" |  |
 | D-168 | 2026-12-22 | B0.7: how the team of agents runs on the server, in what the specification left open |  |
 | D-169 | 2026-12-22 | B0.7: what the server's review changed |  |
+| D-170 | 2026-12-22 | B0.7: how a person's own assistant is connected |  |
+| D-171 | 2026-12-22 | The page is always whole and still, and a project opens on the plan alone |  |

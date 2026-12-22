@@ -21,7 +21,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from api.agents import connections, door
 from api.agents import tokens as agent_tokens
+from api.agents.tool_server import ToolServer
 from api.auth.tokens import JwksKeys, KeySource, TokenError, Verifier
 from api.config import Settings
 from api.db import Database
@@ -38,6 +40,8 @@ PREFIX = "/api/v1"
 OPEN_PATHS = {f"{PREFIX}/health"}
 # The agent door (B0.7 R26): the only address an agent's token opens.
 AGENT_DOOR = re.compile(rf"^{PREFIX}/projects/[0-9a-f]{{32}}/agent/tools$")
+# The address of outside assistants (R22): the only one a connection's token opens.
+MCP_PATH = f"{PREFIX}/mcp"
 
 
 @dataclass
@@ -98,7 +102,13 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         await svc.db.open()
         try:
             svc.standard = await store_standard(svc.storage, settings)
-            yield
+            outside = app.state.tool_server = ToolServer(
+                lambda who: door.offered(svc, who),
+                lambda who, name, arguments: door.use_outside(svc, who, name, arguments),
+                settings.hosts,
+            )
+            async with outside.running():
+                yield
         finally:
             await svc.db.close()
 
@@ -130,7 +140,8 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
                     found = await agent_tokens.caller(svc.db, token.strip())
                     if found is None:
                         raise TokenError("unknown agent token")
-                    if not AGENT_DOOR.match(request.url.path):
+                    path = request.url.path
+                    if path != MCP_PATH if found.outside else not AGENT_DOOR.match(path):
                         # Refused before any route is reached, whatever the route is.
                         refusal: Response = error_answer(
                             403,
@@ -148,6 +159,9 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
                 answer: Response = error_answer(
                     401, "not_signed_in", "Sign in to use this.", request_id
                 )
+                if request.url.path == MCP_PATH and agent_tokens.is_agents(token.strip()):
+                    ended = connections.token_invalid()
+                    answer = error_answer(401, ended.code, ended.message, request_id)
                 _log(request, answer.status_code, start)
                 return answer
         return await _served(request, call_next, request_id, start)
@@ -222,6 +236,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         reports,
         research,
         rule_sheets,
+        tool_server,
     )
 
     routes = (
@@ -240,6 +255,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         engine,
         agents,
         agent_runs,
+        tool_server,
     )
     for module in routes:
         app.include_router(module.router, prefix=PREFIX)
