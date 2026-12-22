@@ -92,11 +92,11 @@
   "not_expressed": [
    {
     "clause": "3.2.4.3 Note-1",
-    "text": "Not checked: Commercial building with ground-floor covered area up to 500 sqm: rear and side setbacks not mandatory if light/ventilation ensured; corner plots need side setback = front."
+    "text": "Not checked: light and ventilation. With them, a ground floor of up to 500 m² needs no rear or side setback below 300 m² of plot: the sheet applies this on that condition"
    },
    {
     "clause": "3.2.4.3 Note-4",
-    "text": "Not checked: Corner plot side setback = front setback in new layouts; approved layouts without prescribed setback: 1.5 m up to 500 sqm, table value above 500 sqm."
+    "text": "Not checked: whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot and the table's side above that"
    },
    {
     "clause": "3.2.2.x Note",

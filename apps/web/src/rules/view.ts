@@ -191,7 +191,11 @@ export function limitRows(results: RuleResults): LimitRow[] {
 export function conditions(...traces: Trace[]): { text: string; clause: string }[] {
   const all = traces.flatMap((t) => t.used).filter((u) => u.condition != null);
   const found = new Map(all.map((u) => [u.condition ?? "", u.clause]));
-  return [...found].map(([text, clause]) => ({ text, clause }));
+  // One that a longer condition already says is not said again.
+  const texts = [...found.keys()];
+  return [...found]
+    .filter(([text]) => !texts.some((t) => t !== text && t.includes(text)))
+    .map(([text, clause]) => ({ text, clause }));
 }
 
 /** The blocks that reach outside the envelope, with the area outside as the core gave it. */

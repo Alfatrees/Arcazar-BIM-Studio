@@ -52,6 +52,17 @@ export function EdgeNumbers({ sp, selecting }: { sp: (p: Point) => Point; select
   };
   return (
     <div className="rules-edge-numbers">
+      {asking && selecting && (
+        <p
+          style={{
+            left: (Math.min(...xs) + Math.max(...xs)) / 2,
+            // Above the plot: over a narrow one it hid the numbers of the sides.
+            top: Math.max(TOUCH, Math.min(...ys) - TOUCH),
+          }}
+        >
+          Which edge faces the road? Choose its number.
+        </p>
+      )}
       {middles.map(([left, top], i) => {
         const name = `Edge ${String(i + 1)}`;
         return asking && selecting ? (
@@ -76,16 +87,6 @@ export function EdgeNumbers({ sp, selecting }: { sp: (p: Point) => Point; select
           </span>
         );
       })}
-      {asking && selecting && (
-        <p
-          style={{
-            left: (Math.min(...xs) + Math.max(...xs)) / 2,
-            top: (Math.min(...ys) + Math.max(...ys)) / 2,
-          }}
-        >
-          Which edge faces the road? Choose its number.
-        </p>
-      )}
     </div>
   );
 }

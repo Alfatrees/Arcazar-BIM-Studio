@@ -5,7 +5,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import type { RuleResults, Rules, Sheet, Trace } from "../state/generated/core-api.js";
-import { ASSURANCE, keyLabel, limitRows, outsideBlocks, reference, valueRows } from "./view.js";
+import {
+  ASSURANCE,
+  conditions,
+  keyLabel,
+  limitRows,
+  outsideBlocks,
+  reference,
+  valueRows,
+} from "./view.js";
 
 const sheet = JSON.parse(
   readFileSync(new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url), "utf8"),
@@ -157,6 +165,14 @@ test("every key of the Uttar Pradesh sheets has a name in words, never its key",
   );
   expect(keyLabel("room.min.kitchen.height")).toBe("Kitchen, least height");
   expect(keyLabel("room.min.ews_lig_first_room.area")).toBe("EWS and LIG first room, least area");
+});
+
+test("a condition that a longer one already says is not said twice", () => {
+  const used = (condition: string) => ({ clause: "3.2.4.3", condition }) as Trace["used"][number];
+  const low = "for a building below 15 m";
+  const both = `only with light and air; ${low}`;
+  const found = conditions({ ...trace(false), used: [used(low), used(both), used(both)] });
+  expect(found).toEqual([{ text: both, clause: "3.2.4.3" }]);
 });
 
 test("a limit the core could not compute says why, with the value's name", () => {
