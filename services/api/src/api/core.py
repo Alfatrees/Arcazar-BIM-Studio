@@ -145,6 +145,10 @@ async def params_hash(args: Any) -> str:
     return str(_answer(text)["params_hash"])
 
 
+def _agent(person: str, agent_run: str) -> dict[str, str]:
+    return {"person": person, "agent_run": agent_run}
+
+
 class Model:
     """One open project option in the core: the session the server hosts the authority in
     (B0.14, `server.app`)."""
@@ -218,13 +222,16 @@ class Model:
         *,
         base: dict[str, int],
         client: str | None = None,
+        agent_run: str | None = None,
     ) -> ApplyAnswer:
         """One command through `core.authority` (B0.14 R29), made on `base` `{epoch,
         sequence}`: one made on an older state that touches what changed since is checked
-        again when rebasable, else refused with `core.authority.stale_base`."""
+        again when rebasable, else refused with `core.authority.stale_base`. `agent_run` names
+        the agent's task when an agent made it for the person (B0.7 R27)."""
+        author = {"person": person} if agent_run is None else _agent(person, agent_run)
         request: dict[str, Any] = {
             "command": command,
-            "author": {"person": person},
+            "author": author,
             "time": time_ms,
             "base": base,
         }
@@ -243,6 +250,10 @@ class Model:
         if args is not None:
             request["args"] = args
         return _answer(await self._call(self._inner.query, json.dumps(request)))
+
+    async def ask(self, question: str, args: dict[str, Any] | None = None) -> Any:
+        """Any question of the core by its name, for an agent's tool (B0.7 R1)."""
+        return await self._query(question, args)
 
     async def rule_results(self) -> dict[str, Any]:
         """The rule results of the open model (`rules.results`, B0.6): the sheet and version,

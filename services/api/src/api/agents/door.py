@@ -1,0 +1,407 @@
+"""The agent door (B0.7, `agents.runtime`; R1, R2, R10, R19, R26, R30): one call of one tool, by
+the task a token names. The worker process and an outside assistant both come through here.
+
+A call is written down before it is carried out, by its place in the task (step and number), so
+one sent again after a restart gives the stored answer and changes nothing twice: a new
+element's identity and the change's own id are made from that place. A command is made on the
+state the agent last read. A change goes to the task's own option, which is made at the first
+one; until then the agent reads the option the run started from.
+"""
+
+import asyncio
+import json
+import uuid
+import weakref
+from typing import TYPE_CHECKING, Any
+
+from api.agents import (
+    ROUNDS,
+    TASKS,
+    AgentError,
+    checks,
+    limit_reached,
+    not_found,
+    profiles,
+    team,
+    tools,
+)
+from api.agents.tokens import AgentCaller
+from api.core import CoreError, Model
+from api.db import Conn
+from api.errors import ApiError, Invalid
+from api.history.changes import make_change, make_option
+from api.history.store import option_row
+from api.register import fresh
+from api.reports import begin
+
+if TYPE_CHECKING:
+    from api.web import Services
+
+STALE = "core.authority.stale_base"
+TOO_LONG = 200_000  # characters of one stored result
+# The commands whose current form is the second.
+SECOND = ("block.add", "sketch.promote")
+SEED = uuid.UUID("5a0c1f0e-6c1b-4b1a-9d0f-0b7a6e7f2d13")
+
+_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
+
+
+def refused(code: str, message: str) -> dict[str, Any]:
+    return {"state": "refused", "result": {"error": {"code": code, "message": message}}}
+
+
+def _made_from(*place: Any) -> str:
+    """An identity that is the same each time it is made from the same place."""
+    return uuid.uuid5(SEED, ":".join(str(p) for p in place)).hex
+
+
+class Call:
+    """One call being carried out."""
+
+    def __init__(self, svc: Services, who: AgentCaller, step: int, number: int) -> None:
+        self.svc, self.who, self.step, self.number = svc, who, step, number
+        self.task: dict[str, Any] = {}
+        self.run: dict[str, Any] = {}
+        self.agent: profiles.Agent
+        self.sequences: list[int] = []
+        self.option: str | None = None
+
+    async def load(self, c: Conn) -> None:
+        self.task, self.run = await team.task_and_run(c, self.who.task)
+        self.agent = profiles.restored(json.loads(self.task["profile"]))
+
+    @property
+    def ended(self) -> bool:
+        return self.run["state"] != "running" or self.task["state"] not in team.OPEN
+
+    @property
+    def reads(self) -> str:
+        """The option the task reads: its own, or the one the run started from."""
+        return str(self.task["option_id"] or self.run["base_option"])
+
+    async def seen(self, c: Conn, epoch: int, sequence: int) -> None:
+        await c.execute(
+            "UPDATE app.agent_tasks SET seen_epoch = $2, seen_sequence = $3"
+            " WHERE task_id = $1::uuid",
+            self.who.task,
+            epoch,
+            sequence,
+        )
+        self.task |= {"seen_epoch": epoch, "seen_sequence": sequence}
+
+    async def model(self, c: Conn, option: str) -> tuple[Model, int]:
+        """The option as it stands, opened for reading only. The project's lock is held."""
+        row = await option_row(c, self.who.project, option, lock=False)
+        last = row["last_sequence"]
+        kept = self.svc.models.get((self.who.account, self.who.project, option), last)
+        if kept is None:
+            kept = await fresh(c, self.svc.storage, self.who.project, option, last)
+        return kept, last
+
+    async def read(self, ask: Any) -> Any:
+        """Asks the model the agent reads, and remembers the state it was in."""
+        who = self.who
+        async with (
+            self.svc.models.lock(who.account, who.project),
+            self.svc.db.tx(who.account, who.project) as c,
+        ):
+            model, last = await self.model(c, self.reads)
+            answer = await ask(model)
+            await self.seen(c, model.epoch, last)
+        return answer
+
+    async def own_option(self) -> str:
+        """The task's own option, made at its first change from the option the run started from,
+        which must still be as the agent read it."""
+        if self.task["option_id"] is not None:
+            return str(self.task["option_id"])
+        who, base = self.who, self.run["base_option"]
+        new = _made_from(who.task, "option")
+        async with self.svc.db.tx(who.account, who.project) as c:
+            made = await c.fetchval(
+                "SELECT count(*) FROM app.options WHERE option_id = $1::uuid", new
+            )
+            head = (await option_row(c, who.project, base, lock=False))["last_sequence"]
+        if not made:
+            if self.task["seen_sequence"] is None:
+                raise AgentError(409, STALE, "Read the model before you change it.")
+            if self.task["seen_sequence"] != head:
+                raise _moved()
+            # Compared once more on the locked row, where the option is made.
+            made_now = await make_option(
+                self.svc,
+                who.account,
+                who.project,
+                base,
+                _option_name(self.task, self.run),
+                new,
+                head=head,
+            )
+            if made_now is None:
+                raise _moved()
+        async with (
+            self.svc.models.lock(who.account, who.project),
+            self.svc.db.tx(who.account, who.project) as c,
+        ):
+            await c.execute(
+                "UPDATE app.agent_tasks SET option_id = $2::uuid WHERE task_id = $1::uuid",
+                who.task,
+                new,
+            )
+            self.task["option_id"] = new
+            model, last = await self.model(c, new)
+            if self.task["seen_sequence"] is None or last == 0:
+                await self.seen(c, model.epoch, last)
+        return new
+
+    async def command(self, name: str, args: dict[str, Any], part: int = 0) -> dict[str, Any]:
+        """One command on the task's option, made on the state the agent last read."""
+        option = self.option = await self.own_option()
+        place = (self.who.task, self.step, self.number, part)
+        if name in tools.CREATES:
+            args = {**args, "id": _made_from(*place, "id")}
+        command = {"name": name, "version": 2 if name in SECOND else 1, "args": args}
+        base = {"epoch": self.task["seen_epoch"], "sequence": self.task["seen_sequence"]}
+        try:
+            answer = await make_change(
+                self.svc,
+                self.who.account,
+                self.who.user,
+                self.who.project,
+                option,
+                "apply",
+                command,
+                client=_made_from(*place, "change"),
+                base=base,
+                agent_run=self.who.task,
+                also=self._trace,
+            )
+            entry = answer["entry"]
+        except Invalid as error:
+            if error.module == STALE:
+                raise _moved() from None
+            raise
+        except ApiError as error:
+            # Sent again after a restart: the change is stored, and its entry is the answer.
+            if error.code != "already_stored" or error.details is None:
+                raise
+            entry = error.details["entry"]
+        self.sequences.append(entry["sequence"])
+        async with self.svc.db.tx(self.who.account, self.who.project) as c:
+            await self.seen(c, entry["epoch"], entry["sequence"])
+        return {
+            "done": True,
+            "sequence": entry["sequence"],
+            **({"id": args["id"]} if name in tools.CREATES else {}),
+        }
+
+    async def _trace(self, c: Conn, answer: dict[str, Any]) -> None:
+        """Writes the change's place in the history down with the call, in the change's own
+        transaction, so no change is ever without its trace (R27)."""
+        await c.execute(
+            "UPDATE app.agent_calls SET option_id = $4::uuid,"
+            " sequences = array_append(sequences, $5::bigint)"
+            " WHERE task_id = $1::uuid AND step = $2 AND call = $3",
+            self.who.task,
+            self.step,
+            self.number,
+            self.option,
+            answer["entry"]["sequence"],
+        )
+
+    async def massing(self, candidate: int) -> dict[str, Any]:
+        """Puts a candidate of the last proposal in the model, one command an element."""
+        async with self.svc.db.tx(self.who.account, self.who.project) as c:
+            stored = await c.fetchval(
+                "SELECT result FROM app.agent_calls WHERE task_id = $1::uuid"
+                " AND tool = 'massing.propose' AND state = 'done' AND (step, call) < ($2, $3)"
+                " ORDER BY step DESC, call DESC LIMIT 1",
+                self.who.task,
+                self.step,
+                self.number,
+            )
+        found = [] if stored is None else json.loads(stored)["candidates"]
+        chosen = next((x for x in found if x["number"] == candidate), None)
+        if chosen is None:
+            raise AgentError(
+                422,
+                "agents.runtime.tool_refused",
+                "There is no such candidate. Ask massing.propose first.",
+            )
+        made = [
+            await self.command("block.add", {**element, "parent": "site"}, part)
+            for part, element in enumerate(chosen["elements"])
+        ]
+        return {"done": True, "elements": [m["id"] for m in made]}
+
+    async def own(self, c: Conn, name: str, args: dict[str, Any]) -> tuple[str, Any, str | None]:
+        """A step of the work itself, in the transaction that writes the call down."""
+        if name == "report.generate":
+            option = self.option = self.reads
+            job = await c.fetchval(
+                "SELECT wait_job FROM app.agent_calls WHERE task_id = $1::uuid AND step = $2"
+                " AND call = $3",
+                self.who.task,
+                self.step,
+                self.number,
+            )
+            if job is None:
+                author = await c.fetchval(
+                    "SELECT coalesce(nullif(display_name, ''), email) FROM app.users"
+                    " WHERE user_id = $1::uuid",
+                    self.who.user,
+                )
+                job = (
+                    await begin(
+                        c, self.svc.settings, self.who.account, self.who.project, option, author
+                    )
+                )["id"]
+                return "waiting", None, job
+            return await team.report_answer(c, job)
+        if name == "team.assign":
+            made = await team.assign(
+                c, self.svc.settings, self.who.account, self.run, args["tasks"], ROUNDS, TASKS
+            )
+            return "done", {"tasks": made}, None
+        if name == "team.propose_agent":
+            agent = await profiles.write(
+                c,
+                self.svc.settings,
+                self.who.account,
+                self.who.project,
+                self.who.user,
+                args,
+                enabled=False,
+                made_by="agent",
+            )
+            return "done", {"agent": agent.id, "enabled": False}, None
+        if name == "team.finish":
+            await team.may_recommend(c, self.run["run_id"], args.get("recommended"))
+        return "done", {"finished": True}, None
+
+
+def _moved() -> AgentError:
+    return AgentError(409, STALE, "The model changed. Read it again.")
+
+
+def _option_name(task: dict[str, Any], run: dict[str, Any]) -> str:
+    return f"{task['title']} ({run['run_id'][:4]}-{task['number']})"
+
+
+async def use(
+    svc: Services, who: AgentCaller, step: int, number: int, name: str, arguments: dict[str, Any]
+) -> dict[str, Any]:
+    """Carries out call `number` of `step`, or gives its stored answer: `{state: done | refused
+    | waiting, result}`. Two calls of one task never run at once (D-151)."""
+    lock = _locks.setdefault(who.task, asyncio.Lock())
+    async with lock:
+        call = Call(svc, who, step, number)
+        async with svc.db.tx(who.account, who.project) as c:
+            await call.load(c)
+            stored = await c.fetchrow(
+                "SELECT state, result, tool, sequences FROM app.agent_calls"
+                " WHERE task_id = $1::uuid AND step = $2 AND call = $3",
+                who.task,
+                step,
+                number,
+            )
+            if stored is not None and stored["state"] in ("done", "refused"):
+                return {"state": stored["state"], "result": json.loads(stored["result"])}
+            if stored is None and call.ended:
+                # Nothing is added to the log of work that is over.
+                return refused("agents.runtime.stopped", "This work has ended.")
+            if stored is None:
+                await c.execute(
+                    "INSERT INTO app.agent_calls (account_id, project_id, task_id, step, call,"
+                    " agent_id, tool, arguments, state) VALUES ($1::uuid, $2::uuid, $3::uuid, $4,"
+                    " $5, $6, $7, $8::jsonb, 'running')",
+                    who.account,
+                    who.project,
+                    who.task,
+                    step,
+                    number,
+                    call.agent.id,
+                    name,
+                    json.dumps(arguments),
+                )
+        try:
+            return await _carry_out(call, name, arguments)
+        except CoreError as error:
+            answer = refused(error.module or error.code, error.message)
+        except Invalid as error:
+            answer = refused(error.module or error.code, error.message)
+        except ApiError as error:
+            answer = refused(error.code, error.message)
+        async with svc.db.tx(who.account, who.project) as c:
+            await _write_down(c, call, answer)
+        return answer
+
+
+async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    if call.run["stopping"] or call.run["state"] != "running":
+        raise AgentError(409, "agents.runtime.stopped", "This run was stopped.")
+    if call.task["state"] not in ("running", "waiting"):
+        raise AgentError(409, "agents.runtime.stopped", "This task has ended.")
+    tool = {t.name: t for t in call.agent.offered()}.get(name)
+    if tool is None:
+        raise AgentError(
+            403, "agents.runtime.tool_not_allowed", f"You do not have the tool {name[:100]}."
+        )
+    wrong = tools.fault(tool.parameters, arguments, deep=tool.kind == tools.TEAM_OWN)
+    if wrong is not None:
+        raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {wrong}.")
+    who = call.who
+    if tool.kind == tools.COMMAND:
+        result: Any = await call.command(name, arguments)
+    elif tool.kind == tools.QUESTION:
+        result = await call.read(lambda m: m.ask(name, arguments or None))
+    elif name == "massing.apply":
+        result = await call.massing(arguments["candidate"])
+    elif name == "option.check":
+        result = await call.read(checks.verify)
+    else:
+        async with call.svc.db.tx(who.account, who.project) as c:
+            state, result, job = await call.own(c, name, arguments)
+            answer = {"state": state, "result": result}
+            await _write_down(c, call, answer, job)
+        if job is not None or name == "team.assign":
+            await call.svc.waker.wake()
+        return answer
+    if len(json.dumps(result)) > TOO_LONG:
+        raise AgentError(
+            422, "agents.runtime.tool_refused", f"{name}: the answer is too long. Ask for less."
+        )
+    answer = {"state": "done", "result": result}
+    async with call.svc.db.tx(who.account, who.project) as c:
+        await _write_down(c, call, answer)
+    return answer
+
+
+async def _write_down(c: Conn, call: Call, answer: dict[str, Any], job: str | None = None) -> None:
+    await c.execute(
+        "UPDATE app.agent_calls SET state = $4, result = $5::jsonb, option_id = $6::uuid,"
+        " sequences = $7::bigint[], wait_job = coalesce($8::uuid, wait_job),"
+        " done_at = CASE WHEN $4 = 'waiting' THEN NULL ELSE now() END"
+        " WHERE task_id = $1::uuid AND step = $2 AND call = $3",
+        call.who.task,
+        call.step,
+        call.number,
+        answer["state"],
+        json.dumps(answer["result"]),
+        call.option,
+        call.sequences,
+        job,
+    )
+
+
+async def offered(svc: Services, who: AgentCaller) -> list[dict[str, Any]]:
+    """The tools of the task's agent."""
+    call = Call(svc, who, 1, 1)
+    async with svc.db.tx(who.account, who.project) as c:
+        await call.load(c)
+    if call.ended:
+        raise AgentError(409, "agents.runtime.stopped", "This work has ended.")
+    return [t.shown() for t in call.agent.offered()]
+
+
+__all__ = ["limit_reached", "not_found", "offered", "use"]

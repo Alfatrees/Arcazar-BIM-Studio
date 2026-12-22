@@ -1,0 +1,15 @@
+{
+  "role": "worker",
+  "name": "Massing designer",
+  "purpose": "Puts equal elements on an empty site, inside the setbacks and within the bye-law, to the number, floors and share asked for.",
+  "tools": [
+    "rules.permissible",
+    "massing.propose",
+    "massing.apply",
+    "massing.met",
+    "option.check",
+    "children",
+    "object.set_parameter",
+    "object.delete"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "role": "checker",
+  "name": "Quality checker",
+  "purpose": "Compares a result with what was asked, its figures with the core, and its actions with the history. It is code, not a model.",
+  "tools": []
+}

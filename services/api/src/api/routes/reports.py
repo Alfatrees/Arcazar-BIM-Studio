@@ -5,7 +5,6 @@ All of them answer `server.reports.switched_off` when reports are switched off f
 account, except the health check, which names the template and builders working or not.
 """
 
-import datetime
 import logging
 import re
 from typing import Any
@@ -17,29 +16,12 @@ from api import reports
 from api.db import Conn
 from api.errors import NotFound, identity
 from api.history.store import option_row
-from api.jobs.queue import enqueue
 from api.routes import Signed
 from api.storage import StorageError
 from api.web import services
 
 router = APIRouter()
 log = logging.getLogger("api.reports")
-
-# The month in English whatever the server's language (review of D2, minor 8).
-MONTHS = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-)
 
 IDENTITY = re.compile(r"^[0-9a-f]{32}$")
 
@@ -69,19 +51,15 @@ async def start(request: Request, account: Signed, project: str) -> dict[str, An
     _on(request, account)
     project = identity(project)
     svc = services(request)
-    today = datetime.date.today()
     async with svc.db.tx(account.account, project) as c:
         row = await option_row(c, project, None, lock=False)
-        job = await enqueue(
+        job = await reports.begin(
             c,
+            svc.settings,
             account.account,
             project,
-            "report",
-            {
-                "option": str(row["option_id"]),
-                "author": account.name or account.email,
-                "date": f"{today.day} {MONTHS[today.month - 1]} {today.year}",
-            },
+            str(row["option_id"]),
+            account.name or account.email,
         )
     await svc.waker.wake()
     return {"report": {"id": job["id"], "state": "running"}}

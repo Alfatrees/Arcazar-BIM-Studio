@@ -1,0 +1,6 @@
+{
+  "role": "worker",
+  "name": "Report maker",
+  "purpose": "Makes the feasibility report of the model as it stands.",
+  "tools": ["option.check", "report.generate"]
+}

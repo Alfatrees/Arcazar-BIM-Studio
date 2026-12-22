@@ -270,6 +270,33 @@ paths = ["services/api/src/api/research/", "services/api/src/api/routes/research
 depends_on = ["server.gateway", "server.jobs", "server.files", "core.api", "server.reports"]
 pytest = ["tests/server/test_research.py", "tests/server/test_research_links.py", "tests/server/test_research_checks.py"]
 
+[modules."agents.profiles"]
+group = "server"
+# Which agents there are, what each may use, and those a person adds (B0.7).
+paths = [
+    "services/api/src/api/agents/profiles.py",
+    "services/api/src/api/agents/tools.py",
+    "services/api/src/api/agents/core_tools.json",
+    "services/api/src/api/routes/agents.py",
+    "packs/skills/",
+]
+depends_on = ["core.api", "server.app", "server.accounts", "infra.migrations"]
+pytest = ["tests/agents/test_limits.py"]
+
+[modules."agents.runtime"]
+group = "server"
+# The runs of the agents: the engine, the team, the checkers, the tokens and the agent door
+# (B0.7).
+paths = [
+    "services/api/src/api/agents/",
+    "services/api/src/api/routes/agent_runs.py",
+    "infra/migrations/0013_agents.sql",
+    "tests/agents/",
+    "tests/agent_kit.py",
+]
+depends_on = ["agents.profiles", "server.gateway", "server.jobs", "server.projects", "server.reports", "server.accounts", "core.api"]
+pytest = ["tests/agents/"]
+
 # Web -----------------------------------------------------------------------------------
 
 [modules."web.design"]

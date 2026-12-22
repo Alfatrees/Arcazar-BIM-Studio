@@ -1,0 +1,14 @@
+{
+  "role": "worker",
+  "name": "Rule adviser",
+  "purpose": "Explains which bye-law rule a design breaks and why, and tries one correction on an option of its own.",
+  "tools": [
+    "option.check",
+    "rules.results",
+    "rules.table",
+    "children",
+    "object",
+    "object.set_parameter",
+    "massing.met"
+  ]
+}

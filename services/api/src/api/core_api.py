@@ -1052,6 +1052,26 @@ class MeasureRequest(TypedDict):
     points: list[list[float]]
 
 
+class MetAnswer(TypedDict):
+    """`massing.met`'s answer."""
+
+    elements: int
+    floor_area: float
+    met: bool
+    permitted_floor_area: NotRequired[float | None]
+    share: NotRequired[float | None]
+    unmet: list[str]
+
+
+class MetArgs(TypedDict):
+    """`massing.met`'s arguments: what was asked for. What is not given is not judged."""
+
+    blocks: NotRequired[int | None]
+    floors: NotRequired[int | None]
+    least_share: NotRequired[float | None]
+    most_floors: NotRequired[int | None]
+
+
 # How a table is applied.
 type Method = Literal["telescopic"]
 

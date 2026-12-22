@@ -8,6 +8,7 @@ template, status, time, request identifier and account; never a body, a name or 
 """
 
 import logging
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -20,6 +21,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from api.agents import tokens as agent_tokens
 from api.auth.tokens import JwksKeys, KeySource, TokenError, Verifier
 from api.config import Settings
 from api.db import Database
@@ -34,6 +36,8 @@ fault = logging.getLogger("api.fault")
 
 PREFIX = "/api/v1"
 OPEN_PATHS = {f"{PREFIX}/health"}
+# The agent door (B0.7 R26): the only address an agent's token opens.
+AGENT_DOOR = re.compile(rf"^{PREFIX}/projects/[0-9a-f]{{32}}/agent/tools$")
 
 
 @dataclass
@@ -114,6 +118,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         request_id = uuid.uuid4().hex
         request.state.request_id = request_id
         request.state.claims = None
+        request.state.agent = None
         start = time.perf_counter()
         if request.url.path not in OPEN_PATHS:
             header = request.headers.get("authorization", "")
@@ -121,6 +126,22 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
             try:
                 if scheme.lower() != "bearer" or not token:
                     raise TokenError("no token")
+                if agent_tokens.is_agents(token.strip()):
+                    found = await agent_tokens.caller(svc.db, token.strip())
+                    if found is None:
+                        raise TokenError("unknown agent token")
+                    if not AGENT_DOOR.match(request.url.path):
+                        # Refused before any route is reached, whatever the route is.
+                        refusal: Response = error_answer(
+                            403,
+                            "server.accounts.person_only",
+                            "Only a person can do this.",
+                            request_id,
+                        )
+                        _log(request, refusal.status_code, start)
+                        return refusal
+                    request.state.agent = found
+                    return await _served(request, call_next, request_id, start)
                 # A key fetch runs on a worker thread, never on this loop (B0.13 R14).
                 request.state.claims = await svc.verifier.verify_async(token.strip())
             except TokenError:
@@ -129,6 +150,14 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
                 )
                 _log(request, answer.status_code, start)
                 return answer
+        return await _served(request, call_next, request_id, start)
+
+    async def _served(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+        request_id: str,
+        start: float,
+    ) -> Response:
         try:
             answer = await call_next(request)
         except Exception as error:
@@ -179,6 +208,8 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
 
     from api.routes import (
         account,
+        agent_runs,
+        agents,
         approvals,
         elements,
         engine,
@@ -207,6 +238,8 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         reports,
         approvals,
         engine,
+        agents,
+        agent_runs,
     )
     for module in routes:
         app.include_router(module.router, prefix=PREFIX)

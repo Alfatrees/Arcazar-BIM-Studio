@@ -3429,3 +3429,32 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Decision.** The three messages say "element". The two tests expect "An element reaches outside". What they check, and their figures, stand. The command "Promote to block" keeps its name, which the approved plan gives it, until the owner changes the plan.
 **Alternatives considered.** Rename the command too (it is in the plan's list of controls, section 9.9).
 **Consequences.** None for saved projects.
+
+## D-168: B0.7: how the team of agents runs on the server, in what the specification left open
+
+**Date.** 2026-12-22. **Package.** B0.7, module B. **Decided** on the owner's standing instruction. Every item can be reversed by a later record.
+**Context.** While the server part was built, seven points needed a choice.
+**Decision.**
+1. **The plot, the bye-law and the project's settings are for a person only.** An agent cannot change what its own work is checked against. This also holds for agents that a person adds.
+2. **A run with one chosen task has no supervisor.** There is nothing to split or compare, so no model call is spent on it. A run whose tasks the person chose goes to the supervisor only for the recommendation.
+3. **The core compares a result with the request** (`massing.met`: number of elements, floors, most floors, least share). The server compares no figures itself.
+4. **Money is set aside before a model is asked.** The most a call can use is counted first, so tasks side by side cannot pass the cap together. When an answer is lost or cannot be read, the amount stays counted, since it may have been charged.
+5. **An agent never writes on a state it has not read.** The core lets a person's screen repeat some changes on a newer state. For an agent every such change is refused with "The model changed. Read it again."
+6. **A sentence with a figure that no tool gave is not shown.** The figures themselves come from the core and are shown.
+7. **Finding elements and setting their properties** use the core's own questions and commands. The three separate tools of B0.11 on the server are not offered to agents a second time.
+**Alternatives considered.** A supervisor in every run (two more calls for nothing). Counting only what was used (tasks side by side could then pass the cap).
+**Consequences.** An agent that should place a plot needs a new decision.
+
+## D-169: B0.7: what the server's review changed
+
+**Date.** 2026-12-22. **Package.** B0.7, module B. **Decided** on the owner's standing instruction. Every item can be reversed by a later record.
+**Context.** A fresh reviewer proved that a design no rule could check was shown as passed, and that some wrong figures were believed.
+**Decision.**
+1. **A result has passed only when every rule could be checked and none is broken.** What could not be checked is listed, is told to the supervisor, and is asked about before an option is kept.
+2. **A task that changed nothing is checked too**, on the option it read. What that option breaks is shown, and the agent is not sent back to repair it.
+3. **A figure counts only when a tool gave it as a number.** A number in a request, in a task's text or inside a sentence proves nothing. A clause may be named by its number.
+4. **An agent that has read nothing changes nothing.** The state is compared again at the moment its option is made.
+5. **Setting an object's properties is for outside assistants only**, like the other tools for shapes: a width or a depth is a property too.
+6. **"Four tasks side by side" is the limit of one worker program.** Two worker programs could run eight. The cap in tokens and money holds for the whole run, however many programs work on it.
+**Alternatives considered.** Calling an unchecked design passed with a note (it was not read by the supervisor, and not asked about). A count of running tasks shared by all workers (it makes tasks wait for each other, and protects nothing that the cap does not).
+**Consequences.** On a plot without a bye-law every option is "not checked", and keeping one asks for a second click.

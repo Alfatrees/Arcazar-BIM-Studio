@@ -20,9 +20,10 @@ FROM ghcr.io/astral-sh/uv:0.13.13-python3.14-trixie-slim
 RUN useradd --create-home --uid 10001 arcazar
 COPY --from=build /src/.venv /app/.venv
 COPY infra/migrations /app/infra/migrations
+COPY packs/skills /app/packs/skills
 COPY infra/deploy/start.sh /app/start.sh
 ENV PATH="/app/.venv/bin:${PATH}" ARCAZAR_HOST=0.0.0.0 ARCAZAR_PORT=8000 \
-    ARCAZAR_MIGRATIONS=/app/infra/migrations PYTHONUNBUFFERED=1
+    ARCAZAR_MIGRATIONS=/app/infra/migrations ARCAZAR_SKILLS=/app/packs/skills PYTHONUNBUFFERED=1
 USER arcazar
 WORKDIR /app
 EXPOSE 8000

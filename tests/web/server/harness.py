@@ -7,7 +7,7 @@ only here, it offers:
 - `POST /dev/sign-in` `{"person": "ada"}`: a sign-in token for that test person. In B0 the account
   is the person (B0.4 specification section 10), so each test person has an account of their own.
 - `POST /dev/agent-command` `{"project": ..., "command": ...}` with the person's token: one command
-  applied through the server's own history store, authored by a stand-in agent run of that person
+  applied as the server applies an agent's, authored by a stand-in agent run of that person
   (B0.5 V25). Answers like the server's command route, with the run's identity.
 - `POST /dev/register-off` with the person's token: switches the elements register off for that
   person's account, as `ARCAZAR_REGISTER_OFF_ACCOUNTS` would (B0.11 D2, V27; D-093 item 5).
@@ -79,17 +79,19 @@ PERSON_CHARACTER = re.compile(r"[A-Za-z0-9 -]")
 FIXTURES = ROOT / "apps" / "web" / "tests" / "fixtures"
 FIXTURE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 TOKEN_SECONDS = 12 * 3600
+# The test model's script (B0.7 module D).
+MODEL = Path(__file__).with_name("model.json")
 
 
 def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
     """The harness application: the real server under `/api/`, the development routes, and the
     web application. `settings` are the server's; `issuer` is a `LocalIssuer`."""
-    from api import register
     from api.accounts import sign_in
     from api.auth.tokens import TokenError
-    from api.core import Model
     from api.errors import ApiError, identity
-    from api.history.store import append, open_model, option_row
+    from api.history.changes import make_change
+    from api.history.store import option_row
+    from api.register import fresh
     from api.web import create_app
     from fastapi import FastAPI, Request
     from fastapi.responses import FileResponse, JSONResponse, Response
@@ -112,48 +114,6 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
     class FixtureBody(BaseModel):
         model_config = ConfigDict(extra="forbid")
         fixture: str
-
-    class AgentRunModel(Model):
-        """A model whose `apply` names an agent run as well as the person (V25's stand-in)."""
-
-        def __init__(self, model: Model, run: str) -> None:
-            super().__init__(model._inner, model.opened)
-            self._lock = model._lock  # one core object, one lock (R23; review of T10)
-            self.run = run
-
-        async def apply(self, command: Any, person: str, time_ms: int) -> Any:
-            request = {
-                "command": command,
-                "author": {"person": person, "agent_run": self.run},
-                "time": time_ms,
-            }
-            answer = json.loads(await self._call(self._inner.apply, json.dumps(request)))
-            if "error" in answer:
-                raise ApiError(422, answer["error"]["code"], answer["error"]["message"])
-            return answer["ok"]
-
-        async def submit(
-            self,
-            command: Any,
-            person: str,
-            time_ms: int,
-            *,
-            base: dict[str, int],
-            client: str | None = None,
-        ) -> Any:
-            """As `apply`, through the authority the server hosts (B0.14 T12)."""
-            request: dict[str, Any] = {
-                "command": command,
-                "author": {"person": person, "agent_run": self.run},
-                "time": time_ms,
-                "base": base,
-            }
-            if client is not None:
-                request["client_id"] = client
-            answer = json.loads(await self._call(self._inner.submit, json.dumps(request)))
-            if "error" in answer:
-                raise ApiError(422, answer["error"]["code"], answer["error"]["message"])
-            return answer["ok"]
 
     def person_refusal(person: str) -> str | None:
         """Why `person` is not a test person's name, in plain words, or None when it is one."""
@@ -199,55 +159,27 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         account = await sign_in(svc.db, claims)
         run = uuid.uuid4().hex
         try:
+            # The change as the server makes an agent's (B0.7): one act, with its rows.
+            # It is made on the newest state, as one that has just been read.
             project = identity(body.project)
-            lock = svc.models.lock(account.account, project)
-            await lock.acquire()
-            try:
-                answer, used = await _agent_change(svc, account, project, body.command, run)
-                plain = Model(used._inner, used.opened)
-                plain._lock = used._lock  # one core object, one lock (R23; review of T10)
-                svc.models.put(
-                    (account.account, project, answer["option"]), plain, answer["sequence"]
-                )
-            finally:
-                lock.release()
-            answer.pop("rows")
-            answer.pop("removed")
+            async with svc.db.tx(account.account, project) as c:
+                row = await option_row(c, project, None, lock=False)
+                head = row["last_sequence"]
+                seen = await fresh(c, svc.storage, project, row["option_id"], head)
+            answer = await make_change(
+                svc,
+                account.account,
+                account.user,
+                project,
+                None,
+                "apply",
+                body.command,
+                base={"epoch": seen.epoch, "sequence": head},
+                agent_run=run,
+            )
         except ApiError as error:
             return refusal(error.status, error.code, error.message)
         return JSONResponse({**answer, "agent_run": run})
-
-    async def _agent_change(svc: Any, account: Any, project: str, command: Any, run: str) -> Any:
-        """The agent's change in one transaction, as the command route makes a person's."""
-        async with svc.db.tx(account.account, project) as c:
-            row = await option_row(c, project, None, lock=True)
-            key = (account.account, project, row["option_id"])
-            model = svc.models.get(key, row["last_sequence"])
-            if model is None:
-                model, _ = await open_model(
-                    c,
-                    svc.storage,
-                    account.account,
-                    project,
-                    row["option_id"],
-                    row["last_sequence"],
-                )
-            svc.models.put(key, AgentRunModel(model, run), row["last_sequence"])
-            answer, used = await append(
-                c,
-                svc.storage,
-                svc.models,
-                account.account,
-                project,
-                None,
-                account.user,
-                "apply",
-                command,
-            )
-            # The rows of the change, in the same transaction, as the command route does
-            # (D-093 item 2; the gap V6 found, D-099 item 3).
-            await register.write(c, svc.settings, account.account, answer["option"], answer, used)
-        return answer, used
 
     @dev.post("/dev/register-off")
     async def register_off(request: Request) -> Response:
@@ -264,8 +196,9 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         svc.settings = dataclasses.replace(svc.settings, register_off_accounts=off)
         return JSONResponse({"register": "off"})
 
-    # The modules a test may switch off for its own account: B0.6's Rules, B0.8's Reports.
-    switchable = ("web.rules", "web.reports")
+    # The modules a test may switch off for its own account: B0.6's Rules, B0.8's Reports, and
+    # B0.7's Arcazar AI, which switches the agents off on the server too.
+    switchable = ("web.rules", "web.reports", "web.chat")
 
     async def _switch_pair(request: Request) -> str | Response:
         """This signed-in account's `account:<module>` pair, or the refusal to send. The module
@@ -569,6 +502,14 @@ def main() -> int:
             local = _localdb().Local()
             settings = open_local(local)
             worker_url = local.dsn("arcazar_worker")
+        # B0.7 module D: the agents work with the scripted test model, which the screen names as
+        # such. It calls nothing outside this computer and costs nothing.
+        settings = dataclasses.replace(
+            settings,
+            ai_provider="fake",
+            fake_model=str(MODEL),
+            server_url=f"http://127.0.0.1:{options.port}",
+        )
         app = build(settings, LocalIssuer(ISSUER, AUDIENCE), options.web)
         threading.Thread(
             target=run_jobs,

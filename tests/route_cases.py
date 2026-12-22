@@ -74,6 +74,10 @@ def _upgrade_approval(c: Any, i: Ids) -> str:
     return str(answer.json()["approval"]["id"]) if answer.status_code < 300 else NO_SUCH
 
 
+# An agent a person may add (B0.7).
+_AGENT = {"name": "Probe", "purpose": "Probes.", "tools": ["site_totals"]}
+
+
 # Routes that take an option, from the query or the body.
 OPTION_ROUTES = {
     "GET /api/v1/projects/{project}/state",
@@ -97,6 +101,8 @@ OPTION_ROUTES = {
     # B0.20 module B: the governing bye-law of an option.
     "GET /api/v1/projects/{project}/governing",
     "POST /api/v1/projects/{project}/governing",
+    # B0.7: the trace of a change in an option.
+    "GET /api/v1/projects/{project}/trace/{sequence}",
 }
 
 # Routes that name a sheet of the account's library (B0.6 module F), `sheet` in the identities:
@@ -111,6 +117,8 @@ ACCOUNT_ROUTES = {
     "GET /api/v1/me",
     # B0.6 module J: the operator's module switches for the signed-in account.
     "GET /api/v1/switches",
+    # B0.7 module D: which AI model the server has, and the limits.
+    "GET /api/v1/ai-model",
     "GET /api/v1/projects",
     "POST /api/v1/projects",
     # B0.11 module C4: the account's own office layer.
@@ -129,6 +137,7 @@ ACCOUNT_ROUTES = {
 CASES: dict[str, Case] = {
     "GET /api/v1/health": lambda c, i: c("GET", "/health"),
     "GET /api/v1/me": lambda c, i: c("GET", "/me"),
+    "GET /api/v1/ai-model": lambda c, i: c("GET", "/ai-model"),
     "GET /api/v1/switches": lambda c, i: c("GET", "/switches"),
     "GET /api/v1/library/office": lambda c, i: c("GET", "/library/office"),
     "PUT /api/v1/library/office": lambda c, i: c(
@@ -289,6 +298,52 @@ CASES: dict[str, Case] = {
         "GET", f"/projects/{i['project']}/reports/{i.get('job', NO_SUCH)}/xlsx"
     ),
     "GET /api/v1/health/reports": lambda c, i: c("GET", "/health/reports"),
+    # B0.7: the agents of a project, their runs, and the agent door, which a person's sign-in
+    # does not open.
+    "GET /api/v1/projects/{project}/agents": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/agents"
+    ),
+    "POST /api/v1/projects/{project}/agents": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/agents", json=_AGENT
+    ),
+    "PUT /api/v1/projects/{project}/agents/{agent}": lambda c, i: c(
+        "PUT", f"/projects/{i['project']}/agents/{i.get('agent', 'probe')}", json=_AGENT
+    ),
+    "GET /api/v1/projects/{project}/agents/{agent}/log": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/agents/{i.get('agent', 'probe')}/log"
+    ),
+    "POST /api/v1/projects/{project}/agent-runs": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/agent-runs", json={"request": "Probe"}
+    ),
+    "GET /api/v1/projects/{project}/agent-runs": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/agent-runs"
+    ),
+    "GET /api/v1/projects/{project}/agent-runs/{run}": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}"
+    ),
+    "GET /api/v1/projects/{project}/agent-runs/{run}/tasks/{number}/picture": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/tasks/1/picture"
+    ),
+    "POST /api/v1/projects/{project}/agent-runs/{run}/stop": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/stop"
+    ),
+    "POST /api/v1/projects/{project}/agent-runs/{run}/keep": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/keep", json={}
+    ),
+    "POST /api/v1/projects/{project}/agent-runs/{run}/discard": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/discard"
+    ),
+    "GET /api/v1/projects/{project}/trace/{sequence}": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/trace/1{_opt(i)}"
+    ),
+    "GET /api/v1/projects/{project}/agent/tools": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/agent/tools"
+    ),
+    "POST /api/v1/projects/{project}/agent/tools": lambda c, i: c(
+        "POST",
+        f"/projects/{i['project']}/agent/tools",
+        json={"step": 1, "call": 1, "tool": "site_totals", "arguments": {}},
+    ),
 }
 
 

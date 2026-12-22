@@ -1,0 +1,6 @@
+{
+  "role": "verifier",
+  "name": "Rule verifier",
+  "purpose": "Reads the core's rule results after a worker finishes, and once more for the proposal. It is code, not a model.",
+  "tools": []
+}

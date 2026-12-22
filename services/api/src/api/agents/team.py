@@ -1,0 +1,382 @@
+"""Runs, tasks and rounds (B0.7, `agents.runtime`; R4, R6, R28, D-166): what may follow what.
+Everything here is rows in the database, changed under a lock on the run, so two tasks that end
+together are counted one after the other, and nothing depends on a process staying alive."""
+
+import json
+import uuid
+from typing import TYPE_CHECKING, Any
+
+from api.agents import ROUNDS, TASKS, AgentError, checks, limit_reached, not_found, profiles
+from api.agents.profiles import Agent
+from api.config import Settings
+from api.db import Conn
+from api.history.store import option_row
+from api.jobs.queue import enqueue
+from api.register import fresh
+
+if TYPE_CHECKING:
+    from api.web import Services
+
+OPEN = ("running", "waiting")
+SUPERVISOR = "supervisor"
+
+
+async def run_row(c: Conn, project: str, run: str, lock: bool = False) -> dict[str, Any]:
+    row = await c.fetchrow(
+        "SELECT * FROM app.agent_runs WHERE project_id = $1::uuid AND run_id = $2::uuid"
+        + (" FOR UPDATE" if lock else ""),
+        project,
+        run,
+    )
+    if row is None:
+        raise not_found()
+    return row
+
+
+async def task_and_run(c: Conn, task: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    row = await c.fetchrow("SELECT * FROM app.agent_tasks WHERE task_id = $1::uuid", task)
+    if row is None:
+        raise not_found()
+    return row, await run_row(c, row["project_id"], row["run_id"])
+
+
+async def tasks_of(c: Conn, run: str) -> list[dict[str, Any]]:
+    return await c.fetch(
+        "SELECT * FROM app.agent_tasks WHERE run_id = $1::uuid ORDER BY number", run
+    )
+
+
+async def queue_step(
+    c: Conn, account: str, project: str, task: str, attempt: int = 1, told: str | None = None
+) -> None:
+    """The task's next step, and the job that takes it."""
+    step = await c.fetchval(
+        "INSERT INTO app.agent_steps (account_id, project_id, task_id, step, attempt, state, told)"
+        " SELECT $1::uuid, $2::uuid, $3::uuid, coalesce(max(step), 0) + 1, $4, 'asked', $5"
+        " FROM app.agent_steps WHERE task_id = $3::uuid RETURNING step",
+        account,
+        project,
+        task,
+        attempt,
+        told,
+    )
+    await enqueue(c, account, project, "agent.step", {"task": task, "step": step})
+
+
+async def _add_task(
+    c: Conn,
+    account: str,
+    project: str,
+    run: str,
+    number: int,
+    round_: int,
+    agent: Agent,
+    title: str,
+    request: dict[str, Any],
+    state: str = "running",
+) -> str:
+    task = uuid.uuid4().hex
+    await c.execute(
+        "INSERT INTO app.agent_tasks (account_id, project_id, task_id, run_id, number, round,"
+        " role, agent_id, agent_version, profile, title, request, state) VALUES ($1::uuid,"
+        " $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9, $10::jsonb, $11, $12::jsonb, $13)",
+        account,
+        project,
+        task,
+        run,
+        number,
+        round_,
+        agent.role,
+        agent.id,
+        agent.version,
+        json.dumps(agent.stored()),
+        title,
+        json.dumps(request),
+        state,
+    )
+    return task
+
+
+async def start(
+    c: Conn,
+    settings: Settings,
+    account: str,
+    project: str,
+    person: str,
+    request: str,
+    tasks: list[dict[str, Any]],
+) -> str:
+    """Starts a run. Tasks chosen by the person need no plan of the supervisor, and a single
+    one needs no supervisor at all: there is nothing to compare it with."""
+    base = await option_row(c, project, None, lock=False)
+    run = uuid.uuid4().hex
+    await c.execute(
+        "INSERT INTO app.agent_runs (account_id, project_id, run_id, person, request, base_option,"
+        " base_sequence, source, state) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5,"
+        " $6::uuid, $7, 'panel', 'running')",
+        account,
+        project,
+        run,
+        person,
+        request,
+        base["option_id"],
+        base["last_sequence"],
+    )
+    if len(tasks) != 1:
+        team = await profiles.team(c, settings, project)
+        supervisor = next((a for a in team.values() if a.role == profiles.SUPERVISOR), None)
+        if supervisor is None:
+            raise profiles.unknown(SUPERVISOR)
+        workers = [
+            {"id": a.id, "name": a.name, "does": a.purpose}
+            for a in team.values()
+            if a.role == profiles.WORKER and a.enabled
+        ]
+        asked = {"text": request, "workers": workers}
+        title = "Plan and recommend"
+        state = "waiting" if tasks else "running"
+        lead = await _add_task(c, account, project, run, 0, 0, supervisor, title, asked, state)
+        if not tasks:
+            await queue_step(c, account, project, lead)
+    if tasks:
+        await assign(c, settings, account, await run_row(c, project, run), tasks)
+    return run
+
+
+async def assign(
+    c: Conn,
+    settings: Settings,
+    account: str,
+    run: dict[str, Any],
+    wanted: list[dict[str, Any]],
+    rounds: int = ROUNDS,
+    most: int = TASKS,
+) -> list[dict[str, Any]]:
+    """A round of tasks, each begun at once. Refused past the run's limits."""
+    project = run["project_id"]
+    run = await run_row(c, project, run["run_id"], lock=True)
+    if run["round"] >= rounds:
+        raise limit_reached(f"{rounds} rounds of tasks in one run")
+    last = await c.fetchval(
+        "SELECT coalesce(max(number), 0) FROM app.agent_tasks WHERE run_id = $1::uuid",
+        run["run_id"],
+    )
+    if last + len(wanted) > most:
+        raise limit_reached(f"{most} tasks in one run")
+    agents = [await profiles.worker(c, settings, project, t["agent"]) for t in wanted]
+    await c.execute(
+        "UPDATE app.agent_runs SET round = round + 1 WHERE run_id = $1::uuid", run["run_id"]
+    )
+    made = []
+    for number, (t, agent) in enumerate(zip(wanted, agents, strict=True), last + 1):
+        request = {"text": t["text"], "asked": t.get("asked") or {}}
+        task = await _add_task(
+            c,
+            account,
+            project,
+            run["run_id"],
+            number,
+            run["round"] + 1,
+            agent,
+            t["title"],
+            request,
+        )
+        await queue_step(c, account, project, task)
+        made.append({"number": number, "agent": agent.id, "title": t["title"]})
+    return made
+
+
+async def may_recommend(c: Conn, run: str, number: int | None) -> None:
+    if number is None:
+        return
+    state = await c.fetchval(
+        "SELECT state FROM app.agent_tasks WHERE run_id = $1::uuid AND number = $2 AND number > 0",
+        run,
+        number,
+    )
+    if state != "done":
+        raise AgentError(
+            422, "agents.runtime.tool_refused", f"Task {number} has no finished result."
+        )
+
+
+async def report_answer(c: Conn, job: str) -> tuple[str, Any, str | None]:
+    """What the report's job has come to, for the agent that asked for it."""
+    from api.reports import failure
+
+    row = await c.fetchrow(
+        "SELECT j.state, j.error, r.sequence, r.state_hash FROM app.jobs j"
+        " LEFT JOIN app.reports r ON r.report_id = j.job_id WHERE j.job_id = $1::uuid",
+        job,
+    )
+    assert row is not None
+    if row["state"] in ("queued", "running"):
+        return "waiting", None, job
+    if row["state"] == "failed" or row["sequence"] is None:
+        error = failure(row["error"])
+        raise AgentError(422, error["code"], error["message"])
+    return "done", {"report": job, "sequence": row["sequence"]}, job
+
+
+async def end_task(
+    c: Conn,
+    task: dict[str, Any],
+    state: str,
+    result: dict[str, Any] | None = None,
+    code: str | None = None,
+    message: str | None = None,
+) -> None:
+    """Ends a task and lets the run go on."""
+    await run_row(c, task["project_id"], task["run_id"], lock=True)
+    await c.execute(
+        "UPDATE app.agent_tasks SET state = $2, result = $3::jsonb, error_code = $4,"
+        " error_message = $5, finished_at = now() WHERE task_id = $1::uuid"
+        " AND state IN ('running', 'waiting')",
+        task["task_id"],
+        state,
+        None if result is None else json.dumps(result),
+        code,
+        message,
+    )
+    await settle(c, task["project_id"], task["run_id"])
+
+
+async def supervisor_waits(c: Conn, task: dict[str, Any]) -> None:
+    """The supervisor has given out tasks: it waits until all have ended, which may be now."""
+    await run_row(c, task["project_id"], task["run_id"], lock=True)
+    await c.execute(
+        "UPDATE app.agent_tasks SET state = 'waiting' WHERE task_id = $1::uuid", task["task_id"]
+    )
+    await settle(c, task["project_id"], task["run_id"])
+
+
+async def settle(c: Conn, project: str, run_id: str) -> None:
+    """What follows when a task has ended: nothing while others work; then the supervisor reads
+    the reports; then the run is closed. The run is locked by the caller."""
+    run = await run_row(c, project, run_id, lock=True)
+    tasks = await tasks_of(c, run_id)
+    if run["state"] != "running" or any(t["number"] and t["state"] in OPEN for t in tasks):
+        return
+    lead = next((t for t in tasks if t["number"] == 0), None)
+    if lead is not None and lead["state"] == "running":
+        return
+    if run["stopping"]:
+        await c.execute(
+            "UPDATE app.agent_tasks SET state = 'stopped', finished_at = now()"
+            " WHERE run_id = $1::uuid AND state IN ('running', 'waiting')",
+            run_id,
+        )
+        await c.execute(
+            "UPDATE app.agent_runs SET state = 'stopped', finished_at = now()"
+            " WHERE run_id = $1::uuid",
+            run_id,
+        )
+    elif lead is not None and lead["state"] == "waiting":
+        await c.execute(
+            "UPDATE app.agent_tasks SET state = 'running' WHERE task_id = $1::uuid",
+            lead["task_id"],
+        )
+        await queue_step(c, run["account_id"], project, lead["task_id"], told=reports(tasks))
+    else:
+        await enqueue(c, run["account_id"], project, "agent.close", {"run": run_id})
+
+
+def reports(tasks: list[dict[str, Any]]) -> str:
+    """The tasks' reports, as the supervisor is given them."""
+    lines = []
+    for t in tasks:
+        if t["number"] == 0:
+            continue
+        result = json.loads(t["result"]) if t["result"] else {}
+        lines.append(
+            json.dumps(
+                {
+                    "task": t["number"],
+                    "round": t["round"],
+                    "agent": t["agent_id"],
+                    "title": t["title"],
+                    "state": t["state"],
+                    "stopped_because": t["error_message"],
+                    "summary": result.get("summary"),
+                    "passed": result.get("passed"),
+                    "findings": result.get("findings"),
+                    "not_checked": result.get("unchecked"),
+                    "figures": result.get("figures"),
+                }
+            )
+        )
+    return "The tasks have ended. Their reports, one a line:\n" + "\n".join(lines)
+
+
+async def stop(c: Conn, project: str, run: str) -> None:
+    row = await run_row(c, project, run, lock=True)
+    if row["state"] != "running":
+        raise not_waiting("This run is not working")
+    await c.execute("UPDATE app.agent_runs SET stopping = true WHERE run_id = $1::uuid", run)
+    await settle(c, project, run)
+
+
+def not_waiting(why: str = "There is nothing to keep or discard in this run") -> AgentError:
+    return AgentError(409, "agents.runtime.not_waiting", f"{why}.")
+
+
+async def discard(c: Conn, project: str, run: str) -> None:
+    row = await run_row(c, project, run, lock=True)
+    if row["state"] != "waiting":
+        raise not_waiting()
+    await c.execute(
+        "UPDATE app.agent_runs SET state = 'discarded', finished_at = now()"
+        " WHERE run_id = $1::uuid",
+        run,
+    )
+
+
+async def keep(
+    svc: Services, account: str, project: str, run: str, number: int | None, confirmed: bool
+) -> str:
+    """Makes a task's option the current one: a person's act (R6). Asked to confirm when the
+    option breaks a rule as it stands now, a rule could not be checked, or the project went on while the agents worked."""
+    async with svc.models.lock(account, project), svc.db.tx(account, project) as c:
+        row = await run_row(c, project, run, lock=True)
+        if row["state"] != "waiting":
+            raise not_waiting()
+        tasks = await tasks_of(c, run)
+        task = next(
+            (
+                t
+                for t in tasks
+                if t["option_id"] is not None
+                and t["state"] == "done"
+                and (t["number"] == number if number else t["task_id"] == row["recommended"])
+            ),
+            None,
+        )
+        if task is None:
+            raise not_waiting("Choose a finished task with an option of its own")
+        option = await option_row(c, project, task["option_id"], lock=True)
+        model = await fresh(c, svc.storage, project, option["option_id"], option["last_sequence"])
+        verdict = await checks.verify(model)
+        now = await option_row(c, project, None, lock=False)
+        reasons = [f["text"] for f in verdict["findings"]]
+        reasons += [f"Not checked. {u.rstrip('.')}" for u in verdict["unchecked"]]
+        if (now["option_id"], now["last_sequence"]) != (row["base_option"], row["base_sequence"]):
+            reasons.append("The current option has changed since the agents started from it")
+        if reasons and not confirmed:
+            raise AgentError(
+                409,
+                "agents.runtime.confirm_needed",
+                "Look at this before you keep it: " + "; ".join(reasons) + ".",
+                {"reasons": reasons},
+            )
+        await c.execute(
+            "UPDATE app.projects SET current_option = $2::uuid WHERE project_id = $1::uuid",
+            project,
+            option["option_id"],
+        )
+        await c.execute(
+            "UPDATE app.agent_runs SET state = 'kept', recommended = $2::uuid, finished_at = now()"
+            " WHERE run_id = $1::uuid",
+            run,
+            task["task_id"],
+        )
+    return str(option["option_id"])

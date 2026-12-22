@@ -163,6 +163,13 @@ REQUIRED_TABLES = {
     "ai_usage",
     # B0.8 migration 0012 (R12, V11): the feasibility reports.
     "reports",
+    # B0.7 migration 0013 (R16, V17): the agents, their runs, tasks, steps, calls and tokens.
+    "agents",
+    "agent_runs",
+    "agent_tasks",
+    "agent_steps",
+    "agent_calls",
+    "agent_tokens",
 }
 APP_TABLES = (
     "SELECT c.relname AS name, c.relrowsecurity AS on, c.relforcerowsecurity AS forced"
