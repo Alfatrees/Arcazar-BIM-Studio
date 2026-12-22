@@ -5,6 +5,7 @@
  * foot. Until then a window shows its neutral ground.
  */
 import { useSyncExternalStore, type ReactNode } from "react";
+import { AnnotationSwitch } from "../annotations/AnnotationSwitch.js";
 import { scaleBus } from "../concept-canvas/scaleBus.js";
 import { Button } from "../design/controls.js";
 import { formatScale } from "../format.js";
@@ -147,6 +148,7 @@ function Window(p: {
             {snap ? "Snap on" : "Snap off"}
           </Button>
         )}
+        {kind === "plan" && <AnnotationSwitch />}
         {kind === "plan" && later("Detail", "B2")}
         {kind === "3d" && <span className="window-reading">All levels</span>}
         {kind === "3d" && later("Sun", "B1")}

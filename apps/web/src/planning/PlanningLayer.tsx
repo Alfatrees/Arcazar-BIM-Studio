@@ -1,6 +1,7 @@
 /**
  * B0.12 module F (R17): rooms, grids and conflicts drawn over the plan. Each room is filled with
- * its type's colour from the catalogue, with its name and the area the core measured; each grid
+ * its type's colour from the catalogue; the selected room shows its name and the area the core
+ * measured, and the plan's annotations name the others (B0.21); each grid
  * line carries its labelled bubbles; each conflict is a marker at the crossing the core found.
  * Positions come from the core in site metres and are only placed on the screen here.
  *
@@ -381,7 +382,8 @@ export function PlanningLayer({
           </g>
         ))}
       </svg>
-      {rooms.map((r) => {
+      {rooms.flatMap((r) => {
+        if (r.id !== selection) return [];
         const [x, y] = labelAt(r);
         const { fit, size } = fitOf(r, picked?.id === r.id);
         // Stood above the room (F24), the label covers what lies there: it takes no pointer, so

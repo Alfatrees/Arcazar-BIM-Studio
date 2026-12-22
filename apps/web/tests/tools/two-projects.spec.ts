@@ -4,7 +4,7 @@
  * server and after a reload. Set up only through the screen.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { label, selected, useTool } from "../canvas.js";
+import { annotate, label, selected, useTool } from "../canvas.js";
 import { inStep, newPerson, signInByScreen } from "../session.js";
 
 interface Entry {
@@ -112,6 +112,7 @@ test("V29: two projects in two tabs keep their histories apart", async ({ browse
   ] as const) {
     await tab.locator("[data-plan][data-ready]").waitFor();
     await inStep(tab);
+    await annotate(tab);
     await expect(tab.locator("[data-plan] [data-label-for]")).toHaveCount(2);
     for (const id of own) await expect(label(tab, id)).toBeVisible();
   }

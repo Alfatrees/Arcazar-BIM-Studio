@@ -208,7 +208,16 @@ export async function selected(page: Page, other?: string): Promise<string> {
   return id;
 }
 
-/** The area label the plan shows for an object. */
+/** Switches the plan's annotations on, which a person has off at first (B0.21). */
+export async function annotate(page: Page): Promise<void> {
+  const button = page
+    .getByRole("toolbar", { name: "Plan view controls" })
+    .getByRole("button", { name: "Annotations", exact: true });
+  if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+}
+
+/** The area an annotation shows for an object. */
 export function label(page: Page, id: string) {
   return page.locator(`[data-plan] [data-label-for="${id}"]`);
 }

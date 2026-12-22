@@ -5,6 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import {
+  annotate,
   ask,
   blockOnScreen,
   clickAt,
@@ -75,6 +76,7 @@ test("V23: a view opened from the browser and its tab appear and disappear toget
 
 test("T20: Layers show and hide what the plan and 3D draw; solo, set and all", async ({ page }) => {
   await openPrepared(page, "plot");
+  await annotate(page);
   // A box 10 by 20 centred at (15, 20), placed on screen with Concept > Box, its size typed in
   // the tool options; its identity is read from the selection.
   await useTool(page, "Box");

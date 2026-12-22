@@ -8,8 +8,10 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+mod annotate;
 mod place;
 
+pub use annotate::{Annotated, AnnotatedItem, AnnotatedKey, AnnotatedLabel, Place, annotate};
 pub use place::label_box;
 
 /// The line data's format version.
@@ -281,8 +283,14 @@ fn points(outline: &[[f64; 3]]) -> Option<Vec<[f64; 2]>> {
         .map(|v| geom2d::Vertex::new(v[0], v[1], v[2]))
         .collect();
     let region = geom2d::Region::new(geom2d::Outline::new(vertices), vec![]);
-    let shape = geom2d::Shape::from_region(region).ok()?;
-    let flat = geom2d::flatten(&shape, SAGITTA).ok()?;
+    flat_outline(&geom2d::Shape::from_region(region).ok()?)
+}
+
+/// The straight-sided outline of a shape, its curves flattened as a drawing's are, metres;
+/// none when the shape is empty.
+#[must_use]
+pub fn flat_outline(shape: &geom2d::Shape) -> Option<Vec<[f64; 2]>> {
+    let flat = geom2d::flatten(shape, SAGITTA).ok()?;
     let outer = flat.regions().first()?.outer();
     Some(outer.vertices().iter().map(|v| [v.x, v.y]).collect())
 }
@@ -451,7 +459,7 @@ pub fn plan_with(
     for (id, b) in &blocks_on {
         let (name, figure) = (format!("block.{id}.name"), format!("block.{id}.built_up"));
         let item = place::bounds(b);
-        if !place.below(item, &name, &figure) {
+        if !place.below(item, Some(&name), &figure) {
             place.mark(item, Some(&name), &figure);
         }
     }
@@ -459,12 +467,12 @@ pub fn plan_with(
     // label (try-out of 2026-12-21: its area sat inside block A1 and read as the block's).
     if let Some(e) = envelope.first() {
         let e = on(e);
-        if !place.inside(&e, "drawing.envelope", "envelope.area") {
+        if !place.inside(&e, Some("drawing.envelope"), "envelope.area") {
             place.mark(place::bounds(&e), Some("drawing.envelope"), "envelope.area");
         }
     }
     let plot_on = place::bounds(&on(&plot));
-    if !place.below(plot_on, "drawing.plot", "plot.area") {
+    if !place.below(plot_on, Some("drawing.plot"), "plot.area") {
         place.mark(plot_on, Some("drawing.plot"), "plot.area");
     }
     let place::Placer { labels, key, .. } = place;
@@ -851,13 +859,13 @@ pub fn axonometric_with(
                 format!("block.{}.name", b.id),
                 format!("block.{}.height", b.id),
             );
-            if !place.below(*item, &name, &figure) {
+            if !place.below(*item, Some(&name), &figure) {
                 place.mark(*item, Some(&name), &figure);
             }
         }
     }
     let plot_on = place::bounds(&plot.iter().map(|p| at(*p, 0.0)).collect::<Vec<_>>());
-    if !place.below(plot_on, "drawing.plot", "plot.area") {
+    if !place.below(plot_on, Some("drawing.plot"), "plot.area") {
         place.mark(plot_on, Some("drawing.plot"), "plot.area");
     }
     let place::Placer { labels, key, .. } = place;

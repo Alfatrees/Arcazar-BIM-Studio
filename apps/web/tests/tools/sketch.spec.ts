@@ -8,6 +8,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import {
+  annotate,
   blockOnScreen,
   clickAt,
   commandCount,
@@ -35,22 +36,33 @@ async function option(page: Page, name: string, value: string) {
   await field.press("Enter");
 }
 
+/** The block's label and the room's both show, and their boxes share no area. */
+async function apart(page: Page, block: string, room: string) {
+  await expect(label(page, block)).toBeVisible();
+  const a = await label(page, block).boundingBox();
+  const b = await page.locator(`[data-plan] [data-space-label="${room}"]`).boundingBox();
+  if (a === null || b === null) throw new Error("a label has no box");
+  const share =
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  expect(share, `${JSON.stringify(a)} over ${JSON.stringify(b)}`).toBe(false);
+}
+
 /**
- * B0.18 T22, fault F9: a block's area label sat on a room's name and area. The block's label is
- * left out only where it would overlap a room's label (D-130); its area stays in Properties.
+ * B0.18 T22, fault F9: a block's area label sat on a room's name and area. Since B0.21 (D-165)
+ * both are annotations: the block's stands just below it, a room's inside it, and neither is
+ * left out for the other.
  *
  * Set up through the screen only: Concept > Box clicked at (15, 20), 10 by 10 m (x 10 to 20,
- * y 15 to 25: 10 × 10 = 100 m²), Floors 1, Concept > Promote to > Block. Its area label stands at
- * its middle, (15, 20). A room drawn with Rooms and areas on its Ground from (11, 16) to (19, 24)
- * has its own label at the same middle: the block's label is then not shown. Undo takes the room
- * away and the block's label shows again. A small room in the block's corner, whose label is
- * clear of the block's, leaves the block's label shown; it is drawn zoomed in to at least 40 px a metre,
- * so that its own label fits and is seen (D-130).
+ * y 15 to 25: 10 × 10 = 100 m²), Floors 1, Concept > Promote to > Block. A room drawn with Rooms
+ * and areas on its Ground from (11, 16) to (19, 24) has the block's middle as its own: both
+ * labels show, and share no area. Undo takes the room away. A small room in the block's corner
+ * is drawn zoomed in to at least 40 px a metre, so that its own label fits and is seen (D-130).
  */
-test("F9: a block's area label is left out where it would overlap a room's label", async ({
+test("F9: a block's label and a room's label both show, and neither covers the other", async ({
   page,
 }) => {
   await openPlan(page, false);
+  await annotate(page);
   const block = await blockOnScreen(page, [15, 20], 1);
   await expect(label(page, block)).toHaveText("100.00 m²");
   await expect(label(page, block)).toBeVisible();
@@ -76,7 +88,7 @@ test("F9: a block's area label is left out where it would overlap a room's label
   await clickAt(page, [19, 24]);
   const room = await selected(page, block);
   await expect(page.locator(`[data-plan] [data-space-label="${room}"]`)).toBeVisible();
-  await expect(label(page, block)).toBeHidden();
+  await apart(page, block, room);
   await page.screenshot({ path: `${SCREENS}/b0-18-f9-block-label.png` });
 
   await page.getByRole("button", { name: "Undo", exact: true }).click();
@@ -84,7 +96,7 @@ test("F9: a block's area label is left out where it would overlap a room's label
   await expect(label(page, block)).toBeVisible();
 
   // A room in the block's south-west corner, (10.5, 15.5) to (12.5, 17.5), its label at
-  // (11.5, 16.5), well clear of the block's label at (15, 20): the block's area still shows.
+  // (11.5, 16.5): the block's area still shows.
   // Zoomed first with the mouse wheel on the block's west edge at (10, 16.5), which keeps the
   // room clear of the docked panels, to at least 40 px a metre, so that the 2 m room (80 px or
   // more) can hold its label (about 74 by 35 px): at the opening 12 px a metre it is 24 px and
@@ -99,7 +111,7 @@ test("F9: a block's area label is left out where it would overlap a room's label
   await clickAt(page, [12.5, 17.5]);
   const corner = await selected(page, room);
   await expect(page.locator(`[data-plan] [data-space-label="${corner}"]`)).toBeVisible();
-  await expect(label(page, block)).toBeVisible();
+  await apart(page, block, corner);
   await inStep(page);
 });
 
@@ -115,6 +127,7 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
 }) => {
   test.setTimeout(120_000);
   await openPlan(page);
+  await annotate(page);
   await showProperties(page);
   await expect.poll(() => commandCount(page)).toBe(1);
   await expectFiguresEqualCore(page);
@@ -251,6 +264,7 @@ test("V8: the keyboard reaches the same tools: place, stretch, turn, move and de
   page,
 }) => {
   await openPlan(page);
+  await annotate(page);
   await showProperties(page);
   // Placing by keyboard: Enter puts the box at the centre of the view.
   await useTool(page, "Box");
@@ -292,6 +306,7 @@ test("V8: typed dimensions in Properties are exact, and a refused value is expla
   page,
 }) => {
   await openPlan(page);
+  await annotate(page);
   await showProperties(page);
   await useTool(page, "Box");
   await clickAt(page, [15, 20]);
@@ -314,6 +329,7 @@ test("V8: what is typed in Properties is kept when another change lands before E
   // confirmed was thrown away when an earlier change landed first (pipeline run 48515018877:
   // "0" was typed, the width shown changed, and Enter sent nothing).
   await openPlan(page);
+  await annotate(page);
   await showProperties(page);
   await useTool(page, "Box");
   await clickAt(page, [15, 20]);
@@ -340,6 +356,7 @@ test("a selection in a Properties field survives a value that lands before typin
   // changed before the key arrived, the browser dropped the selection, and "0" was added after
   // "12.500 m". A whole-text selection now stays a whole-text selection when the value changes.
   await openPlan(page);
+  await annotate(page);
   await showProperties(page);
   await useTool(page, "Box");
   await clickAt(page, [15, 20]);

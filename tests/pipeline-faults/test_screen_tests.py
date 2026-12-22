@@ -164,6 +164,8 @@ NOT_TRYOUT = tuple(
         "reports-switch",
         # B0.19 V9: a planted fault in a site form holding typed values.
         "unfinished-fault",
+        # B0.21: labels measured on prepared plans, and a planted fault in their layer.
+        "annotations",
     )
 )
 
@@ -242,6 +244,37 @@ ALLOW: tuple[Exempt, ...] = (
         "V9: the plan failing while it holds corners leaves no record; the queue moves on",
         "A planted fault (file not a try-out path, B0.19 V9): `arcazar.plant` makes the plan "
         "throw while it holds corners, and is cleared after.",
+        only=("storage.write arcazar.plant",),
+    ),
+    Exempt(
+        "annotations.spec.ts",
+        "V4: no label over another, or over the bar, the key or a grip, at three zooms and after a pan",
+        f"{_MEASURE}, B0.21: labels are measured over elements given exactly.",
+        only=("link.apply",),
+    ),
+    Exempt(
+        "annotations.spec.ts",
+        "V5: a label with no room is a number, and the key gives its name and area",
+        f"{_MEASURE}, B0.21: labels are measured over elements given exactly.",
+        only=("link.apply",),
+    ),
+    Exempt(
+        "annotations.spec.ts",
+        "V6: an element's area in metres and in feet, and the plot's",
+        f"{_MEASURE}, B0.21: labels are measured over elements given exactly.",
+        only=("link.apply",),
+    ),
+    Exempt(
+        "annotations.spec.ts",
+        "V8: areas switched off leave names, and Large text is larger, from the button on the plan",
+        f"{_MEASURE}, B0.21: labels are measured over elements given exactly.",
+        only=("link.apply",),
+    ),
+    Exempt(
+        "annotations.spec.ts",
+        "a fault in the annotations stays in them, and the plan goes on",
+        "A planted fault (file not a try-out path, B0.21): `arcazar.plant` makes the annotations "
+        "throw while they are drawn.",
         only=("storage.write arcazar.plant",),
     ),
     Exempt(

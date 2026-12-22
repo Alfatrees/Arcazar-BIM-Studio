@@ -3389,3 +3389,16 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. An update is shown line by line, with what each line is for. Before, a change in one row of a table read "none to none", and nearly every bye-law value is a table.
 **Alternatives considered.** An item under Settings, Office (needs the approved plan changed). Keep a detach control for tests (against D-156 item 2).
 **Consequences.** `rules.attach` and `rules.detach` stay as commands for agents, saved projects and undo.
+
+## D-165: B0.21: labels on the plan are annotations, off until switched on; older tests switch them on
+
+**Date.** 2026-12-22. **Package.** B0.21. **Decided** on the owner's standing instruction, to carry out his rules of 2026-12-21 (D-156 item 5, D-159 item 3).
+**Context.** The plan always showed each element's area and each room's name and area. By the owner's rules labels show only when annotation is on, it is off at first, and none may overlap. Tests of B0.5, B0.12 and B0.18 read those labels.
+**Decision.**
+1. The switch stands beside Snap on the plan's bar, with a button to its settings. The settings are a card of Settings, Appearance. The plan's list of controls (section 9.9) is unchanged, and the Annotate tab keeps its later tools.
+2. The selected room's name, area and side lengths, a measurement, the grid's letters and the envelope's warning show without the switch: they belong to the work in hand.
+3. Each person's choice is kept on the browser, by person. Shown at first, once switched on: names, areas, the plot's sides and area, setbacks, floor area ratio and ground coverage. Heights and the envelope's area are off.
+4. A label with no room is a number with a line in a key. An item with no room even for a number is counted, and the key says so.
+5. Older tests switch annotations on first, and every figure they expect stands. Three change where they look. Fault F9 of B0.18: an element's label was left out where a room's covered it; now both show and must not overlap. A room too small for its label at the plan's scale may be read in the key, or zoomed in on; before, two tests passed on a label that was hidden. An element of 1,500 m is zoomed out to, since its label now stands just below it.
+**Alternatives considered.** A tab or a ribbon item for the switch (needs the approved plan changed). Settings kept on the server (they follow a person to another computer; later).
+**Consequences.** Backlog item 105 is closed.

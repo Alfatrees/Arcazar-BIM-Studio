@@ -13,7 +13,7 @@
  *   stored with the note "A reference, not a limit.", not refused (D-100).
  */
 import { expect, test, type Page } from "@playwright/test";
-import { ask, blockOnScreen, label, property, showProperties } from "../canvas.js";
+import { annotate, ask, blockOnScreen, label, property, showProperties } from "../canvas.js";
 import { inStep, linkReady, newPerson, signInByScreen } from "../session.js";
 import { SCREENS } from "../workspace.js";
 
@@ -53,6 +53,7 @@ test("script B: element properties, walked on screen", async ({ page }) => {
     block = await blockOnScreen(page, [15, 20], 2);
     expect((await ask<{ kind: string }>(page, "object", { id: block })).kind).toBe("block");
     // 100 m² is 1,076.39 ft².
+    await annotate(page);
     await expect(label(page, block)).toHaveText("1,076.39 ft²");
     await page.screenshot({ path: `${SCREENS}/tryout-b2-block.png` });
   });

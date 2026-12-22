@@ -31,6 +31,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry, SpaceInfo } from "../../src/state/generated/core-api.js";
 import {
+  annotate,
   ask,
   blockOnScreen,
   clickAt,
@@ -154,6 +155,7 @@ test("V19: rooms in their colour with name and area, the grid with bubbles, conf
   page,
 }) => {
   const annexe = await setUp(page);
+  await annotate(page);
 
   // The V4 grid on block 1, by the Grid tool: one grid.set.
   await architectureTool(page, "architecture.datum.grid", "Datum");
@@ -346,6 +348,7 @@ test("V20: a failed check, a thrown view and the switch each leave the rest work
  */
 test("V9: template, rooms on a grid, a conflict, fixed, undone and redone", async ({ page }) => {
   await openPlan(page);
+  await annotate(page);
   const annexe = await namedBlock(page, "Annexe", [15, 33], "28", "12");
   await houseTemplate(page);
 
@@ -453,6 +456,7 @@ test("C6: a room dragged near a grid line snaps onto the wall face; far off, or 
   page,
 }) => {
   await openPlan(page);
+  await annotate(page);
   await namedBlock(page, "Annexe", [15, 33], "28", "12");
   await houseTemplate(page);
   await architectureTool(page, "architecture.datum.grid", "Datum");

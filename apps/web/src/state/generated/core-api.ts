@@ -809,6 +809,50 @@ export type PlaceSource = { title: string; url: string };
 /** The states whose bye-laws are held. */
 export type Places = { format: number; states: State[] };
 
+/** A label of the plan. */
+export type PlanLabel = {
+  box: [number, number, number, number];
+  figure: string;
+  item: string;
+  marker?: number | null;
+  name?: string | null;
+};
+
+/** A line of the key: a label that stands as a number. */
+export type PlanLabelKey = { figure: string; item: string; marker: number; name?: string | null };
+
+/** `annotations.plan`'s answer. */
+export type PlanLabels = {
+  key: PlanLabelKey[];
+  labels: PlanLabel[];
+  left_out: number;
+  unmeasured: string[];
+};
+
+/** `annotations.plan`'s arguments: the view on the screen, in pixels, and what to label. */
+export type PlanLabelsArgs = {
+  centre: [number, number];
+  frame: [number, number];
+  items: Id[];
+  line: number;
+  px_per_m: number;
+  show: PlanLabelsShown;
+  taken: [number, number, number, number][];
+  widths: Record<string, number>;
+};
+
+/** Which labels a person wants. */
+export type PlanLabelsShown = {
+  areas: boolean;
+  envelope: boolean;
+  heights: boolean;
+  names: boolean;
+  plot: boolean;
+  ratios: boolean;
+  setbacks: boolean;
+  sides: boolean;
+};
+
 /** The plot: its outline and the data of each edge. */
 export type Plot = {
   edges: EdgeData[];
@@ -1645,4 +1689,5 @@ export type QueryName =
   | "rules.results"
   | "rules.update_preview"
   | "rules.governing"
-  | "rules.table";
+  | "rules.table"
+  | "annotations.plan";

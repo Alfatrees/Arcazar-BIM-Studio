@@ -1245,6 +1245,60 @@ class Places(TypedDict):
     states: list[State]
 
 
+class PlanLabel(TypedDict):
+    """A label of the plan."""
+
+    box: list[float]
+    figure: str
+    item: str
+    marker: NotRequired[int | None]
+    name: NotRequired[str | None]
+
+
+class PlanLabelKey(TypedDict):
+    """A line of the key: a label that stands as a number."""
+
+    figure: str
+    item: str
+    marker: int
+    name: NotRequired[str | None]
+
+
+class PlanLabels(TypedDict):
+    """`annotations.plan`'s answer."""
+
+    key: list[PlanLabelKey]
+    labels: list[PlanLabel]
+    left_out: int
+    unmeasured: list[str]
+
+
+class PlanLabelsArgs(TypedDict):
+    """`annotations.plan`'s arguments: the view on the screen, in pixels, and what to label."""
+
+    centre: list[float]
+    frame: list[float]
+    items: list[Id]
+    line: float
+    px_per_m: float
+    show: PlanLabelsShown
+    taken: list[list[float]]
+    widths: dict[str, float]
+
+
+class PlanLabelsShown(TypedDict):
+    """Which labels a person wants."""
+
+    areas: bool
+    envelope: bool
+    heights: bool
+    names: bool
+    plot: bool
+    ratios: bool
+    setbacks: bool
+    sides: bool
+
+
 class Plot(TypedDict):
     """The plot: its outline and the data of each edge."""
 
