@@ -1,6 +1,8 @@
 //! Check V9 of B0.21 (R10): the labels of a plan of 200 rooms, and of one of 200 elements,
 //! placed again each time the view rests, in under 50 ms for rooms and 100 ms for elements,
 //! measured natively. Checking 200 elements against the bye-law takes about 30 ms of the second.
+//! Then B0.7's `massing.propose` (R25): six elements on plots of 4, 50 and 200 curved sides, in
+//! under a second.
 //! Exits with 1 when over budget.
 //!
 //! Run with `just bench` (or `cargo bench -p core-api --bench speed`).
@@ -26,18 +28,24 @@ fn ask(p: &Project, name: &str, args: &Value) -> Value {
 }
 
 fn plot() -> Project {
+    let outline = json!([[0, 0, 0], [30, 0, 0], [30, 40, 0], [0, 40, 0]]);
+    let role = |i| ["front", "side", "rear", "side"][i];
+    plot_of(&outline, role)
+}
+
+fn plot_of(outline: &Value, role: impl Fn(usize) -> &'static str) -> Project {
     let mut p = Project::open(
         &json!({"project": "0193d000000070008000000000000001",
                 "option": "0193d000000070008000000000000002"})
         .to_string(),
     )
     .unwrap();
-    let side = |role: &str| json!({"role": role, "road_width": null});
+    let edges: Vec<Value> = (0..outline.as_array().unwrap().len())
+        .map(|i| json!({"role": role(i), "road_width": if i == 0 { json!(12) } else { json!(null) }}))
+        .collect();
     apply(
         &mut p,
-        &json!({"name": "site.set_plot", "version": 1, "args": {
-            "outline": [[0, 0, 0], [30, 0, 0], [30, 40, 0], [0, 40, 0]],
-            "edges": [{"role": "front", "road_width": 12}, side("side"), side("rear"), side("side")]}}),
+        &json!({"name": "site.set_plot", "version": 1, "args": {"outline": outline, "edges": edges}}),
     );
     let text = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -91,11 +99,49 @@ fn main() -> ExitCode {
         .collect();
     let rooms = inside(&p, "rooms", &items, 50.0);
     let elements = inside(&q, "elements", &elements, 100.0);
-    if rooms && elements {
+    if rooms & elements & massing() {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
     }
+}
+
+/// True when a massing is proposed within a second, on a round plot 70 m across whose sides are
+/// all arcs, some of them bent inwards.
+fn massing() -> bool {
+    let mut ok = true;
+    for sides in [4_u32, 50, 200] {
+        let outline: Vec<Value> = (0..sides)
+            .map(|i| {
+                let a = f64::from(i) * std::f64::consts::TAU / f64::from(sides);
+                let r = 35.0 - 2.0 * f64::from(i % 2);
+                json!([
+                    r * a.cos(),
+                    r * a.sin(),
+                    if i % 5 == 4 { -0.05 } else { 0.05 }
+                ])
+            })
+            .collect();
+        let p = plot_of(&json!(outline), |i| if i == 0 { "front" } else { "side" });
+        let mut slowest = 0.0_f64;
+        for blocks in 1..=6 {
+            let at = Instant::now();
+            let a = ask(
+                &p,
+                "massing.propose",
+                &json!({"blocks": blocks, "floors": 2, "share": 1.0}),
+            );
+            assert!(!a["candidates"].as_array().unwrap().is_empty());
+            slowest = slowest.max(at.elapsed().as_secs_f64() * 1e3);
+        }
+        let inside = slowest < 1000.0;
+        ok &= inside;
+        println!(
+            "a massing on {sides} curved sides: slowest of 1 to 6 elements {slowest:.0} ms, budget 1000 ms: {}",
+            if inside { "inside" } else { "OVER" }
+        );
+    }
+    ok
 }
 
 /// True when the labels of the items are placed within the budget at each scale.

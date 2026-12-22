@@ -3402,3 +3402,30 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. Older tests switch annotations on first, and every figure they expect stands. Three change where they look. Fault F9 of B0.18: an element's label was left out where a room's covered it; now both show and must not overlap. A room too small for its label at the plan's scale may be read in the key, or zoomed in on; before, two tests passed on a label that was hidden. An element of 1,500 m is zoomed out to, since its label now stands just below it.
 **Alternatives considered.** A tab or a ribbon item for the switch (needs the approved plan changed). Settings kept on the server (they follow a person to another computer; later).
 **Consequences.** Backlog item 105 is closed.
+
+## D-166: B0.7 is a supervised team of agents on our own queue; the plan's engine passed its trial and stays the way back
+
+**Date.** 2026-12-22. **Package.** B0.7. **Decided** on the owner's standing instruction, to carry out his direction of 2026-12-22. Every item can be reversed by a later record. Amends D-146 (order), and replaces the place D-108 gave to `agents.tool_server` as D-148 already said.
+**Context.** The owner asked for supervisors, workers, quality checkers and rule verifiers, each with its own log, limits and restart, in place of one agent for one task. The plan names DBOS and Pydantic AI as the engine, after a trial with written measurements (exit step E15).
+**Decision.**
+1. The package keeps its number and file, and is called "The agent team: supervisor, workers and checkers".
+2. **Engine.** The queue of B0.4 behind one small interface. The trial (log of B0.7, section 5) shows that DBOS recovers from every kill. It is not taken: its 15 tables carry no account or project and no row-level security, which D-105 and exit step E10 ask of every table; the record of each step must be ours in any case, for the trace; and it brings about 27 packages. DBOS stays the way back if our engine fails its restart check. The trial's fourth measurement, the cost of a run in rupees, needs a real model and waits for a key.
+3. **Order.** B0.7 goes before B0.15, since the owner asked for this run to leave only B0.9. Reading a programme from a spreadsheet waits for B0.15, which holds the parser.
+4. **Side by side.** Workers run at once, each on its own option. Two options are never merged; a person keeps one.
+5. **Tools.** Built-in agents never get a tool that takes a coordinate or a shape. An outside assistant may, on its own option, since D-148 and D-150 make every command a tool. Acts of a person (confirming a rule value, naming the bye-law, keeping an option) are never tools.
+6. **One door.** An agent's token opens one route. Every other route refuses it.
+7. **Keeping an option makes it the current one**, instead of repeating its commands on the old one: the history is then the one that was checked. A second confirmation is asked when it breaks a rule, or when the current option changed since the run began.
+8. **Limits.** A run: 150,000 tokens and ₹150, 8 tasks, 2 rounds, 4 tasks side by side. A task: 20 steps, 3 refusals in a row, 2 attempts.
+9. **Checks at two points.** Rule verifier and quality checker are code, not models. They run once after a worker says it is finished, and once on the proposal.
+10. **Checks of the older specification.** V1 to V25 keep their names. V1, V7 and V12 now speak of options kept or discarded instead of a sealed set of changes. V23 is an outside assistant over MCP. The rest of their pass conditions stand. V26 to V36 are new. V9 and V11 need a real model and wait for a key; V13 is the owner's.
+11. The core gains `massing.propose`: the agent chooses how many elements, how many floors and what share of the floor area; the core works out places and sizes. Without a gap or floor height it uses 6 m and 3 m and says that they are starting values, not rules.
+**Alternatives considered.** DBOS with our own tables beside it (two records of one run, one of them outside the isolation rule). A model as checker (costs more, and is less sure than the core).
+**Consequences.** With the test model this package proves order, limits, restart, trace and isolation, not how well an agent designs.
+
+## D-167: B0.21: the messages on the plan say "element", not "block"
+
+**Date.** 2026-12-22. **Package.** B0.21, try-out. **Decided** on the owner's rule of 2026-12-21 on architectural terms.
+**Context.** The envelope's warning said "A block reaches outside", and two messages of the room tools asked for a level on "a block". Two browser tests of B0.6 expect the first wording.
+**Decision.** The three messages say "element". The two tests expect "An element reaches outside". What they check, and their figures, stand. The command "Promote to block" keeps its name, which the approved plan gives it, until the owner changes the plan.
+**Alternatives considered.** Rename the command too (it is in the plan's list of controls, section 9.9).
+**Consequences.** None for saved projects.

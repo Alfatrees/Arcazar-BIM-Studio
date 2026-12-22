@@ -626,6 +626,9 @@ export type LimitCheck = {
   used: number;
 };
 
+/** What kept a candidate below the share asked for. */
+export type LimitedBy = "coverage" | "space";
+
 /** A straight line on paper, mm, origin at the frame's lower left. */
 export type Line = { from: [number, number]; layer: DrawingLayer; to: [number, number] };
 
@@ -651,6 +654,52 @@ export type LocationAnswer = {
   longitude: number;
   north_angle: number;
   north_angle_deg: number;
+};
+
+/** `massing.propose`'s answer. */
+export type MassingAnswer = {
+  candidates: MassingCandidate[];
+  notes: string[];
+  permitted_floor_area: number;
+  unverified: boolean;
+};
+
+/** `massing.propose`'s arguments. */
+export type MassingArgs = {
+  blocks: number;
+  floor_height?: number | null;
+  floors: number;
+  gap?: number | null;
+  share: number;
+};
+
+/** One proposed massing. */
+export type MassingCandidate = {
+  arrangement: string;
+  elements: MassingElement[];
+  floor_area: number;
+  footprint_area: number;
+  limited_by?: LimitedBy | null;
+  number: number;
+  outcomes: MassingOutcomes;
+  share: number;
+};
+
+/** An element as `block.add` takes it, without its identity and parent. */
+export type MassingElement = {
+  base_level: number;
+  floor_height: number;
+  floors: number;
+  footprint: FootprintArg;
+  name: string;
+};
+
+/** The rule check of a candidate, by the same rules as the model's. */
+export type MassingOutcomes = {
+  coverage: Outcome;
+  envelope: Outcome;
+  floor_area_ratio: Outcome;
+  height: Outcome;
 };
 
 /** The answer to `measure`. */
@@ -1690,4 +1739,5 @@ export type QueryName =
   | "rules.update_preview"
   | "rules.governing"
   | "rules.table"
-  | "annotations.plan";
+  | "annotations.plan"
+  | "massing.propose";

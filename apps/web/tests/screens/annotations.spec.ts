@@ -243,6 +243,30 @@ test("V8: areas switched off leave names, and Large text is larger, from the but
   expect(await size()).toBeGreaterThan(normal);
 });
 
+test("V10: in a narrow window every control of the plan's bar can be reached, and the key is clear", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await openPrepared(page, "plot");
+  for (let i = 0; i < 4; i++)
+    await apply(page, block(0x600 + i, `House number ${String(i)}`, [8 + i * 4.5, 20], [4, 4]));
+  await annotate(page);
+  await placed(page);
+  const inside = await page.evaluate(() => {
+    const plan = document.querySelector("[data-window='plan']")?.getBoundingClientRect();
+    return [...document.querySelectorAll("[data-window='plan'] .window-bar button")].map((b) => {
+      const r = b.getBoundingClientRect();
+      return plan !== undefined && r.left >= plan.left && r.right <= plan.right;
+    });
+  });
+  expect(inside.length).toBeGreaterThan(4);
+  expect(inside).not.toContain(false);
+  await expect(page.locator(".annotation-key")).toBeVisible();
+  await noneOverlap(page);
+  await toggle(page).click();
+  await expect(labels(page)).toHaveCount(0);
+});
+
 test("a fault in the annotations stays in them, and the plan goes on", async ({ page }) => {
   await openPrepared(page, "block");
   await page.evaluate(() => {

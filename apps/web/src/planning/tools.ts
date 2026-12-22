@@ -41,7 +41,7 @@ export function planningToolOf(control: string | null): PlanningTool | null {
 export function missing(tool: PlanningTool): string | null {
   const { choice, levels, types } = usePlanning.getState();
   if (tool === "grid") return null;
-  if (levels.length === 0) return "add a level to a block first";
+  if (levels.length === 0) return "add a level to an element first";
   if (!levels.some((l) => l.id === choice.level)) return "choose a level";
   if (!types.some((t) => t.type === choice.type)) return "choose a room type";
   return null;

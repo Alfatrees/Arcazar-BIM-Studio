@@ -41,7 +41,7 @@ pub use answer::{ShownProperty, show};
 pub use bundle::Bundle;
 pub use canon::{canonical, sha256_hex};
 pub use change::{Change, ObjectChange};
-pub use command::Command;
+pub use command::{BoxArg, Command, FootprintArg};
 pub use context::Context;
 pub use derived::{Counters, SITE};
 pub use entry::{Base, Entry, EntryKind, RawCommand};

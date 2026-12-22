@@ -272,6 +272,13 @@ ALLOW: tuple[Exempt, ...] = (
     ),
     Exempt(
         "annotations.spec.ts",
+        "V10: in a narrow window every control of the plan's bar can be reached, and the key is "
+        "clear",
+        f"{_MEASURE}, B0.21: labels are measured over elements given exactly.",
+        only=("link.apply",),
+    ),
+    Exempt(
+        "annotations.spec.ts",
         "a fault in the annotations stays in them, and the plan goes on",
         "A planted fault (file not a try-out path, B0.21): `arcazar.plant` makes the annotations "
         "throw while they are drawn.",

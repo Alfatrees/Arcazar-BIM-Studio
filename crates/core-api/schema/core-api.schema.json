@@ -3837,6 +3837,21 @@
       ],
       "type": "object"
     },
+    "LimitedBy": {
+      "description": "What kept a candidate below the share asked for.",
+      "oneOf": [
+        {
+          "const": "coverage",
+          "description": "The ground coverage allowed.",
+          "type": "string"
+        },
+        {
+          "const": "space",
+          "description": "The room inside the buildable shape.",
+          "type": "string"
+        }
+      ]
+    },
     "Line": {
       "description": "A straight line on paper, mm, origin at the frame's lower left.",
       "properties": {
@@ -3978,6 +3993,215 @@
         "longitude",
         "north_angle",
         "north_angle_deg"
+      ],
+      "type": "object"
+    },
+    "MassingAnswer": {
+      "description": "`massing.propose`'s answer.",
+      "properties": {
+        "candidates": {
+          "description": "The candidates, most floor area first. At most three.",
+          "items": {
+            "$ref": "#/$defs/MassingCandidate"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "description": "What was assumed, in words.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "permitted_floor_area": {
+          "description": "The floor area allowed at the base ratio, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "unverified": {
+          "description": "True when a rule value used is not verified.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "candidates",
+        "permitted_floor_area",
+        "unverified",
+        "notes"
+      ],
+      "type": "object"
+    },
+    "MassingArgs": {
+      "additionalProperties": false,
+      "description": "`massing.propose`'s arguments.",
+      "properties": {
+        "blocks": {
+          "description": "How many equal elements, 1 to 6.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "floor_height": {
+          "default": null,
+          "description": "Floor-to-floor height, m; 3 when not given.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "floors": {
+          "description": "Floors of each, 1 to 100.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "gap": {
+          "default": null,
+          "description": "Space between elements, m; 6 when not given.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "share": {
+          "description": "The share of the floor area allowed at the base ratio to use, above 0 and up to 1.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "blocks",
+        "floors",
+        "share"
+      ],
+      "type": "object"
+    },
+    "MassingCandidate": {
+      "description": "One proposed massing.",
+      "properties": {
+        "arrangement": {
+          "description": "How the elements stand, in words.",
+          "type": "string"
+        },
+        "elements": {
+          "description": "The elements.",
+          "items": {
+            "$ref": "#/$defs/MassingElement"
+          },
+          "type": "array"
+        },
+        "floor_area": {
+          "description": "The floor area of all, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "footprint_area": {
+          "description": "The footprint of each, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "limited_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LimitedBy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What kept it below the share asked for, if anything did."
+        },
+        "number": {
+          "description": "Its number, from 1, best first.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "outcomes": {
+          "$ref": "#/$defs/MassingOutcomes",
+          "description": "The rule check."
+        },
+        "share": {
+          "description": "The share of the floor area allowed at the base ratio it uses.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "number",
+        "arrangement",
+        "elements",
+        "footprint_area",
+        "floor_area",
+        "share",
+        "outcomes"
+      ],
+      "type": "object"
+    },
+    "MassingElement": {
+      "description": "An element as `block.add` takes it, without its identity and parent.",
+      "properties": {
+        "base_level": {
+          "description": "Base level, m.",
+          "format": "double",
+          "type": "number"
+        },
+        "floor_height": {
+          "description": "Floor-to-floor height, m.",
+          "format": "double",
+          "type": "number"
+        },
+        "floors": {
+          "description": "Floors.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "footprint": {
+          "$ref": "#/$defs/FootprintArg",
+          "description": "Footprint."
+        },
+        "name": {
+          "description": "Name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "footprint",
+        "floors",
+        "floor_height",
+        "base_level"
+      ],
+      "type": "object"
+    },
+    "MassingOutcomes": {
+      "description": "The rule check of a candidate, by the same rules as the model's.",
+      "properties": {
+        "coverage": {
+          "$ref": "#/$defs/Outcome",
+          "description": "Ground coverage."
+        },
+        "envelope": {
+          "$ref": "#/$defs/Outcome",
+          "description": "Every element inside the buildable shape."
+        },
+        "floor_area_ratio": {
+          "$ref": "#/$defs/Outcome",
+          "description": "Floor area ratio."
+        },
+        "height": {
+          "$ref": "#/$defs/Outcome",
+          "description": "Height."
+        }
+      },
+      "required": [
+        "envelope",
+        "coverage",
+        "floor_area_ratio",
+        "height"
       ],
       "type": "object"
     },
@@ -9746,7 +9970,8 @@
     "rules.update_preview",
     "rules.governing",
     "rules.table",
-    "annotations.plan"
+    "annotations.plan",
+    "massing.propose"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -9862,6 +10087,12 @@
     },
     "LoadArgs": {
       "$ref": "#/$defs/LoadArgs"
+    },
+    "MassingAnswer": {
+      "$ref": "#/$defs/MassingAnswer"
+    },
+    "MassingArgs": {
+      "$ref": "#/$defs/MassingArgs"
     },
     "MeasureAnswer": {
       "$ref": "#/$defs/MeasureAnswer"

@@ -93,6 +93,13 @@ export function AnnotationLayer({
       const r = e.getBoundingClientRect();
       return [r.left - at.left, r.top - at.top, r.right - at.left, r.bottom - at.top];
     };
+    // The key stands just above the window's bar, which has two lines in a narrow window.
+    const bar = document.querySelector('[data-window="plan"] .window-bar');
+    if (bar !== null && key.current !== null)
+      key.current.style.setProperty(
+        "--key-lift",
+        `${String(Math.max(0, at.bottom - bar.getBoundingClientRect().top))}px`,
+      );
     // The window's bar and the floating panels lie over the plan.
     const over = document.querySelectorAll('[data-window="plan"] .window-bar, [data-panel]');
     const taken = [...plan.querySelectorAll(TAKEN), ...over]

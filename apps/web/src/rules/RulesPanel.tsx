@@ -131,8 +131,8 @@ function Results() {
       </ul>
       {outside.map((o, i) => (
         <p key={i} className="rules-warning" data-outside={o.area}>
-          A block reaches outside the envelope by {showFigure(o.area, "area", units)}. It is kept as
-          drawn.
+          An element reaches outside the envelope by {showFigure(o.area, "area", units)}. It is kept
+          as drawn.
         </p>
       ))}
       {far.outcome === "pass_with_conditions" && (

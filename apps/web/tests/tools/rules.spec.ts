@@ -615,7 +615,7 @@ test("R5 and R13: a block dragged outside the envelope is marked and kept as dra
   await useTool(page, "Select");
   await drag(page, await screenOf(page, [15, 20]), await screenOf(page, [15, 8]));
   await expect(page.locator("[data-plan] [data-envelope-label]")).toContainText(
-    "A block reaches outside",
+    "An element reaches outside",
   );
   // 10 × 3 = 30 m² below y 6 (hand value above).
   await expect
@@ -647,7 +647,7 @@ test("R13: while the block is held, the plan and the panel follow it; let go, th
     .poll(async () => Number(await outside.getAttribute("data-outside")))
     .toBeCloseTo(30, 2);
   await expect(page.locator("[data-plan] [data-envelope-label]")).toContainText(
-    "A block reaches outside",
+    "An element reaches outside",
   );
   // Nothing is saved while the block is held: the history has not grown.
   const held = await ask<unknown[]>(page, "history", { from: 1, limit: 1000 });
