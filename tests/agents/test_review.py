@@ -38,13 +38,17 @@ READ = says(call("object", id=ELEMENT))
 def test_without_a_bye_law_nothing_is_called_passed_and_keeping_asks(agents):
     agents.command(F2)
     _put(agents)
+    # Our own adviser does not start without a bye-law; an agent that a person added may.
+    tools = ["object", "object.set_parameter"]
+    body = {"name": "Floor setter", "purpose": "Sets floors.", "tools": tools}
+    agents.a.ok("POST", f"/projects/{agents.project}/agents", json=body)
     agents.script(
         {
-            "rule-adviser": [READ, says(_floors(60)), finish("All rules are kept.")],
+            "floor-setter": [READ, says(_floors(60)), finish("All rules are kept.")],
             "supervisor": [says(call("team.finish", recommended=1, summary="Take the first."))],
         }
     )
-    run = agents.run(task(agent="rule-adviser"), task(agent="rule-adviser"))
+    run = agents.run(task(agent="floor-setter"), task(agent="floor-setter"))
     result = run["tasks"][1]["result"]
     assert result["passed"] is False and result["findings"] == []
     assert len(result["unchecked"]) == 1
@@ -65,9 +69,12 @@ def test_b022_v1_without_an_edge_that_faces_the_road_nothing_is_designed_or_pass
     words = "Mark the edge that faces the road"
     agents.site()
     side = {"index": 0, "role": "side", "road_width": None}
-    agents.command({"name": "site.set_edge", "version": 1, "args": side})
     agents.script({"massing-designer": massing(1, 2)})
-    run = agents.run(task())
+    # The front is taken away after the start; without one, no run begins (test_repairs.py).
+    run = agents.start(task())
+    agents.command({"name": "site.set_edge", "version": 1, "args": side})
+    agents.work()
+    run = agents.shown(run)
     assert not [e for e in agents.state(agents.current())["entries"] if "block.add" in str(e)]
     refused = [e for e in agents.log("massing-designer") if words in json.dumps(e)]
     assert refused, "the refusal is in the agent's log, in the core's words"

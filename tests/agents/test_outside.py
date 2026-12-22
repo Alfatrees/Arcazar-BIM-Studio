@@ -155,6 +155,19 @@ def test_v23_it_works_on_its_own_option_and_a_person_keeps_it(agents):
     assert agents.current() == option
 
 
+def test_an_assistant_that_changed_nothing_in_the_end_offers_nothing(agents):
+    agents.site()
+    mine = Assistant(agents)
+    *_, (_, there) = mine.use(("site", {}), ("block_add", ADD), ("children", {"id": "site"}))
+    element = there[0]["id"]
+    done = mine.use(("object", {"id": element}), ("object_delete", {"id": element}))
+    assert [refused for refused, _ in done] == [False, False], done
+    agents.act(mine.run, "stop")
+    agents.work()
+    run = agents.shown(mine.run)
+    assert (run["state"], run["tasks"][0]["option"]) == ("finished", None)
+
+
 def test_v23_it_is_refused_when_it_should_be(agents):
     agents.site()
     mine = Assistant(agents)

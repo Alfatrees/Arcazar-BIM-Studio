@@ -745,6 +745,50 @@
       ],
       "type": "object"
     },
+    "Broken": {
+      "description": "A broken rule, in words.",
+      "properties": {
+        "clause": {
+          "description": "The clause of that limit.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "element": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The element that reaches outside, for `envelope`."
+        },
+        "limit": {
+          "description": "The limit it is held to, m² or m; none for `envelope`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "rule": {
+          "description": "`coverage`, `far`, `height` or `envelope`.",
+          "type": "string"
+        },
+        "text": {
+          "description": "What is used, what is allowed, and the clause.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "text"
+      ],
+      "type": "object"
+    },
     "BubbleArg": {
       "additionalProperties": false,
       "description": "A bubble as given.",
@@ -4000,6 +4044,46 @@
         "longitude",
         "north_angle",
         "north_angle_deg"
+      ],
+      "type": "object"
+    },
+    "LookAnswer": {
+      "description": "`massing.look`'s answer.",
+      "properties": {
+        "broken": {
+          "description": "The rules broken, each with its figures.",
+          "items": {
+            "$ref": "#/$defs/Broken"
+          },
+          "type": "array"
+        },
+        "coverage_share": {
+          "description": "The share of the plot that is covered; none without a plot or a bye-law.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "floor_area_ratio": {
+          "description": "The floor area divided by the plot's area; none without a plot or a bye-law.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "odd": {
+          "description": "What is odd though no rule forbids it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "broken",
+        "odd"
       ],
       "type": "object"
     },
@@ -10247,7 +10331,8 @@
     "rules.table",
     "annotations.plan",
     "massing.propose",
-    "massing.met"
+    "massing.met",
+    "massing.look"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -10363,6 +10448,9 @@
     },
     "LoadArgs": {
       "$ref": "#/$defs/LoadArgs"
+    },
+    "LookAnswer": {
+      "$ref": "#/$defs/LookAnswer"
     },
     "MassingAnswer": {
       "$ref": "#/$defs/MassingAnswer"

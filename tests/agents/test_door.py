@@ -154,6 +154,7 @@ def planted(agents):
     run = agents.run(task(), request=marks["request"])
     a1 = agents.project
     agents.project = create_project(agents.a, "A2")
+    agents.site()
     own = agents.start(task())
     token = agents.token(own)
     return {
@@ -213,7 +214,7 @@ def test_v3_the_door_of_another_project_and_the_routes_find_nothing(agents, plan
     b = agents.person("agents-b")
     a2_ids = {**planted["ids"], "project": agents.project}
     keys = [k for k in CASES if "/agent" in k or "/trace/" in k]
-    assert len(keys) == 15
+    assert len(keys) == 16
     for key in keys:
         for caller, ids in ((b, planted["ids"]), (agents.a, a2_ids)):
             answer = CASES[key](caller, ids)
@@ -254,6 +255,7 @@ def test_v17_the_tables_show_and_take_nothing_from_elsewhere(agents, planted):
 
 
 def test_v27_an_agents_token_opens_the_door_and_nothing_else(agents):
+    agents.site()
     agents.script({"massing-designer": [finish("Done.")]})
     run = agents.start(task())
     token = agents.token(run)

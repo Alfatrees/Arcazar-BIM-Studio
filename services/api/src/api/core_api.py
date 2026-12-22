@@ -191,6 +191,16 @@ class BranchRequest(TypedDict):
     option: Id
 
 
+class Broken(TypedDict):
+    """A broken rule, in words."""
+
+    clause: NotRequired[str | None]
+    element: NotRequired[Id | None]
+    limit: NotRequired[float | None]
+    rule: str
+    text: str
+
+
 class BubbleArg(TypedDict):
     """A bubble as given."""
 
@@ -987,6 +997,15 @@ class LocationAnswer(TypedDict):
     longitude: float
     north_angle: float
     north_angle_deg: float
+
+
+class LookAnswer(TypedDict):
+    """`massing.look`'s answer."""
+
+    broken: list[Broken]
+    coverage_share: NotRequired[float | None]
+    floor_area_ratio: NotRequired[float | None]
+    odd: list[str]
 
 
 class MassingAnswer(TypedDict):

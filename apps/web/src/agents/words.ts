@@ -94,7 +94,9 @@ export function taskWords(task: AgentTask): string {
   if (task.state === "waiting") {
     return task.number === 0 ? "Waiting for the workers" : "Waiting for the report";
   }
-  if (task.state === "done") return "Done";
+  if (task.state === "done") {
+    return task.result?.passed === false ? "Done, with something to look at" : "Done";
+  }
   if (task.state === "stopped") return "Stopped";
   return task.error?.message ?? "Could not finish";
 }

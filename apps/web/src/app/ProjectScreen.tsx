@@ -151,6 +151,10 @@ export function ProjectScreen(props: ProjectScreenProps) {
         await server.keepOption(project, run, task, confirm);
         reopen();
       },
+      back: async (run) => {
+        await server.takeKeepBack(project, run);
+        reopen();
+      },
     }),
     [server, project, reopen],
   );

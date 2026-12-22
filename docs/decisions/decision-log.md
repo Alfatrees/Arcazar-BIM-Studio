@@ -3535,3 +3535,22 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 2. The clause of a plotted house's height is 3.2.4.1 in place of 3.2.3.
 3. "Building height below 15 m" is no longer part of a small setback's band, because the larger of two setbacks is taken (D-173 item 4). The browser test of the rules changed in the same way.
 **Consequences.** No expected figure changed.
+
+## D-175: The agent repairs, and the tests they change
+
+**Date.** 2026-12-23. **Package.** B0.7, repairs. **Decided** by Claude under the authority the owner gave on 2026-12-23, inside the repairs approved in D-172.
+**Context.** The review of the whole application found that the panel could call work ready when none was made, listed no reasons, started work that could not succeed, gave no way back after a Keep, and lost work at a fault.
+**Decision.**
+1. **What came of the work is counted by code**, not told by an agent: "2 options were made", never "ready". An agent's words are shown only when every task made what was asked, no option breaks a rule and every figure in them holds.
+2. **One new question of the core, `massing.look`,** gives each broken rule with its figures and clause, and what is odd: floors below 2.75 m, a lower element with floors above it, more floors than the condition of a height allows. It reads that floor limit from the condition's words, tested over every sheet. A design that is odd is a note and never a refusal (D-100).
+3. **Before a start** the server asks the core whether work is possible. Our own agents need a plot and a bye-law; one that places elements also needs the front and an empty site. An agent that a person added and that places nothing is not held up.
+4. **Go back after a Keep** makes the option that was current before it current again and puts the work back to waiting, so either can be kept again. It closes once another option is current.
+5. **Work before a model's fault or a limit is offered** as "not finished". After a fault of our own it is not, because nobody knows what stands there. A model is not asked again by itself.
+6. **A figure is pointed at**, as in `{massing.met floor_area}`, and the core writes it in the project's units. A typed figure must agree in value and in kind: a share is not a length, and a number of floors is neither.
+7. **A figure in the person's words that no check covered** is named, and Keep asks first.
+8. **Three runs at once** are counted over the whole account. Several refusals in one step count once. An option that ends as it began is not offered.
+9. **A fault of the rules keeps its own code** when it leaves the core. A missing front was reported as a fault of the sheet.
+10. **A floor area above the base that cannot be bought** is held to the base, and the reason stands beside it. The greatest floor area is named only when that is passed.
+**Changes to tests.** Item 3 refuses what eleven older tests did first: start our own agents on a project with no plot or bye-law. They now prepare the site, take the front away after the start, or use an agent that a person added. What they expect is unchanged. In one of them (V33) the log has two entries more: eight refusals in one step no longer stop the work (item 8), so it ends, is told that nothing was changed, and ends again. Where Keep asks about a broken rule (V7), its words now hold the figures and the clause. Every forbidden call is still refused. The test that no route reaches another project counts 16 agent routes in place of 15, because the way back is one more.
+**Alternatives considered.** Refusing an odd design (D-100 says notes). A new field in every sheet for the floor limit (the words already hold it, and the values wait for a person's reading).
+**Consequences.** What a real model does with the pointers is seen only with the owner's key (V9).

@@ -238,13 +238,16 @@ def test_v16_no_model_set_up(agents, monkeypatch):
     assert refused.json()["error"]["code"] == "server.gateway.key_missing"
     monkeypatch.undo()
     # Set up when the run began and not when the worker took it.
+    agents.site()
     run = agents.start(task())
     agents.work(ai_provider="")
     assert agents.shown(run)["tasks"][0]["error"]["code"] == "server.gateway.key_missing"
-    agents.site()
+    # Editing goes on.
+    agents.command({"name": "programme.set", "version": 1, "args": {"programme": None}})
 
 
 def test_the_module_switched_off_refuses_every_route(agents, monkeypatch):
+    agents.site()
     agents.script({"massing-designer": [finish("Done.")]})
     run = agents.start(task())
     token = agents.token(run)
@@ -261,7 +264,8 @@ def test_the_module_switched_off_refuses_every_route(agents, monkeypatch):
         answer = agents.a(method, path + end, json=body)
         assert answer.json()["error"]["code"] == "agents.runtime.switched_off", end
     assert agents.door(token, 1, 1, "option.check").status_code == 503
-    agents.site()
+    # Editing goes on.
+    agents.command({"name": "programme.set", "version": 1, "args": {"programme": None}})
 
 
 def test_v18_a_faulty_agent_file_is_named_and_the_others_work(agents, tmp_path, monkeypatch):

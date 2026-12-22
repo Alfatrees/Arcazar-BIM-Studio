@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import { formatArea, formatNumber } from "../format.js";
 import type { AgentTask, Picture } from "../state/server.js";
+import { Findings } from "./Findings.js";
 
 const path = (points: [number, number][]) => points.map((p) => p.join(",")).join(" ");
 
@@ -63,8 +64,6 @@ export function OptionCard({ task, read, onKeep }: Props) {
   }, [read, number, option]);
   const result = task.result;
   const figures = result?.figures ?? null;
-  const findings = result?.findings ?? [];
-  const unchecked = result?.unchecked ?? [];
   return (
     <li className="ai-card" data-option-of={number} data-recommended={task.recommended}>
       <div className="ai-row">
@@ -90,25 +89,18 @@ export function OptionCard({ task, read, onKeep }: Props) {
           )}
         </dl>
       )}
-      {result?.passed === true ? (
-        <p>Keeps every rule that was checked.</p>
-      ) : (
-        findings.map((f) => (
-          <p key={f} className="ai-warn">
-            {f}
-          </p>
-        ))
-      )}
-      {unchecked.length > 0 && <p className="ai-quiet">Not checked. {unchecked.join(". ")}.</p>}
-      {(result?.notes ?? []).map((n) => (
-        <p key={n} className="ai-quiet">
-          {n}.
+      {result?.incomplete === true && (
+        <p className="ai-warn" data-incomplete>
+          Not finished. {task.error?.message}
         </p>
-      ))}
-      {result?.unverified === true && (
-        <p className="ai-quiet">Bye-law values used here are not verified yet.</p>
       )}
-      {result?.summary != null && <p className="ai-quiet">{result.summary}</p>}
+      {task.changed_since === true && (
+        <p className="ai-warn" data-changed-since>
+          Changed since it was checked. The figures here are of the earlier state; Keep checks it
+          again.
+        </p>
+      )}
+      {result !== null && <Findings result={result} />}
       {onKeep !== undefined && (
         <Button
           tone={task.recommended ? "accent" : "chip"}
