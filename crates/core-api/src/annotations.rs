@@ -126,6 +126,8 @@ struct Reader<'a> {
     session: &'a Session,
     units: UnitChoice,
     show: PlanLabelsShown,
+    /// The bye-law's results, worked out once.
+    rules: Option<model::rules::RuleResults>,
 }
 
 impl Reader<'_> {
@@ -197,24 +199,29 @@ impl Reader<'_> {
         let Some((outline, inward)) = flat(&plot.outline).zip(inwards(&plot.outline)) else {
             return Vec::new();
         };
-        let rules = model::rules::results(m).ok();
-        let envelope = rules.as_ref().and_then(|r| r.envelope.as_ref());
+        let rules = self.rules.as_ref();
+        let envelope = rules.and_then(|r| r.envelope.as_ref());
         let mut sides = Vec::new();
         let mut strips = Vec::new();
         let n = plot.outline.len();
         for (i, way) in inward.iter().enumerate() {
             let (v, w) = (plot.outline[i], plot.outline[(i + 1) % n]);
-            let (a, b) = ([v[0], v[1]], [w[0], w[1]]);
+            let side = geom2d::Edge::new(
+                geom2d::Point2::new(v[0], v[1]),
+                geom2d::Point2::new(w[0], w[1]),
+                v[2],
+            );
             if self.show.sides {
-                let side = geom2d::Edge {
-                    start: geom2d::Point2 { x: v[0], y: v[1] },
-                    end: geom2d::Point2 { x: w[0], y: w[1] },
-                    bulge: v[2],
-                };
+                // A curve is named at its own middle, where it runs along its chord.
+                let mid = side.midpoint();
                 sides.push(Item {
                     id: format!("plot.edge.{}", i + 1),
                     place: Place::Side { inward: *way },
-                    outline: vec![a, b],
+                    outline: if side.is_arc() {
+                        vec![[mid.x, mid.y]; 2]
+                    } else {
+                        vec![[v[0], v[1]], [w[0], w[1]]]
+                    },
                     name: None,
                     own_name: None,
                     figure: self.text(side.length(), Quantity::Length),
@@ -222,10 +229,9 @@ impl Reader<'_> {
             }
             let setback = envelope.and_then(|e| e.setbacks.get(i)).copied();
             if self.show.setbacks
-                && let (Some(d), Some(r)) = (setback, rules.as_ref())
+                && let (Some(d), Some(r)) = (setback, rules)
                 && d > geom2d::tolerance::LENGTH
             {
-                let far = |p: [f64; 2]| [p[0] + d * way[0], p[1] + d * way[1]];
                 let own = m
                     .project
                     .rules
@@ -239,7 +245,7 @@ impl Reader<'_> {
                 strips.push(Item {
                     id: format!("setback.{}", i + 1),
                     place: Place::Inside,
-                    outline: vec![a, b, far(b), far(a)],
+                    outline: strip(&side, d, *way),
                     name: Some("Setback"),
                     own_name: None,
                     figure: marked(self.text(d, Quantity::Length), unverified),
@@ -285,18 +291,18 @@ impl Reader<'_> {
                     "Floor area ratio",
                     "far_achieved",
                     Quantity::Ratio,
-                    rules
-                        .as_ref()
-                        .map(|r| (r.check.far.base, r.check.far.trace.unverified)),
+                    // The base ratio's own mark: the check also rests on what may be bought.
+                    rules.map(|r| {
+                        let base = &r.permissible.base_floor_area.trace;
+                        (r.check.far.base, base.unverified)
+                    }),
                 ),
                 (
                     "coverage",
                     "Ground coverage",
                     "ground_coverage",
                     Quantity::Percent,
-                    rules
-                        .as_ref()
-                        .map(|r| (r.check.coverage.limit, r.check.coverage.trace.unverified)),
+                    rules.map(|r| (r.check.coverage.limit, r.check.coverage.trace.unverified)),
                 ),
             ] {
                 let Some(now) = self.value(model::SITE, key) else {
@@ -322,6 +328,29 @@ fn marked(text: String, unverified: bool) -> String {
     } else {
         text
     }
+}
+
+/// The ground a setback of `d` metres takes along a side: from the side, straight or curved,
+/// to the line `d` inside it. `way` is the way in at the side's middle.
+fn strip(side: &geom2d::Edge, d: f64, way: [f64; 2]) -> Vec<[f64; 2]> {
+    let n = if side.is_arc() { 32 } else { 1 };
+    let centre = side.arc().map(|a| a.centre);
+    let mid = side.midpoint();
+    let along = |i: u32| side.point_at(f64::from(i) / f64::from(n));
+    let inside = |p: geom2d::Point2| match centre {
+        Some(c) => {
+            // Towards the circle's centre, or away from it for a side that curves inwards.
+            let out = (mid.x - c.x) * way[0] + (mid.y - c.y) * way[1];
+            let sign = if out < 0.0 { -1.0 } else { 1.0 };
+            let r = geom2d::math::dist(p, c);
+            let k = (r + sign * d).max(0.0) / r;
+            [c.x + (p.x - c.x) * k, c.y + (p.y - c.y) * k]
+        }
+        None => [p.x + d * way[0], p.y + d * way[1]],
+    };
+    let mut o: Vec<[f64; 2]> = (0..=n).map(|i| [along(i).x, along(i).y]).collect();
+    o.extend((0..=n).rev().map(|i| inside(along(i))));
+    o
 }
 
 /// A circle as the outline of a bubble, for its label's place.
@@ -368,17 +397,18 @@ fn inwards(outline: &[[f64; 3]]) -> Option<Vec<[f64; 2]>> {
 ///
 /// # Errors
 ///
-/// `core.api.bad_request` when the view, its scale or the height of a line is not a size.
+/// `core.api.bad_request` when the view, its scale, the height of a line or a text's width is not a size.
 pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabels, ModelError> {
     let size = |v: f64, most: f64| v.is_finite() && v > 0.0 && v <= most;
     let sane = args.frame.iter().all(|v| size(*v, MAX_VIEW))
         && args.centre.iter().all(|v| v.is_finite())
         && size(args.px_per_m, 1e6)
-        && size(args.line, 200.0);
+        && size(args.line, 200.0)
+        && args.widths.values().all(|w| size(*w, MAX_VIEW));
     if !sane {
         return Err(ModelError::new(
             model::ErrorCode::InvalidArgument,
-            "annotations.plan: the view's width, height, scale and line height must be sizes greater than 0",
+            "annotations.plan: the view's width, height, scale, line height and text widths must be sizes greater than 0",
         )
         .with_module_code(crate::BAD_REQUEST));
     }
@@ -386,6 +416,7 @@ pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabel
         session,
         units: session.unit_choice(),
         show: args.show,
+        rules: model::rules::results(session.model()).ok(),
     };
     let ids: BTreeSet<&ObjectId> = args.items.iter().collect();
     // Elements first, just below themselves; then the rooms; then the site's own figures.
@@ -414,30 +445,34 @@ pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabel
             frame[1] / 2.0 + (p[1] - args.centre[1]) * k,
         ]
     };
+    // The placer measures by the text itself, so a name goes to it in capitals, as it is drawn,
+    // and comes back as the person wrote it.
+    let mut names = BTreeMap::new();
     let mut widths = BTreeMap::new();
     let mut unmeasured = BTreeSet::new();
     let items: Vec<AnnotatedItem> = site
         .into_iter()
         .map(|i| {
             let name = i.own_name.or_else(|| i.name.map(str::to_string));
-            // A text is measured as it is drawn: a name in capitals, a figure as written.
-            let drawn = name.iter().map(|n| (n.clone(), n.to_uppercase()));
-            for (text, as_drawn) in drawn.chain([(i.figure.clone(), i.figure.clone())]) {
-                match args.widths.get(&as_drawn) {
-                    _ if text.is_empty() => {}
+            let drawn = name.as_ref().map(|n| n.to_uppercase());
+            for text in drawn.iter().chain([&i.figure]).filter(|t| !t.is_empty()) {
+                match args.widths.get(text) {
                     Some(w) => {
-                        widths.insert(text, w * MM);
+                        widths.insert(text.clone(), w * MM);
                     }
                     None => {
-                        unmeasured.insert(as_drawn);
+                        unmeasured.insert(text.clone());
                     }
                 }
+            }
+            if let Some(n) = name {
+                names.insert(i.id.clone(), n);
             }
             AnnotatedItem {
                 id: i.id,
                 place: i.place,
                 outline: i.outline.iter().map(on).collect(),
-                name,
+                name: drawn,
                 figure: i.figure,
             }
         })
@@ -459,11 +494,10 @@ pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabel
     let mut lines = Vec::new();
     let m = session.model();
     let site_lines = m.site.plot.iter().map(|p| p.outline.clone()).chain(
-        model::rules::results(m)
-            .ok()
-            .and_then(|r| r.envelope)
-            .into_iter()
-            .flat_map(|e| e.outlines),
+        r.rules
+            .iter()
+            .filter_map(|r| r.envelope.as_ref())
+            .flat_map(|e| e.outlines.iter().cloned()),
     );
     for o in site_lines.filter_map(|o| flat(&o)).chain(walls) {
         lines.extend((0..o.len()).map(|i| [on(&o[i]), on(&o[(i + 1) % o.len()])]));
@@ -482,8 +516,8 @@ pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabel
             .map(|l| {
                 let [x0, x1, y0, y1] = l.room;
                 PlanLabel {
+                    name: names.get(&l.item).cloned(),
                     item: l.item,
-                    name: l.name,
                     figure: l.figure,
                     marker: l.marker,
                     room: [x0 / MM, (frame[1] - y1) / MM, x1 / MM, (frame[1] - y0) / MM],
@@ -495,8 +529,8 @@ pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabel
             .into_iter()
             .map(|k| PlanLabelKey {
                 marker: k.marker,
+                name: names.get(&k.item).cloned(),
                 item: k.item,
-                name: k.name,
                 figure: k.figure,
             })
             .collect(),

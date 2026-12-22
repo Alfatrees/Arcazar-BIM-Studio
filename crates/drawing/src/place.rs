@@ -15,6 +15,8 @@ const GAP: f64 = 1.0;
 const DROP: u32 = 12;
 /// How far a number may be put from its item's box, mm.
 const NEAR: f64 = 6.0;
+/// The width of a digit of a number, mm.
+const DIGIT: f64 = 2.0;
 /// The most points a placement search tries in one region, about.
 const GRID_POINTS: f64 = 40_000.0;
 /// The same for the plan on the screen, placed again each time the view rests (B0.21 R10): a
@@ -43,7 +45,7 @@ pub(crate) fn size(
     match (marker, name) {
         (Some(m), _) => {
             let digits = m.checked_ilog10().unwrap_or(0) + 1;
-            (2.0 * f64::from(digits) + 1.0, 1.0)
+            (DIGIT * f64::from(digits) + 1.0, 1.0)
         }
         (None, Some(n)) if figure.is_empty() => (width(o, n), 1.0),
         (None, Some(n)) => (width(o, n).max(width(o, figure)), 2.0),
@@ -94,6 +96,14 @@ fn overlap(a: Bx, b: Bx) -> bool {
 /// True when the segment `p`–`q` passes through the inside of `b` (its edges excepted):
 /// the segment clipped to the box, Liang and Barsky's way, keeps a length.
 fn crosses(b: Bx, p: [f64; 2], q: [f64; 2]) -> bool {
+    // Wholly to one side of the box, as most lines are.
+    if (p[0] <= b[0] && q[0] <= b[0])
+        || (p[0] >= b[1] && q[0] >= b[1])
+        || (p[1] <= b[2] && q[1] <= b[2])
+        || (p[1] >= b[3] && q[1] >= b[3])
+    {
+        return false;
+    }
     let (x0, x1, y0, y1) = (b[0] + LENGTH, b[1] - LENGTH, b[2] + LENGTH, b[3] - LENGTH);
     let (dx, dy) = (q[0] - p[0], q[1] - p[1]);
     let (mut lo, mut hi) = (0.0_f64, 1.0_f64);
@@ -120,6 +130,59 @@ fn crosses(b: Bx, p: [f64; 2], q: [f64; 2]) -> bool {
     (hi - lo) * len > LENGTH
 }
 
+/// Where a number stands.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Stand {
+    /// Near its item, on no element.
+    Near,
+    /// On its own element, and on no other.
+    Own,
+    /// Inside its area, on whatever element that lies on: a room's.
+    Inside,
+}
+
+/// An element no label may cover.
+struct Solid {
+    around: Bx,
+    shape: Option<geom2d::Shape>,
+    /// Its outline, when each of its sides is also a line no label crosses: a box clear of the
+    /// lines is then in or out as its middle is, with no areas to compare.
+    ring: Option<Vec<[f64; 2]>>,
+}
+
+/// What lies near a region: see [`Placer::near`].
+struct Near<'a> {
+    boxes: Vec<Bx>,
+    edges: Vec<[[f64; 2]; 2]>,
+    solids: Vec<&'a Solid>,
+}
+
+impl Near<'_> {
+    fn open(&self, b: Bx) -> bool {
+        free(b, &self.boxes, &self.edges)
+    }
+
+    fn clear(&self, b: Bx) -> bool {
+        self.open(b) && !self.solids.iter().any(|s| covers(s, b))
+    }
+}
+
+/// True when the box shares area with the element.
+fn covers(s: &Solid, b: Bx) -> bool {
+    if !overlap(b, s.around) {
+        return false;
+    }
+    if let Some(ring) = &s.ring {
+        return middle_in(ring, b);
+    }
+    match (&s.shape, box_shape(b)) {
+        (Some(s), Some(r)) => {
+            geom2d::intersection(&r, s).is_ok_and(|both| geom2d::area(&both) > AREA)
+        }
+        _ => true,
+    }
+}
+
 /// True when `b` keeps [`SPACE`] from each box and [`LINE_SPACE`] from each line.
 fn free(b: Bx, boxes: &[Bx], edges: &[[[f64; 2]; 2]]) -> bool {
     !boxes.iter().any(|&o| overlap(grown(b, SPACE), o))
@@ -135,9 +198,16 @@ fn holds(outline: &[[f64; 2]], b: Bx) -> bool {
     if sides().any(|(p, q)| crosses(b, p, q)) {
         return false;
     }
+    middle_in(outline, b)
+}
+
+/// True when the middle of `b` lies inside the outline, by even and odd: the sides a ray from
+/// the middle to the right goes through.
+fn middle_in(outline: &[[f64; 2]], b: Bx) -> bool {
     let (x, y) = ((b[0] + b[1]) / 2.0, (b[2] + b[3]) / 2.0);
-    // Even and odd: the sides a ray from the middle to the right goes through.
-    sides()
+    let n = outline.len();
+    (0..n)
+        .map(|i| (outline[i], outline[(i + 1) % n]))
         .filter(|(p, q)| {
             (p[1] > y) != (q[1] > y) && x < p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0])
         })
@@ -181,8 +251,9 @@ fn box_shape(b: Bx) -> Option<geom2d::Shape> {
 }
 
 /// Points of a 1 mm grid over `region`, nearest to `centre` first; on a tie, lower rows first,
-/// then left to right, so the order never varies.
-fn grid(region: Bx, centre: [f64; 2], most: f64) -> Vec<[f64; 2]> {
+/// then left to right, so the order never varies. The grid starts at a whole millimetre, or
+/// `through` its centre, so that a narrow region has its middle column wherever it lies.
+fn grid(region: Bx, centre: [f64; 2], most: f64, through: bool) -> Vec<[f64; 2]> {
     // At most about `most` points: a region larger than that is searched on a coarser
     // grid, so a large frame cannot make the search run long (review of revision 2).
     let area = (region[1] - region[0]) * (region[3] - region[2]);
@@ -190,10 +261,17 @@ fn grid(region: Bx, centre: [f64; 2], most: f64) -> Vec<[f64; 2]> {
         return Vec::new();
     }
     let step = libm::sqrt(area / most).max(1.0);
+    let first = |low: f64, middle: f64| {
+        if through {
+            middle - ((middle - low) / step).floor() * step
+        } else {
+            low.floor()
+        }
+    };
     let mut pts = Vec::new();
-    let mut y = region[2].floor();
+    let mut y = first(region[2], centre[1]);
     while y <= region[3] {
-        let mut x = region[0].floor();
+        let mut x = first(region[0], centre[0]);
         while x <= region[1] {
             pts.push((libm::hypot(x - centre[0], y - centre[1]), [x, y]));
             x += step;
@@ -213,8 +291,12 @@ pub(crate) struct Placer<'a> {
     o: &'a Options,
     frame: [f64; 2],
     edges: Vec<[[f64; 2]; 2]>,
-    solids: Vec<(Bx, Option<geom2d::Shape>)>,
+    solids: Vec<Solid>,
     boxes: Vec<Bx>,
+    /// The width of a digit of a number, mm.
+    pub(crate) digit: f64,
+    /// How far, at most, a name moves down from just below its item, mm.
+    pub(crate) drop: u32,
     pub(crate) labels: Vec<Label>,
     pub(crate) key: Vec<KeyEntry>,
 }
@@ -227,6 +309,8 @@ impl<'a> Placer<'a> {
             edges: Vec::new(),
             solids: Vec::new(),
             boxes: Vec::new(),
+            digit: DIGIT,
+            drop: DROP,
             labels: Vec::new(),
             key: Vec::new(),
         }
@@ -239,7 +323,23 @@ impl<'a> Placer<'a> {
 
     /// An element's outline on paper, which no label may cover.
     pub(crate) fn solid(&mut self, pts: &[[f64; 2]]) {
-        self.solids.push((bounds(pts), paper_shape(pts)));
+        self.solids.push(Solid {
+            around: bounds(pts),
+            shape: paper_shape(pts),
+            ring: None,
+        });
+    }
+
+    /// An element with each side of its outline a line no label may cross.
+    pub(crate) fn outlined(&mut self, pts: &[[f64; 2]]) {
+        for (k, p) in pts.iter().enumerate() {
+            self.edge(*p, pts[(k + 1) % pts.len()]);
+        }
+        self.solids.push(Solid {
+            around: bounds(pts),
+            shape: None,
+            ring: Some(pts.to_vec()),
+        });
     }
 
     /// True when a box stays in the frame, shares no area with a label or an element, and
@@ -250,20 +350,37 @@ impl<'a> Placer<'a> {
 
     /// True when the box shares no area with an element.
     fn off_elements(&self, b: Bx) -> bool {
-        !self.solids.iter().any(|(bb, shape)| {
-            overlap(b, *bb)
-                && match (shape, box_shape(b)) {
-                    (Some(s), Some(r)) => {
-                        geom2d::intersection(&r, s).is_ok_and(|both| geom2d::area(&both) > AREA)
-                    }
-                    _ => true,
-                }
-        })
+        !self.solids.iter().any(|s| covers(s, b))
     }
 
     /// As [`Self::clear`], but the box may stand on an element, as a room's name does.
     fn open(&self, b: Bx) -> bool {
         self.framed(b) && free(b, &self.boxes, &self.edges)
+    }
+
+    /// What can be in the way of a label anywhere in `region`: looked up once for a search,
+    /// not at each place tried.
+    fn near(&self, region: Bx) -> Near<'_> {
+        let reach = grown(region, SPACE);
+        Near {
+            boxes: self
+                .boxes
+                .iter()
+                .filter(|o| overlap(reach, **o))
+                .copied()
+                .collect(),
+            edges: self
+                .edges
+                .iter()
+                .filter(|e| crosses(reach, e[0], e[1]))
+                .copied()
+                .collect(),
+            solids: self
+                .solids
+                .iter()
+                .filter(|s| overlap(reach, s.around))
+                .collect(),
+        }
     }
 
     fn framed(&self, b: Bx) -> bool {
@@ -293,7 +410,7 @@ impl<'a> Placer<'a> {
         figure: &str,
     ) -> bool {
         let (w, lines) = size(self.o, name, figure, None);
-        let Some(at) = self.place_within(area, on, w, lines) else {
+        let Some(at) = self.place_within(area, |_| on, w, lines) else {
             return false;
         };
         let b = room(at, Align::Middle, w, lines, self.o.line_mm);
@@ -311,7 +428,13 @@ impl<'a> Placer<'a> {
         true
     }
 
-    fn place_within(&self, area: &[[f64; 2]], on: bool, w: f64, lines: f64) -> Option<[f64; 2]> {
+    fn place_within(
+        &self,
+        area: &[[f64; 2]],
+        on: impl Fn(&Solid) -> bool,
+        w: f64,
+        lines: f64,
+    ) -> Option<[f64; 2]> {
         let line = self.o.line_mm;
         let b = bounds(area);
         if b[1] - b[0] < w - LENGTH || b[3] - b[2] < lines * line - LENGTH {
@@ -322,18 +445,13 @@ impl<'a> Placer<'a> {
             (b[0] + b[1]) / 2.0,
             (b[2] + b[3]) / 2.0 + 1.0 + (lines / 2.0 - 1.0) * line,
         ];
-        // Only what reaches into the area can be in the way: looked up once, not at each try.
-        let reach = grown(b, SPACE);
-        let boxes = self.boxes.iter().filter(|o| overlap(reach, **o));
-        let boxes: Vec<Bx> = boxes.copied().collect();
-        let edges = self.edges.iter().filter(|e| crosses(reach, e[0], e[1]));
-        let edges: Vec<[[f64; 2]; 2]> = edges.copied().collect();
+        let near = self.near(b);
         let fits = |at: [f64; 2]| {
             let b = room(at, Align::Middle, w, lines, line);
             self.framed(b)
-                && free(b, &boxes, &edges)
+                && near.open(b)
                 && holds(area, b)
-                && (on || self.off_elements(b))
+                && !near.solids.iter().any(|s| !on(s) && covers(s, b))
         };
         if fits(from) {
             return Some(from);
@@ -341,32 +459,38 @@ impl<'a> Placer<'a> {
         // The baselines whose label stays within the area's own box.
         let [dx0, dx1, dy0, dy1] = room([0.0, 0.0], Align::Middle, w, lines, line);
         let region = [b[0] - dx0, b[1] - dx1, b[2] - dy0, b[3] - dy1];
-        grid(region, from, SCREEN_POINTS)
+        grid(region, from, SCREEN_POINTS, true)
             .into_iter()
             .find(|&p| fits(p))
     }
 
-    /// The label as a number, inside `area` for a room or near the item's box for the rest,
+    /// The label as a number, where `stand` says,
     /// only where it is clear; false when there is no such place, and nothing is listed.
     pub(crate) fn mark_clear(
         &mut self,
         item: &[[f64; 2]],
-        inside: bool,
+        stand: Stand,
         name: Option<&str>,
         figure: &str,
     ) -> bool {
         let marker = u32::try_from(self.key.len() + 1).unwrap_or(u32::MAX);
         let (w, lines) = size(self.o, None, figure, Some(marker));
+        let w = (w - 1.0) / DIGIT * self.digit + 1.0;
         let line = self.o.line_mm;
-        let found = if inside {
-            self.place_within(item, true, w, lines)
+        let own = |s: &Solid| stand == Stand::Inside || s.ring.as_deref() == Some(item);
+        let found = if stand != Stand::Near {
+            self.place_within(item, own, w, lines)
         } else {
             let b = bounds(item);
             let from = [(b[0] + b[1]) / 2.0, (b[2] + b[3]) / 2.0 + 1.0 - line / 2.0];
-            let near = [b[0] - NEAR, b[1] + NEAR, b[2] - NEAR, b[3] + NEAR];
-            grid(near, from, SCREEN_POINTS)
+            let region = grown(b, NEAR);
+            let near = self.near(grown(region, w + line));
+            grid(region, from, SCREEN_POINTS, true)
                 .into_iter()
-                .find(|&at| self.clear(room(at, Align::Middle, w, lines, line)))
+                .find(|&at| {
+                    let b = room(at, Align::Middle, w, lines, line);
+                    self.framed(b) && near.clear(b)
+                })
         };
         let Some(at) = found else {
             return false;
@@ -426,11 +550,15 @@ impl<'a> Placer<'a> {
     /// The nearest clear place wins, a millimetre down counting as two along, so a label
     /// steps under a neighbour rather than running far beside it (try-out of revision 2).
     pub(crate) fn below(&mut self, item: Bx, name: Option<&str>, figure: &str) -> bool {
-        let (w, _) = size(self.o, name, figure, None);
+        let (w, lines) = size(self.o, name, figure, None);
         let centre = (item[0] + item[1]) / 2.0;
-        let reach = (item[1] - item[0] + w) / 2.0;
+        // No label stands further along than the frame is wide.
+        let reach = ((item[1] - item[0] + w) / 2.0).min(self.frame[0]);
+        if w > self.frame[0] + 2.0 * LENGTH {
+            return false;
+        }
         let mut tries: Vec<(f64, u32, f64)> = Vec::new();
-        for drop in 0..=DROP {
+        for drop in 0..=self.drop {
             let mut step = 0.0;
             while step < reach - LENGTH {
                 for along in [step, -step] {
@@ -448,11 +576,20 @@ impl<'a> Placer<'a> {
                 .then(a.1.cmp(&b.1))
                 .then(b.2.total_cmp(&a.2))
         });
-        tries.into_iter().any(|(_, drop, along)| {
+        let line = self.o.line_mm;
+        let near = self.near([
+            centre - reach - w / 2.0,
+            centre + reach + w / 2.0,
+            item[2] - GAP - f64::from(self.drop) - lines * line,
+            item[2],
+        ]);
+        let found = tries.into_iter().find_map(|(_, drop, along)| {
             let top = item[2] - GAP - f64::from(drop);
-            let y = top + 1.0 - self.o.line_mm;
-            self.put([centre + along, y], Align::Middle, name, figure)
-        })
+            let at = [centre + along, top + 1.0 - line];
+            let b = room(at, Align::Middle, w, lines, line);
+            (self.framed(b) && near.clear(b)).then_some(at)
+        });
+        found.is_some_and(|at| self.put(at, Align::Middle, name, figure))
     }
 
     /// A name with its figure inside `area` (paper points), as near its corners' mean as is
@@ -475,7 +612,7 @@ impl<'a> Placer<'a> {
         };
         let mut at = fits(mean).then_some(mean);
         if at.is_none() {
-            at = grid(bounds(area), mean, GRID_POINTS)
+            at = grid(bounds(area), mean, GRID_POINTS, false)
                 .into_iter()
                 .find(|&p| fits(p));
         }
@@ -508,7 +645,7 @@ impl<'a> Placer<'a> {
         ];
         let whole = [0.0, self.frame[0], 0.0, self.frame[1]];
         for region in [near, whole] {
-            let found = grid(region, from, GRID_POINTS)
+            let found = grid(region, from, GRID_POINTS, false)
                 .into_iter()
                 .map(|at| (at, room(at, Align::Middle, w, lines, line)))
                 .find(|&(_, b)| self.clear(b));

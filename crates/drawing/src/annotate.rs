@@ -3,15 +3,18 @@
 //! or with what the screen says is taken. An item whose label has no place becomes a number
 //! listed in a key; one with no place even for a number is counted, never drawn over another.
 
-use crate::place::{Bx, Placer, bounds, room, size};
+use crate::place::{Bx, Placer, Stand, bounds, room, size};
 use crate::{Options, fits_frame, side_place};
+
+/// How far, at most, a name moves down from just below its element, mm: one line of text.
+const DROP: u32 = 4;
 
 /// Where an item's label goes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Place {
     /// Just below the item, which no label covers: an element.
     Below,
-    /// Just below the area, which may hold other labels: the plot.
+    /// Just below the area, or inside it clear of every element: the plot.
     Under,
     /// Inside the area, on an element or not: a room, or the strip of a setback.
     Inside,
@@ -79,7 +82,8 @@ pub struct Annotated {
 }
 
 /// Labels `items`, in their order, in a view `frame` mm wide and high. No label crosses a line
-/// of `lines` (every line drawn but the elements' own) or an element's outline, or shares area with a box of `taken` (`[x0, x1, y0, y1]`).
+/// of `lines` (every line drawn but the elements' own) or an element's outline, or shares area
+/// with a box of `taken` (`[x0, x1, y0, y1]`).
 /// An item whose label would stand outside the view has none.
 #[must_use]
 pub fn annotate(
@@ -90,14 +94,15 @@ pub fn annotate(
     options: &Options,
 ) -> Annotated {
     let mut place = Placer::new(options, frame);
+    // A number grows with the text; it is 2 mm a digit at the report's 4 mm a line.
+    place.digit = options.line_mm / 2.0;
+    // On the screen a name stands just below its element or gives way to a number.
+    place.drop = DROP;
     for l in lines {
         place.edge(l[0], l[1]);
     }
     for i in items.iter().filter(|i| i.place == Place::Below) {
-        for (k, p) in i.outline.iter().enumerate() {
-            place.edge(*p, i.outline[(k + 1) % i.outline.len()]);
-        }
-        place.solid(&i.outline);
+        place.outlined(&i.outline);
     }
     for t in taken {
         place.taken(*t);
@@ -106,20 +111,31 @@ pub fn annotate(
     for i in items {
         let b = bounds(&i.outline);
         let name = i.name.as_deref();
-        if (name.is_none() && i.figure.is_empty()) || !seen(b, frame, i.place, options.line_mm) {
+        if (name.is_none() && i.figure.is_empty()) || !seen(b, frame, i.place) {
             continue;
         }
         let put = match i.place {
-            Place::Below | Place::Under => place.below(b, name, &i.figure),
+            Place::Below => place.below(b, name, &i.figure),
+            Place::Under => {
+                place.below(b, name, &i.figure) || place.within(&i.outline, false, name, &i.figure)
+            }
             Place::Inside => place.within(&i.outline, true, name, &i.figure),
             Place::Clear => place.within(&i.outline, false, name, &i.figure),
             Place::Side { inward } => side(&mut place, i, inward, frame, options),
         };
-        let inside = matches!(i.place, Place::Inside);
         // A number stands for an item seen whole; one partly out of view gets its label when
-        // it is moved into view.
+        // it is moved into view. Where elements touch, it stands on its own element.
         let whole = matches!(i.place, Place::Side { .. }) || fits_frame(b, frame);
-        if !put && !(whole && place.mark_clear(&i.outline, inside, name, &i.figure)) {
+        let stands: &[Stand] = match i.place {
+            _ if put || !whole => &[],
+            Place::Inside => &[Stand::Inside],
+            Place::Below => &[Stand::Near, Stand::Own],
+            _ => &[Stand::Near],
+        };
+        let marked = stands
+            .iter()
+            .any(|s| place.mark_clear(&i.outline, *s, name, &i.figure));
+        if !put && !marked {
             out.left_out += u32::from(whole);
             continue;
         }
@@ -146,12 +162,12 @@ pub fn annotate(
 }
 
 /// True when the place an item's label belongs in is in view.
-fn seen(b: Bx, frame: [f64; 2], place: Place, line: f64) -> bool {
+fn seen(b: Bx, frame: [f64; 2], place: Place) -> bool {
     let across = b[1] > 0.0 && b[0] < frame[0];
     match place {
         Place::Below | Place::Under => {
             let middle = (b[0] + b[1]) / 2.0;
-            (0.0..=frame[0]).contains(&middle) && b[2] > 2.0 * line && b[2] < frame[1]
+            (0.0..=frame[0]).contains(&middle) && b[2] > 0.0 && b[2] < frame[1]
         }
         Place::Side { .. } => {
             let at = [(b[0] + b[1]) / 2.0, (b[2] + b[3]) / 2.0];

@@ -1,5 +1,7 @@
-//! Check V9 of B0.21 (R10): the labels of a plan of 200 rooms, placed again each time the view
-//! rests, in under 50 ms, measured natively. Exits with 1 when over budget.
+//! Check V9 of B0.21 (R10): the labels of a plan of 200 rooms, and of one of 200 elements,
+//! placed again each time the view rests, in under 50 ms for rooms and 100 ms for elements,
+//! measured natively. Checking 200 elements against the bye-law takes about 30 ms of the second.
+//! Exits with 1 when over budget.
 //!
 //! Run with `just bench` (or `cargo bench -p core-api --bench speed`).
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)] // a speed check reads the clock
@@ -23,7 +25,7 @@ fn ask(p: &Project, name: &str, args: &Value) -> Value {
     serde_json::from_str::<Value>(&a).unwrap()["ok"].clone()
 }
 
-fn main() -> ExitCode {
+fn plot() -> Project {
     let mut p = Project::open(
         &json!({"project": "0193d000000070008000000000000001",
                 "option": "0193d000000070008000000000000002"})
@@ -47,13 +49,22 @@ fn main() -> ExitCode {
         &mut p,
         &json!({"name": "rules.attach", "version": 1, "args": {"sheet": sheet, "authority": null}}),
     );
+    p
+}
+
+fn block(p: &mut Project, id: &str, centre: [f64; 2], size: [f64; 2]) {
     apply(
-        &mut p,
+        p,
         &json!({"name": "block.add", "version": 2, "args": {
-            "id": A1, "parent": "site", "name": "A1",
-            "footprint": {"box": {"centre": [15, 20], "width": 10, "depth": 20, "rotation": 0}},
+            "id": id, "parent": "site", "name": "A1",
+            "footprint": {"box": {"centre": centre, "width": size[0], "depth": size[1], "rotation": 0}},
             "floors": 4, "floor_height": 3, "base_level": 0}}),
     );
+}
+
+fn main() -> ExitCode {
+    let mut p = plot();
+    block(&mut p, A1, [15.0, 20.0], [10.0, 20.0]);
     let level = ask(&p, "children", &json!({"id": A1}))[0]["id"].clone();
     let mut items = vec![json!(A1)];
     // Ten across and twenty up, each 3 x 2 m, over the plot of 30 x 40 m.
@@ -68,6 +79,27 @@ fn main() -> ExitCode {
         );
         items.push(json!(id));
     }
+    let mut q = plot();
+    // Twenty across and ten up, each 4 x 4 m and 5 m apart: a layout of plots.
+    let elements: Vec<Value> = (0..200_u32)
+        .map(|i| {
+            let id = format!("0193d00000007000800000000002{i:04x}");
+            let at = [f64::from(i % 20) * 5.0 - 35.0, f64::from(i / 20) * 5.0];
+            block(&mut q, &id, at, [4.0, 4.0]);
+            json!(id)
+        })
+        .collect();
+    let rooms = inside(&p, "rooms", &items, 50.0);
+    let elements = inside(&q, "elements", &elements, 100.0);
+    if rooms && elements {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// True when the labels of the items are placed within the budget at each scale.
+fn inside(p: &Project, what: &str, items: &[Value], budget: f64) -> bool {
     let mut ok = true;
     for px in [12.0, 25.0, 60.0] {
         let mut view = json!({
@@ -76,7 +108,7 @@ fn main() -> ExitCode {
             "show": {"names": true, "areas": true, "heights": true, "sides": true, "plot": true,
                      "envelope": true, "setbacks": true, "ratios": true}});
         // Each text 8 px a letter.
-        let texts = ask(&p, "annotations.plan", &view)["unmeasured"].clone();
+        let texts = ask(p, "annotations.plan", &view)["unmeasured"].clone();
         for t in texts.as_array().unwrap() {
             let t = t.as_str().unwrap();
             view["widths"][t] = json!(8 * t.chars().count());
@@ -84,23 +116,19 @@ fn main() -> ExitCode {
         let mut runs: Vec<f64> = (0..11)
             .map(|_| {
                 let at = Instant::now();
-                let a = ask(&p, "annotations.plan", &view);
+                let a = ask(p, "annotations.plan", &view);
                 assert!(!a["labels"].as_array().unwrap().is_empty());
                 at.elapsed().as_secs_f64() * 1e3
             })
             .collect();
         runs.sort_by(f64::total_cmp);
-        let inside = runs[5] < 50.0;
+        let inside = runs[5] < budget;
         ok &= inside;
         println!(
-            "labels of 200 rooms at {px} px a metre: median {:.1} ms, budget 50 ms: {}",
+            "labels of 200 {what} at {px} px a metre: median {:.1} ms, budget {budget} ms: {}",
             runs[5],
             if inside { "inside" } else { "OVER" }
         );
     }
-    if ok {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    }
+    ok
 }

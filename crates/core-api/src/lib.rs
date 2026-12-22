@@ -6,8 +6,8 @@
 //! Nothing here reads a clock, a file or the network: callers supply the time and the
 //! saved state, and store what is returned.
 
-pub mod annotations;
-mod bridge;
+mod annotations;
+pub mod bridge;
 pub mod canvas;
 pub mod coordinate;
 mod governing;

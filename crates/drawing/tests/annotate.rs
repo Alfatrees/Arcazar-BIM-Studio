@@ -261,8 +261,45 @@ fn v4_no_label_overlaps_another_on_200_random_plans() {
         }
         let taken = [[90.0, 120.0, 60.0, 80.0]];
         let o = wide(&items, r.next(8.0, 25.0));
-        let d = annotate(&items, &[], &taken, [260.0, 180.0], &o);
-        none_overlap(&d, &taken, &format!("seed {seed}, plan {plan}"));
+        let sides = |o: &[[f64; 2]]| -> Vec<[[f64; 2]; 2]> {
+            (0..o.len()).map(|k| [o[k], o[(k + 1) % o.len()]]).collect()
+        };
+        let of = |below: bool| {
+            items
+                .iter()
+                .filter(move |i| (i.place == Place::Below) == below)
+        };
+        // The rooms' sides are lines drawn, as the core gives them.
+        let lines: Vec<_> = of(false).flat_map(|i| sides(&i.outline)).collect();
+        let d = annotate(&items, &lines, &taken, [260.0, 180.0], &o);
+        let what = format!("seed {seed}, plan {plan}");
+        none_overlap(&d, &taken, &what);
+        for l in &d.labels {
+            let b = l.room;
+            assert!(
+                b[0] >= -1e-6 && b[1] <= 260.0 + 1e-6 && b[2] >= -1e-6 && b[3] <= 180.0 + 1e-6,
+                "{what}: {l:?} leaves the frame"
+            );
+            // Every side here runs along x or y: a line inside the box is one it shares area
+            // with once drawn a hair wide.
+            let elements = of(true).flat_map(|i| sides(&i.outline));
+            for [p, q] in lines.iter().copied().chain(elements) {
+                let hair = [
+                    p[0].min(q[0]) - 1e-5,
+                    p[0].max(q[0]) + 1e-5,
+                    p[1].min(q[1]) - 1e-5,
+                    p[1].max(q[1]) + 1e-5,
+                ];
+                assert!(!shared(b, hair), "{what}: {l:?} crosses {p:?} to {q:?}");
+            }
+            if !l.item.contains('r') {
+                for i in of(true).filter(|i| i.id != l.item) {
+                    let (a, c) = (i.outline[0], i.outline[2]);
+                    let on = shared(b, [a[0], c[0], a[1], c[1]]);
+                    assert!(!on, "{what}: {l:?} lies on {}", i.id);
+                }
+            }
+        }
         labels += d.labels.len();
         keyed += d.key.len();
     }
@@ -271,4 +308,73 @@ fn v4_no_label_overlaps_another_on_200_random_plans() {
         labels > 1000 && keyed > 50,
         "{labels} labels, {keyed} numbers"
     );
+}
+
+#[test]
+fn review_6_a_narrow_room_is_named_wherever_it_lies() {
+    // Two rooms of one outline, 21.3 mm wide for a text of 20 mm: 1.3 mm to spare, less than
+    // two steps of the search. Both labels (8 mm high) fit in 40 mm, at any place of the view.
+    for x in [10.0, 10.3, 10.6, 11.15] {
+        let o = || rect(x, 20.0, x + 21.3, 60.0);
+        let items = [
+            item("a", Place::Inside, o(), "ONE", "1 m²"),
+            item("b", Place::Inside, o(), "TWO", "2 m²"),
+        ];
+        let lines: Vec<_> = (0..4).map(|k| [o()[k], o()[(k + 1) % 4]]).collect();
+        let d = annotate(&items, &lines, &[], [100.0, 100.0], &wide(&items, 20.0));
+        assert_eq!((d.labels.len(), d.key.len()), (2, 0), "at {x}: {d:?}");
+    }
+}
+
+#[test]
+fn review_9_a_number_grows_with_the_text() {
+    // A line of 8 mm, twice the report's: a digit takes 4 mm, and 1 mm more.
+    let items = [item(
+        "a",
+        Place::Inside,
+        rect(10.0, 10.0, 30.0, 30.0),
+        "HALL",
+        "1 m²",
+    )];
+    let mut o = wide(&items, 50.0);
+    o.line_mm = 8.0;
+    let d = annotate(&items, &[], &[], [100.0, 100.0], &o);
+    let b = d.labels[0].room;
+    assert_eq!(d.labels[0].marker, Some(1));
+    assert!(
+        (b[1] - b[0] - 5.0).abs() < 1e-9 && (b[3] - b[2] - 8.0).abs() < 1e-9,
+        "{b:?}"
+    );
+}
+
+#[test]
+fn an_element_among_touching_ones_has_its_number_on_itself() {
+    // Nine elements of 30 x 30 mm side by side, three by three, and a text of 28 mm. The
+    // middle one has an element on every side: only its own ground is left, and it is enough.
+    let items: Vec<_> = (0..9_u32)
+        .map(|k| {
+            let (x, y) = (
+                f64::from(k % 3) * 30.0 + 50.0,
+                f64::from(k / 3) * 30.0 + 50.0,
+            );
+            let o = rect(x, y, x + 30.0, y + 30.0);
+            item(
+                &format!("e{k}"),
+                Place::Below,
+                o,
+                &format!("E{k}"),
+                &format!("{k} m²"),
+            )
+        })
+        .collect();
+    let d = annotate(&items, &[], &[], [200.0, 200.0], &wide(&items, 28.0));
+    assert_eq!((d.labels.len(), d.left_out), (9, 0), "{d:?}");
+    let l = d.labels.iter().find(|l| l.item == "e4").unwrap();
+    assert!(l.marker.is_some());
+    let b = l.room;
+    assert!(
+        b[0] >= 80.0 && b[1] <= 110.0 && b[2] >= 80.0 && b[3] <= 110.0,
+        "{b:?}"
+    );
+    none_overlap(&d, &[], "touching");
 }

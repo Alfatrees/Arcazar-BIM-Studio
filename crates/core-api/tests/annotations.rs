@@ -8,6 +8,7 @@ use core_api::Project;
 use serde_json::{Value, json};
 
 const A1: &str = "0193d0000000700080000000000000a1";
+const A2: &str = "0193d0000000700080000000000000a2";
 const ROOM: &str = "0193d0000000700080000000000000b1";
 
 fn sheet() -> Value {
@@ -258,4 +259,125 @@ fn a_view_that_is_not_a_size_is_refused() {
         let a = query(&p, &v);
         assert_eq!(a["error"]["module"], "core.api.bad_request", "{key}: {a}");
     }
+}
+
+// The fresh review of module A, each finding with the input that showed it. ---------------
+
+fn box_of(a: &Value, item: &str) -> [f64; 4] {
+    let all = a["labels"].as_array().unwrap();
+    let l = all.iter().find(|l| l["item"] == item);
+    let b = &l.unwrap_or_else(|| panic!("no label for {item}: {a}"))["box"];
+    std::array::from_fn(|i| b[i].as_f64().unwrap())
+}
+
+#[test]
+fn review_1_the_plot_and_its_ratios_are_named_or_counted_when_the_plan_is_fitted() {
+    // The plot of 40 m fitted to 700 px with 24 px above and below: 16.3 px a metre, so there
+    // is no room for a label of two lines (32 px) under it. They stand inside the plot.
+    let p = project(Some(sheet()));
+    let mut v = view();
+    v["frame"] = json!([1200.0, 700.0]);
+    v["px_per_m"] = json!(16.3);
+    let a = labels(&p, v);
+    said(&a, "plot");
+    let named = ["plot", "far", "coverage"]
+        .iter()
+        .filter(|i| {
+            a["labels"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|l| l["item"] == **i)
+        })
+        .count();
+    assert_eq!(named as u64 + a["left_out"].as_u64().unwrap(), 3, "{a}");
+}
+
+#[test]
+fn review_2_a_curved_side_is_named_at_its_curve() {
+    // The south side is a half circle of radius 15 m bulging out: its lowest point is 15 m
+    // south of the chord. At 16 px a metre about (15, 12) that is 550 + (12 + 15) × 16 = 982 px
+    // down, and the strip of the 6 m setback runs from there up to 982 − 96 = 886 px.
+    let mut p = project(Some(sheet()));
+    apply(
+        &mut p,
+        json!({"name": "site.set_plot", "version": 1, "args": {
+            "outline": [[0.0, 0.0, 1.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+            "edges": [{"role": "front", "road_width": 12.0}, {"role": "side", "road_width": null},
+                      {"role": "rear", "road_width": null}, {"role": "side", "road_width": null}]}}),
+    );
+    let mut v = view();
+    v["centre"] = json!([15.0, 12.0]);
+    v["px_per_m"] = json!(16.0);
+    let a = labels(&p, v);
+    // Half of a circle of 30 m: 15 π = 47.12 m.
+    assert_eq!(said(&a, "plot.edge.1").1, "47.12 m");
+    assert!(box_of(&a, "plot.edge.1")[1] >= 982.0, "{a}");
+    let [l, t, r, b] = box_of(&a, "setback.1");
+    assert!(t >= 886.0 && b <= 982.0 && l > 360.0 && r < 840.0, "{a}");
+}
+
+#[test]
+fn review_4_an_unverified_ratio_and_coverage_say_so() {
+    let mut s = sheet();
+    for v in s["values"].as_array_mut().unwrap() {
+        if v["key"] == "far.base" || v["key"] == "coverage.max" {
+            v["status"] = json!("unverified");
+        }
+    }
+    let a = labels(&project(Some(s)), view());
+    assert_eq!(said(&a, "far").1, "0.67 of 1.50, unverified");
+    assert_eq!(said(&a, "coverage").1, "16.7% of 40.0%, unverified");
+}
+
+#[test]
+fn review_5_a_verified_limit_is_not_marked_for_a_value_that_is_not_shown() {
+    // The base ratio is verified and the most that may be bought is not. Four floors and seven of
+    // 200 m² each on 1,200 m² are 1.83, over the base, so the check rests on both.
+    let mut s = sheet();
+    let all = s["values"].as_array_mut().unwrap();
+    all.retain(|v| v["key"] != "far.max");
+    let mut max = all.iter().find(|v| v["key"] == "far.base").unwrap().clone();
+    max["key"] = json!("far.max");
+    max["value"] = json!(2.5);
+    max["status"] = json!("unverified");
+    all.push(max);
+    let mut p = project(Some(s));
+    apply(
+        &mut p,
+        json!({"name": "block.add", "version": 2, "args": {
+            "id": A2, "parent": "site", "name": "Tower two",
+            "footprint": {"box": {"centre": [5.0, 20.0], "width": 10.0, "depth": 20.0, "rotation": 0.0}},
+            "floors": 7, "floor_height": 3.0, "base_level": 0.0}}),
+    );
+    assert_eq!(said(&labels(&p, view()), "far").1, "1.83 of 1.50");
+}
+
+#[test]
+fn review_7_a_text_wider_than_any_view_is_refused() {
+    let p = project(None);
+    let mut v = view();
+    v["widths"] = json!({"TOWER ONE": 1e9});
+    let a = query(&p, &v);
+    assert_eq!(a["error"]["module"], "core.api.bad_request", "{a}");
+}
+
+#[test]
+fn review_8_a_name_that_reads_like_its_figure_keeps_its_own_width() {
+    let mut p = project(None);
+    apply(
+        &mut p,
+        json!({"name": "block.add", "version": 2, "args": {
+            "id": A2, "parent": "site", "name": "16.00 m²",
+            "footprint": {"box": {"centre": [25.0, 20.0], "width": 4.0, "depth": 4.0, "rotation": 0.0}},
+            "floors": 1, "floor_height": 3.0, "base_level": 0.0}}),
+    );
+    let mut v = view();
+    v["show"]["heights"] = json!(false);
+    v["items"] = json!([A2]);
+    v["widths"] = json!({"16.00 M²": 90.0, "16.00 m²": 60.0});
+    let a = labels(&p, v);
+    let [l, _, r, _] = box_of(&a, A2);
+    assert!((r - l - 90.0).abs() < 1e-6, "{a}");
+    assert_eq!(said(&a, A2).0, "16.00 m²");
 }
