@@ -116,8 +116,8 @@ export function CoordinatesForm() {
       <Note>
         Decimal degrees, such as 26.8467, or degrees, minutes and seconds, such as 26° 50′ 48″ N.
       </Note>
-      <TextBox label="Latitude" value={lat} onChange={setLat} placeholder="26.8467 N" wide />
-      <TextBox label="Longitude" value={lng} onChange={setLng} placeholder="80.9462 E" wide />
+      <TextBox label="Latitude" value={lat} onChange={setLat} wide />
+      <TextBox label="Longitude" value={lng} onChange={setLng} wide />
       <Problem text={problem} />
       <div className="site-actions">
         <button type="button" className="button tone-accent" onClick={() => void apply()}>

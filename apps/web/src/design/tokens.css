@@ -39,6 +39,12 @@
   --bar-status: 28px;
   --panel-width: 260px;
   --panel-left-height: 560px;
+  /* The fixed layout of B0.23: what you have at the left, what checks and advises at the right. */
+  --column-left: 280px;
+  --column-right: 320px;
+  --dialog-width: 480px;
+  --picture: 180px;
+  --meter: 4px;
   --panel-ai-height: 120px;
   /* The tallest the Arcazar AI panel grows with its work (plan 9.2). */
   --panel-ai-most: 50vh;
@@ -149,6 +155,7 @@
   --hair-2: rgba(255, 255, 255, 0.22);
   --glass: rgba(30, 30, 30, 0.5);
   --menu: rgba(36, 36, 36, 0.94);
+  --veil: rgba(0, 0, 0, 0.5);
   --surface: #222222;
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   --head: #000000;
@@ -192,6 +199,7 @@
   --hair-2: rgba(0, 0, 0, 0.22);
   --glass: rgba(250, 250, 247, 0.5);
   --menu: rgba(250, 250, 247, 0.96);
+  --veil: rgba(0, 0, 0, 0.3);
   --surface: #ededea;
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
   --head: #1a1a1a;
@@ -200,7 +208,7 @@
   --sel: #1a7f56;
   --sel-ink: #ffffff;
   --sel-soft: rgba(26, 127, 86, 0.16);
-  --warn: #b85c00;
+  --warn: #a04d00;
   --plot: #3a3a3a;
   --box: #c9b48d;
   --free: #a592bc;

@@ -1,6 +1,6 @@
 /**
  * B0.7 module D: the agents' work in plain words (R11). A tool not named here is shown by its
- * own name, so a new one is never hidden.
+ * own name without its marks, so a new one is never hidden.
  */
 import type { AgentRun, AgentTask } from "../state/server.js";
 
@@ -55,7 +55,7 @@ const TOOL: Record<string, string> = {
   relations: "Reading how elements are related",
   space_types: "Reading the types of room",
   "rules.envelope": "Reading the buildable shape",
-  "rules.check": "Reading the rule results",
+  "rules.check": "Comparing the design with the bye-law",
   "rules.governing": "Reading which bye-law governs",
   "task.finish": "Finishing",
   "team.assign": "Giving out tasks",
@@ -65,7 +65,7 @@ const TOOL: Record<string, string> = {
   "check.request": "Comparing with what was asked",
 };
 
-export const toolWords = (tool: string): string => TOOL[tool] ?? tool;
+export const toolWords = (tool: string): string => TOOL[tool] ?? tool.replace(/[._]/g, " ");
 
 export const ROLE: Record<string, string> = {
   supervisor: "Supervisor",

@@ -4,7 +4,7 @@
  * that a later module fills (the plan canvas, T17; the 3D view, T19) and a control bar at its
  * foot. Until then a window shows its neutral ground.
  */
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useSyncExternalStore, type ReactNode } from "react";
 import { AnnotationSwitch } from "../annotations/AnnotationSwitch.js";
 import { scaleBus } from "../concept-canvas/scaleBus.js";
 import { Button } from "../design/controls.js";
@@ -12,6 +12,7 @@ import { formatScale } from "../format.js";
 import { usePlanning } from "../planning/store.js";
 import { ProgrammeView } from "./ProgrammeView.js";
 import { shownViews, VIEWS, type ViewId, type WindowKind } from "./store.js";
+import { useInsets } from "./useInsets.js";
 import { shellStore, useShell } from "./useShell.js";
 
 /** What other modules draw inside the windows. */
@@ -84,6 +85,8 @@ function Window(p: {
   children: ReactNode;
 }) {
   const kind = p.kind;
+  const root = useRef<HTMLElement>(null);
+  useInsets(root);
   const style = useShell((s) => s.styles[kind]);
   const snap = useShell((s) => s.snap);
   const level = usePlanLevel();
@@ -95,6 +98,7 @@ function Window(p: {
   );
   return (
     <section
+      ref={root}
       className={`window window-${kind === "3d" ? "three" : "plan"}${p.first ? " is-first" : ""}`}
       aria-label={kind === "plan" ? `Plan, ${level}` : THREE_D}
       data-window={kind}

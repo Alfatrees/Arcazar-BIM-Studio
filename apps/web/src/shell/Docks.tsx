@@ -98,7 +98,7 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
             // The Properties panel of `web.properties`, moved as a whole into the left dock.
             <div data-panel="properties" aria-label="Properties" className="dock-properties">
               <Tabs
-                kind="head"
+                kind="body"
                 label="Properties panel"
                 selected={propertiesTab}
                 onSelect={(id) => {

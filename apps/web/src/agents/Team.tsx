@@ -7,7 +7,7 @@ import { Button } from "../design/controls.js";
 import type { AgentBody, AgentRecord, AgentTeam } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
 import { Connections } from "./Connections.js";
-import { ROLE } from "./words.js";
+import { ROLE, toolWords } from "./words.js";
 
 const EMPTY: AgentBody = { name: "", purpose: "", method: "", tools: [], enabled: true };
 
@@ -68,7 +68,7 @@ function Editor(p: {
           {p.team.tools
             .filter((t) => t.writes === writes)
             .map((t) => (
-              <label key={t.name} className="ai-tool" title={t.description}>
+              <label key={t.name} className="ai-tool">
                 <input
                   type="checkbox"
                   checked={body.tools.includes(t.name)}
@@ -81,8 +81,11 @@ function Editor(p: {
                     });
                   }}
                 />
-                <span>{t.name}</span>
-                <span className="ai-quiet">{t.description}</span>
+                <span>{toolWords(t.name)}</span>
+                {/* The core describes some of its commands by their code: that says nothing more. */}
+                {!t.description.includes(t.name) && (
+                  <span className="ai-quiet">{t.description.replaceAll("`", "")}</span>
+                )}
               </label>
             ))}
         </fieldset>
@@ -166,7 +169,9 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
                     How it works: {a.method}
                   </p>
                 )}
-                {a.tools.length > 0 && <p className="ai-quiet">Tools: {a.tools.join(", ")}</p>}
+                {a.tools.length > 0 && (
+                  <p className="ai-quiet">May do: {a.tools.map(toolWords).join(", ")}</p>
+                )}
                 {!a.built_in && (
                   <>
                     {!a.enabled && a.made_by === "agent" && (

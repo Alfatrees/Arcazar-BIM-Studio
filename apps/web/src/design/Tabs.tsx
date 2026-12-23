@@ -18,8 +18,8 @@ interface TabsProps {
   items: TabItem[];
   selected: string | null;
   onSelect: (id: string) => void;
-  /** `ribbon` for the tab row, `head` inside a panel heading. */
-  kind: "ribbon" | "head";
+  /** `ribbon` for the tab row, `head` on a panel's dark heading, `body` on its body. */
+  kind: "ribbon" | "head" | "body";
 }
 
 export function Tabs({ label, items, selected, onSelect, kind }: TabsProps) {

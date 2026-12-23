@@ -3554,3 +3554,19 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Changes to tests.** Item 3 refuses what twelve older tests did first: start our own agents on a project with no plot or bye-law. They now prepare the site, take the front away after the start, or use an agent that a person added. What they expect is unchanged. In one of them (V33) the log has two entries more: eight refusals in one step no longer stop the work (item 8), so it ends, is told that nothing was changed, and ends again. Where Keep asks about a broken rule (V7), its words now hold the figures and the clause. Every forbidden call is still refused. The test that no route reaches another project counts 16 agent routes in place of 15, because the way back is one more.
 **Alternatives considered.** Refusing an odd design (D-100 says notes). A new field in every sheet for the floor limit (the words already hold it, and the values wait for a person's reading).
 **Consequences.** What a real model does with the pointers is seen only with the owner's key (V9).
+
+## D-176: The drawings of the screens, and what they settle
+
+**Date.** 2026-12-23. **Package.** B0.23, steps 1 and 2. **Decided** by Claude under the authority the owner gave on 2026-12-23, inside the plan approved in D-172.
+**Context.** D-172 asks for drawings of eleven sets before any screen is rebuilt, and for one fixed layout. The drawings leave some choices open.
+**Decision.**
+1. **The drawings in `docs/design/screens/` are approved.** The owner may ask for a change at any time.
+2. **Left, 280 px:** browser, layers and properties in one panel, or the open site tool in its place, above Figures. **Right, 320 px:** Rules and Reports in one panel, above Arcazar AI. The tab "Project browser" reads "Browser", so that no tab is cut short.
+3. **On a window narrower than 1,200 px one side is open at a time,** so that the model keeps at least half of the width.
+4. **The Rules panel answers first:** permitted or not, then each limit with its figure, a bar and its clause, a broken one first; then the rest.
+5. **The bars of D-040 stay.** Names under the tools were tried in a drawing and taken out; the thought is in the backlog.
+6. **A greyed control keeps its tooltip when it is pressed.** On a touch screen a press is the only way to ask when it arrives. A working control's tooltip goes.
+7. **In a project in feet a plot is typed in feet and inches,** read by the core.
+8. **The orange of the light theme is darker,** `#a04d00` for `#b85c00`: the check of the drawings found it at 3.9 to 1 on grey, and 4.5 is asked.
+**Changes to tests.** One: in "Add an agent" the test ticked the tool by its code, `children`; it now ticks "Looking at the elements" (D-172 asks for plain names).
+**Consequences.** A screen is done when it matches its drawing.

@@ -4,7 +4,8 @@
  * site holds. Clicks reach the Drop pin and Trace tools.
  */
 import { useEffect, useRef } from "react";
-import { formatArea, formatPlace } from "../format.js";
+import { formatPlace } from "../format.js";
+import { useMeasure } from "../state/units.js";
 import { MapView, type MapHandle } from "../map/MapView.js";
 import type { Place } from "../state/generated/core-api.js";
 import { useShell } from "../shell/useShell.js";
@@ -46,6 +47,7 @@ function drawLocal(
 }
 
 export function SiteMap() {
+  const measure = useMeasure();
   const site = useSite();
   const theme = useShell((s) => s.theme);
   const tool = SITE_TOOLS[useShell((s) => s.activeTool) ?? ""];
@@ -115,7 +117,7 @@ export function SiteMap() {
             data-outline={JSON.stringify(info.plot.outline)}
             data-entry={JSON.stringify(info.plot.entry ?? null)}
           >
-            Plot <strong>{formatArea(plotArea)}</strong>
+            Plot <strong>{measure.plotArea(plotArea)}</strong>
             {method === undefined ? "" : `, ${METHOD_WORDS[method] ?? method}`}
           </span>
         )}

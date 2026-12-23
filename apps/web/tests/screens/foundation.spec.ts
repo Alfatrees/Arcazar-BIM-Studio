@@ -1,0 +1,263 @@
+/**
+ * B0.23, step 1: the quick repairs of the screens (checks V1 to V9), through the screen alone.
+ *
+ * The prepared plot is F2, 30 by 40 m; TEST-A is attached in the Rules panel (`rule-sheet.ts`).
+ */
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  ask,
+  blockOnScreen,
+  openPrepared,
+  property,
+  screenOf,
+  showProperties,
+  useTool,
+} from "../canvas.js";
+import { attachSheet } from "../rule-sheet.js";
+import { inStep } from "../session.js";
+import { keepInside, typePin, useSiteTool } from "../site.js";
+import { chooseTheme, SCREENS } from "../workspace.js";
+
+/** A figure in metres. A word boundary does not follow a raised 2. */
+const METRES = /\d\s?(m²|m2|mm|m)(?![a-z])/;
+const ai = (page: Page) => page.locator('[data-panel="ai"]');
+const elements = async (page: Page) =>
+  (await ask<unknown[]>(page, "children", { id: "site" })).length;
+
+/** Opens the panels at the right that are closed: Rules, Figures and Arcazar AI. */
+async function openPanels(page: Page): Promise<void> {
+  const [rules, figures] = [
+    page.locator('[data-panel="rules"]'),
+    page.locator('[data-panel="figures"]'),
+  ];
+  if ((await rules.count()) === 0) {
+    await page.getByRole("tab", { name: "Site", exact: true }).click();
+    await page.locator('[data-bar="tools"] [data-control="site.rules.rule-sheet"]').click();
+  }
+  if ((await figures.count()) === 0) {
+    await page.getByRole("button", { name: "Figures panel" }).click();
+  }
+  await expect(rules).toBeVisible();
+  await expect(figures).toBeVisible();
+  await expect(ai(page)).toBeVisible();
+}
+
+for (const theme of ["Dark", "Light", "Wireframe"] as const) {
+  test(`V1: the tabs of every panel can be read, ${theme}`, async ({ page }) => {
+    await openPrepared(page, "block");
+    await chooseTheme(page, theme);
+    await showProperties(page);
+    await expect(ai(page).getByRole("tab", { name: "Log" })).toBeVisible();
+    await page.mouse.move(700, 500);
+    for (const tab of ["Work", "Team", "Log"]) {
+      await ai(page).getByRole("tab", { name: tab }).click();
+      const found = await new AxeBuilder({ page })
+        .include("[data-panel]")
+        .withRules(["color-contrast"])
+        .analyze();
+      expect(found.violations.flatMap((v) => v.nodes.map((n) => n.target.join(" ")))).toEqual([]);
+    }
+    await page.screenshot({ path: `${SCREENS}/foundation-tabs-${theme.toLowerCase()}.png` });
+  });
+}
+
+test("V2: a tooltip goes when its control is pressed, closes or leaves the screen", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  const words = page.getByRole("tooltip");
+  const figures = page.getByRole("button", { name: "Figures panel" });
+  await figures.hover();
+  await expect(words).toBeVisible();
+  await page.mouse.down();
+  await expect(words).toHaveCount(0);
+  await page.mouse.up();
+  await expect(words).toHaveCount(0);
+  // A greyed control keeps its words: they are its only answer.
+  const later = page.locator('[data-bar="top"]').getByRole("button", { name: "Share" });
+  await later.hover();
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(words).toContainText("arrives in");
+  // The panel closes under the pointer, by its key and not by a press.
+  const close = page.locator('[data-panel="figures"]').getByRole("button", { name: /Close/ });
+  await close.hover();
+  await expect(words).toBeVisible();
+  await page.keyboard.press("F4");
+  await expect(page.locator('[data-panel="figures"]')).toHaveCount(0);
+  await expect(words).toHaveCount(0);
+});
+
+test("V3: Ctrl+Z and Ctrl+Y undo and redo, and leave the model alone while a text is typed", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  const before = await elements(page);
+  await blockOnScreen(page, [15, 20], 2, { width: "10", depth: "10" });
+  await inStep(page);
+  const after = await elements(page);
+  expect(after).toBe(before + 1);
+  const box = ai(page).getByLabel("Ask Arcazar AI");
+  await box.click();
+  await box.pressSequentially("two");
+  await page.keyboard.press("Control+z");
+  await inStep(page);
+  expect(await elements(page)).toBe(after);
+  await box.fill("");
+  await box.evaluate((e) => {
+    (e as HTMLElement).blur();
+  });
+  // An element is a box, then promoted, then given its size: undone step by step to none.
+  await expect(async () => {
+    await page.keyboard.press("Control+z");
+    await inStep(page);
+    expect(await elements(page)).toBe(before);
+  }).toPass();
+  await expect(async () => {
+    await page.keyboard.press("Control+y");
+    await inStep(page);
+    expect(await elements(page)).toBe(after);
+  }).toPass();
+});
+
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 700 },
+]) {
+  test(`V4: no panel covers the map's credit or the window's bar at ${String(size.width)} by ${String(size.height)}`, async ({
+    page,
+  }) => {
+    await keepInside(page);
+    await openPrepared(page, "plot");
+    await attachSheet(page);
+    await typePin(page, "26.85", "80.95");
+    await page.setViewportSize(size);
+    await openPanels(page);
+    await page.getByRole("tab", { name: "Site", exact: true }).click();
+    const covered = () =>
+      page.evaluate(() => {
+        const free = [...document.querySelectorAll(".window-bar, .maplibregl-ctrl-attrib")];
+        const panels = [...document.querySelectorAll("[data-panel]")];
+        return free.flatMap((f) => {
+          const a = f.getBoundingClientRect();
+          return panels
+            .filter((p) => {
+              const b = p.getBoundingClientRect();
+              return (
+                a.width > 0 &&
+                b.width > 0 &&
+                a.left < b.right - 1 &&
+                b.left < a.right - 1 &&
+                a.top < b.bottom - 1 &&
+                b.top < a.bottom - 1
+              );
+            })
+            .map((p) => `${f.className} under ${p.getAttribute("data-panel") ?? ""}`);
+        });
+      });
+    // Both stand there to be covered.
+    await expect(page.locator(".maplibregl-ctrl-attrib")).toBeVisible();
+    await expect(page.locator(".window-bar [data-plan-scale]")).toBeVisible();
+    await expect.poll(covered).toEqual([]);
+    await page.screenshot({ path: `${SCREENS}/foundation-panels-${String(size.width)}.png` });
+  });
+}
+
+test("V5: the words on the buildable area wrap, clear of the panels", async ({ page }) => {
+  await openPrepared(page, "plot");
+  await attachSheet(page);
+  // At the plot's edge: outside the buildable area.
+  await blockOnScreen(page, [6, 6], 2, { width: "10", depth: "10" });
+  await openPanels(page);
+  const words = page.locator("[data-envelope-label]");
+  await expect(words).toContainText("An element reaches outside");
+  // Moved far to the left, so that the area's corner lies under the left panel.
+  await useTool(page, "Select");
+  const from = await screenOf(page, [15, 30]);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(from.x - 500, from.y, { steps: 5 });
+  await page.mouse.up({ button: "middle" });
+  const clear = () =>
+    page.evaluate(() => {
+      const a = document.querySelector("[data-envelope-label]")?.getBoundingClientRect();
+      if (a === undefined) return "no words";
+      const under = [...document.querySelectorAll("[data-panel]")].filter((p) => {
+        const b = p.getBoundingClientRect();
+        return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      });
+      return under.map((p) => p.getAttribute("data-panel"));
+    });
+  await expect.poll(clear).toEqual([]);
+  await page.screenshot({ path: `${SCREENS}/foundation-plan-words.png` });
+});
+
+test("V6: an empty field shows no figure", async ({ page }) => {
+  await openPrepared(page, "empty");
+  await page.getByRole("tab", { name: "Site", exact: true }).click();
+  const tools = page.locator('[data-bar="tools"]');
+  for (const name of [/Sides and angles/, /Bearings/]) {
+    await tools.getByRole("button", { name }).click();
+    const fields = page.locator('[data-panel="site"] input');
+    await expect(fields.first()).toBeVisible();
+    for (const words of await fields.evaluateAll((all) =>
+      all.map((f) => (f as HTMLInputElement).placeholder),
+    )) {
+      expect(words).not.toMatch(/\d/);
+    }
+  }
+});
+
+test("V7: a project in feet shows no metres", async ({ page }) => {
+  await openPrepared(page, "feet-block");
+  // A plot of 100 by 100 feet, typed in feet: 10,000 square feet.
+  await useSiteTool(page, "Sides and angles");
+  await page.getByLabel("Bearing of the first side").fill("90");
+  for (const side of ["1", "2", "3", "4"]) {
+    await page.getByLabel(`Side ${side} length`).fill("100'");
+    await page.getByLabel(`Side ${side} interior angle`).fill("90");
+  }
+  const typed = page.locator("[data-plot-preview]");
+  await expect(typed).toContainText("10,000.00 ft²");
+  await expect(typed).toContainText("100′-0″");
+  const form = page.locator('[data-panel="site"]');
+  expect(await form.innerText()).not.toMatch(METRES);
+  await expect(form).toContainText("Length, ft and in");
+  await page.locator('[data-panel="site"]').getByRole("button", { name: "Apply" }).click();
+  await inStep(page);
+  await openPanels(page);
+  await showProperties(page);
+  const figures = page.locator('[data-panel="figures"]');
+  await expect(figures).toContainText("ft²");
+  for (const p of await page.locator("[data-panel], .site-chip").all()) {
+    expect(await p.innerText()).not.toMatch(METRES);
+  }
+  await page.screenshot({ path: `${SCREENS}/foundation-feet.png` });
+});
+
+test("V8: the project browser lists the floors there are", async ({ page }) => {
+  await openPrepared(page, "plot");
+  const browser = page.locator('[data-panel="left"]');
+  await expect(browser).toContainText("Ground");
+  await expect(browser).not.toContainText("Level 1");
+  await blockOnScreen(page, [15, 20], 7, { width: "10", depth: "10" });
+  await expect(property(page, "Floors")).toHaveValue("7");
+  await browser.getByRole("tab", { name: "Project browser" }).click();
+  // The ground and six levels above it: seven floors.
+  await expect(browser).toContainText("Level 1 to 6");
+});
+
+test("V9: an agent's tools are listed in plain words", async ({ page }) => {
+  await openPrepared(page, "plot");
+  await ai(page).getByRole("tab", { name: "Team" }).click();
+  await ai(page).getByRole("button", { name: "Add an agent" }).click();
+  const tools = ai(page).locator(".ai-tool > span:not(.ai-quiet)");
+  await expect(tools.first()).toBeVisible();
+  const names = await tools.allInnerTexts();
+  expect(names.length).toBeGreaterThan(30);
+  expect(names.filter((n) => /[._]/.test(n))).toEqual([]);
+  expect(new Set(names).size).toBe(names.length);
+  await expect(ai(page).locator("form")).not.toContainText("`");
+  await page.screenshot({ path: `${SCREENS}/foundation-tools.png` });
+});

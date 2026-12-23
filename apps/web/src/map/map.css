@@ -77,7 +77,8 @@
 }
 .map-view .maplibregl-ctrl-bottom-right {
   bottom: calc(var(--control-height) + var(--dock-gap) * 2);
-  right: var(--space-1);
+  /* Clear of the panels at the right, so that the credit can be read. */
+  right: calc(var(--inset-right, var(--none)) + var(--space-1));
 }
 .map-view .maplibregl-ctrl-attrib {
   border-radius: var(--radius-sm) 0 0 0;
