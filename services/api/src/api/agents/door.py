@@ -19,6 +19,7 @@ from api.agents import (
     ROUNDS,
     TASKS,
     AgentError,
+    brief,
     checks,
     figures,
     limit_reached,
@@ -264,6 +265,35 @@ class Call:
         ]
         return {"done": True, "elements": [m["id"] for m in made]}
 
+    async def from_brief(self, wanted: dict[str, Any]) -> dict[str, Any]:
+        """Adds rows the person's own text asks for to the programme (B0.15 R21, R22)."""
+        async with self.svc.db.tx(self.who.account, self.who.project) as c:
+            before = await c.fetch(
+                "SELECT result FROM app.agent_calls WHERE task_id = $1::uuid AND tool = $4"
+                " AND state = 'done' AND (step, call) < ($2, $3)",
+                self.who.task,
+                self.step,
+                self.number,
+                tools.FROM_BRIEF,
+            )
+            # Sent again after a restart, its command may be stored already.
+            stored = await c.fetchval(
+                "SELECT cardinality(sequences) FROM app.agent_calls WHERE task_id = $1::uuid"
+                " AND step = $2 AND call = $3",
+                self.who.task,
+                self.step,
+                self.number,
+            )
+        used = [place for r in before for place in json.loads(r["result"])["taken"]]
+
+        async def look(model: Model) -> Any:
+            return await brief.propose(model.ask, self.run["request"], wanted, used, bool(stored))
+
+        args, result = await self.read(look)
+        if stored:
+            return {"done": True, **result}
+        return {**await self.command("programme.set", args), **result}
+
     async def own(self, c: Conn, name: str, args: dict[str, Any]) -> tuple[str, Any, str | None]:
         """A step of the work itself, in the transaction that writes the call down."""
         await self.going_on(c)
@@ -481,6 +511,8 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
         result = await call.read(lambda m: m.ask(name, arguments or None))
     elif name == "massing.apply":
         result = await call.massing(arguments["candidate"])
+    elif name == tools.FROM_BRIEF:
+        result = await call.from_brief(arguments)
     elif name == "option.check":
         result = await call.read(checks.verify)
     else:

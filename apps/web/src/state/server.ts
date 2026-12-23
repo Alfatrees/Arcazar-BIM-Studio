@@ -312,6 +312,22 @@ interface Fault {
   message: string;
 }
 
+/** The rows read from a brief (B0.15 R21): each with the words it came from. */
+export interface BriefResult {
+  /** The areas are the core's, m²: of all the rooms of the row together. */
+  added: {
+    name: string;
+    type: string;
+    count: number;
+    area: number;
+    words: string;
+    notes: string[];
+  }[];
+  refused: { words: string; why: string }[];
+  /** The share the brief gives, from 0 to 1. */
+  circulation: number | null;
+}
+
 export interface AgentTask {
   number: number;
   agent: string;
@@ -354,6 +370,8 @@ export interface AgentTask {
     /** Whether everything asked for is there, and what is not: the last of the findings. */
     met?: boolean;
     unmet?: string[];
+    /** What was read from a brief into the programme; none for other work. */
+    programme?: BriefResult;
   } | null;
   error: Fault | null;
 }

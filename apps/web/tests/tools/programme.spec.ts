@@ -1178,3 +1178,63 @@ test("B0.15 V15: a project without a programme says so in the list and the targe
     await expect(panel(page).locator("table")).toHaveCount(0);
   }
 });
+
+/**
+ * B0.15 V11 (R21 to R23), on screen: a brief is read without a plot or a bye-law. The test model
+ * proposes three rows; the third is not in the brief. 150 sq ft is 13.935456 m², so three are
+ * 41.81 m²; the library's kitchen of size M is 2.7 x 3.6 = 9.72 m².
+ */
+test("V11: a brief becomes rows of the programme, which the person keeps", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openPrepared(page, "empty");
+  const ai = page.locator('[data-panel="ai"]');
+  await ai.getByRole("button", { name: "Programme from a brief" }).click();
+  const job = ai.getByRole("group", { name: "Programme from a brief" });
+  await job
+    .getByRole("textbox")
+    .fill(
+      "We need three bedrooms, about 150 sq ft each, and a kitchen. Keep 20% circulation. " +
+        "The house should feel light. ".repeat(20),
+    );
+  await job.getByRole("button", { name: "Read the brief" }).click();
+  const run = ai.locator("[data-run]");
+  await expect(run).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });
+  const rows = run.locator("[data-brief-row]");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Bedroom, 3");
+  await expect(rows.nth(0)).toContainText("41.81 m²");
+  await expect(rows.nth(0)).toContainText("“three bedrooms, about 150 sq ft each”");
+  await expect(rows.nth(1)).toContainText("9.72 m²");
+  await expect(rows.nth(1)).toContainText("the library's size M is taken");
+  await expect(run).toContainText("Circulation: 20.0%");
+  await expect(run.locator("[data-brief-refused]")).toHaveText(
+    "Not taken: “two home theatres”. This row is not in the brief.",
+  );
+  await expect(run).not.toContainText("Keeps every rule");
+  await expect(run.locator("svg.ai-picture")).toHaveCount(0);
+  // The whole brief is there, folded.
+  await expect(run.locator("details p")).toBeHidden();
+  const found = await new AxeBuilder({ page }).include('[data-panel="ai"]').analyze();
+  expect(found.violations.map((v) => v.id)).toEqual([]);
+  await page.screenshot({ path: `${SCREENS}/programme-brief.png` });
+  // Nothing of the project changed yet; kept, it opens with the rows, and no question is asked.
+  expect(await commandNames(page)).not.toContain("programme.set");
+  await run.getByRole("button", { name: /^Keep / }).click();
+  await expect(ai.getByRole("list", { name: "Earlier work" }).getByText(/Kept/)).toBeVisible();
+  await linkReady(page);
+  await programTool(page, "Room list");
+  await expect(panel(page)).toContainText("Bedroom");
+  await expect(panel(page)).toContainText("Kitchen");
+  await page.screenshot({ path: `${SCREENS}/programme-brief-kept.png` });
+});
+
+test("a brief past 20,000 characters is named as too long and not cut", async ({ page }) => {
+  await openPrepared(page, "empty");
+  const ai = page.locator('[data-panel="ai"]');
+  await ai.getByRole("button", { name: "Programme from a brief" }).click();
+  const job = ai.getByRole("group", { name: "Programme from a brief" });
+  await job.getByRole("textbox").fill("a kitchen ".repeat(2001));
+  await expect(job.getByRole("alert")).toContainText("longer than 20,000 characters");
+  await job.getByRole("button", { name: "Read the brief" }).click();
+  await expect(ai.locator("[data-run]")).toHaveCount(0);
+});

@@ -10,10 +10,10 @@ import { expect, test } from "@playwright/test";
 const FOLDER = fileURLToPath(new URL("../../../../docs/design/screens/", import.meta.url));
 const PAGES = readdirSync(FOLDER).filter((f) => f.endsWith(".html"));
 
-test("V10: the fourteen sets are drawn, on tokens only", () => {
+test("V10: the fifteen sets are drawn, on tokens only", () => {
   const sets = new Set(PAGES.map((f) => f.slice(0, 2)));
-  // The eleven of B0.23, and the three of the programme (D-183 item 22).
-  expect(sets.size).toBe(14);
+  // The eleven of B0.23, and the four of the programme (D-183 items 22 and 24).
+  expect(sets.size).toBe(15);
   const approved = readFileSync(`${FOLDER}README.md`, "utf8");
   for (const f of PAGES) expect(approved).toContain(f);
   for (const f of ["parts.css", ...PAGES]) {

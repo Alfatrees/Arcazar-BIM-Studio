@@ -112,7 +112,7 @@ _WORDS |= {
 }
 _TIMES = {"hundred": 100, "thousand": 1000, "lakh": 100_000, "crore": 10_000_000}
 _ANY = "|".join(sorted([*_WORDS, *_TIMES], key=len, reverse=True))
-_IN_WORDS = re.compile(rf"\b(?:{_ANY})(?:(?:[ -]and)?[ -](?:{_ANY}))*\b", re.IGNORECASE)
+IN_WORDS = re.compile(rf"\b(?:{_ANY})(?:(?:[ -]and)?[ -](?:{_ANY}))*\b", re.IGNORECASE)
 
 Known = set[tuple[Decimal, str | None]]
 
@@ -155,7 +155,7 @@ def _numbers(
         found.add((Decimal(repr(node)), kind_of(way, holder)))
 
 
-def _in_words(phrase: str) -> Decimal:
+def in_words(phrase: str) -> Decimal:
     """What a number in words is worth: "four hundred and eighty" is 480."""
     whole = part = 0
     for word in re.findall(r"[a-z]+", phrase.lower()):
@@ -181,7 +181,7 @@ def _written(text: str) -> list[tuple[Decimal, str, str, str]]:
     text = _POWER.sub(lambda m: m.group(1) + "²³"[int(m.group(2)) - 2], text)
     text = _LABEL.sub(lambda m: " " * len(m.group()), text)
     found = []
-    both = [*_NUMBER.finditer(text), *_IN_WORDS.finditer(text)]
+    both = [*_NUMBER.finditer(text), *IN_WORDS.finditer(text)]
     for match in sorted(both, key=lambda m: m.start()):
         after = text[match.end() : match.end() + 30]
         if match.group()[0].isdigit():
@@ -190,7 +190,7 @@ def _written(text: str) -> list[tuple[Decimal, str, str, str]]:
             except InvalidOperation:
                 continue
         elif _unit(after) or _OTHER.match(after):
-            value = _in_words(match.group())
+            value = in_words(match.group())
         else:
             continue
         before = text[max(0, match.start() - 40) : match.start()]

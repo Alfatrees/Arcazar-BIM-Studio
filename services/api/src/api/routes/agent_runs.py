@@ -43,8 +43,9 @@ class TaskBody(BaseModel):
 
 class RunBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    # What is wanted, in words. Text with instructions in it is still only a request.
-    request: str = Field(min_length=1, max_length=4000)
+    # What is wanted, in words, or a whole brief. Text with instructions in it is still only a
+    # request.
+    request: str = Field(min_length=1, max_length=20_000)
     # Tasks the person chose: then the supervisor makes no plan.
     tasks: list[TaskBody] = Field(default_factory=list, max_length=agents.TASKS)
 
@@ -226,7 +227,13 @@ async def listed(request: Request, account: Signed, project: str) -> dict[str, A
             project,
         )
         back = [await team.may_go_back(c, project, r) is not None for r in rows]
-    return {"runs": [{**_shown(r), "can_go_back": b} for r, b in zip(rows, back, strict=True)]}
+    # A request may be a whole brief: the list has its beginning, the run itself all of it.
+    return {
+        "runs": [
+            {**_shown(r), "request": r["request"][:400], "can_go_back": b}
+            for r, b in zip(rows, back, strict=True)
+        ]
+    }
 
 
 @router.get("/projects/{project}/agent-runs/{run}")

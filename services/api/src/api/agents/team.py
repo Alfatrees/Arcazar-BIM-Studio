@@ -8,6 +8,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from api.agents import ROUNDS, RUNS, TASKS, AgentError, checks, limit_reached, not_found, profiles
+from api.agents import tools as toolbox
 from api.agents.profiles import Agent
 from api.config import Settings
 from api.core import CoreError
@@ -386,8 +387,12 @@ async def keep(
         if task is None:
             raise not_waiting("Choose a finished task with an option of its own")
         option = await option_row(c, project, task["option_id"], lock=True)
-        model = await fresh(c, svc.storage, project, option["option_id"], option["last_sequence"])
-        verdict = await checks.verify(model)
+        if toolbox.only_brief(json.loads(task["profile"])["tools"]):
+            verdict = checks.NO_RULES
+        else:
+            last = option["last_sequence"]
+            model = await fresh(c, svc.storage, project, option["option_id"], last)
+            verdict = await checks.verify(model)
         now = await option_row(c, project, None, lock=False)
         reasons = []
         if incomplete(task):
@@ -491,7 +496,12 @@ async def ready(
     agents = await profiles.team(c, svc.settings, project)
     chosen = [agents[t["agent"]] for t in tasks if t["agent"] in agents]
     places = any("massing.propose" in a.tools for a in chosen)
-    if tasks and not places and not any(a.built_in for a in chosen):
+    # Reading a brief needs none of it either (B0.15 R23).
+    if (
+        tasks
+        and not places
+        and not any(a.built_in and not toolbox.only_brief(a.tools) for a in chosen)
+    ):
         return
     base = await option_row(c, project, None, lock=False)
     model = await fresh(c, svc.storage, project, base["option_id"], base["last_sequence"])

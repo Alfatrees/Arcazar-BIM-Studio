@@ -34,6 +34,7 @@ const TOOL: Record<string, string> = {
   "zone.add": "Adding a zone",
   "adjacency.set": "Setting which rooms stand together",
   "programme.set": "Changing the programme",
+  "programme.propose": "Reading rooms from the brief",
   "property.define": "Adding a property",
   "property.retire": "Retiring a property",
   "lod.set_target": "Setting the level of detail",
@@ -101,5 +102,11 @@ export const isBusy = (run: AgentRun): boolean =>
 /** A time of the server, as the person's computer writes it. */
 export const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+/** A request in one line: a whole brief may be one. */
+export const inShort = (request: string): string => {
+  const line = request.replace(/\s+/g, " ").trim();
+  return line.length > 160 ? `${line.slice(0, 159).trimEnd()}…` : line;
+};
 
 export const UNSAVED = "Your last changes are still being saved. Try again in a moment.";

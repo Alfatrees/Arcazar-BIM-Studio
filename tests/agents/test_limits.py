@@ -293,7 +293,7 @@ def test_v18_a_faulty_agent_file_is_named_and_the_others_work(agents, tmp_path, 
     assert all(f["code"] == "agents.profiles.invalid_file" for f in faults.values())
     assert "rules.confirm" in faults["bad-tool/agent.json"]["message"]
     assert "'project'" in faults["bad-field/agent.json"]["message"]
-    assert len(found["agents"]) == 6
+    assert len(found["agents"]) == 7
     agents.site()
     agents.script({"massing-designer": massing(1, 4)})
     assert agents.run(task())["state"] == "waiting"

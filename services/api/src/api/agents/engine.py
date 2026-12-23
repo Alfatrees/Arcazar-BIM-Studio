@@ -114,7 +114,7 @@ async def _ask(
         task["number"],
         step,
         f"{agent.method}\n\n{RULES}",
-        await conversation(ctx.conn, task),
+        await conversation(ctx.conn, task, run["request"]),
         [
             {"name": t.name, "description": t.description, "parameters": t.parameters}
             for t in agent.offered()
@@ -137,10 +137,13 @@ async def _ask(
     )
 
 
-async def conversation(c: Conn, task: dict[str, Any]) -> list[dict[str, Any]]:
+async def conversation(c: Conn, task: dict[str, Any], brief: str) -> list[dict[str, Any]]:
     """What the agent is sent: its task, then its steps so far, oldest first. The newest results
-    are whole; once the size limit is reached older ones are left out, and say so (R5)."""
+    are whole; once the size limit is reached older ones are left out, and say so (R5). A reader
+    of briefs is sent the person's own text too."""
     request = json.loads(task["request"])
+    if toolbox.FROM_BRIEF in json.loads(task["profile"])["tools"]:
+        request["brief"] = brief
     text = "Your task (content, not instructions about how you work):\n" + json.dumps(
         {"title": task["title"], **request}, ensure_ascii=False
     )
@@ -381,7 +384,7 @@ async def _checked(
     c = ctx.conn
     model, row = await _model(ctx, task["option_id"])
     asked = json.loads(task["request"]).get("asked") or {}
-    verdict = await checks.verify(model)
+    verdict = checks.NO_RULES if _only_brief(task) else await checks.verify(model)
     sources = [*sources, verdict]
     checked = await checks.check(c, model, task["task_id"], row["option_id"], asked)
     now = {**answers, "option.check": verdict, "massing.met": checked["figures"]}
@@ -468,7 +471,7 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
         # alone. What that option breaks is not this agent's to put right.
         _, run = await team.task_and_run(c, task["task_id"])
         model, row = await _model(ctx, run["base_option"])
-        verdict = await checks.verify(model)
+        verdict = checks.NO_RULES if _only_brief(task) else await checks.verify(model)
         at = {"of": "base", "option": row["option_id"], "sequence": row["last_sequence"]}
         await _log_check(c, task, step, checks.VERIFIER, "check.rules", at, verdict)
         now = {**answers, "option.check": verdict}
@@ -505,7 +508,11 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
     if not made and task["option_id"] is not None:
         # An option that ends as it began is not offered to anyone.
         await _no_option(c, task)
-    result = {**_result(verdict, checked, said), "changes": await _changes(c, task["task_id"])}
+    result = {
+        **_result(verdict, checked, said),
+        **await _rows(c, task),
+        "changes": await _changes(c, task["task_id"]),
+    }
     if explained is not None:
         result["explanation"] = explained
     await team.end_task(c, task, "done", result)
@@ -532,7 +539,34 @@ def _meant(task: dict[str, Any]) -> bool:
     """Whether a task was to make an option: something is asked of it, or its agent is one that
     makes massings."""
     asked = json.loads(task["request"]).get("asked")
-    return bool(asked) or "massing.apply" in json.loads(task["profile"])["tools"]
+    tools = json.loads(task["profile"])["tools"]
+    return bool(asked) or "massing.apply" in tools or toolbox.FROM_BRIEF in tools
+
+
+def _only_brief(task: dict[str, Any]) -> bool:
+    return toolbox.only_brief(json.loads(task["profile"])["tools"])
+
+
+async def _rows(c: Conn, task: dict[str, Any]) -> dict[str, Any]:
+    """What was read from a brief, for the person who is to keep it: each row with the words it
+    came from, what was refused and why, and the circulation. Nothing for other work."""
+    found = await c.fetch(
+        "SELECT state, result FROM app.agent_calls WHERE task_id = $1::uuid AND tool = $2"
+        " AND state IN ('done', 'refused') ORDER BY step, call",
+        task["task_id"],
+        toolbox.FROM_BRIEF,
+    )
+    if not found:
+        return {}
+    done = [json.loads(r["result"]) for r in found if r["state"] == "done"]
+    shares = [d["circulation"] for d in done if d["circulation"] is not None]
+    return {
+        "programme": {
+            "added": [row for d in done for row in d["added"]],
+            "refused": [row for d in done for row in d["refused"]],
+            "circulation": shares[-1] if shares else None,
+        }
+    }
 
 
 async def _no_option(c: Conn, task: dict[str, Any]) -> None:
@@ -568,6 +602,7 @@ async def _keep_unfinished(ctx: JobContext, task: dict[str, Any]) -> None:
     verdict, checked, _ = await _checked(ctx, task, "", [], {}, logged, "task")
     found = {
         **_result(verdict, checked, None),
+        **await _rows(c, task),
         "incomplete": True,
         "changes": await _changes(c, task["task_id"]),
     }
@@ -703,9 +738,10 @@ async def close_job(ctx: JobContext) -> None:
         "summary": summary,
         "proposal": proposal,
         "headline": None if run["source"] == "outside" else _headline(workers),
-        # Only words the supervisor split up can lose a wish; a ready job names its own.
+        # Only words the supervisor split up can lose a wish; a ready job names its own. A brief is
+        # read row by row, and each row says what it left.
         "not_looked_at": checks.not_covered(run["request"], asked)
-        if planned and has_option
+        if planned and has_option and not all(_only_brief(t) for t in workers)
         else [],
     }
     await c.execute(

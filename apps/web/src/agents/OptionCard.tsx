@@ -12,7 +12,7 @@ import { Said } from "./Said.js";
 
 const path = (points: [number, number][]) => points.map((p) => p.join(",")).join(" ");
 
-export function Drawing({ picture, label }: { picture: Picture; label: string }) {
+function Drawing({ picture, label }: { picture: Picture; label: string }) {
   const [width, height] = picture.frame_mm;
   return (
     <svg
@@ -42,7 +42,7 @@ export function Drawing({ picture, label }: { picture: Picture; label: string })
 }
 
 /** The picture of a task's option; null until it is here. Without it the figures still stand. */
-export function usePicture(task: AgentTask, read: Props["read"]): Picture | null {
+function usePicture(task: AgentTask, read: Props["read"]): Picture | null {
   const [picture, setPicture] = useState<Picture | null>(null);
   const { number, option } = task;
   useEffect(() => {
@@ -60,6 +60,11 @@ export function usePicture(task: AgentTask, read: Props["read"]): Picture | null
   return picture;
 }
 
+export function Massing({ task, read }: Pick<Props, "task" | "read">) {
+  const picture = usePicture(task, read);
+  return picture === null ? null : <Drawing picture={picture} label={`Massing of ${task.title}`} />;
+}
+
 interface Props {
   task: AgentTask;
   read: (task: number) => Promise<Picture>;
@@ -68,18 +73,19 @@ interface Props {
 }
 
 export function OptionCard({ task, read, onKeep }: Props) {
-  const picture = usePicture(task, read);
   const { number } = task;
   const measure = useMeasure();
   const result = task.result;
-  const figures = result?.figures ?? null;
+  // Rows read from a brief change nothing that is drawn: no picture, and no figures of a design.
+  const drawn = result?.programme === undefined;
+  const figures = drawn ? (result?.figures ?? null) : null;
   return (
     <li className="ai-card" data-option-of={number} data-recommended={task.recommended}>
       <div className="ai-row">
         <h3>{task.title}</h3>
         {task.recommended && <span className="ai-mark">Recommended</span>}
       </div>
-      {picture !== null && <Drawing picture={picture} label={`Massing of ${task.title}`} />}
+      {drawn && <Massing task={task} read={read} />}
       {figures !== null && (
         <dl className="ai-figures">
           <div>

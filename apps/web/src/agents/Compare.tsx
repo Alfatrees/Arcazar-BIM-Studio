@@ -11,17 +11,12 @@ import { Table } from "../design/parts.js";
 import { formatNumber } from "../format.js";
 import type { AgentTask, Picture } from "../state/server.js";
 import { formatQuantity, useUnits } from "../state/units.js";
-import { Drawing, usePicture } from "./OptionCard.js";
+import { Massing } from "./OptionCard.js";
 import { useAi } from "./store.js";
 import { Said } from "./Said.js";
 
 type Result = NonNullable<AgentTask["result"]>;
 type Read = (task: number) => Promise<Picture>;
-
-function Massing({ task, read }: { task: AgentTask; read: Read }) {
-  const picture = usePicture(task, read);
-  return picture === null ? null : <Drawing picture={picture} label={`Massing of ${task.title}`} />;
-}
 
 /** Several sentences in one cell, each on a line of its own; `none` where there is none. */
 function lines(words: string[], none: string): ReactNode {
@@ -36,6 +31,7 @@ function lines(words: string[], none: string): ReactNode {
 
 /** What the rules say of an option: what it breaks, with why, and what nobody could check. */
 function rules(r: Result): ReactNode {
+  if (r.programme !== undefined) return "Not checked: it changes the programme alone";
   const broken = (r.findings ?? []).slice(0, (r.findings ?? []).length - (r.unmet ?? []).length);
   const unchecked = r.unchecked ?? [];
   return (

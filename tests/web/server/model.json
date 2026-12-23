@@ -16,13 +16,19 @@
                   "agent": "massing-designer",
                   "title": "One element",
                   "text": "Use as much of the floor area allowed as fits.",
-                  "asked": { "blocks": 1, "floors": 4 }
+                  "asked": {
+                    "blocks": 1,
+                    "floors": 4
+                  }
                 },
                 {
                   "agent": "massing-designer",
                   "title": "Two elements",
                   "text": "Use as much of the floor area allowed as fits.",
-                  "asked": { "blocks": 2, "floors": 4 }
+                  "asked": {
+                    "blocks": 2,
+                    "floors": 4
+                  }
                 }
               ]
             }
@@ -47,7 +53,12 @@
       {
         "input_tokens": 400,
         "output_tokens": 60,
-        "calls": [{ "tool": "rules.permissible", "arguments": {} }]
+        "calls": [
+          {
+            "tool": "rules.permissible",
+            "arguments": {}
+          }
+        ]
       },
       {
         "input_tokens": 700,
@@ -56,8 +67,14 @@
           {
             "tool": "massing.propose",
             "arguments": {
-              "blocks": { "$asked": "blocks", "else": 1 },
-              "floors": { "$asked": "floors", "else": 4 },
+              "blocks": {
+                "$asked": "blocks",
+                "else": 1
+              },
+              "floors": {
+                "$asked": "floors",
+                "else": 4
+              },
               "share": 1.0
             }
           }
@@ -69,14 +86,23 @@
         "calls": [
           {
             "tool": "massing.apply",
-            "arguments": { "candidate": { "$from": ["massing.propose", "candidates", 0, "number"] } }
+            "arguments": {
+              "candidate": {
+                "$from": ["massing.propose", "candidates", 0, "number"]
+              }
+            }
           }
         ]
       },
       {
         "input_tokens": 1000,
         "output_tokens": 40,
-        "calls": [{ "tool": "option.check", "arguments": {} }]
+        "calls": [
+          {
+            "tool": "option.check",
+            "arguments": {}
+          }
+        ]
       },
       {
         "input_tokens": 1100,
@@ -84,7 +110,9 @@
         "calls": [
           {
             "tool": "task.finish",
-            "arguments": { "summary": "The best place the core found for what was asked." }
+            "arguments": {
+              "summary": "The best place the core found for what was asked."
+            }
           }
         ]
       }
@@ -93,7 +121,12 @@
       {
         "input_tokens": 400,
         "output_tokens": 40,
-        "calls": [{ "tool": "option.check", "arguments": {} }]
+        "calls": [
+          {
+            "tool": "option.check",
+            "arguments": {}
+          }
+        ]
       },
       {
         "input_tokens": 700,
@@ -101,7 +134,9 @@
         "calls": [
           {
             "tool": "task.finish",
-            "arguments": { "summary": "The rules were checked. What the design breaks is listed here." }
+            "arguments": {
+              "summary": "The rules were checked. What the design breaks is listed here."
+            }
           }
         ]
       }
@@ -110,7 +145,12 @@
       {
         "input_tokens": 400,
         "output_tokens": 40,
-        "calls": [{ "tool": "report.generate", "arguments": {} }]
+        "calls": [
+          {
+            "tool": "report.generate",
+            "arguments": {}
+          }
+        ]
       },
       {
         "input_tokens": 500,
@@ -118,7 +158,63 @@
         "calls": [
           {
             "tool": "task.finish",
-            "arguments": { "summary": "The report is ready in the Reports panel." }
+            "arguments": {
+              "summary": "The report is ready in the Reports panel."
+            }
+          }
+        ]
+      }
+    ],
+    "brief-reader": [
+      {
+        "input_tokens": 400,
+        "output_tokens": 40,
+        "calls": [
+          {
+            "tool": "space_types",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "input_tokens": 900,
+        "output_tokens": 200,
+        "calls": [
+          {
+            "tool": "programme.propose",
+            "arguments": {
+              "rows": [
+                {
+                  "words": "three bedrooms, about 150 sq ft each",
+                  "type": "bedroom",
+                  "count": "three",
+                  "area": "150 sq ft"
+                },
+                {
+                  "words": "a kitchen",
+                  "type": "kitchen",
+                  "count": "a"
+                },
+                {
+                  "words": "two home theatres",
+                  "type": "store",
+                  "count": "two"
+                }
+              ],
+              "circulation": "20% circulation"
+            }
+          }
+        ]
+      },
+      {
+        "input_tokens": 1000,
+        "output_tokens": 40,
+        "calls": [
+          {
+            "tool": "task.finish",
+            "arguments": {
+              "summary": "The rooms the brief names are in the programme."
+            }
           }
         ]
       }
