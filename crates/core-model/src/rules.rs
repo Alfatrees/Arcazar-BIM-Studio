@@ -235,6 +235,10 @@ fn rule_code(code: &str) -> &'static str {
         "core.rules.fact_needed" => "core.rules.fact_needed",
         "core.rules.pack_invalid" => "core.rules.pack_invalid",
         "core.rules.block_invalid" => "core.rules.block_invalid",
+        "core.rules.front_needed" => "core.rules.front_needed",
+        "core.rules.share_not_stated" => "core.rules.share_not_stated",
+        "core.rules.premium_charge" => "core.rules.premium_charge",
+        "core.rules.place_invalid" => "core.rules.place_invalid",
         _ => "core.rules.sheet_invalid",
     }
 }

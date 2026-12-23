@@ -160,6 +160,12 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
             {open === a.id && (
               <div className="ai-about">
                 <p>{a.purpose}</p>
+                {/* Read before it is switched on: the supervisor may have written it. */}
+                {a.method !== "" && (
+                  <p className="ai-method" data-method>
+                    How it works: {a.method}
+                  </p>
+                )}
                 {a.tools.length > 0 && <p className="ai-quiet">Tools: {a.tools.join(", ")}</p>}
                 {!a.built_in && (
                   <>

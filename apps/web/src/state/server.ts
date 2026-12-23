@@ -322,13 +322,21 @@ export interface AgentTask {
   last: { step: number; tool: string; state: string } | null;
   option: string | null;
   recommended: boolean;
+  /** The option went on after its check: its figures are of an earlier state. */
+  changed_since?: boolean;
   result: {
     summary?: string | null;
     passed?: boolean;
     findings?: string[];
+    /** For each finding: what is used, what is allowed and the clause, or none. */
+    reasons?: (string | null)[];
     unchecked?: string[];
     /** What a person should know that fails no design. */
     notes?: string[];
+    /** What is odd though no rule forbids it: Keep asks about it first. */
+    odd?: string[];
+    /** The task stopped early; this is what it had made. */
+    incomplete?: boolean;
     unverified?: boolean;
     figures?: { elements: number; floor_area: number; share: number | null } | null;
   } | null;
@@ -346,6 +354,12 @@ export interface AgentRun {
   /** A connection past its days: it opens nothing any more, and can still be ended. */
   expired?: boolean;
   summary: string | null;
+  /** What came of the work, counted by the server and not told by an agent. */
+  headline?: string | null;
+  /** Figures of the person's own words that no check covered. */
+  not_looked_at?: string[];
+  /** The option kept from this run is the current one, and the earlier one can come back. */
+  can_go_back?: boolean;
   error: Fault | null;
   created_at: string;
   tasks?: AgentTask[];
@@ -642,6 +656,11 @@ export class ServerClient implements ProjectServer {
   /** Makes a task's option the project's current one. */
   async keepOption(project: string, run: string, task: number, confirm: boolean): Promise<void> {
     await this.call("POST", `/projects/${project}/agent-runs/${run}/keep`, { task, confirm });
+  }
+
+  /** Makes the option from before a Keep the current one again. */
+  async takeKeepBack(project: string, run: string): Promise<void> {
+    await this.call("POST", `/projects/${project}/agent-runs/${run}/back`);
   }
 
   async connectAssistant(project: string, label: string): Promise<Connected> {

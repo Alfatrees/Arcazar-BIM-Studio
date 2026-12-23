@@ -103,6 +103,8 @@ def _shown(r: dict[str, Any]) -> dict[str, Any]:
         and r["created_at"] < datetime.now(UTC) - timedelta(days=connections.DAYS),
         "round": r["round"],
         "summary": result.get("summary"),
+        "headline": result.get("headline"),
+        "not_looked_at": result.get("not_looked_at", []),
         "proposal": result.get("proposal"),
         "error": _error(r),
         "created_at": _when(r["created_at"]),
@@ -125,6 +127,11 @@ async def whole(c: Conn, request: Request, project: str, run: str) -> dict[str, 
         steps = await c.fetchval(
             "SELECT count(*) FROM app.agent_steps WHERE task_id = $1::uuid", t["task_id"]
         )
+        result = (_json(t["result"]) or None) if t["number"] else None
+        checked = (result or {}).get("sequence")
+        now = await c.fetchval(
+            "SELECT last_sequence FROM app.options WHERE option_id = $1::uuid", t["option_id"]
+        )
         tasks.append(
             {
                 "number": t["number"],
@@ -139,13 +146,16 @@ async def whole(c: Conn, request: Request, project: str, run: str) -> dict[str, 
                 "last": last,
                 "option": t["option_id"],
                 "recommended": t["task_id"] == row["recommended"],
-                "result": _json(t["result"]) if t["number"] else None,
+                "result": result,
+                # The option went on after its check: its figures are of an earlier state.
+                "changed_since": None not in (checked, now) and checked != now,
                 "error": _error(t),
             }
         )
     return {
         **_shown(row),
         "base_option": row["base_option"],
+        "can_go_back": await team.may_go_back(c, project, row) is not None,
         "tasks": tasks,
         "usage": {
             "calls": used["calls"],
@@ -187,6 +197,7 @@ async def start(request: Request, account: Signed, project: str, body: RunBody) 
         except gateway.GatewayError as error:
             raise ApiError(503, error.code, error.message) from None
         tasks = [t.model_dump(exclude_none=True) for t in body.tasks]
+        await team.ready(svc, c, account.account, project, tasks)
         run = await team.start(
             c, svc.settings, account.account, project, account.user, body.request, tasks
         )
@@ -209,7 +220,8 @@ async def listed(request: Request, account: Signed, project: str) -> dict[str, A
             " LIMIT 50",
             project,
         )
-    return {"runs": [_shown(r) for r in rows]}
+        back = [await team.may_go_back(c, project, r) is not None for r in rows]
+    return {"runs": [{**_shown(r), "can_go_back": b} for r, b in zip(rows, back, strict=True)]}
 
 
 @router.get("/projects/{project}/agent-runs/{run}")
@@ -270,6 +282,19 @@ async def keep(
     async with svc.db.tx(account.account, project) as c:
         await one(c, project)
     option = await team.keep(svc, account.account, project, _run(run), body.task, body.confirm)
+    async with svc.db.tx(account.account, project) as c:
+        return {"option": option, "run": await whole(c, request, project, run)}
+
+
+@router.post("/projects/{project}/agent-runs/{run}/back")
+async def back(request: Request, account: Signed, project: str, run: str) -> dict[str, Any]:
+    """Takes a Keep back: the option from before is current again, the agents' wait as before."""
+    on(request, account)
+    project = identity(project)
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
+        await one(c, project)
+    option = await team.back(svc, account.account, project, _run(run))
     async with svc.db.tx(account.account, project) as c:
         return {"option": option, "run": await whole(c, request, project, run)}
 

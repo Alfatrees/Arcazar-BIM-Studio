@@ -172,3 +172,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-172 | 2026-12-23 | Repairs before new parts: bye-law accuracy, the agents, then the screen foundation |  |
 | D-173 | 2026-12-23 | Uttar Pradesh sheets version 3, and whether a use is permitted |  |
 | D-174 | 2026-12-23 | Changed expectations of the core's rule list, left out of D-173 |  |
+| D-175 | 2026-12-23 | The agent repairs, and the tests they change |  |

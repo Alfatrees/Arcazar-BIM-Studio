@@ -7,9 +7,10 @@ import uuid
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
-from api.agents import ROUNDS, TASKS, AgentError, checks, limit_reached, not_found, profiles
+from api.agents import ROUNDS, RUNS, TASKS, AgentError, checks, limit_reached, not_found, profiles
 from api.agents.profiles import Agent
 from api.config import Settings
+from api.core import CoreError
 from api.db import Conn
 from api.history.store import option_row
 from api.jobs.queue import enqueue
@@ -306,6 +307,7 @@ def reports(tasks: list[dict[str, Any]]) -> str:
                     "findings": result.get("findings"),
                     "not_checked": result.get("unchecked"),
                     "notes": result.get("notes"),
+                    "odd": result.get("odd"),
                     "figures": result.get("figures"),
                 }
             )
@@ -319,6 +321,11 @@ async def stop(c: Conn, project: str, run: str) -> None:
         raise not_waiting("This run is not working")
     await c.execute("UPDATE app.agent_runs SET stopping = true WHERE run_id = $1::uuid", run)
     await settle(c, project, run)
+
+
+def incomplete(task: dict[str, Any]) -> bool:
+    """A task that stopped early and whose work so far is offered all the same."""
+    return bool(task["result"]) and json.loads(task["result"]).get("incomplete") is True
 
 
 def not_waiting(why: str = "There is nothing to keep or discard in this run") -> AgentError:
@@ -351,7 +358,7 @@ async def keep(
                 t
                 for t in tasks
                 if t["option_id"] is not None
-                and t["state"] == "done"
+                and (t["state"] == "done" or incomplete(t))
                 and (t["number"] == number if number else t["task_id"] == row["recommended"])
             ),
             None,
@@ -362,8 +369,17 @@ async def keep(
         model = await fresh(c, svc.storage, project, option["option_id"], option["last_sequence"])
         verdict = await checks.verify(model)
         now = await option_row(c, project, None, lock=False)
-        reasons = [f["text"] for f in verdict["findings"]]
+        reasons = []
+        if incomplete(task):
+            reasons.append(f"This work is not finished. {task['error_message'].rstrip('.')}")
+        reasons += [
+            f"{f['text']}: {f['reason']}" if f.get("reason") else f["text"]
+            for f in verdict["findings"]
+        ]
         reasons += [f"Not checked. {u.rstrip('.')}" for u in verdict["unchecked"]]
+        reasons += verdict["odd"]
+        result = json.loads(row["result"]) if row["result"] else {}
+        reasons += result.get("not_looked_at", [])
         if (now["option_id"], now["last_sequence"]) != (row["base_option"], row["base_sequence"]):
             reasons.append("The current option has changed since the agents started from it")
         if reasons and not confirmed:
@@ -378,10 +394,99 @@ async def keep(
             project,
             option["option_id"],
         )
+        # What stood before, so that the Keep can be taken back.
+        result["before"] = {"option": now["option_id"], "recommended": row["recommended"]}
         await c.execute(
-            "UPDATE app.agent_runs SET state = 'kept', recommended = $2::uuid, finished_at = now()"
-            " WHERE run_id = $1::uuid",
+            "UPDATE app.agent_runs SET state = 'kept', recommended = $2::uuid, finished_at = now(),"
+            " result = $3::jsonb WHERE run_id = $1::uuid",
             run,
             task["task_id"],
+            json.dumps(result),
         )
     return str(option["option_id"])
+
+
+async def may_go_back(c: Conn, project: str, run: dict[str, Any]) -> str | None:
+    """The option that was current before a Keep, while what was kept is still the current one."""
+    if run["state"] != "kept":
+        return None
+    kept = await c.fetchval(
+        "SELECT 1 FROM app.projects p JOIN app.agent_tasks t ON t.task_id = $2::uuid"
+        " WHERE p.project_id = $1::uuid AND p.current_option = t.option_id",
+        project,
+        run["recommended"],
+    )
+    if kept is None:
+        return None
+    # A run kept before this was written down goes back to where its agents started.
+    before = (json.loads(run["result"]) if run["result"] else {}).get("before")
+    return str(before["option"] if before else run["base_option"])
+
+
+async def back(svc: Services, account: str, project: str, run: str) -> str:
+    """Takes a Keep back: the option from before is the current one again, and the agents'
+    options wait to be kept as they did. Nothing is lost either way (R6)."""
+    async with svc.models.lock(account, project), svc.db.tx(account, project) as c:
+        row = await run_row(c, project, run, lock=True)
+        option = await may_go_back(c, project, row)
+        if option is None:
+            raise not_waiting("There is no earlier option to go back to")
+        await c.execute(
+            "UPDATE app.projects SET current_option = $2::uuid WHERE project_id = $1::uuid",
+            project,
+            option,
+        )
+        before = (json.loads(row["result"]) if row["result"] else {}).get("before")
+        await c.execute(
+            "UPDATE app.agent_runs SET state = 'waiting', finished_at = NULL,"
+            " recommended = $2::uuid WHERE run_id = $1::uuid",
+            run,
+            before["recommended"] if before else row["recommended"],
+        )
+    return option
+
+
+async def ready(
+    svc: Services, c: Conn, account: str, project: str, tasks: list[dict[str, Any]]
+) -> None:
+    """Refuses a run that cannot come to anything, before it is made and any model is asked: the
+    core says what is missing. An agent a person added may have work that needs none of it."""
+    await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 12))", account)
+    await c.set_context(account, None)
+    projects = await c.fetch("SELECT project_id FROM app.projects")
+    working = 0
+    for p in projects:
+        # A run is visible only from its own project.
+        await c.set_context(account, str(p["project_id"]))
+        working += await c.fetchval(
+            "SELECT count(*) FROM app.agent_runs WHERE state = 'running' AND source = 'panel'"
+        )
+    await c.set_context(account, project)
+    if working >= RUNS:
+        raise AgentError(
+            409,
+            "agents.runtime.busy",
+            f"{RUNS} pieces of work are under way in your projects. Wait for one, or stop one.",
+        )
+    agents = await profiles.team(c, svc.settings, project)
+    chosen = [agents[t["agent"]] for t in tasks if t["agent"] in agents]
+    places = any("massing.propose" in a.tools for a in chosen)
+    if tasks and not places and not any(a.built_in for a in chosen):
+        return
+    base = await option_row(c, project, None, lock=False)
+    model = await fresh(c, svc.storage, project, base["option_id"], base["last_sequence"])
+    try:
+        # The buildable shape needs the plot, the bye-law and the front.
+        await model.ask("rules.envelope")
+    except CoreError as error:
+        needed = (*checks.NOT_YET, *((checks.NO_FRONT,) if places or not tasks else ()))
+        if places or error.module in needed:
+            raise not_ready(error.message) from None
+    if places and (await model.ask("massing.met", {}))["elements"]:
+        raise not_ready(
+            "The site already has elements. Delete them first: this work needs an empty site."
+        )
+
+
+def not_ready(why: str) -> AgentError:
+    return AgentError(409, "agents.runtime.not_ready", why)

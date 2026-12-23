@@ -124,6 +124,8 @@ QUESTIONS: dict[str, tuple[str, str | None, str]] = {
         " massing.apply and its number.",
     ),
     "massing.met": (PARAMETER, "MetArgs", "Whether the model gives what was asked for."),
+    # `option.check` holds its answer already.
+    "massing.look": (SCREEN, None, ""),
 }
 
 _TEXT = {"type": "string", "minLength": 1, "maxLength": 2000}

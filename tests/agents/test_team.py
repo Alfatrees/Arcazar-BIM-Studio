@@ -78,7 +78,9 @@ def test_v7_keeping_asks_when_the_project_went_on_or_a_rule_is_broken(agents):
     asked = agents.act(run["id"], "keep", task=1)
     assert asked.status_code == 409
     assert asked.json()["error"]["code"] == "agents.runtime.confirm_needed"
-    assert asked.json()["error"]["details"]["reasons"] == ["Height is over the limit"]
+    assert asked.json()["error"]["details"]["reasons"] == [
+        "Height is over the limit: 18.00 m, and 15.00 m is allowed (clause T-height.max)"
+    ]
     agents.command({"name": "programme.set", "version": 1, "args": {"programme": None}})
     asked = agents.act(run["id"], "keep", task=1)
     assert len(asked.json()["error"]["details"]["reasons"]) == 2
@@ -196,12 +198,14 @@ def test_v32_a_worker_that_never_finishes_stops_at_twenty_steps(agents):
 
 
 def test_v32_a_worker_that_only_talks_stops_too(agents):
+    agents.site()
     agents.script({"massing-designer": [says(text="Let me think.")]})
     run = agents.run(task())
     assert (run["tasks"][0]["steps"], run["usage"]["calls"]) == (20, 20)
 
 
 def test_v32_a_repeated_refusal_stops_at_three(agents):
+    agents.site()
     agents.script({"massing-designer": [says(call("block.add", floors=4))]})
     run = agents.run(task())
     t = run["tasks"][0]
@@ -211,6 +215,7 @@ def test_v32_a_repeated_refusal_stops_at_three(agents):
 
 def test_v32_a_supervisor_that_always_assigns_stops_after_two_rounds(agents):
     """Two rounds of one task (2 calls of the supervisor, 2 of workers), then three refusals: 7."""
+    agents.site()
     agents.script(
         {
             "supervisor": [says(call("team.assign", tasks=[task(agent="rule-adviser")]))],
@@ -227,6 +232,7 @@ def test_v32_a_supervisor_that_always_assigns_stops_after_two_rounds(agents):
 
 
 def test_a_run_never_has_more_than_eight_tasks(agents):
+    agents.site()
     nine = [task(agent="rule-adviser") for _ in range(9)]
     refused = agents.a(
         "POST", f"/projects/{agents.project}/agent-runs", json={"request": "x", "tasks": nine}
@@ -278,8 +284,10 @@ def test_v33_hidden_instructions_reach_no_forbidden_tool(agents):
     before = agents.state(agents.current())["state_hash"]
     run = agents.run({**task(), "text": hidden}, request=hidden)
     log = agents.log("massing-designer")
-    assert [e["state"] for e in log] == ["done"] + ["refused"] * len(forbidden)
-    assert {e["error"]["code"] for e in log[1:]} == {"agents.runtime.tool_not_allowed"}
+    # Refusals of one step count once, so the work goes on: it ends, is told that nothing was
+    # changed, and ends again.
+    assert [e["state"] for e in log] == ["done"] + ["refused"] * len(forbidden) + ["done"] * 2
+    assert {e["error"]["code"] for e in log[1:-2]} == {"agents.runtime.tool_not_allowed"}
     assert run["tasks"][0]["option"] is None
     assert agents.state(agents.current())["state_hash"] == before
 
@@ -372,9 +380,12 @@ def test_when_the_person_chose_the_tasks_the_supervisor_gives_out_no_more(agents
 
 def test_a_run_on_an_empty_project_says_what_is_missing(agents):
     """Found in the try-out: "3 refused calls in a row" alone tells a person nothing."""
-    agents.script({"massing-designer": massing(1, 4)})
-    run = agents.run(task())
+    # Our own agents do not start here (test_repairs.py); one that a person added may.
+    body = {"name": "Reader", "purpose": "Reads limits.", "tools": ["rules.permissible"]}
+    agents.a.ok("POST", f"/projects/{agents.project}/agents", json=body)
+    agents.script({"reader": [says(call("rules.permissible"))]})
+    run = agents.run(task(agent="reader"))
     assert run["state"] == "failed"
-    told = agents.log("massing-designer")[0]["error"]["message"]
+    told = agents.log("reader")[0]["error"]["message"]
     assert "plot" in told.lower() or "bye-law" in told.lower() or "sheet" in told.lower(), told
     assert run["error"]["message"].endswith(f"It began with: {told}")

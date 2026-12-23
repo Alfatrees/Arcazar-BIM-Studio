@@ -113,6 +113,15 @@ export type BranchAnswer = { option: OptionRecord; saved_state: unknown };
 /** `branch`: a new option from the present state. */
 export type BranchRequest = { name: string; option: Id };
 
+/** A broken rule, in words. */
+export type Broken = {
+  clause?: string | null;
+  element?: Id | null;
+  limit?: number | null;
+  rule: string;
+  text: string;
+};
+
 /** A bubble as given. */
 export type BubbleArg = { area: number; centre: [number, number] };
 
@@ -655,6 +664,14 @@ export type LocationAnswer = {
   longitude: number;
   north_angle: number;
   north_angle_deg: number;
+};
+
+/** `massing.look`'s answer. */
+export type LookAnswer = {
+  broken: Broken[];
+  coverage_share?: number | null;
+  floor_area_ratio?: number | null;
+  odd: string[];
 };
 
 /** `massing.propose`'s answer. */
@@ -1786,4 +1803,5 @@ export type QueryName =
   | "rules.table"
   | "annotations.plan"
   | "massing.propose"
-  | "massing.met";
+  | "massing.met"
+  | "massing.look";

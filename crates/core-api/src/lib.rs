@@ -11,6 +11,7 @@ pub mod bridge;
 pub mod canvas;
 pub mod coordinate;
 mod governing;
+mod look;
 mod massing;
 pub mod plot;
 pub mod quantity;
@@ -23,6 +24,7 @@ pub mod shapes;
 
 pub use canvas::{angle, measure};
 pub use coordinate::read_coordinate;
+pub use look::floors_at_most;
 pub use plot::{
     close_traverse, north_angle, read_dxf, to_geo, to_local, translate_outline, traverse_bearings,
     traverse_sides_angles,
@@ -98,6 +100,8 @@ pub const QUERIES: &[&str] = &[
     // B0.7: equal elements inside the buildable shape (`massing`).
     "massing.propose",
     "massing.met",
+    // B0.7 repairs: what a person should look at before keeping a design (`look`).
+    "massing.look",
 ];
 
 /// The rule questions among [`QUERIES`], as the project routes them (B0.6 module D); a test
@@ -898,6 +902,7 @@ impl Project {
                     let a: massing::MetArgs = read_args("massing.met", &args)?;
                     to(serde_json::to_value(massing::met(&self.session, &a)?))
                 }
+                "massing.look" => to(serde_json::to_value(look::look(&self.session))),
                 "massing.propose" => {
                     let a: massing::MassingArgs = read_args("massing.propose", &args)?;
                     to(serde_json::to_value(massing::propose(&self.session, &a)?))

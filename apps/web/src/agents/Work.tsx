@@ -7,7 +7,7 @@ import { Button, IconButton } from "../design/controls.js";
 import { useShell } from "../shell/useShell.js";
 import type { AgentRun, AgentTaskAsk, ModelInfo } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
-import { RunView } from "./RunView.js";
+import { GoBack, RunView } from "./RunView.js";
 import { useAi } from "./store.js";
 import { isBusy, RUN_STATE, when } from "./words.js";
 
@@ -170,8 +170,10 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
       </>
     );
   }
+  const kept = runs.find((r) => r.can_go_back === true);
   const earlier = runs.length > 0 && (
     <>
+      {kept !== undefined && <GoBack run={kept} onFault={onFault} />}
       <h2>Earlier work</h2>
       <ul className="ai-list" aria-label="Earlier work">
         {runs.map((r) => (

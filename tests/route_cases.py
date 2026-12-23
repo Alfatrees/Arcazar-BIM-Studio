@@ -337,6 +337,9 @@ CASES: dict[str, Case] = {
     "POST /api/v1/projects/{project}/agent-runs/{run}/keep": lambda c, i: c(
         "POST", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/keep", json={}
     ),
+    "POST /api/v1/projects/{project}/agent-runs/{run}/back": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/back"
+    ),
     "POST /api/v1/projects/{project}/agent-runs/{run}/discard": lambda c, i: c(
         "POST", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/discard"
     ),

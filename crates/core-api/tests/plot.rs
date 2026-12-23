@@ -303,6 +303,8 @@ fn plot_query_names_are_all_answered() {
             // B0.7: the massing proposed.
             "massing.propose",
             "massing.met",
+            // B0.7 repairs: what to look at before keeping a design.
+            "massing.look",
         ]
     );
     for name in QUERIES {

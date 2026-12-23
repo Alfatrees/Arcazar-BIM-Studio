@@ -4,10 +4,37 @@
 import { useCallback, useState } from "react";
 import { Button } from "../design/controls.js";
 import { formatNumber } from "../format.js";
-import { ServerError, type AgentRun } from "../state/server.js";
+import { ServerError, type AgentRun, type AgentTask } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
+import { Findings } from "./Findings.js";
 import { OptionCard } from "./OptionCard.js";
 import { isBusy, RUN_STATE, taskWords } from "./words.js";
+
+/** Takes a Keep back. What was kept stays with its run, and can be kept again. */
+export function GoBack({ run, onFault }: { run: AgentRun; onFault: (e: unknown) => void }) {
+  const server = useAgentsServer();
+  const [going, setGoing] = useState(false);
+  if (server === null) return null;
+  return (
+    <div className="ai-confirm" data-go-back>
+      <p>You are on the option you kept from “{run.request}”.</p>
+      <Button
+        onClick={() => {
+          if (going) return;
+          setGoing(true);
+          server
+            .back(run.id)
+            .catch(onFault)
+            .finally(() => {
+              setGoing(false);
+            });
+        }}
+      >
+        Go back to the earlier option
+      </Button>
+    </div>
+  );
+}
 
 interface Props {
   run: AgentRun;
@@ -42,13 +69,20 @@ export function RunView({ run, onRun, onFault }: Props) {
       });
   };
   const tasks = run.tasks ?? [];
-  const options = tasks.filter((t) => t.number > 0 && t.option !== null && t.state === "done");
+  const busy = isBusy(run);
+  const offered = (t: AgentTask) =>
+    t.number > 0 && t.option !== null && (t.state === "done" || t.result?.incomplete === true);
+  const options = busy ? [] : tasks.filter(offered);
+  // At work, every task; afterwards those with no option to look at, each with what it found.
+  const listed = busy
+    ? tasks
+    : tasks.filter((t) => !offered(t) && (t.number > 0 || t.state === "failed"));
   const waiting = run.state === "waiting";
   return (
     <section className="ai-run" data-run={run.id} data-state={run.state} aria-label="This work">
       <div className="ai-row">
         <h2>{RUN_STATE[run.state]}</h2>
-        {isBusy(run) && (
+        {busy && (
           <Button
             onClick={() => {
               server.stop(run.id).then(onRun).catch(onFault);
@@ -59,19 +93,34 @@ export function RunView({ run, onRun, onFault }: Props) {
         )}
       </div>
       <p className="ai-quiet">{run.request}</p>
+      {run.headline != null && <p data-headline>{run.headline}</p>}
       {run.summary !== null && <p>{run.summary}</p>}
+      {(run.not_looked_at ?? []).map((w) => (
+        <p key={w} data-odd>
+          Look at this: {w}.
+        </p>
+      ))}
       {run.error !== null && (
         <p role="alert" data-error={run.error.code}>
           {run.error.message}
         </p>
       )}
-      {(isBusy(run) || options.length === 0) && (
+      {listed.length > 0 && (
         <ul className="ai-tasks" aria-label="Tasks" aria-live="polite">
-          {tasks.map((t) => (
+          {listed.map((t) => (
             <li key={t.number} data-task={t.number} data-state={t.state}>
               <span>{t.number === 0 ? t.agent_name : t.title}</span>
               <span className="ai-quiet">{taskWords(t)}</span>
-              {!isBusy(run) && t.result?.summary != null && <p>{t.result.summary}</p>}
+              {!busy && t.state === "done" && t.result !== null && (
+                <div className="ai-found">
+                  {/* The words of a single task are the words of the work, shown above. */}
+                  <Findings
+                    result={
+                      t.result.summary === run.summary ? { ...t.result, summary: null } : t.result
+                    }
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -121,6 +170,7 @@ export function RunView({ run, onRun, onFault }: Props) {
           </div>
         </div>
       )}
+      {run.can_go_back === true && <GoBack run={run} onFault={onFault} />}
       {waiting && (
         <Button
           onClick={() => {

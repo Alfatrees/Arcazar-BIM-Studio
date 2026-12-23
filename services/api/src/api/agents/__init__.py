@@ -18,6 +18,7 @@ REFUSALS = 3  # in a row, of one task
 ATTEMPTS = 2  # of one task
 TASKS = 8  # of one run
 ROUNDS = 2  # of one run
+RUNS = 3  # at work at once in one account
 SENT = 60_000  # characters sent to the model in one step
 RESULT = 12_000  # characters of one tool's result
 REPLY_TOKENS = 4_000  # the longest reply asked of a model
