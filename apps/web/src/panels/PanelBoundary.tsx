@@ -3,6 +3,7 @@
  * shows its message, with the error where asked, and Report; the rest of the screen goes on.
  * Report arrives with B0.9 (issues).
  */
+import { Notice } from "../design/parts.js";
 import { Component, type ReactNode } from "react";
 import { Button } from "../design/controls.js";
 
@@ -45,7 +46,7 @@ export class PanelBoundary extends Component<Props, { error: Error | null }> {
     const { error } = this.state;
     if (error === null) return this.props.children;
     return (
-      <div role="alert" className="panel-fault" data-fault={this.props.code}>
+      <Notice role="alert" className="panel-fault" data-fault={this.props.code}>
         <div>
           <p className="panel-note">
             {this.props.message ?? "This part of the panel stopped working."}
@@ -54,7 +55,7 @@ export class PanelBoundary extends Component<Props, { error: Error | null }> {
         </div>
         {/* Reporting a fault arrives with the issues of B0.9 (D-097 item 7). */}
         <Button later="B0.9">Report</Button>
-      </div>
+      </Notice>
     );
   }
 }

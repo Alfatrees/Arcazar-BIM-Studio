@@ -11,6 +11,7 @@
  * is stored. A typed value the core refuses is said on its row, in plain words. B0.18 T22 (F25):
  * the site's coverage and floor area ratio are shown as Figures shows them, to two decimals.
  */
+import { Notice, Select } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import { Button, Field } from "../design/controls.js";
 import { formatNumber } from "../format.js";
@@ -175,8 +176,8 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
                           // (B0.18 R28, T22).
                           <label className="field">
                             <span className="field-label">{p.label}</span>
-                            <select
-                              className="field-value"
+                            <Select
+                              look="row"
                               aria-label={`${r.name}: ${p.label}`}
                               value={p.text}
                               onChange={(e) => {
@@ -193,7 +194,7 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
                                   {o.label}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           </label>
                         ) : (
                           <Field
@@ -210,9 +211,9 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
                           />
                         )}
                         {why !== undefined && (
-                          <p className="panel-note" role="alert" data-refusal={p.property}>
+                          <Notice role="alert" data-refusal={p.property}>
                             {why}
-                          </p>
+                          </Notice>
                         )}
                         {p.note != null && (
                           <p className="panel-note" data-note={p.property}>

@@ -4,6 +4,7 @@
  * the core (`read_property`) and sent as one `object.set_properties`; Confirm sends one
  * `property.confirm`. Every label and value comes from the core, shown in the project's units.
  */
+import { Select } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import { Button, Field } from "../design/controls.js";
 import type {
@@ -105,8 +106,8 @@ export function ElementQuestions({ element }: { element: string }) {
             ) : (
               <label className="field">
                 <span className="field-label">{m.label}</span>
-                <select
-                  className="field-value"
+                <Select
+                  look="row"
                   aria-label={m.label}
                   value={l?.text ?? ""}
                   onChange={(e) => {
@@ -120,7 +121,7 @@ export function ElementQuestions({ element }: { element: string }) {
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
           </div>

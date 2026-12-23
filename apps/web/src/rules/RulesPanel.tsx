@@ -5,6 +5,7 @@
  * Every number is the core's. Each action is a published command or a server route, so an agent
  * can do the same (R23). Advice only: nothing is refused (R5).
  */
+import { FormRow, Notice, TextInput } from "../design/parts.js";
 import { useState } from "react";
 import "./rules.css";
 import { SegmentedControl } from "../design/controls.js";
@@ -63,9 +64,9 @@ function SiteFacts() {
           set({ ...facts, area_class: v === "unknown" ? null : v });
         }}
       />
-      <label className="rules-field">
-        Circle rate, rupees per m²
-        <input
+      <FormRow label="Circle rate, rupees per m²">
+        {" "}
+        <TextInput
           inputMode="decimal"
           value={shownRate}
           onChange={(e) => {
@@ -77,7 +78,7 @@ function SiteFacts() {
             if (e.key === "Escape") setRate(null);
           }}
         />
-      </label>
+      </FormRow>
     </section>
   );
 }
@@ -87,11 +88,14 @@ function Permission({ results }: { results: RuleResults }) {
   const { outcome, trace } = results.check.permission;
   const clauses = [...new Set(trace.used.map((u) => u.clause))].join(", ");
   return (
-    <p className={`rules-permission is-${outcome}`} role="status" data-permission={outcome}>
+    <Notice
+      tone={outcome === "permitted" ? "good" : outcome === "not_permitted" ? "warn" : "plain"}
+      data-permission={outcome}
+    >
       <strong>{results.permission}.</strong>
       {clauses !== "" && ` Clause ${clauses}.`}
       {trace.unverified && <span className="rules-mark"> unverified</span>}
-    </p>
+    </Notice>
   );
 }
 
@@ -104,13 +108,13 @@ function Results() {
   if (results === null) {
     if (none === null) return null;
     return (
-      <p role="status" className="panel-note" data-rules-none={none.code}>
+      <Notice data-rules-none={none.code}>
         {none.code === "core.rules.plot_invalid"
           ? `Draw the plot to see the rules applied. ${none.message}`
           : none.quiet
             ? none.message
             : `The rules could not be applied. ${none.message}`}
-      </p>
+      </Notice>
     );
   }
   const envelope = results.envelope;

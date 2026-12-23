@@ -2,6 +2,7 @@
  * B0.7 module D: the Log tab: what one agent did in this project and when, newest first. Kept in
  * the background; shown only here, when asked for.
  */
+import { Empty, FormRow, Select } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import type { AgentCall, AgentRecord } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
@@ -41,9 +42,9 @@ export function Log({ onFault }: { onFault: (e: unknown) => void }) {
   }, [server, agent, onFault]);
   return (
     <>
-      <label className="ai-field">
-        Agent
-        <select
+      <FormRow label="Agent">
+        {" "}
+        <Select
           value={agent}
           onChange={(e) => {
             setAgent(e.target.value);
@@ -55,11 +56,11 @@ export function Log({ onFault }: { onFault: (e: unknown) => void }) {
             </option>
           ))}
           <option value={OUTSIDE}>Your own assistants</option>
-        </select>
-      </label>
-      {log?.length === 0 && <p className="panel-note">Nothing done yet.</p>}
+        </Select>
+      </FormRow>
+      {log?.length === 0 && <Empty>Nothing done yet.</Empty>}
       {log !== null && log.length > 0 && (
-        <ol className="ai-list" aria-label="What it did">
+        <ol className="list" aria-label="What it did">
           {log.map((c) => (
             <li
               key={`${c.run}:${String(c.task)}:${String(c.step)}:${String(c.call)}`}

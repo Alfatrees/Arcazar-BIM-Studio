@@ -15,6 +15,7 @@
  * the shared format functions; nothing here adds or measures. Each edit sends one
  * `programme.set` or `adjacency.set`, so undo and redo work as for any command.
  */
+import { Notice, Select, Table, TextInput } from "../design/parts.js";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Button, fieldLeft, fieldSends, IconButton, type FieldEnd } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
@@ -157,8 +158,8 @@ function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units
       <div className="programme-pick">
         <label className="field">
           <span className="field-label">Template</span>
-          <select
-            className="field-value programme-select"
+          <Select
+            look="row"
             value={chosen}
             onChange={(e) => {
               setChosen(e.currentTarget.value);
@@ -170,7 +171,7 @@ function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units
                 {x.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <Button
           tone="accent"
@@ -187,7 +188,7 @@ function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units
         <Empty />
       ) : (
         <>
-          <table className="programme-table">
+          <Table className="programme-table">
             <thead>
               <tr>
                 <th scope="col">Space</th>
@@ -208,7 +209,7 @@ function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
           <dl className="programme-totals">
             <dt>Carpet area</dt>
             <dd data-total="carpet">{formatQuantity(t.carpet, "area", units)}</dd>
@@ -249,8 +250,9 @@ function CellInput({
     if (sent !== null) onCommit(sent);
   };
   return (
-    <input
-      className={`field-value ${className}`}
+    <TextInput
+      look="row"
+      className={className}
       aria-label={name}
       inputMode={numeric ? "numeric" : undefined}
       value={typed ?? value}
@@ -320,8 +322,8 @@ function AddRoom({
     <div className="programme-add" role="group" aria-label="New room">
       <label className="field">
         <span className="field-label">Name</span>
-        <input
-          className="field-value"
+        <TextInput
+          look="row"
           aria-label="New room: name"
           value={name}
           onChange={(e) => {
@@ -331,8 +333,8 @@ function AddRoom({
       </label>
       <label className="field">
         <span className="field-label">Space type</span>
-        <select
-          className="field-value programme-select"
+        <Select
+          look="row"
           aria-label="New room: space type"
           value={type}
           onChange={(e) => {
@@ -344,12 +346,12 @@ function AddRoom({
               {t.label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="field">
         <span className="field-label">Area</span>
-        <input
-          className="field-value"
+        <TextInput
+          look="row"
           aria-label="New room: area"
           value={area}
           onChange={(e) => {
@@ -359,8 +361,8 @@ function AddRoom({
       </label>
       <label className="field">
         <span className="field-label">Count</span>
-        <input
-          className="field-value"
+        <TextInput
+          look="row"
           aria-label="New room: count"
           inputMode="numeric"
           value={count}
@@ -373,9 +375,9 @@ function AddRoom({
         Add room
       </Button>
       {error !== null && (
-        <p className="programme-error" role="alert" data-room-error="new">
+        <Notice role="alert" data-room-error="new">
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );
@@ -422,7 +424,7 @@ function RoomList({
   };
   return (
     <div className="programme">
-      <table className="programme-table programme-rooms">
+      <Table className="programme-table programme-rooms">
         <thead>
           <tr>
             <th scope="col">Space</th>
@@ -451,7 +453,8 @@ function RoomList({
                             change(i, { name: text });
                           }}
                         />
-                        <select
+                        <Select
+                          look="bare"
                           className="programme-cell"
                           aria-label={`${name}: space type`}
                           value={r.type}
@@ -464,7 +467,7 @@ function RoomList({
                               {t.label}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                     ) : (
                       name
@@ -485,7 +488,8 @@ function RoomList({
                   </td>
                   <td>
                     {typeof size === "string" ? (
-                      <select
+                      <Select
+                        look="bare"
                         className="programme-cell"
                         aria-label={`${name}: size`}
                         value={size}
@@ -498,7 +502,7 @@ function RoomList({
                             {x}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     ) : size !== undefined && !Array.isArray(size) ? (
                       <CellInput
                         name={`${name}: area`}
@@ -535,9 +539,9 @@ function RoomList({
                 {refused?.row === i && refused.of === p && (
                   <tr>
                     <td colSpan={5}>
-                      <p className="programme-error" role="alert" data-room-error={i}>
+                      <Notice role="alert" data-room-error={i}>
                         {refused.message}
-                      </p>
+                      </Notice>
                     </td>
                   </tr>
                 )}
@@ -545,7 +549,7 @@ function RoomList({
             );
           })}
         </tbody>
-      </table>
+      </Table>
       {form}
     </div>
   );
@@ -557,7 +561,7 @@ function Targets({ read, units }: { read: Read; units: ProjectUnits }) {
   // Each row's drawn area on its own storey, or why there is none (D-130), from the core.
   const placed = read.totals?.placed_rows ?? [];
   return (
-    <table className="programme-table">
+    <Table className="programme-table">
       <thead>
         <tr>
           <th scope="col">Space</th>
@@ -577,7 +581,7 @@ function Targets({ read, units }: { read: Read; units: ProjectUnits }) {
           );
         })}
       </tbody>
-    </table>
+    </Table>
   );
 }
 
@@ -605,7 +609,7 @@ function Matrix({ tools, read }: { tools: ModelTools; read: Read }) {
   return (
     <div className="programme">
       <div className="programme-matrix-wrap">
-        <table className="programme-matrix">
+        <Table className="programme-matrix">
           <thead>
             <tr>
               <th scope="col">Space</th>
@@ -627,7 +631,8 @@ function Matrix({ tools, read }: { tools: ModelTools; read: Read }) {
                   const value = relation(r.type, c.type);
                   return (
                     <td key={c.type}>
-                      <select
+                      <Select
+                        look="bare"
                         className={`programme-mark is-${value}`}
                         aria-label={`${r.label} and ${c.label}`}
                         title={`${r.label} and ${c.label}: ${RELATION_MARKS[value].words}`}
@@ -641,14 +646,14 @@ function Matrix({ tools, read }: { tools: ModelTools; read: Read }) {
                             {RELATION_MARKS[x].mark}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                   );
                 })}
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
       <dl className="programme-legend">
         {RELATIONS.map((x) => (

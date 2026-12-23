@@ -4,6 +4,7 @@
  * that a later module fills (the plan canvas, T17; the 3D view, T19) and a control bar at its
  * foot. Until then a window shows its neutral ground.
  */
+import { Empty } from "../design/parts.js";
 import { useRef, useSyncExternalStore, type ReactNode } from "react";
 import { AnnotationSwitch } from "../annotations/AnnotationSwitch.js";
 import { scaleBus } from "../concept-canvas/scaleBus.js";
@@ -49,9 +50,7 @@ export function WindowHost({ slots }: { slots: WindowSlots }) {
   const shown = shownViews({ views, windows, activeView: active });
   return (
     <main className="windows">
-      {shown.length === 0 && (
-        <p className="windows-empty">No view is open. Open one from the Project browser.</p>
-      )}
+      {shown.length === 0 && <Empty>No view is open. Open one from the Project browser.</Empty>}
       {shown.map((view, i) => {
         const kind = VIEWS[view].kind;
         return kind === "programme" ? (

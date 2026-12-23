@@ -311,6 +311,8 @@ p {
 }
 .grip {
   position: absolute;
+  min-width: 0;
+  min-height: 0;
   width: var(--grip);
   height: var(--grip);
   border: 0 solid var(--hair-2);
@@ -388,6 +390,185 @@ p {
   padding: var(--space-3) var(--space-6);
   font-size: var(--font-sm);
   color: var(--muted);
+}
+
+/* Typed boxes and choices */
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  box-shadow: inset 0 0 0 var(--hairline) var(--hair);
+}
+textarea {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+textarea.input {
+  padding: var(--space-4) var(--space-5);
+  background: var(--field);
+  line-height: var(--line-body);
+}
+.input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 var(--hairline) var(--warn);
+}
+.select {
+  border: 0;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.select option,
+.select optgroup {
+  background: var(--surface);
+  color: var(--text);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: var(--row);
+}
+.check input {
+  flex-shrink: 0;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  margin: 0;
+  accent-color: var(--sel);
+}
+.file-button {
+  position: relative;
+  align-self: start;
+  justify-self: start;
+  cursor: pointer;
+}
+.file-button:focus-within {
+  outline: var(--focus-width) solid var(--sel);
+  outline-offset: var(--space-1);
+}
+.file-input {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  opacity: 0;
+  overflow: hidden;
+}
+.form-row {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/* List and table */
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  width: 100%;
+  min-height: var(--row);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.list-item:not([aria-disabled="true"]):hover {
+  background: var(--chip);
+}
+.list-item[aria-expanded="true"],
+.list-item[aria-checked="true"],
+.list-item[aria-current="page"] {
+  background: var(--sel-soft);
+}
+.list-item[aria-disabled="true"] {
+  opacity: var(--later-opacity);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  font-weight: var(--weight-regular);
+  text-align: right;
+}
+.table thead th {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+.table tbody th,
+.table tbody td {
+  height: var(--row);
+  box-shadow: inset 0 var(--hairline) 0 var(--hair);
+}
+.table th:first-child {
+  text-align: left;
+}
+
+/* Messages, questions and what stands where nothing is yet */
+.notice {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-7);
+  border-radius: var(--radius-lg);
+  background: var(--field);
+  color: var(--text);
+  line-height: var(--line-body);
+}
+.notice > .icon {
+  margin-top: var(--hairline);
+}
+.notice-text {
+  flex: 1;
+  min-width: 0;
+}
+.notice.is-good {
+  background: var(--sel-soft);
+}
+.notice.is-warn > .icon {
+  color: var(--warn);
+}
+.notice strong {
+  font-weight: var(--weight-strong);
+}
+.question {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-7);
+  border-radius: var(--radius-lg);
+  background: var(--field);
+  line-height: var(--line-body);
+}
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-6);
+  padding: var(--space-7) 0;
+  color: var(--muted);
+  line-height: var(--line-body);
 }
 
 /* Tooltip */
@@ -517,6 +698,35 @@ p {
   place-items: center;
   width: var(--status-item);
   height: 100%;
+}
+
+/* A finger: tokens.css makes the rows and boxes tall enough; this gives short words their width,
+ * and a panel's corner a reach past the mark that is drawn (B0.23 R12). */
+@media (pointer: coarse) {
+  button,
+  a.settings-back {
+    min-width: var(--touch);
+    min-height: var(--touch);
+  }
+  input:not([type="checkbox"], [type="file"]),
+  select,
+  textarea {
+    min-width: var(--touch);
+    min-height: var(--touch);
+  }
+  a.settings-back {
+    display: flex;
+    align-items: center;
+  }
+  .grip::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--touch);
+    height: var(--touch);
+    transform: translate(-50%, -50%);
+    content: "";
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

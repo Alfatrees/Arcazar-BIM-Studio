@@ -18,6 +18,7 @@
  * B0.18 R11 and R51: a room's area, and the length of each side of the selected room as the
  * core's `measure` gives it, are shown in the project's units by the one units function.
  */
+import { PlainButton } from "../design/parts.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { planted } from "../panels/PanelBoundary.js";
@@ -400,9 +401,8 @@ export function PlanningLayer({
           </>
         );
         return picked?.id === r.id ? (
-          <button
+          <PlainButton
             key={r.id}
-            type="button"
             className={`planning-label is-grip${outside ? " is-outside" : ""}`}
             data-space-label={r.id}
             aria-label={`Move ${r.name}: drag, or arrow keys`}
@@ -416,7 +416,7 @@ export function PlanningLayer({
             {...grip}
           >
             {words}
-          </button>
+          </PlainButton>
         ) : (
           <span
             key={r.id}
@@ -462,9 +462,8 @@ export function PlanningLayer({
           const [x, y] = sp(h.at);
           const n = Number(h.id.replace(/\D/g, "")) + 1;
           return (
-            <button
+            <PlainButton
               key={h.id}
-              type="button"
               className={`plan-handle planning-grip ${h.kind === "corner" ? "is-vertex" : "is-edge"}`}
               data-room-handle={h.id}
               aria-label={

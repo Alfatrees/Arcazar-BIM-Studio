@@ -175,3 +175,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-175 | 2026-12-23 | The agent repairs, and the tests they change |  |
 | D-176 | 2026-12-23 | The drawings of the screens, and what they settle |  |
 | D-177 | 2026-12-23 | What an agent may say, and what Discard asks |  |
+| D-178 | 2026-12-23 | The standard parts are our own; Base UI waits |  |

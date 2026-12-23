@@ -3,6 +3,7 @@
  * of tools for the open tab (64 px). Tools are icons only, two rows per group; the diagonal arrow
  * at each group's corner opens all its tools with names and phases. File opens the File menu.
  */
+import { ListItem, PlainButton, Popup } from "../design/parts.js";
 import { useRef } from "react";
 import { Icon, IconButton } from "../design/controls.js";
 import { Menu, useDismiss } from "../design/Menu.js";
@@ -149,8 +150,7 @@ export function Ribbon() {
                   />
                 ))}
               </div>
-              <button
-                type="button"
+              <PlainButton
                 className="corner-arrow"
                 aria-label={`All ${g.label} tools`}
                 aria-expanded={popup === key}
@@ -159,7 +159,7 @@ export function Ribbon() {
                 }}
               >
                 <Icon name="corner" size="xs" />
-              </button>
+              </PlainButton>
               {popup === key && (
                 <GroupPopup
                   tab={current.name}
@@ -183,10 +183,9 @@ function GroupPopup(p: { tab: string; group: RibbonGroup; onClose: () => void })
   const activeTool = useShell((s) => s.activeTool);
   const tools = controlsOf(p.tab, p.group.name).filter((c) => !toolOff(c.id));
   return (
-    <div
+    <Popup
       ref={ref}
-      role="dialog"
-      aria-label={`All ${p.group.label} tools`}
+      label={`All ${p.group.label} tools`}
       className="group-popup"
       onKeyDown={onKeyDown}
     >
@@ -197,9 +196,8 @@ function GroupPopup(p: { tab: string; group: RibbonGroup; onClose: () => void })
       </div>
       <div className="popup-grid">
         {tools.map((c) => (
-          <button
+          <ListItem
             key={c.id}
-            type="button"
             className={`popup-tool${activeTool === c.id ? " is-active" : ""}`}
             data-control={c.id}
             {...greyed(c.label, laterOf(c))}
@@ -215,10 +213,10 @@ function GroupPopup(p: { tab: string; group: RibbonGroup; onClose: () => void })
             <Icon name={c.icon} />
             <span className="popup-name">{c.label}</span>
             <span className="popup-phase">{laterOf(c) ?? ""}</span>
-          </button>
+          </ListItem>
         ))}
       </div>
-    </div>
+    </Popup>
   );
 }
 

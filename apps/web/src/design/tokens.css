@@ -137,6 +137,36 @@
   --row-field: 26px;
 }
 
+/* A finger, not a pointer: whatever is pressed is at least --touch on both sides (B0.23 R12). */
+@media (pointer: coarse) {
+  :root,
+  :root[data-density="comfortable"] {
+    --row: var(--touch);
+    --row-field: var(--touch);
+    --tool-width: var(--touch);
+    --tool-height: var(--touch);
+    --tool-group-height: calc(var(--touch) * 2 + var(--space-1));
+    --tab-height: var(--touch);
+    --panel-button-width: var(--touch);
+    --panel-button-height: var(--touch);
+    --head-button: var(--touch);
+    --control-height: var(--touch);
+    --control-small: var(--touch);
+    --menu-item: var(--touch);
+    --status-item: var(--touch);
+    --handle-target: var(--touch);
+    --corner-arrow: var(--touch);
+    --icon-lg: 24px;
+    --bar-top: var(--touch);
+    --bar-tabs: var(--touch);
+    --bar-tools: calc(var(--touch) * 2 + var(--space-7));
+    --bar-status: var(--touch);
+    --panel-width: 320px;
+    --panel-head: var(--touch);
+    --panel-head-tabs: var(--touch);
+  }
+}
+
 /* Dark: neutral charcoal with no tint, the default. */
 :root,
 [data-theme="dark"],

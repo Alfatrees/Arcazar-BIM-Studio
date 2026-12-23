@@ -3,6 +3,7 @@
  * south-east 3D view open as tabs in the status bar; the other kinds are listed greyed with
  * their phase (plan 9.9, View). T20 completes it.
  */
+import { TextInput } from "../design/parts.js";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../design/controls.js";
 import { Tree, type TreeRow } from "../design/Tree.js";
@@ -107,7 +108,8 @@ export function ProjectBrowser() {
     <>
       <label className="search-box">
         <Icon name="search" size="sm" />
-        <input
+        <TextInput
+          look="bare"
           ref={search}
           type="search"
           aria-label="Search views"

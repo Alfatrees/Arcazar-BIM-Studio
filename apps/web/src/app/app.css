@@ -42,13 +42,8 @@
   font-size: var(--font-xl);
   font-weight: var(--weight-strong);
 }
-.entry-lead,
-.entry-notice {
+.entry-lead {
   color: var(--muted);
-}
-.entry-alert {
-  color: var(--text);
-  font-weight: var(--weight-medium);
 }
 .entry-form {
   display: flex;
@@ -63,17 +58,6 @@
   width: 100%;
   font-size: var(--font-sm);
   color: var(--muted);
-}
-.entry-field input,
-.entry-field select {
-  height: var(--control-height);
-  padding: 0 var(--space-5);
-  border: var(--hairline) solid var(--hair-2);
-  border-radius: var(--radius-sm);
-  background: var(--field);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--font-md);
 }
 .entry-field output {
   color: var(--text);
@@ -108,8 +92,5 @@
 }
 .project-date {
   font-size: var(--font-xs);
-  color: var(--muted);
-}
-.entry-waiting {
   color: var(--muted);
 }

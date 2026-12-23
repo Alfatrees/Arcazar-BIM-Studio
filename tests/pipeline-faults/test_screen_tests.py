@@ -175,6 +175,7 @@ NOT_TRYOUT = tuple(
         # B0.23: repairs measured on the screens, and the drawings opened as pages.
         "foundation",
         "drawings",
+        "parts",
     )
 )
 

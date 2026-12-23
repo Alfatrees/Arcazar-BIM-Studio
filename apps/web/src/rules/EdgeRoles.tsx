@@ -3,6 +3,7 @@
  * setbacks follow. The core proposes the roles; the designer can change any. Each change is
  * the published command `site.set_edge`, so it can be undone and an agent can do the same.
  */
+import { FormRow, TextInput } from "../design/parts.js";
 import { useEffect, useRef, useState } from "react";
 import type { EdgeData, Plot, ProposedRole, Role } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
@@ -70,9 +71,8 @@ function Edge({ edge, index }: { edge: EdgeData; index: number }) {
           set(role, sent.current === null ? width : sent.current.road_width);
         }}
       />
-      <label>
-        Road width
-        <input
+      <FormRow label="Road width">
+        <TextInput
           aria-label={`${name}: road width`}
           value={shown}
           onChange={(e) => {
@@ -84,7 +84,7 @@ function Edge({ edge, index }: { edge: EdgeData; index: number }) {
             if (e.key === "Escape") setTyped(null);
           }}
         />
-      </label>
+      </FormRow>
     </li>
   );
 }

@@ -3,6 +3,7 @@
  * edge faces the road, and are buttons while Select is the tool, so they never take a drawing
  * tool's press. Otherwise they are plain numbers, shown only while the panel lists the edges.
  */
+import { PlainButton } from "../design/parts.js";
 import { useRef, type CSSProperties } from "react";
 import { layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
@@ -66,9 +67,8 @@ export function EdgeNumbers({ sp, selecting }: { sp: (p: Point) => Point; select
       {middles.map(([left, top], i) => {
         const name = `Edge ${String(i + 1)}`;
         return asking && selecting ? (
-          <button
+          <PlainButton
             key={i}
-            type="button"
             style={{ left, top, "--press": press[i] } as CSSProperties}
             aria-label={`${name} faces the road`}
             // The plan takes every press for its own dragging, and the click with it.
@@ -80,7 +80,7 @@ export function EdgeNumbers({ sp, selecting }: { sp: (p: Point) => Point; select
             }}
           >
             {i + 1}
-          </button>
+          </PlainButton>
         ) : (
           <span key={i} style={{ left, top }} aria-label={name}>
             {i + 1}

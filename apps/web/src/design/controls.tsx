@@ -49,20 +49,28 @@ interface ButtonProps {
   label?: string;
   control?: string;
   className?: string;
+  /** `submit` sends the form it stands in, as Enter in a field does. */
+  type?: "button" | "submit";
+  /** False while there is nothing it could do yet: it stays in place, faint, and does nothing. */
+  ready?: boolean;
+  autoFocus?: boolean;
 }
 
 /** A text button. */
 export function Button(p: ButtonProps) {
   const name = p.label ?? (typeof p.children === "string" ? p.children : "");
+  const works = p.later === undefined && p.ready !== false;
   return (
     <button
-      type="button"
+      type={works ? (p.type ?? "button") : "button"}
+      autoFocus={p.autoFocus}
+      aria-disabled={p.ready === false ? true : undefined}
       className={`button tone-${p.tone ?? "chip"} ${p.className ?? ""}`}
       aria-pressed={p.pressed}
       aria-label={p.label}
       data-control={p.control}
       {...(p.later === undefined ? {} : greyed(name, p.later))}
-      onClick={p.later === undefined ? p.onClick : undefined}
+      onClick={works ? p.onClick : undefined}
     >
       {p.children}
     </button>

@@ -2,6 +2,7 @@
  * B0.7 module D: the Team tab: every agent with its part and its tools; add one, change one,
  * switch one on or off (R29). The built-in agents are read only.
  */
+import { Checkbox, FormRow, ListItem, Notice, TextArea, TextInput } from "../design/parts.js";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import type { AgentBody, AgentRecord, AgentTeam } from "../state/server.js";
@@ -31,29 +32,29 @@ function Editor(p: {
         if (complete) p.onSave(body);
       }}
     >
-      <label className="ai-field">
-        Name
-        <input
+      <FormRow label="Name">
+        {" "}
+        <TextInput
           value={body.name}
           maxLength={60}
           onChange={(e) => {
             setBody({ ...body, name: e.target.value });
           }}
         />
-      </label>
-      <label className="ai-field">
-        What it is for
-        <input
+      </FormRow>
+      <FormRow label="What it is for">
+        {" "}
+        <TextInput
           value={body.purpose}
           maxLength={300}
           onChange={(e) => {
             setBody({ ...body, purpose: e.target.value });
           }}
         />
-      </label>
-      <label className="ai-field">
-        How it works, in your words (may be left empty)
-        <textarea
+      </FormRow>
+      <FormRow label="How it works, in your words (may be left empty)">
+        {" "}
+        <TextArea
           rows={3}
           value={body.method}
           maxLength={4000}
@@ -61,41 +62,39 @@ function Editor(p: {
             setBody({ ...body, method: e.target.value });
           }}
         />
-      </label>
+      </FormRow>
       {[false, true].map((writes) => (
         <fieldset key={String(writes)}>
           <legend>{writes ? "May change its own option" : "May read"}</legend>
           {p.team.tools
             .filter((t) => t.writes === writes)
             .map((t) => (
-              <label key={t.name} className="ai-tool">
-                <input
-                  type="checkbox"
-                  checked={body.tools.includes(t.name)}
-                  onChange={(e) => {
-                    setBody({
-                      ...body,
-                      tools: e.target.checked
-                        ? [...body.tools, t.name]
-                        : body.tools.filter((n) => n !== t.name),
-                    });
-                  }}
-                />
+              <Checkbox
+                className="ai-tool"
+                key={t.name}
+                checked={body.tools.includes(t.name)}
+                onChange={(on) => {
+                  setBody({
+                    ...body,
+                    tools: on ? [...body.tools, t.name] : body.tools.filter((n) => n !== t.name),
+                  });
+                }}
+              >
                 <span>{toolWords(t.name)}</span>
                 {/* The core describes some of its commands by their code: that says nothing more. */}
                 {!t.description.includes(t.name) && (
                   <span className="ai-quiet">{t.description.replaceAll("`", "")}</span>
                 )}
-              </label>
+              </Checkbox>
             ))}
         </fieldset>
       ))}
-      {missing && <p role="alert">Give a name, what it is for, and at least one tool.</p>}
-      <div className="ai-actions">
+      {missing && <Notice role="alert">Give a name, what it is for, and at least one tool.</Notice>}
+      <div className="actions">
         {/* Submitted by its click, like Enter in a field. */}
-        <button type="submit" className="button tone-accent">
+        <Button type="submit" tone="accent">
           Save agent
-        </button>
+        </Button>
         <Button onClick={p.onCancel}>Cancel</Button>
       </div>
     </form>
@@ -143,12 +142,10 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
   }
   return (
     <>
-      <ul className="ai-list" aria-label="Agents">
+      <ul className="list" aria-label="Agents">
         {team.agents.map((a) => (
           <li key={a.id} data-agent={a.id} data-enabled={a.enabled}>
-            <button
-              type="button"
-              className="ai-item"
+            <ListItem
               aria-expanded={open === a.id}
               onClick={() => {
                 setOpen(open === a.id ? null : a.id);
@@ -159,7 +156,7 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
                 {ROLE[a.role] ?? a.role}
                 {!a.enabled && ", switched off"}
               </span>
-            </button>
+            </ListItem>
             {open === a.id && (
               <div className="ai-about">
                 <p>{a.purpose}</p>
@@ -177,7 +174,7 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
                     {!a.enabled && a.made_by === "agent" && (
                       <p>Proposed by the supervisor. It works only after you switch it on.</p>
                     )}
-                    <div className="ai-actions">
+                    <div className="actions">
                       <Button
                         onClick={() => {
                           save(a.id, { ...a, enabled: !a.enabled });
@@ -201,9 +198,9 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
         ))}
       </ul>
       {team.faults.map((f) => (
-        <p key={f.file} role="alert" data-error={f.code}>
+        <Notice key={f.file} role="alert" data-error={f.code}>
           An agent was left out. {f.message}
-        </p>
+        </Notice>
       ))}
       <Button
         onClick={() => {

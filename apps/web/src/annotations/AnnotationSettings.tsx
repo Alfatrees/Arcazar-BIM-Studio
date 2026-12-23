@@ -1,4 +1,5 @@
 /** B0.21 (R9): what the plan's annotations show and how large, a card of Settings, Appearance. */
+import { Checkbox } from "../design/parts.js";
 import { SegmentedControl } from "../design/controls.js";
 import type { PlanLabelsShown } from "../state/generated/core-api.js";
 import { useAnnotations } from "./store.js";
@@ -22,16 +23,14 @@ export function AnnotationSettings() {
         Annotations
       </h2>
       <p>Names and figures on the plan. They are yours alone, on this browser.</p>
-      <label className="settings-check">
-        <input
-          type="checkbox"
-          checked={on}
-          onChange={(e) => {
-            choose({ on: e.target.checked });
-          }}
-        />
+      <Checkbox
+        checked={on}
+        onChange={(on) => {
+          choose({ on: on });
+        }}
+      >
         Show annotations on the plan
-      </label>
+      </Checkbox>
       <p>Text size</p>
       <SegmentedControl
         label="Text size"
@@ -48,16 +47,15 @@ export function AnnotationSettings() {
       <fieldset className="annotation-choices">
         <legend>What is shown</legend>
         {WORDS.map(([key, words]) => (
-          <label key={key} className="settings-check">
-            <input
-              type="checkbox"
-              checked={shown[key]}
-              onChange={(e) => {
-                choose({ shown: { ...shown, [key]: e.target.checked } });
-              }}
-            />
+          <Checkbox
+            key={key}
+            checked={shown[key]}
+            onChange={(on) => {
+              choose({ shown: { ...shown, [key]: on } });
+            }}
+          >
             {words}
-          </label>
+          </Checkbox>
         ))}
       </fieldset>
     </section>

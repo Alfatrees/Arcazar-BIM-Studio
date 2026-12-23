@@ -19,42 +19,9 @@
 .programme-pick .field-value {
   width: 100%;
 }
-.programme-select {
-  text-align: left;
-  border: 0;
-  font: inherit;
-}
-.programme-select option,
-.programme-cell option {
-  background: var(--surface);
-  color: var(--text);
-}
-.programme-table,
-.programme-matrix {
-  width: 100%;
-  border-collapse: collapse;
-}
-.programme-table th,
-.programme-table td,
-.programme-matrix th,
-.programme-matrix td {
-  padding: var(--space-1) var(--space-2);
-  font-weight: var(--weight-regular);
-  text-align: right;
-}
-.programme-table th[scope="row"],
 .programme-matrix th[scope="row"] {
   text-align: left;
   color: var(--text);
-}
-.programme-table thead th,
-.programme-matrix thead th {
-  color: var(--muted);
-  font-size: var(--font-xs);
-}
-.programme-table thead th:first-child,
-.programme-matrix thead th:first-child {
-  text-align: left;
 }
 .programme-table .is-outdoor {
   color: var(--muted);
@@ -92,10 +59,6 @@
 }
 .programme-mark.is-none {
   color: var(--muted);
-}
-.programme-mark option {
-  background: var(--surface);
-  color: var(--text);
 }
 .programme-legend {
   display: grid;
@@ -151,11 +114,6 @@
 .programme-area {
   width: 100%;
   text-align: left;
-}
-.programme-error {
-  margin: 0;
-  color: var(--text);
-  font-weight: var(--weight-medium);
 }
 .programme-rooms [data-required] {
   white-space: nowrap;

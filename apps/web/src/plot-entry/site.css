@@ -22,11 +22,6 @@
   color: var(--muted);
   font-size: var(--font-sm);
 }
-.site-problem {
-  line-height: var(--line-body);
-  color: var(--text);
-  font-weight: var(--weight-medium);
-}
 .site-reading,
 .site-misclosure {
   line-height: var(--line-body);
@@ -50,26 +45,8 @@
   flex: 1;
   max-width: calc(var(--field-width) * 1.6);
 }
-.site-input {
-  width: var(--field-width);
-  height: var(--row-field);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--field);
-  color: var(--text);
-  text-align: right;
-}
-.site-field.is-wide .site-input {
+.site-field.is-wide .field-value {
   width: 100%;
-}
-.site-select {
-  text-align: left;
-  border: 0;
-  font: inherit;
-}
-.site-select option {
-  background: var(--surface);
-  color: var(--text);
 }
 /* A value that follows another choice and is not chosen itself, such as the area unit. */
 .site-value {
@@ -84,44 +61,21 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-5);
 }
-.site-pair .site-input {
+.site-pair .field-value {
   width: 100%;
 }
 
-/* The table of sides: Tab moves along each row, then down. */
-.side-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.side-table th {
-  padding: var(--space-2) var(--space-2);
-  color: var(--muted);
-  font-size: var(--font-xs);
-  font-weight: var(--weight-regular);
-  text-align: right;
-}
-.side-table th:first-child {
-  width: var(--space-10);
-  text-align: left;
-}
 .side-table td {
   padding: var(--space-1) var(--space-2);
 }
-.side-table .site-input {
+.side-table .field-value {
   width: 100%;
-}
-
-.site-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
 }
 .site-apply {
   justify-self: end;
   min-width: var(--field-width);
 }
-.site-apply[aria-disabled="true"],
-.site-actions .button[aria-disabled="true"] {
+.site-apply[aria-disabled="true"] {
   opacity: var(--later-opacity);
 }
 
@@ -133,16 +87,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-/* The question before a plot is replaced (B0.18 R25). */
-.site-question {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--field);
-  line-height: var(--line-body);
 }
 
 /* The plot as the core computed it. */
@@ -216,23 +160,6 @@
   font-size: var(--font-sm);
 }
 
-/* DXF: the file chooser and the list of outlines. */
-.file-button {
-  position: relative;
-  justify-self: start;
-  cursor: pointer;
-}
-.file-button:focus-within {
-  outline: var(--focus-width) solid var(--sel);
-  outline-offset: var(--space-1);
-}
-.file-input {
-  position: absolute;
-  width: var(--hairline);
-  height: var(--hairline);
-  opacity: 0;
-  overflow: hidden;
-}
 .outline-list {
   display: grid;
   gap: var(--space-1);
@@ -246,13 +173,6 @@
   padding: 0 var(--space-5);
   border-radius: var(--radius-md);
   text-align: left;
-}
-.outline-choice:hover {
-  background: var(--chip);
-}
-.outline-choice[aria-checked="true"] {
-  background: var(--sel-soft);
-  font-weight: var(--weight-medium);
 }
 .outline-layer {
   flex: 1;

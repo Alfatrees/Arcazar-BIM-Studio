@@ -3,6 +3,7 @@
  * is connected here, its token is shown once, and it is ended here; what it made then waits in
  * Work to be kept.
  */
+import { FormRow, Notice, TextInput } from "../design/parts.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "../design/controls.js";
 import type { AgentRun, Connected } from "../state/server.js";
@@ -42,15 +43,15 @@ function Once({ made, onDone }: { made: Connected; onDone: () => void }) {
         Give these to your assistant. The token is shown only now. Keep it like a password: it opens
         this project for {made.days} days, or until you end the connection.
       </p>
-      <label className="ai-field">
-        Address
-        <input readOnly value={made.address} />
-      </label>
-      <label className="ai-field">
-        Token
-        <input readOnly value={made.token} />
-      </label>
-      <div className="ai-actions">
+      <FormRow label="Address">
+        {" "}
+        <TextInput readOnly value={made.address} />
+      </FormRow>
+      <FormRow label="Token">
+        {" "}
+        <TextInput readOnly value={made.token} />
+      </FormRow>
+      <div className="actions">
         <Button
           onClick={() => {
             copy("Address", made.address);
@@ -76,7 +77,7 @@ function Once({ made, onDone }: { made: Connected; onDone: () => void }) {
           Done
         </Button>
       </div>
-      {copied !== null && <p role="status">{copied}</p>}
+      {copied !== null && <Notice>{copied}</Notice>}
     </section>
   );
 }
@@ -104,7 +105,7 @@ export function Connections({ onFault }: { onFault: (e: unknown) => void }) {
         own, and you decide whether to keep it.
       </p>
       {open.length > 0 && (
-        <ul className="ai-list" aria-label="Your own assistants">
+        <ul className="list" aria-label="Your own assistants">
           {open.map((r) => (
             <li key={r.id} className="ai-row" data-connection-open={r.id}>
               <span>{r.request}</span>
@@ -159,9 +160,9 @@ export function Connections({ onFault }: { onFault: (e: unknown) => void }) {
               .catch(onFault);
           }}
         >
-          <label className="ai-field">
-            What you call it
-            <input
+          <FormRow label="What you call it">
+            {" "}
+            <TextInput
               value={label}
               maxLength={60}
               required
@@ -169,11 +170,11 @@ export function Connections({ onFault }: { onFault: (e: unknown) => void }) {
                 setLabel(e.target.value);
               }}
             />
-          </label>
-          <div className="ai-actions">
-            <button type="submit" className="button tone-accent">
+          </FormRow>
+          <div className="actions">
+            <Button type="submit" tone="accent">
               Connect
-            </button>
+            </Button>
             <Button
               onClick={() => {
                 setNaming(false);

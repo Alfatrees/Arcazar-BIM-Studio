@@ -4,6 +4,7 @@
  * found with the reason. The sheet found is stored in the library only when the person says so;
  * every value in it stays unverified until confirmed.
  */
+import { Notice, TextInput } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import { formatNumber } from "../format.js";
@@ -59,7 +60,7 @@ export function Research({ refresh }: { refresh: () => void }) {
   const field = (name: keyof typeof ask, label: string) => (
     <label>
       {label}
-      <input
+      <TextInput
         value={ask[name]}
         onChange={(e) => {
           setAsk({ ...ask, [name]: e.target.value });
@@ -97,15 +98,9 @@ export function Research({ refresh }: { refresh: () => void }) {
       </div>
       <Button onClick={start}>Start research</Button>
       {run.state === "running" && (
-        <p role="status" className="panel-note">
-          Researching. Each value found is checked against its source.
-        </p>
+        <Notice>Researching. Each value found is checked against its source.</Notice>
       )}
-      {run.state === "failed" && (
-        <p role="status" className="panel-note">
-          {run.message}
-        </p>
-      )}
+      {run.state === "failed" && <Notice>{run.message}</Notice>}
       {run.state === "done" && (
         <div className="rules-report" data-research-report>
           <p className="panel-note">

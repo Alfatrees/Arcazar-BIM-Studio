@@ -3,6 +3,7 @@
  * watches, stops, keeps or discards; shows the team and its tools; and each agent's log. It
  * calls the server's agent routes only, and works no figure out.
  */
+import { Notice } from "../design/parts.js";
 import { useCallback, useEffect, useState } from "react";
 import "./agents.css";
 import { Tabs } from "../design/Tabs.js";
@@ -56,11 +57,7 @@ export function ArcazarAi() {
           { id: "log", label: "Log" },
         ]}
       />
-      {note !== null && (
-        <p className="panel-note" role="alert">
-          {note}
-        </p>
-      )}
+      {note !== null && <Notice role="alert">{note}</Notice>}
       {tab === "work" && model !== null && <Work model={model} onFault={fault} />}
       {tab === "team" && <Team onFault={fault} />}
       {tab === "log" && <Log onFault={fault} />}

@@ -2,6 +2,7 @@
  * The top bar, 40 px: the brand, the project and its save state, command search, undo and redo,
  * Issues, Arcazar AI, Share, theme, help and account (plan 9.1, 9.9).
  */
+import { PlainButton } from "../design/parts.js";
 import { Brand, Icon, IconButton } from "../design/controls.js";
 import { Menu } from "../design/Menu.js";
 import { greyed } from "../design/Tooltip.js";
@@ -46,8 +47,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
       <Brand />
       <span className="bar-divider" aria-hidden="true" />
       <span className="anchor">
-        <button
-          type="button"
+        <PlainButton
           className="project-switch"
           aria-label="Switch project"
           aria-expanded={menu === "projects"}
@@ -56,7 +56,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
         >
           {project?.name ?? "No project open"}
           <Icon name="chevronDown" size="sm" />
-        </button>
+        </PlainButton>
         {menu === "projects" && (
           <Menu
             label="Projects"
@@ -83,8 +83,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
           />
         )}
       </span>
-      <button
-        type="button"
+      <PlainButton
         className="save-state"
         data-control={c("save-state").id}
         data-connection={link.connection}
@@ -92,7 +91,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
         onClick={use("save-state")}
       >
         {saveWords(link)}
-      </button>
+      </PlainButton>
       <div className="top-center">
         <span
           className="command-search is-later"
@@ -110,8 +109,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
       <IconButton icon="undo" label="Undo" control={c("undo").id} onClick={use("undo")} />
       <IconButton icon="redo" label="Redo" control={c("redo").id} onClick={use("redo")} />
       <span className="bar-divider" aria-hidden="true" />
-      <button
-        type="button"
+      <PlainButton
         className="bar-text"
         aria-label="Issues"
         data-control={c("issues").id}
@@ -119,24 +117,22 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
       >
         <Icon name="issues" size="sm" />
         Issues
-      </button>
+      </PlainButton>
       <IconButton
         icon="ai"
         label="Arcazar AI"
         control={c("arcazar-ai").id}
         onClick={use("arcazar-ai")}
       />
-      <button
-        type="button"
+      <PlainButton
         className="bar-text"
         data-control={c("share").id}
         {...greyed("Share", later("share"))}
       >
         Share
-      </button>
+      </PlainButton>
       <span className="anchor">
-        <button
-          type="button"
+        <PlainButton
           className="bar-text"
           aria-label={`Theme: ${THEME_NAMES[theme]}`}
           aria-expanded={menu === "theme"}
@@ -145,7 +141,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
         >
           <Icon name="theme" size="sm" />
           {THEME_NAMES[theme]}
-        </button>
+        </PlainButton>
         {menu === "theme" && (
           <Menu
             label="Theme"

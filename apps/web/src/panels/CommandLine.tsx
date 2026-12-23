@@ -5,6 +5,7 @@
  * and the server arrives in T20a; until then the workspace passes an empty log.
  * Typing commands arrives in B1 and links to agent run audits in B0.9.
  */
+import { ListItem } from "../design/parts.js";
 import { useState, useSyncExternalStore } from "react";
 import { Button, SegmentedControl } from "../design/controls.js";
 import { greyed } from "../design/Tooltip.js";
@@ -71,8 +72,7 @@ export function CommandLine({ log, onSelect }: { log: ActionLog; onSelect: (id: 
         <ol className="action-list" aria-label="Actions">
           {shown.map((e) => (
             <li key={e.sequence}>
-              <button
-                type="button"
+              <ListItem
                 className="action-entry"
                 onClick={() => {
                   if (e.objectId !== undefined) onSelect(e.objectId);
@@ -82,7 +82,7 @@ export function CommandLine({ log, onSelect }: { log: ActionLog; onSelect: (id: 
                 <span className="action-author">{e.author}</span>
                 <span className="action-words">{e.words}</span>
                 <span className="action-result">{e.result}</span>
-              </button>
+              </ListItem>
               {/* The exact form, for audit (D-045), one click away and closed at first, so the
                   history a person reads names nothing by a code (B0.18 R29, D-130). */}
               <details className="action-details">

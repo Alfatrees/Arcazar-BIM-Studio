@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
+import { partsPlugin } from "./lint/parts.js";
 import { tokensPlugin } from "./lint/tokens.js";
 
 /** Every library sits behind our own module (engineering rules 3.3): only its wrapper imports it. */
@@ -46,5 +47,11 @@ export default defineConfig(
     ignores: ["src/**/*.test.ts"],
     plugins: { tokens: tokensPlugin },
     rules: { "tokens/no-literal-style": "error" },
+  },
+  {
+    files: ["src/**/*.tsx"],
+    ignores: ["src/design/**"],
+    plugins: { parts: partsPlugin },
+    rules: { "parts/no-raw-control": "error" },
   },
 );
