@@ -5,10 +5,10 @@ type: plan
 section: 7
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-23
 summary: "The three-deep layer tree for every discipline, layer behaviour, lenses, review states, collaboration by phase, roles and the clash workflow"
 read_when: "Building layers (B2), discipline tools, the review and clash workflow (B3, B4), or office accounts, share links and comments (B5.10 to B5.12)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 07; revised 2026-12-12 to the adopted plan (D-103)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 07; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
 ---
 # 07 Disciplines and review
@@ -180,7 +180,7 @@ Everything before the last group of B5 is one person per account (D-006). Office
 
 | Need | How | Arrives |
 | --- | --- | --- |
-| Working apart | Branches and options. Options are never merged; the person chooses one | B1 |
+| Working apart | Branches and options. Options are never merged; the person chooses one | Agents' options in B0.7 (D-166); a person's own options in B1 |
 | Notes on elements | The account holder's own notes, anchored to elements, views or sheets so they survive edits. Note text is held outside the history, so it can be erased | B1 |
 | Issues | Status, due date, element links and a viewpoint. Clashes and rule failures can create issues. BCF import and export to exchange issues with consultants as files | B3 (list), B4 (full workflow) |
 | Office accounts and roles | Several people in one office, each with a role | **B5.10 Office accounts and roles** |
@@ -191,7 +191,7 @@ A text-editing library for two people typing in the same text at once is not bro
 
 ## 7.5 Roles and who may decide
 
-Each kind of decision declares the role it needs. The role, and the record that granted it, are written into the signed approval, and a signature from the wrong role is refused.
+Each kind of decision declares the role it needs. The role, and the record that granted it, are written into the signed approval, and a signature from the wrong role is refused. Signing arrives in B1.11 (D-179); until then only a person's own sign-in can keep an option.
 
 | Decision | Role needed |
 | --- | --- |

@@ -5,11 +5,11 @@ type: plan
 section: 0
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-23
 summary: "Front page of the plan: what the plan is, the order of work (the core first, then capabilities phase by phase), the phase gate and the package try-out, and a map of files 01 to 18"
 read_when: "First, before any other plan file; and at the start of every phase"
-source: "Written 2026-12-12 at the owner's direction (D-118 item 2); the phase table is taken from § 12.2 of 12-phases-and-packages.md"
-editable_by_agent: false
+source: "Written 2026-12-12 at the owner's direction (D-118 item 2); the phase table is taken from § 12.2 of 12-phases-and-packages.md; amended 2026-12-23 (D-179)"
+editable_by_agent: with a decision record (D-179)
 ---
 # Arcazar BIM Studio: the application core build plan
 
@@ -19,8 +19,10 @@ This is the development plan for the whole application. It says what is built, i
 
 ## The order of work
 
-1. **The core first (phase B0).** The model, the project data, isolation between projects, the rules engine for one authority, the feasibility report, one agent and the self-audit. Nothing is sold from B0. It ends in a working slice the owner tries on this computer.
+1. **The core first (phase B0).** The model, the project data, isolation between projects, the governing bye-laws of Uttar Pradesh, the feasibility report, a supervised team of agents and the self-audit. Nothing is sold from B0. It ends in a working slice the owner tries on this computer.
 2. **Then the application's capabilities, phase by phase (B1 to B6).** Each phase covers a group of design stages and a level of development (LOD), and ends where a Council of Architecture fee stage ends. B1 is the first paid product. B6 takes the finished web application to the phone.
+
+The packages of B1 and B2 are built in stages (D-150). After B0 comes a plan-to-model stage, which takes some packages of both: walls, openings and slabs on several levels, and the 3D raised from them. Then comes the first paid product. Nothing is dropped. The stages are in § 12.2, under the rules of the roadmap.
 
 Each phase is split into work packages. Each package has one specification, its contract, and is built module by module.
 
@@ -30,7 +32,7 @@ Taken from § 12.2. The exit tests are shortened here; the full wording is there
 
 | Phase | What the architect can do and test at the end | Design stage and LOD | Exit test, in short |
 | --- | --- | --- | --- |
-| **B0** Foundations and first working slice | Enter a plot in one UP authority; see the rule sheet with clauses, the envelope and permissible area; fit a programme and plan rooms; get a traceable feasibility report; ask one agent to do one task; see the self-audit with "Fix and report". Not for outside users | P0 to P3 in part. Schematic plan (not LOD 200) | Five reference sites match a hand calculation, by hand and by an agent run; every rule value shows its source; planted faults are caught; no project can read another; forced isolation on every table |
+| **B0** Foundations and first working slice | Enter a plot in Uttar Pradesh; see whether the use is permitted, the rules with their clauses, the envelope and permissible area; fit a programme and plan rooms; get a traceable feasibility report; ask the agent team for work and keep or discard it; see the self-audit with "Fix and report". Not for outside users | P0 to P3 in part. Schematic plan (not LOD 200) | Five reference sites match a hand calculation, by hand and by an agent run; every rule value shows its source; planted faults are caught; no project can read another; forced isolation on every table |
 | **B1** Site and concept studio: first paid product | Site context, sun and shadow, options compared, feasibility report, preliminary design set, area-rate estimate, client boards and PDF. One person per account; offline work | CoA stages 1 to 3. P0 to P4. LOD 100 massing; plans with cores and typical floors (label 200) | Three real sites match a manual bye-law calculation; an unattended run gives compared options and a report; a planted defect is repaired; first customers have paid; the go-live gates are met |
 | **B2a** Plans, drawings and quantities: sanction set | A sanction set for buildings up to 15 m and four storeys that are not special buildings | CoA stage 4. P5 and P7. Engineer-accepted frame and footing sizes (label 200) | A set opens in AutoCAD with no clean-up; three architects draft a floor without help; quantities match a hand take-off; the portal spike has passed |
 | **B2b** Plans, drawings and quantities: working drawings | Architectural working drawings and a tender BOQ for a small building, with own electrical and plumbing layouts | CoA stage 5 in part. P6 and P10. LOD 300 architecture | The B2 test, applied to the working-drawing set and the BOQ |
@@ -41,8 +43,8 @@ Taken from § 12.2. The exit tests are shortened here; the full wording is there
 
 ## When a phase ends
 
-- **The phase gate (D-118).** A phase ends, and the next begins, only when every package of the phase is done, its exit test has passed, and the owner has used the phase's capabilities on real work in at least three sittings on three different days, with no serious fault left open. Faults found in a sitting are fixed in the same or the next session, inside their module, with a test.
-- **The package try-out (D-107).** Inside a phase, every package that changes a screen ends with a short try-out script for the owner: five to ten steps, about ten minutes. Built and checked work waiting only for that try-out is "in review", not "done".
+- **The phase gate (D-118).** A phase ends, and the next begins, only when every package of the phase is done, or waits only for go-live or key checks (D-179 item 8), its exit test has passed, and the owner has used the phase's capabilities on real work in at least three sittings on three different days, with no serious fault left open. Faults found in a sitting are fixed in the same or the next session, inside their module, with a test.
+- **The package try-out (D-107).** Inside a phase, every package that changes a screen ends with a short try-out: five to ten steps, about ten minutes. Claude runs it in the browser, and the owner may try any package at any time (D-121). Built and checked work waiting for a try-out, for go-live, for the owner's key or for his own check is "in review", not "done". It holds back no later package (D-145, D-148, D-153); his own checks do hold back the end of the phase.
 
 ## Map of the plan files
 
@@ -66,6 +68,10 @@ Taken from § 12.2. The exit tests are shortened here; the full wording is there
 | `docs/core-build-plan/16-agent-workflow-graphs.md` | The agent workflows, node by node |
 | `docs/core-build-plan/17-improvement-register.md` | Every improvement, with its phase and package |
 | `docs/core-build-plan/18-market-and-competition.md` | The market, competitors and what not to copy |
+
+## Keeping the plan true
+
+When a decision changes what the plan says, the plan is amended in the same change, or the next, and the record is cited (D-179). What stays the owner's: the scope, the exit tests, the go-live gates, and anything that costs money. The HTML copy of the plan is a picture of an earlier day and is not updated (D-131); these files are the plan.
 
 ## Where the status lives
 

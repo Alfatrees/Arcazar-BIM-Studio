@@ -5,10 +5,10 @@ type: plan
 section: 2
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-23
 summary: "The free design workflow: eleven stages with all sub-steps, the fourteen pipeline stages P0 to P13, design phases, gates, approval weights and the sanction path"
 read_when: "Building any stage of the design pipeline, the gate logic, approval weights, guided and autopilot modes, or the sanction set"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 02; revised 2026-12-12 to the adopted plan (D-103)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 02; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
 ---
 # 02 Design workflow
@@ -27,7 +27,7 @@ The three mix on one project. Sketch the site layout by hand, let the agent asse
 
 | Freedom | How the application provides it |
 | --- | --- |
-| **Start anywhere** | A blank canvas, a traced drawing, a massing block or a typical flat. Stages you have not done are filled with assumptions that are marked as assumptions: no site yet means an open site, no charter yet means areas are read from what you drew. |
+| **Start anywhere** | A blank canvas, a traced drawing, a massing element or a typical flat. Stages you have not done are filled with assumptions that are marked as assumptions: no site yet means an open site, no charter yet means areas are read from what you drew. |
 | **Skip and return** | Any stage can stay empty. Its status reads "not done", never "error". Come back to it when it matters. |
 | **Go back at any time** | Change the site, the brief or a plan after the 3D model exists. What depends on the change regenerates. |
 | **Hand edits are kept** | An element you edited by hand is pinned. Regeneration and agents leave it alone, and flag it if it no longer fits. Nothing you drew is discarded without your say. |
@@ -47,7 +47,7 @@ The three ways of working stand (D-005). Autopilot arrives in steps, by build ph
 | --- | --- | --- |
 | **Free** | No agent, or T0 Suggest: the agent may suggest, and changes nothing | B0 |
 | **Guided** | T0 Suggest: what is done, what is missing, a suggested next step | B0 |
-| **Autopilot** | T1 Propose and wait: the agent works on a branch, and nothing is applied until a person keeps it | B0, one task at a time (B0.7); a pipeline of stages in B1 |
+| **Autopilot** | T1 Propose and wait: the agent works on a branch, and nothing is applied until a person keeps it | B0, a supervised team with each worker on its own option (B0.7, D-166); a pipeline of stages in B1 |
 | | T2: changes of a few listed kinds, with nothing depending on them, are applied without asking, each listed in a daily digest with one-click undo | From B2, as a short allow-list |
 | | T3: full automation on request, inside a signed delegation grant; a delegated change is applied only if every check passes | From B4, on its entry conditions (FO-14) |
 
@@ -71,7 +71,7 @@ Turn a conversation and a pile of documents into a structured brief that every l
 
 **Sub-steps**
 
-- **1.1 Start**: Project name, client, project-type pack, units and currency.
+- **1.1 Start**: Project name, client, project-type pack, one unit system (areas follow it, D-122, D-125) and currency.
 - **1.2 Place**: A first pin on the map, handed to stage S2.
 - **1.3 Programme**: Every space with its count and area, grouped by department or unit type.
 - **1.4 Relationships**: Which spaces must be adjacent, which must be apart, what is public, private or service.
@@ -81,7 +81,7 @@ Turn a conversation and a pile of documents into a structured brief that every l
 - **1.8 Assumptions**: A list of everything assumed, each one open for correction.
 - **1.9 Charter sheet**: A one-page summary to confirm with the client.
 
-- **Takes in:** Conversation or voice, a pasted table or spreadsheet (B0.15), a template from a past project; PDF briefs from B1. Spreadsheets are read by code and a model only maps their columns. Documents are read in a sealed reader, and their text is information, never instruction (D-106).
+- **Takes in:** Conversation or voice, a pasted table, a spreadsheet or a typed brief (B0.15), a template from a past project; PDF briefs from B1. Spreadsheets are read by code and a model only maps their columns. Documents are read in a sealed reader, and their text is information, never instruction (D-106).
 - **Passes on:** Charter, space programme, adjacency matrix, gate settings.
 - **The AI does:** Extracts the programme from documents, proposes areas from space standards, asks about what is missing, drafts the charter sheet.
 - **You do:** Correct areas and priorities, settle the targets, confirm assumptions.
@@ -96,12 +96,12 @@ Fix the project to a real place, bring in its surroundings, find out what the ru
 
 **Sub-steps**
 
-- **2.1 Locate**: Search an address, type coordinates or drop a pin. Country and state follow from it. You name the governing authority and its regulatory family; the pin may suggest one, shown as a suggestion. The core never guesses: until you answer, no rule sheet is selected and no envelope is computed.
+- **2.1 Locate**: Search an address, type coordinates or drop a pin. Country and state follow from it. The nearest authority is proposed from the pin and you confirm it (D-162). Until you do, no rule sheet governs and no envelope is computed.
 - **2.2 Context layers**: Choose how much of the surroundings to bring in: terrain, roads, buildings, water, trees and imagery, each with its source and licence.
 - **2.3 Boundary**: Trace it on the map, type sides and angles or bearings and distances, sketch it to scale, or import a survey drawing as DXF.
-- **2.4 Edges**: For each side: its role (front, side or rear), the abutting road with its existing and master-plan widths, frontage type, access points and neighbours; and whether the plot is a corner plot. Plot facts the rules need are added: built-up or non-built-up area, layout approval status, allotment date and conditions, and nearby constraints such as electric lines, monuments and riverbanks.
-- **2.5 Levels**: Contours and spot levels. Pads with cut and fill are computed by the core once blocks exist (stage S4 onward), not at the site step.
-- **2.6 Rule sheet**: The AI researches the bye-laws for the location and fills a rule sheet: land use, setbacks per edge, FAR, ground coverage, height and parking, each with its clause, source, adoption status, assurance and recheck date. Where a verified rule pack exists for the authority, it is used instead (`docs/core-build-plan/04-site-location-and-rules.md` § 4.6).
+- **2.4 Edges**: For each side: its role (you name the front, the core proposes the side and rear edges, B0.22), the abutting road with its existing and master-plan widths, frontage type, access points and neighbours; and whether the plot is a corner plot. Plot facts the rules need are added: built-up or non-built-up area, layout approval status, allotment date and conditions, and nearby constraints such as electric lines, monuments and riverbanks.
+- **2.5 Levels**: Contours and spot levels. Pads with cut and fill are computed by the core once elements exist (stage S4 onward), not at the site step.
+- **2.6 Rule sheet**: The governing bye-laws come from the database, chosen by the site and the use; nobody attaches a sheet (D-156). For a place the database does not hold, the AI researches the bye-laws and fills a rule sheet: land use, setbacks per edge, FAR, ground coverage, height and parking, each with its clause, source, adoption status, assurance and recheck date. Where a verified rule pack exists for the authority, it is used instead (`docs/core-build-plan/04-site-location-and-rules.md` § 4.6).
 - **2.7 Confirm**: Check the rule sheet against the bye-law and confirm or correct each value, with the clause from the official source beside it. Statutory values are confirmed one by one where they bite, never all at once. A verified sheet needs no research.
 - **2.8 Climate**: Sun path, prevailing wind, rainfall and orientation.
 - **2.9 Existing features**: Trees, structures, utilities and easements to keep or remove.
@@ -109,9 +109,9 @@ Fix the project to a real place, bring in its surroundings, find out what the ru
 
 - **Takes in:** Location, survey or title information, charter targets.
 - **Passes on:** Site and context model, confirmed rule sheet, buildable envelope, permissible area, site analysis sheet.
-- **The AI does:** Fetches the context data, suggests a boundary from a trace, researches the rules with their sources, computes the envelope and explains every rule it applied.
-- **You do:** Name the authority, verify the boundary against the title or survey, confirm edge roles, road widths and the rule sheet, override any rule with a reason.
-- **Checks that run:** Boundary closes and its area matches the deed. No envelope without a confirmed authority. Every rule value has a source and a status. Unconfirmed and approximate data is flagged on every output.
+- **The AI does:** Fetches the context data, suggests a boundary from a trace, researches the rules with their sources, and explains every rule that was applied. The core computes the envelope.
+- **You do:** Confirm the authority, verify the boundary against the title or survey, confirm edge roles, road widths and the rule sheet, override any rule with a reason.
+- **Checks that run:** Boundary closes and its area matches the deed. No envelope without a confirmed authority and a front edge. Whether the use is permitted, not permitted or not known (D-173). Every rule value has a source and a status. Unconfirmed and approximate data is flagged on every output.
 - **Decisions:** DP-BOUNDARY (the boundary, the authority and the site facts, together) and DP-RULES, both Confirm (2.5.1).
 
 ### Stage 3 of 11: Pre-design studies
@@ -150,7 +150,7 @@ Turn the diagrams into real building blocks on the site, in several versions, an
 
 - **4.1 Zones**: Divide a large site into zones by use or phase.
 - **4.2 Block forms**: Slab, tower, courtyard, cluster or podium and tower, from the project-type pack.
-- **4.3 Placement**: Drag blocks with live dimensions, or generate arrangements inside the envelope. A solver may propose arrangements; the core scores and checks each one.
+- **4.3 Placement**: Drag elements with live dimensions, or generate arrangements inside the envelope. A solver may propose arrangements; the core scores and checks each one.
 - **4.4 Roads and parking**: Internal roads, surface, stilt or basement parking, drop-offs.
 - **4.5 Open space**: Greens, courts, play areas and amenities.
 - **4.6 Analysis**: FAR achieved, coverage, yield, parking count, open space, sun hours, shadows, views, cut and fill. A FAR statement with any purchasable-FAR charge, and an area-rate estimate shown as a range with the rates named.
@@ -161,7 +161,7 @@ Turn the diagrams into real building blocks on the site, in several versions, an
 - **Takes in:** Envelope, studies, programme, context model.
 - **Passes on:** Chosen site layout with blocks, their floors and uses, a first area statement, a massing model.
 - **The AI does:** Generates options, runs the analyses, explains the trade-offs between options.
-- **You do:** Move and reshape blocks, set weights for the comparison, choose.
+- **You do:** Move and reshape elements, set weights for the comparison, choose.
 - **Checks that run:** Setbacks, distance between blocks, height, FAR, coverage, parking and open space norms, fire access. Staircase and exit provision is a core check whose decision always goes to a person; no model places exits or stairs.
 - **Decision:** DP-OPTION, a Keep (a Confirm when the chosen option carries an obligation such as a purchasable-FAR charge).
 
@@ -358,9 +358,9 @@ The eleven stages above are grouped into fourteen pipeline stages under the desi
 | Pipeline stage | Plan stage; design phase | CoA fee stage | First built | Decision or approval |
 | --- | --- | --- | --- | --- |
 | **P0 Brief** | S1; D1 | 1 | B0 (programme), B1 | DP-BRIEF (Confirm) |
-| **P1 Site and rules** | S2; D1 | 1 | B0 (one authority), B1 | DP-BOUNDARY, DP-RULES (both Confirm) |
+| **P1 Site and rules** | S2; D1 | 1 | B0 (the Uttar Pradesh development authorities, D-147), B1 | DP-BOUNDARY, DP-RULES (both Confirm) |
 | **P2 Studies** | S3; D2 | 2 | B1 | Direction, by a person |
-| **P3 Layout options** | S4; D2 | 2 | B0 (blocks), B1 | DP-OPTION; exit provision always to a person |
+| **P3 Layout options** | S4; D2 | 2 | B0 (elements), B1 | DP-OPTION; exit provision always to a person |
 | **P4 Plans** | S5, S6; D3 | 3 | B0 (rooms), B1 (concept drawing set) | SG-1 concept approval |
 | **P5 3D model** | S7; D4 | — | B2a | DP-PRESIZE: the engineer accepts, edits or replaces the sizes |
 | **P7 Statutory submission** | S6 in part; D3 to D4 | 4 | B2a (low-rise), B3 (taller and special) | Issue to the licensed person; marking the set sanctioned |
@@ -409,7 +409,7 @@ The sanction set is pipeline stage P7, built in B2a. It follows the Uttar Prades
 
 | Part | How it works |
 | --- | --- |
-| **Which rules** | The rules come from the regulatory family the person named at the site step (development authorities, or industrial development authorities), never from a guess |
+| **Which rules** | The rules come from the regulatory family of the authority the person confirmed at the site step (development authorities, or industrial development authorities), never from a guess |
 | **Approval route** | Computed from the pack: low, medium or high risk, standard design, or deemed approval. The route selects the sheet list, and the named signatory's class is checked against its limits |
 | **Fire certificate** | A rule result, "required: yes or no, by which limb", from occupancy, height, floor areas and basements; not a height test alone |
 | **What it covers first** | Buildings up to 15 m and four storeys that are not special buildings (B2a). Taller and special buildings follow in B3, with consultants' services and fire sheets |

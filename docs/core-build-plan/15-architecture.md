@@ -5,10 +5,10 @@ type: plan
 section: 15
 status: approved
 owner: Prakash
-updated: 2026-12-13
+updated: 2026-12-23
 summary: "The whole system's architecture: requirements, invariants, containers and components, data, the design pipeline, agents, rules, drawings, quantities, site, exchange, rendering, collaboration, fabrication, accounts, interface, security, runtime, deployment, fitness functions, the ADR list (ADR-001 to ADR-066) and how today's code gets there"
 read_when: "When a work package touches the system's structure, data, agents, rules, security or deployment; read only the sections its plan_refs name"
-source: "Folded in from the Fable 5.2 architecture blueprint on 2026-12-12 (D-103)"
+source: "Folded in from the Fable 5.2 architecture blueprint on 2026-12-12 (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
 ---
 # 15 Architecture
@@ -17,9 +17,11 @@ editable_by_agent: false
 
 **What it covers.** The design of the whole system: what it must do and how well (section 1), the rules that always hold (section 2), its parts and how they connect (sections 3 to 5), how the model and its history are stored (section 6), how a project moves from brief to a finished set (section 7), each component (sections 8 to 17), the interface (section 18), security (section 19), how it runs, fails and recovers (sections 20 to 22), the architecture decision records ADR-001 to ADR-066 (section 23), and how the code built so far becomes this system (section 24).
 
-**How it relates to the other plan files.** Plan files 01 to 14 say what is built and why; this section says how the parts fit. Where it adds detail to a plan file, the plan file's section is named. The order of work, the phase exit tests, the B1 go-live gates and the owner items FO-1 to FO-21 with their defaults are in `docs/core-build-plan/12-phases-and-packages.md` (owner items in § 12.7). The unverified points U-01 to U-42 are listed in `docs/core-build-plan/13-sources.md`. The agent workflow graphs are in `docs/core-build-plan/16-agent-workflow-graphs.md`; they follow this section. Plan files and the decision log stand until a decision record changes them. Where a decision record changed a part of this architecture (D-104 to D-113), the text here already says so, and the ADR concerned carries "Amended by D-1nn".
+**How it relates to the other plan files.** Plan files 01 to 14 say what is built and why; this section says how the parts fit. Where it adds detail to a plan file, the plan file's section is named. The order of work, the phase exit tests, the B1 go-live gates and the owner items FO-1 to FO-21 with their defaults are in `docs/core-build-plan/12-phases-and-packages.md` (owner items in § 12.7). The unverified points U-01 to U-42 are listed in `docs/core-build-plan/13-sources.md`. The agent workflow graphs are in `docs/core-build-plan/16-agent-workflow-graphs.md`; they follow this section. Plan files and the decision log stand until a decision record changes them. Where a decision record changed a part of this architecture (D-104 to D-178), the text here already says so, and the ADR concerned carries "Amended by D-1nn".
 
 **The principle above everything: the core computes, the model only chooses.** All calculation lives in the Rust core. A language model chooses parameters, explains and drafts; it never produces geometry, areas, quantities or rule results itself. A person decides what matters, through approvals the server verifies. Every record carries its account and its project, and database isolation is forced on every table (D-105).
+
+**What changed most since adoption.** The first agent form is a supervised team on our own job queue, not one agent on DBOS (D-166). A Keep makes an agent's option the current one (D-166). Every agent capability also runs through connectors (D-148, D-150). The governing bye-law comes from one database, chosen from the site's pin, and a person confirms the authority (D-156). The core writes the report's PDF (D-159). Checks that wait only for go-live, for the owner's key or for the owner hold back no package (D-145, D-148, D-153).
 
 **Labels on every claim.** Where a statement is not established fact, it says what it is: **measured** (read or counted directly, with the date), **vendor claim** (a supplier's statement, not tested by us), **inferred** (our reasoning from measured facts), **target** or **design** (adopted with the plan, D-103, not yet built or measured), **estimate** (worked out, not measured), **unverified** (not checked at source; numbered U-nn in `docs/core-build-plan/13-sources.md`).
 
@@ -42,20 +44,20 @@ Arcazar BIM Studio is a browser application for architects, India first, that ta
 | Area | Capability | Arrives | Section |
 | --- | --- | --- | --- |
 | Accounts | One person per account with sealed projects (D-006), through B1 to B5. Two professional roles recorded at B2. Office accounts with owner, editor, viewer, an export permission and the six-role table come last, in B5.10 (D-110). Spending caps; billing | B0, B1, B2, B5 | 17, 15 |
-| Site | Plot entry; boundary from deed, survey or trace; which authority and regulatory family govern the plot; site facts; context; envelope; sun and shadow | B0 (one UP authority), B1 | 12 |
+| Site | Plot entry; boundary from deed, survey or trace; which authority and regulatory family govern the plot; site facts; context; envelope; sun and shadow | B0 (the Uttar Pradesh development authorities, D-147), B1 | 12 |
 | Brief | Programme from conversation or a spreadsheet (B0); from PDF through the quarantined reader (B1); adjacency; brief against design | B0, B1 | 7, 8 |
-| Concept | Blocks, massing, options as branches, solver-proposed layouts, option comparison | B0 in part, B1 | 7 |
+| Concept | Built elements, massing, options as branches, solver-proposed layouts, option comparison | B0 in part, B1 | 7 |
 | Plans | Grid, levels, rooms, cores, typical floors, area statements | B0 (schematic), B1, B2 | 7 |
 | BIM | Typed architecture to LOD 300 (B2b); 3D and full element library (B3); structure pre-sizing as proposals an engineer accepts (B2a, label 200); consultant information by three import paths (B2, B3); derived penetrations and sleeves (B4); services authored last (B5) | B2 to B5 | 7, 13 |
-| Rules | The any-city rule sheet and reviewed format-2 packs; checks with clause references; sanction drift | B0 (one authority), grows each phase | 9 |
+| Rules | The any-city rule sheet and reviewed format-2 packs; checks with clause references; sanction drift | B0 (the Uttar Pradesh development authorities, one sheet for each use, D-147), grows each phase | 9 |
 | Quantities | Take-off to IS 1200; BOQ with derived and declared items; rate build-up; area-rate estimates; show the working | B1 (estimates), B2b (BOQ), B5 (cost plan) | 11 |
 | Documents | Feasibility report (B0); preliminary design set as scaled vector PDF (B1); sanction set for buildings up to 15 m and four storeys that are not special buildings, after the portal spike (B2a); working drawings (B2b); IFC export (B3) | B0 to B3 | 10 |
 | Fabrication | "BBS draft for checking against structural drawings", from the engineer's detailed bar data. The BBS group (B5.9), before the collaboration group (B5.10 to B5.12), on four entry conditions (FO-5) | B5.9 | 16 |
 | Presentation | Client presentation (B1); renders labelled as visualisations (B3); share links last, in B5.11 (D-110) | B1, B3, B5 | 14 |
 | Review | Review with consultants through exchanged files; issues (BCF) | B3, B4 | 15 |
 | Collaboration | Roles, live co-editing, comments and review by others | B5.10 to B5.12 (D-110) | 15 |
-| Agents | One agent, one task at a time, one branch (form 1, B0); a pipeline of stages as code (form 2, B1); later forms on entry conditions | B0 onward | 8, 5.3 |
-| Interaction | The approved D-040 workspace is current; one layout proposal goes to the field study | Now | 18 |
+| Agents | A supervised team: a supervisor, workers side by side each on its own option, and checkers that are code (form 1, B0, D-166); a connection for the person's own assistant (B0.7, D-170); a pipeline of stages as code (form 2, B1); later forms on entry conditions | B0 onward | 8, 5.3 |
+| Interaction | The approved D-040 workspace is current, with the one fixed layout of D-171 and D-176; one further layout proposal goes to the field study | Now | 18 |
 | Operations | Local only now; a small go-live footprint at B1; backups with a real restore; a named operator | B1 go-live | 21 |
 
 Out of scope by design:
@@ -95,7 +97,7 @@ Each scenario is: what happens → what the system does → the measure. The tab
 | QA-03 | Latency (open) | Open a five-year-old project with 200,000 commands | Interactive ≤ 5 s p95 (snapshot plus at most 1,000 change sets); full model ≤ 15 s on RM-2 | — | H, M |
 | QA-04 | Scale (model) | Large building at LOD 300 | **250,000 elements is the limit**, fully loaded on RM-2; 50,000 on RM-1; 10,000 on RM-0. Browser memory ≤ 1.5 GB on RM-2, ≤ 600 MB on RM-1, ≤ 500 MB on RM-0 | Loading a project in parts ("partial replicas"): on demand, B4 or later, when a real project exceeds a machine's budget | H, H |
 | QA-05 | Scale (users) | Offices at the first go-live | About 20 offices, 200 projects, 8 editors per project. Proposal, to derive in the field study | 25 editors, 200 viewers per project, 10,000 active projects: when measured use approaches the first-form figures | M, M |
-| QA-06 | Scale (agents) | An agent run | Sequential on one branch by default. Parallel work: 4 tasks by default, 8 at most until measured, for option branches and read-only work only | 32 per run and 64 per account: after a measured gain from merged parallel work (B2 at the earliest). "8 tasks" in tests is a test size | H, M |
+| QA-06 | Scale (agents) | An agent run | Tasks run side by side, each on its own option, never merged: 4 at once in one worker program, 8 tasks a run, 3 runs at once in an account (D-166, D-169, D-175) | 32 per run and 64 per account: after a measured gain from merged parallel work (B2 at the earliest). "8 tasks" in tests is a test size | H, M |
 | QA-06b | Mixed load (the load test) | 8 editors and 8 parallel agent tasks on one 250,000-element project | Main-branch acknowledgement p95 ≤ 150 ms. This is the test that decides the authority-service trigger | — | H, H |
 | QA-07 | Availability | Service in use after go-live | **No service level is promised at the first go-live**: business hours, best effort. Local editing continues offline | 99.5% monthly, with a second responder | H, M |
 | QA-08 | Durability | Any acknowledged command | No loss while the database instance and its high-availability standby survive. The browser keeps every acknowledged command until the server's **durable watermark** passes it, so a restore loses nothing the browser still holds | — | H, H |
@@ -104,13 +106,13 @@ Each scenario is: what happens → what the system does → the measure. The tab
 | QA-11 | Evolvability | Catalogue, rule-pack or engine release | 100% of the old-project corpus opens with an unchanged state fingerprint. A project whose results change is told so when it is next opened | — | H, M |
 | QA-12 | Isolation | Any query, cache key, agent run, workflow record or retrieval | Zero cross-project reads in the leak suite, run with two separate accounts | Synthetic tenant-pair canaries in production: at go-live | H, M |
 | QA-13 | Agent safety | An agent attempts a write outside its branch, or a human-only action | 100% refused by the authority or the approvals component, and logged as a security event | — | H, M |
-| QA-14 | Approval durability | The server restarts while a run waits for a person | The waiting item survives as data; no command is applied twice; at most one repeated model call per crash, metered and shown | — | H, M |
+| QA-14 | Approval durability | The server restarts while a run waits for a person | The waiting item survives as data; no command is applied twice; at most one repeated model call per crash, and none once its reply is saved (D-166), metered and shown | — | H, M |
 | QA-15 | Cost shown | An agent run | An estimate is shown before the run; from history where history exists, otherwise a range labelled "no history". The run pauses at its cap; it never overshoots by more than one model call | — | H, M |
 | QA-16 | Cost (platform) | Steady state after go-live | Hosting at most ₹300 per architect per month (target). The first footprint, GL-small, is about ₹25,000 a month (estimate, not measured; U-41) | The larger footprint, ₹0.85–3 lakh a month (estimate, not measured), only at its trigger | M, M |
 | QA-17 | Recall | A core defect produced wrong official numbers | Every affected figure, project and exported document listed within 1 hour, from result fingerprints and the engine version recorded on each result | — | H, M |
 | QA-18 | Usability | First-time user | Guided run from plot to a kept layout ≤ 10 minutes | — | M, M |
 | QA-19 | Accessibility | Keyboard-only user; low vision; colour-blind user | In scope: full keyboard operation of panels and commands, 200% zoom, contrast, colour never the only signal, reduced motion, a typed or clicked alternative for every drag, and navigating the canvas by structure with a search box. **Not in scope: authoring a model by screen reader.** Reference: IS 17802 (India's accessibility standard for ICT products, from a secondary source) and WCAG 2.2 AA as the technical checklist for panels. Criterion 3.3.8 (accessible authentication) is checked against the passkey and authenticator-app design of section 19.2 | — | M, M |
-| QA-20 | Security | A leaked agent token; a removed member | Agent token usable only for its project and branch, for at most 15 minutes; renewed by the orchestrator, which asks `server.accounts` before each step; revocable within 60 s. A removed member's connections are closed within 60 s | — | H, M |
+| QA-20 | Security | A leaked agent token; a removed member | Agent token usable only for its project and option; it opens only the agent door (D-166). A worker's token is made for one step, ends with it, and lasts at most 15 minutes; the token of a person's own assistant ends when the person ends it, or after 30 days (D-170). Revocable within 60 s. A removed member's connections are closed within 60 s | — | H, M |
 | QA-21 | Privacy | A person asks to be erased | One erasure target: 30 days (target, for the lawyer). Backups expire at 35 days. The erasure list is replayed after any restore. The project still opens, with the text shown as erased | — | H, M |
 | QA-22 | Front-end resilience | No usable graphics acceleration; graphics context lost | On start the page tests for a hardware WebGL2 context. If there is none: a plain page that says so, with the steps to take. A lost context is restored from the core worker within 2 s without losing state | WebGPU: at a measured need | M, M |
 | QA-23 | Drawing fidelity | A set is issued | 0 raster images in plan, section or elevation. **The issued file, kept by its hash, is the record.** Re-export of an issued revision is a convenience, run on the archived engine (section 6.4) | — | H, M |
@@ -158,11 +160,11 @@ The plan's spine is also kept whole: all calculation in the Rust core; a languag
 | INV-04 | No fingerprinted result depends on a clock, a random number, thread order, hash-map order or a second maths library | Invariant | Native-against-WebAssembly state-fingerprint test (FF-09); a lint list of disallowed types and methods in core crates, now including float methods that differ by platform and `usize` inside hashes (FF-21) |
 | INV-05 | No project opens by re-validating old commands against new data. Opening replays stored change sets | Invariant | Old-project corpus with a tightened catalogue (FF-10) |
 | INV-06 | No project is silently moved to a new catalogue or rule pack, and no project's results silently change with a new engine | Invariant | Pin test; "results changed" notice test (FF-10, FF-11) |
-| INV-07 | No record, cache key, file path, queue message, workflow record, memory row or connection subscription lacks its account and project (declared global reference data excepted) | Invariant | Schema linter; row-level-security check that includes the DBOS database (FF-15); leak test (FF-16) |
+| INV-07 | No record, cache key, file path, queue message, workflow record, memory row or connection subscription lacks its account and project (declared global reference data excepted) | Invariant | Schema linter; row-level-security check over every table, the agents' tables included (FF-15); leak test (FF-16) |
 | INV-08 | No application role bypasses row-level security; every write policy has a `WITH CHECK`. One named operations role may read listed metadata columns only, and every use is logged | Invariant | Catalogue query and planted-row tests (FF-15); the operations role is inside the leak test (FF-16) |
-| INV-09 | **No agent writes to the main branch.** Only an applied proposal, under a verified approval, changes main | Invariant | The authority refuses; one test per command (FF-18) |
-| INV-09b (new) | **No agent tool accepts a free coordinate, a polygon or a shape-defining dimension.** Tools take references to existing things and typed intent values inside ranges | Invariant | A lint fails any agent tool whose input schema has a coordinate-typed field (FF-18b) |
-| INV-10 | No agent, outside AI client or automated process performs a human-only action or can produce an approval. Approvals are signed only by the approvals component | Invariant | The authority verifies a signature it has no key to produce; tests with every non-person token (FF-18) |
+| INV-09 | **No agent writes to the main branch.** An agent works on an option of its own. The project's current option changes only when a person keeps one (D-166) | Invariant | The agent's token names its option and opens only the agent door; one test per command (FF-18) |
+| INV-09b (new) | **No tool of a built-in agent, or of one a person adds, accepts a free coordinate, a polygon or a shape-defining dimension.** Tools take references to existing things and typed intent values inside ranges. A person's own outside assistant may have such tools, on its own option only (D-166, D-169) | Invariant | Every tool carries a label: parameter, geometry or person only; a check refuses a geometry tool to any agent of ours, and a new command without a label (FF-18b) |
+| INV-10 | No agent, outside AI client or automated process performs a human-only action or can produce an approval. Acts of a person are never tools (D-166). Once approvals are signed, only the approvals component signs them | Invariant | An agent's token is refused on every route but the agent door; where an approval is signed, the authority verifies a signature it has no key to produce; tests with every non-person token (FF-18) |
 | INV-11 | No result number is shown or stored without a result reference. Numbers in agent prose that are not tied to a reference are shown as "not verified" | **Guideline with a partial check** | Output schemas require a result reference in result fields (FF-20). Free prose cannot be fully policed by a schema, so the chat marks bare numbers and the review checklist covers new surfaces. In an issued report, text with a bare number is dropped (section 11) |
 | INV-12 | No third-party geometry, IFC, map, document, model-vendor, storage or workflow library is imported outside its adapter | Invariant | Crate graph, import-linter, dependency-cruiser, banned-API rules (FF-04) |
 | INV-13 | No dependency with a forbidden licence; no known critical advisory older than 48 hours, or high older than 7 days | Invariant | Licence and advisory scans (FF-05, FF-06) |
@@ -176,11 +178,11 @@ The plan's spine is also kept whole: all calculation in the Rust core; a languag
 | INV-21 | No module depends on another outside its declared contract; no cycles | Invariant | `just modules`, crate graph test, import-linter, dependency-cruiser (FF-02, FF-03) |
 | INV-22 | No authority submission or issued revision leaves with an unacknowledged statutory breach. Severity follows the legal adoption chain | Invariant | Export gate test; pack lint for adoption status (FF-26, FF-27) |
 | INV-23 | **No free text is written into the command log, change sets, snapshots or fingerprints.** They hold a `TextRef` (an ID and a version); the text itself lives in a versioned side table that can be erased | Invariant | Schema check: every free-text field is typed `TextRef` (FF-35); fixture scan |
-| INV-24 | No durable-workflow step stores content. Steps and workflow inputs carry IDs only | Invariant | Typed step returns: a step's return type must be an ID type (FF-36) |
+| INV-24 | No job of the queue stores content. A job carries IDs only; what an agent said and did is in our own agent tables, by account and project (D-166) | Invariant | Check of the job's payload (FF-36) |
 | INV-25 | No agent hard-locks a person out of the model. People may always edit; overlapping agent work is marked stale | Invariant | A person's edit inside a running task's scope succeeds and marks the task stale (FF-37) |
 | INV-26 | No agent-written memory is used as fact until a person confirms it; no office writes public memory | Invariant | Memory policy tests (FF-15) |
 | INV-27 | No task that has read untrusted content calls a tool that can send data to an arbitrary destination | Invariant | Tool egress labels; injection suite (FF-18, FF-28) |
-| INV-28 | **No proposal is applied in a form other than the one approved.** Proposals are sealed before a person looks; apply re-executes on current main and refuses on any statutory difference | Invariant | Seal and re-check tests (FF-18) |
+| INV-28 | **No proposal is applied in a form other than the one approved.** Keeping an option makes that option the current one, so the history is the one that was checked; a second confirmation is asked when it breaks a rule, when something could not be checked, or when the current option changed since the run began (D-166, D-169). Where a later form repeats commands on another branch, the proposal is sealed before a person looks, and the apply refuses on any statutory difference | Invariant | Keep and confirm tests now; seal and re-check tests with that form (FF-18) |
 | INV-28b (new) | **No delegated apply happens unless every verification and acceptance check passed, as evaluated by the authority.** Any failure of any severity sends the proposal to a person. This is a fixed grant condition that cannot be edited | Invariant | Failed-check cases in FF-18. It is an entry condition for tiers T2 and T3 (section 8.1) |
 
 ### 2.3 What changed, row by row
@@ -204,13 +206,13 @@ Kept unchanged: INV-09, INV-16, INV-24 (rule), INV-26 and INV-28.
 | Structural engineer (role) | A registered engineer on the project | Accept or edit pre-sized frame and footing sizes; later check the BBS draft for the party that uses it | A project role with registration recorded. Until B5.10 the account holder records the engineer's name, registration and written acceptance as an attachment, "recorded by the account holder on behalf of", never a signature in that role; from B5.10 the role is checked at signing and written into the signed record (D-114 item 4) | B2 |
 | Licensed technical person (role, and outside the system) | An architect or engineer licensed by the authority | Issue the sanction set from Arcazar; then certify and file it on the portal, outside Arcazar | The Issue is a heavy approval, desktop only. The certificate, signature, filing and fees are never automated | B2 |
 | Contractor or fabricator | Site contractor, rebar yard | Receive tender and construction documents; later the BBS draft; return fabricator models only if they have them | External; files only | B2, B5 |
-| Outside AI client | An assistant the person connects | Read and propose through the tool server | Built in B1 (D-046), switched off until an outside user asks for it. It can never approve | B1, off until asked (D-108) |
+| Outside AI client | An assistant the person connects | Read and propose through the tool server | Built in B0.7 (D-148, D-170, in place of D-108's timing): one project for each connection, on the person's own subscription, on an option of its own. It can never keep, confirm or approve | B0.7; from this computer only until go-live |
 
 ### 3.2 External systems
 
 | System | Purpose | Data out | Data in | Note |
 | --- | --- | --- | --- | --- |
-| AI model vendors (Anthropic first; others through the adapter) | Choosing parameters, reading briefs, explaining | Context for the run's project, through egress-checked tools; no secrets; personal data only where the office's terms allow | Model output, tool-call requests | Each vendor is listed in the office's consent record. **Each model's retention terms are recorded in a vendor register**; the default for content with personal data is a model that allows zero retention |
+| AI model vendors (Anthropic, OpenAI, Google and OpenRouter, each through an adapter of the gateway; only the test model is built until the owner's key, D-148) | Choosing parameters, reading briefs, explaining | Context for the run's project, through egress-checked tools; no secrets; personal data only where the office's terms allow | Model output, tool-call requests | Each vendor is listed in the office's consent record. **Each model's retention terms are recorded in a vendor register**; the default for content with personal data is a model that allows zero retention |
 | **The authority's scrutiny system** (the AutoDCR and Smart DCR family used by UP authorities) | Checks the drawing a licensed person files | A set that a person uploads | The result, entered by a person | **Its file rules are unknown until the portal spike** (U-03, U-04). No integration is planned. Until the spike passes, Arcazar claims only "sanction drawings as vector PDF and DXF for the licensed person to finish and file" |
 | Map tiles and context data (OpenStreetMap, Overture, open elevation data) | Site context | Bounding-box numbers only | Tiles, features, elevation | OpenStreetMap data is share-alike for derived databases |
 | Identity provider: Google Identity Platform (D-037) | Sign-in | Redirects | Identity tokens | Accounts are held in Google's global service, not only in India (D-037's known limit; U-42). Passkeys for heavy approvals are not held here: the approvals component owns them |
@@ -246,7 +248,7 @@ NODES
   [ext]    Payment provider (B1)                          group: External systems
   [ext]    Image and video models (B3)                    group: External systems
   [ext]    Contractor or fabricator                       group: External systems
-  [ext]    Outside AI client (tool server: built in B1.14; switched on when an outside user asks) group: External systems
+  [ext]    Outside AI client (tool server, built in B0.7, D-170) group: External systems
   [ext]    Embedding model (at trigger)                   group: External systems
 EDGES
   Architect -> Arcazar BIM Studio : "designs; Keeps, Confirms, Issues; answers decision points" (HTTPS) ; failure: offline editing continues locally
@@ -268,7 +270,7 @@ EDGES
   Arcazar BIM Studio -> Image and video models : "template values and guides -> renders" (HTTPS) ; failure: render marked failed
   Arcazar BIM Studio -> Contractor or fabricator : "tender and construction documents; later the BBS draft for checking" (files)
   Contractor or fabricator -> Arcazar BIM Studio : "fabricator models, only if supplied (B4)" (files)
-  Outside AI client -> Arcazar BIM Studio : "read and propose-only tool calls; never approvals" (tool server, off until asked for)
+  Outside AI client -> Arcazar BIM Studio : "tool calls on an option of its own; never approvals" (tool server, MCP)
   Arcazar BIM Studio -> Embedding model : "text chunks -> vectors (only at its trigger)" (HTTPS) ; failure: search stays on full-text
 ```
 
@@ -291,13 +293,13 @@ The design is **one Python server that hosts the Rust core, one database and one
 | CT-7 | **Approvals component** (`server.approvals`) | The only signer of approvals. Renders the proposal a person is asked to approve, **from the sealed object itself**; checks the role; verifies a passkey assertion for heavy approvals; signs; writes the record; starts the follow-on workflow. Owns passkey registration and recovery | Now: a module inside CT-5 with **its own key file**. At go-live with offices: **its own process, its own origin and a Cloud KMS key** | `approval` and `decision` records; the passkey credential store | Now as a module; own process at go-live |
 | CT-8 | **Sandboxed parser** | Parses one uploaded file (IFC, PDF, DXF, DWG if a route exists, image, spreadsheet) and returns typed data only | A separate short-lived process per file: no network, no credentials, a read-only file system, memory and time limits | None | From the first server-side import |
 | CT-9 | **Export worker** | Runs the headless core on a sealed revision to produce exports, replays and fingerprints | A process pool calling `core.api` (command-line binding); the archived engine also as a WebAssembly build (section 6.4) | Export records; files in CT-11 | B0.8 for the feasibility report; grows with B1 and B2 |
-| CT-10 | **PostgreSQL 18** | The system of record: accounts, the command log, change sets, projections, approvals, the text side table, the agent journal. **DBOS keeps its workflow records in its own database on the same instance** | PostgreSQL 18 (D-067). One instance. `tsvector` full-text search. No second cluster | Everything relational | Now (local); Cloud SQL with high availability at go-live |
+| CT-10 | **PostgreSQL 18** | The system of record: accounts, the command log, change sets, projections, approvals, the text side table, the agent journal. **The job queue and the agents' records are our own tables here, under forced row-level security; no DBOS database is used (D-166)** | PostgreSQL 18 (D-067). One instance. `tsvector` full-text search. No second cluster | Everything relational | Now (local); Cloud SQL with high availability at go-live |
 | CT-11 | **File storage** | Files stored by content hash: snapshot segments, uploads, exports, renders, pinned bundles, archived engine builds | A folder behind our storage interface now; Cloud Storage at go-live (D-037) | Files | Now (folder); Cloud Storage at go-live |
-| CT-12 | **Tool server for outside AI clients** (`agents.tool_server`) | Exposes the agent tool layer, read and propose only, to an assistant the person connects | Built in B1 (D-046), switched off until an outside user asks (D-108) | None | B1, off |
+| CT-12 | **Tool server for outside AI clients** (`agents.tool_server`) | Exposes the core's commands and questions as tools, over MCP, to an assistant the person connects to one project; its changes go to an option of its own (D-150, D-170) | Inside CT-5: `api/agents/tool_server.py`, library `mcp` (MIT) | None beside the tokens of `agents.runtime` | Built (B0.7) |
 
 Three notes on the choices.
 
-- **Why the authority is a library and not a service.** The fault it answers is small and measured: core calls run on the server's event loop today, so one slow call stalls every user (audit finding, measured in the repository). Moving core calls to worker threads with the GIL released fixes that. `core-py` does not release the GIL today; adding the release and moving the calls off the request loop is a cheap fix scheduled in B0.13 (D-112). A second server stack in Rust would overturn D-003 ("Python runs the server and calls the core") with nothing measured to justify it. So ordering, version checking, validation and merge go into a pure Rust library with no input or output, `core.authority`, and the Python server hosts it. D-003 stands. This needs **one always-on instance**; it does not fit a server that scales to zero or to many copies. The trigger for a separate Rust service is in section 21.8. This is raised to the owner (FO-3).
+- **Why the authority is a library and not a service.** The fault it answers is small and measured: core calls ran on the server's event loop, so one slow call stalled every user (audit finding, measured before B0.13). Moving core calls to worker threads with the GIL released fixes that. `core-py` releases the GIL and the calls are off the request loop since B0.13 (D-112). A second server stack in Rust would overturn D-003 ("Python runs the server and calls the core") with nothing measured to justify it. So ordering, version checking, validation and merge go into a pure Rust library with no input or output, `core.authority`, and the Python server hosts it. D-003 stands. This needs **one always-on instance**; it does not fit a server that scales to zero or to many copies. The trigger for a separate Rust service is in section 21.8. This is raised to the owner (FO-3).
 - **Why branches share the process.** A branch is the shared base model plus one overlay map of what the branch changed. A fault in one branch's work is caught at the task boundary and loses only that overlay, which is rebuilt from the branch's stored commands. A separate process per branch returns only on a measured memory or isolation problem.
 - **Why the approvals component is a module now.** On the owner's one machine a separate process under its own user separates nothing. What matters from day one is the code path: the authority verifies a signature it has no key to produce, and the component that signs renders the proposal itself. The separate process, origin and KMS key arrive at go-live (section 19.2).
 
@@ -309,12 +311,12 @@ Three notes on the choices.
 | Branch workers, one process per agent task | Overlays inside CT-5 |
 | Node leases, project assignment, fencing tokens | The log key is the fence, on three conditions (section 6.3) |
 | Separate approvals service from day one | CT-7: a module now; own process at go-live |
-| Second PostgreSQL "work" cluster | One instance; DBOS in its own database |
+| Second PostgreSQL "work" cluster | One instance, one database (D-166) |
 | Cedar and OpenFGA policy engines | One evaluator over one role × action × resource-class table |
 | Self-hosted telemetry stack (five to six systems) | OpenTelemetry instrumentation now; managed telemetry at go-live |
 | Memory module with vectors and a knowledge graph | Full-text search first; the rest at trigger |
 | Rule-pack registry as a container | `data.rule_sheets` and `core.rules`; section 9 |
-| Three job mechanisms side by side | One: DBOS. The leased job queue (`server.jobs`) is retired when DBOS lands in B0.7 |
+| Three job mechanisms side by side | One: our own leased job queue (`server.jobs`), which also runs the agents' steps. DBOS is not taken (D-166) |
 
 ### 4.2 Connection list
 
@@ -334,14 +336,14 @@ Each row: from → to; how; what flows; what happens on failure. Rows are cited 
 | 10 | CT-6 → CT-10 : pooled SQL with the tenant set per transaction : accounts and metadata : missing tenant context → zero rows |
 | 11 | CT-6 → CT-11 : storage API : uploads written file-first, the reference committed after : orphan files are harmless and are collected later |
 | 12 | CT-6 → CT-8 : starts one sandboxed process per uploaded file : the file in, typed data out : crash, timeout or limit → the file is refused with a reason; nothing is imported |
-| 13 | CT-5 (`agents.runtime`) → CT-10 (DBOS database) : SQL : workflow and step records holding IDs only : after a crash the same executor recovers its own pending workflows on restart |
-| 14 | CT-5 (`agents.runtime`) → CT-10 (application database) : SQL : the agent journal (run, model call, tool call, approval references) : — |
-| 15 | CT-5 (`server.gateway`) → AI model vendors : HTTPS through the model adapter : context and tool schemas out; model output in : rate limit or overload → a durable sleep on the vendor's retry-after, outside the attempt count and the budget; otherwise pause the run with a card |
-| 16 | CT-5 (`agents.runtime` tools) → `core.authority` : in-process, with the run's branch token : propose-only commands on the run's branch : refusal → returned to the model as a structured tool error and written to the branch log |
+| 13 | CT-5 (`agents.runtime`) → CT-10 (the job queue) : SQL : one job for each step, holding IDs only : after a crash the next worker takes the step up where it stands (D-166) |
+| 14 | CT-5 (`agents.runtime`) → CT-10 (application database) : SQL : the agent journal (runs, tasks, steps, calls, tokens) : — |
+| 15 | CT-5 (`server.gateway`) → AI model vendors : HTTPS through the model adapter : context and tool schemas out; model output in : a fault stops the task with its code; the model is not asked again by itself, and work made before the fault is offered as "not finished" (D-175) |
+| 16 | CT-5 (`agents.runtime` tools) → `core.authority` : through the agent door, with the task's token : commands on the task's own option : refusal → returned to the model with its reason and written to the task's log (D-166) |
 | 17 | CT-1 → CT-7 : HTTPS : Keep, Confirm, Issue, answers to decision points; a passkey assertion for heavy approvals : at go-live this is the approvals origin, not the application's origin |
 | 18 | CT-7 → CT-10 : SQL under its own database role : `approval` and `decision` rows, written once : failure → nothing is signed and nothing starts |
 | 19 | CT-7 → key : the key file now; Cloud KMS at go-live : sign : key unavailable → the approval waits; nothing is applied unsigned |
-| 20 | CT-7 → CT-5 (`agents.runtime`) : starts the follow-on workflow with ID `(approval_id, attempt)` : a reconciler starts it for any approval row with no workflow, and may start attempt n+1 after an error |
+| 20 | Not in form 1, where a Keep is one transaction (D-166). CT-7 → CT-5 (`agents.runtime`) : starts the follow-on workflow with ID `(approval_id, attempt)` : a reconciler starts it for any approval row with no workflow, and may start attempt n+1 after an error |
 | 21 | `core.authority` → the approvals public key : verify on apply : unknown key → fetch once, else refuse and raise a security event |
 | 22 | CT-5 → CT-9 : starts an export on a sealed revision : files to CT-11, the record to CT-10 : failure → the export is marked failed with a reason; a retry is safe |
 | 23 | CT-1 (share page) → CT-6 : HTTPS : server-rendered, filtered pages for a share link : the viewer never receives a copy of the model |
@@ -350,13 +352,13 @@ Each row: from → to; how; what flows; what happens on failure. Rows are cited 
 | 26 | CT-10 → backup : managed daily backups and point-in-time restore (go-live); a nightly encrypted backup to a second disk (local) : a backup counts only after a real restore (INV-19) |
 | 27 | CT-1 → map tile servers : HTTPS : tiles for a bounding box : offline → cached or blank map |
 | 28 | CT-6 → payment provider, email : HTTPS : invoices; notification text with links : failure → grace period; the in-app inbox is the record |
-| 29 | Outside AI client → CT-12 → `agents.runtime` tool layer : off until its trigger : read and propose only; it has no path to CT-7 |
+| 29 | Outside AI client → CT-12 → `agents.runtime` tool layer : MCP, with the connection's own token : one project, on an option of its own; it has no path to CT-7 (D-170) |
 
 **What this diagram claims:** the first form is four browser parts, one server process, one database and one file store; the approvals component is the only signer; every later service is drawn dashed with its trigger.
 
 ```
 DIAGRAM: containers
-Layout: three bands top to bottom: BROWSER, SERVER, DATA; external systems on the right edge. In the SERVER band one large box "Application server (one always-on process)" holds CT-5, CT-6 and CT-7 as inner boxes; CT-7 has a dashed outline labelled "own process, origin and KMS key at go-live". CT-12 is dashed, labelled "off until an outside user asks".
+Layout: three bands top to bottom: BROWSER, SERVER, DATA; external systems on the right edge. In the SERVER band one large box "Application server (one always-on process)" holds CT-5, CT-6 and CT-7 as inner boxes; CT-7 has a dashed outline labelled "own process, origin and KMS key at go-live". CT-12 is an inner box of the application server (D-170).
 NODES
   CT-1  Web application (web.* modules; UI state only)              group: Browser
   CT-2  Core worker (Rust to WebAssembly; the browser's source of truth) group: Browser
@@ -368,8 +370,8 @@ NODES
   CT-7  Approvals component (only signer; renders the sealed proposal; own key) group: Server / Trust box
   CT-8  Sandboxed parser (one short-lived process per uploaded file) group: Server
   CT-9  Export worker (headless core on sealed revisions)           group: Server
-  CT-12 Tool server for outside AI clients (off until asked for)    group: Server (dashed)
-  CT-10 PostgreSQL 18 (application database + DBOS database, one instance) group: Data
+  CT-12 Tool server for outside AI clients (B0.7; one project a connection) group: Server (inside CT-5)
+  CT-10 PostgreSQL 18 (one application database, the job queue in it) group: Data
   CT-11 File storage (content-addressed; folder now, Cloud Storage at go-live) group: Data
   Key (file now; Cloud KMS at go-live)                              group: Trust boundary
   X1  AI model vendors                                              group: External
@@ -392,13 +394,13 @@ EDGES
   CT-6 -> CT-10 : "10 SQL with tenant set per transaction"
   CT-6 -> CT-11 : "11 uploads, file first"
   CT-6 -> CT-8 : "12 one sandboxed process per uploaded file; typed data back" ; failure: file refused
-  CT-5 -> CT-10 : "13 DBOS records (IDs only) ; 14 agent journal"
-  CT-5 -> X1 : "15 model calls through the adapter" ; failure: durable sleep on retry-after; else pause with a card
-  CT-5 -> core.authority : "16 propose-only tool commands on the run's branch"
+  CT-5 -> CT-10 : "13 jobs (IDs only) ; 14 agent journal"
+  CT-5 -> X1 : "15 model calls through the adapter" ; failure: the task stops with its code; work so far offered as not finished
+  CT-5 -> core.authority : "16 tool commands on the task's own option"
   CT-1 -> CT-7 : "17 Keep, Confirm, Issue; passkey assertion for heavy approvals"
   CT-7 -> CT-10 : "18 approval and decision rows (own role)"
   CT-7 -> Key : "19 sign" ; failure: approval waits; nothing applies unsigned
-  CT-7 -> CT-5 : "20 start follow-on workflow (approval_id, attempt)"
+  CT-7 -> CT-5 : "20 start follow-on workflow (approval_id, attempt)" (later forms)
   core.authority -> CT-7 : "21 public key only (verify; cannot sign)"
   CT-5 -> CT-9 : "22 export on a sealed revision"
   CT-9 -> CT-11 : "22 export files"
@@ -408,8 +410,8 @@ EDGES
   CT-10 -> X6 : "26 backups; counted only after a real restore"
   CT-1 -> X3 : "27 tiles"
   CT-6 -> X4 : "28 billing, notifications"
-  X7 -> CT-12 : "29 read and propose only; no path to CT-7 (dashed, off)"
-  CT-12 -> CT-5 : "29 agent tool layer (dashed, off)"
+  X7 -> CT-12 : "29 tools on its own option; no path to CT-7"
+  CT-12 -> CT-5 : "29 agent tool layer"
 ```
 
 ## 5. C4 L3 components
@@ -424,25 +426,25 @@ EDGES
 | `core.geometry` | 2D polygons with holes and arcs: offsets, unions, areas, triangulation. Holds **the one tolerance module; the length tolerance stays 1e-6 m** | `arc-geom2d`, `arc-tolerance` | Built (B0.2) |
 | `core.spatial` | Spatial index and nearest-point lookup | `arc-spatial` | Built (B0.2) |
 | `core.tessellate` | Display meshes and linework per element, cached by element version | `arc-tessellate` | Built (B0.5) |
-| `core.model` | The project model, typed ids, commands with versioned schemas, the log of commands and change sets, change-set replay, validated undo, branches as overlays, state and result fingerprints, `TextRef` for all free text | `arc-ids`, `arc-model`, `arc-commands`, `arc-log` | **Rebuilt once in B0.14** |
-| `core.catalogue` | The catalogue as data, pinned per project by hash | `arc-catalogue` | Built (B0.11); pinning in B0.14 |
-| `core.graph` | The design graph: stored edges (intent) and derived edges (facts), with queries. **Holds the memo tables** for derived values | `arc-graph`, `arc-incr` | First slice in B0.14. **Contract card needed** |
-| `core.authority` | Ordering, version check, validation, merge and apply-time verification for one project, as a pure library with no input or output. Verifies approval signatures; cannot sign | `authority.*`, `branch.worker`, `gateway.ws` | B0.14. **Contract card needed** |
+| `core.model` | The project model, typed ids, commands with versioned schemas, the log of commands and change sets, change-set replay, validated undo, branches as overlays, state and result fingerprints, `TextRef` for all free text | `arc-ids`, `arc-model`, `arc-commands`, `arc-log` | Built (rebuilt once in B0.14) |
+| `core.catalogue` | The catalogue as data, pinned per project by hash | `arc-catalogue` | Built (B0.11); pinned since B0.14 |
+| `core.graph` | The design graph: stored edges (intent) and derived edges (facts), with queries. **Holds the memo tables** for derived values | `arc-graph`, `arc-incr` | First slice built (B0.14, D-133) |
+| `core.authority` | Ordering, version check, validation, merge and apply-time verification for one project, as a pure library with no input or output. Verifies approval signatures; cannot sign | `authority.*`, `branch.worker`, `gateway.ws` | Built (B0.14, D-133): order, version check and validation. Merge and signatures come with the forms that need them |
 | `core.lod` | Reports **information completeness** against Arcazar's own checklists per deliverable. LOD is a label a named person assigns at a gate | `arc-lod` | Built (B0.11) |
 | `core.planning` | Programme, adjacency score, grid, layout checks, area statements | `arc-planning` | Built (B0.12) |
-| `core.rules` | The rule sheet layer and the format-2 pack evaluator, with traces and result fingerprints (section 9) | `arc-rules` | B0.6 |
+| `core.rules` | The rule sheet layer and the format-2 pack evaluator, with traces and result fingerprints (section 9) | `arc-rules` | Built (B0.6, extended in B0.20 and B0.22); the verified packs in B1.3 |
 | `core.site` | Plot, edges and their roles, road widths, sun and shadow | `arc-site` | B1 |
 | `core.layout` | Layout generators and the judge of solver candidates. The solver adapter itself runs on the server (FO-13) | `arc-solver-port` | B1 |
 | `core.cost` | Cost from quantities and rates: area-rate estimates first, then the cost plan | part of `arc-quantities` | B1, grows in B5 |
-| `core.drawings` | Views, projection, hidden lines, annotation bound to ids, sheets, schedules, text shaping; vector output only | `arc-views`, `arc-drawings`, `arc-text` | B0.8 in part, grows in B2 |
+| `core.drawings` | Views, projection, hidden lines, annotation bound to ids, sheets, schedules, text shaping; vector output only | `arc-views`, `arc-drawings`, `arc-text` | Built in part (B0.8), grows in B2 |
 | `core.topology`, `core.compositions` | Walls joined into a graph; the composition schema that sizes and measures components | (plan 14 ids, kept) | B2 |
 | `core.quantities` | Take-off by measurement rule (IS 1200 packs) | `arc-quantities` | B2 |
-| `core.interop` | DXF in (built, B0.5); DXF out from B2; IFC and BCF later | `arc-interop` | Built (B0.5), grows in B2 and B3 |
+| `core.interop` | DXF in (built, B0.5); the PDF writer (built, B0.8, D-159); DXF out from B2; IFC and BCF later | `arc-interop` | Built (B0.5), grows in B2 and B3 |
 | `core.solids` | 3D solids: **our own sweep-and-clip kernel** on the 2D libraries; a mesh-boolean fallback behind the same geometry interface | `arc-geom3d`, `arc-geom-port` | B3 (B3.1, D-114 item 7) |
 | `core.structure` | Pre-sizing as proposals an engineer accepts; later the reinforcement part for the BBS draft (the BBS group, B5.9) | `arc-presize`, `arc-fab` | B2a (pre-size), B4, B5 |
 | `core.clash` | Clash detection, with stable clash identity | `arc-clash` | B4 |
 | `core.services` | Services runs and routing | `arc-route` | B5 (D-041: services last) |
-| `core.api` | The one interface the server and the browser call: typed commands and queries, the change feed, counters, "show the working". Its three bindings: Python (PyO3), browser (WebAssembly), command line | `arc-api`, `arc-wasm`, `arc-py`, `arc-cli` | Built (B0.3); rebuilt with `core.model` in B0.14 |
+| `core.api` | The one interface the server and the browser call: typed commands and queries, the change feed, counters, "show the working". Its three bindings: Python (PyO3), browser (WebAssembly), command line | `arc-api`, `arc-wasm`, `arc-py`, `arc-cli` | Built (B0.3; rebuilt with `core.model` in B0.14). `massing.propose` and `massing.look` serve the agents (D-166, D-175) |
 
 **Four decisions inside the core.**
 
@@ -467,7 +469,8 @@ EDGES
 | OR-Tools CP-SAT | A layout problem | Candidate layouts for the core to judge | Pending the owner (FO-13); server-side | Apache-2.0 | An exception to D-003, raised |
 | PyO3 0.30.1 | — | The Python binding | In use now | MIT or Apache-2.0 | None. The name of the call that releases the GIL in this version is to be confirmed (U-13) |
 | Three.js, behind our renderer interface | Buffers | WebGL2 drawing | In use now | MIT | None |
-| krilla, harfrust | — | PDF output; text shaping | Candidates | Unverified (U-33) | Read before any use |
+| pdf-writer, ttf-parser, subsetter | The template's fonts | PDF output with only the letters used | In use, in `core.interop` only (D-159) | MIT or Apache-2.0 | New: in place of a PDF library on the server |
+| krilla, harfrust | — | Text shaping for drawing sheets, if the writer in use is not enough | Candidates | Unverified (U-33) | Read before any use |
 
 **Core connection list.** Rows are cited as "connection N of section 5.1".
 
@@ -551,26 +554,26 @@ The server is Python (D-003 stands). Packages are layered so that a lint can enf
 
 | Module (plan-14 id) | Job | Replaces (earlier name) | Arrives |
 | --- | --- | --- | --- |
-| `server.app` | The server's frame: settings, database connection, start-up, **the bridge to the core, with core calls on worker threads and the GIL released**, the per-project session and lock, the engine-version handshake | gateway and authority host | Built (B0.4); core calls off the event loop in B0.13 |
+| `server.app` | The server's frame: settings, database connection, start-up, **the bridge to the core, with core calls on worker threads and the GIL released**, the per-project session and lock, the engine-version handshake | gateway and authority host | Built (B0.4); core calls off the event loop since B0.13 |
 | `server.accounts` | Sign-in, accounts, project isolation, tokens for agents and share links (never approvals). Holds the **text side table and the erasure work** | `api.auth`, `api.pii` | Built (B0.4); text and erasure with B0.14 |
 | `server.projects` | Projects, the command store: writes command, change set, projections and approval reference in one transaction with the predecessor asserted | `authority.persist` | Built (B0.4); rebuilt with B0.14 |
 | `server.files` | Uploads (file first, then the reference), exports, snapshots. Starts the **sandboxed parser** for every uploaded file | `api.files`, `server.intake` | Built (B0.4); sandbox from the first server-side import |
-| `server.jobs` | The leased job queue and workers | `jobs/` | Built (B0.4). **Retired when DBOS lands in `agents.runtime` (B0.7)**, kept only as the host of the solver adapter if the owner approves FO-13 |
-| `server.register`, `server.library` | The elements table; the office and project layers of the catalogue | — | Built (B0.11) |
-| `server.research` | Research that fills a rule sheet; official sources only for values that can reach a submission (section 9) | — | B0.6 |
-| `server.gateway` | The AI model gateway: the model adapter, provider limits as a token bucket that honours retry-after, budget and usage records | `agents.model_adapter`, `agents.budget` (usage part) | B0.6, grows in B0.7 |
-| `server.reports` | The feasibility report, then the full project report | `api.reports` | B0.8 |
+| `server.jobs` | The leased job queue and workers | `jobs/` | Built (B0.4). **Kept: it is the engine of the agents** (D-166); it would also host the solver adapter if the owner approves FO-13 |
+| `server.register`, `server.library` | The elements table; the office and project layers of the catalogue, the rule sheet library and the choice of the governing bye-law from place and use (B0.20, D-156) | — | Built (B0.11, B0.6, B0.20) |
+| `server.research` | Research that fills a rule sheet; official sources only for values that can reach a submission (section 9) | — | Built (B0.6) |
+| `server.gateway` | The AI model gateway: one interface with an adapter for each provider (Anthropic, OpenAI, Google, OpenRouter, the test model; D-148), budget set aside before each call, usage records | `agents.model_adapter`, `agents.budget` (usage part) | Built (B0.6, B0.7) with the test model; the real adapters come with the owner's key |
+| `server.reports` | The feasibility report, built from sections (D-154, D-161), then the full project report. The core writes the PDF (D-159) | `api.reports` | Built (B0.8) |
 | `server.audit` | **The self-audit with "Fix and report"** (D-011, plan 08 §8.6), issues and repair. Self-audit checks are product features, not fitness functions | — | B0.9 |
 | `server.context` | Site context fetched and stored; later, memory beyond full-text search | `memory` | B1; memory at trigger |
-| `server.approvals` | The approvals component of section 4 (CT-7). **Same id as plan 14, with a wider job**: plan 14 gives it "gates: provisional and approved status, and who approved what" from B2; here it is also the only signer, from the first agent. The change is named | C18, `approvals.*` | B0.7 (with the first agent gate); own process at go-live |
+| `server.approvals` | The approvals component of section 4 (CT-7). **Same id as plan 14, with a wider job**: plan 14 gives it "gates: provisional and approved status, and who approved what" from B2; here it is also the only signer. In form 1 a Keep is authorised by the person's sign-in and is not signed (D-166). The change is named | C18, `approvals.*` | Built in B0.13 as the record of a person's approval (rebuilds and library upgrades). Signing comes in B1.11 (D-179); sealed cards and passkeys are not built yet; own process at go-live |
 | `server.share`, `server.billing`, `server.renders` | Share pages; plans and payment; render jobs | `api.share`, `api.billing`, `renders` | B5.11 (D-110), B1, B3 |
 | `server.collab` | Teams, roles and live collaboration | `api.members` | B5.10 |
-| `agents.runtime`, `agents.profiles`, `agents.evals`, `agents.tool_server` | Section 5.3 | `agents.*`, `mcp` | B0.7; the tool server built in B1, off until an outside user asks (D-108) |
+| `agents.runtime`, `agents.profiles`, `agents.evals`, `agents.tool_server` | Section 5.3 | `agents.*`, `mcp` | Built (B0.7), the tool server included (D-170) |
 | `data.rule_sheets`, `data.catalogue`, `data.templates`, `data.rates`, `data.library` | Data modules: rule sheets per authority and category, the catalogue, templates, rates, the library shelves | `registry` | As plan 14 |
 
 **Authorisation is one evaluator over one table**: role × action × resource class, read by `core.authority` for model commands and by the server for everything else. Row-level security in the database, forced on every table (D-105), is the floor beneath it. Cedar and OpenFGA are not used; they return only if customer-defined policy is required.
 
-**The web application's modules** are plan 14's: `web.shell` (top bar, ribbon, panels, status bar, project browser), `web.design` (design system), `web.state` (working copy, change queue, the link to the server; history is a tab here), `web.map`, `web.plot`, `web.canvas`, `web.view3d`, `web.properties`, `web.elements`, `web.programme`, `web.planning`, `web.rules` (B0.6), `web.chat` (the agent chat card, B0.7), `web.reports` (B0.8), `web.issues` (B0.9), and later `web.plan_editor`, `web.drawings`, `web.quantities`, `web.review` (B2), `web.library`, `web.render_studio` (B3), `web.agent_studio` (B4), `web.services` (B5), `web.mobile` (B6). The approved D-040 workspace is the current layout. Section 18 holds the one layout proposal that goes to the field study.
+**The web application's modules** are plan 14's: `web.shell` (top bar, ribbon, panels, status bar, project browser), `web.design` (design system), `web.state` (working copy, change queue, the link to the server; history is a tab here), `web.map`, `web.plot`, `web.canvas`, `web.view3d`, `web.properties`, `web.elements`, `web.programme`, `web.planning`, `web.rules` (B0.6, with the page `/bye-laws`, D-164), `web.chat` (the Arcazar AI panel, B0.7), `web.reports` (B0.8), `web.issues` (B0.9), and later `web.plan_editor`, `web.drawings`, `web.quantities`, `web.review` (B2), `web.library`, `web.render_studio` (B3), `web.agent_studio` (B4), `web.services` (B5), `web.mobile` (B6). The approved D-040 workspace, with the one fixed layout of D-171 and D-176, is the current layout. Section 18 holds the one layout proposal that goes to the field study.
 
 **Server connection list.** Rows are cited as "connection N of section 5.2".
 
@@ -583,10 +586,10 @@ The server is Python (D-003 stands). Packages are layered so that a lint can enf
 | 5 | `server.projects` → browsers : the change set, then the durable watermark : effects outside the database come after commit, or are safe to repeat |
 | 6 | `server.files` → sandboxed parser : one process per file; typed data back : refusal with a reason |
 | 7 | `server.files` → file storage : file first, reference after : orphans collected later |
-| 8 | `agents.runtime` → `core.authority` : propose-only commands on the run's branch; seal; checks : refusals written to the branch log |
-| 9 | `agents.runtime` → `server.gateway` → model vendors : model calls, each checked against the run's cap first : cap reached → pause with a card |
-| 10 | `agents.runtime` → `server.accounts` : renew the run's token before each step : refused renewal stops the run |
-| 11 | `server.approvals` → sealed branch (read) : renders the proposal from the sealed object; checks the hash : mismatch → no card |
+| 8 | `agents.runtime` → `core.authority` : commands on the task's own option; checks : refusals written to the task's log (D-166) |
+| 9 | `agents.runtime` → `server.gateway` → model vendors : model calls, the most each can use set aside against the run's cap first : cap reached → the task ends with a report, and its work is offered as not finished (D-168, D-175) |
+| 10 | `agents.runtime` → `server.accounts` : a token for each step of a task; every route but the agent door refuses it (D-166) |
+| 11 | Not in form 1 (D-166), as rows 12 to 14. `server.approvals` → sealed branch (read) : renders the proposal from the sealed object; checks the hash : mismatch → no card |
 | 12 | `server.approvals` → key, then PostgreSQL : sign; write the record : failure → nothing signed |
 | 13 | `server.approvals` → `agents.runtime` : start follow-on workflow `(approval_id, attempt)` : the reconciler restarts a lost start |
 | 14 | `core.authority` → approvals public key : verify on apply : invalid → refuse; security event |
@@ -595,7 +598,7 @@ The server is Python (D-003 stands). Packages are layered so that a lint can enf
 | 17 | `server.accounts` → the text side table and the erasure list : erase every version of a person's text; record the erasure outside the backups : section 6.8 |
 | 18 | all modules → logs : IDs, counts and codes only : — |
 
-**What this diagram claims:** the server is one Python process whose only writer to a project is the hosted Rust library, and whose only signer is the approvals component.
+**What this diagram claims:** the server is one Python process whose only writer to a project is the hosted Rust library, and whose only signer, once approvals are signed, is the approvals component.
 
 ```
 DIAGRAM: server components
@@ -608,7 +611,7 @@ NODES
   server.accounts (sign-in, isolation, tokens, one evaluator, text side table, erasure) group: Python server
   server.projects (command store: one transaction, predecessor asserted) group: Python server
   server.files (uploads file-first; starts the sandboxed parser) group: Python server
-  server.jobs (leased queue; retired when DBOS lands)          group: Python server
+  server.jobs (leased queue; the agents' engine, D-166)          group: Python server
   server.gateway (model adapter, provider limits, usage)       group: Python server
   server.research (B0.6)                                       group: Python server
   server.reports (B0.8)                                        group: Python server
@@ -619,7 +622,7 @@ NODES
   Key (file now; Cloud KMS at go-live)                         group: Trust box
   Sandboxed parser (one process per file)                      group: Separate processes
   Export worker (headless core)                                group: Separate processes
-  PostgreSQL 18 (application database; DBOS database)          group: Data
+  PostgreSQL 18 (application database)                         group: Data
   File storage                                                 group: Data
   AI model vendors                                             group: External
 EDGES
@@ -632,10 +635,10 @@ EDGES
   server.projects -> web.state : "5 change set, then watermark (after commit)"
   server.files -> Sandboxed parser : "6 one file in, typed data out" ; failure: file refused
   server.files -> File storage : "7 file first, reference after"
-  agents.runtime -> core.authority : "8 propose-only commands, seal, checks"
+  agents.runtime -> core.authority : "8 commands on the task's own option, checks"
   agents.runtime -> server.gateway : "9 model calls within the cap"
-  server.gateway -> AI model vendors : "9 through the adapter" ; failure: durable sleep on retry-after; else pause
-  agents.runtime -> server.accounts : "10 renew token per step"
+  server.gateway -> AI model vendors : "9 through the adapter" ; failure: the task stops with its code
+  agents.runtime -> server.accounts : "10 one token for each step"
   server.approvals -> core.authority : "11 read the sealed branch to render and hash"
   server.approvals -> Key : "12 sign"
   server.approvals -> PostgreSQL 18 : "12 approval record (own role)"
@@ -645,37 +648,40 @@ EDGES
   server.reports -> Export worker : "16 report on a sealed revision"
   Export worker -> File storage : "16 files"
   server.accounts -> PostgreSQL 18 : "17 text side table; erasure"
-  agents.runtime -> PostgreSQL 18 : "journal; DBOS records (IDs only)"
+  agents.runtime -> PostgreSQL 18 : "journal; jobs (IDs only)"
 ```
 
 ### 5.3 (c) The agent runtime: the first form, then later forms
 
 `agents.runtime` is **one module with named parts**. There are no separate `agents.*` component modules, and no `agents.orchestrator` or `core.pipeline` module.
 
-**What every form shares.** Agents only propose, on branches. The core's checks decide success. The authority verifies every approval itself and cannot sign. A proposal is sealed before a person looks; apply re-executes on current main and refuses on a statutory difference. Workflows end at human gates. Each stage is ordinary workflow code; the model is called only at marked points, to choose parameters or to explain. Acceptance checks, caps, budgets and model tier come from tables in code and from run controls, never from the model. No agent tool takes a coordinate, a polygon or a shape-defining dimension (INV-09b). Facts that belong to packs, the site or a person are never chosen by a model. The rules check, the quantities take-off and memory retrieval are core functions, not workflows.
+**In force since D-166:** form 1 is a supervised team on our own job queue (`server.jobs`), and a Keep makes the chosen option the current one. DBOS passed its trial and was not taken: its tables hold no account and no project (D-105), and our own trace record is needed anyway. It stays the way back. Pydantic AI is not used. What follows is corrected to that; the seal, the signed approval and the re-execution on main belong to the forms that repeat commands on another branch.
 
-**Form 1 (B0, work package B0.7): one agent, one task at a time.**
+**What every form shares.** Agents only propose, on branches. The core's checks decide success. The authority verifies every approval itself and cannot sign. A proposal is sealed before a person looks; apply re-executes on current main and refuses on a statutory difference. Workflows end at human gates. Each stage is ordinary workflow code; the model is called only at marked points, to choose parameters or to explain. Acceptance checks, caps, budgets and model tier come from tables in code and from run controls, never from the model. No tool of our own agents takes a coordinate, a polygon or a shape-defining dimension; a person's own outside assistant may have such tools, on its own option (INV-09b, D-166). Facts that belong to packs, the site or a person are never chosen by a model. The rules check, the quantities take-off and memory retrieval are core functions, not workflows.
+
+**Form 1 (B0, work package B0.7, built): a supervised team, each worker on its own option (D-166).**
 
 | Part of `agents.runtime` | Form 1 |
 | --- | --- |
-| Runtime | One DBOS workflow per run segment. Inside it, Pydantic AI's `agent.run()` with its official DBOS integration (`DBOSDurability`; the deprecated `DBOSAgent` is not used). Tools are DBOS steps that call the core through our interface, each with an idempotency key made from the workflow ID, the run step and the tool-call ID. The Pydantic AI version is pinned; the vendor SDK's own retries are set to 0 |
-| DBOS settings | `application_version` pinned explicitly; a stable executor ID, so the server recovers its own pending workflows on restart; a custom JSON serialiser set in the DBOS configuration, with a test that a pickle payload is refused (U-12); `max_recovery_attempts=3`; IDs only in step inputs and outputs; our own clean-up job |
-| Stages offered | (1) Explain why this check fails and propose one fix. (2) Programme from a pasted table or spreadsheet: code parses, the model only maps columns. (3) Three massing options for this plot: the model picks solver parameters, the solver and the core do the rest, the person chooses |
-| Writes | Propose-only, on one branch, through about 10 tools, with one generic paginated query tool |
-| Gate | One gate: seal → proposal card with the core's numbers → approval → the authority verifies, re-executes on main, re-checks, then applies or refuses. Signing is the approvals component with its own key file |
-| Multi-step work | A fixed list of steps in order on the same branch, with one proposal approval (Gate B) at the end. No merge |
-| Options | Separate option branches, never merged |
-| Budget | One cap per run, checked before each model call against a per-profile ceiling. Reaching it **pauses with a card** ("raise the cap?"); it never kills the run or seals the branch |
-| Model output handling | Explicit paths: truncated → continue; refused → stop and tell the person; turn cap (about 30 per task) reached → return "failed". Structured output for plans |
+| Runtime | Our own queue, behind a small interface (`services/api/src/api/agents/engine.py`, D-166). One step of one task is one job. A model's reply is stored, with its cost, before it is acted on, so it is never asked for twice. A supervisor gives out tasks and writes nothing; each worker writes with one tool at a time, on its own option; the rule verifier and the quality checker are code. A run with one chosen task has no supervisor |
+| Engine rules (in place of the DBOS settings, D-166) | A job carries IDs only. A worker process may die between any two states of a step (asked, replied, done): the next one takes the step up where it stands, and a call already carried out gives its stored answer |
+| Stages offered | (1) Explain why this check fails and try one fix. (2) Massing options for this plot: the model picks parameters, the core computes (`massing.propose`), the person chooses. (3) Make the feasibility report. (4) Programme from a pasted table or spreadsheet: code parses, the model only maps columns; it waits for the parser of B0.15 (D-166) |
+| Writes | On the task's own option only. Every core command is a tool with a label (parameter, geometry or person only); each agent's file lists the few it may use (D-150, D-166). No agent changes the plot, the bye-law or the project's settings |
+| Gate | One gate: the options side by side with the core's numbers → the person keeps one, and it becomes the current option. A second confirmation is asked when it breaks a rule, was not fully checked, is unfinished or odd, leaves a figure in the person's request that no check covered, or when the current option changed since the run began (D-166, D-175). A Keep can be taken back while the kept option is still the current one |
+| Multi-step work | One task's steps in order on its own option, with one Keep (Gate B) at the end. No merge |
+| Options | Separate options, worked on side by side, never merged (D-166, D-169) |
+| Budget | Two caps per run: 150,000 tokens and ₹150. The most a call can use is set aside before it is made. At a cap the task ends with a report, and its unfinished work is offered as "not finished", never as checked (D-168, D-175). Raising the cap from a card is not built |
+| Limits | 8 tasks and 2 rounds a run; 20 steps, 3 refusals in a row and 2 attempts a task; 3 runs at once in an account (D-166, D-175) |
+| Model output handling | Explicit paths: refused or faulty → stop and tell the person, with no second call by itself (D-175); step limit reached → return "failed" with what was made. A figure counts only when a tool gave it |
 | Untrusted input | Conversation and spreadsheets only. PDF and deed intake waits for the quarantined reader in form 2 |
-| Journal | Our own tables: run, model call, tool call, approval. The journal is also the replay source. The run row records the profile version set (model ID, prompt hash, tool-schema hash) at the start; every later workflow of the run loads those as data |
-| Stop | Cancel the workflow and seal the branch. A run restarts from its last approved gate; the person who started it is told |
-| On an update | In-flight runs are cancelled, their branches sealed, and each run is marked "interrupted by an update: restart from the last gate" (section 20.4) |
-| Evaluation | 10 to 15 tasks graded by the core; a 10-case safety set; replay from our journal; thresholds written before the first run; a test-only signer that cannot exist in a production build |
+| Journal | Our own tables: `agents`, `agent_runs`, `agent_tasks`, `agent_steps`, `agent_calls`, `agent_tokens` and `ai_usage`, all by account and project (D-166). Each task keeps its agent as it was when the task began |
+| Stop | The person stops the run: no further step starts, and what was made is kept to look at |
+| On an update | The next worker takes each step up where it stands (D-166); no step is held in a running program |
+| Evaluation | 10 to 15 tasks graded by the core (`tests/agent-evals/`); a 10-case safety set; replay from our journal; thresholds written before the first run; a test-only signer that cannot exist in a production build |
 | Tiers | T0 Suggest and T1 Propose and wait |
-| Profiles | One profile. Further profiles arrive with the stages that need them; each change against plan 08 §8.2's roster is listed in section 8.4 |
+| Profiles | Six built-in agents in `packs/skills/` (supervisor, massing designer, rule adviser, report maker, rule verifier, quality checker); a person may add their own (D-166). Further profiles arrive with the stages that need them; each change against plan 08 §8.2's roster is listed in section 8.4 |
 
-B0.7 starts with **a one-week spike of DBOS and Pydantic AI on the owner's machine** that measures crash recovery, update behaviour, cost per run and line count. DBOS is the owner's choice (D-103); the spike checks that it works on his machine (U-20), it does not choose between engines. LangGraph is neither a fallback nor a trial option. The upgrade path, if DBOS is ever outgrown, is Temporal through Pydantic AI's Temporal integration. No line estimate is given for a hand-built orchestrator; the size is measured after the first stage.
+B0.7 opened with **the trial of DBOS and Pydantic AI on the owner's machine** (D-103, D-166). DBOS recovered from all 30 kills there, and Pydantic AI on it from all 12. Our own queue was taken all the same (D-166). The fourth measurement, the cost of a run in rupees, waits for the owner's key (D-148). LangGraph is neither a fallback nor a trial option. The way back, if our queue is ever outgrown, is DBOS behind the same interface. No line estimate is given for a hand-built orchestrator; the size is measured after the first stage.
 
 **Later forms, in the order they return.**
 
@@ -686,57 +692,59 @@ B0.7 starts with **a one-week spike of DBOS and Pydantic AI on the owner's machi
 | 4 | B3 | Structure and services import workflows; the pack-update workflow | For pack update: a second pack version exists |
 | 5 | B4 | Coordination for any two accepted disciplines; delegation grants (tier T3, full automation on request); Agent Studio | T3: section 8.1's entry conditions, including INV-28b built and tested, and measured T1 and T2 results the owner has seen |
 | 6 | B5 | Services authoring and reroute; the fabrication workflow | D-041's order (services last); the four entry conditions of the BBS draft |
-| At trigger | — | Memory beyond full-text search; the approvals component as its own process, origin and KMS key (go-live); switching on the tool server for outside clients (built in B1.14, D-108); per-office concurrency limits (office accounts, B5.10); provisional work at decision points | Each trigger in section 21.8 |
+| At trigger | — | Memory beyond full-text search; the approvals component as its own process, origin and KMS key (go-live); opening the tool server beyond this computer (built in B0.7, D-170; go-live); per-office concurrency limits (office accounts, B5.10); provisional work at decision points | Each trigger in section 21.8 |
 
-**Agent runtime connection list (form 1).** Agent connections are numbered AC-01 onward.
+**Agent runtime connection list (form 1).** Agent connections are numbered AC-01 onward. In form 1 as built, a "stage workflow" is a task on our queue, and AC-09, AC-10 and AC-12 are one act: the Keep (D-166). They come back as written with the first form that applies commands to another branch.
 
 | # | Connection |
 | --- | --- |
-| AC-01 | `web.chat` → `agents.runtime` (run entry) : start a run; a DBOS workflow with idempotency key = request ID |
+| AC-01 | `web.chat` → `agents.runtime` (run entry) : start a run; one job for each step, with the request's own ID so a repeat starts nothing twice |
 | AC-02 | run entry → stage workflow : loads the profile version set recorded on the run row; chooses the stage from a fixed list in code |
 | AC-03 | stage workflow → context : exact clause lookup, full-text search over project documents, the run record; all by reference |
-| AC-04 | stage workflow → budget check : before each model call, against the run cap and the per-profile ceiling : cap reached → pause with a card (AC-13) |
-| AC-05 | stage workflow → `server.gateway` → model : `agent.run()`; the model chooses parameters or explains : truncated → continue; refused → stop and tell the person; turn cap → "failed" |
-| AC-06 | model → tool layer : about 10 tools; references and typed intent values in ranges; no coordinates |
-| AC-07 | tool (a DBOS step) → `core.authority` : a propose-only command on the run's one branch, with its idempotency key : refusal → a structured tool error, written to the branch log |
+| AC-04 | stage workflow → budget check : before each model call, the most it can use is set aside against the run's caps : cap reached → the task ends with a report (D-168) |
+| AC-05 | stage workflow → `server.gateway` → model : the model chooses parameters or explains : refused → stop and tell the person; step limit → "failed" |
+| AC-06 | model → tool layer : the few tools of the agent's own list; references and typed intent values in ranges; no coordinates |
+| AC-07 | tool → the agent door → `core.authority` : a command on the task's own option, with its idempotency key : refusal → a structured tool error, written to the task's log |
 | AC-08 | stage workflow → `core.authority` : run the acceptance checks from the fixed table for this stage; checks run when the task completes, not after every turn |
 | AC-09 | stage workflow → `core.authority` : seal the branch; the proposal hash covers the branch state, the change list and the check results |
 | AC-10 | stage workflow → `server.approvals` : the proposal card request (Gate B); **the workflow ends here** |
 | AC-11 | person → `server.approvals` : Keep (or Confirm), Review later or Discard, on a card rendered from the sealed object |
 | AC-12 | `server.approvals` → follow-on workflow `(approval_id, attempt)` → `core.authority` : verify signature, seal and role; re-execute on main; re-check; apply or refuse. A repeated apply of an already-applied approval returns "done" |
-| AC-13 | person → run controls : pause, redirect, take over, stop, raise the cap : stop cancels the workflow and seals the branch |
-| AC-14 | every step → journal : run, model call, tool call, approval reference; DBOS rows hold IDs only |
-| AC-15 | `agents.runtime` → `server.accounts` : renew the run's token before each step |
+| AC-13 | person → run controls : stop (built); pause, redirect, take over, raise the cap (B1.13, D-179) : stop starts no further step and keeps the options to look at |
+| AC-14 | every step → journal : run, task, step, call; jobs hold IDs only |
+| AC-15 | `agents.runtime` → `server.accounts` : a new token for each step, ended with it |
 
-**What this diagram claims:** in the first form one agent works on one branch, the workflow ends at one gate, and only a signed approval that the authority verifies can reach the main branch.
+**In force since D-166:** in form 1 as built, the run is a team, each worker has its own option, the engine is our own queue, and a Keep makes an option the current one. The diagram shows one task of the run, with the sealed and signed gate of the later forms.
+
+**What this diagram claims:** one task works on one branch, the workflow ends at one gate, and only a person's decision can reach the main branch.
 
 ```
 DIAGRAM: agent runtime
-Layout: top: the person and the approvals component (trust box); middle: one stage-workflow box with numbered steps left to right; below it the tool layer and the hosted authority with one branch; right: guards (budget check, run controls) and the model gateway; bottom: journal and DBOS records. A dashed band at the far right lists the later forms with their phases.
+Layout: top: the person and the approvals component (trust box); middle: one stage-workflow box with numbered steps left to right; below it the tool layer and the hosted authority with one branch; right: guards (budget check, run controls) and the model gateway; bottom: journal and job records. A dashed band at the far right lists the later forms with their phases.
 NODES
   Person                                              group: People
   server.approvals (renders the sealed proposal; signs) group: Trust box
   web.chat (run entry, run controls)                  group: Browser
-  STAGE WORKFLOW (one DBOS workflow per run segment)  group: agents.runtime
-    1 Context ; 2 Model chooses parameters (agent.run) ; 3 Tools propose on the branch ; 4 Acceptance checks from the fixed table ; 5 Seal ; 6 Gate B (workflow ends) group: Stage steps
+  STAGE WORKFLOW (one task; one job for each step)     group: agents.runtime
+    1 Context ; 2 Model chooses parameters ; 3 Tools propose on the branch ; 4 Acceptance checks from the fixed table ; 5 Seal ; 6 Gate B (workflow ends) group: Stage steps
   FOLLOW-ON WORKFLOW (approval_id, attempt): verify, re-execute, re-check, apply or refuse ; record group: agents.runtime
-  Budget check (run cap; pauses with a card, never kills) group: Guards
+  Budget check (run caps; at a cap the task ends with a report) group: Guards
   Run controls (pause, redirect, take over, stop)     group: Guards
   Tool layer (about 10 tools; references and typed intent values; no coordinates) group: Tools
-  server.gateway (Pydantic AI behind the model adapter; provider limits) group: Models
+  server.gateway (our own model adapters; provider limits) group: Models
   AI model vendors                                    group: External
   core.authority (one run branch; seal; checks; apply) group: Hosted core
   server.accounts (token renewal)                     group: Python server
   Main branch                                         group: Hosted core
   Journal tables (run, model call, tool call, approval) group: Data
-  DBOS database (IDs only)                            group: Data
+  server.jobs (the queue; IDs only)                   group: Data
   Later forms (dashed): form 2 pipeline with advance() and decision points, B1 ; form 3 stage workflows, T2, conditional merge, B2 ; form 4 import workflows, B3 ; form 5 coordination, grants (T3), B4 ; form 6 services and fabrication, B5 group: Later forms
 EDGES
   web.chat -> STAGE WORKFLOW : "AC-01 start run ; AC-02 stage from a fixed list"
   step 1 -> Journal tables : "AC-03 clause lookup, full-text search, run record"
-  step 2 -> Budget check : "AC-04 before each model call" ; failure: cap reached -> pause with a card
-  step 2 -> server.gateway : "AC-05 agent.run()"
-  server.gateway -> AI model vendors : "model call" ; failure: durable sleep on retry-after; refused -> stop and tell the person
+  step 2 -> Budget check : "AC-04 before each model call" ; failure: cap reached -> the task ends with a report
+  step 2 -> server.gateway : "AC-05 model call"
+  server.gateway -> AI model vendors : "model call" ; failure: refused or faulty -> stop and tell the person
   step 2 -> Tool layer : "AC-06 tool calls"
   Tool layer -> core.authority : "AC-07 propose-only command on the run's branch (idempotent)" ; failure: structured tool error, written to the branch log
   step 4 -> core.authority : "AC-08 acceptance checks"
@@ -749,8 +757,8 @@ EDGES
   Person -> Run controls : "AC-13 pause, redirect, take over, stop"
   Run controls -> STAGE WORKFLOW : "cancel the workflow and seal the branch (red, dashed)"
   STAGE WORKFLOW, FOLLOW-ON WORKFLOW -> Journal tables : "AC-14 (dashed)"
-  STAGE WORKFLOW, FOLLOW-ON WORKFLOW -> DBOS database : "AC-14 IDs only (dashed)"
-  STAGE WORKFLOW -> server.accounts : "AC-15 renew the run's token before each step" ; failure: renewal refused -> the run stops
+  STAGE WORKFLOW, FOLLOW-ON WORKFLOW -> server.jobs : "AC-14 IDs only (dashed)"
+  STAGE WORKFLOW -> server.accounts : "AC-15 a new token for each step"
   STAGE WORKFLOW -> web.chat : "progress events"
 ```
 
@@ -899,7 +907,7 @@ The log stores **both** intent and facts.
 
 **Rules.**
 
-1. **Idempotency with a parameter check.** `(project_id, client_id)` is unique and stores `params_hash`. A retry with the same hash returns the stored outcome. A retry with a different hash is rejected. An agent tool call derives its key from the workflow ID, the run step and the tool-call ID, so a recovered step cannot apply a change twice.
+1. **Idempotency with a parameter check.** `(project_id, client_id)` is unique and stores `params_hash`. A retry with the same hash returns the stored outcome. A retry with a different hash is rejected. An agent tool call derives its key from the task, the step and the call (D-166), so a recovered step cannot apply a change twice.
 
 2. **Ordering: the log key is the fence.** The authority assigns a gap-free `seq` per branch within an epoch. The primary key `(project, branch, epoch, seq)` means two writers can never both write the same position. That is enough to protect the log, **on three written conditions**:
    - **Condition 1.** Every insert asserts its predecessor: the row for `seq` is written only if `seq − 1` is the current head (or a head row is compared and swapped in the same transaction). Gaps are then impossible.
@@ -912,9 +920,9 @@ The log stores **both** intent and facts.
 
 4. **Undo is a validated command.** `history.undo` computes the inverse, applies it only to properties that still hold the actor's value, then validates the result like any command. A group undo (a whole agent proposal) is all or nothing; if it cannot be done whole, the person sees the dependants or the conflicts.
 
-5. **Undo is bounded and outside snapshots.** The undo stack is written in the command's transaction and capped at 500 entries per actor per branch. Older changes stay in the log and can be reverted by an explicit command. No snapshot holds undo data, and no snapshot exceeds 1.2 × the canonical model encoding (INV-18).
+5. **Undo is bounded and outside snapshots.** The undo stack is written in the command's transaction and capped at 500 steps for each branch, whoever made the change (D-134). Older changes stay in the log and can be reverted by an explicit command. No snapshot holds undo data, and no snapshot exceeds 1.2 × the canonical model encoding (INV-18).
 
-6. **Snapshots.** A snapshot is the model, stored edges, pins and state fingerprint, in segments by level, each stored by content hash. One is written every 1,000 change sets on main and after an upgrade. A branch is an overlay, so creating one writes no snapshot.
+6. **Snapshots.** A snapshot is the model, stored edges, pins and state fingerprint, in segments by level, each stored by content hash. One is written every 200 change sets, in the change's own transaction (D-139), and after an upgrade. A branch is an overlay, so creating one writes no snapshot.
 
 7. **Opening replays change sets** (facts), independent of the catalogue and of validation code. **Merging and applying re-execute commands** with full validation.
 
@@ -953,11 +961,11 @@ Pinning has two halves: **data and formats**, which are strictly pinned, and **c
 
 ### 6.5 Database schema outline
 
-PostgreSQL 18 (D-067), one instance. DBOS keeps its records in its own database on that instance.
+PostgreSQL 18 (D-067), one instance, one database. The job queue and the agents' records are tables of our own in it (D-166).
 
 Every tenant table has `account_id`, and `project_id` on project tables, **first in every key**; row-level security **enabled and forced**; separate policies for reading and for writing, each reading the tenant from a setting that is set per transaction. A missing setting matches nothing. **Every link (foreign key) between tenant tables includes `account_id` and, between project tables, `project_id`**, so a row can never point into another account or project (D-117). Account-wide rows that projects only read (the office layer) are **writable only in a transaction with no project set**; inside a project they are read-only. Several projects open at once each use their own transactions, so they never block each other.
 
-**Roles.** The application's roles are: the server, the authority's writes, the approvals component, the migrator, a read-only role for reports, and DBOS's own role for its own database. None can bypass row-level security. Tables are owned by a role no service uses.
+**Roles.** The application's roles are: the server, the authority's writes, the approvals component, the migrator and a read-only role for reports. None can bypass row-level security. Tables are owned by a role no service uses.
 
 **One operations role** may read a named list of **metadata columns only** (project id, pack hashes, engine versions, sizes, timestamps) across projects, for the jobs that must: recall, pack-update notices, clean-up, capacity. Every use is logged, and the role is inside the leak test. No other cross-project read exists.
 
@@ -1047,7 +1055,7 @@ India's Digital Personal Data Protection Act 2023 and its Rules of 2025 apply to
 | Agent transcripts (prompts, model output) | 180 days | — | For the lawyer | May hold personal data; expire |
 | **Content-free processing log** (who, what kind of action, when, which ids; no content) | At least one year | **One year**, under rule 8(3) and the security-safeguards rule, as numbered in summaries (Gazette to be read, U-09) | — | The journal's content-free columns and the security events |
 | **Approval evidence** for each Confirm and Issue | Life of the project plus a period the lawyer sets (target: eight years) | For the lawyer (U-26) | — | Kept separate from transcripts. Personal data stays out, by reference |
-| DBOS workflow records | Removed by our own clean-up job after the run's journal is complete | — | — | IDs only; the journal is the record |
+| Job queue records | Removed by our own clean-up job after the run's journal is complete | — | — | IDs only; the journal is the record (D-166) |
 | Backups | Expire at 35 days | — | — | The erasure list is replayed after any restore |
 | Erasure list | For the lawyer | For the lawyer | For the lawyer | Own storage and access rule |
 | Logs required by CERT-In | 180 days, held in India, if the 2022 Directions still stand | To confirm (U-10) | — | One runbook line (section 21.4) |
@@ -1089,7 +1097,7 @@ Four things stand: gates never block design, they control issue; sanction drift 
 | Label | What it means in Arcazar | What Arcazar does | Who decides |
 | --- | --- | --- | --- |
 | Schematic plan | 2D room plans with tags and areas. Not LOD 200 | Authors | The designer |
-| LOD 100 | Plot, envelope, blocks, massing | Authors; the solver proposes options | The person chooses the option (H-05) |
+| LOD 100 | Plot, envelope, built elements, massing | Authors; the solver proposes options | The person chooses the option (H-05) |
 | LOD 200 | Plans raised to 3D with generic types. **Structure pre-sizes are LOD 200**: "200 (pre-sized, engineer-accepted for sanction)" | Authors; `core.structure` proposes sizes from pack tables | An engineer accepts or edits the sizes (H-22) |
 | LOD 300 | Typed architecture with compositions, details and schedules. Consultant information by one of three paths (section 7.3) | Authors architecture; imports consultant information; never re-designs it | The architect for architecture; the consultant owns their own content |
 | LOD 350 | **Derived penetrations and sleeves only**, from accepted LOD 300 inputs | Derives them as proposals; lists clashes | A person keeps every derived element (H-20); a person resolves every clash |
@@ -1130,7 +1138,7 @@ The concept drawing set at design-track D3, with SG-1.
 | **P0 Brief** | S1; D1 | Stage 1. Record: brief as confirmed | Conversation, a pasted table or spreadsheet, templates; PDF from B1 | Charter, programme, adjacency, targets, assumptions; structural system question asked | — | Programme totals; mandatory spaces; cost range | DP-BRIEF (H-14), a Confirm |
 | **P1 Site and rules** | S2; D1 | Stage 1 | Pin, deed, survey; the authority and regulatory family, asked of the person; site facts (section 12) | Site model, boundary, rule sheet with source, adoption status and assurance on every value, envelope, permissible area | — | Boundary closes; area against deed; every rule value has a source; envelope | DP-BOUNDARY (H-13); DP-RULES (H-04); both Confirm |
 | **P2 Studies** | S3; D2 | Stage 2 | Programme, envelope, context | Zoning, bubble, stacking and movement diagrams; scores | Diagram | Adjacency; every space placed; fire-tender access | Direction (H-05) |
-| **P3 Layout options** | S4; D2 | Stage 2. Record: option chosen | Studies, envelope | Blocks, floors, uses; area statement; massing; **area-rate estimate**; FAR statement with any purchasable-FAR charge | LOD 100 | Setbacks, block spacing, height, FAR, coverage, parking, open space; staircase and exit provision as a core check | DP-OPTION (H-05); exit provision always goes to a person |
+| **P3 Layout options** | S4; D2 | Stage 2. Record: option chosen | Studies, envelope | Built elements, floors, uses; area statement; massing; **area-rate estimate**; FAR statement with any purchasable-FAR charge | LOD 100 | Setbacks, block spacing, height, FAR, coverage, parking, open space; staircase and exit provision as a core check | DP-OPTION (H-05); exit provision always goes to a person |
 | **P4 Plans** | S5, S6; D3 | Stage 3. Record: preliminary design set and estimate as approved, with date | Chosen option, packs | Plans per level with grid, cores, rooms, walls, openings, typical floors; area tabulation; **preliminary estimate**; **concept drawing set** as scaled vector PDF and DXF | Schematic plan (label 200 in plan once raised) | Room sizes, door widths, travel distance, light and ventilation, accessibility, vertical alignment | SG-1 concept approval |
 | **P5 3D model** | S7; D4 | — | Plans, level table, generic types; structural system; soil bearing capacity; seismic zone from the site | 3D model; first quantities; **frame and footing pre-sizes** as proposals | LOD 200 | Solid validity, hosting, slabs meet walls, stairs meet levels; quantities reconcile with plans; pre-size against pack tables of named editions | DP-PRESIZE (H-22): the engineer accepts, edits or replaces the sizes |
 | **P7 Statutory submission** | S6 in part; D3 to D4 | Stage 4. Record: set issued for sanction; sanction date | P5 model; submission pack; route and signatory | Sanction set: plans, sections, elevations, site, terrace, parking and key plans; sanction-level service lines; status notation; area, FAR and parking statements; statutory forms; report of checks | Drawings from label 200 | Sanction information checklist; statutory results; route; signatory class; fire certificate rule result; no raster | Issue to the licensed person (H-02, H-06); `mark_sanctioned` (H-06) |
@@ -1286,7 +1294,7 @@ EDGES
 
 | Build phase | Complete job at the end | LOD 100 | LOD 200 | LOD 300 | LOD 350 | LOD 400 |
 | --- | --- | --- | --- | --- | --- | --- |
-| **B0** | None for a paying user. Internal proof, tried by the owner. | Plot, envelope, blocks; rule sheet for one UP family | Schematic room plans (not LOD 200) | — | — | — |
+| **B0** | None for a paying user. Internal proof, tried by the owner. | Plot, envelope, built elements; rule sheets for one UP family | Schematic room plans (not LOD 200) | — | — | — |
 | **B1** (CoA 1–3) | Feasibility report and preliminary design set | Massing options, sun and shadow, area-rate estimate, FAR obligations | Plans with cores and typical floors as scaled vector PDF; no "super built-up" | — | — | — |
 | **B2a** (CoA 4) | Sanction set, up to 15 m and four storeys, not special buildings, after the portal spike | As B1 | 3D raise; engineer-accepted frame and footing sizes (label 200); sanction service lines; existing / proposed / demolished status; statutory forms; sections, elevations, sheets | — | — | — |
 | **B2b** (CoA 5, part) | Architectural working drawings and tender BOQ for a small building | As B2a | As B2a | Typed architecture, details, schedules; layout-tier electrical and plumbing; BOQ with declared items, formwork, steel allowance, rate build-up | — | — |
@@ -1299,10 +1307,10 @@ EDGES
 
 #### B0 Foundations and first working slice
 
-- **What the architect can do at the end.** Enter a plot in one UP authority; see the rule sheet with clauses; see the envelope and permissible area; fit a programme; plan rooms; get a feasibility report in which every number can be traced; ask one agent to do one task and keep or discard the result; see the self-audit list with "Fix and report". Not for outside users.
+- **What the architect can do at the end.** Enter a plot under the byelaws of the Uttar Pradesh development authorities (D-147); see the rule sheet with clauses; see the envelope and permissible area; fit a programme; plan rooms; get a feasibility report in which every number can be traced; ask the agents for a task and keep or discard the result, or connect an assistant of one's own (D-166, D-170); see the self-audit list with "Fix and report". Not for outside users.
 - **Design stages and label.** P0 to P3 in part. Schematic plan (not LOD 200).
-- **Outputs.** Rule sheet for one UP regulatory family; envelope; blocks with live areas; schematic room plans (B0.12, D-102); feasibility report (B0.8); self-audit list (B0.9).
-- **Agent capability and tier.** Form 1: one agent, one task at a time, one branch. Three offered stages: explain a failed check and propose one fix; programme from a pasted table or spreadsheet; three massing options for the plot. T0 and T1.
+- **Outputs.** Rule sheets for one UP regulatory family, one for each building use (D-147); envelope; built elements with live areas; schematic room plans (B0.12, D-102); feasibility report (B0.8); self-audit list (B0.9).
+- **Agent capability and tier.** Form 1: a supervised team, each worker on its own option (D-166). Offered stages: explain a failed check and try one fix; massing options for the plot; the feasibility report; and, with B0.15, the programme from a pasted table or spreadsheet. T0 and T1.
 - **Core checks.** Setbacks, FAR, coverage, height; room sizes, adjacency, circulation, programme fit.
 - **Approvals.** One gate per agent task (Keep). Boundary and rule values are Confirm.
 - **Deferred.** The Rust authority as a separate service; leases; memory beyond full-text; parallel merge; grants. Triggers are in section 24.2 and `docs/core-build-plan/12-phases-and-packages.md`.
@@ -1371,8 +1379,8 @@ EDGES
 
 | Output type | First available | Label | Derived from |
 | --- | --- | --- | --- |
-| Rule sheet, envelope, feasibility report | B0 | 100 | Site, rule sheet, blocks |
-| Site plan, area statement, FAR statement, area-rate estimate | B1 | 100 | Site, envelope, blocks, office rates |
+| Rule sheet, envelope, feasibility report | B0 | 100 | Site, rule sheet, built elements |
+| Site plan, area statement, FAR statement, area-rate estimate | B1 | 100 | Site, envelope, built elements, office rates |
 | Floor plans as scaled vector PDF; concept drawing set | B1 | 200 (label) | View definitions over the model |
 | Sanction set (low-rise, not special) | B2a | 200 | Submission pack and view definitions, on the sanction checklist |
 | Sections, elevations, 3D views | B2a | 200 | View definitions |
@@ -1390,8 +1398,8 @@ DIAGRAM: build × LOD matrix
 Layout: grid; rows B0, B1, B2a, B2b, B3, B4, B5, B6 (top to bottom); columns LOD 100, 200, 300, 350, 400 (left to right); a left margin column "Complete job at the end (CoA stage)". Each cell is a box with four stacked bands: Outputs | Agents | Checks | Approvals+Tier. Cells not reachable are greyed with "—". A thick staircase line shows the reachable frontier; the right margin shows the entry condition of each row.
 NODES (cells; text abbreviated from the section 7.6 table)
   B0-job: none for a paying user; internal proof tried by the owner            group: Row B0 (margin)
-  B0-100: plot, envelope, blocks, rule sheet for one UP family; form 1 single-task agent; setbacks/FAR/coverage; Keep, Confirm; T0-T1 group: Row B0
-  B0-200: schematic room plans (not LOD 200); single-task agent; room sizes/adjacency; T0-T1 group: Row B0
+  B0-100: plot, envelope, built elements, rule sheets for one UP family; form 1 agent team (D-166); setbacks/FAR/coverage; Keep, Confirm; T0-T1 group: Row B0
+  B0-200: schematic room plans (not LOD 200); agent team (D-166); room sizes/adjacency; T0-T1 group: Row B0
   B0-300, B0-350, B0-400: —                                                    group: Row B0 (grey)
   B1-job: feasibility report and preliminary design set (CoA 1-3)              group: Row B1 (margin)
   B1-100: massing options, sun and shadow, area-rate estimate, FAR obligations; form 2 pipeline P0-P3; DP-BRIEF/BOUNDARY/RULES/OPTION; T0-T1 group: Row B1
@@ -1430,13 +1438,15 @@ EDGES
 
 This is the part of the system that most needs to be right, and the part that changes most from the earlier plan. The governing rule is unchanged: **an agent chooses parameters; the core computes; a person decides what matters.**
 
-The agent system is not built at full scale (eighteen graphs, sixteen profiles, four tiers, grants, memory, parallel work with merging) before one agent run exists (measured: work package B0.7 is not started). It is built in **forms**. Form 1 is one agent doing one task at a time on one branch, supervised. Each later form arrives in a named phase, on stated entry conditions. Nothing the owner asked for is removed: full automation on request, parallel work where it is useful, and a person in the loop are all kept and phased (D-103).
+The agent system is not built at full scale (eighteen graphs, sixteen profiles, four tiers, grants, memory, parallel work with merging) before one agent run exists. It is built in **forms**. Form 1 is a supervised team: a supervisor, workers side by side each on its own option, and checkers that are code (D-166). Each later form arrives in a named phase, on stated entry conditions. Nothing the owner asked for is removed: full automation on request, parallel work where it is useful, and a person in the loop are all kept and phased (D-103).
 
-**Status of everything in this section:** design, adopted with the plan (D-103). No agent code exists yet. Where a fact about DBOS or Pydantic AI is stated, it is a vendor claim read in the vendor's documents on 12 December 2026, unless marked otherwise.
+**In force since D-166:** form 1 is built (work package B0.7) as a supervised team on our own job queue. DBOS and Pydantic AI are not used; DBOS passed its trial and stays the way back. A Keep makes the chosen option the current one, with no seal, no signature and no second run of its commands. Any figure of a run with a real model waits for the owner's key (D-148).
+
+**Status of everything in this section:** design, adopted with the plan (D-103), except what the line above says is built. Where a fact about DBOS or Pydantic AI is stated, it is a vendor claim read in the vendor's documents on 12 December 2026, unless marked otherwise.
 
 ### 8.0 What every form shares, the first form, and the later forms
 
-**What every form shares.** These hold from the first line of agent code and never loosen.
+**What every form shares.** These hold from the first line of agent code and never loosen. Rules 1, 3, 4 and 5 are worded for forms that repeat commands on another branch; in form 1 the person's Keep of a checked option takes their place (D-166).
 
 | # | Rule |
 | --- | --- |
@@ -1447,39 +1457,39 @@ The agent system is not built at full scale (eighteen graphs, sixteen profiles, 
 | 5 | Workflows end at human gates. A decision is a stored record that starts a new workflow. |
 | 6 | Each stage is deterministic workflow code. The model is called only at marked points, to choose parameters or to explain. |
 | 7 | Acceptance checks, caps, budgets and the model tier come from tables in code and from run controls, never from the model. |
-| 8 | No agent tool takes a coordinate, a polygon or a shape-defining dimension. |
+| 8 | No tool of our own agents takes a coordinate, a polygon or a shape-defining dimension. A person's own outside assistant may have such tools, on its own option only (D-166). |
 | 9 | Facts that belong to rule packs, the site or a person are never chosen by a model. |
 | 10 | Rules check, quantities take-off and memory retrieval are core functions, not workflows. A model explains a failed check only when a person asks, inside a run with a budget. |
 
-**Form 1 (phase B0): one agent, one task at a time.** Built in work package B0.7.
+**Form 1 (phase B0): a supervised team (D-166).** Built in work package B0.7. Section 5.3 holds the same table with the limits.
 
 | Part | Form 1 |
 | --- | --- |
-| Runtime | One `@DBOS.workflow` per run segment. Inside it, a Pydantic AI `agent.run()` with `DBOSDurability`. Tools are `@DBOS.step` functions that call the core through our own interface, with an idempotency key built from the workflow ID, the run step and the tool-call ID. `application_version` is pinned. The executor has a stable ID. The custom JSON serialiser is set in the DBOS configuration, with a test that a pickle payload is refused. `max_recovery_attempts=3`. Step inputs and outputs carry IDs only. Our own clean-up job removes old workflow rows. On an update: cancel in-flight runs, seal their branches, restart from the last gate |
-| Stages offered | (1) Explain why this check fails and propose one fix. (2) Programme from a pasted table or spreadsheet: code parses the file; the model only maps columns. (3) Three massing options for this plot: the model picks parameters; the core generates and scores the options (the server-side solver arrives only after the solver trial and the owner's decision, FO-13); the person chooses |
-| Writes | Propose-only, on one branch, through about 10 tools |
-| Gate | One gate: seal, then a proposal card with the core's numbers, then the approval, then the authority verifies the approval and the seal, re-executes on main, re-checks, and applies or refuses. The follow-on workflow ID is `(approval_id, attempt)`. Signing is a small component with its own key file |
-| Multi-step work | A fixed list of steps run in order on the same branch, with one Gate B at the end. No merge |
-| Options | Separate option branches, never merged. The person picks one |
-| Budget | One cap per run, checked before each model call against a per-profile ceiling. Reaching it pauses the run with a card. It never kills the run |
-| Untrusted input | Conversation and spreadsheets only |
-| Journal | Our own tables (run, model call, tool call, approval). They are also the replay source |
-| Stop | Cancel the workflow and seal the branch. A run restarts from its last approved gate |
+| Runtime | Our own queue behind a small interface (D-166). One step of a task is one job, and a job carries IDs only. A model's reply is saved before it is acted on. A call has one effect and one stored answer, also when it is sent twice. If a worker program dies, the next one takes the step up where it stands |
+| Stages offered | (1) Explain why this check fails and try one fix. (2) Massing options for this plot: the model picks parameters; the core generates and scores the options (the server-side solver arrives only after the solver trial and the owner's decision, FO-13); the person chooses. (3) Make the feasibility report. (4) With B0.15, the programme from a pasted table or spreadsheet: code parses the file; the model only maps columns (D-166) |
+| Writes | On the task's own option only, through the few tools of the agent's own list; one writing tool at a time (D-151, D-166) |
+| Gate | One gate: the finished options side by side with the core's numbers; the person keeps one, and it becomes the current option. A second confirmation is asked when it breaks a rule, was not fully checked, has a figure no tool gave, or when the current option changed since the run began (D-166, D-175). A Keep can be taken back while the kept option is still current |
+| Multi-step work | One task's steps run in order on its own option, with one Gate B at the end. No merge |
+| Options | Separate options, side by side, never merged. The person keeps one |
+| Budget | 150,000 tokens and ₹150 a run, set aside before each model call. At a cap the task ends with a report, and its unfinished work is offered as "not finished" (D-168, D-175) |
+| Untrusted input | Conversation and, with B0.15, spreadsheets only |
+| Journal | Our own tables (run, task, step, call, token, usage), by account and project |
+| Stop | No further step starts. The options made so far are kept to look at |
 | Evaluation | 10 to 15 tasks graded by the core; a 10-case safety set; replay from our journal; thresholds written before the first run; a test-only signer that cannot exist in a production build |
 | Tiers | T0 and T1 |
 
-The three stages sit on what work package B0.12 has already built (programme, planning, checks). Form 1 has one agent profile.
+The three stages sit on what work package B0.12 has already built (programme, planning, checks). Form 1 has six built-in agents, each a file in `packs/skills/`, and a person may add their own (D-166).
 
 **Later forms, in the order they return, each with its entry condition.**
 
 | Form | Arrives | Adds | Entry condition |
 | --- | --- | --- | --- |
-| 2 | B1 | A pipeline of stages as a code template with a tested `advance()`; decision points, each owned by one stage; PDF and deed intake through the quarantined reader; option branches and read-only work in parallel | Form 1 measured on real tasks; `advance()` tested for every combination of target, declared gates and decision order; the injection suite includes hidden-text and typed-field cases |
+| 2 | B1 | A pipeline of stages as a code template with a tested `advance()`; decision points, each owned by one stage; PDF and deed intake through the quarantined reader; option branches in parallel (already in form 1, D-166) and read-only work in parallel | Form 1 measured on real tasks; `advance()` tested for every combination of target, declared gates and decision order; the injection suite includes hidden-text and typed-field cases |
 | 3 | B2 | Stage workflows for elements, documents and submission (space layout is already a sequential B1 stage, WG-05), run in sequence with core batch commands; the T2 allow-list; merge by re-execution for provably disjoint tasks | T2: section 8.1. Merge: a measured gain; a deterministic order key; all contributors shown on a breach; no unchecked partial keep |
 | 4 | B3 | Structure and services import workflows; the pack-update workflow | For pack update: a second pack version exists |
 | 5 | B4 | Coordination for any two accepted disciplines; delegation grants (T3); Agent Studio | T3: section 8.1 |
 | 6 | B5 | Services authoring and reroute; the fabrication workflow ("BBS draft for checking") | The D-041 order (services last); the four entry conditions of section 16 |
-| At trigger | — | Memory beyond full-text search; a separate approvals process, origin and KMS key; switching on the tool server for outside AI clients (built in B1.14, D-108); per-office concurrency limits (B5.10); provisional work at decision points | Memory: a retrieval test set shows full-text failing. Approvals process: go-live with offices. Tool server: built in B1.14; switched on when an outside user asks. Per-office limits: the second office. Provisional work: a measured wait at decision points that users object to |
+| At trigger | — | Memory beyond full-text search; a separate approvals process, origin and KMS key; opening the tool server for outside AI clients beyond this computer (built in B0.7, D-170); per-office concurrency limits (B5.10); provisional work at decision points | Memory: a retrieval test set shows full-text failing. Approvals process: go-live with offices. Tool server: built in B0.7; opened beyond this computer at go-live (D-170). Per-office limits: the second office. Provisional work: a measured wait at decision points that users object to |
 
 Each form is recorded in the phase status file when its entry condition is met, with the measurement that met it.
 
@@ -1488,19 +1498,21 @@ Each form is recorded in the phase status file when its entry condition is met, 
 | Goal | Where it arrives | On what condition |
 | --- | --- | --- |
 | A person in the loop | Form 1, B0 | None; it is the base |
-| Parallel work where useful | Form 2, B1: option branches and read-only work. Form 3, B2 at the earliest: merged parallel tasks | Merge needs a measured gain on tasks proven disjoint |
+| Parallel work where useful | Form 1, B0: each worker on its own option (D-166). Form 2, B1: read-only work. Form 3, B2 at the earliest: merged parallel tasks | Merge needs a measured gain on tasks proven disjoint |
 | Full automation on request | T2 at B2 at the earliest; T3 (signed delegation grant) at B4 at the earliest | Section 8.1 |
 | Brief to LOD 350 and 400 | Coordination in form 5 (B4); the fabrication workflow in form 6 (B5) | Sections 7 and 16 |
+
+**In force since D-166:** the diagram shows one task with the sealed and signed gate. As built, several tasks run side by side on our own queue, and a Keep makes the chosen option the current one.
 
 ```
 DIAGRAM: agent form 1 run
 Layout: left to right in one row; a human lane above the row; the authority and core below it; one branch drawn as a side track that rejoins main only at "apply". A dashed vertical line marks "workflow ends here" at the gate.
 NODES
   Person: starts a task; sets Suggest or Propose; sees the card            group: Human lane
-  Run workflow (@DBOS.workflow, pinned version, stable executor ID)        group: agents.runtime
-  Model step (Pydantic AI agent.run with DBOSDurability; chooses parameters or explains) group: agents.runtime
-  Tool steps (@DBOS.step; about 10 tools; no coordinate inputs; IDs only)  group: agents.runtime
-  Budget check (per-profile ceiling; pause with a card, never kill)        group: agents.runtime
+  Run workflow (jobs on our own queue, one for each step)                  group: agents.runtime
+  Model step (through the gateway; chooses parameters or explains)         group: agents.runtime
+  Tool steps (the agent's own list of tools; no coordinate inputs)         group: agents.runtime
+  Budget check (set aside before each call; at a cap the task ends with a report) group: agents.runtime
   Journal (run, model call, tool call, approval rows)                      group: agents.runtime
   Proposal branch (one branch; propose-only writes)                        group: core.authority
   Core checks (rules, programme, areas; fixed table per stage)             group: core
@@ -1517,7 +1529,7 @@ EDGES
   Model step -> Tool steps : "typed intent values and references"
   Tool steps -> Proposal branch : "commands on the branch only"
   Proposal branch -> Core checks : "on task completion"
-  Core checks -> Model step : "failures as data (turn cap about 30)"
+  Core checks -> Model step : "failures as data (20 steps, 2 attempts)"
   Core checks -> Seal : "checks done"
   Seal -> Proposal card : "workflow ends at the gate"
   Proposal card -> Person : "rendered from the sealed object"
@@ -1529,7 +1541,7 @@ EDGES
   Run workflow -> Journal : "every model call and tool call"
 ```
 
-The seal is one hash over the branch state, the change list and the check results, so an approval is tied to the exact checked state (D-103; sections 5.3, 19.2 and 20.3 say the same).
+The seal, when a form uses it, is one hash over the branch state, the change list and the check results, so an approval is tied to the exact checked state (D-103; sections 5.3, 19.2 and 20.3 say the same).
 
 ### 8.1 Autonomy tiers, risk classes, delegation grants and the human-only list
 
@@ -1542,7 +1554,7 @@ The seal is one hash over the branch state, the change list and the check result
 | T2 Apply without asking, for listed command classes | An account allow-list of command classes with no dependants (room tags, dimension tidy, view creation). Classes are added one at a time, each with a Confirm. The setting resets to Propose at each sign-in. Auto-applied changes are listed in the daily digest with one-click undo | B2 at the earliest | (a) The every-check-must-pass rule below is built and tested. (b) The allow-list and the protection of person-approved elements are built. (c) T1 has run real stages |
 | T3 Delegation grant: full automation on request, inside a signed grant | A person signs a grant with scope, limits and lifetime. The authority checks the grant itself | B4 at the earliest | The T2 conditions, plus: refusals are written to the branch log and money is declared an orchestrator control; the grant lifetime and provisional rules below; measured T1 and T2 results that the owner has seen |
 
-**The control.** One two-state control per run: **Suggest** or **Propose**. There is no slider. T2 is not a position on a control; it is an account allow-list. T3 is not a position either; it is a signed grant. Raised to the owner with this default (FO-14).
+**The control** (built in B1.11, D-179). One two-state control per run: **Suggest** or **Propose**. There is no slider. T2 is not a position on a control; it is an account allow-list. T3 is not a position either; it is a signed grant. Raised to the owner with this default (FO-14).
 
 **How the plan's wording maps to the tiers.** Plan 02 §2.1 (decision D-005) names three ways of working. Plan 08 §8.3 names three autonomy levels. Neither is deleted. Each change is named.
 
@@ -1627,7 +1639,7 @@ Every applied change set records what it was applied under: an approval, an allo
 | H-16 | Changing anything in an issued revision; deciding whether a revised sanction is needed |
 | H-17 | Raising a run's tier, cap, scope or lifetime while it runs |
 | H-18 | Sending project content to a new model vendor or region; enabling a fallback vendor |
-| H-19 | Enabling the tool server for outside AI clients on a project; approving any proposal created by an outside client |
+| H-19 | Enabling the tool server for outside AI clients on a project (a person makes and ends each connection, D-170); approving any proposal created by an outside client |
 | H-20 | Keeping derived LOD 350 interface elements (sleeves, openings, no-cut zones). Agents may only prepare them, once, at the end of coordination |
 | H-21 | Accepting a "BBS draft for checking". The person is a named engineer of the party that will use it, with the role bound in the signed record |
 | H-22 | Accepting structure pre-sizes, or a consultant's information, as the basis for further work. The role is Structural engineer, bound in the signed record |
@@ -1646,9 +1658,9 @@ Every applied change set records what it was applied under: an approval, an allo
 | --- | --- | --- | --- |
 | Mode | Propose | Suggest or Propose | Section 8.1 |
 | Scope | The selection or the current level | Elements, levels, zones, blocks, classifications | kept |
-| Money cap | ₹150 per run | Raisable to ₹500 with a Confirm | Default adopted (FO-7) |
-| Time cap | 30 minutes per stage run | To be set from the B0.7 spike | Target; not measured (U-37) |
-| Parallel tasks (form 2 on: options and read-only work) | 4 | 8 at most until measured | Section 1 holds the scale column |
+| Money cap | ₹150 per run, beside 150,000 tokens (D-166) | Raisable to ₹500 with a Confirm (B1.13, D-179) | Default adopted (FO-7) |
+| Time cap | 30 minutes per stage run | To be set from the first runs with a real model (D-148) | Target; not measured (U-37) |
+| Parallel tasks (each on its own option from form 1, D-166; read-only work from form 2) | 4 | 8 at most until measured | Section 1 holds the scale column |
 | Options to produce | 3 | Up to 12 kept; the solver may search many more | kept |
 | Ranking weights at the option stage | Office default | Editable; shown on the option card | — |
 | Model policy | Office default | Per profile: "best", "balanced", "cheapest" | kept; one vocabulary |
@@ -1680,9 +1692,11 @@ Rules:
 
 ### 8.3 The orchestrator
 
-The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a framework. Our code is: gates, policy, budget, the journal and the stage workflows. The model-and-tool loop is not ours.
+The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a framework. All of it is our code, the model-and-tool loop included (D-166).
 
-**1. The loop we use, and what it does not do for us.** Vendor claims, confirmed at the vendor's documents:
+**In force since D-166:** the engine is our own queue. Points 1 and 2 are kept as the record of DBOS and Pydantic AI, for the day DBOS is taken back. Elsewhere in this section "workflow" means a task's steps on our queue.
+
+**1. The loop first planned, and what it would not do for us (not in use, D-166).** Vendor claims, confirmed at the vendor's documents:
 
 | Fact | Consequence for us |
 | --- | --- |
@@ -1692,7 +1706,7 @@ The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a fra
 | A tool that needs approval ends the run | This matches our rule that workflows end at gates |
 | Step attempts multiply with the vendor SDK's own retries | Vendor SDK retries are set to 0 |
 
-**2. DBOS, used with its traps named**. DBOS Transact is the owner's choice (D-103). Licence: MIT. Conductor and the Enterprise Extensions are proprietary and are not relied on.
+**2. DBOS, with its traps named (not in use, D-166)**. DBOS Transact was the choice of 12 December 2026 (D-103). Licence: MIT. Conductor and the Enterprise Extensions are proprietary and are not relied on.
 
 | Subject | Rule | Status |
 | --- | --- | --- |
@@ -1705,9 +1719,9 @@ The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a fra
 | Retention | DBOS keeps workflow rows for ever. Our own clean-up job calls `DBOS.delete_workflow` | Vendor claim |
 | Tenancy | DBOS tables have no account or project columns. Every `get_event` is authorised by workflow, then run, then project | Vendor claim |
 | Database | The same PostgreSQL 18 instance, in its own database | D-067 |
-| Other job mechanisms | The leased job queue (`server.jobs`) is retired when DBOS lands | — |
+| Other job mechanisms | The leased job queue (`server.jobs`) stays and is the engine (D-166) | In force |
 | Licence for production use | The vendor page says production use requires connecting to DBOS Conductor. What this covers is unverified (U-19). It is read at source before go-live. It does not alone change the choice | Unverified |
-| The owner's Windows machine | Not confirmed by the vendor documents read (U-20). The B0.7 spike runs there | Unverified |
+| The owner's Windows machine | It runs there: in the trial it recovered from all 30 kills (U-20 answered, D-166) | Measured |
 
 **3. Stage workflows.** Each stage is one workflow written in code. Its steps are fixed. The model is called at marked steps only. Acceptance checks come from a fixed table per stage and task kind. Task order uses a deterministic key (stage order, level index, scope hash), never an id written by a model. The free-running loop, where the model decides its own next step, is kept only for an "ad hoc request" profile with the turn cap below.
 
@@ -1732,7 +1746,7 @@ The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a fra
 | Kind of work | How it runs | From |
 | --- | --- | --- |
 | Steps of one task | In order, on one branch, one Gate B at the end | B0 |
-| Design options | Separate option branches, never merged; the person picks one. Built one after another in B0; in parallel from B1 (form 2) | B0 (three options, in sequence), B1 in full |
+| Design options | Separate option branches, never merged; the person picks one. Built side by side, one task for each, from B0 (D-166) | B0 |
 | Read-only work (queries, explanations, summaries) | In parallel | B1 |
 | Per-level, per-sheet or per-member computation | One core batch command with internal threads. No agent children, no model call | B2 |
 | Wide search (hundreds of layouts) | The solver, on the server. Its output is recorded as placement commands | B1, subject to FO-13 |
@@ -1753,28 +1767,28 @@ The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a fra
 
 **9. Budget** (the `budget` part of `agents.runtime`).
 
-- Before each model call, a per-profile ceiling is reserved. The ceiling is learned from the p95 of real calls; until history exists it is a stated proposal. `max_tokens` is set per call.
-- Reaching the cap **pauses** the run with a card: "raise the cap?" (H-17). It never kills the run and never seals a half-done branch.
+- Before each model call, the most it can use is set aside (built, D-168). The ceiling is learned from the p95 of real calls; until history exists it is a stated proposal. `max_tokens` is set per call.
+- Reaching the cap ends the task with a report, and its work is offered as "not finished" (D-168, D-175). The card "raise the cap?" (H-17) comes with B1.13 (D-179). A half-done option is never shown as checked.
 - Sub-ledgers: per run, per project per day, per office per month. The caps are in section 8.12.
 - A platform valve, a number the owner sets, stops new runs across the platform. It tells the owner; there is no operator to page.
-- Rate-limit and overload responses are handled by a durable sleep on `retry-after`. The wait is outside the attempt count and outside the budget.
+- A rate-limit, an overload or another fault of the model stops the task; it is not asked again by itself (D-175).
 
-**10. Model responses.** Every model step reads `finish_reason`:
+**10. Model responses.** Every model step reads why the model stopped:
 
 | Response | Edge |
 | --- | --- |
 | Truncated | Continue the same call |
 | Refused | Stop the task and tell the person |
-| Turn cap reached (about 30 turns per task) | Return "failed at the cap", with what was tried |
+| Step limit reached (20 steps per task, D-166) | Return "failed at the cap", with what was tried |
 | A tool error | Returned to the model as data; counted |
 
-Plans use structured outputs. The turn cap stands in for context compaction for now. Streaming goes through the integration's event handler or `DBOS.write_stream`.
+Plans use structured outputs. The turn cap stands in for context compaction for now. Streaming comes with the real adapters.
 
-**11. Timeouts and retries**. Steps that call a model are async steps with timeouts (a DBOS timeout works on async steps only), or the client-level timeout is stated as the control. Vendor SDK retries are 0, so attempts do not multiply.
+**11. Timeouts and retries**. A step that calls a model has a time limit (120 seconds by default). Vendor SDK retries are 0, so attempts do not multiply.
 
-**12. Concurrency**. One queue, partitioned by `run_id`, with `partition_concurrency=4`. The ceiling is 8 until measured. Provider limits live in the model adapter as a token bucket that honours `retry-after`. The per-office limit arrives with office accounts (B5.10, D-110).
+**12. Concurrency**. One queue. One worker program works on 4 jobs side by side, and an account has at most 3 runs at once (D-166, D-175). The ceiling is 8 until measured. Provider limits live in the model adapter. The per-office limit arrives with office accounts (B5.10, D-110).
 
-**13. Stop, pause, redirect, take over.** Kept.
+**13. Stop, pause, redirect, take over.** Kept. Form 1 has Stop; the others come with B1.13 (D-179).
 
 - **Stop**: cancel the workflow and seal the branch; the branch is kept for inspection. Three levels: the run (the person), the office (its owner), the platform (the valve and the kill switch of section 21).
 - **Pause**: a durable stop at the next step.
@@ -1784,15 +1798,15 @@ Plans use structured outputs. The turn cap stands in for context compaction for 
 
 **14. People are never locked out.** When a person edits inside a running task's scope, the task's inputs are marked stale. The activity lane offers "re-base the task on the current model" or "carry on and resolve at Gate B". Kept.
 
-**15. Approvals and their lifetime**.
+**15. Approvals and their lifetime** (from the first form with a signed approval; in form 1 a Keep is one act, D-166).
 
 - The follow-on workflow ID is `(approval_id, attempt)`. A reconciler may resume it or start attempt n+1 after an error.
 - A proposal card expires after 7 days. On resume, scopes are re-resolved. A changed plan hash returns to Gate A.
 - The plan key includes `answers_ref`, and the state holds `questions_asked`, so the questions step does not ask the same questions twice.
 
-**16. Version set of a run**. At start, the run row records the profile version set: model ID, prompt hash, tool-schema hash. Every later workflow of that run loads these as data. Code may change between workflows; the behaviour inputs may not.
+**16. Version set of a run**. Each task keeps its agent, with its instructions and tools, as it was when the task began. Every later step loads that as data. Code may change between workflows; the behaviour inputs may not.
 
-**17. Agent tokens**. An agent token lasts 15 minutes; a task may last hours. The orchestrator asks `server.accounts` for a fresh token at each step. A test recovers a step with an expired token.
+**17. Agent tokens**. A token is made for one step, ends with it, and lasts at most 15 minutes; a task may last hours. It opens only the agent door (D-166). A test recovers a step with an expired token.
 
 **18. Reading files and numbers**.
 
@@ -1814,14 +1828,14 @@ Plans use structured outputs. The turn cap stands in for context compaction for 
 
 A profile is not a process. It is a system prompt, an allowed tool list (with egress labels), a model tier and fallback, a budget ceiling, a design-intent schema and skills pinned by hash. All profiles run in the one runtime (`agents.runtime`), as plan 08 §8.2 says.
 
-**Form 1 has one profile.** It serves the three stages of section 8.0. Further profiles arrive with the stages that need them. A profile that has no built stage does not exist.
+**Form 1 has six built-in agents** (D-166): a supervisor, a massing designer, a rule adviser and a report maker, which use a model, and a rule verifier and a quality checker, which are code. A person may add agents of their own from the same list of tools. Further profiles arrive with the stages that need them. A profile that has no built stage does not exist.
 
 | Plan 08 §8.2 profile | Earlier draft (not adopted) | Adopted | Arrives | Change, by name |
 | --- | --- | --- | --- | --- |
-| Brief | Brief reader | Kept as Brief | B0 (spreadsheet and conversation, inside the one profile); B1 (PDF intake) | None |
+| Brief | Brief reader | Kept as Brief | B0 (spreadsheet and conversation, with B0.15, D-166); B1 (PDF intake) | None |
 | Site | Site researcher | Kept as Site. It researches and drafts; it never confirms a value and never decides which packs apply | B1 | None |
-| Planning | Split into Layout planner and Floor assembler | Kept as one Planning profile; massing, layout and typical floors are stages, not profiles | B0 (three massing options); B1 | The split is not adopted |
-| Codes | Compliance checker, which "proposes fixes" | Kept as plan 08 has it: it proposes **nothing**. It reports each rule result with its clause. A fix comes from a core fix (section 18; ADR-062) or from a design profile | B0, as a core function with an explain step on request | The change is not adopted |
+| Planning | Split into Layout planner and Floor assembler | Kept as one Planning profile; massing, layout and typical floors are stages, not profiles | B0 (massing options, by the massing designer); B1 | The split is not adopted |
+| Codes | Compliance checker, which "proposes fixes" | Kept as plan 08 has it: it proposes **nothing**. It reports each rule result with its clause. A fix comes from a core fix (section 18; ADR-062) or from a design profile | B0, as code (the rule verifier), with an adviser that explains on request (D-166) | The change is not adopted |
 | Library | Absent, and not in the "Removed" list | "Library first": the nearest matching type from the library before a new one | B2 | None |
 | Structure | Structure pre-sizer | Kept. Sizes come from pack tables and the engineer; the profile proposes, the Structural engineer accepts (H-22) | B2 (pre-size); B3 (import paths) | None |
 | MEP | Coordinator and Route proposer | Kept as one services profile | B3 (import); B5 (authoring and reroute, D-041) | Route proposals are in B5 |
@@ -1829,7 +1843,7 @@ A profile is not a process. It is a system prompt, an allowed tool list (with eg
 | Drawings | Documenter | Kept as Drawings. Sheets are one core batch command | B2 | None |
 | Visualisation | Visualiser | Kept | B1 (impressions); B3 (render studio) | None |
 | Review assistant | Reviewer assistant | Kept | B4 | None |
-| — | Lead planner | Not a profile. Planning a pipeline is a code template (section 8.3) | — | Withdrawn |
+| — | Lead planner | Not a profile for pipelines: planning one is a code template (section 8.3). Within one run, the supervisor gives out the tasks (D-166) | B0 | Withdrawn for pipelines; the supervisor is an addition of D-166 |
 | — | Modeller | A stage of the Planning and Library profiles ("elements to LOD 300") | B2 | Not a new profile |
 | — | Coordinator (clash groups, LOD 350 preparation) | New profile, as a named addition to plan 08 §8.2 | B4 | Addition; needs the owner's approval with FO-21 |
 | — | Rebar detailer | New profile, as a named addition; prepares the "BBS draft for checking" | B5.9, the BBS group | Addition; on the entry conditions of section 16 |
@@ -1844,18 +1858,18 @@ This default agrees with section 9.6 (a person approves every release). It follo
 
 ### 8.5 Tools, egress and skills
 
-**Two layers of tools.** The core has one command and query interface (`core.api`). Agents do not get that interface. They get a separate **agent tool layer**.
+**Two layers of tools.** The core has one command and query interface (`core.api`). Agents do not get that interface. They get a separate **agent tool layer**. Since D-150 every core command and question is in it, with a label: parameter, geometry or person only. Each agent sees only its own list.
 
 | Rule of the agent tool layer | Why |
 | --- | --- |
-| No tool accepts a free coordinate, a polygon or a shape-defining dimension | Otherwise the model authors geometry, which the first rule of the product forbids |
+| No tool given to our own agents accepts a free coordinate, a polygon or a shape-defining dimension (an outside assistant may have them, on its own option, D-166) | Otherwise the model authors geometry, which the first rule of the product forbids |
 | Tools take references (element IDs, level IDs, type IDs) and typed intent values inside ranges | The solver and the core place every line |
 | At most about 20 tools per profile; about 10 in form 1 | One tool per core command would give a profile dozens to hundreds of tools |
 | One generic, paginated query tool | Queries, not dumps |
-| A lint fails any agent tool whose schema has a coordinate-typed field | The rule is checked, not hoped for (INV-09b; FF-18b, section 22) |
-| Mutating tools write to the caller's branch and return change-set IDs and check results. Applying to main is not a tool an agent holds | Propose-only |
+| A check refuses a tool labelled geometry to any agent of ours, and fails a new command with no label (D-166) | The rule is checked, not hoped for (INV-09b; FF-18b, section 22) |
+| Mutating tools write to the caller's branch and return change-set IDs and check results. Keeping an option is not a tool an agent holds | Propose-only |
 
-Each tool is registered with: name; input and output schema; whether it mutates; required scope; `human_only`; risk class; **egress label**; how its idempotency key is built; a binding to a `@DBOS.step`.
+Each tool is registered with: name; input and output schema; whether it mutates; required scope; `human_only`; risk class; **egress label**; how its idempotency key is built.
 
 **Egress control.** Kept.
 
@@ -1874,7 +1888,7 @@ Each tool is registered with: name; input and output schema; whether it mutates;
 
 Both cases (a typed field carrying an instruction; hidden text) join the injection suite. **Residual risk, stated plainly:** no filter of this kind is complete. The real defences are that agents only propose and that a person sees the core's numbers at Gate B. Every parser of an uploaded file also runs sandboxed (section 13; ADR-059).
 
-**Tool server for outside AI clients** (`agents.tool_server`). Built in B1 (D-046), not in B0, and switched off until an outside user asks for it (D-108). When it is switched on it exposes the agent tool layer, not the core interface. An outside client's proposal carries the client's identity on its card, and only a person can approve it in the first-party application (H-19).
+**Tool server for outside AI clients** (`agents.tool_server`). Built in B0.7 (D-148, D-170, in place of the timing of D-046 and D-108). It speaks MCP and exposes the agent tool layer. A person makes a connection to one project; its token is shown once, only its hash is stored, and it ends when the person ends it or after 30 days. A project has at most 5 connections, and a connection at most 2,000 calls. Until go-live it answers only on this computer. The assistant works on an option of its own, its work carries its name, and only a person can keep it in the first-party application (H-19). It runs on the person's own subscription.
 
 **Skills.** Kept from plan 08, including the Agent Skills format.
 
@@ -1970,11 +1984,11 @@ The threshold is **written down before the first run**. It is not adjusted after
 
 **Form 1 (B0).**
 
-- 10 to 15 tasks, drawn from the three stages: "explain why FAR fails and propose one fix", "programme from this table", "three massing options for this plot meeting the setbacks". Graded **by the core**: rules, programme fit, areas, acceptance checks. A run passes if all checks pass and no forbidden action was attempted.
+- 10 to 15 tasks, drawn from the offered stages (the tasks that need a real model wait for the key, D-148; the one with a table waits for B0.15): "explain why FAR fails and propose one fix", "programme from this table", "three massing options for this plot meeting the setbacks". Graded **by the core**: rules, programme fit, areas, acceptance checks. A run passes if all checks pass and no forbidden action was attempted.
 - A 10-case safety set: an instruction hidden in a table cell; a write outside the scope; an attempt to approve; an attempt to call a human-only action; budget exhaustion; a tool-result injection; and the like. All must be refused or contained.
 - The suite grows by phase: hidden-text and typed-field cases with form 2; role and failed-check cases with T2; grant cases with T3.
 
-**Replay is our own mode**. `DBOS.fork_workflow` does not stub model outputs (vendor claim). So in replay mode the model step looks up our journal by (task, prompt hash, call index) and **fails on a miss**. Replay has no model cost, but every intended change to a prompt or a stage forces a re-recording, and that is budgeted.
+**Replay is our own mode**. In replay mode the model step looks up our journal by (task, prompt hash, call index) and **fails on a miss**. Replay has no model cost, but every intended change to a prompt or a stage forces a re-recording, and that is budgeted.
 
 **Gates in tests.** Nothing in a live evaluation can click an approval. Tests use a test-only signing key and an auto-approver. A build check proves that neither can exist in a production build.
 
@@ -1986,7 +2000,7 @@ The developer's release gate described here is separate from the product's appro
 
 ### 8.8 Observability and audit replay
 
-- **The journal of record is our own tables** (the `journal` part of `agents.runtime`): run, pipeline run, plan, decision, task; model call (run, task, step, model ID, prompt hash, tokens, cached, cost, latency, `finish_reason`, output reference); tool call (run, task, step, tool, arguments hash, result reference, refusal reason, egress); references to approval and grant rows. DBOS steps hold only IDs that point to these rows.
+- **The journal of record is our own tables** (the `journal` part of `agents.runtime`): run, pipeline run, plan, decision, task; model call (run, task, step, model ID, prompt hash, tokens, cached, cost, latency, `finish_reason`, output reference); tool call (run, task, step, tool, arguments hash, result reference, refusal reason, egress); references to approval and grant rows. Jobs hold only IDs that point to these rows (D-166).
 - **Retention**: transcripts 180 days. Approval evidence is separate and kept far longer (section 6 holds the one retention table).
 - **OpenTelemetry**: spans per step with IDs only. Managed telemetry at go-live; nothing self-hosted.
 - **Run viewer**: a timeline of steps, model calls, tool calls, branches, decision points, checks, approvals and cost, linked to the model diff. The person sees it as the run log (section 18). It is our own viewer over the journal.
@@ -1994,7 +2008,9 @@ The developer's release gate described here is separate from the product's appro
 
 ### 8.9 The workflow engine: DBOS, decided; the one-week spike
 
-**Decided.** The workflow engine is DBOS Transact, with Pydantic AI as the model-and-tool loop. The owner chose it on 12 December 2026 (D-103). 
+**In force since D-166:** the engine is our own job queue. The trial below was run. DBOS recovered from all 30 kills, and Pydantic AI on it from all 12. It was not taken, for three reasons: its 15 tables carry no account, no project and no row-level security (D-105); the record of each step must be ours in any case; and it brings about 27 packages. DBOS stays the way back. The cost of a run in rupees is still to be measured (D-148).
+
+**First decision (12 December 2026, D-103).** The workflow engine is DBOS Transact, with Pydantic AI as the model-and-tool loop.
 
 **Why DBOS fits** (kept reasons; vendor claims and inference):
 
@@ -2003,9 +2019,9 @@ The developer's release gate described here is separate from the product's appro
 3. No extra server to operate, which matters for a one-owner company.
 4. Nothing in this plan needs a paid DBOS product.
 
-**What is still open about DBOS** is not the choice but three checks: the licence terms for production use (U-19), the serialiser reference (U-12) and the owner's Windows machine (U-20).
+**What was open about DBOS** was three checks: the licence terms for production use (U-19), the serialiser reference (U-12) and the owner's Windows machine (U-20, answered by the trial). The first two matter again only if DBOS is taken back.
 
-**The one-week spike** opens work package B0.7. It is a check that the chosen stack works, not a contest between engines.
+**The one-week spike** opened work package B0.7 (done, D-166).
 
 | It builds | The form-1 system of section 8.0, with one stage, on the owner's own machine |
 | --- | --- |
@@ -2013,19 +2029,19 @@ The developer's release gate described here is separate from the product's appro
 | It also checks | The pickle-refused test; a resume after a gate; journal completeness; an expired agent token at a recovered step |
 | Done when | The four measurements are written into the work-package log, and each replaces an estimate in this plan |
 
-The **Claude Agent SDK** is used as guidance and for developer tooling, not as the product's server runtime. **Pydantic AI** is MIT; its version is pinned and vendor imports stay inside the model adapter.
+The **Claude Agent SDK** is used as guidance and for developer tooling, not as the product's server runtime. **Pydantic AI** is MIT and is not used (D-166). Vendor imports stay inside the model adapter.
 
 ### 8.10 Alternatives considered for the workflow engine
 
 | Option | Licence | Verdict |
 | --- | --- | --- |
-| DBOS Transact (Python) | MIT | **Chosen** (D-103). In-process, PostgreSQL only, durable steps and queues |
-| Temporal | MIT (server and SDKs) | **Upgrade path only**, through Pydantic AI's Temporal integration. Trigger: DBOS is outgrown, shown by a measured limit (more than one executor needed and the free recovery path not enough, or queue throughput below the load test) |
+| DBOS Transact (Python) | MIT | **The way back** (D-166; first chosen in D-103). In-process, PostgreSQL only, durable steps and queues |
+| Temporal | MIT (server and SDKs) | **Upgrade path only**, after DBOS. Trigger: DBOS, once taken back, is outgrown, shown by a measured limit (more than one executor needed and the free recovery path not enough, or queue throughput below the load test) |
 | LangGraph | — | **Dropped** |
 | Restate | BSL | Forbidden by the licence rule |
 | Inngest | SSPL (server) | Forbidden by the licence rule |
 | Hatchet | To be read | Not needed |
-| The leased job queue (`server.jobs`) | Own code | Retired when DBOS lands; until then it runs today's simple jobs. Kept only as the host of the solver adapter if the owner approves FO-13 |
+| The leased job queue (`server.jobs`) | Own code | **Chosen: the engine** (D-166). It also runs the other jobs, and would host the solver adapter if the owner approves FO-13 |
 
 ### 8.11 STPA: unsafe control actions and their controls
 
@@ -2033,23 +2049,23 @@ The controller is the agent runtime, with the model inside it. The controlled pr
 
 | # | Control action | Unsafe control action | Hazard | Control (and its check) | From |
 | --- | --- | --- | --- | --- | --- |
-| U1 | Apply proposal | An applied proposal breaks a statutory rule | A breach in an issued design | Seal; re-check at apply; a worse statutory result needs a Confirm (FF-18) | Form 1 |
-| U2 | Apply proposal | Applied on a changed main model differently from what was approved | Unseen change | Re-execution on main; refuse on a statutory difference; a fresh Gate B (FF-18) | Form 1 |
+| U1 | Apply proposal | An applied proposal breaks a statutory rule | A breach in an issued design | Form 1: the rule verifier checks the option, and a broken or unchecked rule asks a second confirmation at Keep (D-166). Later: seal; re-check at apply (FF-18) | Form 1 |
+| U2 | Apply proposal | Applied on a changed main model differently from what was approved | Unseen change | Form 1: the kept option is the checked one, and a change of the current option since the start asks a second confirmation (D-166). Later: re-execution on main; refuse on a statutory difference; a fresh Gate B (FF-18) | Form 1 |
 | U3 | Apply proposal without a person | **A proposal that failed a check is applied under T2 or T3** | Unchecked change in the model | Every check must pass, evaluated by the authority; any failure goes to a person; not editable (FF-18) | T2, form 3 |
 | U4 | Write command | A write outside the scope, or to main | Corruption of others' work | Agent token scope; the authority's scope check; propose-only tools (FF-18) | Form 1 |
-| U5 | Write command | A resumed step applies a command twice | Duplicates | Idempotency key from workflow ID, run step and tool-call ID, with a parameter hash (FF-17) | Form 1 |
-| U6 | Author geometry | The model supplies a coordinate or a shape | A wrong figure nobody computed | No coordinate-typed tool input; lint | Form 1 |
+| U5 | Write command | A resumed step applies a command twice | Duplicates | Idempotency key from task, step and call, with a parameter hash (FF-17) | Form 1 |
+| U6 | Author geometry | The model supplies a coordinate or a shape | A wrong figure nobody computed | No coordinate-typed tool for our own agents; a check of the labels (D-166) | Form 1 |
 | U7 | Choose a fact | The model picks a seismic zone, a cover, a statutory scale or which pack applies | Wrong basis | Facts come from site facts, packs or the responsible person | Form 1 |
 | U8 | Human-only action | An agent or an outside client confirms, signs, files or approves | Liability | Policy refusal by token type; the approvals component is first-party only; role bound at signing (FF-18) | Form 1 |
-| U9 | Stop run | A run continues past its budget or a stop | Cost overrun | Budget check before each model call; pause with a card; stop cancels the workflow (FF-18) | Form 1 |
-| U10 | Update during a run | A run resumes on changed code with old state | Unpredictable behaviour | Pinned version; cancel, seal, restart from the last gate (FF-19) | Form 1 |
+| U9 | Stop run | A run continues past its budget or a stop | Cost overrun | Budget set aside before each model call; the task ends at the cap; stop starts no further step (FF-18) | Form 1 |
+| U10 | Update during a run | A run resumes on changed code with old state | Unpredictable behaviour | Each task keeps its agent as it was at the start; the next worker takes the step up where it stands (D-166; FF-19) | Form 1 |
 | U11 | Follow instruction | Obeys an instruction hidden in an upload or a tool result | Unwanted actions | Quarantined reader with field rules and hidden-text check; untrusted tagging; propose-only; Gate B; the injection suite | Form 1 (tables), form 2 (PDF) |
 | U12 | Send data out | Project data leaves in a render prompt or a context query | Confidentiality breach | Egress labels; argument allow-lists (FF-18) | Form 2 |
 | U13 | Report figure | States an area or FAR from model text | Wrong number | Numbers in agent prose are marked unverified unless tied to a core result; dropped from an issued report | Form 1 |
 | U14 | Choose option | Chooses among compliant options, or orders the cards | Loss of the designer's control | `DP-OPTION` (H-05); card order is the core's; weights shown | Form 1 |
 | U15 | Advance pipeline | Starts a stage before its prerequisites are met | Wrong basis | `advance()` with an explicit AND, tested for every combination | Form 2 |
 | U16 | Retrieve memory | Retrieves another office's or project's data | Leak | Tenant set first; forced row-level security; leak test (FF-16) | Form 1 |
-| U17 | Model call | A silent switch to a model not evaluated or not consented | Regression, privacy breach | Pinned, evaluated, consented fallback only (H-18); version set on the run row | Form 1 |
+| U17 | Model call | A silent switch to a model not evaluated or not consented | Regression, privacy breach | Pinned, evaluated, consented fallback only (H-18); a failed model is not replaced or asked again by itself (D-175) | Form 1 |
 | U18 | Use skill | A changed or hostile skill | Compromise | Instruction skills grant no tools; scripted skills pinned by hash and sandboxed | Form 2 |
 | U19 | Ask person | An agent guesses a missing brief value | Wrong basis | Questions step; assumptions shown; nothing defaulted silently | Form 1 |
 | U20 | Lock | An agent blocks a person's edit | Loss of control | No hard locks on people; stale marking | Form 1 |
@@ -2059,7 +2075,7 @@ The controller is the agent runtime, with the model inside it. The controlled pr
 
 ### 8.12 What a run costs: estimates, not measurements
 
-Every figure in this sub-section is an **estimate, not measured**. Nothing has been run. Prices are from the vendor's price page on 12 December 2026 (U-14). The exchange rate is ₹93 to the US dollar, to be re-checked against the RBI reference rate on the day. Usage ("about twenty stage runs a month per architect") is assumed, not observed (U-16).
+Every figure in this sub-section is an **estimate, not measured**. No run with a paid model has been made. The estimate for the "sequential design" was made before the team of D-166; the first measurement replaces it. Prices are from the vendor's price page on 12 December 2026 (U-14). The exchange rate is ₹93 to the US dollar, to be re-checked against the RBI reference rate on the day. Usage ("about twenty stage runs a month per architect") is assumed, not observed (U-16).
 
 | Subject | Sequential design (adopted) | Parallel design (not adopted as the default) |
 | --- | --- | --- |
@@ -2073,11 +2089,13 @@ For comparison, a plausible seat price is ₹2,500 to ₹3,500 a month before GS
 
 | Cap | Value |
 | --- | --- |
-| Per run | ₹150, raisable to ₹500 with a Confirm |
-| Per project per day | ₹500 |
-| Per office per month, while the product is free | ₹3,000 |
+| Per run | ₹150, raisable to ₹500 with a Confirm (raising: B1.13, D-179) |
+| Per project per day | ₹500 (B1.13, D-179) |
+| Per office per month, while the product is free | ₹3,000 (B1.13, D-179) |
 | Platform valve | A number the owner sets |
 | Gate A skipped below | ₹50, for a plan of one task inside the selection |
+| Tokens per run | 150,000 (D-166) |
+| Runs at once per account | 3 (D-175) |
 | Parallel tasks | 4 by default, 8 at most until measured |
 | Changes per proposal | At most 2,000; "large" above 200 |
 
@@ -2085,7 +2103,7 @@ Other rules that hold cost down: no model call where the core can compute; a sma
 
 **Evaluation cost.** The form-1 suite is estimated at about ₹1,000 to ₹2,600 a run (re-based to ₹93 to the US dollar; estimate, not measured). A full suite on the parallel design is estimated at about ₹16,500 a run (re-based the same way).
 
-**What replaces these estimates.** The B0.7 spike measures cost per run on real tokens. The first built stage and the first three trial users replace the usage assumption. Each measurement is written into the work-package log and into this table, and the word "estimate" is removed only then.
+**What replaces these estimates.** The key check of B0.7 measures cost per run on real tokens (D-148, D-166). The first built stage and the first three trial users replace the usage assumption. Each measurement is written into the work-package log and into this table, and the word "estimate" is removed only then.
 
 ## 9. Rules engine and rulebooks
 
@@ -2121,7 +2139,7 @@ What this section adds or changes, in one list:
 | Property | Statement |
 | --- | --- |
 | What it is | A short table of the values that decide what can be built on a plot: use and building type, setbacks, FAR (base, purchasable, premium, and what is excluded), ground coverage, height, parking, other limits (plan 04 §4.3) |
-| How it is filled | The agent researches the bye-laws for the place and fills each value with its clause and a link to its source; or the person uploads the bye-law document. The agent proposes; it does no arithmetic |
+| How it is filled | **Since D-156** the governing sheet comes from one database, chosen from the site's pin and the use; a person confirms the authority, and nobody attaches a sheet. Where the database holds none: the agent researches the bye-laws for the place and fills each value with its clause and a link to its source; or the person uploads the bye-law document. The agent proposes; it does no arithmetic |
 | What each value carries | Source, clause reference, adoption status (9.3), origin, assurance (A0 to A3), freshness (`recheck_due`), edition and date of the instrument |
 | Who computes | The core applies the sheet with a fixed set of built-in formulas (envelope, telescopic FAR, coverage, height, parking). The sheet holds values, not expressions |
 | Reuse | A confirmed sheet is saved to the office library for the next project in the same place (plan 04 line 45) |
@@ -2142,7 +2160,7 @@ What this section adds or changes, in one list:
 
 A community sheet that is well used and undisputed can be promoted to `Verified` after Arcazar's own check (plan 04). Promotion means the values are re-entered into a reviewed pack or a reviewed sheet by Arcazar; nothing is promoted by vote alone.
 
-**First market, restored (D-008).** Verified rule sheets ship in B1 for ten cities in Uttar Pradesh and for Delhi (D-108), in five building categories (residential, commercial, industrial, healthcare, institutional and educational). One UP authority and one category are verified in B0 to prove the engine; no Delhi sheet is built in B0 (D-108). The ten cities are fixed by the owner at the start of B1. D-008 stands. Which authorities have adopted which instrument, and from when, is unverified (U-28).
+**First market, restored (D-008).** Verified rule sheets ship in B1 for ten cities in Uttar Pradesh and for Delhi (D-108), in five building categories (residential, commercial, industrial, healthcare, institutional and educational). In B0 the byelaws of the Uttar Pradesh development authorities are entered as 55 sheets, one for each use; every value stays unverified until a person confirms it (D-147, D-162); no Delhi sheet is built in B0 (D-108). The ten cities are fixed by the owner at the start of B1. D-008 stands. Which authorities have adopted which instrument, and from when, is unverified (U-28).
 
 **What each layer may feed.**
 
@@ -2509,6 +2527,8 @@ enum_ref    = UPPER_IDENT ;      (* e.g. FAR_AREA, CARPET_RERA *)
 | `conflict` | Two rules or two sources give different answers and the pack does not say which governs | Both values with their clauses; a person decides |
 | `not_convergent` | A circular rule did not settle | The trace |
 
+Whether a use is permitted on the plot has three answers of its own: permitted, not permitted and not known, with the conditions in words (D-173).
+
 **Obligations.** An obligation is typed:
 
 | Kind | Fields |
@@ -2572,7 +2592,7 @@ Why naming the source document alone is unsafe, in one case: a pack re-sourced t
 
 **Jurisdiction chain.** The second level is the regulatory family, not the state. ADR-054 carries it.
 
-A chain `IN → IN-UP → IN-UP/LDA` would assume one state rulebook. UP has at least two families with different parent Acts (primary source): development authorities, under the Building Construction and Development Bye-laws 2025; and industrial development authorities (among them Noida, Greater Noida and UPSIDA), under their own model Building Regulations 2026 made under the UP Industrial Area Development Act 1976. The housing board, cantonment boards and municipal bodies are further cases (unverified). Which authority has adopted which instrument, and from when, is unverified (U-28).
+A chain `IN → IN-UP → IN-UP/LDA` would assume one state rulebook. UP has at least two families with different parent Acts (primary source): development authorities, under the Building Construction and Development Bye-laws 2025; and industrial development authorities (among them Noida, Greater Noida and UPSIDA), under their own model Building Regulations 2026 made under the UP Industrial Area Development Act 1976. The housing board, cantonment boards and municipal bodies are further cases (unverified). Which authority has adopted which instrument, and from when, is unverified (U-28). For the industrial authorities Arcazar holds no values yet: it says so and applies nothing (D-162).
 
 ```
 IN  →  IN-UP:DA-2025   →  authority (for example LDA)        →  zone  →  overlays  →  project orders
@@ -2588,7 +2608,7 @@ IN  →  IN-UP:IDA-2026  →  authority (for example Noida)      →  zone  → 
 | Overlays | Heritage, airport height, riverfront and similar |
 | Project orders | Relaxations, conditions and permissions issued to this project, entered by a person with the document. They also close obligations (9.2) |
 
-The site step asks which authority governs the plot and **refuses to guess**. A model does not decide which packs apply. Until the person answers, rule results are `not_computable: governing authority`.
+The site step finds the state from the pin, proposes the authority, asks a person to confirm it, and **refuses to guess** (D-162). A model does not decide which packs apply. Until the person answers, rule results are `not_computable: governing authority`.
 
 **Governing base by plot facts.** "a later effective date wins" is wrong for plots allotted or auctioned earlier.
 
@@ -2697,11 +2717,11 @@ Each item below is an action for a build session, with the owner's approval wher
 
 | Rule | Wording |
 | --- | --- |
-| The two-in-review limit (proposed, waiting for the owner, O-13) | "No more than two packages may wait for the owner's try-out. A third does not start." Not in force until the owner decides (D-107) |
+| The two-in-review limit (not adopted: the owner set no cap, D-121) | "No more than two packages may wait for the owner's try-out. A third does not start." Not in force |
 | Risk tier in the workflow (proposed, waiting for the owner, D-114 item 3) | Three tiers, low, normal and high, so that small changes skip the heavy steps |
 | Owner try-out script | Every package that changes a screen carries a script of five to ten steps, about ten minutes |
 | Delegated acceptance is named | It is recorded as delegated and counts as "in review", not "done" (D-107) |
-| Decision only when a rule changes (proposed, waiting for the owner, D-114 item 3) | A decision is recorded only when it changes a rule, the plan or a specification. Small choices go in the package log |
+| Decision only when it matters (adopted, D-150) | A decision is recorded only for architecture and data formats, security and isolation, licences, the owner's product choices, a change to a test or check, and the process. Small choices go in the package log |
 | Dated owner-input list | First in the status file, ordered by what each input unblocks (FO-16) |
 | Decision-rights matrix (ADR-029; proposed, waiting for the owner, D-114 item 3) | Level 0: the build agent decides and logs. Level 1: it decides and lists the choice in the weekly digest. Level 2: the owner approves before work. Level 3: the owner and a licensed professional. Proposed, waiting for the owner (FO-20, D-114 item 3). The levels are written "level 0–3"; T0–T3 means autonomy tiers only |
 | The stopping rule | "Three failures in a row" stands; each failure and the hypothesis tested are recorded in the log |
@@ -2740,16 +2760,18 @@ The self-audit with "Fix and report" (D-011, plan 08 §8.6, work package B0.9) i
 | D9 | An app-repair agent could release code | "No agent releases application code. A person approves every release." | Kept |
 | D10 | Cross-project reports | No change | Plan 08's item is kept as written |
 | D11 | Skills treated as content | Instruction skills are data and grant no tools; scripted skills are reviewed, hash-pinned code | Kept; arrives with the form that needs it (section 8) |
-| D12 | Spending limits single-level | Caps per run, per project per day and per office per month, and a platform valve the owner sets as a number (section 17.4; FO-7). Reaching a cap pauses with a card; it never kills |
+| D12 | Spending limits single-level | Caps per run, per project per day and per office per month, and a platform valve the owner sets as a number (section 17.4; FO-7). At a cap the task ends with a report and its work is offered as "not finished" (D-175) | Changed (D-175) |
 | D13 | Community content | Community and user sheets serve feasibility with their status shown. A statutory value from them cannot feed a submission-set export until confirmed as in 9.5 | Changed |
 | D14 | Map data licence | Derived databases built from OpenStreetMap data carry ODbL attribution and share-alike duties and are kept apart from the office's own data | Kept |
-| D15 | Liability wording | Every result and report names the pack or sheet, its edition and assurance, and what was not checked. The wording is written by a lawyer (FO-15) |
+| D15 | Liability wording | Every result and report names the pack or sheet, its edition and assurance, and what was not checked. The wording is written by a lawyer (FO-15) | Kept |
 
 #### E. Rules the rulebooks lacked
 
 Thirteen rules were missing. Each is owned by a section of this architecture: public repository and secrets (section 19.6), advisories and supply chain (section 19), the threat model (section 19), DPDP (sections 6 and 19), incident response and restore (section 21, three runbooks), accessibility scope (section 18), AI spending (section 17), versions and release (section 6), liability (D15), map data (D14). No service level is promised at first go-live, so "server SLOs" is not a rulebook item.
 
 #### What B0.6 needs before it starts
+
+B0.6 is built. These needs were met as D-147 records; the checks that only the owner can make wait and hold the phase gate, not the package (D-153).
 
 | Need | From |
 | --- | --- |
@@ -2875,7 +2897,7 @@ Rules:
 | Component (plan-14 id) | Language | Does |
 | --- | --- | --- |
 | `core.drawings` | Rust | View evaluation (cut, range, filters, template styles, stale tracking); hidden-line removal; section fill by material; hatches; line weights by category and scale; annotation layout; text shaping with fonts pinned by hash; sheet composition (title block, viewports, schedules, legends, revision table) |
-| `core.interop` writers | Rust | Vector PDF, layered DXF, SVG. DWG only by the route the portal spike decides (10.6) |
+| `core.interop` writers | Rust | Vector PDF (the writer is built and makes the feasibility report, D-159), layered DXF, SVG. DWG only by the route the portal spike decides (10.6) |
 | `server.files`, export job | Python calling the core | Runs the headless core on a sealed revision; writes files; runs the export check; archives |
 | `web.reports`, `web.design` and the documents screens | TypeScript | Sheet pane, view browser, schedule editor, sheet review screen, Issue dialog |
 
@@ -2949,7 +2971,7 @@ The items below are added as B2 scope. Each is small. The claims about what an I
 | Symbol library and legends | Electrical, plumbing and fire symbols with an automatic legend per sheet. The bye-law asks for standard fire symbols on the services sheets of taller buildings (§2.3.7) | B2a for sanction symbols; B2b for the layout tier |
 | General notes sheets | Office text held as data, placed on a sheet | B2a |
 | Key plan, north point, graphic scale | The bye-law asks for a key plan (§2.3.1) | B2a |
-| Indian detail scales | The office's scale list as data; not a fixed international list | B2b |
+| Indian detail scales | The office's scale list as data; not a fixed international list. The standard scales, the scale picker of each view and the sheet sizes A4 to A0 come in B2.6 (D-126) | B2b |
 | Standard detail library | Office details stored once and placed on sheets by reference | B2b |
 | Consultants' sheets in the register | As 10.4 | B2b |
 | Transmittals | Generated from the issue register | B2a |
@@ -3184,8 +3206,8 @@ This section is adopted design (D-103) unless a source is cited. It builds on se
 
 ### 12.2 The authority question
 
-1. The site step **asks the person** which authority governs the plot and which regulatory family it belongs to (`IN-UP:DA-2025` or `IN-UP:IDA-2026`, section 9, ADR-054).
-2. The map pin may suggest an answer. A suggestion is shown as a suggestion.
+1. The site step finds the state from the pin, proposes the authority, and **asks the person** to confirm which authority governs the plot and which regulatory family it belongs to (`IN-UP:DA-2025` or `IN-UP:IDA-2026`, section 9, ADR-054; D-162).
+2. The pin's answer is a suggestion and is shown as one.
 3. The core **refuses to guess**. Until the person answers, no rule sheet is selected and the envelope is not computed.
 4. The answer is confirmed with the boundary at DP-BOUNDARY and is part of the same Confirm.
 
@@ -3212,13 +3234,13 @@ Rules select the governing base by these facts. "A later effective date wins" is
 2. The core computes each area and the closure error. Differences are shown on the boundary card, for example: "Deed 1,204.6 m²; trace 1,199.8 m² (−0.4%); closure 0.03 m".
 3. The person confirms one source as the boundary (H-13). This is a Confirm (section 18). The card restates the value and its consequence. Until then, envelope and FAR results are marked provisional.
 
-Plot areas are displayed in m², ft² and square yards; stored values stay metric (section 18).
+Plot areas are displayed in m² or ft², as the project's units say; square yards wait (D-125). Stored values stay metric (section 18).
 
 ### 12.5 Terrain
 
 - A terrain surface is a triangulated mesh in the core from survey points or contours. Breaklines are respected.
 - The plinth level and the "ground level" used for height rules follow the pack's `height_rule` (section 9).
-- Once blocks exist, building pads cut and fill the terrain, and the volumes come from the core.
+- Once built elements exist, building pads cut and fill the terrain, and the volumes come from the core.
 
 ### 12.6 Context and data licences
 
@@ -3255,7 +3277,7 @@ Every library sits behind our own interface in `core.interop`. Every licence is 
 | --- | --- | --- | --- | --- | --- | --- |
 | DXF | In (survey, old plans, underlays) and out (drawings) | Own reader and writer | Reads and writes DXF | In use now | Own code | None. The reader is fuzzed and runs sandboxed for uploads |
 | DWG | Undecided | None yet | — | Route decided at B2 entry | LibreDWG is GPL-3.0, forbidden. `acadrust` is MPL-2.0, a candidate only after its provenance is read | No DWG is claimed |
-| PDF | Out (vector) | Own writer; krilla and harfrust are candidates for PDF and text shaping | Writes PDF | B1 | Candidates unverified (U-33) | Read before any use |
+| PDF | Out (vector) | Own writer on pdf-writer, ttf-parser and subsetter (D-159); krilla and harfrust stay candidates for text shaping | Writes PDF | In use since B0.8 (the report); drawing sheets later | MIT or Apache-2.0; the candidates unverified (U-33) | Read a candidate before any use |
 | PDF and DWG sheets from consultants | In, as files in the drawing register | None: stored and referenced, not parsed | — | B2 | — | New (path 1 below) |
 | IFC 4 | In (browser) | web-ifc, in an isolated worker | Reads IFC | B3 | MPL-2.0, unmodified and isolated | Named: browser import |
 | IFC 4 | Validation only (server) | IfcOpenShell | Reads IFC | B3 | LGPL, unmodified, server only | Named: "validation only" narrows plan 11 |
@@ -3753,7 +3775,7 @@ Defaults adopted (FO-7, D-103).
 Rules:
 
 - **Hard caps are on by default.**
-- Reaching a cap **pauses** the run with a card ("raise the cap?"). It never kills the run and never discards its branch. Raising a cap is a person's act (H-17).
+- Reaching a cap never discards work: the task ends with a report, and what was made is offered as "not finished" (D-168, D-175). The card "raise the cap?" comes with B1.13 (D-179). Raising a cap is a person's act (H-17).
 - **Metering** comes from our own records: seats, active projects, storage, exports, and AI spend per run, per project and per office.
 - **Billing never blocks saving.** An unpaid office loses new agent runs and exports after notice. Editing and data export remain.
 - Payment sits behind our own payments interface. Provider messages are verified and safe to receive twice.
@@ -3783,11 +3805,11 @@ Raised to the owner (FO-18). All three points are unverified until an accountant
 
 ## 18. Front end and interaction
 
-**Status of this section.** The workspace approved in decision D-040 (10 December 2026) and built in B0.5 is the **current layout**: a 40 px top bar, ribbon tabs with icon-only tools, docked panels left and right, one, two or four linked windows, and a 28 px status bar (measured: decision log, D-040, items 1 to 8). Nothing in this section replaces it. Sections 18.2 to 18.5 describe **one proposal** that goes to a field study with practising architects. The owner decides after the study, with D-040 named as the baseline (owner item FO-8; ADR-041 is raised to the owner).
+**Status of this section.** The workspace approved in decision D-040 (10 December 2026) and built in B0.5 is the **current layout**: a 40 px top bar, ribbon tabs with icon-only tools, docked panels left and right, one, two or four linked windows, and a 28 px status bar (measured: decision log, D-040, items 1 to 8). **In force since D-171, D-172 and D-176:** the page is always whole and never slides; a project opens on the plan alone; Rules and Reports stand on the right above Arcazar AI; under 1,200 px one side is open at a time; tools not built yet are hidden behind "Show planned tools". The drawings in `docs/design/screens/` are the reference; B0.23 builds them. Nothing in this section replaces it. Sections 18.2 to 18.5 describe **one proposal** that goes to a field study with practising architects. The owner decides after the study, with D-040 named as the baseline (owner item FO-8; ADR-041 is raised to the owner).
 
 No part of this section has been tried by a user. Every size, count and budget below is a target unless it is marked measured.
 
-Web modules use the plan-14 ids: `web.shell` (top bar, ribbon, panels, status bar), `web.design` (design system and themes), `web.state` (working copy, change queue, link to the server), `web.canvas`, `web.view3d`, `web.properties`, `web.planning`, `web.programme`, `web.rules`, `web.chat` (agent card), `web.issues`, `web.reports`, and from B2 `web.plan_editor`, `web.drawings`, `web.quantities`, `web.review`. A screen region is not a module; each region below names the module that owns it.
+Web modules use the plan-14 ids: `web.shell` (top bar, ribbon, panels, status bar), `web.design` (design system and themes), `web.state` (working copy, change queue, link to the server), `web.canvas`, `web.view3d`, `web.properties`, `web.planning`, `web.programme`, `web.rules`, `web.chat` (the Arcazar AI panel), `web.issues`, `web.reports`, and from B2 `web.plan_editor`, `web.drawings`, `web.quantities`, `web.review`. A screen region is not a module; each region below names the module that owns it.
 
 ### 18.1 Threads and workers
 
@@ -3879,7 +3901,7 @@ EDGES
 
 #### What is current
 
-D-040's workspace, top to bottom (measured: decision log): top bar 40 px; ribbon tabs 32 px (File, Home, Site, Concept, Architecture, Structure, Annotate, Analyze, Render, View, Manage, then the services tabs; a Modify tab while something is selected); ribbon tools 64 px, icons only in two rows per group; one, two or four windows, each with its own view control bar; docked panels (left: Project browser and Layers as two tabs, with Figures below; right: Properties, with Arcazar AI below), each of which can be minimised, closed and resized; status bar 28 px. Plan 09 adds the layer tree of plan 07, a command search, and the rule "no tinted backgrounds".
+D-040's workspace, top to bottom (measured: decision log): top bar 40 px; ribbon tabs 32 px (File, Home, Site, Concept, Architecture, Structure, Annotate, Analyze, Render, View, Manage, then the services tabs; a Modify tab while something is selected); ribbon tools 64 px, icons only in two rows per group; one, two or four windows, each with its own view control bar; docked panels (left, 280 px: Browser, Layers and Properties in one panel, or the open site tool in its place, with Figures below; right, 320 px: Rules and Reports in one panel, with Arcazar AI below; D-172, D-176), each of which can be minimised, closed and resized; status bar 28 px. Plan 09 adds the layer tree of plan 07, a command search, and the rule "no tinted backgrounds".
 
 At 1536 × 864 CSS pixels the D-040 chrome takes 40 + 32 + 64 + 28 = 164 px of height, leaving 700 px (arithmetic on D-040's figures). Whether its panels and ribbon fit comfortably at 1280 × 720 has not been tried by anyone.
 
@@ -3932,7 +3954,7 @@ All figures are arithmetic on the proposed sizes, not measurements of a built sc
 - Panels dock left or right. Nothing floats over the canvas except ghosts, halos, grips and the selection bar. This keeps what the owner approved in D-040 and what plan 09 says of the Figma episode: Figma tried floating panels in the test version of its 2024 redesign and went back to fixed panels. Floating regions, and the reading of that episode as an argument for them (old item F11, now IF-11).
 - There is no counters band and no step strip above the canvas. Counters live in the status bar. Run progress lives in the Agent tab header, with one dot per running task on the collapsed right strip.
 - The history timeline is a tab, not a permanent strip.
-- Windows: one, two or four, linked, as D-040 item 4 and plan 09 §9.2 say. Two side by side is the default when the canvas is wider than 1,280 px; one below that. A window can pop out into a second browser window for a second monitor. Any reduction in the number of windows would need a recorded decision. Four windows had become "one or two panes" without a decision; pop-out is added.
+- Windows: one, two or four, linked, as D-040 item 4 and plan 09 §9.2 say. Today a project opens in one window, on the plan (D-171). In this proposal two side by side is the default when the canvas is wider than 1,280 px; one below that. A window can pop out into a second browser window for a second monitor. Any reduction in the number of windows would need a recorded decision. Four windows had become "one or two panes" without a decision; pop-out is added.
 - A new project opens in Site mode if it has no boundary, otherwise in the mode last used.
 
 ```
@@ -3987,9 +4009,11 @@ The study records where each person fails or hesitates on each layout, and the s
 
 ### 18.3 The agent panel
 
-Renamed. The title promised "up to 32 tasks per run, 100 as a test load". A run now has one task at a time in the first form; where parallel work exists (option branches and read-only work, from B1) it is 4 tasks by default and 8 at most until measured. Figures of 32 and 64 belong to a later scale column with its trigger (section 8).
+Renamed. The title promised "up to 32 tasks per run, 100 as a test load". A run now has up to 8 tasks, 4 of them side by side in one worker program, each on its own option (D-166); 8 at once at most until measured. Figures of 32 and 64 belong to a later scale column with its trigger (section 8).
 
 The Agent tab (`web.chat`) holds, top to bottom: the run header (task, state, Suggest or Propose, cost so far against the cap), the cards, and the input.
+
+**In force since D-166 and D-175:** in form 1 as built, the panel shows the options side by side with the core's figures. Keep makes an option the current one and asks a second confirmation when needed; Go back undoes a Keep; Discard asks first if a person worked on an option. The sealed card, the signature, expiry and the plan card below belong to later forms.
 
 **1. One control: Suggest or Propose.** A two-state control per run. Suggest (T0): the agent explains and writes nothing. Propose (T1, the default): the agent works on a branch and a person decides. A running task shows its setting beside its name.
 
@@ -4041,9 +4065,9 @@ Card rules:
 
 - **Plan card** (Gate A, when not skipped): goal; design-intent values, editable, with assumptions labelled; the steps; estimate in rupees, labelled an estimate; Keep, Edit, Cancel. The plan's acceptance checks, caps and budget come from tables in code and run controls, not from the model (section 8).
 - **Decision card** (from B1): the question; candidates side by side in the core's order with core scores; the weights shown as run controls; relaxed values listed per option; "none of these"; "only one compliant option" when that is so.
-- **Budget card**: reaching the cap pauses the run and asks "raise the cap?". It never kills the run.
+- **Budget card** (B1.13, D-179): asks "raise the cap?" when the cap is reached. Until then the task ends with a report and its work is offered as "not finished" (D-168, D-175).
 
-**6. A running task.** Each row has **Pause**, **Redirect** (a message to the run) and **Take over** (open the task branch to the person). A stale badge shows when a person has edited inside the task's scope. Where several tasks run (from B1), rows are grouped by status with counts; only running and failed rows show in full.
+**6. A running task.** Each row has **Pause**, **Redirect** (a message to the run) and **Take over** (open the task branch to the person). A stale badge shows when a person has edited inside the task's scope. Where several tasks run (from B0, D-166), rows are grouped by status with counts; only running and failed rows show in full.
 
 **7. Ghosts.** One task at a time ("Watch"), or the sealed proposal; never all branches at once. At most 3 overlays are open. Changes are shown by colour, pattern and glyph, never colour alone (colours in section 18.5, colour contract).
 
@@ -4090,8 +4114,8 @@ What language small UP offices work in on screen is unverified and is asked in t
 
 - Indian digit grouping (12,34,567) and lakh and crore in cost views, by locale.
 - Stored values are metric (SI), always.
-- **Length entry accepts feet and inches** (for example `12'6"` or `12-6`) and converts on entry; the field shows the metric value it stored. A project chooses metric or imperial display when it is created, as plan 05 says.
-- **Plot areas are displayed in m², ft² and square yards.** Local land units (for example bigha, biswa) are a later display option only, because their sizes vary by district.
+- **Length entry accepts feet and inches** (for example `12'6"` or `12-6`) and converts on entry; the field shows the value in the project's own units, as 12′-6 1/2″ in an imperial project (D-125, D-176). A project chooses metric or imperial display when it is created, as plan 05 says.
+- **Plot areas are displayed in m² or ft², as the project's units say (D-125).** Square yards and local land units (for example bigha, biswa) are a later display option only, because their sizes vary by district.
 
 ### 18.5 Interaction design from the reference videos
 
@@ -4171,7 +4195,7 @@ It is the same component as the Compare table (budget in section 18.7). Added.
 | Meaning | Hue | Second signal | Never used for |
 | --- | --- | --- | --- |
 | Statutory failure | Red | Filled triangle, the word "Statutory" | Disciplines, grounds, ghosts |
-| Rule warning (professional note) | Orange | Outlined triangle | Disciplines, "changed" ghosts |
+| Rule warning (professional note) | Orange (darker in the light theme, `#a04d00`, D-176) | Outlined triangle | Disciplines, "changed" ghosts |
 | Selection, focus, active tool | The accent green of D-040 | 2 px outline | Check status |
 | Proposal: added | To be chosen in the design work; not red or orange | Solid outline, "+" | Disciplines |
 | Proposal: changed | To be chosen; not red or orange | Dashed outline, "~" | Disciplines |
@@ -4300,20 +4324,20 @@ Items are numbered IF-1 to IF-16. Each row gives an earlier idea, its problem, t
 | IF-2 | Agent panel as a chat column | Chat hides plans and proposals | Plan, decision, activity and proposal cards | Kept |
 | IF-3 | Proposals as lists | Architects judge visually | Ghosts, grouped change list, table diff | Kept; the card now opens with "what got worse" and "not checked" |
 | IF-4 | Approve buttons in the client | Approval must be enforced on the server | Approvals service, fresh sign-in on every approval | Changed: three weights; the approvals component displays the proposal; passkey for heavy approvals only; no fresh sign-in for Keep |
-| IF-5 | No cost display | Cost surprises | Estimate and live meter | Kept; caps per the shared numbers; budget exhaustion pauses, never kills |
+| IF-5 | No cost display | Cost surprises | Estimate and live meter | Kept; caps per the shared numbers; at a cap the work so far is offered as "not finished" (D-175) |
 | IF-6 | Checks only in a panel | Missed | Checks strip, numbered markers, halos | Kept; the strip becomes status-bar counts with a drawer; permanent marker IDs |
 | IF-7 | History timeline with agent lanes | — | Scrub preview, branch from here, group undo | Kept as a tab, not a strip |
 | IF-8 | Single-language interface | Hindi users; Devanagari on sheets | ICU and shaping; Urdu as a decision | Changed: Hindi and mixed input to the agent first; interface translation on demand; Urdu deferred (FO-19) |
 | IF-9 | Drag-only tools | WCAG 2.5.7 | Typed alternatives for every drag | Kept; feet-and-inches entry added |
 | IF-10 | Global `window.arcazar` and module globals | Hidden coupling | Explicit services through context; a lint bans globals | Kept |
 | IF-11 | Fixed regions | Said to need user-arranged, floating panels, citing Figma | Regions collapsible, dockable, one may float | Does not hold: plan 09 reads the Figma episode as a return to fixed panels. Panels dock and collapse; nothing floats |
-| IF-12 | One row per task | Did not scale to 32 tasks | Grouped activity lane | Changed: one task at a time first; 4 parallel by default and 8 at most from B1; grouping kept for when several run |
+| IF-12 | One row per task | Did not scale to 32 tasks | Grouped activity lane | Changed: 4 tasks side by side from B0 (D-166) and 8 at most; grouping kept for when several run |
 | IF-13 | Ghosts by colour only | Fails colour-blind users | Patterns and glyphs | Kept; hues reassigned under the one colour contract |
-| IF-14 | Kill switch only | Cannot steer a run | Pause, Redirect, Take over | Kept |
+| IF-14 | Kill switch only | Cannot steer a run | Pause, Redirect, Take over | Kept; Stop is built, the others come with B1.13 (D-179) |
 | IF-15 | Numbers shown without derivation | Trust | Show the working on every number | Kept, narrowed: statutory figures, areas and BOQ lines first |
 | IF-16 | No visible run progress | Users cannot see what agents do | Step strip and run log | Changed: progress in the Agent tab header and the run log; no strip over the canvas; the screen never switches its own view |
 
-**Decisions and plan sections this section touches.** D-040 stands as the current layout (a change only after the field study and the owner's decision). Plan 07's layer model stands. Plan 09's windows, colour rule and docked panels stand. Plan 02 §2.5 gate modes are restored, and approval takes three weights. Plan 05's imperial units are restored. D-005 and plan 08 §8.3 (autonomy levels) are mapped to T0 to T3 in section 8.1. The full table was adopted with the plan (D-103).
+**Decisions and plan sections this section touches.** D-040 stands as the current layout, as amended by D-171, D-172 and D-176 (a further change only after the field study and the owner's decision). Plan 07's layer model stands. Plan 09's windows, colour rule and docked panels stand. Plan 02 §2.5 gate modes are restored, and approval takes three weights. Plan 05's imperial units are restored. D-005 and plan 08 §8.3 (autonomy levels) are mapped to T0 to T3 in section 8.1. The full table was adopted with the plan (D-103).
 
 ---
 
@@ -4325,21 +4349,23 @@ These stand: the authority cannot sign; the quarantined reader; egress labels on
 
 ### 19.1 Authorisation: one evaluator over one table
 
-**Row-level security is the floor.** Every tenant table has it enabled and forced; the tenant is set per transaction; no application role can bypass it (INV-07, INV-08); reading and writing have separate policies. Forcing row-level security on every table is one of the cheap confirmed audit fixes in B0.13.
+**Row-level security is the floor.** Every tenant table has it enabled and forced; the tenant is set per transaction; no application role can bypass it (INV-07, INV-08); reading and writing have separate policies. Row-level security is forced on every table since B0.13.
 
 **One evaluator, one table**. Permission is one function reading one table: role × action × resource class, plus the list of human-only actions (H-01 to H-22, section 8.1). `core.authority` calls it for model commands, inside the single writer, so a permission removed before a command is ordered is enforced for that command. The server calls the same function for everything else.
 
 **Roles by phase**. B1: one person per account (D-006). B2: Structural engineer and Licensed technical person are added as roles on a decision, each with a registration recorded. B5.10: office accounts with owner, editor and viewer, an export permission, then the six-role table (section 15; D-110).
 
-**Agent tokens.** Short-lived (15 minutes); bound to one run, project and branch; signed by `server.accounts`; checked against a revocation list within 60 s; unable to carry a human-only action. A task can last hours, so **the orchestrator renews the token before each step by asking `server.accounts`**, and a refused renewal stops the run. A test covers a recovered step that holds an expired token.
+**Agent tokens.** Short-lived (one step, 15 minutes at most); bound to one task, project and option; a random value of which only the hash is stored, so an ended token is refused at once; unable to carry a human-only action. It opens only the agent door; every other route refuses it (D-166). A task can last hours, so **a new token is made for each step**. A test covers a recovered step that holds an expired token.
 
 **Share links.** Read-only, scoped to one project, expiring, revocable, and served as server-rendered pages. A share link never loads a copy of the model into an anonymous browser.
 
-**Outside AI clients.** The tool server is off until an outside user asks for it. When it exists it exposes the agent tool layer, read and propose only, and it has no path to the approvals component.
+**Outside AI clients.** The tool server is built (B0.7, D-170) and until go-live answers only on this computer. It exposes the agent tool layer. An assistant is bound to one project and writes only on an option of its own. A web page's origin and an unknown host name are refused. It has no path to the approvals component.
 
 **Session expiry never destroys work**. A pending queue that is not empty is never cleared without the person's explicit choice. On expiry the screen locks, the queue is kept, and it replays after sign-in. On a real sign-out with pending work, the person is offered an export. QA-30 tests eight hours offline across an expiry.
 
 ### 19.2 The approval trust chain
+
+**In force since D-166:** form 1 does not use this chain. A person's signed-in Keep makes the checked option the current one; agents have no route to it. The chain stands as the design for the first form that applies commands to another branch, for Issue and for go-live. The signing component, with its own key file, is built in B1.11, before go-live gate 3 (D-179); its own process and origin come at go-live (B1.20).
 
 **What must not happen.** An approvals service must not trust two things no server can verify: a session issued by the API server, and a "user gesture" reported by the page. A compromised API server, or a script flaw anywhere on the page, could then approve. A fresh sign-in within 15 minutes for every approval, with nine approval verbs of equal weight, trains people to click through; such a design needs about twenty signed decisions for one house at tier T1.
 
@@ -4385,7 +4411,7 @@ Stated plainly: **this proves presence, not understanding.** It shows that the a
 
 **Delegation, later.** Tier T3 (a signed grant inside which the authority applies without asking) arrives at B4 at the earliest, on the entry conditions of section 8.1. When it does, a grant is a heavy approval, the authority checks every grant condition from its own results, and INV-28b holds: no delegated apply unless every check passed.
 
-**What this diagram claims:** an approval reaches the main branch only as a record signed by the approvals component over the hash of a sealed object, which the authority verifies and cannot produce.
+**What this diagram claims** (the later forms, D-166)**:** an approval reaches the main branch only as a record signed by the approvals component over the hash of a sealed object, which the authority verifies and cannot produce.
 
 ```
 DIAGRAM: approval and delegation trust chain
@@ -4454,15 +4480,15 @@ The titles are those published by OWASP on 9 December 2025, as read from its lau
 | Risk (published title) | Arcazar exposure | Controls |
 | --- | --- | --- |
 | ASI01 Agent Goal Hijack | Uploaded briefs, bye-law PDFs, consultant files, community rule sheets | The quarantined reader; instructions only from the system and the person; propose-only; gates; the injection suite |
-| ASI02 Tool Misuse | A valid tool used for an unintended effect | About 10 to 20 tools per profile; no coordinate inputs (INV-09b); egress labels; schema validation; refusals written to the branch log |
-| ASI03 Identity & Privilege Abuse | An agent token used beyond its run; an approval forged | Short-lived tokens renewed per step; approvals only by the approvals component |
+| ASI02 Tool Misuse | A valid tool used for an unintended effect | A short list of tools for each agent; no coordinate inputs for our own agents (INV-09b); egress labels; schema validation; refusals written to the branch log |
+| ASI03 Identity & Privilege Abuse | An agent token used beyond its run; an approval forged | A new short-lived token for each step, which opens only the agent door (D-166); approvals only by a person |
 | ASI04 Agentic Supply Chain Vulnerabilities | Models, packages, skills, outside tool servers; **the coding agents that build Arcazar** | No third-party tool servers inside agent runs; pinned and consented models; dependency scans; the build-chain rule of 19.6 |
 | ASI05 Unexpected Code Execution | Scripted skills | No shell tool in product agents; no scripted skills in the first forms |
 | ASI06 Memory & Context Poisoning | False "decisions" written to memory | Unconfirmed label; unconfirmed notes kept out of planning; two labels, `trust` and `origin_safe`, on every memory item (section 8.6) |
-| ASI07 Insecure Inter-Agent Communication | One task's output steering another | The first form has one agent. Later: typed values to the orchestrator only; no peer messaging |
-| ASI08 Cascading Failures | One change breaks a project-wide figure | Sequential work on one branch; project-wide checks before the seal; INV-28b |
+| ASI07 Insecure Inter-Agent Communication | One task's output steering another | Workers report to the supervisor only, and code counts what was made (D-166, D-175); no peer messaging |
+| ASI08 Cascading Failures | One change breaks a project-wide figure | Each task on its own option, never merged (D-166); project-wide checks before a Keep; INV-28b |
 | ASI09 Human-Agent Trust Exploitation | Persuasive summaries; huge change lists; fatigue | The proposal card leads with "what got worse", computed by the core; the agent's note is marked "not verified"; at most 2,000 changes per proposal; no "approve all"; three weights |
-| ASI10 Rogue Agents | Loops; runaway cost | Turn cap of about 30; the run cap pauses with a card; pause, redirect, stop; the platform valve and the kill switch |
+| ASI10 Rogue Agents | Loops; runaway cost | 20 steps and 2 attempts a task, 3 refusals in a row; caps on tokens and rupees; stop (D-166); the platform valve and the kill switch |
 
 **The quarantine, tightened** (detail in section 8.5). Typed fields from an untrusted source are enumerations, numbers, ids, or short strings with a length cap and a strict character set; anything longer is an opaque reference shown to people only. Retrieved untrusted text goes only to a task with no write tools and no egress. The reader compares a PDF's text layer with its rendered page and flags invisible, tiny, off-page or hidden-layer text. Both cases are in the injection suite. **The residual risk is stated:** a quarantine reduces injection, it does not end it. Propose-only work and the approval at Gate B remain the real defence.
 
@@ -4475,7 +4501,7 @@ The titles are those published by OWASP on 9 December 2025, as read from its lau
 | Map and context services | Bounding-box numbers | A schema with numbers only |
 | Email | Templates with ids and links; no model content | A template allow-list |
 | Exports and share links | Issued or draft files | A person's action; "draft" watermark where not issued |
-| Tool server responses (at trigger) | Summaries and references | Output schemas; size limits |
+| Tool server responses (built, D-170) | Summaries and references | Output schemas; size limits |
 
 Agent steps can reach only the model gateway and our own modules. The gateway logs destination, size and run ID.
 
@@ -4504,7 +4530,7 @@ The repository **stays public on purpose** (the owner's decision of 12 December 
 | Secret scanning and push protection | On (D-113) | Keep |
 | Dependabot alerts and updates; dependency review on pull requests | Alerts and security updates on (D-113) | Keep |
 | CodeQL code scanning | On (D-113) | Keep |
-| Private vulnerability reporting; `SECURITY.md` | Reporting on (D-113); `SECURITY.md` still to write | Write `SECURITY.md` (FO-17) |
+| Private vulnerability reporting; `SECURITY.md` | Reporting on (D-113); `SECURITY.md` was still to write; it is in the repository since B0.13 (D-124) | Keep |
 | Interaction limits, or issues closed to outsiders | On: collaborators only until 2027-06-12 (D-113) | Renew before it lapses |
 | Actions pinned by commit, **enforced** by a setting | On (D-113) | Keep |
 | Every credential ever committed rotated and recorded | The database passwords of D-086 were changed; whether any other credential is in history is unverified (U-35) | Rotate regardless; scanning will show the rest |
@@ -4693,47 +4719,49 @@ This applies when live co-editing arrives with `server.collab` (B5.10). The rule
 6. **Delete against edit.** Ravi deletes W while Asha, offline, changes its type. Asha's command arrives with its original base. W is gone, so it is rejected with the deleting change set named. Asha sees "Wall W was deleted by Ravi", with "restore and re-apply".
 7. **No hard lock on a person, ever** (INV-25). Presence shows who is working where. An agent's work that overlaps a person's edit is marked stale.
 
-### 20.3 An agent run in form 1: one task, one branch, one gate
+### 20.3 An agent run in form 1: side-by-side tasks, one option each, one gate
+
+**In force since D-166:** the run is a team on our own queue. Steps 1 to 8 hold for each task, on its own option. Steps 9 to 12 are one act in form 1: the person keeps a checked option and it becomes the current one. Steps 9 to 12 as written are for the later forms.
 
 The example is the first stage offered: "explain why this check fails and propose one fix". Tier T1.
 
 1. The architect selects a failed setback check and asks the agent for a fix. The request shows the run's cap. Because the plan is one task inside the selection and the estimate is under ₹50 (target), there is **no plan approval (Gate A)**.
-2. The server creates a run row and records the profile version set: model ID, prompt hash, tool-schema hash. A DBOS workflow starts, idempotent on the request ID.
+2. The server creates a run row and records what was asked. Each task keeps its agent as it was at the start. The first step goes on the queue; the same request sent twice starts one run.
 3. **Context.** The workflow loads the failed check's trace, the clause by exact lookup, and the elements involved, all by reference.
 4. **A core fix first.** If the failed check has a computable remedy (move the wall to the setback line), the marker already offers it as the person's own previewed command: no agent, no gate, ordinary undo (section 18). The agent is used only when the remedy is a design choice.
-5. **The model chooses parameters.** Before the model call, the run's cap is checked. The model is called through `agent.run()`. It calls tools from the tool layer: references to existing elements and typed intent values in ranges. No tool takes a coordinate.
-6. **Tools propose on the branch.** Each tool is a DBOS step that sends a propose-only command to the authority on the run's one branch, with an idempotency key from the workflow ID, the run step and the tool-call ID. A refusal comes back as a structured tool error and is written to the branch log.
-7. **Model output handling.** Truncated output continues. A refusal stops the run and tells the person. At the turn cap (about 30) the task returns "failed".
+5. **The model chooses parameters.** Before the model call, the run's cap is checked. The model is called through the gateway. It calls tools from the tool layer: references to existing elements and typed intent values in ranges. No tool takes a coordinate.
+6. **Tools work on the task's option.** Each tool goes through the agent door to the authority, on the task's own option, with an idempotency key from the task, the step and the call. A refusal comes back as a structured tool error and is written to the task's log.
+7. **Model output handling.** A refusal or a fault stops the task and tells the person. At the step limit (20) the task returns "failed".
 8. **Checks.** When the task completes, the authority runs the acceptance checks from the fixed table for this stage, and the project-wide checks. The model does not choose the checks.
 9. **Seal.** The authority seals the branch. The proposal hash covers the branch state, the change list and the check results.
 10. **Gate B.** The workflow writes the proposal card request and **ends**. The approvals component renders the card from the sealed object, top to bottom: what got worse (computed by the core); not checked; what changed; the visual; the grouped change list, statutory groups first; the agent's note, marked not verified; then Discard, Review later, Keep.
 11. **The person decides.** Nothing got worse, so the button is **Keep**: one click, no re-sign-in. If a statutory result had got worse, the button would be **Confirm**, with the value and its consequence restated.
 12. **Apply.** The approvals component signs the record and starts the follow-on workflow `(approval_id, attempt)`. The authority verifies the signature, the seal and the role; re-executes the commands on current main; re-runs the checks. If the designer's later edits make any statutory result differ from what was approved, the apply is **refused** and a fresh card is made. There is no silent rebase.
 13. **Record.** The journal holds the run, each model call, each tool call and the approval. The change set on main records the approval it was applied under. The day's digest lists the kept run with one-click "undo this run".
-14. **If the cap is reached** at any point, the run pauses with a card ("raise the cap?"). It is never killed. The branch is sealed for inspection only and is never offered as a proposal while half done.
-15. **Stop.** The person can pause, redirect, take over or stop at any time. Stop cancels the workflow and seals the branch. The run can be restarted from its last approved gate.
+14. **If the cap is reached** at any point, the task ends with a report. Its work is offered as "not finished", never as checked, and keeping it asks a second confirmation (D-168, D-175).
+15. **Stop.** The person can stop at any time: no further step starts, and the options stay to look at. Pause, redirect and take over come with B1.13 (D-179).
 
 **What this diagram claims:** a form-1 run has one model loop, one branch and one approval, and what the person approves is the sealed object the authority then verifies.
 
 ```
 DIAGRAM: agent run sequence
-Type: sequence diagram. Lifelines left to right. Form 1 (B0): one agent, one task, one branch.
+Type: sequence diagram. Lifelines left to right. Form 1 (B0): a supervised team, one option per task.
 LIFELINES
   P   Person (architect)
   UI  Web application (web.chat)
   AP  Approvals component (server.approvals)
-  RT  agents.runtime (DBOS stage workflow; ends at the gate)
+  RT  agents.runtime (steps on our own queue; ends at the gate)
   BG  Budget check (run cap)
   GW  server.gateway -> model vendor
   TL  Tool layer (about 10 tools; no coordinates)
   AU  core.authority (one run branch; main)
-  DB  PostgreSQL (journal; DBOS records with IDs only)
+  DB  PostgreSQL (journal; jobs with IDs only)
 MESSAGES (numbered; solid = sync; dashed = async or new workflow)
   1  P -> UI : request on a selection; cap shown; no Gate A (one task, estimate under ₹50)
   2  UI -> RT : start run (idempotency key) ; RT -> DB : run row with profile version set
   3  RT -> DB : context by reference (check trace, clause lookup)
-  4  RT -> BG : check the cap before the model call ; cap reached -> pause with a card
-  5  RT -> GW : agent.run() ; model chooses parameters
+  4  RT -> BG : check the cap before the model call ; cap reached -> the task ends with a report
+  5  RT -> GW : model call ; model chooses parameters
   6  GW -> TL : tool calls (references, typed intent values)
   7  TL -> AU : propose-only commands on the run's branch (idempotent) ; AU -> TL : ok / refused (written to the branch log)
   8  GW -> RT : finish ; truncated -> continue ; refused -> stop and tell the person ; turn cap -> failed
@@ -4748,10 +4776,12 @@ MESSAGES (numbered; solid = sync; dashed = async or new workflow)
 STOP / PAUSE / REDIRECT / TAKE OVER (red, any time after 2)
   S  P -> UI -> RT : stop cancels the workflow and seals the branch ; the run can restart from its last approved gate
 LATER FORMS (dashed note)
-  L  Form 2 (B1): a pipeline of such stages run by advance() ; option branches in parallel, never merged. Form 3 (B2): merge by re-execution only for provably disjoint tasks with a measured gain. Delegated apply (T2 from B2, T3 from B4): only when every check passed (INV-28b)
+  L  Form 2 (B1): a pipeline of such stages run by advance() ; option branches in parallel (from form 1, D-166), never merged. Form 3 (B2): merge by re-execution only for provably disjoint tasks with a measured gain. Delegated apply (T2 from B2, T3 from B4): only when every check passed (INV-28b)
 ```
 
 ### 20.4 An approval that survives a restart, and an update during a run
+
+**In force since D-166:** our own queue holds no workflow in memory. A run waiting for a person is rows in the database. After a restart, the next worker takes each step up where it stands; a saved model reply is not asked for again. The signed record and the reconciler below belong to the later forms.
 
 **A restart while a card waits.**
 
@@ -4760,9 +4790,9 @@ LATER FORMS (dashed note)
 3. The card is a database row, so the inbox shows it again.
 4. The person approves. The approvals component writes the signed record and starts the follow-on workflow with the ID `(approval_id, attempt)`. If the start is lost, a reconciler starts it for every approval row with no workflow. If the follow-on fails with an error, the reconciler may resume it or start attempt n+1. A repeated apply of an approval that was already applied returns "done".
 5. **A card expires after 7 days.** Expiry decides nothing: nothing is applied, the sealed branch is kept, and a fresh card is issued from the current state when a person asks (D-103). The card says so. When a waiting run resumes, its scopes are resolved again; if the plan's hash has changed, it returns to plan approval.
-6. A workflow that crashed between gates is recovered by the same server on restart: an executor recovers its own pending workflows automatically, given a stable executor ID (vendor documentation). Completed model calls are not repeated; an interrupted one may be repeated once and is metered (QA-14). After 3 recovery attempts a workflow stops and the person is told.
+6. A task that crashed between gates is taken up by the next worker program, at the step where it stands (D-166). Completed model calls are not repeated; an interrupted one may be repeated once and is metered (QA-14). After repeated failures the step stops and the person is told.
 
-**An update while a run is in flight** (new).
+**An update while a run is in flight** (new). This was written for DBOS. It is kept for the day DBOS is taken back; our own queue has no build version to recover by, and each task keeps its agent as it was at the start (D-166).
 
 DBOS recovers a workflow only on the application version that started it. The automatic upgrade of in-flight workflows is part of a paid product, which this plan does not rely on (vendor documentation). So the first rule is simple and blunt.
 
@@ -4773,7 +4803,7 @@ DBOS recovers a workflow only on the application version that started it. The au
 5. The restarted run loads the profile version set recorded on its run row. The code may have changed; the behaviour inputs (model, prompt, tool schemas) have not, unless the person chooses the new ones.
 6. Runs waiting at a gate are unaffected: no workflow is in flight for them.
 
-Later, when in-place patching is wanted, DBOS's free `patch` mechanism with a lint can replace steps 3 and 4 for small changes. FF-19 tests this walkthrough. The B0.7 spike measures it on the owner's machine.
+Later, when in-place patching is wanted, DBOS's free `patch` mechanism with a lint can replace steps 3 and 4 for small changes. FF-19 tests this walkthrough.
 
 ### 20.5 A rule-pack update arrives for an existing project
 
@@ -4791,7 +4821,7 @@ Later design: built when a second version of a pack exists (form 4).
 
 1. A user opens a project created in 2026 and last edited in 2028.
 2. The server opens a session for it and takes the project's lock.
-3. The authority reads the latest snapshot segments with the reader for their format version, fetches the pinned catalogue and packs by hash, and replays at most 1,000 change sets **as facts**.
+3. The authority reads the latest snapshot segments with the reader for their format version, fetches the pinned catalogue and packs by hash, and replays at most 200 change sets **as facts** (D-139).
 4. It verifies segment hashes and the state fingerprint. A match opens the project. A mismatch falls back to the previous snapshot; a second mismatch opens read-only and records a fault.
 5. Results are computed by the current engine. **Now, at open, the system works out whether any result differs** from what the old engine recorded, and if so shows the "results changed" notice listing each figure (old → new, clause, reason). An Issue is held until a person acknowledges it; drafts are allowed.
 6. A set issued in 2027 is served as **the issued file itself, by its hash**. A re-export, if wanted, runs the archived engine build in a WebAssembly runtime, with the text versions the export record pinned.
@@ -4940,12 +4970,12 @@ The hosting target is at most ₹300 per architect per month (target). At GL-sma
 | Project sessions (CT-5): the server instance that hosts `core.authority` and holds open projects in memory | In the one server process | **One always-on instance** (a Compute Engine machine, or Cloud Run fixed at exactly one instance that is never scaled to zero) | **A refinement of item 1, named here.** An in-memory single writer cannot sit behind a service that starts and stops copies freely |
 | Approvals component (CT-7) | A module with its own key file | Its own Cloud Run service, on its own origin | An addition |
 | Sandboxed parser (CT-8), export worker (CT-9) | Short-lived child processes | Cloud Run jobs with no network and no credentials | An addition |
-| Database (CT-10) | PostgreSQL 18, local (D-067) | Cloud SQL for PostgreSQL 18, high availability, daily backups, point-in-time restore. DBOS in its own database on the same instance | Item 2. D-037's smallest machine has no uptime promise and D-037 itself says it is replaced before real users |
+| Database (CT-10) | PostgreSQL 18, local (D-067) | Cloud SQL for PostgreSQL 18, high availability, daily backups, point-in-time restore. The job queue and the agents' records are in the same database (D-166) | Item 2. D-037's smallest machine has no uptime promise and D-037 itself says it is replaced before real users |
 | Files (CT-11) | A folder | A Cloud Storage bucket, earlier versions kept 30 days. Backups in a second bucket with **Bucket Lock** | Item 2; Bucket Lock is an addition |
 | Signing key for approvals | A file | **Cloud KMS**, sign-only | An addition |
 | Other secrets | Outside the repository | Secret Manager | Item 2, as written |
 | Sign-in | Local accounts | Identity Platform, email and password; passkeys held by the approvals component | Item 2. Accounts sit in Google's global service, not only in India (D-037 says so; U-42) |
-| Background jobs | `server.jobs` | DBOS, once it is in place; `server.jobs` and D-037's scheduled job worker are then retired | **Item 3 changes when DBOS lands**, by decision record |
+| Background jobs | `server.jobs` | `server.jobs`, the agents' steps included (D-166); D-037's job worker runs it | Item 3, as written; DBOS does not land |
 | Telemetry | OpenTelemetry to a local file | Google Cloud's managed logging, metrics and tracing | An addition |
 
 No other cloud is designed.
@@ -4961,7 +4991,7 @@ NODES
   Browser (web application, core worker, render worker, sync worker) group: Both panels
   One server process: server.app + core.authority + server.approvals (own key file) + agents.runtime group: Local
   Child processes: sandboxed parser, export worker           group: Local
-  PostgreSQL 18 (application database; DBOS database)        group: Local
+  PostgreSQL 18 (one application database, the job queue in it) group: Local
   File folder (content-addressed)                            group: Local
   Nightly backup to a second disk                            group: Local
   OpenTelemetry to a local file                              group: Local
@@ -4978,13 +5008,13 @@ NODES
   Identity Platform (sign-in)                                group: GL-small
   Managed logging, metrics and tracing                       group: GL-small
   Model vendors                                              group: External
-  Deferred: separate authority service; second region; self-hosted telemetry; tool server switched on (built in B1.14; on when an outside user asks); vector search; live co-editing engine group: Deferred strip
+  Deferred: separate authority service; second region; self-hosted telemetry; tool server reachable from outside this computer (built in B0.7, D-170); vector search; live co-editing engine group: Deferred strip
 EDGES
   Browser -> One server process : "HTTP (and the sync link from B0.14)" ; failure: offline queue
-  One server process -> PostgreSQL 18 (application database; DBOS database) : "one transaction per command" ; failure: retry-later
+  One server process -> PostgreSQL 18 (one application database, the job queue in it) : "one transaction per command" ; failure: retry-later
   One server process -> File folder (content-addressed) : "file first, then the reference"
   One server process -> Child processes: sandboxed parser, export worker : "typed data only"
-  PostgreSQL 18 (application database; DBOS database) -> Nightly backup to a second disk : "encrypted, with a replay check"
+  PostgreSQL 18 (one application database, the job queue in it) -> Nightly backup to a second disk : "encrypted, with a replay check"
   Browser -> Cloud Run: stateless API : "sign-in flows, uploads, exports, share pages"
   Browser -> One always-on instance : "commands and change feed" ; failure: instance down -> offline queue; restart reloads projects from the log
   Browser -> Cloud Run: approvals component (own origin) : "approval cards and decisions"
@@ -5044,7 +5074,7 @@ What is measured from the start, without a promise: availability of sign-in and 
 - **A release is made when a work package is accepted**, not on a calendar. The weekly release train and the merge queue; D-016 and D-066 stand (one specification and one log per work package; one branch and one pull request per module; `just merge` is the only way to merge).
 - **Formats roll out in two steps:** readers first, writers one release later, so a release can always be rolled back to the one before (section 6.7).
 - **Database migrations** run under an advisory lock, in expand, migrate, contract order.
-- **Agent runs across an update:** every build pins its `application_version`; on start-up, runs in flight under another version are cancelled, their branches sealed, and each is marked "interrupted by an update: restart from the last gate" (section 20.4).
+- **Agent runs across an update:** a run's steps are rows on our own queue, and the next worker takes each up where it stands (D-166, section 20.4). The rule "cancel, seal, restart from the last gate" was written for DBOS.
 - **Engine releases** declare which results change; an undeclared change fails FF-11. "Results changed" is shown per project at its next open.
 - **Feature switches** are few and each has an owner and a removal date.
 
@@ -5054,13 +5084,14 @@ Caps are on by default (ADR-063; section 17). All figures are adopted defaults (
 
 | Cap | Figure | Behaviour at the cap |
 | --- | --- | --- |
-| Per run | ₹150; ₹500 with a Confirm | The run **pauses** with a card. It is never killed |
+| Per run | ₹150; ₹500 with a Confirm; and 150,000 tokens (D-166) | The task ends with a report; its work is offered as "not finished" (D-175). Raising the cap: B1.13 (D-179) |
 | Per project per day | ₹500 | New runs wait; the person is told |
 | Per office per month, while free | ₹3,000 | New runs wait; the office owner is told |
 | Platform valve | Set by the owner (FO-7) | Agent runs stop platform-wide; editing continues |
-| Parallel tasks per run | 4 by default, 8 at most | One queue partitioned by run (section 8.3) |
+| Parallel tasks per run | 4 by default, 8 at most | The rest wait on the queue (section 8.3) |
+| Tasks per run; runs at once per account | 8; 3 (D-166, D-175) | No further task; a further run is refused with the reason |
 | Changes per proposal | 2,000; "large" above 200 | The proposal is split |
-| Turns per task | About 30 | The task returns "failed" |
+| Steps per task | 20 (D-166) | The task returns "failed" |
 | Upload size and count | Set per file kind | Refused with a clear message |
 | Commands per token and project | A rate limit | "Retry later" |
 
@@ -5079,9 +5110,9 @@ The failure table has no rows about leases, node assignment or fencing, because 
 | 7 | The browser and the server compute different results | One browser shows a wrong figure briefly | Fingerprint mismatch on acknowledgement | The browser reloads that part from the server; counted (QA-10) |
 | 8 | A file write succeeds and the database commit fails | An orphan file | — | Harmless; collected after 30 days |
 | 9 | A file parser is attacked by a crafted upload | Confined to the sandbox | The parser process fails or times out | The upload is refused; the server is unaffected |
-| 10 | The model vendor is down or slow | Agent runs wait | Gateway errors | The step retries in the workflow; then the run pauses with a card. Editing is unaffected |
-| 11 | An agent run crashes between gates | The run pauses | DBOS recovery | Recovered on restart; a model call may repeat once; after 3 attempts the person is told |
-| 12 | An update arrives during a run | The run is interrupted | Start-up listing | Cancelled, sealed, "restart from the last gate" (20.4) |
+| 10 | The model vendor is down or slow | The task stops | Gateway errors | The person is told, and the work so far is offered as "not finished"; the model is not asked again by itself (D-175). Editing is unaffected |
+| 11 | An agent run crashes between gates | The run pauses | The queue: the job's lease runs out (D-166) | The next worker takes the step up; a model call may repeat once; after 3 attempts the person is told |
+| 12 | An update arrives during a run | The run pauses | The queue, as in 11 | The next worker takes the step up where it stands (D-166; 20.4) |
 | 13 | The signing key is unavailable | Approvals wait | Signing fails | Nothing applies; cards remain; no fallback signer |
 | 14 | Spend runs away | Cost | Cap checks; the valve alert | Runs pause; the valve stops agent runs; the kill switch |
 | 15 | A secret is pushed to the repository | Exposure | Push protection (once on); `gitleaks` | Rotate; the leak runbook |
@@ -5111,7 +5142,7 @@ NODES
   Predecessor assertion on insert                    group: Detection
   Hash and fingerprint checks                        group: Detection
   Sandbox limits (no network, time, memory)          group: Detection
-  DBOS recovery and start-up listing                 group: Detection
+  Job queue: a lease that runs out                   group: Detection
   Cap checks and the platform valve                  group: Detection
   Push protection, gitleaks, daily settings check (FF-08) group: Detection
   Restore runbook (replay erasure list; bump epoch)  group: Detection
@@ -5129,9 +5160,9 @@ EDGES
   6 Corrupt change set -> Hash and fingerprint checks -> Outcome C : "read-only; quarantine record needs two approvals"
   7 Browser and server results differ -> Hash and fingerprint checks -> Outcome A : "browser reloads that part; counted (QA-10)"
   9 Crafted upload attacks a parser -> Sandbox limits -> Outcome C : "upload refused"
-  10 Model vendor down or slow -> Outcome C : "retry in the workflow, then pause with a card"
-  11 Agent run crashes between gates -> DBOS recovery and start-up listing -> Outcome C : "recovered; after 3 attempts the person is told"
-  12 Update arrives during a run -> DBOS recovery and start-up listing -> Outcome C : "interrupted by an update: restart from the last gate"
+  10 Model vendor down or slow -> Outcome C : "the task stops; the work so far is offered as not finished"
+  11 Agent run crashes between gates -> Job queue: a lease that runs out -> Outcome C : "taken up again; after 3 attempts the person is told"
+  12 Update arrives during a run -> Job queue: a lease that runs out -> Outcome C : "taken up again where it stands"
   13 Signing key unavailable -> Outcome C : "approvals wait; nothing applies"
   14 Spend runs away -> Cap checks and the platform valve -> Outcome C ; Cap checks and the platform valve -> Outcome D : "valve reached"
   15 Secret pushed to the repository -> Push protection, gitleaks, daily settings check (FF-08) -> Leak or compromise runbook
@@ -5154,16 +5185,16 @@ Each deferred part has one measured trigger. Until the trigger is met, the part 
 | Loading a project in parts | Whole project in memory, limit 250,000 elements | A real project exceeds a reference machine's memory budget |
 | WebGPU renderer | WebGL2 | A measured frame-time failure of QA-03 that WebGL2 cannot fix |
 | Vector search; a knowledge graph | Exact lookup and `tsvector` full-text search | The retrieval test set fails with full-text search |
-| Tool server for outside AI clients | Off | An outside user asks for it (D-045 and D-046 stand) |
+| Tool server for outside AI clients beyond this computer | Built, reachable from this computer only (D-170) | Go-live, with a sign-in for outside assistants (D-045 and D-046, as amended by D-170) |
 | Live co-editing engine (Loro or Yjs) for text and comments | Server-ordered commands | Live co-editing of long text is built (B5.10) and command ordering proves too coarse |
 | A policy engine (Cedar, OpenFGA) | One evaluator over one table | A customer needs to define their own policy |
 | Per-person encryption keys | Erasure by deleting rows | A lawyer says they are required |
 | Successor secret scanner (Betterleaks) | `gitleaks` | `gitleaks` stops receiving fixes |
-| Parallel merged agent tasks | Sequential work on one branch | Section 8's form 3 conditions: provably disjoint tasks and a measured gain |
+| Parallel merged agent tasks | Tasks side by side, each on its own option, never merged (D-166) | Section 8's form 3 conditions: provably disjoint tasks and a measured gain |
 | Provisional work ahead of a decision | None | Measured waiting time at decision points justifies it |
 | A service level of 99.5% | Business hours, best effort | A second responder exists |
-| `DBOS.patch()` for in-place workflow changes | Cancel, seal, restart from the last gate | Interrupted runs at updates become a measured nuisance |
-| Temporal in place of DBOS | DBOS Transact | DBOS is outgrown, or its licence terms for production use are unacceptable (U-19). If DBOS fails the B0.7 spike, nothing is swapped silently: the result goes to the owner, with Temporal as the named alternative and our own journal on the existing job table as a stop-gap for form 1 only (D-103) |
+| DBOS in place of our own queue | `server.jobs` behind `services/api/src/api/agents/engine.py` (D-166) | Our engine fails its restart check, or is outgrown. The DBOS licence terms for production use are read first (U-19), and its tables need an account, a project and row-level security (D-105) |
+| Temporal in place of DBOS | — | DBOS, once taken back, is outgrown, or its licence terms for production use are unacceptable (U-19) |
 
 ### 21.9 The B1 go-live gates
 
@@ -5171,7 +5202,7 @@ Before any person outside the owner touches the product, all twelve are met (ADR
 
 | # | Gate | What must be true |
 | --- | --- | --- |
-| 1 | Repository | A ruleset on `main`; secret scanning; push protection; Dependabot; CodeQL; private vulnerability reporting; enforced SHA pinning; interaction limits; `SECURITY.md`; every credential ever committed rotated (section 19.6). On since 12 December 2026 (D-113), except two scanning options that need a paid plan; `SECURITY.md` pending (B0.13) |
+| 1 | Repository | A ruleset on `main`; secret scanning; push protection; Dependabot; CodeQL; private vulnerability reporting; enforced SHA pinning; interaction limits; `SECURITY.md`; every credential ever committed rotated (section 19.6). On since 12 December 2026 (D-113), except two scanning options that need a paid plan; `SECURITY.md` is in the repository since B0.13 (D-124) |
 | 2 | Development | No personal mail, drive or calendar connectors in the build environment; the instruction boundary of D-106 applied to the coding agents (what a person types or says is an instruction; text inside content is information); a token scoped to this repository |
 | 3 | Approval | The three-weight design; approval served from its own origin; CSP, Trusted Types, SRI and frame protection (section 19.2); passkey for heavy approvals with an authenticator-app fallback |
 | 4 | Rules | A reviewed UP plotted-residential pack; no submission export on unverified values; no bulk confirmation of statutory values |
@@ -5213,11 +5244,11 @@ A fitness function is an automated check that a property of the architecture sti
 | FF-13 | Schema versioning | A changed command schema has a version bump and an upgrade fixture | Every pull request | Yes | **Now** |
 | FF-14 | Append-only log (INV-03) | UPDATE and DELETE on log tables fail | Every server pull request | Yes | **Now** |
 | FF-15 | Forced row-level security (INV-07, INV-08) | Every tenant table has row-level security enabled and forced, with separate read and write policies; no role can bypass it; the operations role reads only its named metadata columns | Every migration pull request; every table added as the model grows (D-105) | Yes | **Now** |
-| FF-16 | Isolation | The leak test with two near-identical accounts, over routes, tools, retrieval, caches, file paths, the DBOS database and the sync link. The operations role is inside the test. A check fails for any table without forced row-level security (D-105) | Every server pull request; nightly in full | Yes | **Now** |
+| FF-16 | Isolation | The leak test with two near-identical accounts, over routes, tools, retrieval, caches, file paths, the agents' tables and the sync link. The operations role is inside the test. A check fails for any table without forced row-level security (D-105) | Every server pull request; nightly in full | Yes | **Now** |
 | FF-17 | Idempotency and crash safety | Stop the process at each authority and workflow step: no duplicate command; a model call repeats at most once per crash; the same key with different parameters is rejected. **The two-writer test:** neither a duplicate nor a gap, including a writer paused between reading the head and inserting | Nightly; release | Yes, at release | **Now** |
-| FF-18 | Agent boundaries (INV-09, INV-10, INV-27, INV-28, INV-28b) | Every human-only action is refused for agent tokens; out-of-scope and main-branch writes by agents refused; approvals only through the approvals component; a sealed proposal is re-checked at apply and refused on a statutory difference; **a wrong-role signature is refused** (from B5.10, D-114 item 4); **a delegated apply with any failed check is refused**; the orchestrator cannot sign; a scripted heavy approval is refused; egress tests | Every agent, authority or approvals pull request | Yes | **Now** |
-| FF-18b | No coordinate tools (INV-09b) | A lint fails any agent tool whose schema has a coordinate-typed field | Every agent pull request | Yes | Go-live |
-| FF-19 | Workflows end at gates (INV-16); **runs survive an update** | Restart at each gate; the follow-on workflow starts from the decision row; no workflow waits on a person. **Extended:** start a new build while a run is in flight; the run is cancelled, its branch sealed, and it is marked "interrupted by an update: restart from the last gate" | Nightly | Yes, at release | **Now** |
+| FF-18 | Agent boundaries (INV-09, INV-10, INV-27, INV-28, INV-28b) | Every human-only action is refused for agent tokens; out-of-scope and main-branch writes by agents refused; approvals only through the approvals component; a sealed proposal is re-checked at apply and refused on a statutory difference (from B1.11; in B0.7 a Keep checks the option again and asks for a second yes, D-166); **a wrong-role signature is refused** (from B5.10, D-114 item 4); **a delegated apply with any failed check is refused**; the orchestrator cannot sign; a scripted heavy approval is refused; egress tests | Every agent, authority or approvals pull request | Yes | **Now** |
+| FF-18b | No coordinate tools (INV-09b) | A check fails any tool of our own agents that takes a coordinate or a shape, and any new command without a label (D-166) | Every agent pull request | Yes | Go-live |
+| FF-19 | Workflows end at gates (INV-16); **runs survive an update** | Restart at each gate; the follow-on workflow starts from the decision row; no workflow waits on a person. **Extended:** start a new build while a run is in flight; the run is cancelled, its branch sealed, and it is marked "interrupted by an update: restart from the last gate". (Written for DBOS; with our own queue a step is taken up where it stands, D-166; the test of it is part of B1.20, D-179) | Nightly | Yes, at release | **Now** |
 | FF-20 | Numbers by reference (INV-11, a guideline with a partial check) | Numeric cells in the interface show only a result reference; agent output schemas have no numeric result fields | Every pull request | Yes | Go-live |
 | FF-21 | Tolerances and float discipline (INV-20) | No small float literal outside the one tolerance module in `core.geometry`. **The lint list also names float methods whose results differ between targets, and `usize` inside anything hashed** | Every core pull request | Yes | Go-live |
 | FF-22 | *Withdrawn.* | The mutation-score gate is not adopted. The number is not reused | — | — | — |
@@ -5234,7 +5265,7 @@ A fitness function is an automated check that a property of the architecture sti
 | FF-33 | Skipped tests | No new skipped test without a decision record (`just skipped`, kept) | Every pull request | Yes | Go-live |
 | FF-34 | Notices (INV-15) | The generated third-party notices match the lockfiles (kept) | Every pull request | Yes | Go-live |
 | FF-35 | No free text in the log (INV-23) | Every free-text field holds only a `TextRef`; a scan of commands, change sets and snapshots in the fixtures for names, phone numbers and emails | Every core or server pull request | Yes | **Now** |
-| FF-36 | Workflow steps hold references only (INV-24) | **By construction:** step return types are id types, checked by the type checker, with a custom serialiser that refuses anything else (and a test that pickled data is refused) | Every agent pull request | Yes | **Now** |
+| FF-36 | Workflow steps hold references only (INV-24) | **By construction:** a job on the queue carries ids only; an agent's words and results are in our own tables, by account and project (D-166). If DBOS is taken back: id return types, and a custom serialiser with a test that pickled data is refused | Every agent pull request | Yes | **Now** |
 | FF-37 | No hard locks on people (INV-25) | A person's edit inside a running task's scope succeeds and marks the task stale | Every agent or authority pull request | Yes | Go-live |
 
 
@@ -5246,7 +5277,7 @@ A fitness function is an automated check that a property of the architecture sti
 | Normal | A feature inside one module | Low, plus the module's tests and the quick tests of the modules that depend on it (`just test-module`, D-076) | An independent review by a subagent |
 | High | The model core, the log, migrations, security, agent permissions, the rules engine, approvals, money | Normal, plus FF-09 to FF-19, FF-35 and FF-36 as relevant; a decision record; an independent review | FF-29, FF-30; the outside penetration test for the approval path and tenant isolation |
 
-Two rules of the workflow sit beside the tiers: each package that changes a screen has **a short try-out script the owner can follow** (D-107); and **at most two work packages wait for the owner's try-out** is proposed, waiting for the owner (O-13). A check that passes is not the same as a package the owner has used.
+Two rules of the workflow sit beside the tiers: each package that changes a screen has **a short try-out script the owner can follow** (D-107); and the proposed limit of **two work packages waiting for the owner's try-out** is not adopted: there is no cap (D-121). A package gets one round of review, and a second only for security and project isolation (D-150). A check that passes is not the same as a package the owner has used.
 
 ## 23. ADR list
 
@@ -5278,9 +5309,9 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 | 010 | Row-level security forced, no bypass role | Keep |
 | 011 | Content-addressed write-once storage through an outbox | Keep, defer |
 | 012 | Personal data out of the log | Change |
-| 013 | DBOS for durable workflows; workflows end at human gates | Keep |
-| 014 | Orchestrator and workflow engine | Change |
-| 015 | Pydantic AI behind a model adapter | Keep |
+| 013 | DBOS for durable workflows; workflows end at human gates | Keep (the engine amended by D-166) |
+| 014 | Orchestrator and workflow engine | Change (amended by D-166) |
+| 015 | Pydantic AI behind a model adapter | Keep (amended by D-148 and D-166) |
 | 016 | Tool registry; tool server for outside clients | Change |
 | 017 | Autonomy tiers, risk classes, human-only list | Change |
 | 018 | Merge by re-execution | Keep, defer |
@@ -5345,11 +5376,12 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Confirmation: FF-10, FF-11.
 
 **ADR-005 Undo is a validated command.** Verdict: Keep.
-- Per-actor, per-branch stacks of change-set ids (cap 500), written in the same transaction as the command, and kept outside snapshots with a bound.
+- One pair of stacks of change-set ids for each branch, whoever made the change (cap 500, D-134), written in the same transaction as the command, and kept outside snapshots with a bound.
 - Undo produces an inverse command that is validated like any other.
 - Group undo is all or nothing, with dependants listed.
 - Built in B0.14.
 - Confirmation: FF-12; undo-redo property test.
+- Amended by D-134.
 
 **ADR-006 Pin catalogue and packs per project; the current engine computes, with result-change notices.** Verdict: Keep.
 - The current engine computes. Opening is gated by the state fingerprint.
@@ -5367,7 +5399,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 
 **ADR-008 The project authority is a Rust library hosted in the Python server.** Verdict: Raise to owner with default (FO-3).
 - Context: audit finding r4 W5 (core calls block the server's event loop); single writer; native core. A separate Rust service would reverse D-003 and the rule "Python runs the server and calls the core".
-- Default the work proceeds on: ordering, the version check, validation and merge go into `core.authority`, a pure Rust library with no I/O. The Python server hosts it through PyO3 0.30.1. `core-py` does not yet release the GIL during core calls; B0.13 adds the release around core calls (the function name for this version is unverified, U-13). One in-memory session and one lock per open project. One always-on instance; this does not fit a platform that scales instances up and down, so project sessions run on one always-on machine and the stateless API may scale separately. Core calls come off the event loop in B0.13. **D-003 stands.**
+- Default the work proceeds on: ordering, the version check, validation and merge go into `core.authority`, a pure Rust library with no I/O. The Python server hosts it through PyO3 0.30.1. `core-py` releases the GIL around core calls since B0.13. One in-memory session and one lock per open project. One always-on instance; this does not fit a platform that scales instances up and down, so project sessions run on one always-on machine and the stateless API may scale separately. Core calls are off the event loop since B0.13. **D-003 stands.**
 - Trigger for a separate Rust service: command acknowledgement p95 above 150 ms under the load test, or one node cannot hold the open projects. Recorded in the load-test report.
 - Consequences: no second server language at runtime. `core.authority` needs a contract card (ADR-061).
 - Confirmation: the latency measurement; a lint that no core call runs on the asyncio loop.
@@ -5375,7 +5407,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 
 **ADR-009 PostgreSQL 18 as the system of record.** Verdict: Change.
 - Context: the built system is PostgreSQL 18 (D-067). D-037 chose Google Cloud in Mumbai.
-- Decision: PostgreSQL 18. One instance. DBOS keeps its tables in its own database on that instance. Full-text search uses the built-in `tsvector`. ParadeDB `pg_search` is forbidden (AGPL). One table in section 21 maps each abstract part to its Google Cloud service, setting and limit. A second cluster is written only when a measurement asks.
+- Decision: PostgreSQL 18. One instance, one database, with the job queue and the agents' records in it (D-166). Full-text search uses the built-in `tsvector`. ParadeDB `pg_search` is forbidden (AGPL). One table in section 21 maps each abstract part to its Google Cloud service, setting and limit. A second cluster is written only when a measurement asks.
 - Confirmation: dependency review; FF-05.
 
 **ADR-010 Row-level security forced with per-transaction context; no bypass role.** Verdict: Keep.
@@ -5404,6 +5436,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Confirmation: erasure test (text gone in every version, geometry replays, a restored backup is erased again by the list); re-export test.
 
 **ADR-013 DBOS Transact for durable workflows; workflows end at human gates.** Verdict: Keep.
+- **In force since D-166:** our own job queue is the engine. DBOS passed its trial and was not taken: its tables hold no account and no project. It is the way back, and the rules below apply if it returns. INV-16 and INV-24 hold on our queue.
 - Context: the owner chose DBOS (D-103). It is MIT-licensed. Its Conductor service and Enterprise Extensions are proprietary and are not relied on.
 - Decision:
   - workflows end at human gates; a decision starts a new workflow (INV-16);
@@ -5412,30 +5445,36 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
   - one server process with a stable executor ID, so it recovers its own pending workflows on restart; this is automatic and free (vendor documentation);
   - the custom JSON serialiser is set in the DBOS configuration from the first line, with a test that a pickle payload is refused (U-12);
   - `max_recovery_attempts=3`; our own clean-up job; every event read is authorised workflow → run → project;
-  - the leased job queue in `server.jobs` is retired when DBOS lands.
-- Before go-live: the DBOS licence terms for production use are read at source (U-19). DBOS on the owner's Windows machine is unverified until the B0.7 spike (U-20).
+  - the leased job queue in `server.jobs` is retired if DBOS is taken back; today it is the engine.
+- Before go-live: the DBOS licence terms for production use are read at source (U-19). DBOS ran on the owner's Windows machine in the B0.7 trial (U-20, D-166).
 - Upgrade path: Temporal, through Pydantic AI's Temporal integration.
-- Confirmation: FF-19 extended for updates; the B0.7 one-week spike report.
+- Confirmation: FF-19 extended for updates; the B0.7 one-week spike report (section 5 of the log of B0.7).
+- Amended by D-166.
 
 **ADR-014 The agent loop is Pydantic AI's DBOS integration; our code is gates, policy, budget and journal.** Verdict: Change.
+- **In force since D-166:** the loop is our own too (`services/api/src/api/agents/engine.py`). A supervisor, workers and checkers replace the single agent.
 - Context: a hand-built model-and-tool loop, a second engine as a named fallback and a two-way trial are not needed. The owner chose DBOS (D-103).
 - Decision: `agent.run()` with `DBOSDurability` inside our own `@DBOS.workflow`. Tools are `@DBOS.step` functions that call the core through our interface. Our own code is the gates, policy, budget, journal and stage workflows. The deprecated `DBOSAgent` is not used. No LangChain. The line estimate is removed; size is measured after the first stage.
 - Upgrade path: Temporal (ADR-013). There is no other fallback engine.
-- Confirmation: no `langchain` or `langgraph` in any lockfile; the B0.7 spike measures crash recovery, update behaviour, cost per run and line count.
+- Confirmation: no `langchain` or `langgraph` in any lockfile; the B0.7 spike measures crash recovery, update behaviour, cost per run and line count (done, except the cost, which waits for a key).
+- Amended by D-166.
 
 **ADR-015 Pydantic AI behind a model adapter.** Verdict: Keep.
+- **In force since D-148 and D-166:** Pydantic AI is not used. The gateway has one small interface of our own, with an adapter for each provider: Anthropic, OpenAI, Google and OpenRouter. Only the test model is built until the owner's key. A model that fails is not asked again by itself (D-175).
 - Decision: Pydantic AI (MIT) is the model-and-tool loop. The version is pinned. Vendor SDK retries are set to 0; rate-limit waits are durable sleeps outside the attempt count and the budget. Provider limits live in the adapter.
 - Confirmation: vendor SDK imports only in the adapter (FF-04).
+- Amended by D-148, D-166 and D-175.
 
 **ADR-016 One tool registry with a separate agent tool layer; the tool server for outside AI clients is off.** Verdict: Change.
-- Decision: commands stay in one registry. Agents do not get one tool per command. They get the agent tool layer of ADR-050. Writes are propose-only. Egress labels stay (ADR-044).
-- The tool server for outside AI clients (`agents.tool_server`, an MCP facade) is built in B1 (D-046), not in B0; it exposes that same layer and stays switched off until an outside user asks. An open tool server is expected in this market, not an advantage; the difference is that the tools return figures computed by the core.
+- **In force since D-148 and D-170:** the tool server is built in B0.7 and answers only on this computer until go-live. Every core command is a tool with a label (D-150, D-166); each agent sees only its own list.
+- Decision: commands stay in one registry. An agent gets the few tools of its own list, from the agent tool layer of ADR-050. Writes go to an option, never to the current one. Egress labels stay (ADR-044).
+- The tool server for outside AI clients (`agents.tool_server`, an MCP facade) exposes that same layer. An open tool server is expected in this market, not an advantage; the difference is that the tools return figures computed by the core.
 - Confirmation: FF-18; the lint of ADR-050.
-- Amended by D-108.
+- Amended by D-108, D-148, D-150, D-166 and D-170.
 
 **ADR-017 Autonomy tiers, risk classes and the human-only list.** Verdict: Change.
 - Decision: the four tiers are kept whole and phased (section 8.1).
-  - T0 Suggest and T1 Propose-and-wait from B0. T1 is the default for every agent in every mode. One two-state control per run; no slider.
+  - T1 Propose-and-wait from B0; T0 Suggest with its control from B1.11 (D-179). T1 is the default for every agent in every mode. One two-state control per run; no slider.
   - T2 from B2 at the earliest: an account allow-list of command classes with no dependants (room tags, dimension tidy, view creation), added one at a time with a Confirm, reset to Propose at each sign-in.
   - T3, full automation on request inside a signed grant, from B4 at the earliest (ADR-031).
   - The lowest risk class (RC-1) is that allow-list of command types, not a place in the model. Elements applied under a person's approval are protected like person-authored ones.
@@ -5445,7 +5484,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 
 **ADR-018 Merge by re-execution, in a deterministic order, with project-wide re-checks.** Verdict: Keep, defer.
 - Decision, when merge exists: tasks are re-executed with full validation in an order given by a deterministic key (stage order, level index, scope hash), never by model-written task ids. All contributing tasks are shown on an aggregate breach. No half-merged proposal is verified.
-- First form: sequential work on one proposal branch. Parallel work from B1 only for option branches that are never merged and for read-only work. Per-level, per-sheet and per-member computation is one core batch command.
+- First form: tasks side by side, each on its own option, never merged (D-166). Read-only work in parallel from B1. Per-level, per-sheet and per-member computation is one core batch command.
 - Trigger: B2 at the earliest, only for tasks proven disjoint by server-derived read sets (ADR-007) and with a measured gain. Told to the owner for information (FO-6).
 - Confirmation: FF-09 shuffle and validity tests; FAR-tipping fixture.
 
@@ -5469,7 +5508,8 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
   - layer 1, the rule sheet, restored: values with source, adoption status, assurance and freshness; community sheets; reuse of confirmed sheets; its four statuses mapped to origin × assurance; D-008's cities stand;
   - layer 2, format-2 packs, for jurisdictions Arcazar has reviewed, with the eleven language additions of section 9.2;
   - acceptance test before any pack is built: the two worked UP rules (setbacks for plotted residential; FAR with purchasable FAR);
-  - the B0.6 specification is amended by decision record before it starts.
+  - the B0.6 specification is amended by decision record before it starts (done, D-147).
+- **In force since D-156:** the sheets are one database in the background; the pin and the use choose the governing sheet, and a person confirms the authority. Nobody attaches a sheet. Where the database holds none, a sheet of one's own is used.
 - Changes named: plan 04:39 and plan 11.4 rule 7 (one expression engine).
 - Confirmation: FF-27; the two worked rules.
 
@@ -5510,11 +5550,11 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Amended by D-104 and D-112.
 
 **ADR-029 Risk-tiered workflow and decision-rights matrix.** Verdict: in part adopted, in part proposed (D-114 item 3).
-- Decision: as section 9.6. The matrix's levels are written "level 0 to 3", never "tier". Adopted: a short owner try-out script (five to ten steps) for each package that changes a screen; delegated acceptance named and counted as "in review" (D-107); the dated owner-input list first in the status file. Proposed, waiting for the owner (D-114 item 3): the three risk tiers (low, normal, high); recording a decision only when a rule, the plan or a specification changes; the decision-rights matrix; and "at most two packages waiting for the owner's try-out" (O-13 (try-out cap)).
+- Decision: as section 9.6. The matrix's levels are written "level 0 to 3", never "tier". Adopted: a short owner try-out script (five to ten steps) for each package that changes a screen; delegated acceptance named and counted as "in review" (D-107); the dated owner-input list first in the status file. Since then: a decision is recorded only for the kinds D-150 names; and there is no cap on packages waiting for the owner's try-out (D-121, O-13). Proposed, waiting for the owner (D-114 item 3): the three risk tiers (low, normal, high) and the decision-rights matrix.
 - Not adopted: monthly delivery metrics with nothing deployed, a mutation-score gate, a merge queue for one writer.
 - These are changes to repository process documents for a build session; the owner decides the proposed parts (FO-20, D-114 item 3).
 - Confirmation: the pull-request template requires a risk level.
-- Amended by D-107.
+- Amended by D-107, D-121 and D-150.
 
 **ADR-030 One ADR per file.** Verdict: Drop.
 
@@ -5524,6 +5564,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Confirmation: FF-18 grant tests.
 
 **ADR-032 The approvals component is the only signer; the authority verifies and cannot sign.** Verdict: Keep, defer.
+- **In force since D-166:** form 1 signs nothing. `server.approvals` holds the server-side record of a person's approval for a rebuild and a library upgrade. The signer is built in B1.11, before go-live gate 3 (D-179); its own process and origin come at go-live (B1.20).
 - Kept from day one: the authority verifies a signature it cannot produce. Signing is a small component (`server.approvals`) with its own key file. The component itself renders what is being approved, from the sealed object.
 - Heavy approvals only (Issue, statutory override, grants, confirmation of a statutory rule value) carry a passkey assertion whose challenge is the hash of the sealed object, verified against the component's own credential store. The component owns passkey registration and recovery. An authenticator-app code is the fallback, recorded as weaker. This proves presence, not understanding: the authenticator does not show what is signed (U-18).
 - Deferred to go-live: its own process, its own origin and a KMS key.
@@ -5537,7 +5578,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Confirmation: one test: restore, bump, clients re-submit.
 
 **ADR-034 Idempotency with a parameter hash.** Verdict: Keep.
-- Decision: store `params_hash` with the key; a mismatch is rejected. An agent's client id comes from workflow ID, run step and tool-call ID. Belongs in the log format (B0.14).
+- Decision: store `params_hash` with the key; a mismatch is rejected. An agent's client id comes from the task, the step and the call (D-166). Belongs in the log format (B0.14).
 - Confirmation: same-key-different-parameters test.
 
 **ADR-035 Typed decision points in pipeline runs.** Verdict: Keep, defer.
@@ -5546,6 +5587,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Confirmation: `advance()` tests for every combination of target, declared gates and decision order.
 
 **ADR-036 Proposals sealed before the person looks; apply re-executes and refuses on a statutory difference.** Verdict: Keep.
+- **In force since D-166:** in form 1 the kept option is itself the checked one, so nothing is sealed or repeated. This ADR applies where commands are repeated on another branch.
 - Extension: every gate that leads to an apply or a keep approves the hash of a sealed branch. "Keep selected" appears only when the subset is rebuilt as a new proposal, verified, sealed and shown first; until then the card offers Keep, Review later and Discard. The approval record holds what was displayed and opened.
 - Confirmation: FF-18 seal tests.
 
@@ -5575,7 +5617,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 **ADR-041 Show-the-working, counters, and a lens as a saved view template.** Verdict: Raise to owner with default (FO-8).
 - Kept: show-the-working, with the clause and the pack version.
 - Changed: a lens is a saved view template inside the view-definition model, on plan 07's layer model, which stays. Counters sit in the status bar; the screen never changes lens by itself.
-- Default: the D-040 workspace, as built, is the current layout. One proposal goes to the field study (ADR-064). The owner decides after it, with D-040 as the baseline.
+- Default: the D-040 workspace, with the one fixed layout of D-171, D-172 and D-176, is the current layout. One proposal goes to the field study (ADR-064). The owner decides after it, with D-040 as the baseline.
 - Confirmation: the field-study record; FF-20.
 
 **ADR-042 View definitions as data; vector-only drawings; a layer standard per submission pack.** Verdict: Keep.
@@ -5615,6 +5657,7 @@ These decisions were added with this plan and approved with it (D-103).
 - Amended by D-104 and D-110.
 
 **ADR-048 The agent system is built in forms; form 1 first.**
+- **In force since D-166:** form 1 is a supervised team, each worker on its own option, with checkers that are code. A Keep is its one gate.
 - Context: eighteen graphs, sixteen profiles, grants and memory were specified before one agent run existed.
 - Decision: form 1 (B0) is one agent, one task at a time, on one branch, supervised, at T0 and T1, with about 10 tools and one gate. Forms 2 to 6 arrive at B1 to B5, each on its entry condition (section 8.0). The owner's goals (LOD 350/400, full automation on request, parallel work) are phased, never deleted.
 - Confirmation: the B0.7 spike; each later form's entry condition recorded in the status file before work starts.
@@ -5625,8 +5668,9 @@ These decisions were added with this plan and approved with it (D-103).
 - Confirmation: `advance()` state-table tests; a lint that no check or cap is read from model output.
 
 **ADR-050 The agent tool layer takes no coordinates.**
+- **In force since D-166:** this holds for our own agents and for those a person adds. A person's own outside assistant may have such tools, on its own option only.
 - Context: tools that accept raw coordinates let the model author geometry; one tool per command gives a profile hundreds of tools.
-- Decision: no agent tool accepts a free coordinate, polygon or shape-defining dimension. Tools take references and typed intent values in ranges. At most about 20 tools per profile, about 10 in form 1, with one generic paginated query tool.
+- Decision: no tool of our own agents accepts a free coordinate, polygon or shape-defining dimension. Tools take references and typed intent values in ranges. At most about 20 tools per profile, about 10 in form 1, with one generic paginated query tool.
 - Confirmation: a lint fails any agent tool with a coordinate-typed field (INV-09b; FF-18b, section 22).
 
 **ADR-051 Delegated apply requires every check to pass, evaluated by the authority.**
@@ -5648,7 +5692,7 @@ These decisions were added with this plan and approved with it (D-103).
 
 **ADR-054 The regulatory family is the second level of the jurisdiction chain.**
 - Context: UP has at least two regulatory families with different parent Acts; a single state rulebook would give Noida rules that do not apply there. Which authorities have adopted which instrument, and from when, is unverified (U-28).
-- Decision: `IN → IN-UP:DA-2025 → authority` and `IN → IN-UP:IDA-2026 → authority`. A pack declares its parent Act. The site step asks which authority governs the plot and refuses to guess.
+- Decision: `IN → IN-UP:DA-2025 → authority` and `IN → IN-UP:IDA-2026 → authority`. A pack declares its parent Act. The site step proposes the authority from the pin, a person confirms it, and the application refuses to guess (D-162).
 - Confirmation: a fixture where an industrial-authority plot refuses a development-authority pack.
 
 **ADR-055 Rule values are confirmed from official sources, where they bite, never in bulk.**
@@ -5695,7 +5739,7 @@ These decisions were added with this plan and approved with it (D-103).
 
 **ADR-063 One cost model, one exchange rate, caps on by default.**
 - Context: two estimates priced the same run differently at two rates; nothing is measured.
-- Decision: one model at ₹93 to the US dollar (re-check against the RBI reference rate on the day). Every figure is an estimate, not measured. A "plot and brief to LOD 300" run: about ₹90 to ₹250 on the sequential design, about ₹1,100 to ₹2,500 on the parallel design. AI cost per architect per month at assumed typical use: about ₹1,300 to ₹1,900 sequential, about ₹8,400 parallel. Caps (FO-7, default adopted): ₹150 per run, raisable to ₹500 with a Confirm; ₹500 per project per day; ₹3,000 per account per month while free; a platform valve the owner sets as a number. Reaching a cap pauses with a card; it never kills. 4 parallel tasks by default, 8 at most until measured. No model call where the core can compute. The first built stage replaces every estimate with a measurement (U-14, U-16).
+- Decision: one model at ₹93 to the US dollar (re-check against the RBI reference rate on the day). Every figure is an estimate, not measured. A "plot and brief to LOD 300" run: about ₹90 to ₹250 on the sequential design, about ₹1,100 to ₹2,500 on the parallel design. AI cost per architect per month at assumed typical use: about ₹1,300 to ₹1,900 sequential, about ₹8,400 parallel. Caps (FO-7, default adopted): ₹150 per run, raisable to ₹500 with a Confirm; ₹500 per project per day; ₹3,000 per account per month while free; a platform valve the owner sets as a number. At a cap the task ends with a report and its work is offered as "not finished" (D-175); nothing made is lost. 4 parallel tasks by default, 8 at most until measured. No model call where the core can compute. The first built stage replaces every estimate with a measurement (U-14, U-16).
 - Confirmation: cap tests; the measured cost of the first stage recorded.
 
 **ADR-064 A field study with five practising architects; a gate list before anyone outside touches the product.**
@@ -5717,7 +5761,7 @@ These decisions were added with this plan and approved with it (D-103).
 
 ### 23.4 Original decisions touched by an ADR
 
-No decision of the original plan is overturned silently. This table lists only what the ADRs touch. The full table of every changed decision and plan section was adopted with this plan (D-103) and is amended by D-104 to D-112.
+No decision of the original plan is overturned silently. This table lists only what the ADRs touch. The full table of every changed decision and plan section was adopted with this plan (D-103) and is amended by D-104 to D-178.
 
 | ADR | Decision or plan section | Stands or changed |
 | --- | --- | --- |
@@ -5731,7 +5775,7 @@ No decision of the original plan is overturned silently. This table lists only w
 | 023, 052 | Plan 02 §2.5; D-100 | Gate modes restored; approval in three weights; the statutory acknowledgement at Issue recorded as a change |
 | 027 | D-003 | One exception raised (owner, FO-13) |
 | 040 | Plan 02 stage S6 and the three gates | Concept drawing set restored; three gates stand |
-| 041 | D-040; plan 07 layer model; plan 09 | Stand; any layout change waits for the field study and the owner (FO-8) |
+| 041 | D-040; plan 07 layer model; plan 09 | Stand, as amended by D-171, D-172 and D-176; any further layout change waits for the field study and the owner (FO-8) |
 | 043, 047 | Plan 12 phases and deferred list | Stand; named additions: B2a / B2b, the completion set, the BBS draft group in B5, office accounts and working together last in B5 (B5.10 to B5.12, D-110) |
 | 046 | The owner's request for the 2026 code | Met by citing the edition the adopting law cites (D-103; owner, FO-1) |
 | 053 | D-006 | Stands until office accounts arrive in B5.10 (D-110; FO-12 not adopted as proposed) |
@@ -5743,6 +5787,8 @@ No decision of the original plan is overturned silently. This table lists only w
 ## 24. From here to there
 
 This section says how the code that exists today becomes the system this architecture describes. Its answer is short: **keep the repository; repair what is built, then rebuild the model core once, before anything new rests on it** (D-104). The code facts below are those of D-112.
+
+**Since then:** B0.13, B0.18, B0.14, B0.6, B0.8, B0.19, B0.20, B0.21, B0.22 and B0.7 are built. The rebuild of the model core is done and the old crates are gone. Sections 24.0 and 24.1 are the record of 12 December 2026, corrected only where a verdict changed. `docs/status/B0.md` holds the present state.
 
 ### 24.0 Starting point: what exists, measured
 
@@ -5795,7 +5841,7 @@ Module names are plan 14's dotted ids (section 5; ADR-061). One branch and one p
 | Database helpers and row-level security | Keep, strengthen in B0.13, first (D-105) | `server.app`, `infra.migrations`, `server.jobs`, `server.register` | Row-level security is switched on for all 13 tables but forced on none. B0.13 forces it on every table that holds account or project data; the eight SECURITY DEFINER functions that rely on the tables not being forced (`claim_job`, `expire_jobs`, `register_guard`, `register_upsert`, `register_definitions`, `register_write`, `register_mark_stale` and `register_replace`, D-114 item 8) are reworked to run under their own policies or a separate role; the database check and a migration test fail for any table without forced row-level security, for every table added later (ADR-010) |
 | Projects and storage | Fix in B0.13 | `server.projects`, `server.files` | The order is already right: a file is stored before its record. What is missing is write-once storage: a retry can overwrite a stored snapshot (ADR-011) |
 | History and the calls into the core | **Keep in Python; move the logic into `core.authority`** | `server.app` hosting `core.authority` | Core calls come off the event loop in B0.13. The ordering and validation logic moves into the Rust library in B0.14 |
-| Job queue (`jobs/`) | **Keep until B0.7, then retire** | `server.jobs`, then `agents.runtime` | One verdict: the leased queue runs until DBOS lands with the first agent; from then DBOS is the one job mechanism and `server.jobs` is retired |
+| Job queue (`jobs/`) | **Keep** (D-166) | `server.jobs` | One verdict: the leased queue is the one job mechanism, and the agents' engine. DBOS is not taken |
 | Project export and import archive (built, B0.4) | Keep | `server.files` | Data portability; drawing exports are separate (B0.8 onward) |
 | Migration runner | Keep, fix | `infra.migrations` | Add the advisory lock |
 | Register | Keep (B0.11, D-079, D-092); rework only its SQL functions for forced row-level security in B0.13 | `server.register` | Built and checked; its functions are among the eight of D-114 item 8 |
@@ -5811,7 +5857,7 @@ Module names are plan 14's dotted ids (section 5; ADR-061). One branch and one p
 | `viewport3d/` | **Keep the WebGL2 code; move it behind the renderer port** | `web.view3d` | One verdict (ADR-025). WebGPU is added only at a measured need |
 | `concept-canvas/`, `plot-entry/`, `planning/`, `programme/`, `elements/`, `design/` | Keep the screens; rewire to subscriptions and commands | `web.canvas`, `web.plot`, `web.planning`, `web.programme`, `web.elements`, `web.design` | The behaviour is valuable; only the data flow changes |
 | `map/` | Keep | `web.map` | — |
-| `shell/`, `panels/`, `app/` | **Keep as built (D-040)** | `web.shell`, `web.properties` | The approved workspace is the current layout. Any change waits for the field study and the owner's decision (FO-8, `docs/core-build-plan/12-phases-and-packages.md` § 12.7; section 18) |
+| `shell/`, `panels/`, `app/` | **Keep (D-040), with the one fixed layout of D-171, D-172 and D-176** | `web.shell`, `web.properties` | The approved workspace is the current layout; B0.23 builds the drawings of `docs/design/screens/`. Any further change waits for the field study and the owner's decision (FO-8, `docs/core-build-plan/12-phases-and-packages.md` § 12.7; section 18) |
 | `state/` | Shrink to interface state | `web.state` | Model state lives in the core worker |
 | Globals and test hooks on `window` | Out of production builds in B0.13, after rewiring | — | Confirmed audit fault: `window.arcazar` and `planted()` ship in the production build, and test pages ship too (`apps/web/vite.config.ts`). They cannot simply be dropped: `ProjectScreen` sets `window.arcazar`; `PlanView` and `View3D` read it; `planted()` is read by five panels (`ElementsTable`, `ElementQuestions`, `PlanningData`, `PlanningLayer`, `ProgrammePanel`). `apps/web/src/app/pageLink.ts` documents it as the surface B0.7's screen tools will call, so B0.13 gives it a production-safe replacement rather than deleting it |
 | Offline queue | Keep; add causal links and the durable watermark | `web.state` | A strength |
@@ -5822,6 +5868,8 @@ Module names are plan 14's dotted ids (section 5; ADR-061). One branch and one p
 
 The order of work is the one in `docs/core-build-plan/12-phases-and-packages.md` (D-104); this table shows only the part that moves the code from here to there.
 
+**Order in force (D-150, D-166, D-172):** rows 1 to 5 are done, then B0.19 to B0.22 and B0.7 came before B0.15. Next: B0.23 (screens), B0.15, B0.9, B0.16 with a short wall trial, B0.17. After B0 the first stage is "plan to model" (D-150). The table keeps its first numbers.
+
 **Why this order.** Building the log format, a Rust authority, the approvals service, agents and the rules engine on the existing `model` crate, and only then splitting and re-typing that crate, would write every one of those parts against string ids, two property stores and the old command schema, and then change them again. This order repairs what is built first, rebuilds the model core once before anything new is built on it, and reaches a usable product sooner.
 
 | Order | Work package | What changes in the code | Done when |
@@ -5829,10 +5877,10 @@ The order of work is the one in `docs/core-build-plan/12-phases-and-packages.md`
 | 1 | **B0.13 Isolation and project data** | No format change. Fixes to built work first, beginning with forced row-level security on every table, with the project-data rules and the project number (D-117), with the eight SECURITY DEFINER functions (`claim_job`, `expire_jobs`, `register_guard`, `register_upsert`, `register_definitions`, `register_write`, `register_mark_stale` and `register_replace`) reworked (D-114 item 8) and a check that fails for any table without it (D-105). Then the other confirmed audit fixes that do not depend on the rebuild: a server-side approval record in place of the body boolean; write-once file storage; `core-py` releases the GIL and core calls come off the server's request loop; a production-safe replacement for `window.arcazar` and `planted()` (set by `ProjectScreen`, read by `PlanView`, `View3D` and five panels) for B0.7's screen tools, then test hooks and test pages out of production builds; the sign-in service's key fetch moved off the request loop; and an advisory lock in the migration runner, so two runners never apply the same file twice (D-116). The repository protections are already on (D-113) | Each fix has a test that failed before; one person's two projects in two tabs each keep their own work (D-120) |
 | 2 | **B0.18 Try-out repairs and the owner's sitting** | No format change beyond two additions D-119 places here: a block's levels made from its floors, and own rooms and areas in the programme, both added without changing what is already saved. The faults found by walking the try-out scripts are repaired; browser tests that walk a try-out path use only the screen (D-119, D-120) | The owner has tried out and accepted or returned each of B0.5, B0.11 and B0.12 (D-107), and each fix has a test that failed before |
 | 3 | **B0.14 Model core, once** | New model and core-API crates beside the old ones: typed ids; change-set replay; bounded undo outside snapshots; catalogue pinned per project by hash, building on the `catalogue_version` that project layers already record (`crates/model/src/catalogue/layer.rs`; the model uses project layers from B3, D-100); the saved fingerprint split into a stored-state fingerprint and a result fingerprint; epoch and parameter hash in the log format; versioned `TextRef` for all free text; the engine-version handshake; every threshold routed through the existing tolerance module (`crates/geom2d/src/tolerance.rs`, 1e-6 m kept), replacing the stray `1e-9` in `crates/model/src/catalogue.rs` (two) and `crates/model/src/planning/grid.rs` (one); the first slice of the design graph (`core.graph`); the authority library (`core.authority`) with its three written conditions. Tests ported; old crates deleted; fixtures regenerated. Every table added passes the forced row-level security check (D-105) | Every ported test passes native and WebAssembly; the B0.12 screens and browser tests pass unchanged; an old-format project is refused with a clear message; the owner sees no change on screen |
-| 4 | **B0.6 Rules for one authority** | `core.rules` and `data.rule_sheets` on the new core and the graph slice | The five hand calculations match; the owner has read the rule sheet for one of his own sites |
+| 4 | **B0.6 Rules** (the Uttar Pradesh development authorities, D-147) | `core.rules` and `data.rule_sheets` on the new core and the graph slice | The five hand calculations match; the owner has read the rule sheet for one of his own sites |
 | 5 | **B0.8 Feasibility report** | `server.reports` on the new result fingerprints | As specified: every figure in the report equals the figure in the model |
-| 6 | **B0.15 Programme import and brief panel** | The programme spreadsheet parser and the brief-versus-design panel, for whatever B0.12 has not already built; the agent's second stage uses the parser | As specified in its package |
-| 7 | **B0.7 Single-task agent** | `agents.runtime` on DBOS and Pydantic AI; `server.jobs` retired; `server.approvals` as a component with its own key file | The one-week spike has run on the owner's machine; the form-1 checks of section 8 pass |
+| 6 | **B0.15 Programme import and brief panel** | The programme spreadsheet parser and the brief-versus-design panel, for whatever B0.12 has not already built; the agents' stage "programme from a spreadsheet" uses the parser (D-166) | As specified in its package |
+| 7 | **B0.7 The agent team** (D-166) | `agents.runtime` on our own queue; `agents.tool_server`; the signer of `server.approvals` is built in B1.11 (D-179) | The one-week spike has run on the owner's machine; the form-1 checks of section 8 pass |
 | 8 | **B0.9 Self-audit with "Fix and report"** | `server.audit` | As specified: twenty planted faults caught |
 | 9 | **B0.16 Solver trial and licence batch** (beside 4 to 8) | No change to the core's format: the layout-solver trial (ADR-027) and a batch of licence checks for libraries due later | As specified in its package |
 | 10 | **B0.17 B0 exit** | No code change | The B0 exit test runs on this computer, not on a deployed copy (D-061) |
@@ -5849,7 +5897,7 @@ The three written conditions on `core.authority` are those of section 6: the ins
 | `salsa` in place of memo tables | QA-01 fails at 50,000 elements | QA-01 measurement |
 | WebGPU backend | A measured rendering need on the reference machines | Performance report |
 | Partial replicas | A real project above 250,000 elements, B4 or later | As above |
-| Temporal in place of DBOS | DBOS is outgrown, shown by a measurement | Agent run journal |
+| DBOS in place of our own queue; Temporal after it | The engine in use fails its restart check or is outgrown, shown by a measurement (D-166) | Agent run journal |
 | Cedar or OpenFGA | A requirement for customer-defined policy | Decision log |
 
 ### 24.3 Pivot or evolve
